@@ -31,12 +31,15 @@ export default function PricingResultBar({ result, emptyText, t }) {
         {result ? (
           <div className="flex items-end gap-3">
             <div>
-              <p className="text-xs text-fg-muted">{t("result_label")}</p>
+              <p className="text-xs text-fg-muted">{result.byWeight ? t("result_label_kg") : result.perUnit === null ? t("result_label") : t("result_label_pack", { pack: result.packSize })}</p>
               <p className="text-2xl font-bold leading-tight text-primary" data-testid="pricing-result">{formatPrice(result.price)}</p>
+              {result.perUnit !== null && (
+                <p className="text-xs text-fg-muted" data-testid="pricing-per-unit">{t("per_unit", { price: formatPrice(result.perUnit) ?? "" })}</p>
+              )}
             </div>
             {result.total !== null && (
               <div className="ms-auto text-end">
-                <p className="text-xs text-fg-muted">{t("total_label", { qty: result.quantity })}</p>
+                <p className="text-xs text-fg-muted">{t(result.byWeight ? "total_label_kg" : result.perUnit === null ? "total_label" : "total_label_pack", { qty: result.quantity })}</p>
                 <p className="text-lg font-semibold text-text" data-testid="pricing-total">{formatPrice(result.total)}</p>
               </div>
             )}

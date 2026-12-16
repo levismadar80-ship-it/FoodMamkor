@@ -246,7 +246,7 @@ async function openQueue(page: Page): Promise<void> {
 }
 
 const TONE = {
-  gray: /(^|\s)bg-gray-100(\s|$)/,
+  gray: /(^|\s)bg-background-alt(\s|$)/,
   amber: /(^|\s)bg-warning-100(\s|$)/,
   red: /(^|\s)bg-danger-100(\s|$)/,
 };
@@ -367,9 +367,12 @@ test.describe("approvals queue — status chips", () => {
     await stubAdmin(page, { rows: [row({ status: "draft", name: "עסק בטיוטה" }), row({ status: "inactive", name: "מושבת" })] });
     await openQueue(page);
     const draft = rowOf(page, "עסק בטיוטה").getByText("טיוטה", { exact: true });
-    await expect(draft).toHaveClass(/bg-slate-100/);
-    await expect(draft).not.toHaveClass(/bg-gray-200/);
-    await expect(rowOf(page, "מושבת").getByText("לא פעילה", { exact: true })).toHaveClass(/bg-gray-200/);
+    const inactive = rowOf(page, "מושבת").getByText("לא פעילה", { exact: true });
+    await expect(draft).toHaveClass(/(^|\s)bg-background-alt(\s|$)/);
+    await expect(inactive).toHaveClass(/(^|\s)bg-border(\s|$)/);
+    // The two chips must not share a fill: each lacks the other's.
+    await expect(draft).not.toHaveClass(/(^|\s)bg-border(\s|$)/);
+    await expect(inactive).not.toHaveClass(/(^|\s)bg-background-alt(\s|$)/);
   });
 
   // MT:MEH-294:6 (activity feed showed «(label)», not the code) has no surface since

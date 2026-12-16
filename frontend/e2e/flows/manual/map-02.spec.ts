@@ -2,11 +2,12 @@
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_map-shared.ts.
 import { test, expect } from "../_cloudinary-stub";
+import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
-import { haversineKm, formatDistance } from "../../../lib/distance.js";
+import { haversineKm } from "../../../lib/distance.js";
 import { ISRAEL_CITIES } from "../../../data/cities.js";
 import {
   FIRST_PAINT,
@@ -55,6 +56,7 @@ import {
   box,
   inside,
   hitTestIsSelf,
+  hitTestCulprit,
   tapMarker,
   tapMarkerShowsCard,
   installGeo,
@@ -149,7 +151,12 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     const o = await box(lastOption);
     const c = await box(mapCanvas(shell));
     expect(o.y + o.height > c.y && o.y < c.y + c.height, "control: the last option must lie over the map").toBe(true);
-    expect(await hitTestIsSelf(lastOption), "the option over the tiles is painted on top of them").toBe(true);
+    // 13/12 (staging run 49052013199, iPhone/WebKit, first try only): red here
+    // as a bare «false». Not reproduced (the map needs the local backend), so
+    // the list must stop moving before the hit test, and a red names what was
+    // painted over the option.
+    await layoutSettled(lastOption);
+    expect(await hitTestCulprit(lastOption), "the option over the tiles is painted on top of them").toBe("");
   });
 });
 
@@ -394,15 +401,16 @@ test.describe("manual › /map desktop — marker click = card-sync (MEH-1010)",
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › /map card distance under /en (MEH-826 Gap 2)", () => {
-  // MT:G2:3 — `/en/map`: the distance is still the shared Hebrew formatter's
-  //   output (formatDistance unit "he"), consistent with ProducerCard. Rows 1-2
-  //   are COVERED by MapProducerCard.test.jsx:79/:74. DRIFT: the "ממך" suffix
-  //   was dropped by MEH-1307 and the fix lives in localStorage (MEH-2014).
-  test("/en/map: the card distance uses the shared Hebrew format", async ({ page }, info) => {
+  // MT:G2:3 — `/en/map`: the distance follows the locale like ProducerCard
+  //   (MEH-1301; producers.distance_approx since MEH-3158, which ended the map
+  //   card's Hebrew-only label). Rows 1-2 are COVERED by
+  //   MapProducerCard.test.jsx. The "ממך" suffix was dropped by MEH-1307 and
+  //   the fix lives in localStorage (MEH-2014).
+  test("/en/map: the card distance uses the English format", async ({ page }, info) => {
     desktopOnly(info, "one shell is enough — the card component is the same on both");
     await seedGps(page, GPS_NEAR);
     const { shell } = await gotoWithCatalog(page, info, "/en/map");
-    await expect(cardOf(shell, P_HAIFA).getByTestId("map-distance-pill")).toHaveText(distanceLabel(P_HAIFA, GPS_NEAR));
+    await expect(cardOf(shell, P_HAIFA).getByTestId("map-distance-pill")).toHaveText(distanceLabel(P_HAIFA, GPS_NEAR, "en"));
     await expect(shell.getByTestId("map-distance-pill")).toHaveCount(PRODUCERS.length);
   });
 });
@@ -425,7 +433,8 @@ test.describe("manual › /map list heading + subhead (MEH-826 Gap 3)", () => {
       await mockCatalog(page, list);
       await gotoMap(page);
       await expect(shell.getByTestId("map-list-count")).toHaveText(icu(MC.business_count, list.length));
-      await page.unrouteAll({ behavior: "ignoreErrors" });
+      // No unrouteAll: the next mockCatalog is the newest route and wins.
+      // unrouteAll also dropped the fixture's stubs (email-status, Cloudinary).
     }
     await expect(shell.getByTestId("map-list-subhead")).toHaveCount(0);
     await expect(shell.getByRole("heading", { level: 1 })).toHaveCount(1);

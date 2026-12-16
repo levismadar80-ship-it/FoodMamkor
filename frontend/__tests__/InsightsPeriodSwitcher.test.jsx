@@ -117,11 +117,12 @@ describe("insights cards compare with the previous period (MEH-4036)", () => {
       "ב־30 הימים הקודמים: 0",
     ]);
     fireEvent.click(screen.getByTestId("insights-period-last_7d"));
-    // 7 days: 12 vs 6 · 1 vs 1 · 4 vs 8 · 7 vs 0
+    // 7 days: 12 vs 6 · 1 vs 1 · 4 vs 8 · 7 vs 0 — under 10 before, the
+    // count, not a percent (MEH-4467)
     expect(lines()).toEqual([
-      "+100% לעומת 7 הימים הקודמים",
+      "ב־7 הימים הקודמים: 6",
       "ללא שינוי לעומת 7 הימים הקודמים",
-      "−50% לעומת 7 הימים הקודמים",
+      "ב־7 הימים הקודמים: 8",
       "ב־7 הימים הקודמים: 0",
     ]);
     fireEvent.click(screen.getByTestId("insights-period-total"));

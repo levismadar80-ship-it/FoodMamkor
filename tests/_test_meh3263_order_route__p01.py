@@ -92,6 +92,7 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         client.post("/product-orders/status/repeat/stop", json=ref),  # MEH-3933
         client.get("/users/me/product-orders", headers=shop.headers),
         client.get("/producers/me/product-orders", headers=shop.headers),
+        client.get("/producers/me/product-orders/board", headers=shop.headers),  # MEH-4518
         # MEH-3561
         client.get("/producers/me/product-orders/customers", headers=shop.headers),
         client.get("/producers/me/product-orders/customer-messages", headers=shop.headers),  # MEH-4034

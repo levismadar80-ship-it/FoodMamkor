@@ -49,6 +49,15 @@ LOCATION_MODE_DETAIL = {
 }
 
 
+# MEH-4423 (review F1): stand-only with no market_stand row. The copy lives in
+# dashboard.producer.delivery.errors.market_stand_required.
+MARKET_STAND_REQUIRED_DETAIL = {
+    "code": "market_stand_required",
+    "message": "כדי למכור רק בשוק, הוסיפו קודם ב«מיקומים» מיקום מהסוג «דוכן שוק»",
+    "params": {},
+}
+
+
 def ensure_exclusion_requires_nationwide(
     producer: Producer, payload: dict[str, Any]
 ) -> None:
@@ -116,18 +125,31 @@ def ensure_nationwide_requires_delivery(
 
 def ensure_location_mode(producer: Producer, payload: dict[str, Any]) -> None:
     """Raise 422 when the EFFECTIVE post-update state has no place, no
-    delivery and no partner store (MEH-3977).
+    delivery, no partner store (MEH-3977) and no market stand (MEH-4423).
 
     A partial update (partner_stores=[] sent alone on a partner-only business,
     or delivery switched off while the stored place is off) would otherwise
     reach CHECK producer_location_mode as an IntegrityError 500.
     REUSES: ensure_nationwide_requires_delivery above (effective-state shape).
     """
-    keys = ("has_physical_location", "offers_delivery", "partner_stores")
+    keys = (
+        "has_physical_location",
+        "offers_delivery",
+        "partner_stores",
+        "sells_at_markets",  # MEH-4423
+    )
     if not any(k in payload for k in keys):
         return
     physical = payload.get("has_physical_location", producer.has_physical_location)
     delivery = payload.get("offers_delivery", producer.offers_delivery)
     stores = payload.get("partner_stores", producer.partner_stores or [])
-    if not physical and not delivery and not stores:
+    markets = payload.get("sells_at_markets", producer.sells_at_markets)
+    if physical or delivery or stores:
+        return
+    if not markets:
         raise HTTPException(status_code=422, detail=LOCATION_MODE_DETAIL)
+    # MEH-4423 (review F1): the flag and the stand rows are one fact. When the
+    # stand is the only way left, a market_stand row must exist, or the page
+    # says «דוכן בשוק» and shows no market.
+    if not any(loc.kind == "market_stand" for loc in producer.locations):
+        raise HTTPException(status_code=422, detail=MARKET_STAND_REQUIRED_DETAIL)

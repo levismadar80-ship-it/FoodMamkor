@@ -111,6 +111,13 @@ def _public_list_has(client, path, producer):
     return len(client.get(path, params={"producer_id": str(producer.id)}).json()) > 0
 
 
+def _at_run_time(over):
+    """Parametrize values are built at collection, which can be on the other
+    side of midnight from the run (red at 00:0x Israel, 08/12). Dates and
+    times are passed as lambdas and read here, when the test runs."""
+    return {k: (v() if callable(v) else v) for k, v in over.items()}
+
+
 class TestFlagsMirrorTheirPublicList:
     """Each case seeds one business, then checks the flag AND that the flag
     equals what the kind's public list says — so a drift in either one
@@ -121,13 +128,13 @@ class TestFlagsMirrorTheirPublicList:
         [
             ({}, True),
             ({"status": "funded"}, False),
-            ({"deadline": utc_now() - timedelta(hours=1)}, False),
+            ({"deadline": lambda: utc_now() - timedelta(hours=1)}, False),
         ],
         ids=["open", "funded-is-not-open", "past-deadline"],
     )
     def test_open_group_buy(self, client, db, over, expected):
         b = _business(db, "קמח הגליל")
-        _group_buy(db, b, **over)
+        _group_buy(db, b, **_at_run_time(over))
         flag = _row(client, b)["has_open_group_buy"]
         assert flag is expected
         assert flag == _public_list_has(client, "/group-buys", b)
@@ -136,15 +143,15 @@ class TestFlagsMirrorTheirPublicList:
         "over, expected",
         [
             ({}, True),
-            ({"event_date": israel_today()}, True),
-            ({"event_date": israel_today() - timedelta(days=1)}, False),
+            ({"event_date": lambda: israel_today()}, True),
+            ({"event_date": lambda: israel_today() - timedelta(days=1)}, False),
             ({"is_active": False}, False),
         ],
         ids=["upcoming", "today", "yesterday", "cancelled"],
     )
     def test_upcoming_event(self, client, db, over, expected):
         b = _business(db, "חוות הכרמל")
-        _event(db, b, **over)
+        _event(db, b, **_at_run_time(over))
         flag = _row(client, b)["has_upcoming_event"]
         assert flag is expected
         assert flag == _public_list_has(client, "/events", b)
@@ -154,10 +161,10 @@ class TestFlagsMirrorTheirPublicList:
         [
             ({}, True),
             ({"status": "pending"}, False),
-            ({"event_date": israel_today() - timedelta(days=2)}, False),
+            ({"event_date": lambda: israel_today() - timedelta(days=2)}, False),
             (
                 {
-                    "event_date": israel_today() - timedelta(days=2),
+                    "event_date": lambda: israel_today() - timedelta(days=2),
                     "is_recurring": True,
                 },
                 True,
@@ -168,7 +175,7 @@ class TestFlagsMirrorTheirPublicList:
     )
     def test_listed_experience(self, client, db, over, expected):
         b = _business(db, "בית הלחם")
-        _experience(db, b, **over)
+        _experience(db, b, **_at_run_time(over))
         flag = _row(client, b)["has_listed_experience"]
         assert flag is expected
         assert flag == _public_list_has(client, "/experiences", b)

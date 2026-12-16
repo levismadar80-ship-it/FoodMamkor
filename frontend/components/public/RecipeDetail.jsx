@@ -8,7 +8,7 @@
  * Sections (top → bottom):
  *   1. Hero image — edge to edge on a phone, framed on desktop; share +
  *      save circles in its corner, as on the business page (MEH-2558)
- *   2. Breadcrumb (בית עסק > מתכונים)
+ *   2. «→ חזרה» when the visitor came from a page of the site
  *   3. Eyebrow + title + description, then the business as an OwnerRow
  *   4. Prep / cook / servings as icon tiles
  *   5. Ingredients (tap to cross off) beside the steps from lg — the
@@ -50,6 +50,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import IconButton from "@/components/ui/IconButton";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -223,25 +225,16 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
 
       <div className="px-4">
         {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there is
-            one inside the site; the business › recipes trail stays as is. */}
+            one inside the site. 13/12: no «בית עסק › מתכונים» trail (Sapir's
+            staging review, trails removed site-wide); the OwnerRow below links
+            to the business. */}
         <HistoryBackLink className="mt-2" />
-        <nav className="text-sm text-fg-muted mt-4" aria-label={t("breadcrumb_aria")}>
-          <Link href={`/${producer.slug}`} className={`hover:underline ${LINK_FOCUS}`}>
-            {producer.name}
-          </Link>
-          <span className="mx-2" aria-hidden="true">
-            {">"}
-          </span>
-          <Link href={`/${producer.slug}#recipes`} className={`hover:underline ${LINK_FOCUS}`}>
-            {t("breadcrumb_recipes")}
-          </Link>
-        </nav>
 
         <header className="max-w-3xl">
           <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <h1 className="font-headline-lg text-3xl md:text-5xl md:leading-tight font-black text-text mt-1">
+          <PageTitle kind="page" className="mt-1">
             {recipe.title}
-          </h1>
+          </PageTitle>
           {recipe.description && (
             <p className="mt-3 text-lg text-text/85 leading-relaxed whitespace-pre-line">
               {recipe.description}
@@ -279,7 +272,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                   const on = checked.has(i);
                   return (
                     <li key={i}>
-                      <button
+                      <Pressable
                         type="button"
                         aria-pressed={on}
                         onClick={() => toggleIngredient(i)}
@@ -296,7 +289,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                         <span className={on ? "text-fg-muted line-through" : "text-text"}>
                           {line}
                         </span>
-                      </button>
+                      </Pressable>
                     </li>
                   );
                 })}
@@ -320,7 +313,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                     <li key={i} className="flex gap-4">
                       <span
                         aria-hidden="true"
-                        className="shrink-0 w-8 text-center font-headline-lg text-3xl font-black text-primary leading-none"
+                        className="shrink-0 w-8 text-center font-headline-lg text-3xl font-bold text-primary leading-none"
                       >
                         {i + 1}
                       </span>

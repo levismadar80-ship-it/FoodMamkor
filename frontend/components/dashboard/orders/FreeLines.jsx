@@ -1,0 +1,128 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   FreeLines
+ * Purpose:  The owner adds to an order she took by phone or WhatsApp a line
+ *           that is not on her menu («פריט שלא בתפריט»): a name, a quantity
+ *           and the price she agreed (MEH-4518). The list of lines added so
+ *           far, each with its own remove, and a form that opens on a tap.
+ * Touches:  lib/manual-free-lines.js (the store the order bar counts and the
+ *           sheet sends). No request of its own.
+ * Does NOT: send or price the order (components/public/OrderSheet.jsx does,
+ *           through the owner's quote route), or show to a buyer: rendered
+ *           only on /producer/dashboard/orders/new and in its order sheet.
+ * Related:  backend/app/schemas/product_order_owner_add.py (the same bounds)
+ * History:  MEH-4518 (creation, stage B)
+ */
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Plus, Trash } from "@phosphor-icons/react";
+
+import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
+import IconButton from "@/components/ui/IconButton";
+import Input from "@/components/ui/Input";
+import { formatAgorot } from "@/lib/money";
+import { FREE_NAME_MAX, FREE_QTY_MAX, addFreeLine, readFreeLine, removeFreeLine } from "@/lib/manual-free-lines";
+
+/** @typedef {import("@/lib/manual-free-lines").FreeLine} FreeLine */
+
+const BLANK = { name: "", qty: "1", price: "" };
+
+/** @param {{ line: FreeLine }} props */
+function FreeLineRow({ line }) {
+  const t = useTranslations("producer.detail.order_sheet.free_line");
+  return (
+    <li className="flex items-center gap-3 py-2" data-testid="free-line">
+      <span className="flex-1 min-w-0">
+        <span className="block text-text">{line.name}</span>
+        <span className="block text-xs text-fg-muted">
+          {t("row", { qty: line.qty, price: formatAgorot(line.priceAgorot) })}
+        </span>
+      </span>
+      <IconButton
+        label={t("remove", { name: line.name })}
+        onClick={() => removeFreeLine(line.id)}
+        className="w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring"
+        data-testid="free-line-remove"
+      >
+        <Trash size={18} aria-hidden="true" />
+      </IconButton>
+    </li>
+  );
+}
+
+/**
+ * The three fields and «הוספה להזמנה». Inside the order sheet it sits in the
+ * sheet's own <form>, so Enter adds the line instead of sending the order.
+ * @param {{ onDone: () => void }} props
+ */
+function FreeLineForm({ onDone }) {
+  const t = useTranslations("producer.detail.order_sheet.free_line");
+  const tUnits = useTranslations("producer.offer.units");
+  const tCommon = useTranslations("reviews"); // «ביטול», a public namespace (messages-hygiene: reuse, not a copy)
+  const [typed, setTyped] = useState(BLANK);
+  const [error, setError] = useState(/** @type {"name" | "qty" | "price" | null} */ (null));
+  const add = () => {
+    const read = readFreeLine(typed);
+    if ("error" in read) {
+      setError(read.error);
+      return;
+    }
+    addFreeLine(read.line);
+    setTyped(BLANK);
+    setError(null);
+    onDone();
+  };
+  /** @param {import("react").KeyboardEvent} e */
+  const enterAdds = (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    add();
+  };
+  /** @param {keyof typeof BLANK} field @param {string} value */
+  const type = (field, value) => setTyped((old) => ({ ...old, [field]: value }));
+  return (
+    <div className="space-y-3 rounded-lg border border-border-subtle p-3" data-testid="free-line-form">
+      <Input label={t("name")} placeholder={t("name_example")} maxLength={FREE_NAME_MAX} value={typed.name} onChange={(e) => type("name", e.target.value)} error={error === "name" ? t("error_name") : undefined} onKeyDown={enterAdds} data-testid="free-line-name" />
+      <div className="grid grid-cols-2 gap-3">
+        <Input label={tUnits("units")} type="number" inputMode="numeric" min={1} max={FREE_QTY_MAX} value={typed.qty} onChange={(e) => type("qty", e.target.value)} error={error === "qty" ? t("error_qty", { max: FREE_QTY_MAX }) : undefined} onKeyDown={enterAdds} data-testid="free-line-qty" />
+        <Input label={t("price")} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0" value={typed.price} onChange={(e) => type("price", e.target.value)} error={error === "price" ? t("error_price") : undefined} onKeyDown={enterAdds} data-testid="free-line-price" />
+      </div>
+      <ActionRow>
+        <Button type="button" size="sm" onClick={add} data-testid="free-line-add">{t("add")}</Button>
+        <Button type="button" size="sm" variant="outlined" onClick={onDone} data-testid="free-line-cancel">{tCommon("cancel")}</Button>
+      </ActionRow>
+    </div>
+  );
+}
+
+/**
+ * The owner's free lines and the way to add one. `hint` (on the page, before
+ * any product is picked) says what the button is for.
+ * @param {{ lines: FreeLine[], hint?: boolean }} props
+ */
+export default function FreeLines({ lines, hint = false }) {
+  const t = useTranslations("producer.detail.order_sheet.free_line");
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="space-y-2" data-testid="free-lines" data-count={lines.length}>
+      {lines.length > 0 && (
+        <ul className="divide-y divide-border-subtle text-sm" aria-label={t("list_label")}>
+          {lines.map((line) => <FreeLineRow key={line.id} line={line} />)}
+        </ul>
+      )}
+      {hint && !open && lines.length === 0 && <p className="text-sm text-fg-muted">{t("hint")}</p>}
+      {open ? (
+        <FreeLineForm onDone={() => setOpen(false)} />
+      ) : (
+        <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2 underline" data-testid="free-line-open">
+          <Plus size={16} aria-hidden="true" />
+          {t("open")}
+        </Button>
+      )}
+    </section>
+  );
+}

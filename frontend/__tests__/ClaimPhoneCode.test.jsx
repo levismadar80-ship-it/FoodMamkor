@@ -105,6 +105,7 @@ describe("the WhatsApp-code step", () => {
       token: TOKEN,
       declaration_accepted: true,
       terms_accepted: true,
+      social_consent: false,
       phone_code: "123456",
     });
   });

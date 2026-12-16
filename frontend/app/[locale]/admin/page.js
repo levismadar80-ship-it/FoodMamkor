@@ -9,6 +9,7 @@ import { QUEUES, queueCount } from "./queues";
 import { useAdminDashboard } from "./dashboard-data";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminLicenceExpiry from "@/components/admin/AdminLicenceExpiry";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * /admin — «מה מחכה לטיפול» (MEH-2359).
@@ -68,7 +69,7 @@ export default function AdminHome() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold">{t("dashboard.title")}</h1>
+        <PageTitle kind="tool">{t("dashboard.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">{t("dashboard.subtitle")}</p>
       </div>
 

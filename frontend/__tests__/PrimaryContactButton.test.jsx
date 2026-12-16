@@ -31,6 +31,7 @@ vi.mock("@phosphor-icons/react", () => ({
   InstagramLogo: (props) => <span data-testid="icon-instagram" {...props} />,
   FacebookLogo: (props) => <span data-testid="icon-facebook" {...props} />,
   Receipt: (props) => <span data-testid="icon-receipt" {...props} />,
+  CalendarCheck: (props) => <span data-testid="icon-calendar-check" {...props} />,
 }));
 
 const base = {

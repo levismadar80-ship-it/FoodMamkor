@@ -9,14 +9,16 @@
  * Does NOT: score (lib/presence-check.js) or promise numbers we do not have
  *           (no «you will earn X», no Google ranking claim — Sapir 7/12).
  * Related:  components/join/PresenceCheck.jsx (the quiz that renders this).
- * History:  MEH-4407 (creation).
+ * History:  MEH-4407 (creation); v2 13/12: a verdict line per part, two
+ *           new gaps (details, replies), actions moved to PresenceActions.
  */
 
 import { useTranslations } from "next-intl";
 import {
-  ArrowCounterClockwise,
+  ChatCircleText,
   Check,
   Clock,
+  IdentificationCard,
   Robot,
   ShoppingBag,
   Star,
@@ -24,20 +26,20 @@ import {
   Tag,
   MapPin,
   WarningCircle,
-  WhatsappLogo,
 } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
-import Button, { buttonLook } from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import { trackEvent } from "@/lib/analytics";
-import { getWhatsAppHref } from "@/lib/utils";
-import { CATEGORIES, scorePresence } from "@/lib/presence-check";
+import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
+import PageTitle from "@/components/ui/PageTitle";
+import PresenceActions from "@/components/join/PresenceActions";
 
 const REGISTER = "/register/producer";
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
-const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, reviews: Star };
+const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, reviews: Star, details: IdentificationCard, replies: ChatCircleText };
 const BAND_TONE = {
   strong: { stroke: "stroke-primary", text: "text-primary" },
   partial: { stroke: "stroke-warning-600", text: "text-warning-700" },
@@ -84,6 +86,7 @@ function CategoryBars({ categories }) {
             <div className="h-2.5 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
               <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((score / max) * 100)}%` }} />
             </div>
+            <p className="mt-1 text-sm text-fg-muted" data-testid={`presence-verdict-${c}`}>{t(`part_verdict.${c}.${partBand({ score, max })}`)}</p>
           </li>
         );
       })}
@@ -119,13 +122,7 @@ function GapCard({ gap }) {
  */
 export default function PresenceResult({ answers, onRestart }) {
   const t = useTranslations("presence_check.result");
-  const tc = useTranslations("presence_check");
   const r = scorePresence(answers);
-  // REUSES: components/ShareMessageActions.jsx:38 — wa.me in a new window, no prefilled number.
-  const share = () => {
-    const url = `${window.location.origin}${window.location.pathname}`;
-    window.open(getWhatsAppHref("", `${t("share_text", { score: r.score })} ${url}`), "_blank", "noopener,noreferrer");
-  };
   const onCta = () => trackEvent("presence_check_cta", { score: r.score, band: r.band });
 
   return (
@@ -134,7 +131,7 @@ export default function PresenceResult({ answers, onRestart }) {
         <p className="mb-3 text-sm font-medium text-accent">{t("label")}</p>
         <ScoreRing score={r.score} band={r.band} />
         {/* id + tabIndex: PresenceCheck moves focus here when the result opens. */}
-        <Heading level={1} id="presence-q-title" tabIndex={-1} className="mt-5 text-balance focus:outline-none">{t(`band.${r.band}`)}</Heading>
+        <PageTitle kind="page" id="presence-q-title" tabIndex={-1} className="mt-5 text-balance focus:outline-none">{t(`band.${r.band}`)}</PageTitle>
         <p className="mt-2 text-fg-muted" data-testid="presence-gaps-count">{t("gaps_count", { count: r.gaps.length })}</p>
       </header>
 
@@ -180,15 +177,7 @@ export default function PresenceResult({ answers, onRestart }) {
         </p>
       </section>
 
-      <div className="mt-8 flex flex-col items-center gap-2">
-        <Button variant="ghost" onClick={share} leadingIcon={<WhatsappLogo size={20} aria-hidden="true" />} data-testid="presence-share">
-          {t("share")}
-        </Button>
-        <Button variant="text" onClick={onRestart} leadingIcon={<ArrowCounterClockwise size={18} aria-hidden="true" />} data-testid="presence-restart">
-          {tc("restart")}
-        </Button>
-        <p className="mt-4 max-w-md text-center text-xs text-fg-muted">{t("note")}</p>
-      </div>
+      <PresenceActions score={r.score} band={r.band} onRestart={onRestart} />
     </div>
   );
 }

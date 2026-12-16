@@ -30,19 +30,17 @@ export function isAdminWrite(url) {
   return path.startsWith("/admin/");
 }
 
-export function AdminDashboardProvider({ enabled = true, refreshKey, children }) {
-  const [data, setData] = useState(null);
-  const [loadError, setLoadError] = useState(false);
-  const [errorDetail, setErrorDetail] = useState(null);
-  // MEH-2602: bumped after a successful POST/PUT/PATCH/DELETE to /admin/*,
-  // so the badges follow an approve/reject on the same page. One interceptor
-  // instead of a call in every queue page; writes in a burst coalesce.
+/**
+ * MEH-2602: a counter bumped after a successful POST/PUT/PATCH/DELETE to
+ * /admin/*, so the badges follow an approve/reject on the same page. One
+ * interceptor instead of a call in every queue page; writes in a burst coalesce.
+ */
+function useAdminWriteTick(enabled) {
   const [writeTick, setWriteTick] = useState(0);
-
   useEffect(() => {
     // A stubbed client (unit tests) has no interceptors; the badges then
     // simply refresh per navigation, as before.
-    if (!enabled || !api.interceptors?.response) return undefined;
+    if (!enabled || !api.interceptors?.response) return;
     let timer = null;
     const id = api.interceptors.response.use((res) => {
       const method = (res?.config?.method || "get").toLowerCase();
@@ -58,44 +56,56 @@ export function AdminDashboardProvider({ enabled = true, refreshKey, children })
     };
   }, [enabled]);
 
+  return writeTick;
+}
+
+const EMPTY = Object.freeze({ data: null, loadError: false, errorDetail: null });
+
+export function AdminDashboardProvider({ enabled = true, refreshKey, children }) {
+  const writeTick = useAdminWriteTick(enabled);
+
+  // Every change of (enabled, refreshKey, writeTick) is one new request,
+  // numbered here during render. A stored failure belongs to the request that
+  // failed, so a retry starts without it (the home shows its loading state,
+  // not an old error) with no reset inside the effect
+  // (react-hooks/set-state-in-effect). `data` is kept across requests —
+  // clearing it would read as "unknown" and flash every queue.
+  const [request, setRequest] = useState({ enabled, refreshKey, writeTick, n: 0 });
+  const [result, setResult] = useState({ n: -1, failed: false, errorDetail: null, data: null });
+  if (request.enabled !== enabled || request.refreshKey !== refreshKey || request.writeTick !== writeTick) {
+    setRequest({ enabled, refreshKey, writeTick, n: request.n + 1 });
+    // Logged out / not an admin: drop what an earlier admin session loaded,
+    // so a later login never starts from it.
+    if (!enabled) setResult({ n: -1, failed: false, errorDetail: null, data: null });
+  }
+
+  const n = request.n;
   useEffect(() => {
-    if (!enabled) {
-      // Logged out / not an admin: drop what an earlier admin session loaded,
-      // so a later login never starts from it.
-      setData(null);
-      setLoadError(false);
-      setErrorDetail(null);
-      return;
-    }
-    // A retry starts without the previous failure: the home shows its loading
-    // state, not an old error, while the new request is in flight. `data` is
-    // left alone — clearing it would read as "unknown" and flash every queue.
-    setLoadError(false);
-    setErrorDetail(null);
+    if (!enabled) return;
     let cancelled = false;
     api
       .get("/admin/dashboard")
       .then((r) => {
-        if (cancelled) return;
-        setData(r.data ?? null);
-        setLoadError(false);
-        setErrorDetail(null);
+        if (!cancelled) setResult({ n, failed: false, errorDetail: null, data: r.data ?? null });
       })
       .catch((e) => {
         if (cancelled) return;
         // Counts stay null (no fabricated number); loadError carries the
         // distinction from a genuine zero (MEH-2096).
-        setData(null);
-        setErrorDetail(e?.response?.data?.detail ?? null);
-        setLoadError(true);
+        setResult({ n, failed: true, errorDetail: e?.response?.data?.detail ?? null, data: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [enabled, refreshKey, writeTick]);
+  }, [enabled, n]);
+
+  const loadError = enabled && result.failed && result.n === n;
+  const value = enabled
+    ? { data: result.data, loadError, errorDetail: loadError ? result.errorDetail : null }
+    : EMPTY;
 
   return (
-    <AdminDashboardContext.Provider value={{ data, loadError, errorDetail }}>
+    <AdminDashboardContext.Provider value={value}>
       {children}
     </AdminDashboardContext.Provider>
   );

@@ -16,9 +16,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
 const MIN_NEARBY_BUSINESSES = 4;
 // MEH-102: the similar row needs at least three cards to read as a row.
 const MIN_SIMILAR_BUSINESSES = 3;
+// One row, at most two rows of three on desktop.
+const RAIL_MAX = 6;
 
 /**
- * MEH-2592: the two rows of OTHER businesses — similar (MEH-102) and nearby
+ * MEH-2592: OTHER businesses — similar (MEH-102) and nearby, one row since 10/12 —
  * (MEH-1146 chunk C) — moved out of ProducerSections to the very end of the
  * page. Before, «בתי עסק דומים» sat between the reviews and the business's own
  * order schedule / location, so a reader left the business and came back
@@ -31,47 +33,52 @@ const MIN_SIMILAR_BUSINESSES = 3;
  */
 export default function OtherBusinesses({ producer, similarProducers = [], nearbyProducers = [] }) {
   const t = useTranslations();
+  // Design pass 10/12 (Sapir: «רצועה אחת במקום שתיים»): ONE row. Similar
+  // businesses first (same category), then businesses in the area that the
+  // similar ones did not already show, up to RAIL_MAX cards. The two
+  // thresholds stay: three similar, or four in the area, or no row at all.
   const showSimilar = similarProducers.length >= MIN_SIMILAR_BUSINESSES;
-  const showNearby = nearbyProducers.length >= MIN_NEARBY_BUSINESSES;
+  const similar = showSimilar ? similarProducers : [];
+  const shownIds = new Set(similar.map((p) => p.id));
+  const nearbyOnly = nearbyProducers.filter((p) => !shownIds.has(p.id));
+  const showNearby = nearbyOnly.length >= MIN_NEARBY_BUSINESSES;
   if (!showSimilar && !showNearby) return null;
+  const fill = showSimilar
+    ? nearbyOnly.slice(0, Math.max(0, RAIL_MAX - similar.length))
+    : nearbyOnly.slice(0, RAIL_MAX);
+  const cards = [
+    ...similar.map((p) => ({ p, referrer: "similar" })),
+    ...fill.map((p) => ({ p, referrer: "nearby" })),
+  ];
 
   return (
     <div
       data-testid="other-businesses"
       className="mt-12 -mx-4 px-4 py-8 bg-background-alt md:mx-0 md:px-6 md:rounded-lg"
     >
-      {showSimilar && (
-        <FadeInSection as="section" {...REVEAL_PRESET}>
-          <SectionHeading size="content" className="mb-1">{t("producer.detail.sections.similar.heading")}</SectionHeading>
-          {producer.categories?.[0]?.name && (
-            <p className="text-sm text-fg-muted mb-4">
-              {t("producer.detail.sections.similar.in_area", { category: categoryLabel(t, producer.categories[0]) })}
-            </p>
-          )}
-          <div className="flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
-            {similarProducers.map((p) => (
-              <div key={p.id} className="flex-shrink-0 w-72 md:w-auto">
-                <ProducerCard producer={p} referrer="similar" />
-              </div>
-            ))}
-          </div>
-        </FadeInSection>
-      )}
-
-      {showNearby && (
-        <FadeInSection as="section" {...REVEAL_PRESET} className={showSimilar ? "mt-10" : undefined}>
+      <FadeInSection as="section" {...REVEAL_PRESET}>
+        {showSimilar ? (
+          <>
+            <SectionHeading size="content" className="mb-1">{t("producer.detail.sections.similar.heading")}</SectionHeading>
+            {producer.categories?.[0]?.name && (
+              <p className="text-sm text-fg-muted mb-4">
+                {t("producer.detail.sections.similar.in_area", { category: categoryLabel(t, producer.categories[0]) })}
+              </p>
+            )}
+          </>
+        ) : (
           <SectionHeading size="content" className="mb-4">
             {t("producer.detail.sections.nearby.heading")}
           </SectionHeading>
-          <div className="flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
-            {nearbyProducers.slice(0, 6).map((p) => (
-              <div key={p.id} className="flex-shrink-0 w-72 md:w-auto">
-                <ProducerCard producer={p} referrer="nearby" />
-              </div>
-            ))}
-          </div>
-        </FadeInSection>
-      )}
+        )}
+        <div className="flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
+          {cards.map(({ p, referrer }) => (
+            <div key={p.id} className="flex-shrink-0 w-72 md:w-auto">
+              <ProducerCard producer={p} referrer={referrer} />
+            </div>
+          ))}
+        </div>
+      </FadeInSection>
     </div>
   );
 }

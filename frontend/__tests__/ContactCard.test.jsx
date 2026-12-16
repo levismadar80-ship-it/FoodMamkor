@@ -51,12 +51,14 @@ vi.mock("@/lib/contact-tracking", () => ({
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
   return {
+    DotsThree: Stub, // design pass 09/12: the «עוד» circle
     EnvelopeSimple: Stub,
     FacebookLogo: Stub,
     Globe: Stub,
     InstagramLogo: Stub,
     Phone: Stub,
     Receipt: Stub,
+    CalendarCheck: Stub,
     WhatsappLogo: Stub,
     Megaphone: Stub, // MEH-3585: the WhatsApp channel / group icons (module-scope in CHANNELS)
     UsersThree: Stub,
@@ -85,8 +87,17 @@ const base = {
   primary_contact_method: "whatsapp",
 };
 
-const render1 = (extra = {}) =>
-  render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+// Opens «עוד» when the card collapsed its channels (design pass 09/12), so
+// a test about one channel sees every channel the card offers.
+const openAllChannels = () => {
+  const more = screen.queryByTestId("contact-channels-more");
+  if (more) fireEvent.click(more);
+};
+const render1 = (extra = {}) => {
+  const r = render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+  openAllChannels();
+  return r;
+};
 
 describe("ContactCard (MEH-1146 chunk A · MEH-1334 chunk 1)", () => {
   it("renders exactly one primary CTA", () => {
@@ -231,5 +242,55 @@ describe("ContactCard (MEH-1146 chunk A · MEH-1334 chunk 1)", () => {
     fireEvent.click(screen.getByTestId("primary-contact-button"));
     expect(trackPrimaryCtaClick).toHaveBeenCalledTimes(1);
     expect(trackPrimaryCtaClick).toHaveBeenCalledWith(base.id, method);
+  });
+});
+
+// Design pass 09/12: past one row of four, the card shows three channels and
+// a fourth «עוד» circle that opens the rest in place.
+describe("ContactCard — «עוד» past four channels", () => {
+  const circles = () => screen.queryAllByTestId(/^contact-channel-/);
+  const raw = (extra = {}) =>
+    render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+
+  it("no channel: no row, no «עוד»", () => {
+    raw({ instagram: null, website: null, contact_email: null });
+    expect(circles()).toHaveLength(0);
+    expect(screen.queryByTestId("contact-channels-more")).not.toBeInTheDocument();
+  });
+
+  it("many channels, closed: the first three in CHANNELS order, then «עוד» by its name", () => {
+    raw({ facebook: "facebook.com/shikma", external_order_form: "forms.gle/abc" });
+    expect(circles().map((el) => el.dataset.testid)).toEqual([
+      "contact-channel-phone",
+      "contact-channel-instagram",
+      "contact-channel-website",
+    ]);
+    expect(screen.getByRole("button", { name: "producer.detail.contact_card.more_aria" })).toBeInTheDocument();
+  });
+
+  it("one channel: the single row, no «עוד»", () => {
+    raw({ instagram: null, website: null, contact_email: null, phone: "0501234567", primary_contact_method: "phone" });
+    expect(screen.queryByTestId("contact-channels-more")).not.toBeInTheDocument();
+  });
+
+  it("four channels: all four circles, no «עוד»", () => {
+    raw(); // phone, instagram, website, email (WhatsApp is the button)
+    expect(circles()).toHaveLength(4);
+    expect(screen.queryByTestId("contact-channels-more")).not.toBeInTheDocument();
+  });
+
+  it("five channels, closed: three circles and «עוד»; open: all five, «עוד» gone", () => {
+    raw({ facebook: "facebook.com/shikma" });
+    expect(circles().map((el) => el.dataset.testid)).toEqual([
+      "contact-channel-phone",
+      "contact-channel-instagram",
+      "contact-channel-website",
+    ]);
+    const more = screen.getByTestId("contact-channels-more");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(more);
+    expect(circles()).toHaveLength(5);
+    expect(screen.getByTestId("contact-channel-facebook")).toBeInTheDocument();
+    expect(screen.queryByTestId("contact-channels-more")).not.toBeInTheDocument();
   });
 });

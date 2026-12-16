@@ -17,7 +17,13 @@ export default function GroupBuyLineTotal({ gb, quantity }) {
   // final price), not the first group price.
   const tiered = Array.isArray(gb.price_tiers) && gb.price_tiers.length > 0;
   const tierPrice = gb.final_price_per_unit ?? gb.current_unit_price;
-  const price = Number(tiered && tierPrice !== null && tierPrice !== undefined ? tierPrice : gb.price_per_unit_group);
+  const groupPrice = Number(tiered && tierPrice !== null && tierPrice !== undefined ? tierPrice : gb.price_per_unit_group);
+  // MEH-4446: an order that reaches the quantity discount pays its price on
+  // every unit, as the server's participant_unit_price does.
+  const bulkUnits = Number(gb.bulk_min_units);
+  const bulkPrice = Number(gb.bulk_price_per_unit);
+  const bulkApplies = bulkUnits >= 2 && bulkPrice > 0 && qty >= bulkUnits && bulkPrice < groupPrice;
+  const price = bulkApplies ? bulkPrice : groupPrice;
   const hasPrice = Number.isFinite(price) && price > 0;
   const hasLeft = typeof gb.units_left === "number";
   if (!hasPrice && !hasLeft) return null;

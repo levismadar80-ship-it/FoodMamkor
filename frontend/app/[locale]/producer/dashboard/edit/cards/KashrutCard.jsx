@@ -11,15 +11,17 @@
  *           its own file; the per-change history is in the comments below.
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Warning, CheckCircle } from "@phosphor-icons/react";
 import KashrutBadgeStrip, { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import api from "@/lib/api";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import KashrutKitchenField from "./KashrutKitchenField"; // MEH-4379
+import KashrutNoneSwitch from "./KashrutNoneSwitch"; // MEH-4476
 
 // ============================================================
 // MEH-1167: producer-facing kashrut-request card — closes the verified-only
@@ -39,15 +41,22 @@ import KashrutKitchenField from "./KashrutKitchenField"; // MEH-4379
 // already imports for the approved-badges zone. There is no marginal cost here
 // and never was.
 const KASHRUT_CODES = Object.keys(CODE_TO_KEY);
+import Select from "@/components/ui/Select";
 
 // Exported for isolation tests (EditTabKashrutCard.test.jsx) — see CategoriesCard.
 export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
   const tBadges = useTranslations("kashrut.badges");
-  const [requests, setRequests] = useState([]);
+  // Bumped after a submit, so the list re-reads (the old list stays meanwhile).
+  const [requestsVersion, setRequestsVersion] = useState(0);
+  // Non-blocking: the request form still works if the list read fails.
+  const requestsRead = useKeyedRead(String(requestsVersion), () =>
+    api.get("/producers/me/kashrut-requests").then((r) => (Array.isArray(r.data) ? r.data : [])),
+  );
+  const requests = requestsRead.data ?? [];
   // MEH-2405: the missing-cert nudge reads `requests`; until the list has
   // actually loaded, "no cert on file" is unknown, not missing.
-  const [requestsLoaded, setRequestsLoaded] = useState(false);
+  const requestsLoaded = requestsRead.data !== null;
   const [badgeCode, setBadgeCode] = useState("");
   const [certUrl, setCertUrl] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -61,19 +70,6 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
     reportDirty("kashrut", dirty);
     return () => reportDirty("kashrut", false);
   }, [dirty, reportDirty]);
-
-  const loadRequests = useCallback(async () => {
-    try {
-      const r = await api.get("/producers/me/kashrut-requests");
-      setRequests(Array.isArray(r.data) ? r.data : []);
-      setRequestsLoaded(true);
-    } catch {
-      // Non-blocking: the request form still works if the list read fails.
-    }
-  }, []);
-  useEffect(() => {
-    loadRequests();
-  }, [loadRequests]);
 
   const uploadCert = async (e) => {
     const file = (e.target.files || [])[0];
@@ -105,7 +101,11 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       setSubmitted(true);
       setBadgeCode("");
       setCertUrl("");
-      loadRequests();
+      setRequestsVersion((n) => n + 1);
+      // MEH-4476: the server clears «בלי תעודת כשרות» on a request; keep the
+      // page's copy in step, so the switch does not come back «on» if the
+      // request is later rejected.
+      onSave({ no_kashrut_certificate: false });
     } catch (err) {
       // 409 duplicate-pending surfaces the backend Hebrew detail inline.
       setError(detailToMessage(err?.response?.data?.detail) || t("error_submit"));
@@ -158,6 +158,15 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
           {t("filter_hint")}
         </p>
       )}
+
+      {/* MEH-4476: «בלי תעודת כשרות» — only while there is no certificate and
+          no request waiting; the server refuses to store it beside a current
+          one and clears it when a request is sent. */}
+      {requestsLoaded &&
+        approvedBadges.length === 0 &&
+        !requests.some((r) => r.status === "pending") && (
+          <KashrutNoneSwitch profile={profile} onSave={onSave} />
+        )}
 
       {/* MEH-4379: dairy / meat / parve. Saves on change, so it never adds to
           the card's unsaved-work flag. */}
@@ -225,14 +234,13 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
           <label htmlFor="kashrut-badge-select" className="text-sm font-medium block">
             {t("select_label")}
           </label>
-          <select
+          <Select tone="tinted"
             id="kashrut-badge-select"
             value={badgeCode}
             onChange={(e) => {
               setBadgeCode(e.target.value);
               setSubmitted(false);
             }}
-            className="w-full border border-primary/30 bg-primary/5 rounded-sm px-3 py-2 text-sm focus-ring"
             data-testid="kashrut-badge-select"
           >
             <option value="">{t("select_placeholder")}</option>
@@ -241,7 +249,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
                 {tBadges(`${CODE_TO_KEY[code]}.label`)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="space-y-1.5">

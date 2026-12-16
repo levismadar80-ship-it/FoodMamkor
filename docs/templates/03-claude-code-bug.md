@@ -269,7 +269,7 @@ Centroid math + outlier producers = bad default.
 ## ✅ Definition of Done
 
 - [ ] Repro confirmed fixed
-- [ ] Regression test added
+- [ ] Regression test added, its input copied from the real case that broke (never edited to pass, testing.md)
 - [ ] pytest + npm run build green
 - [ ] Mobile manual test
 - [ ] preview URL sent

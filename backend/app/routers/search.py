@@ -21,27 +21,30 @@ from typing import Any
 import structlog
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import and_, or_, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business  # MEH-2459
 from app.services.spelling import correct_query  # MEH-1665
-from app.models import Category, DeliveryArea, Producer, Product
+from app.models import Category, DeliveryArea, Producer
 from app.rate_limit import limiter
-from app.schemas.schemas import CategoryHit, ProducerHit, ProductHit, SearchOut
-from app.services.natural_search import (
-    TAG_KINDS,
-    Group,
-    fallback_queries,
-    filter_condition,
-    parse_query,
-    product_tag_condition,
+from app.schemas.schemas import (
+    CategoryHit,
+    ProducerHit,
+    ProductCardOut,
+    ProductHit,
+    SearchOut,
+)
+from app.services.natural_search import fallback_queries, parse_query
+from app.services.product_search import (  # 14/12/2026: product results
+    CARDS_MAX,
+    matching_products,
+    product_cards,
+    token_conditions,
 )
 from app.services.search_service import dropdown_producers  # MEH-4366
-from app.utils.hebrew_search import token_patterns, tokenize
-from app.utils.sql import LIKE_ESCAPE
+from app.utils.hebrew_search import tokenize
 
 logger = structlog.get_logger(__name__)
 
@@ -76,22 +79,9 @@ def _empty() -> SearchOut:
 # module docstring).
 
 
-def _token_conditions(tokens: list[str], columns: list[Any]) -> list[Any]:
-    """One condition per token: OR over (variant x column). AND-ed by .filter().
-
-    Every pattern is escape_like-escaped by token_patterns; escape=LIKE_ESCAPE
-    here is the other half of that contract (MEH-1176).
-    """
-    return [
-        or_(
-            *[
-                column.ilike(pattern, escape=LIKE_ESCAPE)
-                for pattern in token_patterns(token)
-                for column in columns
-            ]
-        )
-        for token in tokens
-    ]
+# The per-token matcher moved to services/product_search.py with the product
+# query (14/12/2026); the city and category queries below share it.
+_token_conditions = token_conditions
 
 
 @router.get("/search", response_model=SearchOut)
@@ -127,21 +117,40 @@ def smart_search(
     return result
 
 
+@router.get("/search/products", response_model=list[ProductCardOut])
+@limiter.limit("60/minute")
+def search_products(
+    request: Request,
+    q: str = Query("", max_length=200),
+    limit: int = Query(CARDS_MAX, ge=1, le=CARDS_MAX),
+    as_typed: bool = Query(False),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Products across businesses for the results page (14/12/2026).
+
+    At most CARDS_MAX cards, PER_BUSINESS of one business, each with
+    `can_add` when one tap can put it in its business's cart. A query that
+    finds nothing as typed is retried the way GET /search retries it (other
+    keyboard layout, spelling, one word less), unless `as_typed`.
+    """
+    q_clean = (q or "").strip()
+    if not q_clean:
+        return []
+    cards = product_cards(db, parse_query(q_clean), q_clean, limit)
+    if cards or as_typed:
+        return cards
+    spell = partial(correct_query, db)
+    for alternative in fallback_queries(q_clean, spell):
+        cards = product_cards(db, parse_query(alternative), alternative, limit)
+        if cards:
+            return cards
+    return []
+
+
 def _is_empty(result: SearchOut) -> bool:
     return not (
         result.producers or result.products or result.cities or result.categories
     )
-
-
-def _product_tag_filter(group: Group) -> Any:
-    """MEH-4342 — a diet / allergen-free word on a product hit: the product
-    carries the tag, OR its name / description says the words."""
-    columns = [Product.name, Product.description]
-    text = and_(*_token_conditions(list(group.words), columns))
-    if group.alt:
-        text = or_(text, and_(*_token_conditions(list(group.alt), columns)))
-    tag = product_tag_condition(group)
-    return text if tag is None else or_(tag, text)
 
 
 def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
@@ -176,51 +185,9 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     ]
 
     # -------- Products (producer catalog) --------
-    # MEH-4095: the product words match the product; the city / delivery
-    # words filter its business («שמן זית אשדוד» → olive oil from a business
-    # in or delivering to Ashdod). No product words and no diet / allergen
-    # word (MEH-4342) → no product hits.
-    # The ids come from a derived table, not a plain IN (SELECT …): the
-    # condition carries EXISTS subqueries on Product, which a subquery inside
-    # a query FROM Product would auto-correlate away (SQLAlchemy "returned no
-    # FROM clauses"). A derived table never correlates, and the id list stays
-    # in the database instead of being read into Python.
-    # MEH-4342: a diet / allergen word («עוגה טבעונית», «ללא גלוטן») is read
-    # on the product row itself, so «טבעוני» alone still lists vegan products.
-    tag_filters = [_product_tag_filter(g) for g in parsed.groups if g.kind in TAG_KINDS]
-    wants_products = bool(text_tokens or tag_filters)
-    business_cond = filter_condition(db, parsed)
-    business_ids = (
-        db.query(Producer.id).filter(is_business(), business_cond).subquery()
-        if business_cond is not None and wants_products
-        else None
-    )
-    product_rows = (
-        (
-            db.query(Product)
-            .options(joinedload(Product.producer))
-            .join(Producer, Producer.id == Product.producer_id)
-            .filter(is_business())  # MEH-2459
-            .filter(Product.is_draft.is_(False))  # MEH-2312: drafts are not public
-            .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
-            .filter(
-                *_token_conditions(text_tokens, [Product.name, Product.description])
-            )
-            .filter(*tag_filters)
-            .filter(
-                *(
-                    [Product.producer_id.in_(select(business_ids.c.id))]
-                    if business_ids is not None
-                    else []
-                )
-            )
-            .order_by((Product.name != q_clean), Product.name.asc())
-            .limit(limit)
-            .all()
-        )
-        if wants_products
-        else []
-    )
+    # MEH-4095 / MEH-4342: the query lives in services/product_search.py,
+    # shared with GET /search/products (the results page's product cards).
+    product_rows = matching_products(db, parsed, q_clean, limit)
     products = [
         ProductHit(
             id=prod.id,

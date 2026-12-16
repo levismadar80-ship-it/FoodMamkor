@@ -11,10 +11,11 @@
  *           (MEH-1651), like the rescue dashboard. The rules live in
  *           backend/app/services/group_buy_no_show.py.
  * Related:  app/[locale]/producer/dashboard/rescue/ (the same marks for bags)
- * History:  MEH-3735 (creation)
+ * History:  MEH-3735 (creation); MEH-4461 (allowNoShow: order staff hand over only)
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { formatPrice } from "@/lib/utils";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
@@ -25,28 +26,55 @@ import { detailToMessage } from "@/lib/errors";
 /** @type {Record<string, string>} */
 const HINT_BY_STATE = { wait: "after_pickup", no_window: "no_window", closed: "closed" };
 
-/** @param {{ gb: { id: string } }} props */
-export default function GroupBuyPickupList({ gb }) {
+/**
+ * @param {{ gb: { id: string }, allowNoShow?: boolean, defaultOpen?: boolean }} props
+ * allowNoShow: false for order staff, who hand over only (MEH-4461).
+ * defaultOpen: the codes show (and load) at once — the staff view, where the
+ * codes are the whole card (MEH-4461).
+ */
+export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen = false }) {
   const t = useTranslations("group_buys.dashboard.pickups");
   const tSettings = useTranslations("group_buys.dashboard.settings");
   // REUSES: rescue.dashboard.status — the same «נמסר» / «לא הגיע» words as rescue bags.
   const tStatus = useTranslations("rescue.dashboard.status");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState(/** @type {any} */ (null));
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
+  // The request alone, no state: the mount effect and load() share it.
+  const fetchPickups = useCallback(async () => {
+    const r = await api.get(`/producers/me/group-buys/${gb.id}/pickups`);
+    const parsed = GroupBuyPickupsSchema.safeParse(r.data);
+    if (!parsed.success) throw new Error("bad pickups payload");
+    return parsed.data;
+  }, [gb.id]);
+
+  const failMessage = useCallback(
+    (/** @type {any} */ error_) => detailToMessage(error_.response?.data?.detail) || tSettings("failed"),
+    [tSettings],
+  );
+
   const load = useCallback(async (keepError = false) => {
     if (!keepError) setError("");
     try {
-      const r = await api.get(`/producers/me/group-buys/${gb.id}/pickups`);
-      const parsed = GroupBuyPickupsSchema.safeParse(r.data);
-      if (!parsed.success) throw new Error("bad pickups payload");
-      setData(parsed.data);
+      setData(await fetchPickups());
     } catch (error_) {
-      setError(detailToMessage(error_.response?.data?.detail) || tSettings("failed"));
+      setError(failMessage(error_));
     }
-  }, [gb.id, tSettings]);
+  }, [fetchPickups, failMessage]);
+
+  // defaultOpen: load once on mount, as a tap on the toggle would. State is
+  // set only from the request's callbacks, and not after unmount.
+  useEffect(() => {
+    if (!defaultOpen) return;
+    let alive = true;
+    fetchPickups().then(
+      (next) => { if (alive) setData(next); },
+      (error_) => { if (alive) setError(failMessage(error_)); },
+    );
+    return () => { alive = false; };
+  }, [defaultOpen, fetchPickups, failMessage]);
 
   const toggle = () => {
     const next = !open;
@@ -92,19 +120,27 @@ export default function GroupBuyPickupList({ gb }) {
             <ul className="divide-y divide-border">
               {data.pickups.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="group-buy-pickup-row">
-                  <span className="font-mono text-base tabular-nums" dir="ltr">{p.pickup_code || "—"}</span>
+                  <span id={`gb-code-${p.id}`} className="font-mono text-base tabular-nums" dir="ltr">{p.pickup_code || "—"}</span>
                   <span className="text-sm text-fg-muted tabular-nums" dir="ltr">×{p.quantity}</span>
+                  {/* MEH-4446: what one unit of this order costs, once the price is final. */}
+                  {p.unit_price !== null && p.unit_price !== undefined && (
+                    <span className="text-sm text-fg-muted" data-testid="group-buy-pickup-unit-price">
+                      {t("unit_price", { price: formatPrice(Number(p.unit_price)) })}
+                    </span>
+                  )}
                   <span className="ms-auto flex gap-2">
                     {p.handed_at && <span className="text-sm text-primary">{tStatus("handed")}</span>}
                     {p.no_show_at && <span className="text-sm text-danger-700">{tStatus("no_show")}</span>}
                     {data.can_mark && !p.handed_at && !p.no_show_at && (
                       <>
-                        <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => markAs(p.id, "handed")} data-testid="group-buy-pickup-handed">
+                        <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => markAs(p.id, "handed")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-handed">
                           {tStatus("handed")}
                         </Button>
-                        <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => markAs(p.id, "no-show")} data-testid="group-buy-pickup-no-show">
-                          {tStatus("no_show")}
-                        </Button>
+                        {allowNoShow && (
+                          <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => markAs(p.id, "no-show")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-no-show">
+                            {tStatus("no_show")}
+                          </Button>
+                        )}
                       </>
                     )}
                   </span>

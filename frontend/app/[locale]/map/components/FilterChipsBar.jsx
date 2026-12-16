@@ -11,6 +11,7 @@ import ServiceChipRow from "./ServiceChipRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useChipCopy } from "@/lib/use-chip-copy";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * The /map filter bar: one category chip row + a "סינון" button + a
@@ -60,9 +61,9 @@ export default function FilterChipsBar({
   const t = useTranslations();
   const withChipCopy = useChipCopy(); // MEH-2748: tag words from messages
   const [sheetOpen, setSheetOpen] = useState(false);
-  // MEH-1441: attach a 16px CATEGORY_ICONS glyph (via the chip's `iconName`) to
+  // MEH-1441: attach a 16px category glyph (via the chip's `glyphSlug`) to
   // each category chip at the render site — map-chips.js stays React-free (only
-  // the string key lives there). "כל" has no iconName → text-only (reset). Memo
+  // the string key lives there). "all" has no glyphSlug → text-only (reset). Memo
   // keyed on visibleCategoryChips (stable ref from useMapFilters) so a chipState
   // toggle re-render doesn't rebuild the glyph elements.
   // Category-tint: the chip's `iconColor` (declared in map-chips.js) flows
@@ -72,12 +73,12 @@ export default function FilterChipsBar({
   const categoryChipsWithIcons = useMemo(
     () =>
       visibleCategoryChips.map((chip) => {
-        // MEH-2163: one total lookup. The "כל" reset chip declares no iconName
+        // MEH-2163: one total lookup. The "all" reset chip declares no glyphSlug
         // and stays text-only; an aggregate chip whose declared key is not in
         // the registry keeps the chip-row policy — NO icon rather than the
         // fallback glyph (same call as ProducersClient's category chips).
-        if (!chip.iconName) return chip;
-        const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.iconName);
+        if (!chip.glyphSlug) return chip;
+        const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.glyphSlug);
         return isFallback ? chip : { ...chip, icon: <Glyph size={16} /> };
       }),
     [visibleCategoryChips],
@@ -118,7 +119,7 @@ export default function FilterChipsBar({
           // MEH-825: ≥44px hit area via the transparent button (min-h-touch
           // + -my-2.5 keeps the visible row compact); the visible pill is the
           // inner span (~24px, AA floor).
-          <button
+          <Pressable
             key={`${tag.kind}:${tag.key}`}
             type="button"
             // MEH-1368: the tag strip is attributes-only now (a category
@@ -133,23 +134,23 @@ export default function FilterChipsBar({
               <span aria-hidden="true">×</span>
               {tag.label}
             </span>
-          </button>
+          </Pressable>
         ))}
-        <button
+        <Pressable
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
           className="inline-flex items-center min-h-touch -my-2.5 text-primary text-2xs no-underline hover:opacity-80 transition"
         >
           {t("map.filter.clear_all")}
-        </button>
+        </Pressable>
       </div>
     );
 
   // MEH-3062: one «סינון» trigger + its sheet, placed by either layout below.
   const filtersControl = (
     <>
-            <button
+            <Pressable
               type="button"
               onClick={() => setSheetOpen((v) => !v)}
               data-testid="map-filters-button"
@@ -182,7 +183,7 @@ export default function FilterChipsBar({
                   {activeFilterTags.length}
                 </span>
               )}
-            </button>
+            </Pressable>
             <FilterSheet
               open={sheetOpen}
               onClose={closeSheet}

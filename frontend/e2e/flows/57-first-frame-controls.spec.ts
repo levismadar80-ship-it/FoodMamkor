@@ -73,7 +73,7 @@ const KNOWN: readonly Known[] = [
     project: /^desktop$/,
     control: /^(header|nav) link \/(login|register)$/,
     reason:
-      "By design (30/10): the session lives in the browser, so the desktop header keeps the space of «כניסה» / «הרשמה» and paints them once the session check answers. A signed-in visitor otherwise saw them flash before her avatar.",
+      "By design (30/10): the session lives in the browser, so the desktop header keeps the space of «כניסה» and paints it once the session check answers. A signed-in visitor otherwise saw it flash before her avatar.",
     card: "MEH-4059",
   },
   {

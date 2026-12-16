@@ -107,6 +107,30 @@ class TestSend:
         assert pf.send_freshness_emails(db, now=NOW)["sent"] == 0
         assert len(sent) == 1
 
+    def test_carries_the_info_reminders_stop_link(self, db, sent, enabled):
+        """Notifications audit 10/12: the monthly email can be stopped alone."""
+        from app.services import owner_email_prefs as prefs
+
+        producer, _ = _business(db)
+        pf.send_freshness_emails(db, now=NOW)
+        (mail,) = sent
+        assert prefs.STOP_LINE[prefs.INFO] in mail["body"]
+        url = mail["headers"]["List-Unsubscribe"].strip("<>")
+        assert prefs.decode_token(url.split("token=", 1)[1]) == (producer.id, prefs.INFO)
+
+    def test_stopped_info_reminders_send_nothing(self, db, sent, enabled):
+        from app.services import owner_email_prefs as prefs
+
+        producer, _ = _business(db)
+        producer.email_opt_outs = [prefs.INFO]
+        db.commit()
+        assert pf.send_freshness_emails(db, now=NOW)["sent"] == 0
+
+    def test_nothing_on_a_festival_weekday(self, db, sent, enabled, monkeypatch):
+        _business(db)
+        monkeypatch.setattr(pf.prefs, "rest_day_today", lambda day=None: True)
+        assert pf.send_freshness_emails(db, now=NOW)["sent"] == 0
+
     def test_name_with_braces_does_not_break_the_send(self, db, sent, enabled):
         _business(db, name="מאפה {אמא}")
         assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
@@ -211,6 +235,9 @@ class TestConfirm:
         # send-day gates are opened for this one test.
         monkeypatch.setattr(pf, "NO_SEND_WEEKDAYS", ())
         monkeypatch.setattr(pf, "LAST_SEND_DAY", 31)
+        # The service also skips Shabbat/festivals; this test only exercises
+        # the confirmation link, so do not couple it to the CI calendar.
+        monkeypatch.setattr(pf.prefs, "rest_day_today", lambda day=None: False)
         producer, _ = _business(db)
         pf.send_freshness_emails(db)
         res = client.post(

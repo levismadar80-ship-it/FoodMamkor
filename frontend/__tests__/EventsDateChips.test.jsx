@@ -40,6 +40,9 @@ const ROWS = [
 ];
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
+// The add CTA at the end of the list (components/HostAddCta.jsx) reads the
+// session; it is not the subject here.
+vi.mock("@/components/HostAddCta", () => ({ default: () => null }));
 // The shell is not the subject; it only has to hand back the tab switch.
 vi.mock("@/components/HubShell", () => ({
   default: ({ onSelect }) => (
@@ -51,8 +54,8 @@ vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "" }));
 vi.mock("@/components/CalendarView", () => ({ default: () => null }));
 vi.mock("@/components/CitySearch", () => ({ default: () => null }));
 vi.mock("@/components/ChipScrollRow", () => ({
-  default: ({ chips, activeKeys, onChipClick }) => (
-    <div data-testid="chip-row">
+  default: ({ chips, activeKeys, onChipClick, ariaLabel }) => (
+    <div data-testid="chip-row" aria-label={ariaLabel}>
       {chips.map((c) => (
         <button
           key={c.key}
@@ -68,11 +71,12 @@ vi.mock("@/components/ChipScrollRow", () => ({
 }));
 
 import EventsClient from "@/app/[locale]/events/EventsClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
 const mount = async () => {
-  render(<EventsClient />);
+  render(<EventsClient />, { wrapper: FreshSwr });
   await screen.findByText("event today");
 };
 
@@ -170,7 +174,7 @@ describe("the chips on the list", () => {
     api.get.mockResolvedValue({
       data: [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
     });
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await screen.findByText("event today");
     expect(chip("when:today")).not.toBeNull();
     expect(chip("when:tomorrow")).toBeNull();
@@ -187,12 +191,21 @@ describe("the chips on the list", () => {
           : [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
       }),
     );
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await screen.findByText("event today");
     fireEvent.click(chip("when:today"));
     fireEvent.click(chip("טעימות"));
     await waitFor(() => expect(screen.getByText("events.list.no_results_cta")).toBeTruthy());
     expect(chip("when:today")).not.toBeNull(); // the way back is still there
     expect(chip("when:today").dataset.active).toBe("true");
+  });
+
+  // MEH-4605 (finding 9, «תווית סינון באירועים»): the row holds the date
+  // shortcuts and the categories, and was named «סינון לפי קטגוריה» only.
+  it("the row is named for both dates and categories", async () => {
+    await mount();
+    expect(chip("when:today")).not.toBeNull();
+    expect(screen.getByTestId("chip-row")).toHaveAttribute("aria-label", "events.list.chips_aria");
+    expect(he.events.list.chips_aria).toBe("סינון לפי מועד וקטגוריה");
   });
 });

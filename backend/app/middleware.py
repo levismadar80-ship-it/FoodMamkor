@@ -7,15 +7,18 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, Response
-from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app import problem_details
 from app.config import settings
 from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
-from app.rate_limit import limiter, resolve_client_ip
+from app.etag import ETagMiddleware
+from app.rate_limit import apply_rate_limit_headers, limiter, resolve_client_ip
 from app.services.analytics import record_request
 from app.utils.pii import redact_url_tokens  # MEH-2974
 
@@ -78,10 +81,24 @@ def apply_security_headers(request: Request, response: Response) -> Response:
     return response
 
 
+def limiter_refusal(request: Request, exc: RateLimitExceeded) -> Response:
+    """slowapi's own 429, marked so `apply_rate_limit_headers` knows the
+    limiter refused it. A 429 a handler raises itself (the MEH-3372 login
+    lockout, the email-change guard) keeps its own Retry-After and is never
+    described with the route's window."""
+    request.state.refused_by_limiter = True
+    # MEH-2109: a problem document when the client asks for one.
+    return problem_details.rate_limited(request, exc)
+
+
 async def add_security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     response: Response = await call_next(request)
+    # MEH-2109: the API has one version so far; saying so lets an agent pin it
+    # and notice a change (the public spec documents the header and policy).
+    response.headers["API-Version"] = "1"
+    apply_rate_limit_headers(request, response)
     return apply_security_headers(request, response)
 
 
@@ -262,7 +279,8 @@ def install_middlewares(app: FastAPI) -> None:
     ``add_middleware`` calls (Starlette wraps in reverse — later call =
     inner on request-in)::
 
-        GZipMiddleware               # innermost — MEH-1833, see note below
+        ETagMiddleware               # innermost — MEH-2109, hands GZip one chunk
+        GZipMiddleware               # MEH-1833, see note below
         DbBulkheadMiddleware         # MEH-2955
         BodySizeLimitMiddleware      # MEH-3374 — outside the bulkhead
         SlowAPIMiddleware
@@ -280,7 +298,7 @@ def install_middlewares(app: FastAPI) -> None:
 
         record_metrics → security_headers → CORS → CorrelationId
                        → SentryRequestScope → SlowAPI → BodySizeLimit
-                       → DbBulkhead → GZip → handler
+                       → DbBulkhead → GZip → ETag → handler
 
     Why this order:
     - CorrelationId must wrap SlowAPI so 429 responses carry
@@ -292,10 +310,17 @@ def install_middlewares(app: FastAPI) -> None:
       that mistake was caught in code review and locked here.
     """
     app.state.limiter = limiter
+    # MEH-2109: each 4xx handler is FastAPI's / slowapi's own, answered as an
+    # RFC 9457 problem document only when the client sends
+    # `Accept: application/problem+json` (app/problem_details.py). The 429 goes
+    # through limiter_refusal first, so the rate-limit headers still know the
+    # limiter refused it.
     app.add_exception_handler(
         RateLimitExceeded,
-        _rate_limit_exceeded_handler,  # type: ignore[arg-type]  # slowapi types the handler for its own exception
+        limiter_refusal,  # type: ignore[arg-type]  # slowapi types the handler for its own exception
     )
+    app.add_exception_handler(StarletteHTTPException, problem_details.http_error)
+    app.add_exception_handler(RequestValidationError, problem_details.validation_error)
     # MEH-2761: Starlette hands an `Exception` handler to ServerErrorMiddleware
     # (outermost), so this is the only way the 500 gets the security headers.
     app.add_exception_handler(Exception, server_error_with_headers)
@@ -327,6 +352,13 @@ def install_middlewares(app: FastAPI) -> None:
     # GETs set is written before GZip rewrites body + Content-Length.
     # Trade-off accepted: SlowAPI's 429 short-circuits outside this layer and
     # is therefore never compressed — those bodies are a few dozen bytes.
+    # MEH-2109: ETag + 304 for anonymous GETs (app/etag.py). Added BEFORE
+    # GZip, so it is the one layer INSIDE it: it hashes the body before
+    # compression (gzip output carries a timestamp, so a tag taken outside
+    # would change on every request), and it hands GZip the whole body in
+    # ONE message, so GZip's 1 KB floor above still applies. Pinned by
+    # tests/test_public_cache_and_gzip.py and tests/test_meh2109_etag.py.
+    app.add_middleware(ETagMiddleware)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     # MEH-2955: cap requests in flight at min(DB pool, threadpool tokens) so a

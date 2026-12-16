@@ -21,6 +21,7 @@ import {
   setCookieConsent,
 } from "@/lib/cookie-consent";
 import { COOKIE_BANNER_HEIGHT_SCRIPT } from "@/lib/cookie-banner-height-inline";
+import { useHydrated, useStoredValue } from "@/lib/use-client-store";
 
 /**
  * Cookie consent — compact bottom bar.
@@ -47,13 +48,16 @@ export default function CookieBanner() {
   // hydration, where it was the /map LCP at 6.4s. A visitor who already
   // answered never sees it: lib/prehydration-flags-inline.js marks <html>
   // before the first paint and app/globals.css hides the pre-mount copy.
-  const [visible, setVisible] = useState(true);
-  const [mounted, setMounted] = useState(false);
+  // MEH-4467: the stored answer and "mounted" are store reads (server and
+  // hydration: no answer, not mounted). `shown` is the visitor's own action
+  // on this page (answered → false, footer link → true); null follows storage.
+  const answered = useStoredValue(hasCookieConsent, false);
+  const mounted = useHydrated();
+  const [shown, setVisible] = useState(/** @type {boolean | null} */ (null));
+  const visible = shown ?? !answered;
   const bannerRef = useRef(null);
 
   useEffect(() => {
-    setVisible(!hasCookieConsent());
-    setMounted(true);
     // MEH-3196: the footer's «הגדרות עוגיות» re-opens the banner.
     const reopen = () => setVisible(true);
     window.addEventListener(COOKIE_SETTINGS_EVENT, reopen);
@@ -83,8 +87,8 @@ export default function CookieBanner() {
 
   const accept = (mode) => {
     // setCookieConsent also fires the "cookie-consent" event. Still required:
-    // ClarityScript.jsx listens for it to activate analytics on consent, and
-    // LocationBanner.jsx arms its reveal on it (MEH-2394). MEH-850 only moved
+    // ClarityScript.jsx listens for it to activate analytics on consent (the
+    // home location banner did too until MEH-3080 removed it). MEH-850 only moved
     // the chat-FAB *positioning* off this event onto the --cookie-banner-h var.
     // MEH-3196: analytics, Clarity and session replay attach once and cannot
     // be detached in place. Withdrawing "all" therefore reloads the page, so
@@ -108,6 +112,8 @@ export default function CookieBanner() {
       // (the MEH-2835 mechanism) instead of stacking over the page above it.
       data-chat-hide=""
       data-prehydration={mounted ? undefined : ""}
+      // Not drawn until its last child is parsed (globals.css [data-parse-whole]).
+      data-parse-whole=""
       aria-label={t("aria_label")}
     >
       <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
@@ -141,6 +147,7 @@ export default function CookieBanner() {
           </Button>
         </div>
       </div>
+      <span data-parse-end="" hidden />
     </div>
     {/* MEH-3820: the server-HTML copy publishes its own height before the first
         paint, so /map reserves the banner's strip from the start instead of

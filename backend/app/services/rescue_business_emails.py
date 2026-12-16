@@ -20,6 +20,7 @@ from datetime import date
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.models.models import RescueOffer, RescueOrder
 from app.services.booking_cancellations import owner_emails
@@ -65,7 +66,7 @@ def send_business_reservation_email(
             business_pay_line(m.prepay, m.pickup_code, shekels_text(m.total_agorot))
             if m.prepay
             else f"קוד האיסוף: {m.pickup_code}. בקופה אומרים את הקוד ומשלמים "
-            f"{shekels_text(m.total_agorot)} ₪."
+            f"{shekels_text(m.total_agorot)} {MARKET.currency_symbol}."
         )
         + "\n"
         f"איסוף {day} {m.pickup_from}–{m.pickup_until}.\n\n"
@@ -133,15 +134,15 @@ def send_business_refund_email(
         f"שריון של {_bags(m.qty)} בוטל עכשיו (קוד האיסוף {m.pickup_code}).\n"
         + (
             # MEH-3897: the business marked it paid, so no «אם».
-            "סימנת שהמקדמה התקבלה, ולכן צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
+            "סימנתם שהמקדמה התקבלה, ולכן צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
             if paid and deposit
-            else f"סימנת שהתשלום מראש התקבל, ולכן צריך להחזיר {shekels_text(m.total_agorot)} ₪ "
+            else f"סימנתם שהתשלום מראש התקבל, ולכן צריך להחזיר {shekels_text(m.total_agorot)} {MARKET.currency_symbol} "
             "באותה דרך שבה שולם.\n\n"
             if paid
             # A deposit's size is the business's, not ours: no amount.
             else "אם המקדמה כבר התקבלה, צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
             if deposit
-            else f"אם התשלום מראש כבר התקבל, צריך להחזיר {shekels_text(m.total_agorot)} ₪ "
+            else f"אם התשלום מראש כבר התקבל, צריך להחזיר {shekels_text(m.total_agorot)} {MARKET.currency_symbol} "
             "באותה דרך שבה שולם.\n\n"
         )
         + "את כל השריונים אפשר לראות בלוח הבקרה:\n"

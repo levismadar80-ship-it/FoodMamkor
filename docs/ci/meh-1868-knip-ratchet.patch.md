@@ -1,5 +1,12 @@
 # MEH-1868 chunk 3 — arm the Knip gate via the ratchet
 
+> **Update 09/12/2026 (MEH-4489):** the baseline is now 0. A live run with zero
+> findings no longer needs `--allow-empty`: `lint-ratchet.mjs` runs a control
+> (knip.json without `ignoreIssues`, which must report over 1,000 findings) and
+> accepts the zero only then. The `pr-checks.yml` comment that calls the
+> baseline grandfathered findings is stale; it is a workflow file, so it is
+> left for the next workflow patch.
+
 **Staged for Sapir. CC cannot apply this**: `.github/workflows/**` is mechanically
 denied (`.claude/settings.json` `permissions.deny` → `Edit/Write/MultiEdit(.github/workflows/**)`),
 per MEH-1837.

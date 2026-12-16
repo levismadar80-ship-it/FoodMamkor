@@ -91,12 +91,22 @@ def parse_plural_selectors(value: str) -> list[str] | None:
         while pos < len(value) and depth > 0:
             ch = value[pos]
             if ch == "'":
-                # ICU quote: skip until matching closing quote.
-                pos += 1
-                while pos < len(value) and value[pos] != "'":
+                # ICU's default DOUBLE_OPTIONAL mode treats apostrophes as
+                # literals unless they precede syntax that needs quoting.
+                if pos + 1 < len(value) and value[pos + 1] == "'":
+                    pos += 2  # Escaped apostrophe.
+                elif pos + 1 < len(value) and value[pos + 1] in "{}#":
                     pos += 1
-                if pos < len(value):
-                    pos += 1  # Consume closing quote.
+                    while pos < len(value):
+                        if value[pos] == "'":
+                            if pos + 1 < len(value) and value[pos + 1] == "'":
+                                pos += 2
+                                continue
+                            pos += 1  # Closing ICU quote.
+                            break
+                        pos += 1
+                else:
+                    pos += 1  # Ordinary apostrophe, e.g. "weren't".
             elif ch == "{":
                 depth += 1
                 pos += 1

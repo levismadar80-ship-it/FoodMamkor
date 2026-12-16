@@ -26,37 +26,33 @@ import EmptyState from "@/components/ui/EmptyState";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
 // MEH-999: shared back link — one owner for target + arrow direction.
-import BackLink from "@/components/ui/BackLink";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import PageHeader from "@/components/ui/PageHeader";
+import { useAdminList } from "@/lib/use-admin-list";
+import Pressable from "@/components/ui/Pressable";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const [items, setItems] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const isProducer = !authLoading && user?.role === "producer";
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading]);
+    if (!user || user.role !== "producer") router.push("/login");
+  }, [user, authLoading, router]);
 
-  const load = async () => {
-    try {
-      const res = await api.get("/producers/me/recipes");
-      setItems(res.data || []);
-    } catch {
-      setItems([]);
-    }
-  };
+  // MEH-4467: the list is a cached read (useAdminList), not a load() that an
+  // effect calls; `reload` after a write. A failed read shows the empty
+  // state, as before.
+  const list = useAdminList(isProducer ? "/producers/me/recipes" : null);
+  /** @type {any[] | null} null = no answer yet (skeleton) */
+  const items = list.loading ? null : list.rows;
+  const load = list.reload;
 
   const handleDelete = async (recipeId) => {
     if (!window.confirm(t("delete_confirm"))) return;
@@ -73,31 +69,24 @@ export default function ProducerRecipesPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
-          when the button unmounts. */}
-      <div className="flex items-center justify-between mb-6 min-h-touch">
-        <div>
-          {/* MEH-999: entered from the Tools tab (tools/page.js:101), so back
-              goes to Tools — not the overview. */}
-          <BackLink href="/producer/dashboard/tools" label={t("back")} />
-          <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
-            {t("heading")}
-          </h1>
-        </div>
-        {/* MEH-1097 F14: hide the top toggle in the empty state — the EmptyState
-            CTA is the single "publish" button there. It returns once recipes
-            exist, or while the create form is open (rendering as "close").
-            MEH-1655: also hidden while loading (items === null) — it used to
-            render then jump to the EmptyState CTA on an empty result. */}
-        {items !== null && !(items.length === 0 && !showForm) && (
-          <Button
-            onClick={() => setShowForm((v) => !v)}
-            variant="primary" size="sm"
-          >
-            {showForm ? t("btn_close_form") : t("btn_open_form")}
-          </Button>
-        )}
-      </div>
+      {/* MEH-1655: PageHeader keeps the title row at CTA height when the
+          button unmounts. */}
+      {/* MEH-999: entered from the Tools tab, so back goes to Tools. */}
+      <PageHeader
+        back={{ href: "/producer/dashboard/tools", label: t("back") }}
+        title={t("heading")}
+        action={
+          /* MEH-1097 F14: hide the top toggle in the empty state — the
+             EmptyState CTA is the single "publish" button there. It returns
+             once recipes exist, or while the create form is open (rendering
+             as "close"). MEH-1655: also hidden while loading. */
+          items !== null && !(items.length === 0 && !showForm) ? (
+            <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
+              {showForm ? t("btn_close_form") : t("btn_open_form")}
+            </Button>
+          ) : null
+        }
+      />
 
       {showForm && (
         <div className="mb-8">
@@ -187,17 +176,19 @@ export default function ProducerRecipesPage() {
                 <span>·</span>
                 <Link
                   href={`/producer/dashboard/recipes/${r.id}/edit`}
-                  className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                  className="inline-flex items-center min-h-touch md:min-h-0 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                 >
                   {t("edit")}
                 </Link>
                 <span>·</span>
-                <button
+                {/* Height only, no .tap-area: its 44px-wide ::before overlapped
+                    «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
+                <Pressable
                   onClick={() => handleDelete(r.id)}
-                  className="text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
+                  className="inline-flex items-center min-h-touch md:min-h-0 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
                 >
                   {t("delete")}
-                </button>
+                </Pressable>
               </div>
             </div>
           ))}

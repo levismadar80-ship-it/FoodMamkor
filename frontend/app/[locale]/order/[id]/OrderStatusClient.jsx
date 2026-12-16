@@ -23,7 +23,7 @@
  *           MEH-4199 (the business's prepay link, PrepayButton)
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -49,6 +49,7 @@ import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
 const THUMB_PX = 56;
+const LINE_THUMB_PX = 40;  // MEH-4518: the product photo beside each line
 // MEH-4332: how long the change dialog waits for the menu before it lets go.
 const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
@@ -59,17 +60,23 @@ import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
+import PageTitle from "@/components/ui/PageTitle";
+import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 
-/** @param {{ start: string, end: string, kind: string, address?: string | null, open?: boolean }} props
- *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only. */
-function WhenLine({ start, end, kind, address, open = false }) {
+/** @param {{ start: string, end: string, kind: string, address?: string | null, where?: string | null, open?: boolean }} props
+ *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only.
+ *   where: MEH-4231, the point or city a pending order asked for. */
+function WhenLine({ start, end, kind, address, where, open = false }) {
   const t = useTranslations("order_status");
   const locale = useLocale();
   const values = { day: dayLabel(start, locale), ...rangeEnds(start, end) };
-  if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}</p>;
+  // MEH-4231: «· {where}», as the confirmed line carries «· {address}».
+  const at = where ? ` · ${isolate(where)}` : "";
+  if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}{at}</p>;
   if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}</p>;
   // MEH-3960: a pending order shows the time she asked for, with no address.
-  if (kind.startsWith("requested_")) return <p data-testid="order-requested">{t(kind, values)}</p>;
+  if (kind.startsWith("requested_")) return <p data-testid="order-requested">{t(kind, values)}{at}</p>;
+  if (kind.startsWith("proposed_")) return <p data-testid="order-proposed-time">{t(kind, values)}</p>;
   if (kind === "when_pickup" && address) return <p data-testid="order-when">{t("when_pickup", { ...values, address: isolate(address) })}</p>;
   if (kind === "when_pickup") return <p data-testid="order-when">{t("when_pickup_no_address", values)}</p>;
   return <p data-testid="order-when">{t("when_delivery", values)}</p>;
@@ -78,6 +85,7 @@ function WhenLine({ start, end, kind, address, open = false }) {
 /** @param {{ order: any }} props */
 function Lines({ order }) {
   const t = useTranslations("order_status");
+  const weighed = useWeighedLine();
   // MEH-4389: a custom request has no lines: her guests and what she asked for.
   // Sapir 07/12: her request in one cream block, with the photo she sent.
   if (order.is_custom) {
@@ -96,11 +104,16 @@ function Lines({ order }) {
     );
   }
   return (
-    <ul className="text-sm text-text space-y-0.5">
+    <ul className="text-sm text-text space-y-2" data-testid="order-lines">
       {order.items.map((line, index) => (
-        <li key={`${line.name}-${index}`}>
-          {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
-          {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+        <li key={`${line.name}-${index}`} className="flex items-center gap-3">
+          {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
+              photo, as in the order sheet she filled (OrderSheetLines). */}
+          <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />
+          <span className="min-w-0">
+            {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+          </span>
         </li>
       ))}
     </ul>
@@ -111,7 +124,7 @@ function Lines({ order }) {
 function Proposal({ order, busy, onAccept, onCancel }) {
   const t = useTranslations("order_status");
   const p = order.proposal;
-  const kind = order.fulfilment === "delivery" ? "when_delivery" : "when_pickup";
+  const kind = order.fulfilment === "delivery" ? "proposed_delivery" : "proposed_pickup";
   return (
     <div className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid="order-proposal">
       {/* MEH-4012: a day order's proposal carries the hour it is agreed for. */}
@@ -275,11 +288,16 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
       )}
       {view.requested && order.slot_start && order.slot_end && (
-        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} open={handoverOf(order).open} />
+        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
+      {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{t("proposal_pending")}</p>}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       {view.when && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
+      )}
+      {/* Under the agreed time it explains: «אושרה» is not «מוכנה», and a business may skip «מוכנה». */}
+      {order.status === "confirmed" && order.fulfilment === "pickup" && (
+        <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t("confirmed_pickup_guidance")}</p>
       )}
       {view.when && order.slot_start && order.slot_end && (
         <AddToCalendarButton
@@ -298,8 +316,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
       )}
       {view.code && (
         <div className="rounded-lg border border-border bg-surface p-4 text-center" data-testid="order-code">
-          <p className="text-3xl font-black tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
-          <p className="text-sm text-fg-muted">{t("code")}</p>
+          <p className="text-3xl font-bold tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
+          <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
         </div>
       )}
       {view.proposal && (
@@ -322,7 +340,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} testId="order-prepay" />
       )}
       {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
-      <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_address : null} />
+      <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_navigation_address : null} />
       {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
       {order.seller_id_number && (
         <div className="text-xs text-fg-muted">
@@ -383,6 +401,16 @@ export default function OrderStatusClient({ orderId }) {
   const [missing, setMissing] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  // MEH-4543: Next scrolls to a hash's element and, when there is none (the
+  // `#t=` token is not one), leaves the scroll where the last page had it
+  // (layout-router.js: «A missing hash target is still a handled scroll
+  // intent»). From the order sheet that was the business page's footer. A
+  // child's layout effect runs before Next's scroll handler, which then has
+  // nothing to do.
+  useLayoutEffect(() => {
+    if (tokenFromHash(window.location.hash)) window.scrollTo(0, 0);
+  }, []);
+
   useEffect(() => {
     const body = buyerRef(orderId, tokenFromHash(window.location.hash));
     ref.current = body;
@@ -422,7 +450,7 @@ export default function OrderStatusClient({ orderId }) {
   if (missing) notFound();
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-status-page">
-      <h1 className="font-headline-md text-xl font-black text-text">{t("title")}</h1>
+      <PageTitle kind="tool">{t("title")}</PageTitle>
       {failed && <InlineMessage tone="error">{t("failed")}</InlineMessage>}
       {/* data-route-loader: the footer waits while this shows (MEH-3878, globals.css). */}
       {!ready && !failed && (

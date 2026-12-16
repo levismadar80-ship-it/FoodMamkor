@@ -60,8 +60,10 @@ from app.services.product_order_menu import takes_orders
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
     BUYER_VIEW_AFTER_CLOSE,
+    BUYER_VIEW_LOADS,
     buyer_view,
     buyer_view_expired,
+    buyer_views,
 )
 from app.utils.clock import utc_now
 
@@ -299,12 +301,14 @@ def list_own_orders(
         # MEH-4070: + guest orders on her verified phone
         db.query(ProductOrder)
         .filter(listed_clause(user, shown_since))
+        .options(*BUYER_VIEW_LOADS)  # MEH-4126
         .order_by(ProductOrder.created_at.desc())
         .limit(MAX_OWN_ORDERS)
         .all()
     )
     _private(response)
-    return {"orders": [buyer_view(db, order) for order in orders]}
+    # MEH-4126: one read per table for the whole list, not 5-7 per order.
+    return {"orders": buyer_views(db, orders)}
 
 
 @router.post(

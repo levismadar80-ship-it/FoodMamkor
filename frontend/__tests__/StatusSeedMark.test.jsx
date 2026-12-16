@@ -58,7 +58,7 @@ describe("the Leaf is retired as the brand mark", () => {
     }
     // MEH-3464: the email unsubscribe landings render through one component.
     expect(read("components/EmailLinkUnsubscribe.jsx")).toContain('icon={ok ? "seed" : LinkBreak}');
-    for (const f of ["app/[locale]/delivery-waitlist/unsubscribe/UnsubscribeClient.jsx", "app/[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx", "app/[locale]/unsubscribe/weekly/UnsubscribeClient.jsx"]) {
+    for (const f of ["app/[locale]/delivery-waitlist/unsubscribe/UnsubscribeClient.jsx", "app/[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx", "app/[locale]/unsubscribe/weekly/UnsubscribeClient.jsx", "app/[locale]/unsubscribe/order-copies/UnsubscribeClient.jsx"]) {
       expect(read(f)).toContain("<EmailLinkUnsubscribe");
     }
   });

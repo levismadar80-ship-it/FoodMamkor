@@ -19,6 +19,7 @@ import {
   stashOwnerInviteCodeSent,
   stashOwnerInviteToken,
 } from "@/lib/claim-token";
+import { useStoredValue } from "@/lib/use-client-store";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import useFreshGoogleCredential from "./useFreshGoogleCredential";
 import { env } from "@/lib/env";
@@ -31,6 +32,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Module:   OwnerInviteClient
@@ -105,10 +107,27 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   // takes it only while it is a few minutes old.
   const [googleCredential, setGoogleCredential] = useFreshGoogleCredential(user?.id);
 
-  const [token, setToken] = useState(null);
-  const [view, setView] = useState(VIEW.LOADING);
+  // MEH-4467: the token is read where it lives, not copied into state by an
+  // effect. The tab's stored token: null when there is none, undefined on the
+  // server and while hydrating (not read yet).
+  const storedToken = useStoredValue(readOwnerInviteToken, undefined);
+  // This tab refused to store the path's token (see the effect below).
+  const [stashRefused, setStashRefused] = useState(false);
+  let liveToken = null;
+  if (tokenFromPath) liveToken = stashRefused ? tokenFromPath : null;
+  else liveToken = storedToken ?? null;
+  // The token this page works on, pinned once known: dropping the stored token
+  // after a 404 must not change which link the page speaks for.
+  const [token, setToken] = useState(/** @type {string | null} */ (null));
+  if (liveToken && liveToken !== token) setToken(liveToken);
   const [invite, setInvite] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  // The invite read's outcome, with the {attempt, token} it answered: a newer
+  // attempt shows the loader until its own answer arrives.
+  const [loaded, setLoaded] = useState(/** @type {{ key: string, view: string } | null} */ (null));
+  // A view an action decided (the link died on send or accept). It wins over
+  // the read's outcome.
+  const [forcedView, setView] = useState(/** @type {string | null} */ (null));
 
   // v3. `email` is seeded from the invite when it carries one and is hers to
   // change until a code has been sent; `codeSentTo` is the address the live
@@ -139,18 +158,16 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       // render tree only. The address keeps the token and the flow still
       // works — this page needs no navigation away and back, unlike /claim,
       // because there is no sign-in step in the middle.
-      setToken(tokenFromPath);
-      return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the outcome of this effect's own write to sessionStorage; nothing in render can know it before the write
+      setStashRefused(true);
     }
-    const stored = readOwnerInviteToken();
-    if (stored) setToken(stored);
-    else setView(VIEW.INVALID);
   }, [tokenFromPath]);
 
+  const readKey = token ? `${attempt}|${token}` : null;
   useEffect(() => {
-    if (!token) return undefined;
+    if (!readKey) return undefined;
     let cancelled = false;
-    setView(VIEW.LOADING);
+    const settle = (next) => setLoaded({ key: readKey, view: next });
     api
       .get(`/auth/owner-invite/${encodeURIComponent(token)}`)
       .then((response) => {
@@ -171,9 +188,9 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
             setEmail(sentTo);
             setCodeSentTo(sentTo.trim().toLowerCase());
           }
-          setView(VIEW.READY);
+          settle(VIEW.READY);
         } else {
-          setView(VIEW.LOAD_ERROR);
+          settle(VIEW.LOAD_ERROR);
         }
       })
       .catch((error) => {
@@ -183,15 +200,22 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         // Anything else is a fault on our side and keeps its own retry.
         if (error?.response?.status === 404) {
           clearOwnerInviteToken();
-          setView(VIEW.INVALID);
+          settle(VIEW.INVALID);
         } else {
-          setView(VIEW.LOAD_ERROR);
+          settle(VIEW.LOAD_ERROR);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [token, attempt]);
+  }, [readKey, token]);
+
+  let view = VIEW.LOADING;
+  if (forcedView) view = forcedView;
+  else if (token) view = loaded?.key === readKey ? loaded.view : VIEW.LOADING;
+  // No token yet: the path's is on its way to storage, or storage is not read
+  // yet (server, hydration). Otherwise there is no link to speak for.
+  else if (!tokenFromPath && storedToken !== undefined) view = VIEW.INVALID;
 
   const farmerRequired = Boolean(invite?.requires_farmer_declaration);
   const trimmedEmail = email.trim();
@@ -263,7 +287,9 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       });
       // Hold the loading view until the dashboard opens: refreshUser returns
       // her as an owner, and any intermediate view would flash in between.
-      setView(VIEW.LOADING);
+      // Written as this read's outcome, not a forced view: a page kept alive
+      // and shown again re-reads, and that answer must replace the loader.
+      setLoaded({ key: readKey, view: VIEW.LOADING });
       clearOwnerInviteToken();
       // The accept answers with her access token. Without storing it she is
       // not signed in: refreshUser returns early on an empty token and the
@@ -341,9 +367,9 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   return (
     <Shell testid="owner-invite-ready">
-      <h1 className="font-headline-lg text-3xl font-black text-text" data-testid="owner-invite-title">
+      <PageTitle kind="page" data-testid="owner-invite-title">
         {t("title", { business: invite.producer_name })}
-      </h1>
+      </PageTitle>
       <p className="text-fg-muted mt-2 mb-6" data-testid="owner-invite-subtitle">
         {t("subtitle")}
       </p>
@@ -373,6 +399,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       {!tokenFromPath && (
         <p className="text-sm text-fg-muted mb-4" data-testid="owner-invite-has-account">
           {t("existing.has_account")}{" "}
+          {/* eslint-disable-next-line design-system/no-html-anchor -- loginHrefBackHere() already carries the /en prefix; ui/Link would add a second one */}
           <a href={loginHrefBackHere()} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current" data-testid="owner-invite-login-link">
             {t("existing.login_link")}
           </a>
@@ -542,7 +569,7 @@ function Preview({ preview }) {
           />
         </div>
       )}
-      <p className="font-headline-lg text-xl font-black text-text" data-testid="owner-invite-preview-name">
+      <p className="font-headline-lg text-xl font-bold text-text" data-testid="owner-invite-preview-name">
         {preview.name}
       </p>
       {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}

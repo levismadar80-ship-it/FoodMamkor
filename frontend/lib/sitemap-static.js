@@ -26,6 +26,8 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   // unconditional; the pagination branch keeps emitting pages 2..N and its
   // page-1 entry is de-duplicated against this one.
   { path: "/producers", priority: 0.8, changeFrequency: "daily" },
+  // MEH-4406: the season hub, one evergreen URL.
+  { path: "/producers/season", priority: 0.6, changeFrequency: "daily" },
   { path: "/about", priority: 0.6, changeFrequency: "monthly" },
   // MEH-875: secondary indexable landing routes (all under app/[locale]/).
   { path: "/about/process", priority: 0.5, changeFrequency: "monthly" },
@@ -70,6 +72,7 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "/about/for-businesses/guides/whatsapp-replies", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/events-workshops", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/getting-paid", priority: 0.4, changeFrequency: "monthly" },
+  { path: "/about/for-businesses/guides/self-check", priority: 0.4, changeFrequency: "monthly" },
 ]);
 
 /** The pages to offer now: the list minus any whose flag is off. */

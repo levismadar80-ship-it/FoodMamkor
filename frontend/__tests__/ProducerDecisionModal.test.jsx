@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ProducersPageWrapper from "@/app/[locale]/admin/producers/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the list reads through useUserApi, which waits for a signed-in user.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 // MEH-2209 — the admin decision modal: ONE composer whose chosen REASON picks
 // the endpoint. A fixable reason sends POST /request-changes (the business
@@ -145,7 +151,7 @@ const submitBtn = (dialog) => within(dialog).getByTestId("decision-submit");
 const textbox = (dialog) => within(dialog).getByRole("textbox");
 
 async function openViaKebab(rowName = "מאפיית הבוקר") {
-  render(<ProducersPageWrapper />);
+  render(<ProducersPageWrapper />, { wrapper: FreshSwr });
   await screen.findByText(rowName);
   fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
   fireEvent.click(screen.getByRole("menuitem", { name: "דחייה" }));
@@ -164,7 +170,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
   // --- entry points --------------------------------------------------------
 
   it("offers דחייה on a pending row", async () => {
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית הבוקר");
     fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
     expect(screen.getByRole("menuitem", { name: "דחייה" })).toBeInTheDocument();
@@ -172,14 +178,14 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
 
   it("does NOT offer דחייה on an approved row", async () => {
     mockApi({ rows: [APPROVED_ROW] });
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("חוות הזית");
     fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
     expect(screen.queryByRole("menuitem", { name: "דחייה" })).not.toBeInTheDocument();
   });
 
   it("the row's בקשת השלמה button opens the SAME modal, focused on group 1 with nothing chosen", async () => {
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית הבוקר");
     fireEvent.click(screen.getByRole("button", { name: "בקשת השלמה" }));
 
@@ -385,7 +391,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
         ? Promise.reject({ response: { status: 422, data: { detail: "חסרה תמונה ראשית" } } })
         : Promise.resolve({ data: {} }),
     );
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית הבוקר");
     fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
 
@@ -410,7 +416,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
         ? Promise.reject({ response: { status: 422, data: { detail: "חסר מספר רישיון" } } })
         : Promise.resolve({ data: {} }),
     );
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית הבוקר");
     fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
 
@@ -461,7 +467,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
 
   it("shows an error (and no radios) when the presets fetch fails", async () => {
     mockApi({ presetsFail: true });
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית הבוקר");
     fireEvent.click(screen.getAllByRole("button", { name: "פעולות נוספות" })[0]);
     fireEvent.click(screen.getByRole("menuitem", { name: "דחייה" }));

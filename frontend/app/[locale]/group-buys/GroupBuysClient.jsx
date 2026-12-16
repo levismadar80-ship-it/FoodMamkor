@@ -1,13 +1,15 @@
 // @ts-check
 "use client";
 
+import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import HubShell from "@/components/HubShell";
 import api from "@/lib/api";
+import { useApi } from "@/lib/use-api";
 import Image from "next/image";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -101,7 +103,8 @@ function GroupBuyCard({ gb }) {
           {gb.title}
         </h2>
         {/* MEH-2472: what is being bought. */}
-        {gb.product_name && (
+        {/* MEH-4451: hidden when it only repeats the title. */}
+        {distinctFrom(gb.product_name, gb.title) && (
           <p className="text-sm text-text" data-testid="group-buy-product-name">
             {gb.product_name}
           </p>
@@ -157,9 +160,12 @@ function GroupBuyCard({ gb }) {
           )
             .filter(([, , note]) => note)
             .map(([kind, Icon, note]) => (
-              <span key={kind} className="inline-flex items-center gap-1.5 min-w-0" data-testid={`group-buy-card-${kind}`}>
-                <Icon size={16} aria-hidden="true" className="shrink-0" />
-                <span className="truncate">{note}</span>
+              <span key={kind} className="inline-flex items-start gap-1.5 min-w-0" data-testid={`group-buy-card-${kind}`}>
+                <Icon size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
+                {/* Design pass 09/12: two lines, not one. A pickup note usually
+                    ends with its hours («…יום ה' שאחרי סגירת הקבוצה, 17:00»),
+                    and one truncated line cut exactly them off at 390. */}
+                <span className="line-clamp-2">{note}</span>
               </span>
             ))}
         </div>
@@ -181,18 +187,11 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // eyebrow (events.list.eyebrow_events reads "EVENTS" in en).
   const tWhatsOn = useTranslations("home.whats_on");
   const tErr = useTranslations();
-  // MEH-2233: the server's list is the first paint, for the first load only,
-  // which is always status «open» with no city. It is then refreshed quietly
-  // (no skeleton): the HTML can be up to a minute old, and a Back from a group
-  // page replays the router's cached copy, whose counts may be out of date.
-  // Every later load fetches as before. The values are fixed at mount (state);
-  // the ref only marks the seed used, in the effect below (a ref read during
-  // render breaks react-hooks/refs).
+  // MEH-2233: the server's list is the first paint for its own query (status
+  // «open», no city), then refreshed quietly (no skeleton): the HTML can be up
+  // to a minute old, and a Back from a group page replays the router's cached
+  // copy. A failed refresh keeps the server's list on screen. Fixed at mount.
   const [initialList] = useState(() => (Array.isArray(initialItems) ? initialItems : null));
-  const seed = useRef(initialList);
-  const [items, setItems] = useState(() => initialList ?? []);
-  const [loading, setLoading] = useState(() => !initialList);
-  const [error, setError] = useState(false);
   const [city, setCity] = useState("");
   // MEH-3736 → MEH-3857: the city the user saved on the site is offered as
   // the first option of the empty city field, not filled in after the load.
@@ -228,39 +227,24 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
     };
   }, [city]);
 
-  useEffect(() => {
-    const first = seed.current;
-    seed.current = null; // one use only
-    // MEH-2233: seeded → refresh without the skeleton and keep the seed on failure.
-    load({ quiet: Boolean(first && !city && statusFilter === "open") });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [city, statusFilter]);
-
-  // MEH-3736: only the latest list request may write. The saved-city seed
-  // makes «all cities, then my city» a routine pair of requests, and an older
-  // answer landing last would show every city under a filled city field.
-  const lastLoad = useRef(0);
-  const load = async ({ quiet = false } = {}) => {
-    const id = ++lastLoad.current;
-    if (!quiet) setLoading(true);
-    setError(false);
-    try {
-      const params = { status: statusFilter };
-      if (city) params.city = city;
-      const r = await api.get("/group-buys", { params });
-      if (id !== lastLoad.current) return;
-      setItems(r.data);
-    } catch {
-      if (id !== lastLoad.current) return;
-      if (quiet) return; // the server's list stays on screen
-      // MEH-863 F12: surface the failure (error state + retry) instead of
-      // swallowing it into the empty state (MEH-325 silent-except pattern).
-      setError(true);
-      setItems([]);
-    } finally {
-      if (id === lastLoad.current) setLoading(false);
-    }
-  };
+  // MEH-4467: the list is a keyed read (useApi, SWR), not a load() that an
+  // effect calls. Each city / status is its own key, so an older answer can
+  // never land under a newer filter (MEH-3736 kept a request counter for
+  // that). A filter change shows the skeleton, as before.
+  const listParams = city ? { status: statusFilter, city } : { status: statusFilter };
+  const isSeedQuery = !city && statusFilter === "open";
+  const list = useApi("/group-buys", {
+    params: listParams,
+    fallbackData: isSeedQuery && initialList ? initialList : undefined,
+  });
+  /** @type {any[]} */
+  const items = Array.isArray(list.data) ? list.data : [];
+  // MEH-863 F12: a failed read is its own state (retry), not the empty list —
+  // unless rows are on screen (the server's list, MEH-2233).
+  const error = Boolean(list.error) && list.data === undefined && !list.isValidating;
+  // First answer for this query, or a retry after a failure.
+  const loading = list.data === undefined && (!list.error || list.isValidating);
+  const load = () => list.mutate();
 
   return (
     <div>

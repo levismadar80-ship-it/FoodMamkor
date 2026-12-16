@@ -20,6 +20,7 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{ htmlFor?: string, labelId?: string, label: string, help: string, required?: boolean, testId?: string }} props
@@ -45,7 +46,7 @@ export default function FieldHelpLabel({ htmlFor, labelId, label, help, required
           )}
         </Tag>
         {/* 44px tap target around a 20px mark (DESIGN.md sizing minimums). */}
-        <button
+        <Pressable
           type="button"
           data-testid={testId}
           aria-label={`${t("trigger")} ${label}`}
@@ -60,7 +61,7 @@ export default function FieldHelpLabel({ htmlFor, labelId, label, help, required
           >
             ?
           </span>
-        </button>
+        </Pressable>
       </div>
       <p
         id={panelId}

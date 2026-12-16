@@ -31,6 +31,7 @@ const RESERVED = new Set([
   "about", "admin", "favorites", "login", "map",
   "p", "producer", "rate", "register", "settings", "terms",
   "upgrade", "messages", "discover", "publish", "newsletter", "my-orders",
+  "cart", // MEH-4069 follow-up: «העגלות שלי»
   "my-group-buys", // MEH-3609
   "api", "_next", "favicon.ico", "manifest.json",
   "robots.txt", "sitemap.xml", "sw.js",
@@ -46,6 +47,8 @@ const RESERVED = new Set([
   "oauth",
   // MEH-3216 stage 5a: the buyer's order status page /order/[id].
   "order",
+  // MEH-4424: the order-copy verify and unsubscribe pages /order-destinations/*.
+  "order-destinations",
   // MEH-2974: the owner-invite page — the approved-business sibling of
   // /claim, and reserved for the same two reasons: a business whose slug is
   // "owner-invite" would collide with it, and `isProducerDetail` would
@@ -93,6 +96,8 @@ const RESERVED = new Set([
   "account-deleted",
   // MEH-3393: the monthly page-freshness confirm page (/freshness/confirm).
   "freshness",
+  // MEH-4568: the pre-holiday hours confirm page (/holiday-hours/confirm).
+  "holiday-hours",
   // MEH-2109: the public MCP server docs page (/mcp).
   "mcp",
 ]);

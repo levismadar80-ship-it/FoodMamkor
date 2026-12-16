@@ -1,6 +1,7 @@
 /**
  * MEH-2369 — each hub page's generateMetadata wires hubRobots to its own
  * count: noindex when the hub is known-empty, no robots override otherwise.
+ * MEH-4605: /rescue joins — it was the one hub left indexable when empty.
  * The rule itself is unit-tested in HubSupplySitemap.test.js; this file proves
  * each of the three pages actually asks for ITS hub (a wrong key would read
  * another hub's count and pass the rule tests).
@@ -19,6 +20,8 @@ vi.mock("next-intl/server", () => ({
 // next/navigation; stub them.
 vi.mock("@/app/[locale]/events/EventsClient", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/group-buys/GroupBuysClient", () => ({ default: () => null }));
+vi.mock("@/components/rescue/RescueList", () => ({ default: () => null }));
+vi.mock("@/components/HubShell", () => ({ default: () => null }));
 vi.mock("@/lib/env", () => ({
   SITE_URL: "https://mehamakor.co.il",
   API_URL: "https://api.example.test",
@@ -27,6 +30,7 @@ vi.mock("@/lib/env", () => ({
 import { generateMetadata as eventsMeta } from "@/app/[locale]/(whats-on)/events/page";
 import { generateMetadata as experiencesMeta } from "@/app/[locale]/(whats-on)/experiences/page";
 import { generateMetadata as groupBuysMeta } from "@/app/[locale]/group-buys/page";
+import { generateMetadata as rescueMeta } from "@/app/[locale]/rescue/page";
 
 const params = { params: Promise.resolve({ locale: "he" }) };
 
@@ -34,6 +38,7 @@ const CASES = [
   ["events", eventsMeta],
   ["experiences", experiencesMeta],
   ["groupBuys", groupBuysMeta],
+  ["rescue", rescueMeta],
 ];
 
 beforeEach(() => getHubCount.mockReset());

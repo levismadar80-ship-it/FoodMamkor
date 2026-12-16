@@ -22,13 +22,15 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import { BADGE_CONFIG, isKashrutCurrent } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { formatDate } from "@/lib/format-date";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 // Phosphor icon size used in trait tags + the action row.
 const ICON_SIZE_SM = 16;
 // Column count for the table — used by the empty-state and story-card
 // sub-row's colSpan. MEH-509 PR3: bumped 6 → 7 (added Risk column).
-// Seven columns on desktop. On mobile only three survive — name, status,
-// actions — via `hidden md:table-cell` on city/categories/tags/risk.
+// Seven columns on desktop; on a phone city/categories/tags/risk are hidden
+// via `hidden md:table-cell`.
 //
 // MEH-2070 (A-narrow): this is the approvals queue, the one admin surface a
 // phone has to be able to finish work on, because manual approval is a LOCK.
@@ -37,14 +39,22 @@ const ICON_SIZE_SM = 16;
 // off-screen on the inline axis, measured under MEH-2230, which fixed the
 // kebab's vertical clamp and correctly left this for a layout decision.
 //
-// Dropping columns rather than rebuilding the table as cards is deliberate:
-// the four hidden ones are triage context (city, categories, tags, risk) and
-// none of them is what the approve/reject decision is made on — that happens
-// on the single-business screen. The three that stay are identity, state, and
-// the control. colSpan stays 7: a colSpan wider than the visible column count
-// is clamped by the renderer, so the detail rows still span the full width in
-// both layouts.
+// Four columns stay hidden on a phone: they are triage context (city,
+// categories, tags, risk) and none of them is what the approve/reject decision
+// is made on — that happens on the single-business screen. The three that stay
+// are identity, state, and the control; since design pass 10/12 they are laid
+// out as two lines per row (PHONE_ROW below), not three table columns. The
+// detail rows are blocks there, so colSpan (7, for desktop) does not apply.
 const TABLE_COLUMN_COUNT = 7;
+
+// Design pass 10/12, item 3: below md a row is two lines instead of three
+// columns, so the actions no longer stack one per line beside a narrow name.
+// Line 1: name (with its dot, tags, city) and the status badges; line 2: every
+// action, side by side. The table, its sections and each row are blocks/flex
+// there, so no column width is shared between rows (MEH-3818's sideways
+// slides cannot happen). md and up: the table is untouched.
+const PHONE_ROW = "max-md:flex max-md:flex-wrap max-md:items-start";
+const PHONE_SUBROW = "max-md:block [&>td]:max-md:block";
 
 // MEH-509 PR3: hardcoded score thresholds per spec. Constants here so a
 // future tuning of the buckets only touches this file.
@@ -93,7 +103,7 @@ export function ResubmissionBadge({ producer }) {
   if (count <= 0 || producer.status !== "pending") return null;
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-sky-800 px-2 py-0.5 text-2xs font-medium"
+      className="inline-flex items-center gap-1 rounded-full bg-gold-on-dark/30 text-gold-deep px-2 py-0.5 text-2xs font-medium"
       title={producer.rejection_reason || undefined}
       data-testid="resubmission-badge"
       data-count={count}
@@ -122,7 +132,7 @@ export function WaitingBadge({ producer }) {
   const days = p.business_days_waiting ?? 0;
   // 0–1 neutral · 2 amber · >=3 red. Thresholds live here and in
   // __tests__/AdminQueueWaitingBadge.test.jsx, which pins each boundary.
-  let cls = "bg-gray-100 text-gray-600";
+  let cls = "bg-background-alt text-fg-muted";
   if (isQueued && days >= 3) cls = "bg-danger-100 text-danger-800";
   else if (isQueued && days === 2) cls = "bg-warning-100 text-warning-800";
 
@@ -168,7 +178,7 @@ export function WaitingBadge({ producer }) {
 // Tooltip surfaces the full reasoning when present.
 function RiskBadge({ score, reasoning }) {
   const t = useTranslations("admin");
-  let cls = "bg-gray-100 text-gray-600";
+  let cls = "bg-background-alt text-fg-muted";
   let label = t("producers.table.risk.unknown");
   if (typeof score === "number") {
     if (score <= RISK_LOW_MAX) {
@@ -286,7 +296,7 @@ export function ProducerTags({ producer }) {
         <span
           title={t(dedupTitleKey(producer._dup))}
           aria-label={t("producers.table.tags.dedup")}
-          className="inline-flex items-center gap-0.5 rounded-full bg-orange-100 text-orange-800 px-1.5 py-0.5 text-2xs font-medium"
+          className="inline-flex items-center gap-0.5 rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-2xs font-medium"
         >
           <Warning size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />
           {t("producers.table.tags.dedup")}
@@ -315,12 +325,13 @@ function ReferralSource({ producer }) {
     "auth.register.producer.fields.referral_source.options",
   );
   const key = producer.referral_source;
-  let value = "—";
+  // MEH-4451: no answer → no line. «מאיפה שמעו: —» on every empty row was
+  // noise (25 of them on one staging page).
+  if (!key) return null;
+  let value = tOpt(key);
   if (key === "other") {
     const other = (producer.referral_source_other || "").trim();
-    value = other ? `${tOpt("other")}: ${other}` : tOpt("other");
-  } else if (key) {
-    value = tOpt(key);
+    if (other) value = `${tOpt("other")}: ${other}`;
   }
   return (
     <div className="text-2xs text-muted mt-0.5">
@@ -337,24 +348,24 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
   const busy = isBusy || (() => false);
   const isPending = p.status === "pending";
   return (
-    // MEH-2587: below md the actions are plain 16px-tall text links in a narrow
+    // MEH-2587 (40px) → MEH-4482 (44px): below md the actions are plain 16px-tall text links in a narrow
     // column — hard to hit with a thumb. Give each a 40px-tall row there (same
     // target height `.table-stack` gives the other admin tables' actions).
-    <div className="flex gap-3 flex-wrap max-md:gap-y-0 max-md:*:min-h-10 max-md:*:inline-flex max-md:*:items-center">
+    <div className="flex gap-3 flex-wrap max-md:gap-y-0 max-md:*:min-h-touch max-md:*:min-w-touch max-md:*:justify-center max-md:*:inline-flex max-md:*:items-center">
       {/* MEH-745 surfaced approve for two waiting states, `pending` and
           `pending_whatsapp`; the second was removed in MEH-2124, leaving one.
           MEH-1011 Chunk 2: pass the full producer so the approve-422 handler
           can open request-changes prefilled with the gate-matched chip. */}
       {isPending && (
-        <button onClick={() => onQuickApprove(p)} disabled={busy(`approve:${p.id}`)} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
+        <Pressable onClick={() => onQuickApprove(p)} disabled={busy(`approve:${p.id}`)} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
           {t("producers.table.actions.approve_short")}
-        </button>
+        </Pressable>
       )}
       {/* MEH-1011 Chunk 2: non-terminal "please complete" request — pending only. */}
       {isPending && (
-        <button onClick={() => onRequestChanges(p)} disabled={busy(`request-changes:${p.id}`)} className="text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
+        <Pressable onClick={() => onRequestChanges(p)} disabled={busy(`request-changes:${p.id}`)} className="text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
           {t("producers.table.actions.request_changes")}
-        </button>
+        </Pressable>
       )}
       <Link href={`/admin/producers/${p.id}/edit`} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs">
         {t("common.edit")}
@@ -451,10 +462,9 @@ function PendingPhotoThumb({ url, index, producerName, t }) {
   const [broken, setBroken] = React.useState(false);
   const alt = t("producers.table.photo_preview.thumb_alt", { index: index + 1, name: producerName });
   return (
-    <a
+    <ExternalLink
       href={url}
-      target="_blank"
-      rel="noopener noreferrer"
+      newTab
       title={alt}
       className="relative block shrink-0 rounded-sm overflow-hidden border border-border bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       style={{ width: PENDING_THUMB_PX, height: PENDING_THUMB_PX }}
@@ -481,7 +491,7 @@ function PendingPhotoThumb({ url, index, producerName, t }) {
           className="h-full w-full object-cover"
         />
       )}
-    </a>
+    </ExternalLink>
   );
 }
 
@@ -525,12 +535,14 @@ function AdminProducersRow({ producer, isStoryOpen, handlers, checklist }) {
     !!checklist && PENDING_PHOTO_STATUSES.includes(p.status);
   return (
     <React.Fragment>
-      <tr className="border-t hover:bg-background/50">
-        <td className="px-4 py-3 font-medium">
+      <tr className={`border-t hover:bg-background/50 ${PHONE_ROW}`}>
+        <td className="px-4 py-3 font-medium max-md:flex-1 max-md:min-w-0">
           <div className="flex items-center gap-2">
             <CompletenessBadge missing={missing} priority={priority} />
             <span>{p.name}</span>
           </div>
+          {/* Below md the city column is hidden; its value rides under the name. */}
+          {p.city && <div className="md:hidden text-xs font-normal text-muted mt-0.5">{p.city}</div>}
           {/* MEH-2952 chunk 4: in the name cell, not the md-only tags cell,
               so a phone sees that this «approved» row is off the site. */}
           <TestBusinessTag producerId={p.id} />
@@ -539,7 +551,7 @@ function AdminProducersRow({ producer, isStoryOpen, handlers, checklist }) {
         <td className="hidden md:table-cell px-4 py-3 text-muted">{p.city || "—"}</td>
         <td className="hidden md:table-cell px-4 py-3 text-xs">{p.categories?.map((c) => c.name).join(", ") || "—"}</td>
         <td className="hidden md:table-cell px-4 py-3 text-xs"><ProducerTags producer={p} /></td>
-        <td className="px-4 py-3">
+        <td className="px-4 py-3 max-md:shrink-0 max-md:max-w-[50%]">
           <div className="flex flex-col items-start gap-1">
             <StatusBadge status={p.status} />
             {/* MEH-2495: drafts only — has the owner claimed it yet? */}
@@ -556,19 +568,19 @@ function AdminProducersRow({ producer, isStoryOpen, handlers, checklist }) {
           </div>
         </td>
         <td className="hidden md:table-cell px-4 py-3"><RiskBadge score={p.risk_score} reasoning={p.risk_reasoning} /></td>
-        <td className="px-4 py-3">
+        <td className="px-4 py-3 max-md:basis-full max-md:pt-0 max-md:pb-2">
           <ProducerActions producer={p} isStoryOpen={isStoryOpen} {...handlers} />
         </td>
       </tr>
       {showPhotoPreview && (
-        <tr>
+        <tr className={PHONE_SUBROW}>
           <td colSpan={TABLE_COLUMN_COUNT} className="px-6 pt-0 pb-4 bg-background/30">
             <PendingPhotoStrip producer={p} />
           </td>
         </tr>
       )}
       {showReviewChecklist && (
-        <tr>
+        <tr className={PHONE_SUBROW}>
           <td colSpan={TABLE_COLUMN_COUNT} className="px-6 pt-0 pb-4 bg-background/30">
             <AdminReviewChecklist
               open={checklist.openId === p.id}
@@ -588,7 +600,7 @@ function AdminProducersRow({ producer, isStoryOpen, handlers, checklist }) {
         </tr>
       )}
       {isStoryOpen && (
-        <tr>
+        <tr className={PHONE_SUBROW}>
           <td colSpan={TABLE_COLUMN_COUNT} className="px-6 pb-5 bg-background/60">
             <StoryCardCanvas
               producer={p}
@@ -624,25 +636,26 @@ function TableHead() {
     </>
   );
   return (
-    <thead className="bg-background">
-      <tr>
+    <thead className="bg-background max-md:block">
+      <tr className={PHONE_ROW}>
         {/* MEH-3818: below md the name column takes all the width the other two
             leave, and they keep their own content's width. Shared out by the
             browser instead, a search that swapped the rows re-divided it and
             slid every cell sideways (CLS 0.14 on a phone, MEH-3809 guard). */}
-        <th className="text-start px-4 py-3 font-medium text-muted max-md:w-full">{t("producers.table.columns.name")}</th>
+        <th className="text-start px-4 py-3 font-medium text-muted max-md:flex-1">{t("producers.table.columns.name")}</th>
         <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.city")}</th>
         <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.categories")}</th>
         <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.tags")}</th>
         {/* MEH-3818: no wrap. On a phone the label and its (i) broke onto two
             lines whenever the rows below narrowed the column, so a search
             result moved the whole table 20px (CLS 0.17, MEH-3809 guard). */}
-        <th className="text-start px-4 py-3 font-medium text-muted whitespace-nowrap">
+        <th className="text-start px-4 py-3 font-medium text-muted whitespace-nowrap max-md:shrink-0">
           {t("producers.table.columns.status")}
           <InfoTooltip content={statusTooltip} label={t("producers.table.status_tooltip_label")} position="bottom" />
         </th>
         <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.risk")}</th>
-        <th className="text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.actions")}</th>
+        {/* Below md the actions are the second line of each row, under its name. */}
+        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.actions")}</th>
       </tr>
     </thead>
   );
@@ -651,7 +664,7 @@ function TableHead() {
 function EmptyRow({ incompleteOnly }) {
   const t = useTranslations("admin");
   return (
-    <tr>
+    <tr className={PHONE_SUBROW}>
       <td colSpan={TABLE_COLUMN_COUNT} className="text-center py-8 text-muted">
         {incompleteOnly ? t("producers.table.all_complete") : t("producers.table.empty")}
       </td>
@@ -676,7 +689,7 @@ export default function AdminProducersTable({
   return (
     <div className="bg-surface border border-border rounded-md overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-md:block">
           <TableHead />
           {/* MEH-3818: a new set of rows (a search, a filter, another page) is
               a new list, drawn in place of the old one. Keyed by its ids, a
@@ -684,12 +697,12 @@ export default function AdminProducersTable({
               top, which the browser counts as a layout shift (CLS 0.13 on a
               phone, MEH-3809 guard). The same rows re-read (after an approve)
               keep their key and their open menus. */}
-          <tbody key={rows.map((p) => p.id).join(",")}>
+          <tbody key={rows.map((p) => p.id).join(",")} className="max-md:block">
             {/* MEH-2096: a failed fetch must never reuse EmptyRow — "no
                 businesses awaiting approval" is the one message that must be
                 true, because manual approval has no automatic fallback. */}
             {loadError && (
-              <tr>
+              <tr className={PHONE_SUBROW}>
                 <td colSpan={TABLE_COLUMN_COUNT} className="py-6">
                   <AdminLoadError onRetry={onRetryLoad} testId="admin-producers-load-error" />
                 </td>

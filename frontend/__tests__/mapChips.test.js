@@ -14,20 +14,20 @@ const CATEGORY_CHIPS = RAW_CATEGORY_CHIPS.map(heChipCopy);
 const TOGGLE_CHIPS = RAW_TOGGLE_CHIPS.map(heChipCopy);
 
 const dbCategories = [
-  { id: 1, name: "בשר ועוף", emoji: "🥩" },
-  { id: 2, name: "ירקות ופירות", emoji: "🥬" },
-  { id: 3, name: "חלב וגבינות", emoji: "🥛" },
-  { id: 4, name: "לחם ומאפה", emoji: "🍞" },
+  { id: 1, name: "בשר ועוף", slug: "meat", emoji: "🥩" },
+  { id: 2, name: "ירקות ופירות", slug: "veg", emoji: "🥬" },
+  { id: 3, name: "חלב וגבינות", slug: "dairy", emoji: "🥛" },
+  { id: 4, name: "לחם ומאפה", slug: "bread", emoji: "🍞" },
 ];
 
 describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
-  it("includes 'all' as the first chip with null matches", () => {
-    expect(CATEGORY_CHIPS[0]).toEqual({ key: "all", label: "כל", matches: null });
+  it("includes 'all' as the first chip with null slugs", () => {
+    expect(CATEGORY_CHIPS[0]).toEqual({ key: "all", label: "כל", slugs: null });
   });
 
   it("includes the four spec category chips with Hebrew labels", () => {
-    // MEH-1082: labels unified with the app taxonomy (matches arrays keep the
-    // legacy DB names — see the dbCategories fixture + resolveCategoryId tests).
+    // MEH-1082: labels unified with the app taxonomy (MEH-4467: chips match
+    // DB rows by slug — see the dbCategories fixture + resolveCategoryId tests).
     const labels = CATEGORY_CHIPS.map((c) => c.label);
     expect(labels).toContain("בשר ודגים");
     expect(labels).toContain("ירקות ופירות");
@@ -38,16 +38,16 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
     expect(labels).toContain("מאפים וקינוחים");
   });
 
-  it("MEH-1441: each category chip declares a CATEGORY_ICONS glyph key; 'all' stays iconless", () => {
+  it("MEH-1441: each category chip declares a glyph slug; 'all' stays iconless", () => {
     const byKey = Object.fromEntries(CATEGORY_CHIPS.map((c) => [c.key, c]));
     // Reset chip is the differentiator — never gets a leading glyph.
-    expect(byKey.all.iconName).toBeUndefined();
-    // Aggregate chips point at a canonical CATEGORY_ICONS key (built into a 16px
-    // element at the render site, keeping this module React-free).
-    expect(byKey.meat.iconName).toBe("בשר");
-    expect(byKey.produce.iconName).toBe("ירקות");
-    expect(byKey.dairy.iconName).toBe("חלב וגבינות");
-    expect(byKey.bread.iconName).toBe("לחמים ואפייה");
+    expect(byKey.all.glyphSlug).toBeUndefined();
+    // Aggregate chips point at a category slug (built into a 16px element at
+    // the render site, keeping this module React-free). MEH-4467: by slug.
+    expect(byKey.meat.glyphSlug).toBe("meat");
+    expect(byKey.produce.glyphSlug).toBe("veg");
+    expect(byKey.dairy.glyphSlug).toBe("dairy");
+    expect(byKey.bread.glyphSlug).toBe("bread");
   });
 
   it("category-tint: each category chip declares an iconColor from CATEGORY_STYLES; 'all' has none", () => {
@@ -112,20 +112,20 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
 });
 
 describe("resolveCategoryId", () => {
-  it("returns null for 'all' (no matches array)", () => {
+  it("returns null for 'all' (no slugs)", () => {
     const all = CATEGORY_CHIPS.find((c) => c.key === "all");
     expect(resolveCategoryId(all, dbCategories)).toBe(null);
   });
 
-  it("matches the primary Hebrew name", () => {
+  it("matches by slug", () => {
     const meat = CATEGORY_CHIPS.find((c) => c.key === "meat");
     expect(resolveCategoryId(meat, dbCategories)).toBe(1);
   });
 
-  it("falls through to the alt match when primary is missing", () => {
+  it("matches by slug whatever the row's name, and never by a name alone (MEH-4467)", () => {
     const meat = CATEGORY_CHIPS.find((c) => c.key === "meat");
-    const alt = [{ id: 99, name: "בשר", emoji: "🥩" }];
-    expect(resolveCategoryId(meat, alt)).toBe(99);
+    expect(resolveCategoryId(meat, [{ id: 99, name: "שם חדש", slug: "meat" }])).toBe(99);
+    expect(resolveCategoryId(meat, [{ id: 98, name: "בשר" }])).toBe(null);
   });
 
   it("returns null when no candidate matches", () => {
@@ -143,23 +143,23 @@ describe("resolveCategoryId", () => {
 // the first. This is the OR-across-matches fix — resolveCategoryId (first-match)
 // stays for the "does this chip match anything?" visibility check in useMapFilters.
 describe("resolveCategoryIds", () => {
-  it("returns [] for 'all' (no matches array)", () => {
+  it("returns [] for 'all' (no slugs)", () => {
     const all = CATEGORY_CHIPS.find((c) => c.key === "all");
     expect(resolveCategoryIds(all, dbCategories)).toEqual([]);
   });
 
-  it("returns EVERY matched id when the DB carries several of the chip's names", () => {
+  it("returns EVERY matched id when the DB carries several of the chip's categories", () => {
     const meat = CATEGORY_CHIPS.find((c) => c.key === "meat");
-    // meat.matches = [בשר ועוף, בשר, דגים, בשר ודגים, בשר, עוף ודגים].
+    // meat.slugs = [meat, fish].
     const db = [
-      { id: 1, name: "בשר ועוף", emoji: "🥩" },
-      { id: 5, name: "דגים", emoji: "🐟" },
-      { id: 9, name: "חלב וגבינות", emoji: "🥛" }, // unrelated — excluded
+      { id: 1, name: "בשר ועוף", slug: "meat", emoji: "🥩" },
+      { id: 5, name: "דגים", slug: "fish", emoji: "🐟" },
+      { id: 9, name: "חלב וגבינות", slug: "dairy", emoji: "🥛" }, // unrelated — excluded
     ];
     expect(resolveCategoryIds(meat, db)).toEqual([1, 5]);
   });
 
-  it("returns the single id when only one name matches", () => {
+  it("returns the single id when only one slug matches", () => {
     const dairy = CATEGORY_CHIPS.find((c) => c.key === "dairy");
     expect(resolveCategoryIds(dairy, dbCategories)).toEqual([3]);
   });
@@ -193,9 +193,9 @@ describe("chipStateToParams", () => {
 
   it("MEH-1465: an aggregate chip emits ALL its matched ids (OR-across-matches)", () => {
     const db = [
-      { id: 1, name: "בשר ועוף", emoji: "🥩" },
-      { id: 5, name: "דגים", emoji: "🐟" },
-      { id: 2, name: "ירקות ופירות", emoji: "🥬" },
+      { id: 1, name: "בשר ועוף", slug: "meat", emoji: "🥩" },
+      { id: 5, name: "דגים", slug: "fish", emoji: "🐟" },
+      { id: 2, name: "ירקות ופירות", slug: "veg", emoji: "🥬" },
     ];
     expect(
       chipStateToParams(
@@ -226,9 +226,9 @@ describe("chipStateToParams", () => {
 
   it("MEH-1465: unions an aggregate chip's ids with a single-id chip", () => {
     const db = [
-      { id: 1, name: "בשר ועוף", emoji: "🥩" },
-      { id: 5, name: "דגים", emoji: "🐟" },
-      { id: 3, name: "חלב וגבינות", emoji: "🥛" },
+      { id: 1, name: "בשר ועוף", slug: "meat", emoji: "🥩" },
+      { id: 5, name: "דגים", slug: "fish", emoji: "🐟" },
+      { id: 3, name: "חלב וגבינות", slug: "dairy", emoji: "🥛" },
     ];
     // meat → [1, 5], dairy → [3]; union preserves insertion order → [1, 5, 3].
     expect(

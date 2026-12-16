@@ -20,7 +20,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { GuideBlocks } from "@/components/GuideArticle";
 import ProducerCard from "@/components/ProducerCard";
-import Heading from "@/components/ui/Heading";
+import ReadingProgress from "@/components/ReadingProgress";
 import { Link } from "@/i18n/navigation";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
@@ -28,6 +28,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { publishedStories, storyBySlug, storyPath } from "@/lib/stories";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -96,6 +97,7 @@ export default async function StoryPage({ params }) {
   return (
     <section className="min-h-svh bg-background text-text">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <ReadingProgress />
         <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden rounded-xl mb-8">
           <Image
             src={optimizeCloudinary(story.coverImage, { width: COVER_WIDTH })}
@@ -111,9 +113,9 @@ export default async function StoryPage({ params }) {
             {t("eyebrow")}
             <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
           </span>
-          <Heading level={1} className="mb-3 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
+          <PageTitle kind="page" tone="primary" className="mb-3">
             {t("title")}
-          </Heading>
+          </PageTitle>
           <p className="text-lg leading-relaxed text-fg-muted">{t("preview")}</p>
         </header>
 

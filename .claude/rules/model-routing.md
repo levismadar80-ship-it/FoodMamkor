@@ -14,12 +14,18 @@ line below is house policy and not Anthropic's recommendation, it says so.
 | Opus at `xhigh` still fails | **Fable** (`fable`), for that problem only, then back to Opus | `high` |
 | A subagent that searches files, reads logs or CI output, lists routes, collects call sites | **Haiku** (`haiku`) | default |
 | A subagent that has to judge what it reads: the rule-5a reviewer, a multi-file audit | **Sonnet** (`sonnet`) | default |
-| The rule-5a reviewer on a RED-tier PR (ADR-016) | **Fable** (`fable`); Opus if Fable is refused or out of usage, and the PR says so | default |
+| The rule-5a reviewer on a RED-tier PR (ADR-016) | **Sonnet first**, in narrow passes (testing.md «RED-tier PRs»); **Fable** only when needed, as that section says | default |
 
+- **Sonnet whenever it does not hurt quality (Sapir 15/12/2026).** A thread
+  or subagent whose work Sonnet does as well (research, reading, drafts,
+  admin edits) runs on Sonnet; Opus where quality would drop. A thread that
+  commits stays on Opus (STANDING_RULES «Thread model»), and reviews start on
+  Sonnet (testing.md «RED-tier PRs»).
 - **Never `max`.** House policy. Anthropic's wording is "reserve for frontier
   problems"; nothing in this repo is one.
-- **Fable is an escalation, never a starting point** — with one exception, the
-  RED-tier reviewer row above (Sapir 15/11, MEH-3271; reconciled in
+- **Fable is an escalation, never a starting point**, the RED-tier reviewer
+  included since 15/12/2026 (Sapir's card: «Sonnet קודם, Fable רק כשצריך»;
+  before that the RED reviewer started on Fable, MEH-3271,
   `docs/decisions/rulings-2026-11-17.md` §א8). House policy, stricter
   than Anthropic's (move up when results at `xhigh` still fall short). Say in
   the PR body when a problem was escalated and why.
@@ -39,6 +45,16 @@ line below is house policy and not Anthropic's recommendation, it says so.
   `sonnet`. Without the field a subagent runs on the session's model.
 - One call: the Agent tool's `model` parameter (an alias). This is how a
   search or log-reading subagent is put on Haiku.
+- The default for a subagent started with no model and no `model:` field:
+  `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in `.claude/settings.json` `env`
+  (MEH-4467, 09/12). Both of those win over it, and without
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` it does not move Explore or Plan
+  (code.claude.com/docs/en/sub-agents «Choose a model»). It is set since
+  PR #6336 (Sapir's word, 10/12/2026), but it reaches a thread only where the
+  settings loaded: with no `/etc/claude-code/managed-settings.json`, name the
+  model on every Agent call by the table above. The rule-5a reviewer
+  is started with an explicit `model`, as before this default, so the default
+  never picks it; moving it is Sapir's decision (09/12, «אל תחליף עדיין»).
 - The built-in Explore and Plan agents run on the session's model. They are
   not cheaper unless the call names a model.
 

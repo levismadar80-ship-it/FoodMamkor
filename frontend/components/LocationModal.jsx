@@ -10,16 +10,8 @@ import { canLocate, locateCity } from "@/lib/locate-city";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
-
-// City keys → HE values are the API/canonical names (Hebrew). Display labels
-// resolve via t(`modals.location.popular_cities.${key}`) so /en/ shows the
-// transliterated form ("Tel Aviv", "Jerusalem", etc.).
-const POPULAR_CITIES = [
-  { key: "tel_aviv", canonical: "תל אביב-יפו" },
-  { key: "jerusalem", canonical: "ירושלים" },
-  { key: "haifa", canonical: "חיפה" },
-  { key: "beersheba", canonical: "באר שבע" },
-];
+import Pressable from "@/components/ui/Pressable";
+import PopularCityChips from "@/components/PopularCityChips";
 
 export default function LocationModal({ open, onClose, onSelectCity }) {
   const t = useTranslations("modals.location");
@@ -40,13 +32,16 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
   // marked focus-return absent for this file; the code disagreed and the code wins.
   useFocusReturn(open);
 
+  // Modal stays mounted (renders null) when closed, so state survives a
+  // close/reopen — clear any stale inline geo error on close (MEH-1192).
+  // During render, not in the effect below (react-hooks/set-state-in-effect).
+  if (!open && geoError) setGeoError("");
+
   // MEH-2039: Esc (pre-existing) + Tab trap + initial focus + body scroll lock.
   // REUSES: LoginPromptModal.jsx:42-77 — the same four concerns in one effect,
   // copied rather than reinvented.
   useEffect(() => {
-    // Modal stays mounted (renders null) when closed, so state survives a
-    // close/reopen — clear any stale inline geo error on close (MEH-1192).
-    if (!open) { setGeoError(""); return; }
+    if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") { onClose(); return; }
       if (e.key !== "Tab") return;
@@ -142,6 +137,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
       ref={overlayRef}
       className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 sm:px-4"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
+      role="presentation"
     >
       {/* MEH-2039: aria-label -> aria-labelledby. The panel HAS a visible <h2>,
           and APG/MDN both say the accessible name should come from it rather
@@ -195,7 +191,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
             MEH-2306: z-10 because the h2/p below are `relative` (to paint over
             the contour SVG) and come later in the DOM, so without it the h2
             paints over the X and takes its clicks. */}
-        <button
+        <Pressable
           ref={closeRef}
           type="button"
           onClick={onClose}
@@ -203,7 +199,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           aria-label={t("close_aria")}
         >
           <X size={16} weight="regular" />
-        </button>
+        </Pressable>
 
         {/* MEH-2038: pe-10 (40px) reserves the button's footprint — it spans
             16→60px from the card edge while the p-6 content box starts at 24px,
@@ -237,26 +233,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           </InlineMessage>
         )}
 
-        {/* MEH-910: 2×2 grid on mobile balances the 4 city chips (was
-            flex-wrap → 3 + 1 orphan at 390px); sm:flex restores the
-            desktop single-row layout unchanged. */}
-        <div className="grid grid-cols-2 gap-2 mb-5 sm:flex sm:flex-wrap">
-          {POPULAR_CITIES.map(({ key, canonical }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => handleCityPick(canonical)}
-              className="px-4 py-3 rounded-lg bg-background-alt border border-accent/40 text-gold-deep hover:bg-primary hover:border-primary hover:text-white transition-colors min-h-touch text-sm font-medium"
-            >
-              {/* MEH-1430: label wrapped so a future «· N» count (data-gated,
-                  MEH-974) can append inside this span without reflowing the
-                  grid — slot only, no count logic. */}
-              <span className="inline-flex items-center gap-1">
-                <span>{t(`popular_cities.${key}`)}</span>
-              </span>
-            </button>
-          ))}
-        </div>
+        <PopularCityChips onPick={handleCityPick} />
 
         {/* MEH-1430: hairline divider, then the outlined near-me button. */}
         <div className="border-t border-border mb-4" aria-hidden="true" />
@@ -271,13 +248,13 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           {geoLoading ? t("geo_loading") : t("geo_button")}
         </Button>
 
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
         >
           {t("skip")}
-        </button>
+        </Pressable>
       </div>
     </div>
   );

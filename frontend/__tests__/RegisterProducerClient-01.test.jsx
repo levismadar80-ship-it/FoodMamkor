@@ -5,9 +5,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
 import homes from "@/lib/signup-field-homes.json";
 import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
+import { registerPosts } from "./helpers/register-post";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
 // 5-frame nav (MEH-847), city/address payload (MEH-853), short_description
@@ -256,7 +258,7 @@ beforeEach(() => {
 // of "מתחילים" (not an auto-skip-under-test flag) so every walk exercises the
 // production entry path before reaching frame 01.
 async function renderWizard() {
-  render(<RegisterProducerClient />);
+  render(<RegisterProducerClient />, { wrapper: FreshSwr });
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
 }
 
@@ -334,8 +336,8 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const [url, body] = api.post.mock.calls[0];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const [url, body] = registerPosts(api.post)[0];
     expect(url).toBe("/auth/register/producer");
     // Chunk C + D fields ride along, plus the pre-existing frozen fields.
     expect(body).toMatchObject({
@@ -357,6 +359,20 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     expect(body).toHaveProperty("farmer_declaration_accepted", false);
     // Non-upgrade path also carries the account fields.
     expect(body).toMatchObject({ email: "t@example.com", name: "טסט" });
+    // MEH-3326: every box ticked, the brand-post one included.
+    expect(body).toHaveProperty("social_consent", true);
+  });
+
+  // MEH-3326: the brand-post box is optional; left alone it goes as false.
+  it("the brand-post box left unticked submits fine and sends social_consent: false", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    await fillDetailsToStory();
+    const social = screen.getByTestId("social-consent-checkbox");
+    screen.getAllByRole("checkbox").filter((cb) => cb !== social).forEach((cb) => fireEvent.click(cb));
+    fireEvent.click(screen.getByText(`${K}.actions.submit`));
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    expect(registerPosts(api.post)[0][1]).toHaveProperty("social_consent", false);
   });
 });
 
@@ -398,7 +414,7 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     // submit without checking the declaration boxes → blocked at the ToS gate
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
     expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.terms_required`);
-    expect(api.post).not.toHaveBeenCalled();
+    expect(registerPosts(api.post)).toHaveLength(0);
   });
 });
 
@@ -406,7 +422,7 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
 // Its organizer door (MEH-2917) moved onto the account frame.
 describe("RegisterProducerClient — no pre-flight screen (MEH-3656)", () => {
   it("opens straight on the account frame, with no pre-flight screen", async () => {
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByText(`${K}.steps.account.title`)).toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight-start")).not.toBeInTheDocument();
@@ -415,7 +431,7 @@ describe("RegisterProducerClient — no pre-flight screen (MEH-3656)", () => {
   });
 
   it("keeps the organizer door on the account frame, as a link to the organizer route", async () => {
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     await screen.findByText(`${K}.steps.account.title`);
     const link = screen.getByTestId("register-preflight-organizer-link");
     expect(link.getAttribute("href")).toBe("/register/organizer");
@@ -439,7 +455,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
   async function fillStoryAndSubmit() {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
   }
 
   it("non-upgrade ack (no access_token) renders the inbox-check screen, not הצטרפת!", async () => {
@@ -514,7 +530,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     authState.user = { email: "p@example.com", role: "producer" };
     // NOT renderWizard() — that helper clicks the pre-flight CTA, and the whole
     // point is that the gate short-circuits before any pre-flight renders.
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
 
     expect(await screen.findByTestId("register-producer-gate")).toBeInTheDocument();
     expect(screen.getByText(`${K}.gate.producer_heading`)).toBeInTheDocument();
@@ -558,8 +574,9 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     expect(precedes(share, signature), "share before the founder signature").toBe(true);
     expect(precedes(signature, tierTrust), "signature before the tier-trust line").toBe(true);
 
-    // Weight: the CTA is the only solid button; share stays outline.
-    expect(cta.className).toContain("bg-primary-dark");
+    // Weight: the CTA is the only solid button (ui/Button primary since
+    // MEH-4467's pills codemod); share stays outline.
+    expect(cta.className).toContain("bg-action-primary");
     expect(cta.className).toContain("text-white");
     expect(cta.className).not.toContain("bg-transparent");
     // Full-width on mobile (the stack is `flex-col`, capped at sm+).
@@ -677,9 +694,9 @@ describe("RegisterProducerClient — attribution question on the last step (MEH-
     });
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1].referral_source).toBe("other");
-    expect(api.post.mock.calls[0][1].referral_source_other).toBe("חברה מהשוק");
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    expect(registerPosts(api.post)[0][1].referral_source).toBe("other");
+    expect(registerPosts(api.post)[0][1].referral_source_other).toBe("חברה מהשוק");
   });
 
   it("left empty, the submit still goes through with an empty source (optional)", async () => {
@@ -689,8 +706,8 @@ describe("RegisterProducerClient — attribution question on the last step (MEH-
     expect(screen.getByTestId("register-referral-source")).toBeInTheDocument();
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1].referral_source).toBe("");
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    expect(registerPosts(api.post)[0][1].referral_source).toBe("");
   });
 });
 
@@ -711,8 +728,8 @@ describe("RegisterProducerClient — no licence field at signup (Sapir 22/11)", 
   async function submit() {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByTestId("register-category-submit"));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    return api.post.mock.calls[0][1];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    return registerPosts(api.post)[0][1];
   }
 
   it("a licence-required category shows no licence input and submits as pending", async () => {
@@ -854,8 +871,8 @@ describe("RegisterProducerClient — cross-step validation (MEH-1807)", () => {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
 
-    // navigated back to the step that owns the field — no request went out
-    expect(api.post).not.toHaveBeenCalled();
+    // navigated back to the step that owns the field — no registration request went out
+    expect(registerPosts(api.post)).toHaveLength(0);
     expect(await screen.findByTestId("register-frame-details")).toBeInTheDocument();
     expect(screen.queryByTestId("register-frame-category")).not.toBeInTheDocument();
     // focused, marked, and explained
@@ -918,8 +935,8 @@ describe("RegisterProducerClient — cross-step validation (MEH-1807)", () => {
     fireEvent.click(screen.getByTestId("register-draft-continue"));
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const body = api.post.mock.calls[0][1];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const body = registerPosts(api.post)[0][1];
     expect(body.description, "description").toBe("");
     expect(body.short_description, "short_description").toBe("");
     expect(body.external_order_form, "external_order_form").toBeNull();

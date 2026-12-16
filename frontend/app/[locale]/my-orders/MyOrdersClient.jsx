@@ -42,6 +42,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { useNow } from "@/lib/use-israel-today";
 import MyOrdersRow from "./MyOrdersRow";
 import GuestOrdersByPhone from "./GuestOrdersByPhone";
+import PageTitle from "@/components/ui/PageTitle";
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -118,12 +119,12 @@ export default function MyOrdersClient() {
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
 
   return (
-    <main className="max-w-2xl mx-auto px-4 py-8" data-testid="my-orders">
+    <div className="max-w-2xl mx-auto px-4 py-8" data-testid="my-orders">
       {/* MEH-3691: a business account reads «הקניות שלי». Held invisible (same
           height) until the account is known, so the title never flips. */}
-      <h1 className={`text-2xl font-bold text-text mb-6${authLoading ? " invisible" : ""}`}>
+      <PageTitle kind="tool" className={`mb-6${authLoading ? " invisible" : ""}`}>
         {t(user?.producer_id ? "title_business" : "title")}
-      </h1>
+      </PageTitle>
       {allFailed || (empty && state.failed > 0) ? (
         <div data-testid="my-orders-error" className="space-y-3">
           <InlineMessage>{t("load_error")}</InlineMessage>
@@ -148,6 +149,6 @@ export default function MyOrdersClient() {
         </>
       )}
       {merged && <GuestOrdersByPhone onVerified={retry} />}
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import AdminReviewsPage from "@/app/[locale]/admin/reviews/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the queue reads through useAdminList (SWR + the signed-in user).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 // MEH-1040: lifecycle tests for the review-delete confirm dialog that
 // replaced native window.confirm() — the last admin surface with that
@@ -87,7 +93,7 @@ describe("AdminReviewsPage — review delete dialog (MEH-1040)", () => {
   });
 
   const openDialog = async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     // Row renders after the reviews load resolves.
     await screen.findByText("חוות הזית");
     fireEvent.click(screen.getByText("מחקי")); // row delete button (only one pre-dialog)

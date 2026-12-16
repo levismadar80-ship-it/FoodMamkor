@@ -6,7 +6,6 @@ paths:
   - "backend/app/services/push.py"
   - "backend/app/services/product_order_outbox.py"
   - "backend/app/services/rescue_digest.py"
-  - "backend/app/services/rating_dispatcher.py"
   - "backend/app/services/auto_reply_watchdog.py"
   - "backend/app/routers/alerts.py"
   - "backend/app/routers/admin_kashrut.py"

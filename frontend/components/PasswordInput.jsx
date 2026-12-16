@@ -48,6 +48,7 @@ import api from "@/lib/api";
 import { failureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validators";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import Pressable from "@/components/ui/Pressable";
 
 const HIBP_DEBOUNCE_MS = 500;
 
@@ -75,22 +76,30 @@ export default function PasswordInput({
   const ariaLabelText = ariaLabel ?? tForm("aria_label_default");
   const [show, setShow] = useState(false);
   const [apiFailures, setApiFailures] = useState([]);
-  const [isChecking, setIsChecking] = useState(false);
+  // The last value whose check answered (or failed). «Checking» is derived:
+  // a long-enough value that has no answer yet — no flag set inside the
+  // effect (react-hooks/set-state-in-effect).
+  const [checkedValue, setCheckedValue] = useState(/** @type {string|null} */ (null));
   const abortRef = useRef(null);
 
   const inputId = id || `pw-${name}`;
   const tooShort = (value || "").length < PASSWORD_MIN_LENGTH;
+  const isChecking = !tooShort && checkedValue !== value;
 
   // Debounced /auth/check-password. Fires only when the candidate is
   // long enough to potentially pass schema validation server-side
   // (Pydantic strips + rejects below PASSWORD_MIN_LENGTH with 422
   // anyway). Skipping the call for short values saves a round-trip
   // and keeps us well under the 30/min/IP ceiling.
+  // Below the length floor, drop any stale apiFailures so the checklist
+  // resets cleanly. Done during render (not in the effect below), so the
+  // short value never paints with the old list (react-hooks/set-state-in-effect).
+  if (tooShort && apiFailures.length > 0) setApiFailures([]);
+  // A value retyped after going short is checked again, not shown as answered.
+  if (tooShort && checkedValue !== null) setCheckedValue(null);
+
   useEffect(() => {
     if (tooShort) {
-      // Drop any stale apiFailures so the checklist resets cleanly.
-      setApiFailures([]);
-      setIsChecking(false);
       if (abortRef.current) abortRef.current.abort();
       return;
     }
@@ -98,7 +107,6 @@ export default function PasswordInput({
     if (abortRef.current) abortRef.current.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setIsChecking(true);
 
     const handle = setTimeout(async () => {
       try {
@@ -120,7 +128,7 @@ export default function PasswordInput({
         if (controller.signal.aborted) return;
         setApiFailures([]);
       } finally {
-        if (!controller.signal.aborted) setIsChecking(false);
+        if (!controller.signal.aborted) setCheckedValue(value);
       }
     }, HIBP_DEBOUNCE_MS);
 
@@ -160,7 +168,7 @@ export default function PasswordInput({
           dir="ltr"
           className="w-full min-h-touch border border-border rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition" // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
         />
-        <button
+        <Pressable
           type="button"
           data-testid={testId ? `${testId}-toggle` : undefined}
           onClick={() => setShow((v) => !v)}
@@ -174,7 +182,7 @@ export default function PasswordInput({
           ) : (
             <Eye size={20} weight="regular" aria-hidden="true" />
           )}
-        </button>
+        </Pressable>
       </div>
 
       {/* Checklist — only render once the user starts typing so the form

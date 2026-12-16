@@ -9,6 +9,7 @@ import { businessChatPrompts } from "@/lib/business-chat-prompts";
 import { businessChatHandoff } from "@/lib/business-chat-handoff";
 import { usePreviewMode } from "@/lib/preview-mode";
 import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
 
 // The panel's own field has the same cap (components/ChatWidget.jsx input).
 const CHAT_MAX_CHARS = 500;
@@ -83,14 +84,14 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
             const label = t(`prompts.${p.id}`, p.values);
             return (
               <li key={p.id}>
-                <button
+                <Pressable
                   type="button"
                   aria-haspopup="dialog"
                   onClick={() => open(label)}
                   className="inline-flex min-h-touch items-center rounded-full border border-border bg-green-50 px-3.5 text-start text-sm text-primary transition focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {label}
-                </button>
+                </Pressable>
               </li>
             );
           })}

@@ -10,7 +10,7 @@
  * History:  MEH-3485 (creation); MEH-3512 (`cutoff` — a pickup point's own
  *           «מזמינים עד» — and `pickup`, which says «האיסוף הבא»).
  */
-import { useEffect, useState } from "react";
+import { useNow } from "@/lib/use-israel-today";
 import { useLocale, useTranslations } from "next-intl";
 import { nextDeliveryDate } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
@@ -76,12 +76,12 @@ export default function NextDeliveryLine({
 }) {
   const t = useTranslations("group_buys.delivery");
   const dateText = useNextDateText();
-  // Clock-derived, so nothing renders until mounted: the server and the
-  // browser would disagree on "now" (same idiom as ProducerCard.jsx:396).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
+  // Clock-derived: `now` is the page's render moment while hydrating and the
+  // visitor's clock after (useNow), so the line is in the server HTML instead
+  // of arriving after the paint (MEH-4452 follow-up).
+  const now = useNow();
   const next = nextDeliveryDate({
+    now,
     days,
     orderWindow: producer?.order_window,
     cutoff,

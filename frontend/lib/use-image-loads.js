@@ -7,8 +7,8 @@
  *           onError): returns the URL while it loads or has loaded, and null
  *           once the browser reports it cannot load — so the caller draws its
  *           no-photo tile instead of an empty box.
- * Does NOT: pick WHICH photo (that is the API's `first_image`, MEH-3894, and
- *           `withOwnGallery`); does not handle <img> — `ImageWithFallback`
+ * Does NOT: pick WHICH photo (the API picks it: `first_image`, MEH-3894,
+ *           and `event_fallback_image` for events); does not handle <img> — `ImageWithFallback`
  *           already does.
  * History:  MEH-3894 (a dead first-photo URL left an empty box on the event,
  *           home, cover and rescue rows).

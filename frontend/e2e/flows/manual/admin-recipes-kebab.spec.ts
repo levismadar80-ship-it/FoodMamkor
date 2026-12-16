@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
+import { openRowMenu } from "../_row-menu";
 
 /**
  * Spec:     manual/admin-recipes-kebab — MEH-1249 chunk 12d
@@ -306,11 +307,8 @@ async function openQueue(page: Page): Promise<void> {
 
 /** Scroll, settle a frame, click, assert open — AdminRowMenu shuts on the scroll a bare click() causes (12b). */
 async function openKebab(page: Page, name: string): Promise<void> {
-  const btn = kebab(page, name);
-  await btn.scrollIntoViewIfNeeded();
-  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  // One open for every row menu; e2e/flows/_row-menu.ts says why each step is there.
+  await openRowMenu(kebab(page, name));
 }
 
 // ── MT:MEH-997 — /admin/recipes ───────────────────────────────────────────

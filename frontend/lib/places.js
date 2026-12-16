@@ -25,6 +25,7 @@
  * Suggestion = { id, primary, secondary, provider, raw }.
  * Place      = { street, neighborhood, city, postcode, lat, lng, displayName }.
  */
+import { MARKET } from "@/lib/site-region";  // MEH-4444
 
 /**
  * A lookup the provider actively rejected (HTTP non-2xx) — as opposed to a
@@ -144,7 +145,7 @@ async function nominatimAutocomplete(query, { signal, city } = {}) {
   const url =
     "https://nominatim.openstreetmap.org/search" +
     `?q=${encodeURIComponent(composeScopedQuery(query, city))}` +
-    "&countrycodes=il" +
+    `&countrycodes=${MARKET.geocodeCountry}` +
     "&format=json" +
     "&addressdetails=1" +
     "&accept-language=he" +
@@ -196,7 +197,7 @@ async function googleAutocomplete(query, { signal, sessionToken, city } = {}) {
         // input both providers share. See composeScopedQuery above for why
         // this is not locationRestriction/locationBias.
         input: composeScopedQuery(query, city),
-        includedRegionCodes: ["il"],
+        includedRegionCodes: [MARKET.geocodeCountry],
         languageCode: "he",
         ...(sessionToken ? { sessionToken } : {}),
       }),

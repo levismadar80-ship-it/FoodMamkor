@@ -11,7 +11,7 @@
  * Does NOT: send or edit a message, and holds no message text of its own: the
  *           server renders it from the bodies it sends
  *           (backend/app/services/product_order_customer_messages.py).
- * Related:  OrderCustomersCard.jsx (the card above it), lib/order-customers.js
+ * Related:  OrderCustomersCard.jsx (the «לקוחות» tab since MEH-4464), lib/order-customers.js
  * History:  MEH-4034 (creation; Shopify «customer notifications» preview);
  *           MEH-4034 timeline, 04/12/2026 (9 flat rows → steps, Sapir)
  */

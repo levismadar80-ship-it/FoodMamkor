@@ -29,6 +29,7 @@ from app.schemas.schemas import (
     ProducerRecipeCreate,
     ProducerRecipeOut,
     ProducerRecipeUpdate,
+    SeasonalRecipeOut,
 )
 from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-3342
@@ -37,6 +38,7 @@ from app.services.producer_recipe_moderation import validate_producer_recipe
 from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.moderation_common import auto_publishable  # MEH-4150
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.cert_badges import in_season_now_clause  # MEH-4406
 
 router = APIRouter(tags=["producer-recipes"])
 
@@ -163,6 +165,18 @@ def create_my_recipe(
     4. The Claude verdict is stored in moderation_notes so admins
        see Claude's signal in the queue
     """
+    return create_recipe_for(db, user, data, background_tasks)
+
+
+def create_recipe_for(
+    db: Session,
+    user: User,
+    data: ProducerRecipeCreate,
+    background_tasks: BackgroundTasks,
+) -> dict[str, Any]:
+    """The create route's work after its auth, shared with the owner MCP tool
+    (services/mcp_owner_recipes.py): cap, product ownership, AI check,
+    insert, publish or admin ping. Returns the serialized recipe."""
     if not user.producer_id:
         raise HTTPException(status_code=403, detail="לא נמצא עסק מקושר")
 
@@ -353,7 +367,19 @@ def update_my_recipe(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slow
     )
     if not recipe or recipe.producer_id != user.producer_id:
         raise HTTPException(status_code=404, detail="המתכון לא נמצא")
+    return update_recipe_for(db, user, recipe, data, background_tasks)
 
+
+def update_recipe_for(
+    db: Session,
+    user: User,
+    recipe: ProducerRecipe,
+    data: ProducerRecipeUpdate,
+    background_tasks: BackgroundTasks,
+) -> dict[str, Any]:
+    """The edit route's work on a recipe the caller owns, shared with the
+    owner MCP tool: re-moderation of changed text, publish or admin ping,
+    IndexNow. Returns the serialized recipe."""
     payload = data.model_dump(exclude_unset=True)
     assert_own_new_images(user, payload.get("image_url"), recipe.image_url)  # MEH-3247
     # MEH-1000: remember where the recipe stood BEFORE this edit — a
@@ -438,11 +464,19 @@ def delete_my_recipe(
     recipe = db.query(ProducerRecipe).filter(ProducerRecipe.id == recipe_id).first()
     if not recipe or recipe.producer_id != user.producer_id:
         raise HTTPException(status_code=404, detail="המתכון לא נמצא")
+    delete_recipe_for(db, recipe, background_tasks)
+    return {"detail": "Recipe deleted"}
+
+
+def delete_recipe_for(
+    db: Session, recipe: ProducerRecipe, background_tasks: BackgroundTasks
+) -> None:
+    """Delete a recipe the caller owns and tell IndexNow its page went;
+    shared with the owner MCP tool."""
     removed_urls = _public_urls(db, recipe)  # MEH-2852: before the row goes
     db.delete(recipe)
     db.commit()
     indexnow.schedule(background_tasks, removed_urls)
-    return {"detail": "Recipe deleted"}
 
 
 # ---------- Public read (no auth) ----------
@@ -503,6 +537,44 @@ def _resolve_producer_by_slug(
             )
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
     return producer
+
+
+# MEH-4447 — the home page «מתכונים מהעונה» block. A recipe belongs here when
+# its business is live and its season mark (`in_season_until`, set by an admin, or since MEH-4406 its category's calendar season,
+# the same mark behind «עכשיו בעונה») has not expired on the Israel calendar.
+SEASONAL_RECIPES_LIMIT = 6
+
+
+@router.get("/recipes/in-season", response_model=list[SeasonalRecipeOut])
+@limiter.limit("120/minute")  # same as the other public recipe reads
+def list_in_season_recipes(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    rows = (
+        db.query(ProducerRecipe, Producer.slug, Producer.name)
+        .join(Producer, ProducerRecipe.producer_id == Producer.id)
+        .filter(
+            is_business(),
+            Producer.slug.isnot(None),
+            in_season_now_clause(),  # MEH-4406: mark OR calendar season
+            ProducerRecipe.published.is_(True),
+            ProducerRecipe.moderation_status == "approved",
+        )
+        .order_by(ProducerRecipe.created_at.desc())
+        .limit(SEASONAL_RECIPES_LIMIT)
+        .all()
+    )
+    return [
+        {
+            "id": recipe.id,
+            "title": recipe.title,
+            "image_url": recipe.image_url,
+            "producer_slug": slug,
+            "producer_name": name,
+        }
+        for recipe, slug, name in rows
+    ]
 
 
 @router.get(

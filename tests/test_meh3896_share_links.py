@@ -191,15 +191,34 @@ def test_live_preview_code_shows_the_draft(client, db):
     assert r.json()["name"] == "מאפיית הבדיקה"
 
 
-def test_preview_code_and_old_jwt_return_the_same_page(client, db):
-    from _draft_preview_tokens import mint_old_draft_preview_token
+def test_old_preview_jwt_no_longer_opens_the_page(client, db):
+    """MEH-4072: the preview JWT's decoder is gone, so an old link gets the
+    same 404 as any dead code while the short code still opens."""
+    from datetime import datetime, timezone
+
+    from joserfc import jwt as jose_jwt
+
+    from app.auth import _jwt_key
+    from app.config import settings
 
     p = _draft(db)
     code = _mint_via_admin(client, db, p, "v")
-    old = mint_old_draft_preview_token(p.id)[0]
-    a = client.get(f"/producer-preview/{code}").json()
-    b = client.get(f"/producer-preview/{old}").json()
-    assert a == b
+    now = datetime.now(timezone.utc)
+    old = jose_jwt.encode(
+        {"alg": settings.algorithm},
+        {
+            "producer_id": str(p.id),
+            "exp": now + timedelta(days=1),
+            "iat": int(now.timestamp()),
+            "scope": "producer_draft_preview",
+        },
+        _jwt_key(),
+    )
+    assert client.get(f"/producer-preview/{code}").status_code == 200
+    dead = client.get(f"/producer-preview/{'Q' * 12}")
+    r = client.get(f"/producer-preview/{old}")
+    assert r.status_code == 404
+    assert r.text == dead.text
 
 
 @pytest.mark.parametrize("case", ["unknown", "expired", "claim_scope", "published", "deleted"])

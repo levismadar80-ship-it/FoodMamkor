@@ -40,7 +40,7 @@ function NoteLines({ notes, leadId }) {
   return (
     <ul className="mt-1 text-xs text-muted font-normal" data-testid={`self-request-notes-${leadId}`}>
       {notes.split("\n").map((line, i) => (
-        <li key={i} className="break-all">
+        <li key={i} className="[overflow-wrap:anywhere]">
           {URL_LINE.test(line) ? (
             <Link href={line} target="_blank" rel="noopener noreferrer" dir="ltr">
               {line}

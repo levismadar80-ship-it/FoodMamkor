@@ -15,7 +15,7 @@ import { ProducersResponseSchema } from "../../../lib/schemas.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
 import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
-import { haversineKm, formatDistance } from "../../../lib/distance.js";
+import { haversineKm, approxKm } from "../../../lib/distance.js";
 // @ts-expect-error TS7016 — JS data module, no .d.ts
 import { ISRAEL_CITIES } from "../../../data/cities.js";
 import { heAxisCopy } from "../_axis-label";
@@ -102,7 +102,7 @@ import { heAxisCopy } from "../_axis-label";
  *           he.json headings, also unscoped.
  * Copy:     every expected string is read from messages/he.json (en.json for
  *           `/en/map`) or from the lib that owns it (FILTER_AXES labels,
- *           formatDistance). The only literals are fixture data (ids, names,
+ *           approxKm). The only literals are fixture data (ids, names,
  *           coordinates, ratings) and the two Leaflet zoom levels the app
  *           hardcodes (MapClient.jsx NEAR_ME_DEFAULT_ZOOM = 8, goToMyLocation
  *           flyTo 13 — MapComponent.jsx).
@@ -222,15 +222,16 @@ export function icu(msg: string, count: number): string {
 
 // ── fixtures ────────────────────────────────────────────────────────────────
 // lib/map-chips.js resolves the «בשר ודגים» / «חלב וגבינות» / «ירקות ופירות» /
-// «לחמים ואפייה» chips by matching these DB names. The legend (MapPane.jsx
+// «לחמים ואפייה» chips by these rows' slugs (MEH-4467: by slug only, as the
+// API sends every row with one). The legend (MapPane.jsx
 // CATEGORY_LEGEND) has one row per GROUP since MEH-3076 and counts each
 // business under the group of `categories[0]` (lib/category-taxonomy.js
 // groupOf). «מזווה» (pantry) is the group NO fixture business carries — the
 // MEH-722 empty-category case.
-export const CAT_MEAT = { id: 1, name: "בשר", requires_license: false };
-const CAT_DAIRY = { id: 2, name: "חלב וגבינות", requires_license: false };
-const CAT_PRODUCE = { id: 3, name: "ירקות ופירות", requires_license: false };
-const CAT_BREAD = { id: 4, name: "לחם ומאפה", requires_license: false };
+export const CAT_MEAT = { id: 1, name: "בשר", slug: "meat", requires_license: false };
+const CAT_DAIRY = { id: 2, name: "חלב וגבינות", slug: "dairy", requires_license: false };
+const CAT_PRODUCE = { id: 3, name: "ירקות ופירות", slug: "veg", requires_license: false };
+const CAT_BREAD = { id: 4, name: "לחם ומאפה", slug: "bread", requires_license: false };
 export const CATEGORIES = [CAT_MEAT, CAT_DAIRY, CAT_PRODUCE, CAT_BREAD];
 export const EMPTY_LEGEND_GROUP = "pantry";
 export const MEAT_LEGEND_GROUP = "meat";
@@ -301,8 +302,11 @@ export function nearestOrder(fix: { latitude: number; longitude: number }): stri
   const dist = (p: Producer) => Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng)));
   return [...PRODUCERS].sort((a, b) => dist(a) - dist(b)).map((p) => p.name);
 }
-export function distanceLabel(p: Producer, fix: { latitude: number; longitude: number }): string {
-  return formatDistance(Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng))), { unit: "he" });
+// The rendered copy of producers.distance_approx, asserted as a literal so a
+// changed message is caught here and not read back from the file under test.
+export function distanceLabel(p: Producer, fix: { latitude: number; longitude: number }, locale: "he" | "en" = "he"): string {
+  const n = approxKm(Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng))));
+  return locale === "he" ? `כ-${n} ק״מ` : `\u2066about ${n} km\u2069`;
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
@@ -414,6 +418,34 @@ export const markerOf = (shell: Locator, p: Producer) => shell.locator(`.leaflet
 export const primaryMarkers = (shell: Locator) => shell.locator(".leaflet-marker-icon:not(.mehamakor-marker-secondary):not(.mehamakor-cluster)");
 export const secondaryMarkers = (shell: Locator) => shell.locator(".leaflet-marker-icon.mehamakor-marker-secondary");
 export const mapCanvas = (shell: Locator) => shell.locator(".leaflet-container");
+
+/**
+ * The zooms of the tiles in the map's CURRENT level, as a sorted
+ * comma-separated string ("no tiles" when it holds none).
+ *
+ * Leaflet keeps one `.leaflet-tile-container` per zoom level and gives the
+ * current level the highest z-index (GridLayer `_updateLevels`: maxZoom for
+ * the current zoom, lower the further a level is from it). The levels a
+ * flight passed through stay in the DOM under it until Leaflet prunes them,
+ * and on a slow WebKit frame that prune can be skipped (MEH-4331, measured
+ * 15/12: the map at 13 with every z13 tile opaque, plus z8/z9/z11/z12
+ * levels left below it for 10 s; 6 of 70 local runs). Counting every
+ * `img.leaflet-tile` read those leftovers as "the camera stopped between
+ * levels". The top level is where the camera is.
+ */
+export function currentTileZooms(shell: Locator): Promise<string> {
+  return mapCanvas(shell).evaluate((root) => {
+    const levels = [...root.querySelectorAll<HTMLElement>(".leaflet-tile-container")];
+    const top = levels.reduce<HTMLElement | null>(
+      (best, el) => (!best || Number(el.style.zIndex) > Number(best.style.zIndex) ? el : best),
+      null,
+    );
+    const zs = [...(top?.querySelectorAll<HTMLImageElement>("img.leaflet-tile") ?? [])].map(
+      (e) => /\/(\d+)\/\d+\/\d+\.png/.exec(e.src)?.[1] ?? "?",
+    );
+    return [...new Set(zs)].sort().join(",") || "no tiles";
+  });
+}
 // MEH-3076: a legend row is a group, found by its key (data-group) so the
 // helper reads the same in /he and /en.
 export const legendRow = (shell: Locator, group: string) => shell.locator(`[data-testid="map-legend-row"][data-group="${group}"]`);
@@ -436,6 +468,19 @@ export async function box(l: Locator): Promise<Box> {
 }
 export const inside = (a: Box, b: Box, tol = 1) =>
   a.x >= b.x - tol && a.y >= b.y - tol && a.x + a.width <= b.x + b.width + tol && a.y + a.height <= b.y + b.height + tol;
+
+/** What is painted at the centre of `l`: "" when it is `l` itself, else the
+ *  element that covers it (tag, test id, class), so a red names the culprit. */
+export function hitTestCulprit(l: Locator): Promise<string> {
+  return l.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (hit && (hit === el || el.contains(hit))) return "";
+    if (!hit) return "nothing (the centre is off screen)";
+    const testId = hit.closest("[data-testid]")?.getAttribute("data-testid") ?? "-";
+    return `${hit.tagName.toLowerCase()} in [data-testid=${testId}] .${String(hit.className).slice(0, 60)}`;
+  });
+}
 
 /** Is the point at the centre of `l` painted by `l` (or a descendant)? — a hit-test, not a z-index read. */
 export function hitTestIsSelf(l: Locator): Promise<boolean> {
@@ -738,12 +783,13 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend": { shell: "desktop", why: "desktop legend panel (MapPane.jsx hidden lg:block, MEH-979)" },
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
-  "map-sort-select": { shell: "desktop", why: "the phone has no sort control and never did (MEH-1864)" },
+  "map-sort-select": { shell: "desktop", why: "per-shell twin of map-sort-select-sheet: the same renderSortSelect in the desktop list header (MEH-4547)" },
   // mobile
   "map-key-toggle-mobile": { shell: "phone", why: "per-shell twin of map-key-toggle-desktop" },
   "map-near-me-pill": { shell: "phone", why: "phone GPS control; desktop uses map-gps-button" },
   "map-mobile-bar": { shell: "phone", why: "the phone's top bar container" },
   "map-bottom-sheet": { shell: "phone", why: "the phone's card list container" },
+  "map-sort-select-sheet": { shell: "phone", why: "per-shell twin of map-sort-select, in the bottom sheet's count row (MEH-4547)" },
   "map-sheet-content": { shell: "phone", why: "inside map-bottom-sheet" },
   "map-sheet-handle": { shell: "phone", why: "the bottom sheet's handle (click toggles it, MEH-3119); desktop has no sheet" },
   "sheet-count": { shell: "phone", why: "phone count; desktop shows map-list-count" },

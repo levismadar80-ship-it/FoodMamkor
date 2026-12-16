@@ -4,6 +4,10 @@
 # Purpose:  WARN until BLOCK_FROM, BLOCKING from that date. A pull request that adds or changes Hebrew text in
 #           frontend/messages/he.json must name both Hebrew-copy skills in its
 #           `Skills:` line: hebrew-content-writer and clarify (workflow rule 43).
+#           From COLD_BLOCK_FROM it must also carry a `Cold read:` line: a
+#           reader that did not write the copy read every string of the
+#           screen it sits on and explained each in its own words
+#           (testing.md «Rule 5a», the cold read).
 # Touches:  nothing — reads the PR body and the diff, writes only to stdout.
 # Does NOT: prove the skills actually ran, or judge the copy. It makes the
 #           question impossible to skip for user-facing Hebrew, which
@@ -16,6 +20,10 @@
 # History:  MEH-3176 follow-up, 18/11/2026: Hebrew copy for the tools
 #           explanation was drafted without either skill; the skill pass
 #           afterwards found 8 fixes. Sapir: «מה יקרה אם אני אשכח».
+#           10/12/2026 (MEH-4124): the pricing calculator passed both skills
+#           and still shipped «כמה יחידות יוצאות ממנה» and «לאן הולך המחיר».
+#           The skills let the author check herself; the author cannot see
+#           what her own words leave out. The `Cold read:` line was added.
 #
 # Overrides for local runs and the self-test:
 #   HEBREW_COPY_PR_BODY  — the PR body
@@ -29,6 +37,8 @@ REQUIRED_SKILLS="hebrew-content-writer clarify"
 # the switch to blocking is a date in code, so nobody has to remember it.
 # Override for the self-test: HEBREW_COPY_TODAY (YYYY-MM-DD, Israel date).
 BLOCK_FROM="2026-11-22"
+# The cold-read line: warn for a week while open PRs catch up, then block.
+COLD_BLOCK_FROM="2026-12-17"
 
 today_il() {
   if [ -n "${HEBREW_COPY_TODAY:-}" ]; then echo "$HEBREW_COPY_TODAY"; return; fi
@@ -81,6 +91,13 @@ skills_block() {
 # names_skill BLOCK SKILL — the skill as a whole word (not inside another word).
 names_skill() { grep -qE "(^|[^a-z0-9-])$2([^a-z0-9-]|\$)" <<<"$1"; }
 
+# has_cold_read — the body has a `Cold read:` line with at least a few words
+# after it (a bare «Cold read:» or «Cold read: n/a» is not a read).
+has_cold_read() {
+  grep -iqE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?cold read:(\*\*)?[[:space:]]*[^[:space:]].{9,}' <<<"$1" \
+    && ! grep -iqE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?cold read:(\*\*)?[[:space:]]*n/?a([[:space:]]|$)' <<<"$1"
+}
+
 # check — 0 clean or not applicable, 1 violation.
 check() {
   local body added line missing="" s rc
@@ -118,8 +135,19 @@ check() {
     names_skill "$line" "$s" || missing="$missing $s"
   done
   if [ -z "$missing" ]; then
-    echo "hebrew-copy-skills-guard: OK — Hebrew copy changed, Skills: line names both skills"
-    return 0
+    if has_cold_read "$body"; then
+      echo "hebrew-copy-skills-guard: OK — Hebrew copy changed, both skills named, cold read recorded"
+      return 0
+    fi
+    if [[ "$(today_il)" < "$COLD_BLOCK_FROM" ]]; then
+      echo "::warning::hebrew-copy-skills-guard WARNING (blocking from $COLD_BLOCK_FROM): $HE_FILE Hebrew text changed, no 'Cold read:' line"
+      return 0
+    fi
+    echo "$HE_FILE: Hebrew text added or changed, but the PR body has no 'Cold read:' line."
+    echo "  A reader that did not write the copy reads every string of the screen (not only the new ones),"
+    echo "  without the code, and explains each in its own words (testing.md «Rule 5a»). Then write e.g."
+    echo "  'Cold read: fresh subagent, /guides/pricing calculator, 96 strings, 14 fixed'."
+    return 1
   fi
   if [[ "$(today_il)" < "$BLOCK_FROM" ]]; then
     echo "::warning::hebrew-copy-skills-guard WARNING (blocking from $BLOCK_FROM): $HE_FILE Hebrew text changed, Skills: line missing:$missing"
@@ -159,6 +187,15 @@ self_test() {
   run_case "skill name inside another word"     FAIL $'Skills: not-hebrew-content-writer, clarifying\n' "$he"
   CASE_TODAY="2026-11-21" run_case "day before BLOCK_FROM warns only" PASS $'Summary only\n' "$he"
   CASE_TODAY="$BLOCK_FROM" run_case "on BLOCK_FROM it blocks"          FAIL $'Summary only\n' "$he"
+  local cr=$'Skills: hebrew-content-writer, clarify\nCold read: fresh subagent, calculator screen, 96 strings, 14 fixed\n'
+  local sk=$'Skills: hebrew-content-writer, clarify\n'
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "skills + cold read on COLD_BLOCK_FROM" PASS "$cr" "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "skills, no cold read, blocks"           FAIL "$sk" "$he"
+  CASE_TODAY="2026-12-16"       run_case "no cold read the day before warns only" PASS "$sk" "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "bare 'Cold read:' is not a read"        FAIL "$sk"$'Cold read:\n' "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "'Cold read: n/a' is not a read"         FAIL "$sk"$'Cold read: n/a — copy only\n' "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "bold bullet cold read"                  PASS "$sk"$'- **Cold read:** fresh subagent, 12 strings, none fixed\n' "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "no Hebrew, no cold read needed"         PASS $'no lines\n' "$en_only"
   # Anchored to the real file: a line taken from the current he.json must count as Hebrew.
   local real
   real="+$(python3 -c 'import re,sys

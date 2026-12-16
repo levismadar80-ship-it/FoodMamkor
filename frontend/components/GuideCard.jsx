@@ -2,11 +2,11 @@
 /**
  * Module:   GuideCard
  * Purpose:  One business guide as a card: read time, title, preview, «לקריאה».
- *           The guides index lists them; a guide's «מדריכים נוספים» shows 2–3.
+ *           The guides index lists them. (A guide's «מדריכים נוספים» uses
+ *           short rows instead since design pass 3, 10/12.)
  * Does NOT: fetch or pick guides — the caller passes one entry of
  *           BUSINESS_GUIDES (lib/owner-guides.js) and the strings.
- * Related:  app/[locale]/about/for-businesses/guides/page.js (index),
- *           components/GuideArticle.jsx (related guides).
+ * Related:  app/[locale]/about/for-businesses/guides/page.js (index).
  * History:  1/12/2026 — moved out of the index page when a second screen
  *           needed the same card (rule of two, MEH-3612). Refs MEH-4121.
  */

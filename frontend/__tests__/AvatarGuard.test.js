@@ -115,4 +115,13 @@ describe("AvatarGuard (MEH-3069)", () => {
     expect(circle.hasAttribute("aria-hidden")).toBe(false);
     expect(circle.textContent).toBe("נ");
   });
+
+  // MEH-4605 (finding 9, «תמונה בלי מידות»): the photo carries the circle's
+  // size as attributes, like every other <img> on a public page.
+  it("a photo: the <img> carries width and height = size", () => {
+    const { container } = render(createElement(Avatar, { src: "https://example.test/a.jpg", size: 48 }));
+    const img = container.querySelector("img");
+    expect(img.getAttribute("width")).toBe("48");
+    expect(img.getAttribute("height")).toBe("48");
+  });
 });

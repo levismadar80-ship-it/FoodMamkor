@@ -12,7 +12,7 @@
 import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { CalendarPlus, PencilSimple, Copy, Prohibit, ArrowCounterClockwise, Trash } from "@phosphor-icons/react";
+import { CalendarPlus } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -22,12 +22,13 @@ import { detailToMessage } from "@/lib/errors";
 // the recipes manage list (recipes/page.js:25).
 import EmptyState from "@/components/ui/EmptyState";
 // MEH-999: shared back link — one owner for target + arrow direction.
-import BackLink from "@/components/ui/BackLink";
+import PageHeader from "@/components/ui/PageHeader";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
+import ManageRowActions from "@/components/dashboard/ManageRowActions";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -93,30 +94,24 @@ export default function ManageEventsPage() {
     <div className="max-w-3xl mx-auto px-4 py-10">
       {/* MEH-999: the list pages had NO back link at all — entered from the
           Tools tab (tools/page.js:72), so back goes to Tools. */}
-      <BackLink href="/producer/dashboard/tools" label={t("back_to_tools")} />
-      {/* MEH-1655: min-h pins the row at CTA height so the h1 doesn't grow
-          when the button unmounts. */}
-      <div className="flex items-center justify-between gap-3 mt-1 mb-6 min-h-touch">
-        {/* MEH-2460: an organizer's events page carries the organizer
-            dashboard heading approved on MEH-2458. */}
-        <h1 className="font-headline-lg text-3xl font-bold text-text">
-          {user?.producer_kind === "organizer" ? t("organizer_heading") : t("heading")}
-        </h1>
-        {/* MEH-999: single-CTA pattern (MEH-1097 F14 / MEH-1420) — the header
-            CTA hides while the list is empty so the EmptyState's own CTA is the
-            only "create" button. MEH-1655: also hidden while loading
-            (items === null) — it used to render then jump to the EmptyState
-            CTA on an empty result. */}
-        {Array.isArray(items) && items.length > 0 && (
-          <Link
-            href="/producer/dashboard/events/new"
-            className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
-          >
-            <CalendarPlus size={18} weight="bold" aria-hidden="true" />
-            {t("create_cta")}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        back={{ href: "/producer/dashboard/tools", label: t("back_to_tools") }}
+        title={user?.producer_kind === "organizer" ? t("organizer_heading") : t("heading")}
+        action={
+          /* MEH-999 / MEH-1655: the create button hides while the list is
+             empty (the EmptyState carries it) or loading; PageHeader keeps the
+             row's height so the h1 does not move. */
+          Array.isArray(items) && items.length > 0 ? (
+            <Link
+              href="/producer/dashboard/events/new"
+              className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
+            >
+              <CalendarPlus size={18} weight="bold" aria-hidden="true" />
+              {t("create_cta")}
+            </Link>
+          ) : null
+        }
+      />
 
       {/* MEH-2784: events of an unapproved business are hidden from the public
           (events.py:241), and nothing here said so. */}
@@ -172,56 +167,16 @@ export default function ManageEventsPage() {
                     {ev.city ? ` · ${ev.city}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Link
-                    href={`/producer/dashboard/events/${ev.id}/edit`}
-                    aria-label={t("action_edit")}
-                    className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition"
-                  >
-                    <PencilSimple size={16} aria-hidden="true" />
-                    {t("action_edit")}
-                  </Link>
-                  {/* MEH-3438: a repeat starts from this one, date cleared. */}
-                  <Link
-                    href={`/producer/dashboard/events/new?from=${ev.id}`}
-                    aria-label={`${t("action_duplicate")} — ${ev.title}`}
-                    data-testid={`duplicate-${ev.id}`}
-                    className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition"
-                  >
-                    <Copy size={16} aria-hidden="true" />
-                    {t("action_duplicate")}
-                  </Link>
-                  {!past && (
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(ev)}
-                    disabled={busyId === ev.id}
-                    className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition disabled:opacity-50"
-                  >
-                    {ev.is_active ? (
-                      <>
-                        <Prohibit size={16} aria-hidden="true" />
-                        {t("action_cancel")}
-                      </>
-                    ) : (
-                      <>
-                        <ArrowCounterClockwise size={16} aria-hidden="true" />
-                        {t("action_activate")}
-                      </>
-                    )}
-                  </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => remove(ev)}
-                    disabled={busyId === ev.id}
-                    aria-label={t("action_delete")}
-                    className="inline-flex items-center gap-1 border border-danger-300 text-danger-600 rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-danger-50 transition disabled:opacity-50"
-                  >
-                    <Trash size={16} aria-hidden="true" />
-                    {t("action_delete")}
-                  </button>
-                </div>
+                <ManageRowActions
+                  t={t}
+                  title={ev.title}
+                  editHref={`/producer/dashboard/events/${ev.id}/edit`}
+                  duplicateHref={`/producer/dashboard/events/new?from=${ev.id}`}
+                  duplicateTestId={`duplicate-${ev.id}`}
+                  toggle={!past ? { active: ev.is_active, onSelect: () => toggleActive(ev) } : null}
+                  onDelete={() => remove(ev)}
+                  busy={busyId === ev.id}
+                />
               </div>
               {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
               {(ev.registration_method === "site_form" || (ev.registered_count ?? 0) > 0) && (

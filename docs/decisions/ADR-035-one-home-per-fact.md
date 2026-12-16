@@ -43,7 +43,8 @@ pointer to it.**
 | What is open / who owns it | Linear (live state) |
 | Where we are right now | `HANDOFF.md` — the last ~7 days, one screen per session |
 | What happened | `docs/CHANGELOG.md` (about one month) + git; older CHANGELOG entries in `docs/archive/changelog/`, older HANDOFF sections in `docs/archive/handoff/` |
-| Tool access, account quirks, Sapir's working preferences | The Claude project's memory (not in the repo) |
+| Sapir's working preferences | `docs/STANDING_RULES.md` (amended 11/12/2026, MEH-4604) |
+| Tool access, account quirks | The Claude project's memory (not in the repo) |
 | The claude.ai project instructions | `docs/PROJECT_INSTRUCTIONS.md` — Sapir pastes from it, never edits the pasted copy first |
 
 Drive and Project Knowledge hold **no copies** of repo documents. A Drive file
@@ -89,3 +90,11 @@ lapses.** MEH-2346 adds two warn-only guards under `scripts/checks/`. One flags
   this is a new ADR, not an edit to this one.
 - **Blocking guards.** Rejected: an over-age HANDOFF section is not a reason to
   stop a release. Start warn-only, same path as `shown-failing-guard.sh`.
+
+## Amendment 11/12/2026 — preferences move to the repo (MEH-4604)
+
+Sapir's ruling, 11/12: her rules sat in five places (this repo, the project
+instructions, two project memories and the Claude Duet memory) and some
+contradicted each other. She approved one home. Her working preferences now
+live in `docs/STANDING_RULES.md`, which every Claude account reads; a memory
+keeps tool access, account quirks and a pointer to that file.

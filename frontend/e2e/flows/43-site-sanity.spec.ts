@@ -61,6 +61,7 @@ const ROUTES = [
   "/about/for-businesses/guides/whatsapp-replies",
   "/about/for-businesses/guides/events-workshops",
   "/about/for-businesses/guides/getting-paid",
+  "/about/for-businesses/guides/self-check",
   "/accessibility",
   "/privacy",
   "/terms",
@@ -69,11 +70,12 @@ const ROUTES = [
   "/register/producer",
 ];
 
-// Faces allowed to render text in a Hebrew-bearing element: the two Hebrew
-// faces, plus the latin faces that set the digits and latin runs beside them.
+// Faces allowed to render text in a Hebrew-bearing element: Rubik (the site's
+// type since MEH-3080, 15/12), and the older faces that the English lockup,
+// canvases and any element outside the shared text roles still use.
 // Source of truth: app/fonts.js — a face added there turns every route red here,
 // naming the face in the failure, until it is added to this list.
-const BRAND_FACES = /^(Frank Ruhl Libre|Heebo|DM Sans|Cormorant Garamond)/i;
+const BRAND_FACES = /^(Rubik|Frank Ruhl Libre|Heebo|DM Sans|Cormorant Garamond)/i;
 
 type Sweep = {
   hebrewCount: number;

@@ -30,8 +30,8 @@ describe("MEH-2110 — waiting badge colour thresholds", () => {
   // asserted on BOTH sides, so an off-by-one in either direction fails —
   // testing only 0 and 5 would pass against almost any threshold pair.
   it.each([
-    [0, "bg-gray-100"],
-    [1, "bg-gray-100"],
+    [0, "bg-background-alt"],
+    [1, "bg-background-alt"],
     [2, "bg-warning-100"],
     [3, "bg-danger-100"],
     [9, "bg-danger-100"],
@@ -59,7 +59,7 @@ describe("MEH-2110 — which rows carry SLA colour at all", () => {
       created_at: "2026-08-01T09:00:00Z",
     });
     expect(badge).not.toBeNull();
-    expect(badge.className).toContain("bg-gray-100");
+    expect(badge.className).toContain("bg-background-alt");
     expect(badge.className).not.toContain("bg-danger-100");
     expect(badge.className).not.toContain("bg-warning-100");
   });

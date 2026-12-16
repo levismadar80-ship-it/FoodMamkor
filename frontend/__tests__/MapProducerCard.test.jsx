@@ -9,9 +9,11 @@ import MapProducerCard from "@/components/MapProducerCard";
 // seal / delivery pill (all removed). Rating = ★ X.X (N), reserved-height row.
 //
 // MEH-826: distance block stays REAL (useUserLocation + lib/distance exercise
-// the actual sessionStorage read + haversine/formatDistance pipeline).
+// the actual sessionStorage read + haversine/approxKm pipeline).
 vi.mock("next-intl", () => ({
-  useTranslations: () => (k) => k,
+  // producers.distance_approx is rendered with its Hebrew copy (MEH-3158) so
+  // the distance assertions below read the real label shape.
+  useTranslations: () => (k, vars) => (k === "producers.distance_approx" ? `כ-${vars?.n} ק״מ` : k),
 }));
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
@@ -177,6 +179,30 @@ describe("MapProducerCard — rating (🔒 §5/§7 ★ X.X (N), reserved height)
     expect(screen.queryByTestId("map-rating")).not.toBeInTheDocument();
     // … but its fixed-height row still exists so all cards stay equal-height.
     expect(screen.getByTestId("map-rating-row")).toBeInTheDocument();
+  });
+
+  // MEH-3080: the list card shows the count alone at 1–2 reviews; the map
+  // card must match, inside the same fixed-height row.
+  it.each([1, 2])("%i review(s): the count alone, no star or average", (n) => {
+    const { container } = render(
+      <MapProducerCard producer={{ ...producer, avg_rating: 5, reviews_count: n }} />,
+    );
+    const count = screen.getByTestId("map-review-count");
+    expect(count).toHaveTextContent("producer.detail.header.review_count");
+    expect(screen.getByTestId("map-rating-row")).toContainElement(count);
+    expect(screen.queryByTestId("map-rating")).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/5\.0/);
+  });
+
+  it("0 reviews and 3+ reviews: no count line", () => {
+    const { unmount } = render(
+      <MapProducerCard producer={{ ...producer, avg_rating: 0, reviews_count: 0 }} />,
+    );
+    expect(screen.queryByTestId("map-review-count")).not.toBeInTheDocument();
+    unmount();
+    render(<MapProducerCard producer={{ ...producer, avg_rating: 4.5, reviews_count: 7 }} />);
+    expect(screen.getByTestId("map-rating")).toBeInTheDocument();
+    expect(screen.queryByTestId("map-review-count")).not.toBeInTheDocument();
   });
 
   it("hides the rating when avg_rating is null even with many reviews", () => {

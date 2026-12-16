@@ -41,7 +41,9 @@ from app.database import SessionLocal  # noqa: E402
 # missed recipe, rescue-review, owner and kashrut photos.
 from app.services.image_refs import (  # noqa: E402
     ARRAY_URL_SOURCES,
+    JSONB_URL_SOURCES,
     SCALAR_URL_SOURCES,
+    jsonb_urls,
 )
 
 logger = logging.getLogger("scripts.cleanup_cloudinary_orphans")
@@ -156,6 +158,10 @@ def build_referenced_url_set(db) -> set[str]:
         _add_scalar_urls(referenced, db.query(col).filter(col.isnot(None)))
     for col in ARRAY_URL_SOURCES:
         _add_array_urls(referenced, db.query(col).filter(col.isnot(None)))
+    # MEH-4271: praise screenshots, every status (a pending one is not orphaned).
+    for col in JSONB_URL_SOURCES:
+        for (value,) in db.query(col).filter(col.isnot(None)):
+            referenced.update(u for u in jsonb_urls(value) if isinstance(u, str) and u)
     return referenced
 
 
@@ -463,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     logger.info(
         "Referenced-set built: %d unique URLs across %d sources",
         len(referenced),
-        len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES),
+        len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) + len(JSONB_URL_SOURCES),
     )
 
     try:

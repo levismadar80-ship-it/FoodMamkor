@@ -27,6 +27,7 @@ import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
+import Pressable from "@/components/ui/Pressable";
 
 export default function ChangesRequestedBanner({ profile }) {
   const t = useTranslations("dashboard.producer.changes_requested");
@@ -116,7 +117,7 @@ export default function ChangesRequestedBanner({ profile }) {
                 she tells the admin to re-check, closing the loop. Notification
                 only; on success (status "sent") the whole banner is replaced by
                 the confirmation panel above (MEH-1270), for the session. */}
-            <button
+            <Pressable
               type="button"
               onClick={resubmit}
               disabled={status === "sending"}
@@ -124,7 +125,7 @@ export default function ChangesRequestedBanner({ profile }) {
               className="inline-block border border-accent/40 text-accent px-4 py-2 rounded-full text-xs font-medium hover:bg-accent/10 transition disabled:opacity-50"
             >
               {status === "sending" ? t("resubmit_sending") : t("resubmit_cta")}
-            </button>
+            </Pressable>
           </div>
 
           {status === "error" && errorMsg && (

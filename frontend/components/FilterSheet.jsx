@@ -13,6 +13,8 @@ import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SwitchTrack } from "@/components/ui/Switch";
+import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * Module:   FilterSheet
@@ -304,7 +306,7 @@ export default function FilterSheet({
     const active = !!chipState[chip.key];
     const icon = chipIcon(chip.key);
     return (
-      <button
+      <Pressable
         key={chip.key}
         type="button"
         role="switch"
@@ -326,7 +328,7 @@ export default function FilterSheet({
       >
         {icon && <span aria-hidden="true">{icon}</span>}
         {chip.label}
-      </button>
+      </Pressable>
     );
   };
 
@@ -334,7 +336,7 @@ export default function FilterSheet({
     <div>
       {/* Backdrop — dimmed scrim on mobile, invisible click-away layer on
           desktop (the anchored panel needs outside-click close, not dimming). */}
-      <button
+      <Pressable
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
@@ -374,7 +376,7 @@ export default function FilterSheet({
             drag handle and the scrim are not discoverable, and WCAG 2.2 2.5.7
             wants a non-drag way out. end-3 mirrors the X to the reading end
             (rtl.md MEH-2038); the title reserves 12 + 44 − 16 = 40px → pe-11. */}
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           aria-label={t("filters.sheet.close_aria")}
@@ -383,7 +385,7 @@ export default function FilterSheet({
           className="absolute top-3 end-3 w-11 h-11 rounded-full flex items-center justify-center text-text hover:bg-green-50 transition-colors lg:hidden"
         >
           <X size={18} weight="regular" aria-hidden="true" />
-        </button>
+        </Pressable>
 
         <h2 id="filter-sheet-title" className="font-headline-md text-lg font-bold text-text m-0 pe-11 lg:pe-0">
           {t("filters.sheet.title")}
@@ -529,7 +531,7 @@ export default function FilterSheet({
                   // accessible name to the label; aria-describedby reads the
                   // explanation after it.
                   <div key={chip.key}>
-                    <button
+                    <Pressable
                       type="button"
                       role="switch"
                       aria-checked={active}
@@ -563,7 +565,7 @@ export default function FilterSheet({
                         )}
                       </span>
                       <SwitchTrack on={active} focusRing={false} />
-                    </button>
+                    </Pressable>
                     {/* MEH-4379: the refinements of this row («מהדרין ומעלה»,
                         «חלבי · בשרי · פרווה» under «כשרות מאומתת»), shown only
                         while the row is on. Closed: nothing renders, so the
@@ -623,11 +625,7 @@ export default function FilterSheet({
           data-testid="filter-sheet-apply-footer"
           className="sticky bottom-0 -mx-4 mt-2 flex items-center gap-3 border-t border-border bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] lg:mt-2 lg:pt-3 lg:pb-1"
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 min-h-touch lg:min-h-[36px] rounded-full bg-primary text-white text-sm lg:text-sm font-medium px-4 py-2.5 lg:py-1.5 hover:opacity-90 transition"
-          >
+          <Button size="sm" onClick={onClose} className="flex-1 lg:min-h-[36px]">
             {/* MEH-2169: the count is the sheet's only feedback that a toggle did
                 anything — filters apply LIVE, so nothing else on this surface
                 changes when a switch flips. Sighted users see the number move;
@@ -638,14 +636,14 @@ export default function FilterSheet({
             <span aria-live="polite">
               {t("filters.sheet.apply", { count: resultCount })}
             </span>
-          </button>
-          <button
+          </Button>
+          <Pressable
             type="button"
             onClick={onClearAll}
             className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
           >
             {t("filters.sheet.clear")}
-          </button>
+          </Pressable>
         </div>
       </div>
     </div>

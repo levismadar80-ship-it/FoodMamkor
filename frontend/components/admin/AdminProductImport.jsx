@@ -19,6 +19,7 @@
  *           MEH-3872: the empty line's place is held while the drafts load.
  */
 
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PRICE_UNITS } from "@/lib/product-price";
@@ -178,7 +179,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
   const count = drafts?.length ?? 0;
 
   return (
-    <section className="bg-surface rounded-md border border-border p-6 space-y-4" data-testid="admin-product-import">
+    <section className="bg-surface rounded-md border border-border p-4 md:p-6 space-y-4" data-testid="admin-product-import">
       <h2 className="font-semibold text-lg text-primary">{t("title")}</h2>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 
@@ -255,7 +256,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
               </span>
               <span className="text-fg-muted shrink-0">
                 <span className="numeric" dir="ltr">
-                  ₪{Number(d.price_min ?? 0)}
+                  {MARKET.currencySymbol}{Number(d.price_min ?? 0)}
                 </span>{" "}
                 {tUnit(UNIT_KEYS.has(d.price_unit) ? d.price_unit : "unit")}
               </span>

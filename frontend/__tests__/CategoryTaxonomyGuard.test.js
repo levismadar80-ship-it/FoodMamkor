@@ -28,7 +28,7 @@ const RENAMES_BLOCK = RENAMES_PY.slice(RENAMES_PY.indexOf("RENAMES"), RENAMES_PY
 const ADMIN_SLUGS = [...RENAMES_BLOCK.matchAll(/\("[a-z-]+",\s*"([a-z-]+)"\)/g)].map((m) => m[1]);
 
 const slugs = CATEGORY_TAXONOMY.map((c) => c.slug);
-const groupKeys = CATEGORY_CHIPS.filter((c) => c.matches).map((c) => c.key);
+const groupKeys = CATEGORY_CHIPS.filter((c) => c.slugs).map((c) => c.key);
 
 describe("category taxonomy = the backend's categories (MEH-3076)", () => {
   it("control: both backend files were parsed", () => {
@@ -37,9 +37,12 @@ describe("category taxonomy = the backend's categories (MEH-3076)", () => {
     expect(ADMIN_SLUGS).toEqual(["coffee", "cooked-to-order", "cakes-desserts"]);
   });
 
-  it("every seeded category is in the list with the same name and slug", () => {
+  it("every seeded category is in the list, and its Hebrew name in messages is the backend's", () => {
+    // MEH-4467: the list holds no Hebrew name; messages category_names.<slug>
+    // is the one frontend copy of it, pinned here to NAME_TO_SLUG.
     for (const b of BACKEND) {
-      expect(CATEGORY_TAXONOMY.find((c) => c.slug === b.slug), b.slug).toMatchObject(b);
+      expect(CATEGORY_TAXONOMY.find((c) => c.slug === b.slug), b.slug).toBeTruthy();
+      expect(he.category_names[b.slug], b.slug).toBe(b.name);
     }
   });
 
@@ -57,7 +60,7 @@ describe("every category is complete in every registry (MEH-3076)", () => {
     expect(resolveCategoryGlyph({ slug }).isFallback, "glyph").toBe(false);
     expect(groupKeys, "group").toContain(entry.group);
     expect(slugsInGroup(entry.group)).toContain(slug);
-    expect(he.category_names[slug], "he name").toBe(entry.name);
+    expect(he.category_names[slug], "he name").toBeTruthy();
     expect(en.category_names[slug], "en name").toBeTruthy();
     expect(en.category_names[slug], "en name is English").not.toMatch(/[֐-׿]/);
   });
@@ -72,9 +75,12 @@ describe("every category is complete in every registry (MEH-3076)", () => {
     for (const g of groupKeys) expect(slugsInGroup(g).length, g).toBeGreaterThan(0);
   });
 
-  it("a renamed or slug-less row still finds its entry", () => {
+  it("a row is found by its slug only, whatever its name (MEH-4467)", () => {
     expect(taxonomyEntry({ name: "שם חדש", slug: "honey" })?.slug).toBe("honey");
-    expect(taxonomyEntry({ name: "דבש" })?.slug).toBe("honey");
+    expect(taxonomyEntry("honey")?.slug).toBe("honey");
+    // The Hebrew-name fallback is gone: a name alone finds nothing.
+    expect(taxonomyEntry({ name: "דבש" })).toBeUndefined();
+    expect(taxonomyEntry("דבש")).toBeUndefined();
     expect(taxonomyEntry({ name: "לא קיימת", slug: "nope" })).toBeUndefined();
   });
 });

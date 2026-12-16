@@ -1,0 +1,31 @@
+// @ts-check
+"use client";
+
+// MEH-4432: the email address a business added confirms it wants the
+// business's new orders (ADR-045 §2), by a button click, never on open.
+
+import { useTranslations } from "next-intl";
+import EmailLinkConfirm from "@/components/EmailLinkConfirm";
+
+/** @param {{ token: string }} props */
+export default function VerifyClient({ token }) {
+  const t = useTranslations("order_destination_verify");
+  const tu = useTranslations("newsletter_unsubscribe");
+  return (
+    <EmailLinkConfirm
+      token={token}
+      endpoint="/order-destinations/verify"
+      testid="order-destination-verify"
+      copy={{
+        title: t("title"),
+        body: t("body"),
+        button: t("button"),
+        successTitle: t("success_title"),
+        successBody: t("success_body"),
+        errorTitle: tu("error_title"),
+        errorBody: tu("error_body"),
+        home: tu("cta_home"),
+      }}
+    />
+  );
+}

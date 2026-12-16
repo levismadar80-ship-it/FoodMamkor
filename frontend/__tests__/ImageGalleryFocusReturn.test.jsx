@@ -9,7 +9,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     const flat = {
-      open_aria: `הגדלו תמונה ${vars?.current ?? ""}`.trim(),
+      open_aria: `הגדילו תמונה ${vars?.current ?? ""}`.trim(),
       image_alt: `תמונה ${vars?.current ?? ""}`.trim(),
       view_all: `כל התמונות (${vars?.n ?? ""})`.trim(),
     };
@@ -50,6 +50,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -99,7 +100,7 @@ describe("ImageGallery — focus returns to the invoker on close (MEH-1247)", ()
   it("single image: closing returns focus to the full-width banner button", () => {
     render(<ImageGallery images={urls(1)} />);
     // 1 image → no grid; the banner button carries the open_aria label
-    const banner = screen.getByLabelText("הגדלו תמונה 1");
+    const banner = screen.getByLabelText("הגדילו תמונה 1");
 
     fireEvent.click(banner);
     fireEvent.click(screen.getByTestId("lightbox-close"));

@@ -11,6 +11,7 @@
  * the list not hidden while closed → the closed case sees it.
  */
 import { describe, it, expect } from "vitest";
+import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -20,10 +21,21 @@ import OrderQuickReplies, { QUICK_REPLIES, replyName } from "@/components/dashbo
 const Q = he.dashboard.producer.orders.quick_replies;
 const ORDER = { customer_phone: "972501234567", customer_name: "דנה כהן" };
 
+// MEH-4518: the toggle lives in the order card's footer bar; this stands in for it.
+function Toggled({ label, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} aria-controls="panel" onClick={() => setOpen(!open)}>{label}</button>
+      {children(open, "panel")}
+    </>
+  );
+}
+
 function renderIt(order = ORDER) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderQuickReplies order={order} />
+      <Toggled label={Q.title}>{(open, id) => <OrderQuickReplies order={order} open={open} panelId={id} />}</Toggled>
     </NextIntlClientProvider>,
   );
 }
@@ -34,8 +46,8 @@ function decodedText(href) {
 
 describe("OrderQuickReplies", () => {
   it("renders nothing for an order with no phone", () => {
-    const { container } = renderIt({ customer_phone: null, customer_name: "דנה" });
-    expect(container.innerHTML).toBe("");
+    renderIt({ customer_phone: null, customer_name: "דנה" });
+    expect(screen.queryByTestId("order-quick-replies")).toBeNull();
   });
 
   it("starts closed: the toggle is there, the replies are hidden", () => {
@@ -83,5 +95,21 @@ describe("OrderQuickReplies", () => {
     expect(replyName("  דנה   כהן ")).toBe("דנה");
     expect(replyName("רותי")).toBe("רותי");
     expect(replyName(null)).toBe("");
+  });
+
+  // MEH-4233: «ההזמנה מוכנה» told a delivery customer to come and collect.
+  it("a delivery order's «ready» says it is on its way, a pickup's says to collect", () => {
+    renderIt({ ...ORDER, fulfilment: "delivery" });
+    fireEvent.click(screen.getByRole("button", { name: Q.title }));
+    const delivery = decodedText(screen.getByTestId("order-quick-reply-ready").getAttribute("href"));
+    expect(delivery).toBe(Q.texts.ready_delivery.replace("{name}", "דנה"));
+    expect(delivery).not.toContain("לאיסוף");
+  });
+
+  it("a pickup order keeps the pickup «ready» text", () => {
+    renderIt({ ...ORDER, fulfilment: "pickup" });
+    fireEvent.click(screen.getByRole("button", { name: Q.title }));
+    const pickup = decodedText(screen.getByTestId("order-quick-reply-ready").getAttribute("href"));
+    expect(pickup).toBe(Q.texts.ready.replace("{name}", "דנה"));
   });
 });

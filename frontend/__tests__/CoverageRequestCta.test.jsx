@@ -16,12 +16,12 @@ vi.mock("next-intl", () => ({
     if (ns === "whatsapp.question_chips") {
       return key === "source_line" ? "הגעתי דרך מהמקור" : key;
     }
-    if (key === "checker.yes_nationwide") return `כן! משלוחים לכל הארץ — כולל ${city}`;
+    if (key === "checker.yes_nationwide") return `כן, יש משלוחים לכל הארץ, כולל ${city}`;
     if (key === "checker.yes") return `כן, מגיעים ל${city}`;
     if (key === "checker.no") return `עדיין לא מגיעים ל${city}`;
     if (key === "coverage_cta.known_city") return "לשאול בוואטסאפ";
     if (key === "coverage_cta.prefill")
-      return `היי! אני מ${city} — אשמח לדעת אם יש אפשרות למשלוח לאזור`;
+      return `שלום, אני מ${city}. יש אפשרות למשלוח לאזור שלי?`;
     const map = {
       "checker.label": "מגיעים אלייך?",
       "checker.placeholder": "הקלידי עיר",
@@ -133,7 +133,7 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
   it("is absent for a nationwide YES", async () => {
     setup({ nationwide: true, excluded: ["אילת"], areas: [] });
     commitCity("נתניה");
-    await waitFor(() => expect(screen.getByText(/כן! משלוחים לכל הארץ/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/כן, יש משלוחים לכל הארץ/)).toBeTruthy());
     expect(screen.queryByTestId("coverage-request-cta")).toBeNull();
   });
 

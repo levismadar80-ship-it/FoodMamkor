@@ -23,6 +23,8 @@ import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
+import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
+import { nationalFor } from "@/lib/phone";  // MEH-4465
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -103,11 +105,12 @@ export function orderByDeadline(slotStart, { leadHours, now = Date.now() }) {
 function itemsOf(picks, notes = {}) {
   // MEH-3617: a variant line carries its variant id. Never a price.
   return Object.entries(picks).map(([key, qty]) => {
-    const { productId, variantId } = splitKey(key);
+    const { productId, variantId, optionIds } = splitKey(key);
     const note = (notes[key] ?? "").trim();
     return {
       product_id: productId,
       ...(variantId ? { variant_id: variantId } : {}),
+      ...(optionIds.length ? { option_ids: optionIds } : {}), // MEH-4572
       qty,
       ...(note ? { note } : {}),
     };
@@ -115,15 +118,71 @@ function itemsOf(picks, notes = {}) {
 }
 
 /**
- * @param {{ producerId: string, picks: Record<string, number>, fulfilment: Fulfilment, city: string }} f
+ * @param {{ producerId: string, picks: Record<string, number>, fulfilment: Fulfilment, city: string, free?: import("@/lib/manual-free-lines").FreeLine[] }} f
  */
-export function quoteBody({ producerId, picks, fulfilment, city }) {
+export function quoteBody({ producerId, picks, fulfilment, city, free }) {
   return {
     producer_id: producerId,
     items: itemsOf(picks),
+    ...freeItemsBody(free), // MEH-4518: the owner's lines not on the menu
     fulfilment,
     ...(fulfilment === "delivery" ? { delivery_city: city } : {}),
   };
+}
+
+/**
+ * «{label}, {city}» for a pickup point, the city left off when the label is it.
+ * @param {{ label?: string | null, address?: string | null, city?: string | null }} point
+ */
+function pointText(point) {
+  const name = (point.label || point.address || point.city || "").trim();
+  const city = (point.city ?? "").trim();
+  return city && city !== name ? `${name}, ${city}` : name;
+}
+
+/**
+ * MEH-4231: where she picks up when there is nothing to choose: the one point
+ * the offered slots belong to, or, with no point at all, the business's
+ * primary location (its city only for a home that hides the street, as the
+ * public page shows it). Two points or more: null (she picks, pickupPlaces).
+ * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
+ * @param {{ points: OrderMenu["pickup_points"] | undefined, locations: PlaceLocation[] | null | undefined }} where
+ *   points: the menu's pickup points · locations: producer.locations
+ * @returns {string | null}
+ */
+export function onlyPickupPlace(slots, { points, locations }) {
+  const used = new Set(slots.map((slot) => slot.location_id).filter(Boolean));
+  if (used.size > 1) return null;
+  if (used.size === 0) return homePlace(locations);
+  const point = (points ?? []).find((one) => used.has(one.id));
+  return point ? pointText(point) || null : null;
+}
+
+/** @typedef {{ label?: string | null, city?: string | null, is_primary?: boolean | null }} PlaceLocation */
+
+/** The business's primary location (else its first) as one line, or null. @param {PlaceLocation[] | null | undefined} locations */
+function homePlace(locations) {
+  const all = locations ?? [];
+  const home = all.find((loc) => loc?.is_primary) ?? all[0];
+  return home ? pointText({ label: home.label, city: home.city }) || null : null;
+}
+
+/** MEH-4231: how many served cities the «no delivery here» note names before «ועוד». */
+export const SERVED_CITIES_SHOWN = 8;
+
+/**
+ * MEH-4231: the cities the business delivers to (its delivery areas), each
+ * once, in its order: what the sheet lists when her city is not served.
+ * @param {{ city?: string | null }[] | null | undefined} areas producer.delivery_areas
+ * @returns {string[]}
+ */
+export function servedCities(areas) {
+  const out = /** @type {string[]} */ ([]);
+  for (const area of areas ?? []) {
+    const city = (area?.city ?? "").trim();
+    if (city && !out.includes(city)) out.push(city);
+  }
+  return out;
 }
 
 /**
@@ -140,11 +199,7 @@ export function pickupPlaces(slots, points) {
   if (used.size < 2) return [];
   return (points ?? [])
     .filter((point) => used.has(point.id))
-    .map((point) => {
-      const name = (point.label || point.address || point.city || "").trim();
-      const city = (point.city ?? "").trim();
-      return { id: point.id, address: (point.address ?? "").trim(), text: city && city !== name ? `${name}, ${city}` : name };
-    })
+    .map((point) => ({ id: point.id, address: (point.address ?? "").trim(), text: pointText(point) }))
     // Two points that read the same are told apart by the street.
     .map((point, _at, all) => ({
       id: point.id,
@@ -160,7 +215,7 @@ export function pickupPlaces(slots, points) {
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
- *   pickupLocationId?: string,
+ *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
  * }} f
  */
 export function orderBody(f) {
@@ -168,6 +223,7 @@ export function orderBody(f) {
   return {
     producer_id: f.producerId,
     items: itemsOf(f.picks, f.lineNotes), // MEH-4073
+    ...freeItemsBody(f.free), // MEH-4518
     fulfilment: f.fulfilment,
     slot_start: f.slotStart,
     customer_name: f.name.trim(),
@@ -183,6 +239,8 @@ export function orderBody(f) {
     // MEH-3933: «להזמין את זה שוב כל שבוע».
     ...(f.repeatWeekly ? { repeat_weekly: true } : {}),
     idempotency_key: f.key,
+    // MEH-4575: how she reached the business, when known (lib/order-channel.js).
+    ...(f.channel ? { channel: f.channel } : {}),
   };
 }
 
@@ -193,13 +251,9 @@ export function orderBody(f) {
  * @param {string | null | undefined} a @param {string | null | undefined} b
  */
 export function sameIlPhone(a, b) {
-  const canon = (/** @type {string | null | undefined} */ v) => {
-    const d = String(v ?? "").replace(/\D/g, "");
-    const national = d.startsWith("972") ? d.slice(3) : d.startsWith("0") ? d.slice(1) : null;
-    return national && /^5\d{8}$/.test(national) ? national : null;
-  };
-  const x = canon(a);
-  return x !== null && x === canon(b);
+  // MEH-4465: the market's «mobile» rule, read through lib/phone.js.
+  const x = nationalFor(a, "mobile");
+  return x !== null && x === nationalFor(b, "mobile");
 }
 
 /** @param {string} producerId @param {string} phone */

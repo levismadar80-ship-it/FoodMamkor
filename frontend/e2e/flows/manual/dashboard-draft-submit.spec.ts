@@ -255,7 +255,7 @@ test.describe("Email confirmation from the draft", () => {
     await expect(cta(page)).toHaveCount(0);
     await expect(page.getByText("אמתו את כתובת המייל שלכם — כך נשמור על החשבון שלכם")).toHaveCount(0);
 
-    await row.getByRole("button", { name: "שלחו לי שוב" }).click();
+    await row.getByRole("button", { name: "שלחו לי שוב את מייל האישור" }).click();
     await expect(row.getByTestId("completeness-email-sent")).toHaveText("✓ נשלח!");
     expect(resends).toEqual(["POST"]);
   });
@@ -277,7 +277,7 @@ test.describe("WhatsApp verification from the draft", () => {
     await card.getByLabel("קוד אימות").fill("123456");
 
     // MEH-2305: verifying is one step, not the submission — the toast points at the button.
-    await expect(page.getByText('הטלפון אומת! כשכל השלבים מוכנים, לחצו "שליחה לבדיקה" כדי שנכיר את העסק.')).toBeVisible();
+    await expect(page.getByText('הטלפון אומת. כשכל השלבים מוכנים, לחצו «שליחה לבדיקה» כדי שנכיר את העסק.')).toBeVisible();
     expect(posts.map((p) => p.url)).toEqual(["verify-phone", "verify-phone/confirm"]);
     expect(posts[1].body).toEqual({ code: "123456" });
 

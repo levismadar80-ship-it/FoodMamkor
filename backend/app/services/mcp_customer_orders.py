@@ -39,10 +39,11 @@ from typing import Any, Callable
 
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
+from app.services.mcp_owner_orders import line_options
 from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQuoteIn
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
@@ -65,7 +66,7 @@ from app.services.product_order_buyer_scope import (
     own_orders_clause,
     visible_after_close,
 )
-from app.services.product_order_create import create_order
+from app.services.product_order_create import Created, create_order
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -73,7 +74,8 @@ from app.services.product_order_views import (
     buyer_view,
     buyer_view_expired,
 )
-from app.utils.clock import utc_now
+from app.services.product_order_views import BUYER_VIEW_LOADS, buyer_views  # MEH-4126
+from app.utils.clock import israel_iso, utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -115,10 +117,14 @@ def _need(ctx: Any, scope: str) -> None:
 # --- what she sees of an order ------------------------------------------------
 
 
-def _order_out(db: Session, order: ProductOrder) -> dict[str, Any]:
+def _order_out(
+    db: Session, order: ProductOrder, view: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Her view (buyer_view), minus what an AI app needs no copy of: her own
-    masked phone and the seller's id number stay on the site."""
-    view = buyer_view(db, order)
+    masked phone and the seller's id number stay on the site. A list passes
+    each `view` from buyer_views (MEH-4126)."""
+    if view is None:
+        view = buyer_view(db, order)
     total = view["final_total_agorot"]
     if total is None:
         total = view["estimated_total_agorot"]
@@ -135,6 +141,7 @@ def _order_out(db: Session, order: ProductOrder) -> dict[str, Any]:
             {
                 "name": line["name"],
                 "variant": line["variant_name"],
+                "options": line_options(line.get("options")),
                 "qty": line["qty"],
                 "unit_price": _shekels(line["unit_price_agorot"]),
                 "price_is_estimate": bool(line["price_is_estimate"]),
@@ -203,14 +210,18 @@ def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     )
     total = query.count()
     orders = (
-        query.options(selectinload(ProductOrder.items))
+        query.options(*BUYER_VIEW_LOADS)  # MEH-4126
         .order_by(ProductOrder.created_at.desc())
         .offset(offset)
         .limit(limit)
         .all()
     )
+    views = buyer_views(ctx.db, orders)
     return {
-        "orders": [_order_out(ctx.db, order) for order in orders],
+        "orders": [
+            _order_out(ctx.db, order, view)
+            for order, view in zip(orders, views, strict=True)
+        ],
         "total": total,
         "shown": len(orders),
         "next_offset": next_offset(offset, len(orders), total),
@@ -300,7 +311,7 @@ def _cart_slot(arguments: dict[str, Any]) -> str:
         raise ToolInputError(
             "slot_start needs its UTC offset, as get_order_menu gives it"
         )
-    return parsed.isoformat()
+    return str(israel_iso(parsed))
 
 
 def _cart(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -394,8 +405,10 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
         "confirm_token": _customer_token(ctx, _send_subject(cart, quote)),
         "next_step": (
             "Show her this order in her language: the business, every item, "
-            "the slot, the total, and that the business calls her on her "
-            "account phone and approves or declines the order. Payment is to "
+            "the slot, the total, and who confirms it: what get_order_menu's "
+            "approval says (some businesses confirm automatically on sending; "
+            "the others approve or decline, and may call her on her account "
+            "phone). Payment is to "
             "the business, not on Mehamakor. The slot, the minimum order and "
             "stock are checked again when it is sent. Only if she says yes, "
             "call send_order again with the same arguments, confirm=true and "
@@ -404,7 +417,7 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> ProductOrder:
+def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
     db: Session = ctx.db
     try:
         created = create_order(
@@ -434,7 +447,7 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> ProductOrder:
             "The order could not be sent, and nothing was sent. Try again, or "
             "send it on the business page."
         ) from None
-    return created.order
+    return created
 
 
 def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -451,22 +464,43 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # The same token gives the same key: a retried confirm replays the order
     # (product_order_create._replayed) instead of sending a second one.
     key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
-    order = _create(ctx, cart, key)
+    # MEH-2109 (staging run 13/12): a repeated confirm used to answer exactly
+    # like the first one, so the assistant told her «sent» twice. create_order
+    # says whether it replayed, decided under its phone lock: a pre-check here
+    # would let two concurrent retries both read «not sent yet».
+    created = _create(ctx, cart, key)
+    already_sent = created.replayed
+    order = created.order
     ctx.db.refresh(order)
-    fresh = order.status in ("pending", "confirmed")
     return {
         "preview": False,
-        "applied": fresh,
+        "applied": not already_sent,
+        "already_sent": already_sent,
         "order": _order_out(ctx.db, order),
         "next_step": (
-            "Tell her the order was sent and that the business approves or "
-            "declines it; she gets a WhatsApp message either way, and can "
-            "follow it in her orders on the site."
-            if fresh
-            else "This confirmation was already used; the order it sent is "
-            "shown with its current status. Tell her that status."
+            "This confirmation was already used: no new order was sent. The "
+            "order it sent earlier is shown with its current status. Tell her "
+            "that status, not that it was sent again."
+            if already_sent
+            else _sent_step(str(order.status))
         ),
     }
+
+
+def _sent_step(status: str) -> str:
+    """What to tell her after sending: the business confirmed it by itself,
+    or it waits for the business (the menu's `approval` said which)."""
+    if status == "confirmed":
+        return (
+            "Tell her the order was sent and is already confirmed: the "
+            "business confirms orders automatically. She gets a WhatsApp "
+            "message, and can follow it in her orders on the site."
+        )
+    return (
+        "Tell her the order was sent and that the business approves or "
+        "declines it; she gets a WhatsApp message either way, and can follow "
+        "it in her orders on the site."
+    )
 
 
 # --- cancel and accept a change -----------------------------------------------

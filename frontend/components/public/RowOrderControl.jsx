@@ -18,7 +18,8 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import OrderStepper from "@/components/public/OrderStepper";
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
-import { lineKey, needsChoice, variantsOf } from "@/lib/product-variants";
+import { lineKey, needsChoice, pickedOf, variantsOf } from "@/lib/product-variants";
+import { hasOptions } from "@/lib/dish-choice"; // MEH-4572
 
 /**
  * @param {{
@@ -32,7 +33,8 @@ import { lineKey, needsChoice, variantsOf } from "@/lib/product-variants";
 export default function RowOrderControl({ orderable, picks, onChange, onChoose, producerId }) {
   const t = useTranslations("product_variants");
   const variants = variantsOf(orderable);
-  if (!needsChoice(orderable)) {
+  // MEH-4572: a dish with add-ons is chosen in the sheet, like a size.
+  if (!needsChoice(orderable) && !hasOptions(orderable)) {
     // 0 variants: the product itself. 1 variant: that variant, with no choice.
     const only = variants[0];
     const key = lineKey(orderable.id, only?.id);
@@ -55,7 +57,7 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
   if (!orderable.in_stock) {
     return <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
   }
-  const chosen = variants.reduce((sum, v) => sum + (picks[lineKey(orderable.id, v.id)] ?? 0), 0);
+  const chosen = pickedOf(picks, orderable.id);
   return (
     <span className="flex flex-col items-center gap-0.5">
       <Button variant="outlined" size="sm" data-testid="order-choose" onClick={onChoose}>

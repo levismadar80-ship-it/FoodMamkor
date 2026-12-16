@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/auth-context";
 import EventForm from "@/components/EventForm";
 import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
+import PageTitle from "@/components/ui/PageTitle";
+import PageHeader from "@/components/ui/PageHeader";
 
 export default function NewEventPage() {
   const router = useRouter();
@@ -72,9 +74,9 @@ export default function NewEventPage() {
           className="bg-green-50 border border-primary rounded-md p-6 text-center"
           role="status"
         >
-          <h1 className="font-headline-lg text-2xl font-bold text-text mb-2">
+          <PageTitle kind="tool" className="mb-2">
             {t("pending_success_title")}
-          </h1>
+          </PageTitle>
           <p className="text-fg-muted mb-6">{t("pending_success_hint")}</p>
           <Link
             href="/producer/dashboard"
@@ -89,14 +91,12 @@ export default function NewEventPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
-      <nav className="text-sm text-fg-muted mb-4">
-        <Link href="/producer/dashboard/events" className="hover:text-primary">{t("crumb_dashboard")}</Link>
-        <span className="mx-2">›</span>
-        <span className="text-text">{t("crumb_current")}</span>
-      </nav>
-
-      <h1 className="font-headline-lg text-4xl font-bold text-text mb-2">{t("heading")}</h1>
-      <p className="text-fg-muted mb-8">{t("subtitle")}</p>
+      {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 36px h1). */}
+      <PageHeader
+        back={{ href: "/producer/dashboard/events", label: t("crumb_dashboard") }}
+        title={t("heading")}
+        description={t("subtitle")}
+      />
 
       <p className="text-sm text-fg-muted bg-green-50 rounded-md px-4 py-3 mb-6 leading-relaxed">
         {t("info_paragraph")}

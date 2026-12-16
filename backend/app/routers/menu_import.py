@@ -38,6 +38,7 @@ from app.auth import require_producer
 from app.database import get_db
 from app.limits import MAX_PRODUCT_GROUPS, enforce_cap
 from app.models import Producer, Product, User
+from app.models.catalog import ProductVariant
 from app.rate_limit import limiter
 from app.routers.upload import _sniff_image_type
 from app.schemas.menu_import import (
@@ -171,6 +172,11 @@ def _menu_texts(items: list[MenuProductIn]) -> dict[str, str]:
         f: "\n".join(str(getattr(p, f)) for p in items if getattr(p, f, None))
         for f in approved_edit.PRODUCT_TEXT_FIELDS
     }
+    # MEH-4554: a size name is shown on the page too; it is checked with the
+    # product names.
+    sizes = "\n".join(v.name for p in items for v in p.variants)
+    if sizes:
+        joined["name"] = "\n".join(filter(None, (joined.get("name"), sizes)))
     return {f: text for f, text in joined.items() if text}
 
 
@@ -246,7 +252,19 @@ def publish_my_menu(
     group_ids = _section_groups(producer, kept)
     db.add_all(
         Product(
-            producer_id=producer.id, group_id=gid, **p.model_dump(exclude={"section"})
+            producer_id=producer.id,
+            group_id=gid,
+            **p.model_dump(exclude={"section", "variants"}),
+            # MEH-4554: each size of the menu row is a size the customer picks.
+            variants=[
+                ProductVariant(
+                    name=v.name,
+                    # decimal_places=2 on MenuSize.price: the product is exact.
+                    price_agorot=None if v.price is None else int(v.price * 100),
+                    position=i,
+                )
+                for i, v in enumerate(p.variants)
+            ],
         )
         for p, gid in zip(kept, group_ids)
     )

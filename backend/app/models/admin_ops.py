@@ -87,6 +87,14 @@ class OutreachLead(Base):
     # Stamped by POST /admin/outreach/{id}/thank-suggester; it IS that
     # endpoint's idempotency key, so nothing else may write it.
     suggester_thanked_at = Column(DateTime, nullable=True)
+    # MEH-2638: when `status` last changed (naive UTC). Written only where
+    # the status really moves (routers/admin_outreach.update_lead,
+    # services/outreach_lead_registration), never by an edit of another
+    # field, so it is the 180-day clock for erasing the suggester
+    # details (services/retention_purge._erase_old_suggesters). NOT
+    # updated_at: that moves on every edit. NULL = no move since the column
+    # existed (revision 5c7e9a1b3d24 stamped the terminal leads it found).
+    status_changed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 
@@ -183,6 +191,7 @@ class KashrutBadgeRequest(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
@@ -253,8 +262,10 @@ class ProducerNameChangeRequest(Base):
     # back from the producer at review time: the admin must judge the change
     # she was actually asked to approve, and `producers.name` can move under
     # her (another approved request, an admin edit) between filing and review.
-    current_name = Column(String(100), nullable=False)
-    requested_name = Column(String(100), nullable=False)
+    # MEH-4443: 200, as producers.name — a longer business name could not
+    # file a request at all (the copy failed the column).
+    current_name = Column(String(200), nullable=False)
+    requested_name = Column(String(200), nullable=False)
     reason = Column(Text, nullable=True)
     status = Column(String(20), default="pending", nullable=False, index=True)
     admin_notes = Column(Text, nullable=True)

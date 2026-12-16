@@ -21,6 +21,7 @@ from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from app.config import BUSINESS_HOURS_TIMEZONE
+from app.market import MARKET
 
 # Reuse the same tz constant the watchdog uses so the two never drift.
 ISRAEL_TZ = ZoneInfo(BUSINESS_HOURS_TIMEZONE)
@@ -29,6 +30,23 @@ ISRAEL_TZ = ZoneInfo(BUSINESS_HOURS_TIMEZONE)
 def israel_now() -> datetime:
     """Current timezone-aware datetime in Asia/Jerusalem (DST-correct)."""
     return datetime.now(ISRAEL_TZ)
+
+
+def israel_iso(value: datetime | date | None) -> str | None:
+    """An instant as Israel local time with its offset («…T10:00:00+02:00»).
+
+    MEH-2109: every time an MCP tool returns goes through here. The columns
+    hold naive UTC; returned as «08:00+00:00» it is correct but an assistant
+    reads it to the customer as 08:00 (staging run 13/12). A naive value is
+    taken as UTC. A plain date passes through unchanged.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, datetime):
+        return value.isoformat()
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(ISRAEL_TZ).isoformat()
 
 
 def israel_today() -> date:
@@ -66,7 +84,8 @@ def utc_now() -> datetime:
 # sooner, never later.
 
 # Indexes into the Sunday-first week produced by `_week_index`.
-_WEEKEND_INDEXES = frozenset({5, 6})  # Friday, Saturday
+# MEH-4443: the market's weekend (Friday, Saturday in Israel), same numbering.
+_WEEKEND_INDEXES = MARKET.weekend_days
 
 
 def _week_index(ordinal: int) -> int:
@@ -100,7 +119,7 @@ def _business_days_since_epoch(ordinal: int) -> int:
 
 
 def business_days_between(start: date, end: date) -> int:
-    """Business days in the HALF-OPEN range (start, end] — Sun–Thu only.
+    """Business days in the HALF-OPEN range (start, end] — the market's work week (Sun–Thu in Israel).
 
     Half-open is the whole reason the ticket's edge cases come out right: a
     business that submitted today has waited 0, and one that submitted on

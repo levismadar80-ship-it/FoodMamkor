@@ -6,6 +6,7 @@
 * `frontend/app/[locale]/[slug]/recipes/[recipe_id]/`
 * `frontend/app/[locale]/producer/dashboard/recipes/` ‏(+ `[id]/edit`)
 * `frontend/app/[locale]/admin/recipes/`
+* בלוק «מתכונים מהעונה» בדף הבית (MEH-4447): `GET /recipes/in-season` מחזיר עד 6 מתכונים של בתי עסק שסומנו בעונה (`in_season_until`), והבלוק `frontend/app/[locale]/home/HomeSeasonalRecipes.jsx` מוצג מ-3 מתכונים ומעלה.
 * כתובת מתכון עם ה-slug הישן של בית עסק ששינה כתובת מקבלת 301 לכתובת החדשה (MEH-3342), דרך `frontend/middleware.js` ו-`frontend/lib/middleware-exists.js`, רק כשהמתכון מפורסם בכתובת החדשה.
 
 **קבצים מרכזיים**
@@ -17,6 +18,7 @@
 * `frontend/components/FormFillBox.jsx` · `frontend/components/FieldHelpLabel.jsx` · `frontend/lib/recipe-draft.js` — התיבה בראש הטופס (מצב יצירה בלבד), ה-«?» ליד כל שדה, והכנסת הטיוטה לטופס.
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף המתכונים באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על המתכון» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
+* `backend/app/services/mcp_owner_recipes.py` — אותם צעדים מחיבור AI של בית העסק (שרת ה-MCP של בעלי העסק, MEH-2109): רשימה, הוספה, עריכה ומחיקה, תמיד תצוגה מקדימה ואז אישור, עם אותה בדיקת AI ואותה מגבלה של 10 בשעה. עוברים דרך `create_recipe_for`, `update_recipe_for` ו-`delete_recipe_for` ב-`backend/app/routers/producer_recipes.py`. טסט: `tests/test_owner_mcp_recipes.py`.
 
 **Flags.** אין.
 
@@ -25,6 +27,7 @@
 * `tests/test_meh2910_recipe_patch_idor.py` — בדיקת בעלות.
 * `tests/test_meh1000_recipe_admin_notification.py` · `tests/test_meh1361_recipe_alert.py` · `tests/test_meh997_admin_recipes_badge.py`
 * `tests/test_meh3740_form_fill.py` · `frontend/__tests__/RecipeFormAiFill.test.jsx` — מילוי מטקסט וה-«?».
+* `tests/test_meh4447_seasonal_recipes.py` · `frontend/__tests__/HomeSeasonalRecipes.test.jsx` — «מתכונים מהעונה».
 * `tests/test_meh3342_recipe_old_slug.py` · `frontend/__tests__/MiddlewareRecipeSlugMoved.test.js` — הפניה מכתובת ישנה.
 * `frontend/e2e/flows/20-admin-recipes-queue.spec.ts` · `frontend/e2e/flows/manual/admin-recipes-kebab.spec.ts`
 

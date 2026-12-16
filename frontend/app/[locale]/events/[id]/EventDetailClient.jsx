@@ -40,6 +40,7 @@ import RegistrationCta from "@/components/RegistrationCta";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonEventDetail } from "@/components/Skeleton";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on events
 // that carry coords. ssr:false — leaflet touches window at module eval.
@@ -79,7 +80,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const [loading, setLoading] = useState(!initialEvent);
   // MEH-2548: the owner's upcoming events — «עוד אירועים של…» and, on a
   // past event, «the next one». Best effort: a failure just hides them.
-  const [moreEvents, setMoreEvents] = useState([]);
+  // Which owner the list answers: a new owner (client-side navigation) never
+  // shows the previous owner's list.
+  const [moreFor, setMoreFor] = useState(/** @type {{ ownerId: any, list: any[] }} */ ({ ownerId: null, list: [] }));
 
   useEffect(() => {
     api
@@ -93,16 +96,15 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   }, [id, initialEvent]);
 
   const ownerId = event?.producer_id;
+  const moreEvents = ownerId && moreFor.ownerId === ownerId ? moreFor.list : [];
   useEffect(() => {
-    // A new owner (client-side navigation) never shows the previous owner's list.
-    setMoreEvents([]);
     if (!ownerId) return;
     let live = true;
     api
       // Upcoming only, date-ascending (list_events) — so others[0] is the next one.
       .get("/events", { params: { producer_id: ownerId } })
-      .then((r) => live && setMoreEvents(Array.isArray(r.data) ? r.data : []))
-      .catch(() => live && setMoreEvents([]));
+      .then((r) => live && setMoreFor({ ownerId, list: Array.isArray(r.data) ? r.data : [] }))
+      .catch(() => live && setMoreFor({ ownerId, list: [] }));
     return () => {
       live = false;
     };
@@ -222,7 +224,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               { href: "/events", label: t("breadcrumb_events") },
               { label: event.title },
             ]}
-            className="hidden lg:block mb-3"
+            className="mb-3"
+            // «→ חזרה» above shows on every width, so the component adds none.
+            phoneBack={false}
           />
           {/* MEH-2675: a known category opens the events list filtered to it
               (?category= deep link, EventsClient.jsx); a legacy value outside
@@ -243,9 +247,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               {event.category}
             </span>
           ))}
-          <h1 className="font-headline-display text-4xl md:text-5xl font-black text-text mb-3">
+          <PageTitle kind="page" className="mb-3">
             {event.title}
-          </h1>
+          </PageTitle>
           {/* MEH-2548: who runs it, right under the title (Eventbrite / Luma
               byline) — since MEH-2989 the only owner link on the page. */}
           {event.producer_name && (

@@ -410,9 +410,10 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await stubAdmin(page);
     await openNewProducer(page);
     // MEH-4006: «קנייה או איסוף במקום» (with «מתי» under it), «משלוחים»;
-    // MEH-3977 adds «נמכר דרך חנויות אחרות», unchecked.
-    await expect(typeSection(page).getByRole("checkbox")).toHaveCount(3);
+    // MEH-3977 adds «נמכר דרך חנויות אחרות», unchecked; MEH-4423 adds «דוכן בשוק», unchecked.
+    await expect(typeSection(page).getByRole("checkbox")).toHaveCount(4);
     await expect(page.getByTestId("admin-partner-stores-toggle")).not.toBeChecked();
+    await expect(page.getByTestId("admin-sells-at-markets")).not.toBeChecked();
     await expect(physical(page)).toBeChecked();
     await expect(page.getByTestId("admin-place-when").locator('[data-value="onsite"]')).toHaveAttribute("aria-checked", "true");
     await expect(delivery(page)).not.toBeChecked();

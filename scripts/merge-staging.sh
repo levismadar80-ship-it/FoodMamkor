@@ -7,9 +7,9 @@
 #             - frontend/messages/*.json: a three-way merge by key
 #               (scripts/git-json-merge.mjs), so two branches that add
 #               different keys merge cleanly.
-#             - generated files (docs/CODE_INDEX.md, backend/openapi.json,
-#               frontend/lib/generated/*): kept from this branch during the
-#               merge, then regenerated from the merged sources.
+#             - backend/openapi.json: kept from this branch during the merge,
+#               then regenerated from the merged backend. (lib/generated/ and
+#               the code index are not committed since MEH-4440.)
 #           A real conflict (code, or one message key with two values) stops
 #           the script with the list, as `git merge` does.
 # Does NOT: run on GitHub's merge button or Mergify: GitHub ignores merge
@@ -17,7 +17,7 @@
 #           push.
 # Related:  .gitattributes (merge=json3 / merge=regen), scripts/git-json-merge.mjs,
 #           scripts/checks/openapi-codegen-drift-guard.sh (--write regenerates
-#           the API chain), tests/test_meh3604_code_index.py (UPDATE_CODE_INDEX=1).
+#           openapi.json).
 # History:  MEH-4440 (Sapir 08/12: merges and conflicts done smarter).
 #
 # USAGE  bash scripts/merge-staging.sh
@@ -60,20 +60,12 @@ PY=python3; [ -x backend/.venv/bin/python ] && PY=backend/.venv/bin/python
 # changed. Nothing is committed when the output is unchanged.
 if true; then
   if bash scripts/checks/openapi-codegen-drift-guard.sh --write >/tmp/merge-staging-api.log 2>&1; then
-    echo "merge-staging: API chain regenerated (openapi.json, lib/generated)."
+    echo "merge-staging: openapi.json regenerated (lib/generated/ is made at install and not committed)."
   else
     regen_failed+=("API chain: bash scripts/checks/openapi-codegen-drift-guard.sh --write (log /tmp/merge-staging-api.log)")
   fi
 fi
-if true; then
-  if UPDATE_CODE_INDEX=1 "$PY" -m pytest -q --noconftest tests/test_meh3604_code_index.py >/tmp/merge-staging-index.log 2>&1; then
-    echo "merge-staging: docs/CODE_INDEX.md regenerated."
-  else
-    regen_failed+=("code index: UPDATE_CODE_INDEX=1 pytest --noconftest tests/test_meh3604_code_index.py (log /tmp/merge-staging-index.log)")
-  fi
-fi
-
-regen_files=(docs/CODE_INDEX.md backend/openapi.json frontend/lib/generated)
+regen_files=(backend/openapi.json)
 if ! git diff --quiet -- "${regen_files[@]}"; then
   git add -- "${regen_files[@]}"
   # Folded into the merge commit this run just made (local, not yet pushed),
@@ -88,8 +80,8 @@ fi
 if [ "${#regen_failed[@]}" -gt 0 ]; then
   echo "merge-staging: MERGED BUT NOT REGENERATED — do not push yet." >&2
   echo "  The generated files below are this branch's copy and may be stale." >&2
-  echo "  CI catches a stale CODE_INDEX.md; it does NOT catch an openapi.json that" >&2
-  echo "  is stale against the backend (drift guard Tier C runs only locally)." >&2
+  echo "  CI does NOT catch an openapi.json that is stale against the backend" >&2
+  echo "  (drift guard Tier C runs only locally)." >&2
   echo "  Run these where the tools exist, commit, then push:" >&2
   printf '  %s\n' "${regen_failed[@]}" >&2
   exit 1

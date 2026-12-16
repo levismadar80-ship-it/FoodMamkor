@@ -108,4 +108,25 @@ describe("GroupBuyPickupList", () => {
     expect(await screen.findByText("rescue.dashboard.status.no_show")).toBeTruthy();
     expect(apiMock.get).toHaveBeenCalledTimes(2);
   });
+
+  it("MEH-4446: a row shows its unit price once the server sends one, none before", async () => {
+    apiMock.get.mockResolvedValue(payload([row(1, { unit_price: "9.00" }), row(2, { unit_price: null })]));
+    render(<GroupBuyPickupList gb={GB} />);
+    openList();
+    expect(await screen.findByText("0001")).toBeTruthy();
+    const prices = screen.getAllByTestId("group-buy-pickup-unit-price");
+    expect(prices).toHaveLength(1);
+    expect(prices[0].textContent).toContain("group_buys.dashboard.pickups.unit_price");
+  });
+});
+
+// MEH-4461: order staff may hand over only — no «לא הגיע» button for them.
+describe("GroupBuyPickupList for order staff (allowNoShow={false})", () => {
+  it("open, marking open: «נמסר» on each code, no «לא הגיע»", async () => {
+    apiMock.get.mockResolvedValue(payload([row(1), row(2)]));
+    render(<GroupBuyPickupList gb={GB} allowNoShow={false} />);
+    openList();
+    expect(await screen.findAllByTestId("group-buy-pickup-handed")).toHaveLength(2);
+    expect(screen.queryByTestId("group-buy-pickup-no-show")).toBeNull();
+  });
 });

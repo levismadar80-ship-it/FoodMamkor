@@ -4,8 +4,10 @@ import { useTranslations } from "next-intl";
 import { MapPin, X } from "@phosphor-icons/react";
 
 import MapProducerCard from "@/components/MapProducerCard";
+import Pressable from "@/components/ui/Pressable";
 import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
 import MapRescueRow from "./MapRescueRow";  // MEH-3824
+import MapPickedCardExtras from "./MapPickedCardExtras";  // MEH-4622
 
 // The gap between the card and the sheet's top edge, and what it adds to the
 // edge the map controls ride (card height + this gap, on both sides).
@@ -18,7 +20,8 @@ const GAP_PX = 8;
  *           pattern: pin → one preview card → tap to profile). Renders the
  *           shared compact <MapProducerCard active/> and, under it, the same
  *           action panel for every pin (MapPickupPointPanel: nav + «לדף בית
- *           העסק»); contact happens on the profile, never here.
+ *           העסק»). MEH-4622: between the two, MapPickedCardExtras — open
+ *           now, live offers, one WhatsApp / call button and the heart.
  * Does NOT: live inside the sheet. Until MEH-3119 it was pinned above the list
  *           in the sheet, so the picked business showed twice (pinned + its own
  *           row). MapClient mounts this only while the sheet is at PEEK; with
@@ -140,6 +143,8 @@ export default function MobileSheetSelectedCard({
           direction, or on /en the X would land on the photo. */}
       <div dir="rtl" className="relative rounded-md bg-background shadow-lg">
         <MapProducerCard producer={selectedProducer} active />
+        {/* MEH-4622 (Sapir 11/12): open now, live offers, WhatsApp / call, heart. */}
+        <MapPickedCardExtras producer={selectedProducer} />
         {/* Every pin: Waze / Google Maps (exact points) and «לדף בית העסק»;
             a pickup point / market stand also says when and how to collect
             there (MEH-3756). One card for all pins (Sapir 25/11). */}
@@ -148,7 +153,7 @@ export default function MobileSheetSelectedCard({
         <div className="empty:hidden px-2 pb-2">
           <MapRescueRow producer={selectedProducer} />
         </div>
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           aria-label={t("common.aria.close")}
@@ -158,7 +163,7 @@ export default function MobileSheetSelectedCard({
           <span className="w-7 h-7 rounded-full bg-background border border-border shadow-sm flex items-center justify-center" aria-hidden="true">
             <X size={14} weight="bold" />
           </span>
-        </button>
+        </Pressable>
       </div>
     </div>
   );

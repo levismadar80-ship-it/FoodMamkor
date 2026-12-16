@@ -10,13 +10,21 @@ import { render, screen, within } from "@testing-library/react";
 // (city only) · (neither, no reviews → the line is absent). At zero reviews
 // the rating slot is EMPTY — no «אין ביקורות עדיין» pill (Sapir, 30/10). The
 // status never sits inside the facts line.
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key, vars) => {
+// MEH-4467: the category rows carry their slug, so the shown name is the real
+// he.json category_names.<slug> (lib/category-label.js asks t.has first).
+vi.mock("next-intl", async () => {
+  const he = (await import("@/messages/he.json")).default;
+  const name = (key) => (key.startsWith("category_names.") ? he.category_names[key.slice(15)] : undefined);
+  const t = (key, vars) => {
     if (key === "producer.detail.header.review_count") return `${vars?.count} ביקורות`;
-    return key;
-  },
-  useLocale: () => "he",
-}));
+    if (key === "producers.distance_approx") return `כ-${vars?.n} ק״מ`;
+    return name(key) ?? key;
+  };
+  return {
+    useTranslations: () => Object.assign(t, { has: (key) => name(key) !== undefined }),
+    useLocale: () => "he",
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
@@ -64,7 +72,7 @@ const baseProducer = {
   categories: [],
   city: "יקנעם עילית",
 };
-const category = { id: 12, name: "חלב וגבינות" };
+const category = { id: 12, name: "חלב וגבינות", slug: "dairy" };
 
 // MEH-4052: the status line renders only when it says something. Tests that
 // need the line give the business an order window and freeze the clock inside
@@ -118,10 +126,10 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
   });
 
   it("the category carries its registry glyph in the category's own colour", () => {
-    render(<ProducerHeader producer={baseProducer} primaryCategory={{ id: 3, name: "לחמים ואפייה" }} hasImages />);
+    render(<ProducerHeader producer={baseProducer} primaryCategory={{ id: 3, name: "לחמים ואפייה", slug: "bread" }} hasImages />);
     const link = screen.getByTestId("producer-header-category-link");
     const glyph = within(link).getByTestId("producer-header-category-glyph");
-    // CATEGORY_STYLES["לחמים ואפייה"].color — the same colour as its map pin.
+    // CATEGORY_STYLES.bread.color — the same colour as its map pin.
     expect(glyph.style.color).toBe("rgb(137, 103, 20)");
     expect(glyph).toHaveAttribute("aria-hidden", "true");
   });
@@ -130,7 +138,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     render(
       <ProducerHeader
         producer={{ ...baseProducer, avg_rating: 4.8, reviews_count: 12 }}
-        primaryCategory={{ id: 3, name: "לחמים ואפייה" }}
+        primaryCategory={{ id: 3, name: "לחמים ואפייה", slug: "bread" }}
         hasImages
       />,
     );
@@ -341,7 +349,7 @@ describe("ProducerHeader status tag (MEH-2596)", () => {
 });
 
 // MEH-3033 (Sapir chose א, 13/11): the distance is its own fact after the
-// city — «עיר · כ-3 ק״מ» — the same label as the cards (formatDistance, no
+// city — «עיר · כ-3 ק״מ» — the same label as the cards (producers.distance_approx, no
 // «ממך», MEH-1307), measured to the NEAREST location row (producerPoints),
 // and only when the visitor's location is already cached. Never asks.
 describe("ProducerHeader distance fact (MEH-3033)", () => {
@@ -411,14 +419,13 @@ describe("ProducerHeader distance fact (MEH-3033)", () => {
 // MEH-4052 (Sapir 30/11): the always-open default «מקבל הזמנות» is gone — the
 // line renders only for vacation, closed, or open-until-a-time. Cells:
 // (no window, no vacation) · (no window, vacation) · (window, after mount) ·
-// (window, server render: height reserved, no text) · (no window, server render).
+// (window, server render: the line is in the HTML) · (no window, server render).
 describe("ProducerHeader status line only when meaningful (MEH-4052)", () => {
   freezeInsideWindow();
 
   it("no order window, not on vacation: no status line at all", () => {
     const { container } = render(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
     expect(screen.queryByTestId("producer-header-status-line")).toBeNull();
-    expect(screen.queryByTestId("producer-header-status-reserve")).toBeNull();
     expect(container.textContent).not.toContain("producer.detail.header.status.");
   });
 
@@ -428,22 +435,23 @@ describe("ProducerHeader status line only when meaningful (MEH-4052)", () => {
     expect(within(line).getByTestId("status-vacation")).toBeInTheDocument();
   });
 
-  it("order window: after mount the line renders and nothing is reserved", () => {
+  it("order window: after mount the line renders", () => {
     render(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
     expect(screen.getByTestId("producer-header-status-line")).toBeInTheDocument();
-    expect(screen.queryByTestId("producer-header-status-reserve")).toBeNull();
   });
 
-  it("order window, server render: the line's height is reserved, with no status text", () => {
+  // MEH-4452 follow-up: the status is decided from the render moment
+  // (useNow), so the server HTML already carries the line — nothing arrives
+  // after the paint, and no reserved slot is needed.
+  it("order window, server render: the status line is already in the HTML", () => {
     const html = renderToString(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
-    expect(html).toContain('data-testid="producer-header-status-reserve"');
-    expect(html).not.toContain('data-testid="producer-header-status-line"');
-    expect(html).not.toContain("producer.detail.header.status.");
+    expect(html).toContain('data-testid="producer-header-status-line"');
+    expect(html).toContain("producer.detail.header.status.");
+    expect(html).not.toContain("producer-header-status-reserve");
   });
 
   it("no order window, server render: nothing reserved", () => {
     const html = renderToString(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
-    expect(html).not.toContain("producer-header-status-reserve");
     expect(html).not.toContain("producer-header-status-line");
   });
 });

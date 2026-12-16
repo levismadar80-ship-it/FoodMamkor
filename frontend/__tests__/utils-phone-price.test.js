@@ -128,16 +128,12 @@ it("0 → '0₪' (gift/free wording stays at the call site)", () => {
   expect(formatPrice(0)).toBe("0₪");
 });
 
-it("from prefix → מ-35₪", () => {
-  expect(formatPrice(35, { from: true })).toBe("מ-35₪");
-});
-
 it("unit suffix → 35₪ / יחידה", () => {
   expect(formatPrice(35, { unit: "יחידה" })).toBe("35₪ / יחידה");
 });
 
-it("from + unit compose", () => {
-  expect(formatPrice(35, { from: true, unit: "ק\"ג" })).toBe("מ-35₪ / ק\"ג");
+it("a «from» option is not formatting: it adds no prefix (MEH-3158)", () => {
+  expect(formatPrice(35, /** @type {any} */ ({ from: true }))).toBe("35₪");
 });
 
 it("thousands use he-IL grouping", () => {

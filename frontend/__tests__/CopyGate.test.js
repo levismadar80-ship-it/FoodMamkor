@@ -127,7 +127,8 @@ describe("anchored to the real he.json — the shape the repo actually uses", ()
     "home.hero.title",
     // MEH-2634: was home.hero.chips_prefix, deleted with the chip-row label.
     // parity.spec.ts now asserts near_me for that row; this list mirrors it.
-    "home.hero.near_me",
+    // MEH-3080 (11/12): near-me moved to the home location control.
+    "home.location.near_me",
     "about.consumer.hero.heading",
     "about.consumer.hero.subheading",
     "producer.detail.tabs.about",

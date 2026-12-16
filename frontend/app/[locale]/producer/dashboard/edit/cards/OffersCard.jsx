@@ -19,6 +19,7 @@ import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Select from "@/components/ui/Select";
 
 // ============================================================
 // MEH-1823 chunk 3 — OffersCard: the owner's single typed offer.
@@ -199,18 +200,18 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
           <label htmlFor="offer-type" className="block text-sm text-muted mb-1">
             {t("type_label")}
           </label>
-          <select
+          <Select inline size="sm"
             id="offer-type"
             value={form.type}
             data-testid="offer-type-select"
             onChange={(e) => set({ type: e.target.value })}
-            className="w-full border border-border rounded-sm px-3 py-2 text-sm bg-surface focus-ring"
+            className="w-full"
           >
             <option value="">{t("type_none")}</option>
             {availableOfferTypes(profile, baseline.type).map((ot) => (
               <option key={ot} value={ot}>{t(`types.${ot}`)}</option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Everything below is meaningless without a type, so the whole block
@@ -238,18 +239,17 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
                   placeholder={t("threshold_placeholder")}
                   className="w-24"
                 />
-                <select
+                <Select inline size="sm"
                   value={form.unit}
                   aria-label={t("unit_label")}
                   data-testid="offer-unit-select"
                   onChange={(e) => set({ unit: e.target.value })}
-                  className="border border-border rounded-sm px-3 py-2 text-sm bg-surface focus-ring"
                 >
                   <option value="">{t("unit_label")}</option>
                   {THRESHOLD_UNITS.map((u) => (
                     <option key={u} value={u}>{t(`units.${u}`)}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               {pairBroken && (
                 <p className="text-xs text-danger-600 mt-1" data-testid="offer-pair-error">

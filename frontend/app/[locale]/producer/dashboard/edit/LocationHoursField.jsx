@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -45,6 +46,7 @@ import {
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import Pressable from "@/components/ui/Pressable";
 
 // Shared by every time input: ≥44px tall (min-h-touch), numerals in reading
 // order. REUSES: HoursEditor.jsx (6f8d70e8^) input class, plus the touch floor.
@@ -68,6 +70,7 @@ function whereKey(isPrimary, kind) {
   return WHERE_KEY_BY_KIND[kind] ?? null;
 }
 
+/** @param {{ value?: any, onChange?: (value: any) => void, onValidityChange?: (valid: boolean) => void, isPrimary?: boolean, kind?: string }} props */
 export default function LocationHoursField({
   value,
   onChange,
@@ -202,7 +205,7 @@ export default function LocationHoursField({
                     );
                   })}
                   {canAddRange(day) && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={() => addRange(i)}
                       data-testid={`location-hours-add-${i}`}
@@ -210,17 +213,17 @@ export default function LocationHoursField({
                     >
                       <Plus size={12} weight="bold" aria-hidden="true" />
                       {t("add_range")}
-                    </button>
+                    </Pressable>
                   )}
                   {i === sourceIdx && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={copyToOpenDays}
                       data-testid="location-hours-copy-all"
                       className="inline-flex min-h-touch items-center self-start text-xs font-medium text-primary transition hover:text-primary-dark"
                     >
                       {tForm("hours_copy_all")}
-                    </button>
+                    </Pressable>
                   )}
                 </div>
               ) : (

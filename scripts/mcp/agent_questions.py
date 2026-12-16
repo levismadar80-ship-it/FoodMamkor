@@ -108,10 +108,22 @@ QUESTIONS: list[Question] = [
         "takes_orders",
     ),
     Question(
+        "temporarily_closed",
+        "Is this Mehamakor business closed for now, with no date it reopens?",
+        "get_business",
+        "temporarily_closed",
+    ),
+    Question(
         "can_order_now",
         "Where on Mehamakor can I place an order right now, with a pickup or delivery time open?",
         "get_order_menu",
         "can_order_now",
+    ),
+    Question(
+        "auto_confirm",
+        "Which Mehamakor businesses confirm an order the moment it is sent?",
+        "get_order_menu",
+        "auto_confirm",
     ),
     Question(
         "personal_requests",
@@ -124,6 +136,12 @@ QUESTIONS: list[Question] = [
         "Which Mehamakor businesses have a store I can walk into?",
         "get_business",
         "walk_in_store",
+    ),
+    Question(
+        "open_saturday",
+        "Which Mehamakor businesses are open on Saturday?",
+        "get_business",
+        "open_saturday",
     ),
     Question(
         "delivers", "Which Mehamakor businesses deliver?", "get_business", "delivers"
@@ -271,7 +289,7 @@ def main() -> int:
 
     table = truth_table(args.base)
     print(f"{len(table)} businesses read from {args.base}\n")
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(http_client=anthropic.DefaultHttpxClient())
     perfect = True
     for number, q in enumerate(QUESTIONS, start=1):
         if args.only and number != args.only:

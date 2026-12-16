@@ -24,6 +24,4 @@ docs/MANUAL_TESTING.md merge=union
 # the clone's .git/config. Without that config (GitHub's merge button, Mergify,
 # a clone that never ran the script) git ignores these and merges as text.
 frontend/messages/*.json merge=json3
-docs/CODE_INDEX.md merge=regen
 backend/openapi.json merge=regen
-frontend/lib/generated/* merge=regen

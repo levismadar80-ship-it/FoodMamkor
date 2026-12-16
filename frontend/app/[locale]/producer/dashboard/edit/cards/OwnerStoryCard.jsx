@@ -20,6 +20,8 @@ import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year"
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Textarea from "@/components/ui/Textarea";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -174,7 +176,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
                Cloudinary URL. Authenticated dashboard chrome, 64px. */
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={photoUrl}
+              src={optimizeCloudinary(photoUrl, { width: 320 })}
               alt={t("photo_label")}
               className="w-16 h-16 rounded-full object-cover border border-border"
             />
@@ -203,12 +205,13 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           <label htmlFor={bioId} className="text-sm font-medium">{t("bio_label")}</label>
           <span className="text-2xs text-fg-muted">{t("bio_where")}</span>
         </div>
-        <textarea
+        <Textarea
+          tone="tinted"
           value={bio}
           onChange={(e) => { setBio(e.target.value.slice(0, OWNER_BIO_MAX)); setSaved(false); }}
           id={bioId}
           placeholder={t("bio_placeholder")}
-          className="w-full border border-primary/30 bg-primary/5 rounded-sm px-3 py-2 text-sm resize-none h-24 focus-ring"
+          className="resize-none h-24"
           dir="auto"
           maxLength={OWNER_BIO_MAX}
           data-testid="owner-bio-input"

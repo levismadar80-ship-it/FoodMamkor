@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectStatus, goldenSession, runTag, sweepLeftovers } from "./session";
+import { expectOnPublicPage } from "./public-page";
 
 /**
  * Spec:     golden/01-g1-products — persona G1, a business with products only.
@@ -56,6 +57,7 @@ test.describe("G1 — business with products", () => {
     browser,
     baseURL,
   }) => {
+    test.setTimeout(240_000); // + PUBLIC_PAGE_FRESHNESS_MS
     const g1 = await goldenSession("g1", baseURL!);
     const { api } = g1;
     await sweepLeftovers(g1); // an earlier run's product or group buy, if one survived
@@ -86,11 +88,12 @@ test.describe("G1 — business with products", () => {
       const context = await g1.newContext(browser);
       try {
         const page = await context.newPage();
-        await page.goto(`/producer/${g1.me.producer_id}`);
         // The run's own row (matched by its unique tag), not just any product.
-        await expect(
-          page.getByTestId("product-row").filter({ hasText: tag }),
-        ).toBeVisible();
+        // The public page is cached for 60 s, so the row arrives within that
+        // window, not on the first load (golden/public-page.ts).
+        await expectOnPublicPage(page, `/producer/${g1.me.producer_id}`, (p) =>
+          p.getByTestId("product-row").filter({ hasText: tag }),
+        );
       } finally {
         await context.close();
       }

@@ -50,6 +50,15 @@ describe("security.txt (MEH-3303)", () => {
     expect(fs.existsSync(path.join(process.cwd(), "../SECURITY.md"))).toBe(true);
   });
 
+  // MEH-2109: the repo goes private, so the policy is served from the site
+  // (public/SECURITY.md) and must stay the repo's SECURITY.md word for word.
+  it("serves the same SECURITY.md that the repo holds, on the site", () => {
+    expect(fields.policy?.[0]).toBe("https://mehamakor.co.il/SECURITY.md");
+    const served = fs.readFileSync(path.join(process.cwd(), "public/SECURITY.md"), "utf8");
+    const repo = fs.readFileSync(path.join(process.cwd(), "../SECURITY.md"), "utf8");
+    expect(served).toBe(repo);
+  });
+
   it("has an Expires in the future and less than a year ahead", () => {
     expect(expiryProblem(fields, Date.now())).toBeNull();
   });

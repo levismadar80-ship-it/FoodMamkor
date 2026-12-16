@@ -191,7 +191,13 @@ def _route_outside_production(
     # The full original recipient goes in the BODY only (never logged).
     note = REDIRECT_BODY_PREFIX.format(to=route.original_to)
     if html:
-        html = f'<p dir="rtl">{escape(note.strip())}</p>{html}'
+        # Small and muted, so the test banner does not crowd the email itself
+        # (email-structure doc 13/12). Production never shows it.
+        html = (
+            '<p dir="rtl" style="margin:0;padding:6px 12px;font-size:12px;'
+            'color:#5C584F;background:#F5F0E8;font-family:Arial,sans-serif;">'
+            f"{escape(note.strip())}</p>{html}"
+        )
     return route.to, route.subject, route.reply_to, note + body, html
 
 

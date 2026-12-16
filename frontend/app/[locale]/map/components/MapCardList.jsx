@@ -7,6 +7,7 @@ import MapRescueRow from "./MapRescueRow"; // MEH-3824
 import { SkeletonStyles } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Vertical list of producer cards. Verbatim move of the `cardList`
@@ -123,14 +124,14 @@ export default function MapCardList({
           <h3 className="font-headline-md text-lg font-bold text-text mb-2">{t("map.card_list.empty.heading")}</h3>
           <p className="text-fg-muted text-sm mb-3">{t("map.card_list.empty.body")}</p>
           {filtered && (
-            <button
+            <Pressable
               type="button"
               onClick={onResetAll}
               data-testid="map-card-list-reset"
               className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("map.card_list.empty.reset_filters")}
-            </button>
+            </Pressable>
           )}
         </div>
       )}

@@ -63,9 +63,11 @@ def item_fields(
 ) -> dict[str, Any]:
     """The item columns of a new offer, and the worth the server allows.
 
-    A bag passes its worth through untouched. For an item the client's worth
-    is ignored: a product's regular price is copied from the product, and a
-    free-typed item gets none (Sapir, 08/12).
+    A bag passes its worth through untouched. For a product from the list the
+    client's worth is ignored and the product's regular price is copied. A
+    free-typed item takes the regular price the business typed («המחיר
+    הרגיל», Sapir 13/12, replacing her 08/12 «none»): one price, not a range,
+    and only above the price asked, or none.
     """
     fields: dict[str, Any] = {
         "product_id": None,
@@ -80,7 +82,9 @@ def item_fields(
         return fields  # a bag
     fields["value_min_agorot"] = fields["value_max_agorot"] = None
     if body.product_id is None:
-        return fields  # free-typed item: no struck price
+        typed = _typed_regular_price(body)
+        fields["value_min_agorot"] = fields["value_max_agorot"] = typed
+        return fields
     product = db.query(Product).filter(Product.id == body.product_id).first()
     # Compared with the business that owns the pickup point, not with the
     # caller, so an admin acting for the business stays correct. 404, like
@@ -99,7 +103,7 @@ def item_fields(
             detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
         )
     fields["product_id"] = product.id
-    fields["item_name"] = body.item_name or product.name[:120]
+    fields["item_name"] = body.item_name or product.name
     regular = regular_price_agorot(product)
     if regular is not None and regular > body.price_agorot:
         fields["value_min_agorot"] = fields["value_max_agorot"] = regular
@@ -107,8 +111,19 @@ def item_fields(
         # named by the product: «חצי עוגה» beside the whole cake's price would
         # be a false struck price (review, MEH-4421). A typed name stays only
         # where there is no struck price («2 ק״ג עגבניות» of a per-kg product).
-        fields["item_name"] = product.name[:120]
+        fields["item_name"] = product.name
     return fields
+
+
+def _typed_regular_price(body: RescueOfferCreate) -> int | None:
+    """«טוב שנשאר» (Sapir 13/12): the regular price a business typed for a
+    free-typed item, e.g. what the cancelled cake was ordered at. A struck
+    price is one price, so a range counts as none, and so does one that is
+    not above the price asked (it would strike nothing)."""
+    low, high = body.value_min_agorot, body.value_max_agorot
+    if low is None or (high is not None and high != low):
+        return None
+    return low if low > body.price_agorot else None
 
 
 def check_point_day_room(
@@ -128,7 +143,7 @@ def check_point_day_room(
         if base.filter(RescueOffer.item_name.is_(None)).first():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="יש כבר סל פעיל בנקודה הזאת בתאריך הזה",
+                detail="יש כבר סל פעיל בנקודת האיסוף הזאת בתאריך הזה",
             )
         return
     items = base.filter(RescueOffer.item_name.isnot(None)).count()
@@ -137,7 +152,7 @@ def check_point_day_room(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail(
                 "rescue_items_cap",
-                "אפשר לפרסם עד {max} פריטים בנקודה ביום",
+                "אפשר לפרסם עד {max} פריטים ביום בכל נקודת איסוף",
                 max=RESCUE_MAX_ITEMS_PER_POINT_DAY,
             ),
         )

@@ -176,11 +176,18 @@ def test_page_write_needs_the_write_scope(client, db):
 # ---------------------------------------------------------------- availability
 
 
-def test_vacation_needs_a_future_return_date_and_saves(client, db):
+def test_vacation_without_a_date_is_temporarily_closed(client, db):
+    """MEH-4571: no return date = «סגור זמנית», saved like any pause."""
     shop, token = _token(client, db)
-    assert "vacation_until" in _error(
-        _call(client, token, "set_availability", {"state": "on_vacation"})
-    )
+    done = _ok(_confirm(client, token, "set_availability", {"state": "on_vacation"}))
+    assert done["availability"] == {"state": "on_vacation", "vacation_until": None}
+    p = _producer(db, shop)
+    assert p.availability_state == "on_vacation"
+    assert p.vacation_until is None
+
+
+def test_vacation_with_a_future_return_date_saves(client, db):
+    shop, token = _token(client, db)
     back = (israel_today() + timedelta(days=7)).isoformat()
     done = _ok(
         _confirm(

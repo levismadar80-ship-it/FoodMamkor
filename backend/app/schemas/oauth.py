@@ -9,7 +9,12 @@ The token, register and revoke endpoints take the RFC wire formats
 (form-encoded or raw JSON) and are parsed in the router, not here.
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+import uuid
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.rescue import UtcDatetimeOut
 
 
 class AuthorizeParams(BaseModel):
@@ -24,6 +29,30 @@ class AuthorizeParams(BaseModel):
     code_challenge_method: str | None = Field(default=None, max_length=10)
     scope: str | None = Field(default=None, max_length=200)
     resource: str | None = Field(default=None, max_length=512)
+
+
+class PasskeyProof(BaseModel):
+    """A fresh passkey assertion (ticket + credential from
+    /oauth/authorize/passkey-options), asked when an admin approves a
+    connection: the session alone or a password never connects one (admin
+    MCP, Fable reviews 10/12)."""
+
+    ticket: str = Field(max_length=2048)
+    credential: dict[str, Any]
+
+    @field_validator("credential")
+    @classmethod
+    def _small(cls, v: dict[str, Any]) -> dict[str, Any]:
+        if len(v) > 12:
+            raise ValueError("credential too large")
+        return v
+
+
+class AuthorizeApproveIn(AuthorizeParams):
+    """The approve body: the authorize request, plus the passkey proof that an
+    admin connection needs (ignored for owner and customer connections)."""
+
+    passkey: PasskeyProof | None = None
 
 
 class AuthorizeCheckOut(BaseModel):
@@ -42,3 +71,18 @@ class AuthorizeCheckOut(BaseModel):
 
 class AuthorizeDecisionOut(BaseModel):
     redirect_to: str
+
+
+class ConnectionOut(BaseModel):
+    """MEH-2109 (08/12): one AI app connected to her account, as her
+    settings page lists it. No token, hash, client id or redirect."""
+
+    id: uuid.UUID
+    app_name: str
+    # "owner" (manages her business) or "customer" (searches and orders).
+    audience: str
+    business_name: str | None = None
+    # The columns hold naive UTC; UtcDatetimeOut adds the zone so the
+    # browser does not read them as Israel time (MEH-2679, rescue.py).
+    created_at: UtcDatetimeOut
+    last_used_at: UtcDatetimeOut | None = None

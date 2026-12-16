@@ -130,3 +130,30 @@ describe("GoogleRatingChip + card (MEH-4050)", () => {
     expect(apiMock.get).not.toHaveBeenCalled();
   });
 });
+
+// MEH-4452: read after the paint, the card pushed the reviews and everything
+// under them down (~110px on a phone). Its place is held while the request is
+// out, as the header holds the chip's line.
+describe("GoogleRatingLine — the card's place while the request is out (MEH-4452)", () => {
+  it("pending: an unseen copy of the card holds its place; the answer replaces it", async () => {
+    let answer;
+    apiMock.get.mockReturnValue(new Promise((r) => { answer = r; }));
+    renderBoth();
+    const slot = screen.getByTestId("google-rating-card-slot");
+    expect(slot.className).toContain("invisible");
+    expect(slot.getAttribute("aria-hidden")).toBe("true");
+    // no made-up rating in the held box
+    expect(slot.textContent.trim()).toBe("");
+    expect(screen.queryByTestId("google-rating-card")).toBeNull();
+    answer(ELIGIBLE);
+    expect(await screen.findByTestId("google-rating-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("google-rating-card-slot")).toBeNull();
+  });
+
+  it("204: the held place closes, nothing is shown", async () => {
+    apiMock.get.mockResolvedValue({ status: 204, data: "" });
+    renderBoth();
+    await waitFor(() => expect(screen.queryByTestId("google-rating-card-slot")).toBeNull());
+    expect(screen.queryByTestId("google-rating-card")).toBeNull();
+  });
+});

@@ -346,3 +346,21 @@ and rethrows any other error. `scripts/checks/optional-chunk-guard.sh` (Repo
 guards) fails a plain `dynamic(() => import(…))` outside its list of chunks the
 page needs (the /map map, the order sheet). Browser test:
 `frontend/e2e/flows/55-optional-chunk-failure.spec.ts`.
+
+
+## An email address breaks in the middle of a word on a narrow phone (MEH-2109)
+
+**Symptom:** on a 320-390 px phone our contact address splits mid-word, for
+example «mehamakor.co.» on one line and «il» on the next; on /mcp the server
+address split the same way.
+
+**Root cause:** `break-all` lets the browser break between any two letters,
+even when the word would fit on the next line.
+
+**Held by:** our own mailbox renders through `ui/EmailAddress`
+(`frontend/components/ui/EmailAddress.jsx`), which breaks only before «@».
+Other people's addresses use `[overflow-wrap:anywhere]`, which breaks only a
+word that cannot fit its line. `scripts/checks/text-wrap-guard.sh` (Repo
+guards) fails any `break-all` in the frontend and any file that names
+`CONTACT_EMAIL` outside its allow list. Browser check at 280 px:
+`frontend/e2e/flows/manual/legal.spec.ts`.

@@ -11,12 +11,23 @@ every name is still importable from app.schemas.schemas.
 from datetime import date, datetime, timedelta
 from typing import Literal
 from uuid import UUID
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StrictBool, field_validator
 from app.limits import MAX_ADMIN_LIST
 from app.utils.clock import israel_today
 from app.schemas.schemas import (
     _min_letters_validator,
 )
+
+
+# --- MEH-4476: «בלי תעודת כשרות», the owner's own switch ---
+class KashrutNoneIn(BaseModel):
+    """Strict: "yes" or 1 is a 422, not a statement."""
+
+    declared: StrictBool
+
+
+class KashrutNoneOut(BaseModel):
+    no_kashrut_certificate: bool
 
 
 # --- MEH-51: Kashrut badge requests ---

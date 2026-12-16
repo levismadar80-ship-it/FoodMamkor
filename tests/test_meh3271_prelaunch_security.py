@@ -65,11 +65,29 @@ def test_admin_walker_control_sees_the_admin_surface():
     assert dashboard and "require_admin" in dashboard[0].deps
 
 
+# Admin MCP (MEH-2109): these carry no session, so no require_admin. The MCP
+# routes take an OAuth bearer token of an admin grant and re-check role, passkey
+# and the kill switch on every call (tests/test_admin_mcp.py: a request with no
+# token gets 401, a customer or owner token gets 401, a demoted admin gets 401).
+# The metadata route is the public OAuth discovery document (RFC 9728) and
+# returns no data.
+BEARER_ADMIN_ROUTES = {
+    "GET /.well-known/oauth-protected-resource/api/mcp/admin",
+    "GET /mcp/admin",
+    "POST /mcp/admin",
+}
+
+
 def test_every_admin_route_requires_admin():
+    found = {
+        f"{','.join(sorted(r.methods))} {r.path}": r for r in _admin_routes()
+    }
+    stale = sorted(BEARER_ADMIN_ROUTES - set(found))
+    assert stale == [], f"BEARER_ADMIN_ROUTES names routes that are gone: {stale}"
     unguarded = sorted(
-        f"{','.join(sorted(r.methods))} {r.path}"
-        for r in _admin_routes()
-        if "require_admin" not in r.deps
+        key
+        for key, r in found.items()
+        if "require_admin" not in r.deps and key not in BEARER_ADMIN_ROUTES
     )
     assert unguarded == [], f"/admin routes without require_admin: {unguarded}"
 

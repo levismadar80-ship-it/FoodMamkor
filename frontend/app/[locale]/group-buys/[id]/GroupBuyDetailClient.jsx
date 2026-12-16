@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { distinctFrom } from "@/lib/distinct-text";
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
@@ -49,7 +50,9 @@ import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
+import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
+import Pressable from "@/components/ui/Pressable";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
@@ -60,6 +63,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
+import PageTitle from "@/components/ui/PageTitle";
 const QTY_MAX = 100;
 
 function clampQuantity(value) {
@@ -78,16 +82,20 @@ function saveDraftQuantity(gbId, value) {
   } catch {}
 }
 
-/** Read and clear the kept quantity; null when none (or storage is blocked). */
-function takeDraftQuantity(gbId) {
+/** Read the kept quantity; null when none (or storage is blocked). Pure. */
+function peekDraftQuantity(gbId) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
     const raw = sessionStorage.getItem(QTY_DRAFT_KEY(gbId));
-    if (raw === null) return null;
-    sessionStorage.removeItem(QTY_DRAFT_KEY(gbId));
-    return clampQuantity(raw);
+    return raw === null ? null : clampQuantity(raw);
   } catch {}
   return null;
+}
+
+function clearDraftQuantity(gbId) {
+  try {
+    sessionStorage.removeItem(QTY_DRAFT_KEY(gbId));
+  } catch {}
 }
 
 export default function GroupBuyDetailClient({ id }) {
@@ -110,11 +118,21 @@ export default function GroupBuyDetailClient({ id }) {
   const [loading, setLoading] = useState(true);
   // A string while typing, clamped back to a number on blur.
   const [quantity, setQuantity] = useState(/** @type {number | string} */ (1));
-  useEffect(() => {
-    if (!user) return;
-    const kept = takeDraftQuantity(id);
+  // MEH-3130: once signed in, the quantity typed as a guest comes back. Read
+  // during render, once per (user, group) — the user only exists on the
+  // client, so the server HTML never reads storage (MEH-4467: no setState in
+  // an effect). The stored copy is cleared after commit, below.
+  const draftKey = user ? `${user.id}|${id}` : null;
+  const [draftReadFor, setDraftReadFor] = useState(/** @type {string | null} */ (null));
+  if (draftKey === null && draftReadFor !== null) setDraftReadFor(null); // signed out: read again at the next sign-in
+  if (draftKey !== null && draftReadFor !== draftKey) {
+    setDraftReadFor(draftKey);
+    const kept = peekDraftQuantity(id);
     if (kept) setQuantity(kept);
-  }, [user, id]);
+  }
+  useEffect(() => {
+    if (draftReadFor !== null) clearDraftQuantity(id);
+  }, [draftReadFor, id]);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   // MEH-1250: destructive cancel-commitment confirm dialog (replaces native confirm()).
@@ -140,17 +158,16 @@ export default function GroupBuyDetailClient({ id }) {
   // MEH-2544: a photo url that fails to load falls back to the cart tile.
   const [failedHero, setFailedHero] = useState(null);
 
-  const load = async () => {
-    try {
-      const r = await api.get(`/group-buys/${id}`);
-      const data = r.data;
-      setGb(data);
-    } catch {
-      setGb(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // MEH-4467: a promise chain, so every setState runs in a callback after the
+  // answer, never synchronously in the effect that starts the read.
+  const load = () =>
+    api
+      .get(`/group-buys/${id}`)
+      .then(
+        (r) => setGb(r.data),
+        () => setGb(null),
+      )
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     load();
@@ -164,9 +181,9 @@ export default function GroupBuyDetailClient({ id }) {
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
   useEffect(() => {
-    // Drop the previous business first: if this instance is reused for another
-    // group, its link and checker must not sit beside the new group meanwhile.
-    setProducerEntry(null);
+    // The entry carries its business id and `producer` above reads it only
+    // for this group's business: if this instance is reused for another
+    // group, the previous link and checker never sit beside the new group.
     if (!producerId) return undefined;
     let alive = true;
     api
@@ -399,7 +416,7 @@ export default function GroupBuyDetailClient({ id }) {
         <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
           <p className="mt-0.5 flex items-baseline gap-1">
-            <span dir="ltr" className="font-headline-md text-4xl font-black text-primary leading-none">
+            <span dir="ltr" className="font-headline-md text-4xl font-bold text-primary leading-none">
               {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
             </span>
             {gb.unit && <span className="text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
@@ -418,6 +435,8 @@ export default function GroupBuyDetailClient({ id }) {
       {discount > 0 && <p className="mt-2 text-sm font-semibold text-gold-deep">{t("discount_hint", { discount })}</p>}
       {/* slk item 2 stage C: lower prices by the group's total units. */}
       <GroupBuyPriceTiers gb={gb} showNext={joinable} />
+      {/* MEH-4446: a lower price for one large order («הנחת כמות»). */}
+      <GroupBuyBulkOffer gb={gb} joinable={joinable} />
 
       <div className="mt-4 rounded-lg bg-background-alt px-3 py-3" data-testid="group-buy-progress">
         {stacked ? (
@@ -517,7 +536,7 @@ export default function GroupBuyDetailClient({ id }) {
         )}
       </div>
       <div className="mt-5 pt-5 border-t border-border">
-        <button
+        <Pressable
           type="button"
           onClick={handleShare}
           data-testid="group-buy-share"
@@ -525,7 +544,7 @@ export default function GroupBuyDetailClient({ id }) {
         >
           <ShareNetwork size={18} aria-hidden="true" />
           {tShare("trigger")}
-        </button>
+        </Pressable>
       </div>
       {/* MEH-3398: the buyer commits to an order HERE, through the site's own
           tools, so this is where «not a party to the transaction» has to be
@@ -554,6 +573,8 @@ export default function GroupBuyDetailClient({ id }) {
             { label: gb.title },
           ]}
           className="mb-4"
+          // «→ חזרה» above shows on every width, so the component adds none.
+          phoneBack={false}
         />
 
         {funded && (
@@ -605,14 +626,29 @@ export default function GroupBuyDetailClient({ id }) {
 
             <div className="mt-5">
               <p className="text-sm text-fg-muted">{gb.city}</p>
-              <h1 className="font-headline-lg text-3xl md:text-4xl font-black text-text mt-1 leading-tight">{gb.title}</h1>
+              <PageTitle kind="page" className="mt-1">{gb.title}</PageTitle>
               {/* MEH-2472: the product being bought. */}
-              {gb.product_name && (
+              {/* MEH-4451: hidden when it only repeats the title. */}
+              {distinctFrom(gb.product_name, gb.title) && (
                 <p className="text-base font-medium text-text mt-2" data-testid="group-buy-product-name">{gb.product_name}</p>
               )}
               {/* MEH-3610: the pickup time right under the title, as on the bag
                   page — on a phone the «where» section starts below the fold. */}
               {pickupWhen && <PickupLine label={t("pickup_label")} text={pickupWhen} testId="group-buy-pickup-window" className="mt-3" />}
+              {/* MEH-2472: the business, as a tappable row (MEH-2538 OwnerRow);
+                  without a producer_id the row is plain text, never a dead link.
+                  Sapir 12/12 (staging review): under the title, as the rescue bag
+                  page already does and as Airbnb's «Hosted by» / Kickstarter's
+                  creator line; at the end of the page (MEH-2615) it read as a
+                  footnote. The avatar stays the name's letter: the logo comes
+                  with the business read after load, and would swap in late. */}
+              {gb.producer_name && (
+                <div className="mt-4 max-w-md">
+                  <OwnerRow href={gb.producer_id ? `/producer/${gb.producer_id}` : undefined} name={gb.producer_name} testId="group-buy-producer-link">
+                    {t("by_producer", { name: gb.producer_name })}
+                  </OwnerRow>
+                </div>
+              )}
             </div>
           </div>
 
@@ -676,18 +712,7 @@ export default function GroupBuyDetailClient({ id }) {
               <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-4" />
             </div>
 
-            {/* MEH-2472: the business, as a tappable row (MEH-2538 OwnerRow);
-                without a producer_id the row is plain text, never a dead link.
-                MEH-2615: last, as Eventbrite's «Organized by». */}
-            {gb.producer_name && (
-              <div className="mt-6 max-w-md">
-                <OwnerRow href={gb.producer_id ? `/producer/${gb.producer_id}` : undefined} name={gb.producer_name} testId="group-buy-producer-link">
-                  {t("by_producer", { name: gb.producer_name })}
-                </OwnerRow>
-              </div>
-            )}
-
-            {/* MEH-4182: last, small and grey, after the business row. */}
+            {/* MEH-4182: last, small and grey. */}
             <ReportButton kind="group_buy" itemId={gb.id} className="mt-6 block" />
           </div>
         </div>

@@ -13,6 +13,8 @@
  *           export existed only so the test could import it).
  */
 
+import { numberFormat } from "./intl-cache.js";
+
 // MEH-1433: 4-digit windowed values (e.g. 2540/2540/2540) overflowed the card
 // at fixed 4xl/2xl/xl sizes — in RTL the leading digit clipped on the start
 // side. Compact notation caps every magnitude at a bounded width ("2.5K"),
@@ -21,7 +23,7 @@
 // acceptable ICU behavior (the mark keeps the Latin suffix ordered correctly
 // in RTL). Unit-pinned in __tests__/formatCompact.test.js (MEH-1433 follow-up).
 export function formatCompact(n, locale) {
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n ?? 0);

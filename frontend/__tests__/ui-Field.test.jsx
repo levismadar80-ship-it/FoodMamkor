@@ -9,9 +9,11 @@ import { fieldClasses } from "@/components/ui/field";
 describe("ui/field — compact fields share one look and one wiring", () => {
   it("fieldClasses: size, error border, and block are the only moving parts", () => {
     expect(fieldClasses()).toBe(
-      "w-full rounded-sm border bg-surface-card text-text px-3 py-2 text-sm placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring border-border focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-background",
+      "w-full rounded-sm border bg-surface-card text-text min-h-touch md:min-h-8 px-3 py-2 text-sm placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring border-border focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-background",
     );
     expect(fieldClasses({ size: "xs" })).toContain("px-2 py-1 text-sm");
+    // MEH-4472: compact fields still reach the touch floor on a phone.
+    expect(fieldClasses({ size: "xs" }).split(" ")).toEqual(expect.arrayContaining(["min-h-touch", "md:min-h-8"]));
     expect(fieldClasses({ invalid: true })).toContain("border-error");
     expect(fieldClasses({ invalid: true })).not.toContain("border-border");
     expect(fieldClasses({ block: false }).split(" ")).not.toContain("w-full");

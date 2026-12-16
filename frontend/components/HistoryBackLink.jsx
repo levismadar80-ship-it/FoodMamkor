@@ -4,10 +4,13 @@
 /**
  * Module:   HistoryBackLink
  * Purpose:  MEH-2857 — «→ חזרה» on an item page (group buy, event, experience,
- *           recipe) that returns to the exact page the visitor came from, with
+ *           recipe), and since MEH-4603 on a phone on every page that uses
+ *           Breadcrumb (listings, favorites, landing pages), that returns to
+ *           the exact page the visitor came from, with
  *           its scroll and filters (router.back). It shows only when there IS
  *           such a page inside the site; a visitor who landed from WhatsApp or
- *           Google sees the page's location breadcrumb only.
+ *           Google sees the page's location breadcrumb on desktop only; the
+ *           breadcrumb is hidden on phones.
  * Does NOT: show where the page lives on the site — that is the breadcrumb's
  *           job (NN/g: breadcrumbs are location, not history). No global store:
  *           the answer is read from the browser on mount.
@@ -23,6 +26,7 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 
 // Before paint on the client, so an in-app arrival never shows the page
 // without the link first; plain effect on the server (no layout there).
@@ -78,7 +82,7 @@ export default function HistoryBackLink({ className = "" }) {
 
   if (show === false) return null;
   return (
-    <button
+    <Pressable
       type="button"
       // Next's app-router `router.back()` is exactly this call; using it
       // directly keeps the link free of the router context, so every page
@@ -93,6 +97,6 @@ export default function HistoryBackLink({ className = "" }) {
       className={`flex w-fit items-center min-h-touch text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded ${className}`}
     >
       {t("back_label")}
-    </button>
+    </Pressable>
   );
 }

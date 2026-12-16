@@ -10,7 +10,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     const city = vars?.city ?? "";
-    if (key === "checker.yes_nationwide") return `כן! משלוחים לכל הארץ — כולל ${city}`;
+    if (key === "checker.yes_nationwide") return `כן, יש משלוחים לכל הארץ, כולל ${city}`;
     if (key === "checker.yes") return `כן, מגיעים ל${city}`;
     if (key === "checker.no") return `עדיין לא מגיעים ל${city}`;
     const map = {
@@ -27,7 +27,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CheckCircle: Stub, XCircle: Stub };
+  return { CheckCircle: Stub, XCircle: Stub, Crosshair: Stub };
 });
 
 // CitySearch hydrates its list from GET /cities; keep the unit test offline.
@@ -86,7 +86,7 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     setup({ nationwide: true, excluded: ["אילת"] });
     check("חיפה");
     expect(result()).toHaveAttribute("data-result", "yes_nationwide");
-    expect(screen.getByText("כן! משלוחים לכל הארץ — כולל חיפה")).toBeInTheDocument();
+    expect(screen.getByText("כן, יש משלוחים לכל הארץ, כולל חיפה")).toBeInTheDocument();
   });
 
   it("state 2 — no: city IS on the exclusion list (MEH-1255)", () => {

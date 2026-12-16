@@ -71,10 +71,10 @@ describe("registration wizard — three answers", () => {
     expect(fulfilmentHasAxis(v, "arranged")).toBe(true);
     expect(fulfilmentHasAxis(v, "onsite")).toBe(false);
     expect(fulfilmentHasAxis(v, "delivery")).toBe(true);
-    expect(fulfilmentBooleans(v)).toEqual({ has_physical_location: true, offers_delivery: true, by_arrangement: true });
+    expect(fulfilmentBooleans(v)).toEqual({ has_physical_location: true, offers_delivery: true, by_arrangement: true, sells_at_markets: false });
   });
   it("a draft saved before MEH-2447 («both») still loads", () => {
-    expect(fulfilmentBooleans("both")).toEqual({ has_physical_location: true, offers_delivery: true, by_arrangement: false });
+    expect(fulfilmentBooleans("both")).toEqual({ has_physical_location: true, offers_delivery: true, by_arrangement: false, sells_at_markets: false });
     expect(toggleFulfilmentAxis("onsite", "delivery")).toBe("both");
   });
   it("unticking everything is the empty answer", () => {

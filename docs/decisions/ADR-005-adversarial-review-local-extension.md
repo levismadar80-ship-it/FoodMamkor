@@ -19,3 +19,15 @@ Extend the existing local `/adversarial-review` command with 4 specialized varia
 ## Alternatives considered
 - Install `pr-review-toolkit` plugin — rejected: external dependency on a different supply-chain mechanism (plugin ≠ skill, separate audit cost), no per-axis tuning, more surfaces to maintain.
 - One mega-prompt with all axes — rejected: token cost on every run + noise from axes irrelevant to the PR.
+
+## Amendment 2026-12-10 — one review, no scripted stages
+
+Sapir (project thread, 10/12/2026: «לתקן מהשורש») after claude.dev «Unhobbling
+agent harnesses» (08/12/2026): intermediate review stages raised cost (~89% per
+task in its benchmark) with no accuracy gain, and scripted reasoning
+(FINDER → ADVERSARY → REFEREE) is a scaffold current models do not need.
+The decision above stands (local variants, no plugin). What changes: the
+variants and the base command are the **checklist of the one rule-5a fresh
+reviewer**, not separate runs, and the base command no longer scripts the
+three stages (testing.md «Rule 5a»).
+

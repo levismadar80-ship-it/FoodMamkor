@@ -107,25 +107,24 @@ describe("ProducerActivities", () => {
     // on the business page (the event page shows it), by decision.
     expect([...links].map((a) => a.getAttribute("href"))).toEqual(["/events/ev1", "/experiences/ex1"]);
     expect(sections[0].textContent).not.toContain("מכוורת השדה");
-    // MEH-3892: no gallery handed in → the category tile (the 0-photo cell).
-    expect(screen.getAllByTestId("event-row-image")[0]).toHaveAttribute("data-kind", "category");
+    // The row shows the owner photo the API picked for this event (EV carries
+    // owner_image_url), the photo its event page opens on.
+    const first = screen.getAllByTestId("event-row-image")[0];
+    expect(first).toHaveAttribute("data-kind", "owner");
+    expect(first.style.backgroundImage).toContain("owner.jpg");
   });
 
-  // MEH-3892: a row with no photo takes one of the business's photos — the
-  // non-cover ones first, in turn by date — never the owner_image_url cover.
-  it("rows without a photo take the business's other photos in turn; the row's own photo wins", async () => {
+  // Production 08/12: the page rotated the gallery over the rows in the
+  // browser while the event page showed the cover, so tapping a row opened
+  // another photo. Each row now shows the photo the API picked for THAT
+  // event (owner_image_url, event_fallback_image), the one its page shows.
+  it("each photo-less row shows the owner photo the API picked for it; the row's own photo wins", async () => {
     answer({ "/experiences": [] });
     const rows = [1, 2, 3].map((n) => ({ ...EV, id: `ev${n}`, title: `אירוע ${n}`, event_date: `2099-02-0${n}` }));
+    rows[0] = { ...rows[0], owner_image_url: "https://x/b.jpg" };
     rows[1] = { ...rows[1], image_url: "https://x/own.jpg" };
-    render(
-      <ProducerActivities
-        producerId="p-1"
-        images={["https://x/cover.jpg", "https://x/b.jpg", " ", "https://x/c.jpg"]}
-        events={rows}
-        experiences={[]}
-        groupBuys={[]}
-      />,
-    );
+    rows[2] = { ...rows[2], owner_image_url: "https://x/c.jpg" };
+    render(<ProducerActivities producerId="p-1" events={rows} experiences={[]} groupBuys={[]} />);
     await screen.findByText("אירוע 3");
     const thumbs = screen.getAllByTestId("event-row-image");
     expect(thumbs.map((el) => el.getAttribute("data-kind"))).toEqual(["owner", "event", "owner"]);
@@ -137,11 +136,19 @@ describe("ProducerActivities", () => {
 
   it("a business with one photo: every photo-less row shows that one", async () => {
     render(
-      <ProducerActivities producerId="p-1" images={["https://x/only.jpg"]} events={[EV]} experiences={[]} groupBuys={[]} />,
+      <ProducerActivities producerId="p-1" events={[{ ...EV, owner_image_url: "https://x/only.jpg" }]} experiences={[]} groupBuys={[]} />,
     );
     const thumb = await screen.findByTestId("event-row-image");
     expect(thumb).toHaveAttribute("data-kind", "owner");
     expect(thumb.style.backgroundImage).toContain("only.jpg");
+  });
+
+  it("a business with no photos: the row keeps the category tile", async () => {
+    render(
+      <ProducerActivities producerId="p-1" events={[{ ...EV, owner_image_url: null }]} experiences={[]} groupBuys={[]} />,
+    );
+    const thumb = await screen.findByTestId("event-row-image");
+    expect(thumb).toHaveAttribute("data-kind", "category");
   });
 
   // MEH-3009: the owner initial marks rows in mixed lists; here every row is

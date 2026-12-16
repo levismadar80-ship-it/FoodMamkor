@@ -2,7 +2,7 @@
 import { getTranslations } from "next-intl/server";
 
 import GoogleProfileTool from "@/components/dashboard/google-profile/GoogleProfileTool";
-import BackLink from "@/components/ui/BackLink";
+import PageHeader from "@/components/ui/PageHeader";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -24,9 +24,11 @@ export default async function GoogleProfilePage() {
   const tAcc = await getTranslations("dashboard.producer.edit_accordion");
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="google-profile-page">
-      <BackLink href="/producer/dashboard/edit" label={tAcc("hub_back")} />
-      <h1 className="font-headline-md text-xl font-black text-text mt-1 mb-1">{t("title")}</h1>
-      <p className="font-body-sm text-sm text-fg-muted mb-6">{t("lead")}</p>
+      <PageHeader
+        back={{ href: "/producer/dashboard/edit", label: tAcc("hub_back") }}
+        title={t("title")}
+        description={t("lead")}
+      />
       <GoogleProfileTool />
     </div>
   );

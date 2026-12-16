@@ -16,7 +16,7 @@ Normal → Low. The card description is the full spec (§4 = the XML prompt);
 authority is ADR-032: **§2.5** RED items stop before merge until the
 adversarial reviewer (the fresh reviewer subagent, rule 5a) runs; **§2.6**
 exploit-proving tests assert **behaviour**, never that the prescribed change
-was applied. (These read §3.5/§3.6 until 08/11; ADR-032 numbers them §2.5/§2.6.)
+was applied.
 
 ### Lane A — `In Progress`: opt-in only
 
@@ -127,8 +127,12 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
    origin/staging` per ticket before the first commit — the repo wins.
 4. **Plan before coding + interview mode.** Propose in plain text, wait for
    `go` — except a card worked from the queue, whose description is the
-   approved spec (ADR-032): no `go` is awaited for it. Ambiguous spec → 2–5
-   targeted questions first. Before a plan that references a Linear issue,
+   approved spec (ADR-032): no `go` is awaited for it. **When Sapir is away
+   (Sapir 13/12, MEH-4378):** the thread decides itself (research, what big
+   sites do) and goes ahead with every step that can be undone, then reports
+   what it did (STANDING_RULES «When she's asleep or away»); a step that
+   cannot be undone, and the HIGH-RISK chunk `go`, still wait for her.
+   Ambiguous spec → 2–5 targeted questions first. Before a plan that references a Linear issue,
    fetch the live description and name every spec-vs-plan gap ("Spec says X, plan proposes Y"); never drop a requirement
    silently.
 5a. **Adversarial review before every merge to staging.** The rule (fresh
@@ -167,8 +171,8 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
     HANDOFF.md (last PR, branch state, next task + first step, decisions,
     unfiled issues) **in its own docs-only PR** (rule 31), then run `/retro`
     (proposes; Smadar approves `go <N>`; an empty retro is valid).
-14. **Context reset protocol.** <40% context keep working; 40–60% `/compact`
-    (dump plan + todos first); ≥60% or a natural boundary → `/session-save`,
+14. **Context reset protocol.** When the context fills up, or at a natural
+    boundary → dump plan + todos, then `/compact`, or `/session-save`,
     `/clear`, `/session-resume`.
 15. **Prompt compression (Caveman style).** See [prompting.md](./prompting.md).
 17. **New Claude Code features in workflow.** Post-merge: `Monitor` Vercel logs
@@ -197,9 +201,9 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
       no E2E run and no `E2E gate` at all (MEH-4226).
     - **`enable_auto_merge` on an armed PR is a silent no-op** keeping the old
       method: disable → enable → re-read the method.
-    - **`merge_pull_request` squash can land a merge commit** — read the landed
-      message.
-    - **Open docs-only PRs non-draft**; a stranded draft red needs a real push.
+    - **`merge_pull_request` squash can land a merge commit** (a manual merge,
+      outside the `merge-queue` path) — read the landed message.
+    - **Docs-only PRs open as drafts too (rule 46)**; a stranded draft red needs a real push.
 
 ---
 
@@ -216,8 +220,8 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
 6. **Guard tests (401/403/409) must send schema-valid payloads.** A 422 proves
    nothing; use the `valid_*_payload()` fixtures in `tests/conftest.py`.
 7. **Docs-only files still go through a feature branch + PR.** `staging` rejects
-   all direct pushes. CC merges to staging after its checks (ADR-032, rules 21
-   and 38–41); staging → main is Sapir's.
+   all direct pushes. CC queues it for staging after its checks (label
+   `merge-queue`, Mergify merges; ADR-032, rules 21 and 38–41); staging → main is Sapir's.
 8. **Never add new env vars without listing them explicitly** and waiting for
    confirmation.
 9. **Test dummy URLs must be real backend routes (matching method).** See
@@ -369,7 +373,8 @@ PR שעומד ב-2+ מ: 500+ שורות · auth / payments / DB migration · ref
 
 ### Specialized adversarial-review variants (MEH-428)
 
-Run every variant that fits (base `/adversarial-review` otherwise):
+The rule-5a reviewer's brief includes every variant that fits, as its
+checklist (base `/adversarial-review` otherwise); a variant is not a separate run:
 `-types` (models / schemas / `lib/schemas.js` / alembic) · `-errors`
 (services / routers / background tasks / `try`/`except` in side effects) ·
 `-coverage` (helper extraction, central component, new endpoint or component) ·
@@ -388,6 +393,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 22. **Copy approval gate before Linear issue creation (MEH-579 lesson, May 14 2026).**
     User-facing copy is approved verbatim by Smadar in conversation before it
     goes into an issue (draft → explicit approval per string → then the issue).
+    Exception (Sapir 09/12): generic UI copy in the wording big sites use
+    (labels, buttons, empty states, field names, errors) is approved without
+    her, after the Hebrew skills and a cold read (STANDING_RULES «Generic UI
+    copy does not wait for her»).
 23. **`/goal` merge gate for UI work (MEH-571 + MEH-579 lessons, May 14 2026).**
     A `/goal` must never race a human confirmation against a mechanical
     auto-close.
@@ -413,12 +422,13 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Churn loop → arm auto-merge for the next clean window.
     **`bash scripts/merge-staging.sh` does the fetch and merge in one step
     (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
-    key (`scripts/git-json-merge.mjs`), and generated files (`CODE_INDEX.md`,
-    `openapi.json`, `lib/generated/`) by regenerating them after the merge.
-    A real conflict still stops it with git's own markers. If it cannot
-    regenerate (no backend venv or orval), it says so and the branch is not
-    pushed until it is: CI catches a stale `CODE_INDEX.md`, not an
-    `openapi.json` that is stale against the backend. GitHub's merge button and
+    key (`scripts/git-json-merge.mjs`), and `openapi.json` by regenerating it
+    after the merge. `lib/generated/` and the code index are not committed at
+    all (made at install / computed on demand, MEH-4440), so they never
+    conflict. A real conflict still stops it with git's own markers. If it
+    cannot regenerate (no backend venv), it says so and the branch is not
+    pushed until it is: CI does not catch an `openapi.json` that is stale
+    against the backend. GitHub's merge button and
     Mergify ignore merge drivers, so this helps where the thread merges locally.
 26. **Verify PR scope before migration or close-without-merge.** List the files
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
@@ -456,7 +466,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     ### 30b — the marker is a LABEL, not a sentence (MEH-1523)
 
     `do-not-merge` is a GitHub **label**, the only marker
-    (`pr-checks.yml:72`, labels only). Draft = still in progress; the label =
+    (the `do-not-merge-gate` job in `pr-checks.yml`, labels only). Draft = still in progress; the label =
     ready, don't land. Prose in a body no longer reds anything.
 31. **Append-only logs never ride in a code branch — enforced, not advised
     (MEH-1372, gated by MEH-1602).** `docs/CHANGELOG.md` + `HANDOFF.md` only in
@@ -505,6 +515,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Slug = sub-issue id; body ends `Closes MEH-<sub>` on its own
     line. Auto-close-parent is ON — so a parent that must stay open (e.g. a
     drain control card) never gets its docs sub-issue as a child.
+    **The PR that finishes a card says `Closes`; a PR that leaves work on the
+    card says `Refs` and adds `Remaining: <what is still open>`** (Sapir
+    09/12: 27 of 38 merged PRs said `Refs`, and their cards stayed open after
+    the last one). `linear-close-line-guard.sh` holds the line.
 37. **Placement research before code for every new UI feature (MEH-2725).**
     A new block, row, button or banner gets a short placement study before the
     first edit: (1) who sees it and what she came to do at that moment; (2) a
@@ -539,7 +553,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
       `Big sites: n/a — <reason>`. `scripts/checks/big-sites-guard.sh`
       (Repo guards, blocking) fails a PR touching
       `frontend/app` or `frontend/components` (tests excluded) without either.
-38. **A PR that changes what users see: CC self-merges it to staging after the
+38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
     «go merge» on staging merges).** The self-check, all five before the merge:
     (1) `CI gate` + `Deploy gate` green on the head; (2) one `[preview]` commit,
@@ -550,8 +564,14 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (quota, cancelled, unreachable), from CC's own local production build, and
     the PR says so; (3) every reviewer / CI-bot comment newer than the last push
     answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
-    answered; (5) every Hebrew string diffed against the card's approved table.
-    Then squash-merge, confirm the staging deploy is green, and report (card ·
+    answered; (5) every Hebrew string diffed against the card's approved table
+    (generic UI copy excepted, rule 22).
+    Then add the `merge-queue` label: Mergify squash-merges it when the
+    required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
+    «Merge queue»). The label goes on last, after all five and rules 39–40:
+    Mergify reads only `CI gate`, `Deploy gate` and `Staging health`, never
+    the reviewer, the E2E quote or the screenshots. `do-not-merge` keeps a
+    PR out of the queue. Confirm the staging deploy is green, and report (card ·
     PR · what changed · screenshots · next item). "Changes what users see" = any
     rendered pixel or copy on any surface, `/admin` included; unsure → treat it
     as UI. **Still gated:** staging → main only on Sapir's «go merge» via
@@ -616,11 +636,15 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     the table, invoke every row that fits (Skill tool), and write one line in
     the first reply and in the PR body: `Skills: <names>` or
     `Skills: none fit — <why>`. `scripts/checks/skills-line-guard.sh` fails a
-    PR body without it. Re-check the table when a task turns into a new kind
+    PR body without it. Since 11/12 (Sapir) `.claude/hooks/pr_skills_gate.py` blocks creating a
+    PR whose line names a repo skill this session never ran (the
+    Skill tool, recorded by `agent_guardrails.py mark-skill`); write
+    `<name> not run — <why>` instead of claiming it. Re-check the table when a task turns into a new kind
     of work mid-way — a draft of Hebrew copy in a doc or a card counts as copy
     (18/11). A PR that adds Hebrew to
     `frontend/messages/he.json` fails `scripts/checks/hebrew-copy-skills-guard.sh` unless its `Skills:` line names
-    `hebrew-content-writer` and `clarify`.
+    `hebrew-content-writer` and `clarify`, and from 17/12 a `Cold read:` line
+    (a non-author read of the whole screen, testing.md «Rule 5a»).
     A PR that adds a component, hook or helper module also carries `Reuse:`
     (what existing code it checked first, MEH-3612); `reuse-line-guard.sh` warns.
     A new primitive (overlay, positioning, form handling, date or calendar,
@@ -630,11 +654,12 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
     | Task | Skills |
     |---|---|
-    | New / changed page, block, component | `critique`, `design-review:design-principles`; before PR `polish` |
+    | New / changed page, block, component | `critique`, `design-review:design-principles`, `web-design-guidelines` (Vercel's Web Interface Guidelines); before PR `polish` |
     | Any feature an owner fills or a customer sees on a business page, an email or a card (MEH-4423) | `business-type-check` — walk it through the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`, blocking) |
     | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
     | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
-    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22) |
+    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22, except generic UI copy) |
+    | A new or changed business guide (`/about/for-businesses/guides`) | read `docs/guides/WRITING_GUIDES.md` first (shape, no second guide on one topic); `hebrew-content-writer`, `clarify` |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
     | Metadata, landing pages, sitemap, JSON-LD | `seo-audit`, `schema-markup`, `ai-seo` |
@@ -645,10 +670,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |
     | Errors, edge cases, empty states | `harden` |
-    | Speed | `optimize` |
+    | Speed | `optimize`, `vercel-react-best-practices` |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |
-    | Any code PR | `mehamakor-dod`, `adversarial-review` (+ variant, rule 5a), `security-review` for auth / upload / routers |
+    | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the `rules/` file that matches the diff, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
 
 44. **Three first-frame questions before code that changes a public page
     (Sapir 30/11, MEH-4064).** For every part the card adds or changes on a
@@ -686,6 +711,16 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     in-view hook was half written for MEH-3987 before the search showed the
     installed framer-motion has a documented `useInView`, and that motion
     14.9 has an undocumented switch for the same case.
+    **The same holds for a check, a checklist, a review or a process (Sapir
+    15/12/2026).** Before building one, look for a ready-made skill first:
+    github.com/vercel-labs/agent-skills, github.com/anthropics/skills,
+    skills.sh, claude-plugins.dev. A fitting one is read and vetted under
+    [skills.md](./skills.md) and used or proposed to Sapir; the PR's
+    `Existing solution:` line names what was searched. Precedent: Vercel's
+    web-design-guidelines and react-best-practices skills were public
+    while the repo grew its own page checks, and nobody recommended them
+    (PR #6646). A monthly scan for new skills is in
+    `docs/ops/recurring-checks.md`.
 46. **A PR opens as a draft with its whole body and every label, and is
     marked ready once (Sapir 02/12, MEH-4173).** Every label, unlabel and body
     edit on a ready PR starts its own `PR Checks` run, and `run-e2e` added after
@@ -704,39 +739,44 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     PR was a draft copies the ready run's verdict instead of posting a red
     over it (MEH-4178).
 
+47. **A feature is tried on real data before it is called done (Sapir 10/12,
+    MEH-4124 follow-up).** A PR that changes what a user gets (frontend
+    `app`/`components`/`lib`, backend `services`/`routers`) carries a
+    `## Real data` section. It needs at least 3 real businesses or real texts
+    from the live site, what the feature produced for each, and what
+    reality is (the price they charge, what their page says, what an owner
+    actually wrote). The other option is `Real data: n/a — <reason>` (copy
+    only, internal). Test inputs the author wrote are not real data. Precedent,
+    10/12: the pricing calculator's text fill passed every test, and dropped
+    «שעה וחצי» on the first real owner text, because the test text had been
+    given «שעה 2.5» to pass. `scripts/checks/real-data-guard.sh` (Repo
+    guards; warns until 17/12, blocks from then) checks that the section is
+    there. Whether the cases are real and the comparison honest, the rule-5a
+    reviewer reads.
+
+48. **A PR that adds something a user can meet says where users hear about
+    it (Sapir 09/12, MEH-4506).** A new page, component or API router, or a
+    change to `frontend/lib/business-features.js`, carries `Announced:
+    <where>` in the PR body: the /join tool list (owners), a
+    `docs/release/whats-new-pending.md` line («מה חדש»), the FAQ, the /about
+    block «מה אפשר לעשות כאן» (customers, `components/about/WhatYouCanDo.jsx`),
+    the footer or an email; or `Announced: n/a — <reason>`.
+    `scripts/checks/announced-guard.sh` (Repo guards, blocking from PR #6557)
+    fails without it; whether the place is right, the rule-5a reviewer reads.
+    Precedent: standing orders, deposits, staff accounts, restock alerts and
+    the weekly summary shipped, every PR declared «Whats-new: none» or tier
+    ג׳, and no page said they exist until the 09/12 audit. A monthly
+    features-vs-copy check (`docs/audits/announce-check.md`) catches what a
+    PR line cannot: a tool whose line said «later».
+
 ---
 
 ## Launch tier (/join tool list) — MEH-2830
 
-`frontend/lib/business-features.js` feeds the tool list on /join (MEH-2791).
-Its test catches a tool that was **removed**, not one that was **added and
-never listed** — so every PR that adds or changes something a **business** can
-use states its tier in the PR body:
-
-- **א׳ new tool** → add an entry to `frontend/lib/business-features.js`, with
-  the he/en copy from the issue's approved table. No tile unless the issue says
-  so (max 4 tiles per group — Sapir decides).
-- **ב׳ change to an existing tool** → update that entry's copy / `codeRef`. A new `codeRef` file with the same copy fails `tool-copy-sync-guard.sh` (MEH-3643); a tool going live owes a line in `docs/release/whats-new-pending.md` (`whats-new-pending-guard.sh`).
-- **ג׳ internal** (bug, design, perf) → no registry change; CHANGELOG only.
-
-If the issue states no tier and the PR touches a business-facing tool →
-**STOP and ask.** No registry copy without word-by-word approval in the issue.
+Body in [frontend.md](./frontend.md), same heading; it loads when a frontend file is read or edited.
 
 ---
 
 ## Dashboard placement (/producer/dashboard) — MEH-2885
 
-Every tool lives where its frequency says: daily → the dashboard home, weekly →
-a tab, one-time → «כלים» or «עריכה» (audit:
-`docs/audits/2026-11-dashboard-placement.md`). Two parts:
-
-- **Enforced:** `frontend/__tests__/DashboardPlacementGuard.test.js` (its
-  header says what it counts). A new dashboard page gets its place in
-  `frontend/lib/business-features.js` in the same PR: `dashboard: { home, href }`
-  for a tool's landing page, `DASHBOARD_SUBPAGES` for a form or print view, or
-  `DASHBOARD_PAGES_WITHOUT_ENTRY` with the reason.
-- **Reviewed:** a card for any PR that touches `/producer/dashboard` carries the
-  «מיקום בלוח הבקרה» block (template 06): tool · frequency · where · entry
-  (href) · taps from home at 390 · inbound links · empty state. The fresh
-  reviewer (rule 5a) checks the block against what was built, and the PR body
-  says where each changed surface landed.
+Body in [frontend.md](./frontend.md), same heading; it loads when a frontend file is read or edited.

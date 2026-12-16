@@ -15,13 +15,12 @@
  * History:  MEH-3438 (creation).
  */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import api from "@/lib/api";
+import useQueryParam from "@/lib/use-query-param";
 
 /** @typedef {{ loading: boolean, source: object|null }} DuplicateSource */
 
-const noSubscribe = () => () => {};
-const readFromId = () => new URLSearchParams(window.location.search).get("from");
 
 /**
  * @param {"events"|"experiences"} kind
@@ -31,7 +30,7 @@ export default function useDuplicateSource(kind) {
   // The server has no URL: its snapshot is null. On a client navigation (the
   // «שכפול» link) the id is there on the first render, so the skeleton shows
   // at once and an empty form never flashes.
-  const fromId = useSyncExternalStore(noSubscribe, readFromId, () => null);
+  const fromId = useQueryParam("from");
   const [result, setResult] = useState(/** @type {{ forId: string|null, source: object|null }} */ ({ forId: null, source: null }));
 
   useEffect(() => {

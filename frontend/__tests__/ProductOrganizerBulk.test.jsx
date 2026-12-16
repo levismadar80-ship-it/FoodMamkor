@@ -78,7 +78,7 @@ describe("selection bar (MEH-3477)", () => {
         moves: [{ group_id: "g1", product_ids: ["d", "e"] }],
       }),
     );
-    await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("2 מוצרים הועברו ללחמים"));
+    await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("שני מוצרים הועברו ללחמים"));
     expect(api.put).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls.at(-1)[0].filter((p) => p.group_id === "g1").map((p) => p.id)).toEqual(["a", "b", "c", "d", "e"]);
     expect(screen.queryByTestId("product-selection-bar")).toBeNull();

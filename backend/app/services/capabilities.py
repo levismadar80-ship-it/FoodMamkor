@@ -26,10 +26,11 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import pricing
+from app.api_errors import api_error_detail
 from app.auth import require_verified_producer
 from app.database import get_db
 from app.models.billing import BILLING_STATES, BusinessBilling
-from app.models.models import User
+from app.models.models import Producer, User
 from app.utils.clock import israel_today
 
 # ---------- Billing states and paid tools (MEH-3180) ----------
@@ -106,8 +107,12 @@ def paid_tools_open(state: str | None) -> bool:
     return current not in CLOSED_STATES
 
 
-def is_paid_site_signup(price: Any, method: Any) -> bool:
-    return method == SITE_FORM and (price or 0) > 0
+def is_paid_site_signup(price: Any, method: Any, *, on_request: Any = False) -> bool:
+    """A sign-up through the site's form with a price. «מחיר בפנייה» (MEH-4423)
+    holds no price but is not free, so it counts as priced; otherwise hiding
+    the price would reopen paid sign-ups for a closed business. The fee stays
+    0 for it (services/billing_ledger.py): the site does not know the amount."""
+    return method == SITE_FORM and (bool(on_request) or (price or 0) > 0)
 
 
 def require_paid_signup(  # noqa: PLR0913 — keyword-only pairs: now vs before
@@ -122,6 +127,8 @@ def require_paid_signup(  # noqa: PLR0913 — keyword-only pairs: now vs before
     was_running: bool = False,
     date: Any = None,
     was_date: Any = None,
+    on_request: Any,
+    was_on_request: Any = False,
 ) -> None:
     """Ask only when this write OPENS a paid site sign-up: a new item, an edit
     that turns a free / WhatsApp item into one, or one that brings a cancelled
@@ -130,13 +137,21 @@ def require_paid_signup(  # noqa: PLR0913 — keyword-only pairs: now vs before
     is never asked (what exists carries on). One open item must not serve as
     an endless supply of new paid bookings, so moving its date LATER or raising
     its price also asks (`date` / `was_date`; a create passes neither).
+    `on_request` / `was_on_request`: «מחיר בפנייה» counts as priced (MEH-4423).
 
     `running` = active and not in the past, after the write; `was_running` =
     the same before it. A create passes neither."""
-    opens = is_paid_site_signup(price, method) and running
-    was_open = is_paid_site_signup(was_price, was_method) and was_running
+    opens = is_paid_site_signup(price, method, on_request=on_request) and running
+    was_open = (
+        is_paid_site_signup(was_price, was_method, on_request=was_on_request)
+        and was_running
+    )
     later = date is not None and was_date is not None and date > was_date
-    dearer = (price or 0) > (was_price or 0)
+    # Hiding the price is not cheaper: «מחיר בפנייה» can charge anything, so
+    # switching an open priced item to it asks too (MEH-4423 review).
+    dearer = (price or 0) > (was_price or 0) or (
+        bool(on_request) and not bool(was_on_request)
+    )
     if opens and (not was_open or later or dearer):
         require_paid_tool(db, producer_id, "paid_signup")
 
@@ -158,9 +173,24 @@ def require_paid_tool(db: Session, producer_id: Any, tool: str) -> None:
         raise HTTPException(status_code=403, detail=PAID_TOOL_CLOSED_DETAIL)
 
 
+# MEH-4503: the refusal an organizer gets on every bag-publishing route.
+# api_error_detail, not a bare sentence (MEH-1943): the copy lives in
+# frontend/messages/*.json under error.api.rescue_organizer_no_bags.
+ORGANIZER_NO_BAGS_DETAIL: Final = api_error_detail(
+    "rescue_organizer_no_bags", "מארגן שווקים ואירועים לא יכול לפרסם סל הפתעה"
+)
+
+
 def bags_open(
     current_user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> None:
     """Route dependency for publishing a rescue bag."""
-    require_paid_tool(db, cast("UUID | None", current_user.producer_id), "rescue_bags")
+    producer_id = cast("UUID | None", current_user.producer_id)
+    # MEH-4503: a bag is selling, and an organizer sells nothing (ADR-036).
+    # The dashboard hides the tile; this is the server half, as in
+    # group_buys.py (MEH-2459).
+    kind = db.query(Producer.kind).filter(Producer.id == producer_id).scalar()
+    if kind is not None and kind != "producer":
+        raise HTTPException(status_code=403, detail=ORGANIZER_NO_BAGS_DETAIL)
+    require_paid_tool(db, producer_id, "rescue_bags")

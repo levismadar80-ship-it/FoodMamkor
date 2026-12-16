@@ -18,6 +18,7 @@ from typing import Any, cast
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4444
 from app.models import (
     Category,
     Event,
@@ -317,6 +318,14 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         .scalar()
         or 0
     )
+    # MEH-4271: businesses with a praise screenshot waiting — the same
+    # predicate as services/testimonials.py queue("pending") (the page it links to).
+    pending_testimonials = (
+        db.query(func.count(Producer.id))
+        .filter(Producer.testimonial_images.contains([{"status": "pending"}]))
+        .scalar()
+        or 0
+    )
     # MEH-339: same predicate as GET /admin/videos/pending.
     pending_videos = (
         db.query(func.count(Producer.id))
@@ -369,6 +378,7 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         "pending_recipes": int(pending_recipes),
         "pending_category_requests": int(pending_category_requests),
         "pending_name_change_requests": int(pending_name_change_requests),
+        "pending_testimonials": int(pending_testimonials),
         "pending_videos": int(pending_videos),
         "undelivered_whatsapp_7d": int(undelivered_whatsapp_7d),
         "experiences_awaiting_review": int(experiences_awaiting_review),
@@ -449,7 +459,7 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         .replace(tzinfo=None)
     )
     israel_day = func.date(
-        func.timezone("Asia/Jerusalem", func.timezone("UTC", User.last_active_at))
+        func.timezone(MARKET.time_zone, func.timezone("UTC", User.last_active_at))
     )
     dau_rows = (
         db.query(

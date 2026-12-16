@@ -10,10 +10,12 @@ import AdminProductImageButton from "@/components/admin/AdminProductImageButton"
 import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
 import { priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-3943
+import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"; // MEH-4554
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   DraftProductsPanel
@@ -23,6 +25,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
  *           MEH-4286: also on a LIVE page with no owner yet (`live`), and a
  *           rename per row (AdminProductRenameButton). MEH-3943: a price
  *           editor per row; MEH-3926: on a live page, hide / show per row.
+ *           MEH-4554: sizes per row (AdminProductSizesButton).
  * Touches:  POST /admin/producers/{id}/products ·
  *           PATCH + DELETE /admin/producers/{id}/products/{product_id}
  *           (producer_claim.py). All answer 409 once the page is claimed;
@@ -37,7 +40,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
  *           app/[locale]/admin/producers/[id]/edit/page.js (gates: a draft, or
  *           a live page with has_owner === false).
  * History:  MEH-2326; MEH-3456 (photo per product); MEH-3973 (price optional);
- *           MEH-4286 (live ownerless page, rename).
+ *           MEH-4286 (live ownerless page, rename); MEH-4554 (sizes).
  */
 const EMPTY_FORM = { name: "", description: "", price_min: "", price_max: "" };
 
@@ -68,7 +71,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   /** @param {string} id @param {object} patch */
-  const update = (id, patch) => setProducts((list) => list.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  const patchRow = (id, patch) => setProducts((list) => list.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   const add = async (e) => {
     e.preventDefault();
@@ -117,7 +120,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
   return (
     <section
       data-testid="draft-products-panel"
-      className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
+      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
     >
       <h2 className="font-semibold text-lg mb-2 text-primary">{t(live ? "live_title" : "title")}</h2>
       <p className="text-sm text-muted mb-4">{t(live ? "live_intro" : "intro")}</p>
@@ -142,29 +145,25 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 productId={p.id}
                 name={p.name}
                 imageUrl={p.image_url ?? null}
-                onUploaded={(url) =>
-                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, image_url: url } : x)))
-                }
+                onUploaded={(url) => patchRow(p.id, { image_url: url })}
               />
               <AdminProductRenameButton
                 producerId={producerId}
                 productId={p.id}
                 name={p.name}
-                onRenamed={(name) =>
-                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, name } : x)))
-                }
+                onRenamed={(name) => patchRow(p.id, { name })}
               />
               {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
               <AdminProductLiveControls
                 producerId={producerId}
                 product={p}
                 canHide={live}
-                onPatch={(patch) => update(p.id, patch)}
+                onPatch={(patch) => patchRow(p.id, patch)}
               />
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
-                  <button
+                  <Pressable
                     type="button"
                     data-testid="draft-product-confirm-delete"
                     onClick={() => remove(p.id)}
@@ -172,18 +171,18 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                     className="min-h-touch px-4 rounded-md bg-error hover:opacity-90 text-white text-sm disabled:opacity-50"
                   >
                     {tConfirm("confirm")}
-                  </button>
-                  <button
+                  </Pressable>
+                  <Pressable
                     type="button"
                     onClick={() => setConfirmId(null)}
                     disabled={deletingId === p.id}
                     className="min-h-touch px-4 rounded-md border border-border text-sm"
                   >
                     {tConfirm("cancel")}
-                  </button>
+                  </Pressable>
                 </span>
               ) : (
-                <button
+                <Pressable
                   type="button"
                   data-testid="draft-product-delete"
                   aria-label={tProducts("card.delete_aria_template", { name: p.name })}
@@ -191,8 +190,11 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                   className="min-h-touch px-4 rounded-md border border-border text-sm hover:bg-background"
                 >
                   {tConfirm("confirm")}
-                </button>
+                </Pressable>
               )}
+              {/* Last in the row, so its editor opens under every button
+                  without reordering with CSS (VisualOrderGuard, MEH-2747). */}
+              <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
             </li>
           ))}
         </ul>

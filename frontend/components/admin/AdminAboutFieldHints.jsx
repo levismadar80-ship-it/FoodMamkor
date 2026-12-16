@@ -25,7 +25,7 @@ export default function AdminAboutFieldHints({ producer }) {
   return (
     <section
       data-testid="about-field-hints"
-      className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
+      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
     >
       <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
         <ListChecks size={20} weight="regular" aria-hidden="true" />

@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Checkbox from "@/components/ui/Checkbox";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   OwnerInviteConsents
@@ -60,7 +61,7 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
               // A button inside the label is interactive content, so a click
               // on it opens the text and does not tick the box.
               declaration: (chunks) => (
-                <button
+                <Pressable
                   type="button"
                   aria-expanded={declarationOpen}
                   aria-controls={declarationId}
@@ -69,7 +70,7 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
                   className={LINK_CLASS}
                 >
                   {chunks}
-                </button>
+                </Pressable>
               ),
             })}
           </span>

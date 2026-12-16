@@ -183,3 +183,23 @@ def test_the_chat_intent_call_spends_its_own_unit(monkeypatch):
     msgs = [{"role": "user", "content": "איפה יש לחם?"}]
     assert chat._live_data_context(object(), req, msgs) is None
     assert called == []  # refused before the second model call
+
+
+# ── MEH-4457: one open route's own share, checked before the tier ──
+
+
+def test_a_share_allows_its_limit_then_refuses_and_leaves_the_tier(monkeypatch):
+    _freeze_day(monkeypatch, date(2026, 12, 8))
+    monkeypatch.setitem(ai_budget.DAILY_LIMITS, "fast", 5)
+    got = [ai_budget.allow_share("t_share", 2) for _ in range(3)]
+    assert got == [True, True, False]
+    # The share has its own count: the fast tier is still whole.
+    assert [ai_budget.allow("fast") for _ in range(5)] == [True] * 5
+
+
+def test_a_share_starts_again_on_the_next_israel_day(monkeypatch):
+    _freeze_day(monkeypatch, date(2026, 12, 8))
+    assert ai_budget.allow_share("t_share_day", 1) is True
+    assert ai_budget.allow_share("t_share_day", 1) is False
+    _freeze_day(monkeypatch, date(2026, 12, 9))
+    assert ai_budget.allow_share("t_share_day", 1) is True

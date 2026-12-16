@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdminUsersPage from "@/app/[locale]/admin/users/page";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 // MEH-2585 — «מחיקה» in the /admin/users row menu: who gets it, what the
 // confirm says, and that confirming calls DELETE /admin/users/{id}.
@@ -165,14 +166,14 @@ describe("admin users — delete action (MEH-2585)", () => {
   });
 
   it("offers «מחיקה» only on the non-admin, non-protected row", async () => {
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("u4@example.com");
     // 3 rows: admin, protected super-admin, consumer → exactly one delete item.
     expect(screen.getAllByRole("button", { name: "מחיקה" })).toHaveLength(1);
   });
 
   it("confirm names the user and email, and confirming calls DELETE", async () => {
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("u4@example.com");
     fireEvent.click(screen.getByRole("button", { name: "מחיקה" }));
 
@@ -192,7 +193,7 @@ describe("admin users — delete action (MEH-2585)", () => {
   });
 
   it("cancel closes the dialog without deleting", async () => {
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("u4@example.com");
     fireEvent.click(screen.getByRole("button", { name: "מחיקה" }));
     fireEvent.click(screen.getByRole("button", { name: "ביטול" }));

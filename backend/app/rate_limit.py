@@ -67,9 +67,10 @@ import hmac
 import ipaddress
 import json
 import os
+import time
 
 import structlog
-from fastapi import Request
+from fastapi import Request, Response
 from limits import parse as parse_limit
 from pydantic import validate_email
 from slowapi import Limiter
@@ -247,6 +248,48 @@ def email_from_body(request: Request) -> str:
 
 
 limiter = Limiter(key_func=get_real_client_ip)
+
+
+def apply_rate_limit_headers(request: Request, response: Response) -> Response:
+    """MEH-2109 (Ora scan 10/12): say the route's limit on its response.
+
+    slowapi's own `headers_enabled` raises on every limited handler that
+    returns a model instead of a `Response`, so the headers are written here,
+    from the limit slowapi recorded on `request.state` while it counted the
+    request. Every limited response states its policy (`X-RateLimit-Limit`,
+    and `RateLimit-Policy` of the IETF httpapi draft). Only a response no
+    shared cache keeps also states what is left of the caller's window, since
+    an edge cache would hand one caller's count to everyone after them. With
+    several limits on one route, slowapi records the one it refused on, or
+    else the finest-grained one, so that is the one described.
+    """
+    current = getattr(request.state, "view_rate_limit", None)
+    if not limiter.enabled or not current:
+        return response
+    item, keys = current
+    window = int(item.get_expiry())
+    response.headers["X-RateLimit-Limit"] = str(item.amount)
+    response.headers["RateLimit-Policy"] = f'"default";q={item.amount};w={window}'
+    if "public" in response.headers.get("Cache-Control", ""):
+        return response
+    if response.status_code == 429 and not getattr(
+        request.state, "refused_by_limiter", False
+    ):
+        # A 429 the handler raised itself (e.g. the MEH-3372 login lockout)
+        # has its own window; the route's budget would say the wrong thing.
+        return response
+    try:
+        reset_at, remaining = limiter.limiter.get_window_stats(item, *keys)
+    except Exception:  # noqa: BLE001 — a header is never worth a 500
+        return response
+    reset_in = max(0, int(reset_at - time.time()))
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    response.headers["X-RateLimit-Reset"] = str(int(reset_at))
+    response.headers["RateLimit"] = f'"default";r={remaining};t={reset_in}'
+    if response.status_code == 429:
+        # slowapi writes Retry-After only with its own headers switched on.
+        response.headers["Retry-After"] = str(max(1, reset_in))
+    return response
 
 
 # MEH-3372: failed logins per address. Kept on the limiter's own storage and

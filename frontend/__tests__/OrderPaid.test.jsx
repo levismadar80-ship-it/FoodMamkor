@@ -240,12 +240,3 @@ describe("the «לא שולמו» filter", () => {
   });
 });
 
-describe("loading the owed orders", () => {
-  it("adds an owed order the latest handed page missed, once", async () => {
-    const { withOwed } = await import("@/lib/order-paid");
-    const seen = owed({ status: "handed" });
-    const older = owed({ status: "handed" });
-    const merged = withOwed([seen, order({ status: "pending" })], [seen, older]);
-    expect(merged.map((o) => o.id)).toEqual([seen.id, merged[1].id, older.id]);
-  });
-});

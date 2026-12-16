@@ -214,10 +214,10 @@ jobs:
         env:
           LHCI_BASE_URL: ${{ env.BASE_URL }}
         run: |
-          npx --yes @lhci/cli@0.15.1 collect --config=scripts/checks/lighthouserc.cjs
+          npx --yes @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs
           # upload (to the local report folder) BEFORE assert, so a red run still keeps its report
-          npx --yes @lhci/cli@0.15.1 upload --config=scripts/checks/lighthouserc.cjs
-          npx --yes @lhci/cli@0.15.1 assert --config=scripts/checks/lighthouserc.cjs
+          npx --yes @lhci/cli@0.17.0 upload --config=scripts/checks/lighthouserc.cjs
+          npx --yes @lhci/cli@0.17.0 assert --config=scripts/checks/lighthouserc.cjs
           # MEH-2864: the same count every check prints. Page loads only — each
           # load also fetches its own assets, which are not counted here.
           node -e "const c=require('./scripts/checks/lighthouserc.cjs').ci.collect; console.log('requests to Vercel: ' + c.url.length * (c.numberOfRuns || 1) + ' page loads (assets not counted)')"

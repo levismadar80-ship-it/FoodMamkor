@@ -5,6 +5,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { X, ImageBroken } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 /**
  * MEH-2001: the lightbox used to render `src={images[index]}` raw — it did not
@@ -141,7 +143,10 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
     <div
       className="fixed inset-0 z-modal bg-black/95 flex items-center justify-center"
       style={{ animation: "lightboxFadeIn 200ms ease" }}
-      onClick={onClose}
+      // Dismiss only on a click that lands on the backdrop itself. The dialog
+      // fills the screen, so in practice the close button and Escape dismiss;
+      // the dialog no longer needs its own stopPropagation handler.
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -152,19 +157,18 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={t("aria_label")}
-        onClick={(e) => e.stopPropagation()}
         className="relative flex items-center justify-center w-full h-full"
       >
         {/* Close */}
-        <button
+        <IconButton
           ref={closeRef}
           type="button"
           onClick={onClose}
-          aria-label={t("close_aria")}
+          label={t("close_aria")}
           className={`absolute top-4 end-4 z-10 w-11 h-11 ${OVERLAY_CONTROL_CLS}`}
         >
           <X size={24} weight="bold" aria-hidden="true" />
-        </button>
+        </IconButton>
 
         {/* Main image */}
         <div className="px-16 flex items-center justify-center w-full h-full">
@@ -215,7 +219,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
           // turns the glyphs for /en, where start/end mirror on their own.
           <>
             {/* start-4 = visual right in RTL = "previous" */}
-            <button
+            <Pressable
               type="button"
               onClick={goPrev}
               aria-label={t("prev_aria")}
@@ -223,9 +227,9 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               className={`absolute top-1/2 -translate-y-1/2 start-4 w-12 h-12 text-xl ${OVERLAY_CONTROL_CLS}`}
             >
               <span aria-hidden="true" className="inline-block ltr:rotate-180">→</span>
-            </button>
+            </Pressable>
             {/* end-4 = visual left in RTL = "next" */}
-            <button
+            <Pressable
               type="button"
               onClick={goNext}
               aria-label={t("next_aria")}
@@ -233,7 +237,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               className={`absolute top-1/2 -translate-y-1/2 end-4 w-12 h-12 text-xl ${OVERLAY_CONTROL_CLS}`}
             >
               <span aria-hidden="true" className="inline-block ltr:rotate-180">←</span>
-            </button>
+            </Pressable>
 
             {/* Counter — horizontal center */}
             {/* MEH-1931: rendered "3 / 2" before this. In an RTL paragraph the

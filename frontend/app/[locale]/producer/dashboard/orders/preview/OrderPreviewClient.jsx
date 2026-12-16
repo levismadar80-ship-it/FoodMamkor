@@ -16,6 +16,9 @@
  *           MEH-3776 the banner is ui/PreviewBanner.
  *           MEH-4200 `manual`: the same page at /orders/new, where the owner
  *           adds an order she took by phone or WhatsApp (the sheet sends it).
+ *           MEH-4518 there, lines that are not on the menu (FreeLines).
+ *           MEH-4561 "no_place": pickup hours with no pickup point and no
+ *           main address, so the server offers no pickup slot.
  */
 
 import { useEffect, useState } from "react";
@@ -29,6 +32,8 @@ import { useAuth } from "@/lib/auth-context";
 import { loadOwnerMenuPreview } from "@/lib/order-cart";
 import PreviewBanner from "@/components/ui/PreviewBanner";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
+import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 
 /**
@@ -38,10 +43,13 @@ import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
  * cart does not report an empty or failed menu, and one cheap GET per visit
  * keeps this page from reaching into it. Waits for the owner's business id.
  * @param {string | undefined} producerId
- * @returns {"loading" | "failed" | "no_products" | "no_slots" | null}
+ * MEH-4561: pickup hours with nowhere to pick up from come before an empty
+ * week, and show even beside delivery times: they are hours she set that
+ * buyers cannot use.
+ * @returns {"loading" | "failed" | "no_products" | "no_place" | "no_slots" | null}
  */
 function useMissingStep(producerId) {
-  const [step, setStep] = useState(/** @type {"loading" | "failed" | "no_products" | "no_slots" | null} */ ("loading"));
+  const [step, setStep] = useState(/** @type {"loading" | "failed" | "no_products" | "no_place" | "no_slots" | null} */ ("loading"));
   useEffect(() => {
     if (!producerId) return undefined;
     let live = true;
@@ -49,6 +57,7 @@ function useMissingStep(producerId) {
       if (!live) return;
       if (!menu) setStep("failed");
       else if (menu.products.length === 0) setStep("no_products");
+      else if (menu.pickup_needs_place) setStep("no_place");
       else if (menu.slots.length === 0) setStep("no_slots");
       else setStep(null);
     });
@@ -59,13 +68,15 @@ function useMissingStep(producerId) {
   return step;
 }
 
-/** @param {"failed" | "no_products" | "no_slots"} step */
-function stepKey(step) {
-  if (step === "failed") return "preview_load_failed";
-  return step === "no_products" ? "preview_no_products" : "preview_no_slots";
-}
+/** @type {Record<"failed" | "no_products" | "no_place" | "no_slots", string>} */
+const STEP_KEYS = {
+  failed: "preview_load_failed",
+  no_products: "preview_no_products",
+  no_place: "preview_no_place",
+  no_slots: "preview_no_slots",
+};
 
-/** @param {{ step: "failed" | "no_products" | "no_slots" }} props */
+/** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots" }} props */
 function MissingStepLine({ step }) {
   const tr = useTranslations("dashboard.producer.orders");
   const failed = step === "failed";
@@ -81,10 +92,11 @@ function MissingStepLine({ step }) {
     >
       <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
       <span>
-        {tr(stepKey(step))}{" "}
+        {tr(STEP_KEYS[step])}{" "}
         {!failed && (
-          <Link href="/producer/dashboard/orders" className="text-primary font-medium underline">
-            {tr("preview_fix_link")}
+          // MEH-4561: the address is set with her places, not on the orders tab.
+          <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
+            {tr(step === "no_place" ? "preview_place_link" : "preview_fix_link")}
           </Link>
         )}
       </span>
@@ -98,6 +110,10 @@ export default function OrderPreviewClient({ manual = false }) {
   const { user, loading } = useAuth();
   const producerId = user?.producer_id;
   const step = useMissingStep(producerId);
+  const free = useFreeLines(); // MEH-4518
+  // MEH-4518: free lines belong to this visit: leaving the page (or signing
+  // out) drops them, as a sent order does.
+  useEffect(() => (manual ? clearFreeLines : undefined), [manual]);
   // The dashboard layout owns the auth gate; this is only the window before
   // `user` arrives — no fetch for `/producers/undefined`.
   if (loading || !producerId) return null;
@@ -111,6 +127,12 @@ export default function OrderPreviewClient({ manual = false }) {
         {t(manual ? "manual_banner" : "preview_banner")}
       </PreviewBanner>
       {step && step !== "loading" && <MissingStepLine step={step} />}
+      {/* MEH-4518: a line not on the menu; once added, the order bar opens the sheet. */}
+      {manual && (
+        <div className="mx-4 mt-3">
+          <FreeLines lines={free} hint />
+        </div>
+      )}
       <PreviewModeProvider ownerOrderMenu manualOrder={manual}>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
         <ProducerDetail fetchPath={`/producers/${producerId}`} hideHistoryBack />

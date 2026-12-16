@@ -6,6 +6,7 @@ import { Check } from "@phosphor-icons/react";
 import { chipIcon } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   PromotedServiceChips
@@ -33,7 +34,7 @@ export default function PromotedServiceChips({ chips = [], chipState = {}, onTog
   return promoted.map((chip) => {
     const active = !!chipState[chip.key];
     return (
-      <button
+      <Pressable
         key={chip.key}
         type="button"
         onClick={() => onToggle(chip.key)}
@@ -47,7 +48,7 @@ export default function PromotedServiceChips({ chips = [], chipState = {}, onTog
       >
         <span aria-hidden="true">{active ? <Check size={16} weight="bold" /> : chipIcon(chip.key)}</span>
         {chip.label}
-      </button>
+      </Pressable>
     );
   });
 }

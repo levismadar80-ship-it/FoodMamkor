@@ -7,6 +7,7 @@ import { Check } from "@phosphor-icons/react";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { COLOR } from "@/lib/color-tokens";
+import Pressable from "@/components/ui/Pressable";
 
 // Firefox mouse wheels report deltaMode=DOM_DELTA_LINE (units = lines,
 // ~3/notch) — normalize to px or the wheel-scroll crawls. 16px/line is
@@ -138,7 +139,7 @@ function chipPastEndEdge(chip) {
  * which is the bug class MEH-1545 hit on the arrow side; sharing the hook's
  * filler-discounted math fixes both at once.
  *
- * @param {{ chips: object[], variant?: string, activeKey?: string, activeKeys?: Set<string> | Record<string, boolean>, onChipClick?: (key: string) => void, className?: string, trailing?: import("react").ReactNode, trailingActive?: boolean }} props
+ * @param {{ chips: object[], variant?: string, activeKey?: string, activeKeys?: Set<string> | Record<string, boolean>, onChipClick?: (key: string) => void, className?: string, trailing?: import("react").ReactNode, trailingActive?: boolean, ariaLabel?: string }} props
  */
 export default function ChipScrollRow({
   chips,
@@ -156,6 +157,10 @@ export default function ChipScrollRow({
   // the inline-start would otherwise undo the caller's scroll to that control
   // (the pin re-runs one frame later, after the caller's effect).
   trailingActive = false,
+  // MEH-4605: the toolbar's name when the row holds more than its variant's
+  // kind (the /events row mixes date chips with the categories). Default: the
+  // variant's own name.
+  ariaLabel = undefined,
 }) {
   // MEH-2748: registry chips arrive without words; a chip that already has a
   // label (DB category, city, translated "all") passes through untouched.
@@ -373,7 +378,7 @@ export default function ChipScrollRow({
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [showArrows]);
+  }, [showArrows, scrollRef]);
 
   // MEH-1572: edge fades. The gradient itself lives in globals.css
   // (.chip-scroll-fade-mask); this component publishes only the two stop
@@ -416,7 +421,7 @@ export default function ChipScrollRow({
         // not a single-choice radiogroup — both variants use role="toolbar";
         // aria-pressed on each button carries the on/off state.
         role="toolbar"
-        aria-label={variant === "category" ? t("category_aria") : t("attribute_aria")}
+        aria-label={ariaLabel ?? (variant === "category" ? t("category_aria") : t("attribute_aria"))}
         // MEH-2199 chunk 1: the keyboard the role above has always declared.
         onKeyDown={onToolbarKeyDown}
       >
@@ -461,7 +466,7 @@ export default function ChipScrollRow({
           // chip (Direction A) KEEPS the tint — the glyph carries the colour.
           const glyphSolidWhite = active && !isCategorySelected;
           return (
-            <button
+            <Pressable
               key={chip.key}
               ref={(el) => {
                 if (el) chipRefs.current.set(chip.key, el);
@@ -500,7 +505,7 @@ export default function ChipScrollRow({
                 )
               )}
               {chip.label}
-            </button>
+            </Pressable>
           );
         })}
         {/* RTL scroll-end spacer: padding-inline-end is excluded from scrollWidth,

@@ -25,7 +25,10 @@ import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
+import ProductCostFields, { hasCost, hasCostError } from "@/components/dashboard/ProductCostFields"; // MEH-3962
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -42,7 +45,8 @@ export function hasMoreDetails(f, variants) {
     || (f.price_unit && f.price_unit !== "unit")
     || (f.available_weekdays ?? null) !== null
     || (variants || []).length
-    || hasStamp(f), // MEH-4254
+    || hasStamp(f) // MEH-4254
+    || hasCost(f), // MEH-3962
   );
 }
 
@@ -60,7 +64,8 @@ export function hasMoreDetails(f, variants) {
 export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr }) {
   const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants));
   // A mask with no day blocks the save; never hide the field that says why.
-  const forced = weekdaysMissing(form.available_weekdays);
+  // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
+  const forced = weekdaysMissing(form.available_weekdays) || hasCostError(form);
   const open = userOpen || forced;
   const set = (/** @type {Record<string, any>} */ patch) => setForm((f) => ({ ...f, ...patch }));
   const panelId = `${idPrefix}-more-details`;
@@ -91,6 +96,7 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           <StorageField idPrefix={idPrefix} value={form.storage_info || ""} onChange={(v) => set({ storage_info: v })} tForm={tForm} />
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
+          <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />
         </div>
       )}
     </div>
@@ -173,7 +179,7 @@ function DietDefinitions({ id, tForm }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2">
-      <button
+      <Pressable
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -182,7 +188,7 @@ function DietDefinitions({ id, tForm }) {
       >
         {tForm("diet_definitions_cta")}
         {open ? <CaretUp size={14} aria-hidden="true" /> : <CaretDown size={14} aria-hidden="true" />}
-      </button>
+      </Pressable>
       {open && (
         <dl id={id} className="mt-2 space-y-1.5 text-xs text-fg-muted">
           {DIET_DEFINITION_KEYS.map((key) => (
@@ -212,7 +218,7 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
         <label htmlFor={`${idPrefix}-ingredients`} className="text-xs text-fg-muted mb-1 block">
           {tForm("ingredients_label")}
         </label>
-        <textarea
+        <Textarea inline size="sm"
           id={`${idPrefix}-ingredients`}
           data-testid="product-ingredients-input"
           rows={2}
@@ -220,7 +226,7 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
           value={ingredients}
           placeholder={tForm("ingredients_placeholder")}
           onChange={(e) => onIngredients(e.target.value)}
-          className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-text focus-ring"
+          className="w-full"
         />
       </div>
       <AllergenChipGroup
@@ -301,7 +307,7 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
       <label htmlFor={`${idPrefix}-storage`} className="text-xs text-fg-muted mb-1 block">
         {tForm("storage_label")}
       </label>
-      <textarea
+      <Textarea inline size="sm"
         id={`${idPrefix}-storage`}
         data-testid="product-storage-input"
         rows={2}
@@ -309,7 +315,7 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
         value={value}
         placeholder={tForm("storage_placeholder")}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-text focus-ring"
+        className="w-full"
       />
     </div>
   );
@@ -346,7 +352,7 @@ function DietChip({ label, pressed, onToggle, iconKey }) {
   // FilterSheet. Wrapped aria-hidden so the label remains the accessible name.
   const icon = iconKey ? chipIcon(iconKey) : null;
   return (
-    <button
+    <Pressable
       type="button"
       onClick={onToggle}
       aria-pressed={pressed}
@@ -359,6 +365,6 @@ function DietChip({ label, pressed, onToggle, iconKey }) {
     >
       {icon && <span aria-hidden="true">{icon}</span>}
       {label}
-    </button>
+    </Pressable>
   );
 }

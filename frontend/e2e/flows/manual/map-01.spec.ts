@@ -54,6 +54,7 @@ import {
   primaryMarkers,
   secondaryMarkers,
   mapCanvas,
+  currentTileZooms,
   legendRow,
   sheetPanel,
   filtersButton,
@@ -468,18 +469,80 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await expect(page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true })).toBeVisible();
     await expect(shell.locator("path.leaflet-interactive")).toHaveCount(1);
     // The fallback flyTo cancels the zoom-13 flight mid-air, so the camera
-    // settles back on the default zoom: every tile the visible map holds is a
-    // z8 tile and none is z13. The toast above is what proves this branch ran
+    // settles back on the default zoom: the map's current tile level holds
+    // only z8 tiles. The toast above is what proves this branch ran
     // — the tile census alone would also describe a page that did nothing.
     await expect
-      .poll(async () => {
-        const zs = await mapCanvas(shell).locator("img.leaflet-tile").evaluateAll((els) => els.map((e) => /\/(\d+)\/\d+\/\d+\.png/.exec((e as HTMLImageElement).src)?.[1]));
-        return zs.length > 0 && zs.every((z) => z === String(NEAR_ME_DEFAULT_ZOOM));
-      }, { message: "the camera must settle on the default zoom" })
-      .toBe(true);
+      // The map's current level, not every tile in the DOM: the levels the
+      // flight passed through can stay under it (currentTileZooms, MEH-4331).
+      .poll(() => currentTileZooms(shell), { message: "the camera must settle on the default zoom (received: the zooms in the current tile level)" })
+      .toBe(String(NEAR_ME_DEFAULT_ZOOM));
     await expect(cards(shell)).toHaveCount(PRODUCERS.length);
     await expect(primaryMarkers(shell)).toHaveCount(PRODUCERS.length);
   });
+
+  // MEH-4540 — near me tapped BEFORE the list of businesses has arrived. The
+  //   check «anyone within 25 km?» used to run at once over the empty list, so
+  //   a visitor next to businesses was told there are none and flown back to
+  //   the default view. It now waits for the list. Both outcomes of the check
+  //   × the early tap; the loaded-first cells are the two tests above.
+  // Each cell names its own end state, so the body asserts without a branch
+  //   (e2e-self-skip-ratchet): how many notices are on screen, and the zoom
+  //   of the map's current tile level once the camera settles.
+  for (const [cell, fix, notices, zoom] of [
+    ["businesses nearby", GPS_NEAR, 0, GPS_FLY_ZOOM],
+    ["nothing within 25 km", GPS_FAR, 1, NEAR_ME_DEFAULT_ZOOM],
+  ] as const) {
+    test(`mobile: near me tapped before the businesses load, ${cell}: the notice follows the loaded list`, async ({ page, context }, info) => {
+      mobileOnly(info, "the pill is mounted inside the mobile shell only");
+      await grantGps(context, fix);
+      await fitFixtureSpread(page, info);
+      const tiles = await stubExternal(page);
+      // The catalog answers only when the test says so, AFTER the tap.
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let held = 0;
+      await page.route("**/api/categories**", (route) => route.fulfill({ json: CATEGORIES }));
+      await page.route("**/api/producers**", async (route) => {
+        held += 1;
+        await released;
+        await route.fulfill({ json: PRODUCERS, headers: { "x-total-count": String(PRODUCERS.length) } });
+      });
+      await gotoMap(page);
+      const shell = shellOf(page, info);
+      // Control: the list really is still held when the tap lands.
+      await expect.poll(() => held, { message: "control: the page's /producers read must be waiting on the hold" }).toBeGreaterThan(0);
+      await expect(cards(shell)).toHaveCount(0);
+      await shell.getByTestId("map-near-me-pill").click();
+      // The fix has been handled (lib/user-location.js STORAGE_KEY is written in
+      // the same callback that starts the flight) while the list is still held.
+      // No notice check here: the sheet hides it while the list loads
+      // (MapBottomSheet.jsx), so it would pass on the old code too. The catch
+      // is after the release: the old code had already decided «nobody near».
+      await page.waitForFunction(() => window.localStorage.getItem("user_location") !== null, null, FIRST_PAINT);
+      release();
+      await expect(cards(shell)).toHaveCount(PRODUCERS.length, FIRST_PAINT);
+      const notice = page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true }).filter({ visible: true });
+      await expect(notice).toHaveCount(notices);
+      // The map's current tile level is at the zoom this cell must end on.
+      // Read the tiles, not the request log: the flight to the fix asks for z13
+      // tiles in both cells before the far cell flies back.
+      // 15/12 (MEH-4331): the current level only. Counting every tile
+      // read «11,12,13,8,9» on the iPhone nightly with the map already at 13:
+      // Leaflet had left the levels of the flight in the DOM under it
+      // (currentTileZooms says why). Reproduced 6 of 70 locally in WebKit.
+      await expect
+        .poll(() => currentTileZooms(shell), {
+          message: `the camera must settle on zoom ${zoom} (received: the zooms in the current tile level)`,
+          timeout: 10_000,
+        })
+        .toBe(String(zoom));
+      expect(tiles.length, "control: the tile route must be recording").toBeGreaterThan(0);
+      // Again after the camera settled: the near cell's real check (the
+      // count before the poll is also 0 on the old code, mid-decision).
+      await expect(notice).toHaveCount(notices);
+    });
+  }
 
   // MT:MEH-970:4 · MT:two-row:geo1 · MT:two-row:geo5 — denial opens the
   //   LocationModal (city search + popular cities), not a dead toast — through

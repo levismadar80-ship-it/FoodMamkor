@@ -166,9 +166,13 @@ def test_production_seed_does_not_raise(db, env):
     catches it being left behind on the production path.
     """
     env("production")
+    from app.models import Category
 
     seed()  # must not raise
+    first = (db.query(Category).count(), db.query(User).count())
     seed()  # idempotent on a second boot, same as before
+    assert (db.query(Category).count(), db.query(User).count()) == first
+    assert db.query(Producer).count() == 0
 
 
 # ----------------------------------------------------------- non-production

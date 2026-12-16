@@ -2,7 +2,7 @@
 /**
  * Module:   category-taxonomy
  * Purpose:  The ONE list of product categories the frontend knows: each
- *           category's stable slug, its Hebrew DB name and its department
+ *           category's stable slug and its department
  *           group (the 6 groups of the /map and /producers chip row). Every
  *           other category list in the frontend derives from this one.
  * Touches:  nothing — React-free data (map-chips.js and pure-logic tests import
@@ -27,37 +27,39 @@
 
 /**
  * Order = the order of NAME_TO_SLUG, then categories created from the admin.
- * `name` is the Hebrew DB name, kept only to match rows older than slugs.
+ * MEH-4467: no Hebrew name here. `categories.slug` is NOT NULL in the DB, so
+ * every row the API sends carries one; the shown name is messages
+ * `category_names.<slug>` (lib/category-label.js).
  *
- * @type {ReadonlyArray<{ slug: string, name: string, group: CategoryGroup }>}
+ * @type {ReadonlyArray<{ slug: string, group: CategoryGroup }>}
  */
 export const CATEGORY_TAXONOMY = Object.freeze([
-  { slug: "meat", name: "בשר", group: "meat" },
-  { slug: "dairy", name: "חלב וגבינות", group: "dairy" },
-  { slug: "eggs", name: "ביצים", group: "dairy" },
-  { slug: "bread", name: "לחמים ואפייה", group: "bread" },
-  { slug: "oil", name: "שמנים", group: "pantry" },
-  { slug: "veg", name: "ירקות", group: "produce" },
-  { slug: "fruit", name: "פירות", group: "produce" },
-  { slug: "ferments", name: "מותססים וכבושים", group: "pantry" },
-  { slug: "prepared", name: "מוצרים מוכנים", group: "pantry" },
-  { slug: "herbs", name: "צמחי מרפא ותוספים", group: "care" },
-  { slug: "care", name: "סבונים טבעיים", group: "care" },
-  { slug: "cosmetics", name: "קוסמטיקה טבעית", group: "care" },
-  { slug: "candles", name: "נרות וארומה", group: "care" },
-  { slug: "drinks", name: "יין, בירה ומשקאות", group: "pantry" },
-  { slug: "spices", name: "תבלינים וצמחי תיבול", group: "pantry" },
-  { slug: "chocolate", name: "שוקולד וממתקים בוטיק", group: "pantry" },
-  { slug: "honey", name: "דבש", group: "pantry" },
-  { slug: "fish", name: "דגים", group: "meat" },
+  { slug: "meat", group: "meat" },
+  { slug: "dairy", group: "dairy" },
+  { slug: "eggs", group: "dairy" },
+  { slug: "bread", group: "bread" },
+  { slug: "oil", group: "pantry" },
+  { slug: "veg", group: "produce" },
+  { slug: "fruit", group: "produce" },
+  { slug: "ferments", group: "pantry" },
+  { slug: "prepared", group: "pantry" },
+  { slug: "herbs", group: "care" },
+  { slug: "care", group: "care" },
+  { slug: "cosmetics", group: "care" },
+  { slug: "candles", group: "care" },
+  { slug: "drinks", group: "pantry" },
+  { slug: "spices", group: "pantry" },
+  { slug: "chocolate", group: "pantry" },
+  { slug: "honey", group: "pantry" },
+  { slug: "fish", group: "meat" },
   // MEH-3401 / MEH-3738 / MEH-3911: created from the admin. Their slugs were
   // transliterations until MEH-3911 renamed them to English (revision
   // b3d5f7a9c1e2, which __tests__/CategoryTaxonomyGuard.test.js reads).
-  { slug: "coffee", name: "קפה", group: "pantry" },
+  { slug: "coffee", group: "pantry" },
   // MEH-3738: cooked to order (platters, salads, small catering).
-  { slug: "cooked-to-order", name: "בישול לפי הזמנה", group: "pantry" },
+  { slug: "cooked-to-order", group: "pantry" },
   // MEH-3911: cakes, cookies, tarts, desserts. Baked goods, so the bread group.
-  { slug: "cakes-desserts", name: "עוגות וקינוחים", group: "bread" },
+  { slug: "cakes-desserts", group: "bread" },
 ]);
 
 /** @param {CategoryGroup} group @returns {string[]} the slugs in that group. */
@@ -66,21 +68,14 @@ export function slugsInGroup(group) {
 }
 
 /**
- * The taxonomy record for a DB category: by slug, else by its Hebrew name
- * (a row read before slugs existed, or a test fixture without one).
+ * The taxonomy record for a DB category, by its slug (MEH-4467: by slug only;
+ * the Hebrew-name fallback is gone, the name is display text that can change).
  *
- * @param {string | { name?: string | null, slug?: string | null } | null | undefined} category
+ * @param {string | { slug?: string | null } | null | undefined} category a slug or a DB row
  */
 export function taxonomyEntry(category) {
-  if (!category) return undefined;
-  if (typeof category === "string") {
-    return CATEGORY_TAXONOMY.find((c) => c.slug === category || c.name === category);
-  }
-  const { slug, name } = category;
-  return (
-    (slug ? CATEGORY_TAXONOMY.find((c) => c.slug === slug) : undefined) ??
-    (name ? CATEGORY_TAXONOMY.find((c) => c.name === name) : undefined)
-  );
+  const slug = typeof category === "string" ? category : category?.slug;
+  return slug ? CATEGORY_TAXONOMY.find((c) => c.slug === slug) : undefined;
 }
 
 /**

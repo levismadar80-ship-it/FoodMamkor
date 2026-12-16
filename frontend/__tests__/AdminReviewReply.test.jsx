@@ -9,6 +9,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import AdminReviewsPage from "@/app/[locale]/admin/reviews/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the queue reads through useAdminList (SWR + the signed-in user).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 
@@ -72,7 +78,7 @@ const row = (id, { reply = null, replyFlag = null, bodyFlag = null } = {}) => ({
 
 async function renderWith(rows) {
   mockResponse.current = { data: rows };
-  render(<AdminReviewsPage />);
+  render(<AdminReviewsPage />, { wrapper: FreshSwr });
   await screen.findByText(`${rows.length} מתוך ${rows.length}`);
 }
 

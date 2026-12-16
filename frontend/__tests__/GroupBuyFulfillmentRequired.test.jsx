@@ -187,6 +187,28 @@ describe("deadline is read in Israel time", () => {
   });
 });
 
+// MEH-4446: the quantity discount reaches the request as a pair, or not at all.
+describe("quantity discount in the create request", () => {
+  it("closed: both halves sent as null", async () => {
+    const { pickup, form } = await openForm();
+    fireEvent.change(pickup, { target: { value: "מהמשק" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][1]).toMatchObject({ bulk_min_units: null, bulk_price_per_unit: null });
+  });
+
+  it("filled: both halves sent as numbers", async () => {
+    const { pickup, form } = await openForm();
+    fireEvent.change(pickup, { target: { value: "מהמשק" } });
+    fireEvent.click(screen.getByTestId("gb-bulk-open"));
+    fireEvent.change(screen.getByTestId("gb-bulk-units"), { target: { value: "10" } });
+    fireEvent.change(screen.getByTestId("gb-bulk-price"), { target: { value: "42" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][1]).toMatchObject({ bulk_min_units: 10, bulk_price_per_unit: 42 });
+  });
+});
+
 // MEH-3438: a product she already has fills the name and the regular price.
 describe("fill from an existing product", () => {
   it("0 products: no picker on the form", async () => {

@@ -95,3 +95,16 @@ describe("producerCompleteness — opening_hours (MEH-1884)", () => {
     expect(missing).toEqual([]);
   });
 });
+
+// MEH-4467 persona walkthrough (09/12): a shelf producer who only ships (T6
+// in docs/business-types.md) has no place for visitors, so «שעות שפתוח
+// למבקרים» can never be filled — the HoursCard has no location to put them on.
+describe("no place for visitors → no hours asked (MEH-4467)", () => {
+  const shipsOnly = { ...baseComplete, has_physical_location: false, offers_delivery: true, opening_hours: null, locations: [] };
+  it("a delivery-only business without hours is not missing hours", () => {
+    expect(producerCompleteness(shipsOnly).missing).not.toContain(COMPLETENESS_FIELDS.hours);
+  });
+  it("a business with a place and no hours still is", () => {
+    expect(producerCompleteness({ ...baseComplete, opening_hours: null }).missing).toContain(COMPLETENESS_FIELDS.hours);
+  });
+});

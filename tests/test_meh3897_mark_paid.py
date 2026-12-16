@@ -224,7 +224,7 @@ def test_a_paid_order_the_buyer_cancels_gets_a_firm_refund_email(
         == 200
     )
     [mail] = _refunds(sent)
-    assert "סימנת שהתשלום מראש התקבל, ולכן צריך להחזיר 15 ₪" in mail["body"]
+    assert "סימנתם שהתשלום מראש התקבל, ולכן צריך להחזיר 15 ₪" in mail["body"]
     assert "אם התשלום" not in mail["body"]
 
 
@@ -260,7 +260,7 @@ def test_the_business_cancelling_the_bag_is_told_to_refund_the_paid_ones(
     assert r.status_code == 200, r.text
     refunds = _refunds(sent)
     assert len(refunds) == 1  # the paid one only
-    assert "סימנת שהתשלום מראש התקבל" in refunds[0]["body"]
+    assert "סימנתם שהתשלום מראש התקבל" in refunds[0]["body"]
 
 
 def test_a_business_taken_off_the_site_is_told_to_refund_the_paid_ones(

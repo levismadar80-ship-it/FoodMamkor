@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -22,13 +22,16 @@ import {
 } from "@/lib/pending-action";
 import LoginPromptModal from "./LoginPromptModal";
 import AlertPrefsPanel from "./AlertPrefsPanel";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
+import { playSaveBloom } from "@/lib/save-bloom";
 import {
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,
   overlayIconInk,
 } from "@/components/ui/overlay-icon-button";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
@@ -61,7 +64,14 @@ import {
  * that pass `onFavorited` render the panel themselves at a sane position;
  * surfaces that don't keep the historical inline behaviour untouched.
  */
-export default function FavoriteButton({
+/** @param {Parameters<typeof ProducerFavoriteButton>[0]} props */
+export default function FavoriteButton(props) {
+  // A map pin can change while the previous pin's sign-in replay is running.
+  return <ProducerFavoriteButton key={props.producerId} {...props} />;
+}
+
+/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "inline" | "quiet", onFavorited?: () => void }} props */
+function ProducerFavoriteButton({
   producerId,
   producerName = "",
   variant = "default",
@@ -84,22 +94,8 @@ export default function FavoriteButton({
     return watchFavorited(producerId, setFavorited);
   }, [user, producerId]);
 
-  // MEH-1334 (revision-2 #7): finish a guest's save intent after sign-in.
-  // consumePendingAction is one-shot (key removed on first match), so a
-  // StrictMode double-effect or re-mount can't save twice; scroll restores
-  // to where the guest tapped — no dead-end at the login screen.
-  const toggleRef = useRef(null);
-  useEffect(() => {
-    if (!user) return;
-    const intent = consumePendingAction("favorite", producerId);
-    if (!intent) return;
-    ensureFavoritesLoaded().then(() => {
-      if (!isFavoritedCache(producerId)) toggleRef.current?.();
-    });
-    window.scrollTo({ top: intent.scrollY });
-  }, [user, producerId]);
-
-  const toggle = async () => {
+  // `e` is absent when the save is replayed after login: no seeds then.
+  const toggle = async (e, replaySave = false) => {
     // Guest: open the login modal and stop — don't hit the API. The intent is
     // stored so the save completes automatically after sign-in (MEH-1334).
     if (!user) {
@@ -107,7 +103,9 @@ export default function FavoriteButton({
       setShowLoginModal(true);
       return;
     }
-    const next = !favorited;
+    const next = replaySave || !favorited;
+    // Seeds open from the heart on a save only; an unsave stays quiet.
+    if (next) playSaveBloom(e?.currentTarget);
     setLoading(true);
     // MEH-1325: optimistic — flip local state AND the shared cache before the
     // network round-trip so subscribed card hearts update immediately; revert
@@ -166,7 +164,20 @@ export default function FavoriteButton({
     setLoading(false);
   };
 
-  toggleRef.current = toggle;
+  // MEH-1334 (revision-2 #7): finish a guest's save intent after sign-in.
+  // consumePendingAction is one-shot (key removed on first match), so a
+  // StrictMode double-effect or re-mount can't save twice; scroll restores
+  // to where the guest tapped — no dead-end at the login screen.
+  const toggleRef = useLatestRef(toggle);
+  useEffect(() => {
+    if (!user) return;
+    const intent = consumePendingAction("favorite", producerId);
+    if (!intent) return;
+    ensureFavoritesLoaded().then(() => {
+      if (!isFavoritedCache(producerId)) toggleRef.current(undefined, true);
+    });
+    window.scrollTo({ top: intent.scrollY });
+  }, [user, producerId, toggleRef]);
 
   const label = favorited ? t("remove_aria") : t("add_aria");
   const commonProps = {
@@ -188,7 +199,7 @@ export default function FavoriteButton({
   let button;
   if (variant === "gallery") {
     button = (
-      <button
+      <Pressable type="submit"
         {...commonProps}
         // MEH-3115: 44px hit area, 32px face — shared with share + bell.
         className={OVERLAY_ICON_BUTTON}
@@ -201,7 +212,7 @@ export default function FavoriteButton({
             aria-hidden="true"
           />
         </span>
-      </button>
+      </Pressable>
     );
   } else if (variant === "quiet") {
     // MEH-1334: header quiet-actions row — borderless icon + locked label
@@ -209,7 +220,7 @@ export default function FavoriteButton({
     // unchanged, revision-2 #5). Saved state = filled primary heart.
     // WCAG 2.5.3: the name starts with the visible «שמירה» (axe 4.14).
     button = (
-      <button
+      <Pressable type="submit"
         {...commonProps}
         aria-label={labelInName(t("quiet_label"), label)}
         className={`inline-flex items-center gap-1.5 min-h-touch py-2 text-sm font-medium rounded transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary ${
@@ -223,11 +234,11 @@ export default function FavoriteButton({
           aria-hidden="true"
         />
         {t("quiet_label")}
-      </button>
+      </Pressable>
     );
   } else if (variant === "inline") {
     button = (
-      <button
+      <Pressable type="submit"
         {...commonProps}
         aria-label={labelInName(t("inline_label"), label)}
         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium min-h-[32px] border transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary ${
@@ -242,12 +253,12 @@ export default function FavoriteButton({
           aria-hidden="true"
         />
         {t("inline_label")}
-      </button>
+      </Pressable>
     );
   } else {
     // default — MEH-990: Phosphor heart (was a ❤️/🤍 emoji pair, Emoji LOCK).
     button = (
-      <button
+      <Pressable type="submit"
         {...commonProps}
         className="min-w-touch min-h-touch flex items-center justify-center hover:scale-110 transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary rounded-lg p-1"
       >
@@ -257,7 +268,7 @@ export default function FavoriteButton({
           className={favorited ? "text-primary" : "text-fg-muted"}
           aria-hidden="true"
         />
-      </button>
+      </Pressable>
     );
   }
 

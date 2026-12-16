@@ -53,6 +53,10 @@ import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
 import FormFillBox from "@/components/FormFillBox";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -547,18 +551,16 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       />
 
       <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
-        <textarea
+        {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
+        <Textarea
           id="experience-description"
           aria-required={true}
           value={form.description}
           onChange={setField("description")}
           rows={5}
           placeholder={t("field_description_placeholder")}
-          className={`w-full border rounded-sm px-3 py-2 bg-surface focus-ring ${
-            fieldErrors.description ? "border-error" : "border-border"
-          }`}
+          invalid={!!fieldErrors.description}
           required
-          aria-invalid={fieldErrors.description ? true : undefined}
           aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
         />
       </Field>
@@ -584,11 +586,11 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       {/* MEH-2708: id ties the <label> to the control — without it axe
           reported select-name (critical) and a screen reader read no name. */}
       <Field id="experience-category" label={t("field_category")}>
-        <select
+        <Select inline size="sm"
           id="experience-category"
           value={form.category}
           onChange={setField("category")}
-          className="w-full border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
+          className="w-full"
         >
           <option value="">{t("category_none")}</option>
           {CATEGORY_KEYS.map((c) => (
@@ -596,7 +598,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               {tCat(c.labelKey)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
 
       {/* MEH-2012: was a free-text `type="url"` input asking for a Cloudinary
@@ -638,7 +640,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 (CI reviewer, PR #2814.) */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={form.image_url}
+              src={optimizeCloudinary(form.image_url, { width: 320 })}
               alt={t("field_image")}
               className="w-24 h-24 object-cover rounded-sm border border-border"
             />
@@ -652,7 +654,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 mismatch; not touched from here — noted on the PR.)
                 data-testid, not the Hebrew string, is what the QA harness
                 targets, so a copy change cannot silently unhook it. */}
-            <button
+            <Pressable
               type="button"
               onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
               data-testid="experience-image-remove"
@@ -660,7 +662,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             >
               <XCircle size={14} weight="bold" aria-hidden="true" />
               {t("field_image_remove")}
-            </button>
+            </Pressable>
           </div>
         ) : (
           /* `sr-only`, NOT `hidden`. `hidden` is display:none, which removes the
@@ -818,20 +820,20 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
         >
           {LOCATION_TYPE_KEYS.map((lt, i) => (
-            <button
+            <Pressable
               key={lt.value}
               id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
               type="button"
               aria-pressed={form.location_type === lt.value}
               onClick={() => setLocationType(lt.value)}
-              className={`px-4 py-2 rounded-full text-sm transition ${
+              className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm transition ${
                 form.location_type === lt.value
                   ? "bg-primary text-white"
                   : "bg-surface text-text border border-border hover:bg-green-50"
               }`}
             >
               {t(lt.labelKey)}
-            </button>
+            </Pressable>
           ))}
         </div>
         {fieldErrors.location_type && (
@@ -936,13 +938,14 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </div>
 
       <Field id="experience-requirements" label={t("field_requirements")}>
-        <textarea
+        {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
+        <Textarea inline size="sm"
           id="experience-requirements"
           value={form.requirements}
           onChange={setField("requirements")}
           rows={3}
           placeholder={t("field_requirements_placeholder")}
-          className="w-full border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
+          className="w-full"
         />
       </Field>
 
@@ -992,7 +995,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             {t("cancel")}
           </Button>
         ) : (
-          <Link href={cancelHref} className="text-sm text-fg-muted hover:text-primary">
+          <Link href={cancelHref} className="tap-area text-sm text-fg-muted hover:text-primary">
             {t("cancel")}
           </Link>
         )}

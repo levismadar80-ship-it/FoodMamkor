@@ -1,6 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
+import { pageUpdated } from "../../../lib/page-dates";
 
 /**
  * Spec:     manual/legal
@@ -125,6 +126,9 @@ const TERMS_SECTIONS = [
   "law",
   "privacy",
   "pricing",
+  "orders",
+  "reviews",
+  "ai_orders",
   "contact",
 ] as const;
 const A11Y_SECTIONS = ["commitment", "standard", "features", "gaps", "contact", "authority"] as const;
@@ -211,7 +215,7 @@ test.describe("manual › /privacy (LEGAL)", () => {
     await expect(page).toHaveTitle(`${PRIVACY_HE.meta_title} | מהמקור`);
     await expect(root.getByRole("heading", { level: 1 })).toHaveText(PRIVACY_HE.heading);
     // The date line is the paragraph directly under the h1.
-    await expect(root.locator("h1 + p")).toHaveText(PRIVACY_HE.date_label);
+    await expect(root.locator("h1 + p")).toHaveText(PRIVACY_HE.date_label.replace("{date}", pageUpdated("privacy", "he")));
 
     await assertSections(root, PRIVACY_SECTIONS, PRIVACY_HE.sections);
 
@@ -249,7 +253,7 @@ test.describe("manual › /terms (LEGAL)", () => {
     await expect(page).toHaveURL(/\/terms(?:[/?#]|$)/);
     await expect(page).toHaveTitle(`${TERMS_HE.meta_title} | מהמקור`);
     await expect(root.getByRole("heading", { level: 1 })).toHaveText(TERMS_HE.heading);
-    await expect(root.locator("h1 + p")).toHaveText(TERMS_HE.date_label);
+    await expect(root.locator("h1 + p")).toHaveText(TERMS_HE.date_label.replace("{date}", pageUpdated("terms", "he")));
 
     await assertSections(root, TERMS_SECTIONS, TERMS_HE.sections);
 
@@ -287,7 +291,7 @@ test.describe("manual › /accessibility (LEGAL)", () => {
     await expect(page).toHaveTitle(`${A11Y_HE.meta_title} | מהמקור`);
     await expect(root.getByRole("heading", { level: 1 })).toHaveText(A11Y_HE.heading);
     // Two lines under the h1: the statement date, then the last-check line.
-    await expect(root.locator("h1 + p")).toHaveText(A11Y_HE.statement_date);
+    await expect(root.locator("h1 + p")).toHaveText(A11Y_HE.statement_date.replace("{date}", pageUpdated("accessibility", "he")));
     await expect(root.locator("h1 + p + p")).toHaveText(A11Y_HE.date_label);
 
     await assertSections(root, A11Y_SECTIONS, A11Y_HE.sections);
@@ -322,6 +326,59 @@ test.describe("manual › /accessibility (LEGAL)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
+// MEH-2109: on a narrow phone an email address breaks before «@» at most,
+// never inside a word. `break-all` split it after its first letter.
+// Measured from where each rendered line starts (Range rects), not from the
+// class name, so a different CSS that splits a word also fails here.
+test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
+  test.use({ viewport: { width: 280, height: 700 } });
+  for (const [testId, path] of [
+    ["accessibility-page", "/accessibility"],
+    ["terms-page", "/terms"],
+    ["privacy-page", "/privacy"],
+  ] as const) {
+    test(`${path}: every mailto address starts its lines only at its first letter or at «@», and stays on screen`, async ({ page }) => {
+      await gotoLegal(page, testId, path);
+      const links = scope(page).getByTestId(testId).locator("a[href^='mailto:']");
+      expect(await links.count(), `${path} shows at least one mailto`).toBeGreaterThan(0);
+      const results = await links.evaluateAll((els) =>
+        els.map((el) => {
+          const text = el.textContent ?? "";
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const starts: string[] = [];
+          // A whole address kept on one line can still be wider than the
+          // phone: record the widest edge so that overflow fails too.
+          const vw = document.documentElement.clientWidth;
+          let maxRight = 0;
+          let minLeft = vw;
+          let lastTop: number | null = null;
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const t = n.textContent ?? "";
+            for (let i = 0; i < t.length; i += 1) {
+              const r = document.createRange();
+              r.setStart(n, i);
+              r.setEnd(n, i + 1);
+              const rect = r.getBoundingClientRect();
+              if (rect.width === 0 && rect.height === 0) continue;
+              maxRight = Math.max(maxRight, rect.right);
+              minLeft = Math.min(minLeft, rect.left);
+              if (lastTop === null || rect.top > lastTop + 2) starts.push(t[i]);
+              lastTop = rect.top;
+            }
+          }
+          return { text, starts, vw, maxRight, minLeft };
+        }),
+      );
+      for (const { text, starts, vw, maxRight, minLeft } of results) {
+        expect(starts[0], text).toBe(text[0]);
+        expect(maxRight, `${text} runs past the right edge of a ${vw}px screen`).toBeLessThanOrEqual(vw + 1);
+        expect(minLeft, `${text} runs past the left edge of the screen`).toBeGreaterThanOrEqual(-1);
+        for (const c of starts.slice(1)) expect(c, `${text} broke inside a word: ${starts.join(" | ")}`).toBe("@");
+      }
+    });
+  }
+});
+
 test.describe("manual › footer legal links (LEGAL)", () => {
   // MT:LEGAL:9 — Footer — גללי למטה — 4 לינקים: מדיניות / תנאי / נגישות / קשר.
   //   Asserted on /privacy (the footer is site-wide; FooterSlot.jsx only swaps it

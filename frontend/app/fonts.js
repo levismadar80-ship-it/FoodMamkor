@@ -50,13 +50,16 @@ import localFont from "next/font/local";
 // Google's `hebrew` subset range, verbatim from the emitted CSS this replaced.
 // Google's `latin` subset range, likewise, appears on the latin calls below.
 
-export const frankRuhlLibre = localFont({
+const frankRuhlLibre = localFont({
   src: [
     { path: "./fonts/frank-ruhl-libre-hebrew.woff2", weight: "400", style: "normal" },
     { path: "./fonts/frank-ruhl-libre-hebrew.woff2", weight: "700", style: "normal" },
     { path: "./fonts/frank-ruhl-libre-hebrew.woff2", weight: "900", style: "normal" },
   ],
   display: "swap",
+  // MEH-3080: Rubik sets every text role now; this face loads only where
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
+  preload: false,
   variable: "--font-headline",
   declarations: [
     {
@@ -68,13 +71,16 @@ export const frankRuhlLibre = localFont({
   adjustFontFallback: false,
 });
 
-export const frankRuhlLibreLatin = localFont({
+const frankRuhlLibreLatin = localFont({
   src: [
     { path: "./fonts/frank-ruhl-libre-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/frank-ruhl-libre-latin.woff2", weight: "700", style: "normal" },
     { path: "./fonts/frank-ruhl-libre-latin.woff2", weight: "900", style: "normal" },
   ],
   display: "swap",
+  // MEH-3080: Rubik sets every text role now; this face loads only where
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
+  preload: false,
   variable: "--font-headline-latin",
   declarations: [
     {
@@ -112,13 +118,16 @@ export const frankRuhlLibreLatin = localFont({
 // Hebrew still reached Heebo (measured: `qa-meh2029-font-resolution.mjs [deleted probe, docs/media-archive.md]`).
 // On a machine that HAS real Arial it would load, which is the case MEH-1831
 // was written about and which cannot be measured from this sandbox.
-export const dmSans = localFont({
+const dmSans = localFont({
   src: [
     { path: "./fonts/dm-sans-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/dm-sans-latin.woff2", weight: "500", style: "normal" },
     { path: "./fonts/dm-sans-latin.woff2", weight: "600", style: "normal" },
   ],
   display: "swap",
+  // MEH-3080: Rubik sets every text role now; this face loads only where
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
+  preload: false,
   variable: "--font-body",
   declarations: [
     {
@@ -140,7 +149,7 @@ export const dmSans = localFont({
 // MEH-2029 dropped weight 300. `grep -rnE "font-light|font-weight: ?300"` over
 // every .js/.jsx/.css/.json under frontend/ returned exactly one hit — the old
 // declaration itself. Nothing on the site ever asked for it.
-export const heebo = localFont({
+const heebo = localFont({
   src: [
     { path: "./fonts/heebo-hebrew.woff2", weight: "400", style: "normal" },
     { path: "./fonts/heebo-hebrew.woff2", weight: "500", style: "normal" },
@@ -148,6 +157,9 @@ export const heebo = localFont({
     { path: "./fonts/heebo-hebrew.woff2", weight: "700", style: "normal" },
   ],
   display: "swap",
+  // MEH-3080: Rubik sets every text role now; this face loads only where
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
+  preload: false,
   variable: "--font-hebrew",
   declarations: [
     {
@@ -162,7 +174,7 @@ export const heebo = localFont({
 // the body stack. It is still the face Hebrew body text swaps FROM — a fallback
 // with no unicode-range covers Hebrew regardless of which call emitted it — so
 // the zero-CLS win MEH-1831 placed on Heebo has not moved.
-export const heeboLatin = localFont({
+const heeboLatin = localFont({
   src: [
     { path: "./fonts/heebo-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/heebo-latin.woff2", weight: "500", style: "normal" },
@@ -190,7 +202,7 @@ export const heeboLatin = localFont({
 // styles fit in a single call because `style` distinguishes their faces where a
 // second `unicode-range` could not. The italic is in use: it sets the LTR
 // numerals in HomeClient, EventsClient and RegisterProducerClient.
-export const cormorantGaramond = localFont({
+const cormorantGaramond = localFont({
   src: [
     { path: "./fonts/cormorant-garamond-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/cormorant-garamond-latin.woff2", weight: "600", style: "normal" },
@@ -218,6 +230,56 @@ export const cormorantGaramond = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
+// MEH-3080 (Sapir 15/12, approved after the preview): Rubik is the site's
+// type. One variable file per subset (Google's Rubik, OFL — ./fonts/OFL-Rubik.txt),
+// copied byte for byte from the preview branch. It replaces the brand families
+// for every text role through the `--font-ui` stack in globals.css; sizes,
+// weights and line heights are untouched. The families above stay declared for
+// what still names them (the English lockup, an element outside the shared text roles) and are no longer preloaded.
+const rubik = localFont({
+  src: [
+    { path: "./fonts/rubik-hebrew.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "800", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "900", style: "normal" },
+  ],
+  display: "swap",
+  variable: "--font-rubik",
+  declarations: [
+    {
+      prop: "unicode-range",
+      value: "U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F",
+    },
+  ],
+  // Not last in the stack — see the ordering rule above.
+  adjustFontFallback: false,
+});
+
+// Last in the stack, so it carries the size-adjusted Arial fallback that holds
+// the metrics while either half loads.
+const rubikLatin = localFont({
+  src: [
+    { path: "./fonts/rubik-latin.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "800", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "900", style: "normal" },
+  ],
+  display: "swap",
+  variable: "--font-rubik-latin",
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    },
+  ],
+  adjustFontFallback: "Arial",
+});
+
 /**
  * The class list that publishes every font variable onto <html>.
  *
@@ -232,4 +294,6 @@ export const FONT_VARIABLES = [
   cormorantGaramond.variable,
   heebo.variable,
   heeboLatin.variable,
+  rubik.variable,
+  rubikLatin.variable,
 ].join(" ");

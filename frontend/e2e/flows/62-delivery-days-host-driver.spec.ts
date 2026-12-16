@@ -1,8 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { test, expect } from "./_cloudinary-stub";
 import {
   LOCAL_BACKEND, NO_LOCAL_BACKEND, MANY, POINT_A, POINT_B, ZONE_CARMEL, ZONE_KRAYOT,
-  ownerContext, tokenOf,
+  ownerContext, seededOrders, SEEDED_PRODUCT,
 } from "./_delivery-days-shared";
 
 /**
@@ -15,12 +14,12 @@ import {
  *           The driver needs each delivery's address with Waze, the buyer's
  *           phone to call, what to hand over and how much to collect.
  * Touches:  the PR run's own backend: /delivery-days-demo and its owner. The
- *           orders are added through the business's own route (as «הוספת
- *           הזמנה» does; flows/61 walks that screen), one per place.
+ *           four orders, one per place, are the seed's
+ *           (backend/scripts/seed_delivery_days_demo.py, `seededOrders`); the
+ *           spec adds none, so its burn-in spends nothing of the add route's
+ *           60 an hour per IP (MEH-4233). flows/61 walks «הוספת הזמנה».
  * Does NOT: run against staging or a preview (no such business there).
  */
-
-const ISRAEL_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" });
 
 test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page
@@ -31,34 +30,9 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
     await page.goto("/");
     const owner = await ownerContext(browser, new URL(page.url()).origin, MANY.owner);
     try {
-      const http = owner.request; // not "api": the API contract audit reads api.get(...) as the app client, without /api
-      const headers = { Authorization: `Bearer ${await tokenOf(owner)}` };
-      const producer = await (await http.get(`/api/producers/by-slug/${MANY.slug}`)).json();
-      const menu = await (await http.get(`/api/producers/${producer.id}/order-menu`)).json();
-      const points = new Map(menu.pickup_points.map((p: { id: string; label: string }) => [p.label, p.id]));
-      const product = menu.products[0];
-      // Tomorrow on the Israel clock, so every place has its hours ahead.
-      const day = ISRAEL_DAY.format(new Date(Date.now() + 24 * 3600 * 1000));
-      const firstOn = (pred: (s: { start: string; fulfilment: string; location_id: string | null; zone_name: string | null }) => boolean) =>
-        menu.slots.find((s: { start: string }) => ISRAEL_DAY.format(new Date(s.start)) === day && pred(s as never));
-      const stamp = Date.now();
-      const who = { a: `אוספת א ${stamp}`, b: `אוספת ב ${stamp}`, home: `מקבלת משלוח ${stamp}`, krayot: `משלוח קריות ${stamp}` };
-
-      const add = async (body: Record<string, unknown>) => {
-        const res = await http.post("/api/producers/me/product-orders/manual", {
-          headers,
-          data: { producer_id: producer.id, items: [{ product_id: product.id, qty: 2 }], phone: "0501234567", idempotency_key: randomUUID(), ...body },
-        });
-        expect(res.status(), await res.text()).toBe(201);
-      };
-      const atA = firstOn((s) => s.location_id === points.get(POINT_A.label));
-      const atB = firstOn((s) => s.location_id === points.get(POINT_B.label));
-      const shared = firstOn((s) => s.fulfilment === "delivery" && !s.zone_name);
-      const krayot = firstOn((s) => s.zone_name === ZONE_KRAYOT.name);
-      await add({ fulfilment: "pickup", slot_start: atA.start, pickup_location_id: atA.location_id, customer_name: who.a });
-      await add({ fulfilment: "pickup", slot_start: atB.start, pickup_location_id: atB.location_id, customer_name: who.b });
-      await add({ fulfilment: "delivery", slot_start: shared.start, customer_name: who.home, delivery_city: ZONE_CARMEL.city, delivery_address: "הנביאים 3" });
-      await add({ fulfilment: "delivery", slot_start: krayot.start, delivery_zone_name: ZONE_KRAYOT.name, customer_name: who.krayot, delivery_city: ZONE_KRAYOT.city, delivery_address: "העצמאות 7" });
+      const seeded = await seededOrders(owner);
+      const day = seeded.day;
+      const who = { a: seeded.pickupA, b: seeded.pickupB, home: seeded.delivery, krayot: seeded.krayot };
 
       const sheet = await owner.newPage();
       await sheet.goto(`/producer/dashboard/orders/day?d=${day}`);
@@ -69,7 +43,7 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       await expect(groupB.getByRole("heading")).toContainText(POINT_B.label);
       await expect(groupB).not.toContainText(who.a);
       const rowB = groupB.getByTestId("order-day-row").filter({ hasText: who.b });
-      await expect(rowB).toContainText(product.name);
+      await expect(rowB).toContainText(SEEDED_PRODUCT);
       await expect(rowB.getByTestId("order-day-to-pay")).toBeVisible();
 
       // The driver: each zone's deliveries apart, each with address, Waze, call and the sum.

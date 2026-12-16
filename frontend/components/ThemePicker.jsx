@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
 import SeedMark from "@/components/brand/SeedMark";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ThemePicker
@@ -64,7 +65,7 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
 
   const active = choice ?? "light";
   const options = THEME_CHOICES.map((value, i) => (
-    <button
+    <Pressable
       key={value}
       ref={(el) => {
         refs.current[i] = el;
@@ -80,12 +81,12 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
     >
       <ThemePreview mode={value} />
       {t(value)}
-    </button>
+    </Pressable>
   ));
 
   return (
     <div className={className} data-testid="theme-picker">
-      <button
+      <Pressable
         type="button"
         aria-expanded={open}
         aria-controls={listId}
@@ -103,7 +104,7 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
           ))}
         </span>
         <Chevron open={open} />
-      </button>
+      </Pressable>
       <div
         id={listId}
         role="radiogroup"
@@ -119,6 +120,9 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
 
 const CARD_OPTION =
   "theme-opt flex min-h-touch flex-col items-center gap-1 rounded-lg p-0.5 text-xs text-fg-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
+/** The preview card a choice is drawn as; the desktop menu draws the same. */
+export { CARD_OPTION as THEME_CARD_OPTION };
 
 /**
  * A circle half filled: the appearance icon of the account sheet row. Drawn
@@ -152,7 +156,7 @@ function Chevron({ open }) {
  * previews in macOS and Claude's settings, so the page reads as a page.
  * @param {{ mode: string }} props
  */
-function ThemePreview({ mode }) {
+export function ThemePreview({ mode }) {
   return (
     <span aria-hidden="true" className="theme-card-preview relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-border">
       <PreviewPage scope={mode === "dark" ? "dark" : "light"} />

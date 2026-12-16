@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "mehamakor",
+      "type": "skill-md",
+      "description": "Find local food businesses in Israel (bakeries, farms, cheese makers, home kitchens with a licence, butchers, wineries) and their events, workshops, group buys, surplus-food bags and recipes on Mehamakor (mehamakor.co.il). Use when a person asks where to buy food from a local business near a place in Israel, in Hebrew or in English.",
+      "url": "/.well-known/agent-skills/mehamakor/SKILL.md",
+      "digest": "sha256:a3876c6665cd4f8564d33444c8768705d7039b1814e031387ba2579d7f09644c"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Locator, Route } from "@playwright/test";
+import { openRowMenu } from "../_row-menu";
 
 /**
  * Spec:     manual/admin-users-reviews-categories — MEH-1249 chunk 12e
@@ -311,7 +312,7 @@ const roleDialog = (page: Page, name?: string | RegExp) =>
 
 /** Two frames for a scroll from scrollIntoView/focus to land — AdminRowMenu
  *  closes on ANY scroll, so opening before it lands closes the menu again.
- *  Shared by `openKebab` and the keyboard open (MEH-2323). */
+ *  Used by the keyboard opens (MEH-2323); a click open goes through `openKebab`. */
 async function settleScroll(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 }
@@ -321,16 +322,9 @@ async function settleScroll(page: Page): Promise<void> {
  *  scrolls the row into view AFTER the menu opened. */
 async function openKebab(row: Locator): Promise<Locator> {
   const btn = kebab(row);
-  // MEH-3827 — centre it, not "if needed". Scrolling UP to a row, "if needed"
-  // parks the ⋮ at the viewport's top edge, under the sticky header + admin
-  // phone strip (44px links since MEH-3827). Playwright's click then finds the
-  // strip at the click point and scrolls again; that scroll lands after the
-  // open and closes the menu (measured on the preview: ⋮ at y=121, scrollY
-  // 701 → 155 after the pointerdown, aria-expanded stays "false").
-  await btn.evaluate((el: HTMLElement) => el.scrollIntoView({ block: "center" }));
-  await settleScroll(btn.page());
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  // MEH-3827's centring and the wait for the panel to stop moving now live in
+  // one helper, shared with the other row-menu specs: e2e/flows/_row-menu.ts.
+  await openRowMenu(btn);
   return btn;
 }
 

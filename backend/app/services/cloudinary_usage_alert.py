@@ -23,6 +23,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from app.market import MARKET  # MEH-4444
 from app.config import settings
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.services.ops_alert import report_ops_alert
@@ -31,7 +32,7 @@ log = logging.getLogger(__name__)
 
 JOB_ID = "meh_4189_cloudinary_usage_alert"
 ALERT_CRON = "0 9 * * *"
-ALERT_TZ = "Asia/Jerusalem"
+ALERT_TZ = MARKET.time_zone
 #: Sapir's threshold (02/12/2026): alert at 75% of the plan's credits.
 ALERT_AT_PERCENT = 75.0
 

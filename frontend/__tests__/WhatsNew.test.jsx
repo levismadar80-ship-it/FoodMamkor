@@ -260,15 +260,48 @@ describe("welcome card", () => {
     expect(again.result.current.show).toBe(false);
   });
 
-  it("renders the approved copy; «סגירה» calls onClose; the CTA goes to edit", () => {
+  it("renders the approved copy; «סגירה» calls onClose; no stage → no bar, no stage buttons", () => {
     const onClose = vi.fn();
-    wrap(<OwnerWelcomeCard onClose={onClose} />);
+    const onSupport = vi.fn();
+    wrap(<OwnerWelcomeCard onClose={onClose} onSupport={onSupport} />);
     const card = screen.getByTestId("owner-welcome");
     expect(within(card).getByRole("heading")).toHaveTextContent("ברוכים הבאים למהמקור");
-    expect(card).toHaveTextContent(he.dashboard.producer.welcome_card.body);
-    expect(card).toHaveTextContent("שאלה? אנחנו עונות בוואטסאפ."); // MEH-3323: two founders
-    expect(within(card).getByRole("link", { name: "להשלמת העמוד" })).toHaveAttribute("href", "/producer/dashboard/edit");
+    expect(card).toHaveTextContent("אנחנו צוות מהמקור. כל עמוד עובר אצלנו אישור אישי, ואנחנו כאן לכל שאלה.");
+    expect(within(card).queryByTestId("owner-welcome-stages")).toBeNull();
+    expect(within(card).queryByRole("link")).toBeNull();
+    // MEH-3720: one contact sheet with every channel, not WhatsApp only.
+    fireEvent.click(within(card).getByRole("button", { name: "שאלה? כתבו לנו" }));
+    expect(onSupport).toHaveBeenCalledOnce();
     fireEvent.click(within(card).getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  // MEH-4467: the three stages, the current one marked, its next step and buttons.
+  it.each([
+    ["draft", 0, "כשכל הצעדים מסומנים, שולחים את העמוד לבדיקה. הבדיקה לוקחת עד 3 ימי עסקים.", []],
+    ["pending", 1, "העמוד אצלנו בבדיקה, עד 3 ימי עסקים. נעדכן אתכם כשהוא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותו.", [["תצוגה מקדימה של העמוד", "/producer/dashboard/preview"]]],
+    ["live", 2, "העמוד שלכם באוויר. עכשיו כדאי לשתף אותו עם הלקוחות שלכם.", [["שיתוף העמוד", "/producer/dashboard/share"], ["צפייה בעמוד", "/producer/7"]]],
+  ])("stage %s: step %i is current, its next line and its links", (stage, current, next, links) => {
+    wrap(<OwnerWelcomeCard onClose={() => {}} stage={stage} pageHref="/producer/7" />);
+    const steps = within(screen.getByRole("list", { name: "השלבים של העמוד" })).getAllByRole("listitem");
+    expect(steps.map((s) => s.textContent)).toEqual(["מכינים את העמוד", "בבדיקה אצלנו", "באוויר"]);
+    expect(steps.map((s) => s.getAttribute("aria-current"))).toEqual(
+      [0, 1, 2].map((i) => (i === current ? "step" : null)),
+    );
+    expect(screen.getByTestId("owner-welcome-next")).toHaveTextContent(next);
+    const got = screen.queryAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")]);
+    expect(got).toEqual(links);
+  });
+
+  it("children (the checklist) render inside the card, between the stages and the next line", () => {
+    wrap(
+      <OwnerWelcomeCard onClose={() => {}} stage="draft">
+        <div data-testid="kid" />
+      </OwnerWelcomeCard>,
+    );
+    const card = screen.getByTestId("owner-welcome");
+    const order = [...card.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid"));
+    expect(order.indexOf("owner-welcome-stages")).toBeLessThan(order.indexOf("kid"));
+    expect(order.indexOf("kid")).toBeLessThan(order.indexOf("owner-welcome-next"));
   });
 });

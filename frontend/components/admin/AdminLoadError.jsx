@@ -2,6 +2,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * AdminLoadError — a failed admin fetch, rendered as a failure.
@@ -40,14 +41,14 @@ export default function AdminLoadError({ onRetry, testId = "admin-load-error", m
     >
       <p className="text-sm text-text mb-2">{message ?? t("admin.common.error_loading")}</p>
       {onRetry && (
-        <button
+        <Pressable
           type="button"
           onClick={onRetry}
           data-testid={`${testId}-retry`}
           className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("error.retry")}
-        </button>
+        </Pressable>
       )}
     </div>
   );

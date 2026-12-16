@@ -56,6 +56,21 @@
       }
     },
     {
+      "identifier": "urn:air:mehamakor.co.il:llms:full",
+      "displayName": "מהמקור — llms-full.txt",
+      "type": "text/markdown",
+      "url": "https://mehamakor.co.il/llms-full.txt",
+      "description": "The whole site for agents in one Markdown file: the llms.txt index, every content page and one section per approved business.",
+      "tags": [
+        "llms.txt",
+        "docs"
+      ],
+      "trustManifest": {
+        "identity": "https://mehamakor.co.il",
+        "identityType": "https"
+      }
+    },
+    {
       "identifier": "urn:air:mehamakor.co.il:site:home",
       "displayName": "מהמקור",
       "type": "text/html",

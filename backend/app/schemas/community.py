@@ -65,6 +65,17 @@ class UserOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class EmailStatusOut(BaseModel):
+    """Refs MEH-4259: is our mail reaching this account's address?
+    GET /users/me/email-status; the owner dashboard banner reads it."""
+
+    undeliverable: bool
+    email: str
+    # An account that signs in with Google or Apple keeps the provider's
+    # address (users_me._change_email refuses), so the banner offers help.
+    can_change: bool
+
+
 # --- Favorite ---
 class FavoriteOut(BaseModel):
     producer_id: UUID

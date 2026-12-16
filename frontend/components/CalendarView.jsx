@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from "next-intl";
 // toLocaleDateString("he-IL") sites that escaped the MEH-753/MEH-777 sweeps.
 import { formatEventDate } from "@/lib/format-date";
 import { useNow } from "@/lib/use-israel-today";
+import Pressable from "@/components/ui/Pressable";
 
 // A busy day shows at most this many dots; the count is in the aria-label.
 const MAX_DOTS = 3;
@@ -160,7 +161,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
     <div className="md:grid md:grid-cols-[18.75rem_minmax(0,1fr)] md:gap-6 md:items-start">
       <div className="bg-background rounded-lg border border-border p-3 md:sticky md:top-24">
         <div className="flex items-center justify-between mb-2">
-          <button
+          <Pressable
             type="button"
             onClick={prevMonth}
             aria-label={t("previous_month")}
@@ -169,11 +170,11 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-          </button>
+          </Pressable>
           <h3 className="font-headline-md text-lg font-bold text-text">
             {monthLabel}
           </h3>
-          <button
+          <Pressable
             type="button"
             onClick={nextMonth}
             aria-label={t("next_month")}
@@ -182,7 +183,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-          </button>
+          </Pressable>
         </div>
 
         <div
@@ -220,7 +221,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
             const todayRing = isToday && !isSelected ? " ring-2 ring-accent" : "";
 
             return (
-              <button
+              <Pressable
                 key={key}
                 type="button"
                 disabled={!active}
@@ -247,7 +248,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
                     ))}
                   </span>
                 )}
-              </button>
+              </Pressable>
             );
           })}
         </div>

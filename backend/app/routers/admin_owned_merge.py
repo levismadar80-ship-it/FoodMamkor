@@ -286,7 +286,10 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
     if fill:
         delivery = policy.takes_delivery(db, keep, other)
         pickup = policy.takes_pickup(db, keep, other)
-        policy.copy_owned_fields(keep, other, delivery=delivery, pickup=pickup)
+        stands = policy.stands_survive(db, keep, other)  # MEH-4423
+        policy.copy_owned_fields(
+            keep, other, delivery=delivery, pickup=pickup, stands=stands
+        )
         db.flush()
         moved = policy.move_owned_rows(
             db, keep, other, delivery=delivery, pickup=pickup

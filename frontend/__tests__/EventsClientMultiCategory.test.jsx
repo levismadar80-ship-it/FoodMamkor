@@ -7,6 +7,7 @@ import EventsClient from "@/app/[locale]/events/EventsClient";
 const waitForChips = () => screen.findByTestId("chip-row");
 import api from "@/lib/api";
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
+import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -136,7 +137,7 @@ afterEach(() => {
 
 describe("/events category chips are multi-select (MEH-2847)", () => {
   it("two chips → both selected, both in the URL, both sent to the API", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await waitForChips();
 
     clickChip(MARKET);
@@ -148,7 +149,7 @@ describe("/events category chips are multi-select (MEH-2847)", () => {
   });
 
   it("tapping a selected chip removes only that one", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await waitForChips();
 
     clickChip(MARKET);
@@ -161,23 +162,31 @@ describe("/events category chips are multi-select (MEH-2847)", () => {
   });
 
   it("«הכל» clears every selected chip, the URL and the API filter", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await waitForChips();
     clickChip(MARKET);
     clickChip(HARVEST);
     await waitFor(() => expect(urlCategories()).toEqual([MARKET, HARVEST]));
 
+    const callsBefore = api.get.mock.calls.length;
     clickChip("all");
 
     await waitFor(() => expect(urlCategories()).toEqual([]));
     expect(activeChips()).toEqual(["all"]);
-    await waitFor(() => expect(lastApiCategories()).toEqual([]));
+    // MEH-4467: the list is a keyed read. Back to no category is the
+    // unfiltered key: its answer is already cached (it was read first), so it
+    // shows at once and is refreshed only after SWR's 2 s dedupe. Either way
+    // no request after the click carries a category, and the unfiltered list
+    // was read.
+    const categoriesOf = (call) => [].concat(call[1]?.params?.category ?? []);
+    expect(api.get.mock.calls.slice(callsBefore).every((c) => categoriesOf(c).length === 0)).toBe(true);
+    expect(api.get.mock.calls.some((c) => categoriesOf(c).length === 0)).toBe(true);
   });
 
   it("a link with two categories opens with both selected", async () => {
     params = { category: [MARKET, TASTING] };
     setUrl(`/events?category=${MARKET}&category=${TASTING}`);
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
 
     expect(activeChips().sort()).toEqual([MARKET, TASTING].sort());
     await waitFor(() => expect(lastApiCategories()).toEqual([MARKET, TASTING]));
@@ -186,7 +195,7 @@ describe("/events category chips are multi-select (MEH-2847)", () => {
   it("an unknown value in a multi link is dropped, the valid one is kept", async () => {
     params = { category: ["לא-קיים", HARVEST] };
     setUrl(`/events?category=לא-קיים&category=${HARVEST}`);
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
 
     expect(activeChips()).toEqual([HARVEST]);
     await waitFor(() => expect(urlCategories()).toEqual([HARVEST]));
@@ -198,7 +207,7 @@ describe("/events category chips are multi-select (MEH-2847)", () => {
   it("an old single-value link (?category=X) still works", async () => {
     params = { category: HARVEST };
     setUrl(`/events?category=${HARVEST}`);
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
 
     expect(activeChips()).toEqual([HARVEST]);
     await waitFor(() => expect(lastApiCategories()).toEqual([HARVEST]));
@@ -209,7 +218,7 @@ describe("/events category chips are multi-select (MEH-2847)", () => {
 describe("/experiences category chips are multi-select too (MEH-2847)", () => {
   it("two chips → both selected, both in the URL, both sent to /experiences", async () => {
     setUrl("/experiences");
-    render(<EventsClient initialTab="experiences" />);
+    render(<EventsClient initialTab="experiences" />, { wrapper: FreshSwr });
     await waitForChips();
 
     clickChip(COOKING);

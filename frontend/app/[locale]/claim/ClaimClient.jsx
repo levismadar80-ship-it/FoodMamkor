@@ -13,6 +13,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
 import { clearClaimToken, readClaimToken, stashClaimToken } from "@/lib/claim-token";
+import { useStoredValue } from "@/lib/use-client-store";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
@@ -21,8 +22,11 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
+import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 // MEH-4370: a /v/ preview code claims only with the WhatsApp code.
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ClaimClient
@@ -75,10 +79,24 @@ export default function ClaimClient({ tokenFromPath = null }) {
   });
   const { user, loading: authLoading, logout, refreshUser } = useAuth();
 
-  const [token, setToken] = useState(null);
-  const [view, setView] = useState(VIEW.LOADING);
+  // MEH-4467: the token is read where it lives, not copied into state by an
+  // effect. The tab's stored token: null when there is none, undefined on the
+  // server and while hydrating (not read yet).
+  const storedToken = useStoredValue(readClaimToken, undefined);
+  // This tab refused to store the path's token (see the effect below).
+  const [stashRefused, setStashRefused] = useState(false);
+  let liveToken = null;
+  if (tokenFromPath) liveToken = stashRefused ? tokenFromPath : null;
+  else liveToken = storedToken ?? null;
+  // The token this page works on, pinned once known: dropping the stored token
+  // after a 404/409 must not turn "already claimed" into "invalid link".
+  const [token, setToken] = useState(/** @type {string | null} */ (null));
+  if (liveToken && liveToken !== token) setToken(liveToken);
   const [preview, setPreview] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  // The preview's outcome, with the {attempt, token} it answered: a newer
+  // attempt shows the loader until its own answer arrives.
+  const [loaded, setLoaded] = useState(/** @type {{ key: string, view: string } | null} */ (null));
   // MEH-3122: the link the server refused. Kept in memory only (storage is
   // cleared as before), so the owner can ask for a new one for THAT business.
   const [deadToken, setDeadToken] = useState(null);
@@ -87,6 +105,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-3662: one box carries both the terms and the declaration.
   const [consented, setConsented] = useState(false);
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
+  // MEH-3326: optional brand-post consent; unticked keeps any consent given
+  // earlier (e.g. on WhatsApp), the server never clears it on a claim.
+  const [socialConsent, setSocialConsent] = useState(false);
   const [phoneCode, setPhoneCode] = useState("");
   const [validation, setValidation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
@@ -108,18 +129,16 @@ export default function ClaimClient({ tokenFromPath = null }) {
       // an owner already signed in. A guest who signs in from here lands on a
       // token-less /claim and sees "link not active"; reopening the emailed
       // link then works. Accepted as rare; a dedicated message needs new copy.
-      setToken(tokenFromPath);
-      return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the outcome of this effect's own write to sessionStorage; nothing in render can know it before the write
+      setStashRefused(true);
     }
-    const stored = readClaimToken();
-    if (stored) setToken(stored);
-    else setView(VIEW.INVALID);
   }, [tokenFromPath]);
 
+  const previewKey = token ? `${attempt}|${token}` : null;
   useEffect(() => {
-    if (!token) return undefined;
+    if (!previewKey) return undefined;
     let cancelled = false;
-    setView(VIEW.LOADING);
+    const settle = (next) => setLoaded({ key: previewKey, view: next });
     api
       .post("/producer-claim/preview", { token })
       .then((response) => {
@@ -128,9 +147,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
         const parsed = ProducerClaimPreviewSchema.safeParse(response.data);
         if (parsed.success) {
           setPreview(parsed.data);
-          setView(VIEW.READY);
+          settle(VIEW.READY);
         } else {
-          setView(VIEW.LOAD_ERROR);
+          settle(VIEW.LOAD_ERROR);
         }
       })
       .catch((error) => {
@@ -139,18 +158,24 @@ export default function ClaimClient({ tokenFromPath = null }) {
         if (status === 404) {
           setDeadToken(token);
           clearClaimToken();
-          setView(VIEW.INVALID);
+          settle(VIEW.INVALID);
         } else if (status === 409) {
           clearClaimToken();
-          setView(VIEW.CLAIMED);
+          settle(VIEW.CLAIMED);
         } else {
-          setView(VIEW.LOAD_ERROR);
+          settle(VIEW.LOAD_ERROR);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [token, attempt]);
+  }, [previewKey, token]);
+
+  let view = VIEW.LOADING;
+  if (token) view = loaded?.key === previewKey ? loaded.view : VIEW.LOADING;
+  // No token yet: the path's is on its way to storage, or storage is not read
+  // yet (server, hydration). Otherwise there is no link to speak for.
+  else if (!tokenFromPath && storedToken !== undefined) view = VIEW.INVALID;
 
   // Where /login and /register send her back to: the token-less address, with
   // this locale's prefix (their redirect is a plain path, not locale-aware).
@@ -176,6 +201,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
         // licensing declaration the server stamps (MEH-759 Chunk C).
         declaration_accepted: consented && (!farmerRequired || farmerConfirmed),
         terms_accepted: consented,
+        social_consent: socialConsent,
         // MEH-3137: and on its own, so the server records it apart.
         ...(farmerRequired && { farmer_declaration_accepted: farmerConfirmed }),
         ...(phoneRequired && { phone_code: phoneCode }),
@@ -188,7 +214,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
       }
       // Hold the loading view until the dashboard opens: refreshUser returns
       // her as an owner, and the has-business view would flash in between.
-      setView(VIEW.LOADING);
+      // Written as this read's outcome, not a latch: a page kept alive and
+      // shown again re-reads, and that answer (409) must replace the loader.
+      setLoaded({ key: previewKey, view: VIEW.LOADING });
       clearClaimToken();
       await refreshUser();
       router.push("/producer/dashboard");
@@ -347,14 +375,14 @@ export default function ClaimClient({ tokenFromPath = null }) {
               addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
             })}{" "}
             {t("eligible.not_you")}{" "}
-            <button
+            <Pressable
               type="button"
               onClick={logout}
               data-testid="claim-switch-account"
               className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("eligible.switch_account")}
-            </button>
+            </Pressable>
           </p>
 
           <OwnerInviteConsents
@@ -364,6 +392,12 @@ export default function ClaimClient({ tokenFromPath = null }) {
             farmerRequired={farmerRequired}
             farmer={farmerConfirmed}
             onFarmer={setFarmerConfirmed}
+          />
+
+          <SocialConsentCheckbox
+            checked={socialConsent}
+            onChange={setSocialConsent}
+            testId="claim-social-consent"
           />
 
           {phoneRequired && (
@@ -430,9 +464,9 @@ function Preview({ preview, kicker }) {
           <Image src={src} alt={preview.name} fill sizes="(max-width: 640px) 100vw, 560px" className="object-cover" />
         </div>
       )}
-      <h1 className="font-headline-lg text-3xl font-black text-text" data-testid="claim-name">
+      <PageTitle kind="page" data-testid="claim-name">
         {preview.name}
-      </h1>
+      </PageTitle>
       {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}
       {preview.short_description && <p className="text-text mt-3">{preview.short_description}</p>}
     </div>
@@ -454,13 +488,13 @@ function PrimaryLink({ href, children, testid }) {
 
 function SwitchAccount({ onClick, children }) {
   return (
-    <button
+    <Button variant="outlined" size="md"
       type="button"
       onClick={onClick}
       data-testid="claim-switch-account"
-      className="min-h-touch w-full sm:w-auto bg-surface border border-primary text-primary rounded-full px-6 py-2 font-medium hover:bg-background transition"
+      className="w-full sm:w-auto"
     >
       {children}
-    </button>
+    </Button>
   );
 }

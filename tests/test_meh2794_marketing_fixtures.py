@@ -232,8 +232,11 @@ def test_rescue_bag_satisfies_its_db_checks(db, seed_mod, bakery_category, monke
     """
     from sqlalchemy import inspect as sa_inspect
 
-    if not sa_inspect(db.get_bind()).has_table("rescue_offers"):
-        pytest.skip("rescue tables absent — the seed skips the bag too")
+    # Was a skip: the test DB is built from the models, so the table is
+    # always there, and a skip would have turned a dropped model into green.
+    assert sa_inspect(db.get_bind()).has_table("rescue_offers"), (
+        "rescue_offers missing from the test DB — the bag check never ran"
+    )
 
     # MEH-2814: the clock is frozen rather than read twice. The margin
     # assertion below used to compare `utc_now()` with a bag the seed built

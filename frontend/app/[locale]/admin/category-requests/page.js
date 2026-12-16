@@ -7,6 +7,8 @@ import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 export default function AdminCategoryRequestsPage() {
   const t = useTranslations("admin");
@@ -26,7 +28,7 @@ export default function AdminCategoryRequestsPage() {
     pending: "bg-warning-100 text-warning-800",
     approved: "bg-green-100 text-green-700",
     rejected: "bg-danger-100 text-danger-800",
-    merged: "bg-blue-100 text-blue-800",
+    merged: "bg-gold-on-dark/40 text-gold-deep",
   };
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export default function AdminCategoryRequestsPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div>
-        <h1 className="text-2xl font-bold">{t("category_requests.title")}</h1>
+        <PageTitle kind="tool">{t("category_requests.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">
           {t("category_requests.subtitle", { count: groups.length })}
         </p>
@@ -121,7 +123,7 @@ export default function AdminCategoryRequestsPage() {
                   <td className="px-5 py-3" data-label={t("category_requests.columns.status")}>
                     <span
                       className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        STATUS_COLORS[req.status] || "bg-gray-100 text-gray-700"
+                        STATUS_COLORS[req.status] || "bg-background-alt text-fg-muted"
                       }`}
                     >
                       {STATUS_LABELS[req.status] || req.status}
@@ -131,37 +133,37 @@ export default function AdminCategoryRequestsPage() {
                     <div className="flex flex-wrap gap-2">
                       {req.status === "pending" && (
                         <>
-                          <button
+                          <Pressable
                             onClick={() => updateStatus(req.id, "approved")}
                             disabled={actionLoading === req.id}
                             className="text-xs bg-green-50 text-green-700 border border-green-300 px-2 py-1 rounded-sm hover:bg-green-100 transition disabled:opacity-50"
                           >
                             {t("category_requests.actions.approve")}
-                          </button>
-                          <button
+                          </Pressable>
+                          <Pressable
                             onClick={() => updateStatus(req.id, "rejected")}
                             disabled={actionLoading === req.id}
                             className="text-xs bg-danger-50 text-danger-700 border border-danger-200 px-2 py-1 rounded-sm hover:bg-danger-100 transition disabled:opacity-50"
                           >
                             {t("category_requests.actions.reject")}
-                          </button>
-                          <button
+                          </Pressable>
+                          <Pressable
                             onClick={() => updateStatus(req.id, "merged")}
                             disabled={actionLoading === req.id}
-                            className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded-sm hover:bg-blue-100 transition disabled:opacity-50"
+                            className="text-xs bg-gold-on-dark/30 text-gold-deep border border-gold-on-dark px-2 py-1 rounded-sm hover:bg-gold-on-dark/40 transition disabled:opacity-50"
                           >
                             {t("category_requests.actions.merge")}
-                          </button>
+                          </Pressable>
                         </>
                       )}
                       {req.status !== "pending" && (
-                        <button
+                        <Pressable
                           onClick={() => updateStatus(req.id, "pending")}
                           disabled={actionLoading === req.id}
                           className="text-xs text-fg-muted hover:text-text transition"
                         >
                           {t("category_requests.actions.reset")}
-                        </button>
+                        </Pressable>
                       )}
                     </div>
                   </td>

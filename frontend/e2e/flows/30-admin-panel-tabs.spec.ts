@@ -159,17 +159,10 @@ test.describe("MEH-217 — admin panel tabs", () => {
     }
   });
 
-  test("phone: the tab strip is first painted already scrolled to the current tab (MEH-3870)", async ({
-    page,
-  }, testInfo) => {
-    // The strip is md:hidden, so only the phone project has one to measure.
-    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project, which the product cannot move
-    test.skip(testInfo.project.name !== "mobile", "the tab strip exists below md only");
-    // MEH-2426 scrolls the ~1700px strip so the current tab is in view. That
-    // ran in an effect AFTER the tabs were painted, so for one frame the strip
-    // showed its start and then jumped sideways by ~1100px: a visible jump,
-    // and a layout shift the load guard caught on /admin/outreach (CLS 0.107
-    // in CI). Every painted frame with tabs must already show the current one.
+  // MEH-3870: every painted frame with tabs must already show the current one.
+  // Counts the frames in which the strip has tabs, and the layout shift whose
+  // source is the strip, for one navigation.
+  async function measureStrip(page: import("@playwright/test").Page, href: string) {
     await page.addInitScript(() => {
       const w = window as unknown as { __strip: boolean[]; __stripShift: number };
       w.__strip = [];
@@ -198,7 +191,7 @@ test.describe("MEH-217 — admin panel tabs", () => {
       };
       requestAnimationFrame(tick);
     });
-    await page.goto("/admin/outreach");
+    await page.goto(href);
     await expect(page.getByTestId(DENIED)).toHaveCount(0);
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { __strip: boolean[] }).__strip.length), {
@@ -210,5 +203,53 @@ test.describe("MEH-217 — admin panel tabs", () => {
     expect(outOfView, `painted frames with the current tab outside the strip (of ${frames.length})`).toBe(0);
     const stripShift = await page.evaluate(() => (window as unknown as { __stripShift: number }).__stripShift);
     expect(stripShift, "layout shift attributed to the tab strip").toBe(0);
+  }
+
+  test("phone: the tab strip is first painted already scrolled to the current tab (MEH-3870)", async ({
+    page,
+  }, testInfo) => {
+    // The strip is md:hidden, so only the phone project has one to measure.
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project, which the product cannot move
+    test.skip(testInfo.project.name !== "mobile", "the tab strip exists below md only");
+    // MEH-2426 scrolls the ~1700px strip so the current tab is in view. That
+    // ran in an effect AFTER the tabs were painted, so for one frame the strip
+    // showed its start and then jumped sideways by ~1100px: a visible jump,
+    // and a layout shift the load guard caught on /admin/outreach (CLS 0.107
+    // in CI).
+    await measureStrip(page, "/admin/outreach");
+  });
+
+  test("phone: on a queue page the strip opens on that queue's tab (design pass 10/12)", async ({
+    page,
+  }, testInfo) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project, which the product cannot move
+    test.skip(testInfo.project.name !== "mobile", "the tab strip exists below md only");
+    // The current queue leads the strip, as a current «עוד» page does.
+    // /admin/reports is listed whatever its count (queues.js `always`).
+    await measureStrip(page, "/admin/reports");
+  });
+
+  test("phone: the strip still opens on the current tab when the counts answer after its wait", async ({
+    page,
+  }, testInfo) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project, which the product cannot move
+    test.skip(testInfo.project.name !== "mobile", "the tab strip exists below md only");
+    // Staging run 48362357901 (09/12): 49 of 120 frames showed the strip at its
+    // start. The strip shows its tabs when /admin/dashboard answers or after
+    // COUNTS_WAIT_MS (2.5 s), whichever comes first. On a slow backend the
+    // timer won, and the scroll-to-current effect did not re-run for it, so
+    // the strip sat at its start until the counts arrived. Hold the counts
+    // past the timer to put every run on that path.
+    let held = 0;
+    await page.route("**/admin/dashboard*", async (route) => {
+      if (!["fetch", "xhr"].includes(route.request().resourceType())) return route.fallback();
+      held += 1;
+      await new Promise((r) => setTimeout(r, 4_500));
+      await route.fallback();
+    });
+    await measureStrip(page, "/admin/outreach");
+    // Without this the test is green on the counts-first path too, if the
+    // route ever stopped matching the counts read.
+    expect(held, "the counts read was held past the strip's wait").toBeGreaterThan(0);
   });
 });

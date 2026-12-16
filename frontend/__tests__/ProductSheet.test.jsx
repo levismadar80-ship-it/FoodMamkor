@@ -60,6 +60,7 @@ vi.mock("@phosphor-icons/react", () => ({
   InstagramLogo: () => <span data-testid="icon-instagram" />,
   FacebookLogo: () => <span data-testid="icon-facebook" />,
   Receipt: () => <span data-testid="icon-receipt" />,
+  CalendarCheck: () => <span data-testid="icon-calendar-check" />,
   // MEH-2045: paging chevrons. Never rendered by the specs in this file (they
   // all pass a single product), but the module-level import must resolve.
   CaretLeft: () => <span data-testid="icon-caret-left" />,

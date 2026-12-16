@@ -2,9 +2,14 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Button from "@/components/ui/Button";
 
-// ui/Button is a pure presentational atom (MEH-602). No next-intl / router
-// dependency — only the @phosphor-icons CircleNotch spinner, which renders
-// as an inline SVG under jsdom.
+// ui/Button is a presentational atom (MEH-602). Its one next-intl read is the
+// loading aria-label, a11y.button_loading (MEH-3158); the mock serves the real
+// Hebrew message so the label assertion below reads what users hear.
+vi.mock("next-intl", async () => {
+  const { createTranslator } = await vi.importActual("next-intl");
+  const he = (await import("@/messages/he.json")).default;
+  return { useTranslations: (ns) => createTranslator({ locale: "he", messages: he, namespace: ns }) };
+});
 describe("ui/Button", () => {
   it("renders children inside a real <button> with type=button by default", () => {
     render(<Button>שמירה</Button>);

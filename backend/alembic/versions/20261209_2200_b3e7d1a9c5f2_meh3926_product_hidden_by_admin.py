@@ -1,7 +1,7 @@
 """product hidden by admin
 
 Revision ID: b3e7d1a9c5f2
-Revises: fc48a0f70c23
+Revises: 153934643da5
 Create Date: 2026-12-09 22:00:00.000000+00:00
 
 MEH-3926 (Sapir 09/12/2026 «מאשרת תעשה את 1 עד חמש»; her rule of 09/12:
@@ -26,7 +26,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b3e7d1a9c5f2"
-down_revision: Union[str, None] = "fc48a0f70c23"
+down_revision: Union[str, None] = "153934643da5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

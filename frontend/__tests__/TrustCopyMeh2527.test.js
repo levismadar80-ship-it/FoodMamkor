@@ -100,10 +100,19 @@ describe("MEH-2527 trust copy", () => {
     expect(a).toContain("יכולים להפעיל התראות");
   });
 
-  it("business FAQ + showcase: no claim of a registry cross-check", () => {
-    expect(he.about_business.faq.license.a).not.toContain("הצלבה מול המאגר הרשמי");
+  it("showcase: no claim of a registry cross-check", () => {
     expect(he.about_business.showcase.items.verified.desc).not.toContain("רישיון בתוקף שנבדק");
-    expect(en.about_business.faq.license.a).not.toContain("cross-check");
+  });
+
+  // MEH-4459 (Sapir 08/12): a license is not required to join, so the FAQ
+  // asks no «why do you require a license» question. Sapir 13/12: the licence
+  // question is back, and its answer says the page goes up without one, and
+  // that the licence only adds the «מאומת» badge.
+  it("business FAQ: the licence question says a licence is not required", () => {
+    const { q, a } = he.about_business.faq.license;
+    expect(`${q} ${a}`).not.toMatch(/חובה|נדרש|דורש/);
+    expect(a).toContain("«מאומת»");
+    expect(en.about_business.faq.license.a).toContain("«Verified»");
   });
 
   it("dashboard FAQ: cities come only from signed-in visitors", () => {

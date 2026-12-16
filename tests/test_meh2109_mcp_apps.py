@@ -15,6 +15,8 @@ from app.services import mcp_apps
 from app.services.mcp_customer_tools import CUSTOMER_SERVER
 from app.services.mcp_protocol import PUBLIC_SERVER
 from app.services.mcp_sdk import _sdk
+from app.models import ProducerLocation
+from tests.conftest import make_producer
 
 HE_JSON = Path(__file__).resolve().parents[1] / "frontend" / "messages" / "he.json"
 LATEST = "2026-07-28"
@@ -73,11 +75,17 @@ def test_the_view_is_listed_and_read_with_the_app_mime(client):
     assert len(contents) == 1
     view = contents[0]
     assert view["mimeType"] == "text/html;profile=mcp-app"
+    # Photos, the pinned Leaflet build, and the map tiles: nothing else.
     assert view["_meta"]["ui"]["csp"]["resourceDomains"] == [
-        "https://res.cloudinary.com"
+        "https://img.mehamakor.co.il",  # MEH-4190: our R2 copies
+        "https://res.cloudinary.com",
+        "https://unpkg.com",
+        "https://tile.openstreetmap.org",
     ]
     assert view["text"].startswith("<!DOCTYPE html>")
     assert 'dir="rtl"' in view["text"]
+    # MEH-2109 09/12 (ora `color-scheme`): the host may draw it dark.
+    assert '<meta name="color-scheme" content="light dark">' in view["text"]
     # Source text on purpose: pytest runs no browser JS. The view's behaviour
     # (hostile name/url/image) was run in Chromium for the PR, see its body.
     assert "fetch(" not in view["text"]
@@ -110,3 +118,63 @@ def test_the_constants_are_the_sdks():
 
     assert mcp_apps.EXTENSION_ID == sdk_apps.EXTENSION_ID
     assert mcp_apps.APP_MIME_TYPE == sdk_apps.APP_MIME_TYPE
+
+
+def test_search_results_carry_the_map_pin_or_null(client, db):
+    # The fullscreen map pins each result at the point the site's own map
+    # shows (the primary producer_locations row, ProducerListOut); a business
+    # with no such row stays in the list without a pin.
+    pinned = make_producer(db, name="מחלבת הכרמל")
+    pinned.slug = "carmel-dairy"
+    db.add(
+        ProducerLocation(
+            producer_id=pinned.id,
+            kind="branch",
+            is_primary=True,
+            city="חיפה",
+            lat=32.7940812,
+            lng=34.989571,
+            location_precision="exact",
+        )
+    )
+    unpinned = make_producer(db, name="מחלבת העמק")
+    unpinned.slug = "emek-dairy"
+    # A home kitchen's point is approximate: the site shows it on a ~1 km
+    # grid (ProducerLocationOut), and the AI map must not be sharper.
+    home = make_producer(db, name="מחלבת הבית")
+    home.slug = "home-dairy"
+    db.add(
+        ProducerLocation(
+            producer_id=home.id,
+            kind="branch",
+            is_primary=True,
+            city="חיפה",
+            lat=32.7940812,
+            lng=34.989571,
+            location_precision="approximate",
+        )
+    )
+    db.commit()
+    reply = _rpc(
+        client,
+        "tools/call",
+        {"name": "search_businesses", "arguments": {"query": "מחלבת"}},
+    )
+    found = {r["slug"]: r for r in reply["result"]["structuredContent"]["results"]}
+    assert (found["carmel-dairy"]["lat"], found["carmel-dairy"]["lng"]) == (
+        32.79408,
+        34.98957,
+    )
+    assert (found["emek-dairy"]["lat"], found["emek-dairy"]["lng"]) == (None, None)
+    assert (found["home-dairy"]["lat"], found["home-dairy"]["lng"]) == (32.79, 34.99)
+
+
+def test_the_view_offers_fullscreen_and_pins_leaflet():
+    # Source text on purpose (no browser in pytest): the host only lets a
+    # view go fullscreen if ui/initialize declares it, and the browser only
+    # runs the CDN file if its bytes match the SRI hash. The Chromium run in
+    # the PR body loads the real file through that hash.
+    html = mcp_apps.RESULTS_HTML
+    assert 'availableDisplayModes:["inline","fullscreen"]' in html
+    assert "https://unpkg.com/leaflet@1.9.4/dist/" in html
+    assert 'integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="' in html

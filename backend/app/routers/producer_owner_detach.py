@@ -35,7 +35,9 @@ from app.rate_limit import limiter
 from app.schemas.owner_detach import OwnerDetachIn
 from app.services.account_guards import is_super_admin
 from app.services.owner_detach import send_owner_detached_email
+from app.services.product_order_feed import forget_feed  # MEH-3962
 from app.services.share_links import revoke_share_codes  # MEH-4106
+from app.services.social_consent import set_consent  # MEH-3326
 from app.utils.clock import israel_today
 
 logger = structlog.get_logger(__name__)
@@ -124,6 +126,8 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
         raise HTTPException(status_code=409, detail=_LIVE_EXPERIENCES)
 
     owner.producer_id = None  # type: ignore[assignment]
+    # MEH-4476: «בלי תעודת כשרות» was her word; nobody stands behind it now.
+    producer.kashrut_none_declared_at = None  # type: ignore[assignment]
     owner.role = "consumer"  # type: ignore[assignment]
     owner.is_producer = False  # type: ignore[assignment]
     # Retires every access AND refresh token she holds (auth._check_token_version).
@@ -131,6 +135,9 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # The invite's "already handed over" stamp; cleared so the row is
     # invitable again and the next owner's onboarding clock starts on her day.
     producer.owner_invite_accepted_at = None  # type: ignore[assignment]
+    # MEH-3326: the brand-post consent was the old owner's to give; it does
+    # not pass to whoever takes the page next, and a queued post is cancelled.
+    set_consent(db, producer, on=False, source="whatsapp_admin")
     # MEH-4106: the page is ownerless again. On a draft, `_claimable` does not
     # read `claim_link_sent_at`, so an old /c/ code would hand it to whoever
     # still holds the link. A new owner gets a new link (or an invite). A
@@ -139,6 +146,9 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # MEH-4370: a /v/ preview code claims an ownerless draft too, so it dies
     # here for the same reason.
     revoke_share_codes(db, producer_id=producer.id, scope="draft_preview")  # type: ignore[arg-type]
+    # MEH-3962: her private orders-calendar link would keep showing the next
+    # owner's orders (first names, items) in her phone. It dies with her access.
+    forget_feed(db, producer.id)
 
     email, name, business = owner.email, owner.name, producer.name
     test_cause = bool(producer.is_test or owner.is_test)

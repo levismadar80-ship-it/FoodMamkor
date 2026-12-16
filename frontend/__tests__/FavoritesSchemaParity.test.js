@@ -2,7 +2,7 @@
  * MEH-1713 → MEH-1748 — the /favorites row parse keeps every field the
  * backend serializes.
  *
- * MEH-1713 had to keep a hand-written ProducerSchema from stripping the card
+ * MEH-1713 had to keep a hand-written ProducerDetailSchema from stripping the card
  * fields it did not declare, and did it with `.loose()`. Since MEH-1748 the
  * row schema IS the generated FavoriteOut (lib/generated/api.zod.js, from
  * backend/openapi.json), whose nested producer is the whole ProducerListOut —
@@ -15,13 +15,13 @@
  * the "nothing stripped" assertion is shown to discriminate.
  */
 import { describe, it, expect } from "vitest";
-import { ProducerSchema } from "@/lib/schemas";
+import { ProducerDetailSchema } from "@/lib/schemas";
 import { FavoriteWithProducerSchema, FavoritesResponseSchema } from "@/lib/api-responses";
 import { ListProducersProducersGetResponseItem } from "@/lib/generated/api.zod";
 import { allBadges } from "@/lib/badges";
 import PRODUCER from "./fixtures/producer-list-row.json";
 
-// The card fields ProducerCard / TrustBadge read that the old ProducerSchema
+// The card fields ProducerCard / TrustBadge read that the old ProducerDetailSchema
 // did not declare (MEH-1713). Named one by one so a failure names the field.
 const CARD_FIELDS = [
   "trust_tier",
@@ -46,8 +46,8 @@ describe("self-test — the fixture is a real response and discriminates", () =>
     expect(parsed.success, JSON.stringify(parsed.error?.issues?.slice(0, 3))).toBe(true);
   });
 
-  it("loses keys through the old hand-written ProducerSchema", () => {
-    const lost = Object.keys(PRODUCER).filter((k) => !(k in ProducerSchema.parse(PRODUCER)));
+  it("loses keys through the old hand-written ProducerDetailSchema", () => {
+    const lost = Object.keys(PRODUCER).filter((k) => !(k in ProducerDetailSchema.parse(PRODUCER)));
     expect(lost.length).toBeGreaterThan(0);
   });
 });

@@ -37,7 +37,7 @@ const PAYLOAD = "#fff';alert(1);'";
 // is. Instead the hostile colour is planted in the REAL palette table under a
 // throwaway category name and resolved through the REAL styleForProducer,
 // which is also a faithful model of the DB-driven future this guards.
-const HOSTILE_CATEGORY = "בדיקה-עוינת";
+const HOSTILE_CATEGORY = "hostile-test"; // a throwaway slug
 
 function setCategoryColour(colour) {
   CATEGORY_STYLES[HOSTILE_CATEGORY] = { color: colour, icon: () => null };
@@ -107,7 +107,7 @@ const producer = {
   // MEH-1938 chunk 5a: the pin comes from the row; the columns above pin nothing.
   locations: [{ kind: "branch", is_primary: true, lat: 32.0853, lng: 34.7818, precision: "exact" }],
   images: ["https://res.cloudinary.com/demo/image/upload/v1/x.jpg"],
-  categories: [{ name: HOSTILE_CATEGORY }],
+  categories: [{ name: "בדיקה-עוינת", slug: HOSTILE_CATEGORY }], // MEH-4467: styles are keyed by slug
 };
 
 /**

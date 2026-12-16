@@ -1,7 +1,6 @@
 frontend/app/[locale]/admin/videos/page.js:bg-black
 frontend/app/[locale]/home/HomeStaticBlocks.jsx:bg-primary-dark
 frontend/app/[locale]/register/producer/steps/ConfirmInboxStep.jsx:bg-primary-dark
-frontend/app/[locale]/register/producer/steps/ConfirmUpgradedStep.jsx:bg-primary-dark
 frontend/components/AccountDeleteCard.jsx:bg-black
 frontend/components/AppleAuthButton.jsx:bg-black
 frontend/components/ChipScrollRow.jsx:bg-state-selected

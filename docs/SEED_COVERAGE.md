@@ -41,6 +41,7 @@ with every feature PR and this table does not update itself.
 | 14 | Admin pre-approval review checklist | `AdminChecklistItem` | **the migration**, not a seed script — revision `d4a9c31e6f82` ends in a `bulk_insert` of 7 reference rows | ✅ covered | — |
 | 15 | Every status the site can show (MEH-3761) | every column in `docs/STATE_MACHINES.md` «Every status column» that has a live screen, plus blocked / unverified users, hidden reviews, a host-cancelled, a past and a full workshop, an open group buy past its deadline | `_seed_every_state.py::seed_every_state`, called from `seed_demo_business.py` main; one `state/<table>.<column>=<value>` surface per value in `check_seed_coverage.py` `_STATE_VALUES` | ✅ covered | — |
 | — | Admin review audit trail | `ProducerReviewCheck` | nothing, by design — a row is written when an admin ticks an item, so absence of a row IS the unchecked state | ⬜ exempt | — |
+| — | Business updates | `ProducerPost` | nothing, by design — posts are owner-authored announcements; seeding one would imply the demo business published it | ⬜ exempt | — |
 
 🟡 rows are explicitly out of scope for the seed work this contract tracks
 (chunk B of MEH-1706) — listed here so the gap is visible, not because

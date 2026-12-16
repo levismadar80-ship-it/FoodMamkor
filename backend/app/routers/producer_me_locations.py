@@ -74,6 +74,46 @@ def _get_owned_location(
     return loc
 
 
+# MEH-4423 (T9): a business whose only way to reach customers is a market
+# stand keeps at least one stand. The copy lives in
+# settings.locations.errors.last_market_stand; `message` is the fallback.
+LAST_MARKET_STAND_DETAIL = {
+    "code": "last_market_stand",
+    "message": "זה הדוכן היחיד של העסק. סמנו קודם ב«משלוחים ואיסוף» דרך נוספת לקנות מכם",
+    "params": {},
+}
+
+
+def _reject_last_market_stand(
+    db: Session, producer_id: UUID, loc: ProducerLocation
+) -> None:
+    """409 when `loc` is the last market stand of a stand-only business (no
+    place, no delivery, no partner store): the page would be left with no way
+    to reach it, and the submit gate would turn red behind her back."""
+    if loc.kind != "market_stand":
+        return
+    producer = db.get(Producer, producer_id)
+    if producer is None or not producer.sells_at_markets:
+        return
+    if (
+        producer.has_physical_location
+        or producer.offers_delivery
+        or (producer.partner_stores or [])
+    ):
+        return
+    other_stand = (
+        db.query(ProducerLocation.id)
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            ProducerLocation.kind == "market_stand",
+            ProducerLocation.id != loc.id,
+        )
+        .first()
+    )
+    if other_stand is None:
+        raise HTTPException(status_code=409, detail=LAST_MARKET_STAND_DETAIL)
+
+
 SAME_CITY_NEEDS_LABEL_CODE = "location_same_city_needs_label"
 
 # Transition-safety string ONLY. Any client that still reads a bare-string
@@ -458,18 +498,16 @@ def create_my_location(
     return loc
 
 
-@router.put("/locations/{location_id}", response_model=ProducerLocationOwnerOut)
-@limiter.limit("60/hour")
-def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2073 chunk 2 added the notify hop
-    # REUSES: backend/app/routers/producer_recipes.py:231 — same handler
-    # shape, same waiver, same reason (a DI signature is not complexity).
-    request: Request,
+def update_owner_location(
+    db: Session,
+    user: User,
     location_id: UUID,
     data: ProducerLocationUpdate,
     background_tasks: BackgroundTasks,
-    user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> ProducerLocationOwnerOut | ProducerLocation:
+) -> ProducerLocation:
+    """PUT /producers/me/locations/{id}, end to end. Moved verbatim out of the
+    route so the owner MCP tool (services/mcp_owner_hours.py) saves opening
+    hours through the same checks (refs MEH-2109, 13/12/2026)."""
     # MEH-2073 chunk 2 — see create_my_location above. Both the promote path
     # and a city edit on the row that is already primary move Producer.city.
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
@@ -490,6 +528,10 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
             new_label,
             exclude_id=loc.id,  # type: ignore[arg-type]
         )
+
+    # MEH-4423: re-kinding the last stand away is the same loss as deleting it.
+    if patch.get("kind", loc.kind) != "market_stand":
+        _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]
 
     want_primary = patch.pop("is_primary", None)
     for field, value in patch.items():
@@ -563,6 +605,21 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
     return loc
 
 
+@router.put("/locations/{location_id}", response_model=ProducerLocationOwnerOut)
+@limiter.limit("60/hour")
+def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2073 chunk 2 added the notify hop
+    # REUSES: backend/app/routers/producer_recipes.py:231 — same handler
+    # shape, same waiver, same reason (a DI signature is not complexity).
+    request: Request,
+    location_id: UUID,
+    data: ProducerLocationUpdate,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> ProducerLocationOwnerOut | ProducerLocation:
+    return update_owner_location(db, user, location_id, data, background_tasks)
+
+
 @router.delete("/locations/{location_id}", status_code=204)
 @limiter.limit("60/hour")  # MEH-3022
 def delete_my_location(
@@ -578,6 +635,7 @@ def delete_my_location(
     # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]  # MEH-4423
 
     # MEH-1938 follow-up (Sapir, 02/09): the system does not guess which
     # location becomes primary — the OWNER chooses. This used to promote the

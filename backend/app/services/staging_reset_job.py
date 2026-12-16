@@ -61,7 +61,10 @@ def _run_script() -> None:
     try:
         code = proc.wait(timeout=TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)
+        if os.name == "nt":
+            proc.kill()
+        else:
+            getattr(os, "killpg")(proc.pid, getattr(signal, "SIGKILL"))
         proc.wait()
         raise
     if code != 0:

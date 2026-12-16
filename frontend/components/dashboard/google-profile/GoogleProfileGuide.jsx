@@ -18,6 +18,7 @@ import { ArrowSquareOut } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 const GOOGLE_BUSINESS_URL = "https://business.google.com/";
 const STEPS = /** @type {const} */ (["step_1", "step_2", "step_3"]);
@@ -36,16 +37,15 @@ export default function GoogleProfileGuide({ pageUrl }) {
         ))}
       </ol>
       <div className="mt-4 flex flex-wrap gap-3 items-center">
-        <a
+        <ExternalLink
           href={GOOGLE_BUSINESS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          newTab
           data-testid="google-profile-open-google"
           className="inline-flex items-center gap-1 text-sm font-medium text-primary underline"
         >
           {t("open_google")}
           <ArrowSquareOut size={16} aria-hidden="true" />
-        </a>
+        </ExternalLink>
         {pageUrl ? (
           <Button
             variant="secondary"

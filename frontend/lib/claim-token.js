@@ -243,6 +243,13 @@ export function readOwnerInviteCodeSent(token) {
 const CLAIM_QUERY = new RegExp(String.raw`([?&]claim=)${SHORT_CODE}`, "g");
 const CLAIM_QUERY_ENCODED = new RegExp(String.raw`((?:%3F|%26)claim%3D)${SHORT_CODE}`, "gi");
 
+// MEH-4167: the password-reset link carries its token as ?token=<value>
+// (/reset-password, ResetPasswordClient reads it and leaves it in the address),
+// and a Back to that page sends a back_first_frame event with $current_url.
+// Any `token` query value is a credential here: redact it whole.
+const TOKEN_QUERY = /([?&]token=)[^&#\s"']+/g;
+const TOKEN_QUERY_ENCODED = /((?:%3F|%26)token%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+
 export function redactClaimPath(value) {
   if (typeof value !== "string") return value;
   return value
@@ -261,7 +268,9 @@ export function redactClaimPath(value) {
     .replace(ORDER_LINK_TOKEN, "$1[token]")
     .replace(ORDER_LINK_TOKEN_ENCODED, "$1[token]")
     .replace(CLAIM_QUERY, "$1[token]")
-    .replace(CLAIM_QUERY_ENCODED, "$1[token]");
+    .replace(CLAIM_QUERY_ENCODED, "$1[token]")
+    .replace(TOKEN_QUERY, "$1[token]")
+    .replace(TOKEN_QUERY_ENCODED, "$1[token]");
 }
 
 // Walks a telemetry payload (a Sentry event, a Speed Insights beacon) and

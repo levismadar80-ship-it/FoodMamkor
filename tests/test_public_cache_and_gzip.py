@@ -195,7 +195,11 @@ def test_a_streaming_re_emitter_still_sits_outside_gzip():
     names = [m.cls.__name__ for m in app.user_middleware]
     assert "GZipMiddleware" in names, names
     # user_middleware is ordered outer -> inner.
-    assert names[-1] == "GZipMiddleware", f"GZip must be innermost: {names}"
+    # MEH-2109: the one layer allowed inside GZip is ETagMiddleware, which
+    # buffers and hands GZip the whole body in ONE message (pinned by
+    # tests/test_meh2109_etag.py::test_etag_layer_hands_gzip_one_body_message).
+    assert names[-1] == "ETagMiddleware", names
+    assert names[-2] == "GZipMiddleware", f"GZip must wrap the ETag layer only: {names}"
     outside = names[: names.index("GZipMiddleware")]
     assert "BaseHTTPMiddleware" in outside, (
         "No streaming re-emitter outside GZip — if this is a deliberate "

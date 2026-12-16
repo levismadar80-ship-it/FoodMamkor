@@ -3,7 +3,8 @@
  *
  * Renders the full dashboard page (whole-component convention from
  * DashboardActivityPulse.test.jsx) and drives the availability card.
- * MEH-2759: the four radios are now one «בהפסקה» switch; the reveal-then-
+ * MEH-2759: the four radios became one «בהפסקה» switch, and MEH-4467 the
+ *   «יציאה להפסקה» button; the reveal-then-
  * confirm behaviour below is unchanged.
  *
  * Locked behavior under test:
@@ -16,7 +17,7 @@
  *   - confirming vacation WITH a date POSTs { state, vacation_until }.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 const mockPush = vi.fn();
@@ -116,10 +117,10 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
   it("selecting vacation reveals the return-date field before any POST", async () => {
     render(<ProducerDashboardPage />);
     // Field is hidden until vacation is selected (server state is accepting_orders).
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
+    await screen.findByRole("button", { name: /availability\.pause/ });
     expect(screen.queryByLabelText(/vacation_return_label/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /availability\.pause/ }));
 
     // Now the date field is reachable, and no POST has fired yet.
     expect(screen.getByLabelText(/vacation_return_label/)).toBeInTheDocument();
@@ -128,8 +129,8 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
 
   it("confirming vacation WITHOUT a date is blocked client-side (no POST, inline error)", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    await screen.findByRole("button", { name: /availability\.pause/ });
+    fireEvent.click(screen.getByRole("button", { name: /availability\.pause/ }));
 
     // Confirm with the date still empty.
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
@@ -142,8 +143,8 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
 
   it("confirming vacation WITH a date POSTs { state, vacation_until }", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    await screen.findByRole("button", { name: /availability\.pause/ });
+    fireEvent.click(screen.getByRole("button", { name: /availability\.pause/ }));
 
     fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
       target: { value: "2099-01-01" },
@@ -184,5 +185,86 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
       state: "on_vacation",
       vacation_until: "2099-02-02",
     });
+  });
+
+  // MEH-4571: a pause without a return date is «סגור זמנית».
+  it("ticking «no return date yet» POSTs a dateless pause { state } only", async () => {
+    render(<ProducerDashboardPage />);
+    // MEH-4467: «יציאה להפסקה» is a named button now, not a switch.
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
+
+    const noDate = screen.getByRole("checkbox", { name: /no_return_date/ });
+    expect(noDate).not.toBeChecked();
+    fireEvent.click(noDate);
+    // The date field is disabled while the box is ticked.
+    expect(screen.getByLabelText(/vacation_return_label/)).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
+
+    expect(availabilityPost()).toHaveLength(1);
+    expect(availabilityPost()[0][1]).toEqual({ state: "on_vacation" });
+  });
+
+  it("ticking the box clears a date already typed", async () => {
+    render(<ProducerDashboardPage />);
+    // MEH-4467: «יציאה להפסקה» is a named button now, not a switch.
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
+    fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
+      target: { value: "2099-01-01" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: /no_return_date/ }));
+    expect(screen.getByLabelText(/vacation_return_label/)).toHaveValue("");
+  });
+
+  it("a business saved as «סגור זמנית» loads with the box ticked", async () => {
+    dashboardRef.current = {
+      producer: {
+        id: 1,
+        name: "עסק לדוגמה",
+        status: "approved",
+        availability_state: "on_vacation",
+        vacation_until: null,
+      },
+    };
+    render(<ProducerDashboardPage />);
+    const noDate = await screen.findByRole("checkbox", { name: /no_return_date/ });
+    expect(noDate).toBeChecked();
+  });
+
+  // MEH-4467: the status line follows what was just saved, without a reload.
+  it("after saving a dated pause the status line shows the return date", async () => {
+    render(<ProducerDashboardPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
+    fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
+      target: { value: "2099-01-01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
+    await waitFor(() =>
+      expect(screen.getByTestId("availability-status")).toHaveTextContent(/vacation_return_label/),
+    );
+    expect(screen.getByTestId("availability-status")).toHaveTextContent(/2099/);
+  });
+
+  it("after saving a dateless pause the status line says there is no return date", async () => {
+    render(<ProducerDashboardPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /no_return_date/ }));
+    fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
+    await waitFor(() =>
+      expect(screen.getByTestId("availability-status")).toHaveTextContent(/no_return_date/),
+    );
+    expect(screen.getByTestId("availability-status")).not.toHaveTextContent(/vacation_return_label/);
+  });
+
+  it("«ביטול» drops the typed date and puts focus back on «יציאה להפסקה»", async () => {
+    render(<ProducerDashboardPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
+    const input = screen.getByLabelText(/vacation_return_label/);
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: "2099-01-01" } });
+    fireEvent.click(screen.getByTestId("availability-pause-cancel"));
+    const pause = screen.getByRole("button", { name: /availability\.pause/ });
+    expect(pause).toHaveFocus();
+    fireEvent.click(pause);
+    expect(screen.getByLabelText(/vacation_return_label/)).toHaveValue("");
   });
 });

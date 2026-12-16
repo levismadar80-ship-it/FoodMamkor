@@ -143,6 +143,8 @@ export function CustomQuestionsCard({
       <ViewOnPageLink
         producerId={profile?.id}
         status={profile?.status}
+        kind={profile?.kind}
+        slug={profile?.slug}
         anchor="section-contact"
         testId="view-on-page-questions"
       />
@@ -185,6 +187,8 @@ export function CustomQuestionsCard({
               setQuestions(updated);
             }}
             placeholder={t(`placeholder_${i + 1}`)}
+            // Numbered so the three fields are told apart by a screen reader.
+            aria-label={`${t("heading")} ${i + 1}`}
             className="text-sm"
             dir="rtl"
           />

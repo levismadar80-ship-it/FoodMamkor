@@ -10,6 +10,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
+import Pressable from "@/components/ui/Pressable";
 
 function countLetters(s) {
   return (s.match(/[א-תa-zA-Z]/g) || []).length;
@@ -71,6 +72,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("name_placeholder")}
+            aria-labelledby="cat-req-title"
             helperText={t("name_example")}
             className="text-start"
           />
@@ -81,6 +83,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             value={examples}
             onChange={(e) => setExamples(e.target.value)}
             placeholder={t("examples_placeholder")}
+            aria-label={t("examples_placeholder")}
             helperText={t("examples_hint")}
             className="text-start resize-none"
           />
@@ -99,13 +102,13 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             >
               {loading ? t("submit_loading") : t("submit")}
             </Button>
-            <button
+            <Pressable
               type="button"
               onClick={onClose}
               className="px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition"
             >
               {t("close")}
-            </button>
+            </Pressable>
           </div>
         </form>
     </Dialog>

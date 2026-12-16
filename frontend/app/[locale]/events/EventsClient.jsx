@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
 // MEH-2245: the tab is the ROUTE (/events vs /experiences). MEH-3463: the URL
 // is the ONLY source of the tab — read through usePathname; a switch is a real
@@ -17,7 +17,8 @@ import {
   Rows,
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
-import api from "@/lib/api";
+import { unstable_serialize, useSWRConfig } from "swr";
+import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
 import CitySearch from "@/components/CitySearch";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
@@ -42,6 +43,7 @@ import HostAddCta from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -111,50 +113,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // to whichever data set (events / experiences) is loaded.
   const [view, setView] = useState("list");
 
-  // MEH-2233: the server's unfiltered list for the tab this visit ARRIVED on
-  // ((whats-on)/layout.js). It is the first paint, for that first load only,
-  // when the URL carries no filter, and is then refreshed quietly (no
-  // skeleton): the ISR HTML can be a minute old, and a Back replays the
-  // router's cached copy. Every later load (a tab switch, a filter) fetches as
-  // before. null = no server data → fetch, exactly as before.
-  // The value is fixed at mount (state); the ref only marks it used, in an effect.
-  const [initialSeed] = useState(() =>
-    Array.isArray(initialRows?.[tab]) ? { tab, rows: initialRows[tab] } : null,
-  );
-  const seed = useRef(initialSeed);
-  // MEH-3626: the last unfiltered list known for EACH tab — the layout's
-  // server rows for both tabs at mount, then every unfiltered answer. A tab
-  // switch (tap or Back) with no filter shows the known list on the same tick
-  // and refreshes it quietly, instead of a skeleton whose chip row first drew
-  // every chip and then dropped the empty ones (Sapir, staging 21/11).
-  const known = useRef({
-    events: Array.isArray(initialRows?.events) ? initialRows.events : null,
-    experiences: Array.isArray(initialRows?.experiences) ? initialRows.experiences : null,
-  });
-  const [rows, setRows] = useState(() => (initialSeed ? initialSeed.rows : []));
-  const [loading, setLoading] = useState(() => !initialSeed);
-  // Which tab `rows` belong to — lets the server rows render before the URL's
-  // filters are read (MEH-3463 shows the skeleton only for another tab's rows).
-  const [rowsTab, setRowsTab] = useState(() => (initialSeed ? initialSeed.tab : null));
-  // MEH-2396: a failed load is its own state. Before, the catch did
-  // setRows([]) and the page rendered the editorial "אין אירועים" empty
-  // state — a false statement when the server simply did not answer.
-  const [loadError, setLoadError] = useState(false);
-  // MEH-2396: a retry (or a filter change) while an earlier request is still
-  // pending must not let that earlier request's late result overwrite the
-  // newer one. Each load() takes a ticket; only the latest ticket may commit.
-  const loadTicket = useRef(0);
-  // MEH-3124: the categories that have at least one result for {tab, city},
-  // read from a category-less list. cats === null = unknown → all chips show.
-  // MEH-4109: the server's rows are a category-less list for this tab with no
-  // city, so the set is known in the first render and the chip row is in the
-  // server HTML as it will stay (it used to draw every chip, then drop the
-  // empty ones once the effect below ran).
-  const [present, setPresent] = useState(() =>
-    initialSeed
-      ? { tab: initialSeed.tab, city: "", cats: presentCategories(initialSeed.rows) }
-      : { tab: null, city: null, cats: null },
-  );
   // MEH-1085 (DISC-08): city + category are deep-linkable. MEH-2847: categories
   // are MULTI-select (ProducersClient.jsx:227), carried as repeated
   // ?category=A&category=B; each value is checked against the tab's vocabulary
@@ -170,20 +128,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // server's day while hydrating (the cached HTML was drawn with it), the
   // visitor's right after.
   const today = useIsraelToday();
-  // MEH-3626: put a tab's known unfiltered list on screen now (no skeleton).
-  // Returns false when nothing is known — the caller's load shows the skeleton.
-  const showKnown = (next) => {
-    const list = known.current[next];
-    if (!list) return false;
-    loadTicket.current += 1; // an older tab's answer in flight must not land here
-    setRows(list);
-    setRowsTab(next);
-    setLoading(false);
-    setLoadError(false);
-    setPresent({ tab: next, city: "", cats: presentCategories(list) });
-    return true;
-  };
-
   // MEH-3463: the tab whose filters have been read from its URL. Until it
   // equals `tab`, nothing is fetched or written, so every arrival (first
   // load, Back, Forward) costs exactly one request, with the URL's filters.
@@ -199,11 +143,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     setCity(urlCity);
     setCategories(urlCategories);
     setWhen(null);
-    if (readTab !== null) {
-      setView("list"); // a tab change starts on the list
-      // MEH-3626: a Back/Forward to the other tab with no filter → its known list.
-      if (!urlCity && !urlCategories.length) showKnown(tab);
-    }
+    // A tab change starts on the list. MEH-3626: a Back/Forward to the other
+    // tab with no filter shows its known list (the read below has it cached).
+    if (readTab !== null) setView("list");
     setReadTab(tab);
   }, [tab, readTab]);
 
@@ -221,7 +163,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     setCity("");
     setView("list");
     setReadTab(next);
-    showKnown(next);
     router.push(`/${next}`, { scroll: false });
   };
 
@@ -245,70 +186,58 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     window.history.replaceState(window.history.state, "", qs ? `${path}?${qs}` : path);
   }, [urlReady, pending, pathTab, tab, city, categories]);
 
-  useEffect(() => {
-    if (!urlReady) return; // MEH-2984: one request, with the URL's filters
-    const first = seed.current;
-    seed.current = null; // one use only, whatever happens below
-    if (first && first.tab === tab && !city && !categories.length) {
-      // MEH-2233: the server answered this exact request; refresh it quietly.
-      setPresent({ tab, city, cats: presentCategories(first.rows) });
-      load({ quiet: true });
-      return;
-    }
-    // MEH-3626: no filter and a known list for this tab → it is already on
-    // screen (showKnown at the switch, or below when a filter was cleared);
-    // refresh it quietly. Still exactly one request per switch (MEH-3463).
-    if (!city && !categories.length && known.current[tab]) {
-      if (rowsTab !== tab || rows !== known.current[tab]) showKnown(tab);
-      load({ quiet: true });
-      return;
-    }
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlReady, tab, city, categories]);
-
-  const load = async ({ quiet = false } = {}) => {
-    const ticket = ++loadTicket.current;
-    if (!quiet) setLoading(true);
-    setLoadError(false);
-    try {
-      const params = {};
-      if (city) params.city = city;
-      // MEH-2847: the whole array — lib/api.js serializes it as repeated
-      // ?category= (paramsSerializer { indexes: null }); the server ORs it.
-      if (categories.length) params.category = categories;
-      const endpoint = tab === "experiences" ? "/experiences" : "/events";
-      // MEH-2396: lib/api.js sets no timeout, so when the backend hangs (seen
-      // 26/10: ~40 s of 502 during a Railway redeploy) the skeleton sat on
-      // screen until the proxy gave up. 15 s is per-request on purpose — a
-      // global axios timeout would also cut image uploads.
-      const r = await api.get(endpoint, { params, timeout: 15000 });
-      if (ticket !== loadTicket.current) return; // superseded
-      setRows(r.data);
-      setRowsTab(tab);
-      // MEH-3626: an unfiltered answer is this tab's known list from now on.
-      if (!city && !categories.length && Array.isArray(r.data)) known.current[tab] = r.data;
-      // MEH-3124: with no category picked, the list IS the category-less set
-      // for {tab, city}. No second request for the other case (MEH-2984: a
-      // deep link costs one request) — an unknown set shows every chip.
-      if (!categories.length) setPresent({ tab, city, cats: presentCategories(r.data) });
-    } catch {
-      if (ticket !== loadTicket.current) return; // superseded
-      if (quiet) return; // MEH-2233: the server's rows stay on screen
-      setRows([]);
-      setRowsTab(tab);
-      setLoadError(true);
-      // MEH-3124: a failed load forgets the set — every chip, not last city's.
-      setPresent({ tab, city, cats: null });
-    } finally {
-      if (ticket === loadTicket.current) setLoading(false);
-    }
+  // MEH-4467: the list is a keyed read (useApi, SWR), not a load() that an
+  // effect calls. Each {tab, city, categories} is its own key, so an older
+  // answer never lands under newer filters (MEH-2396 kept a ticket for that).
+  // MEH-2984 / MEH-3463: nothing is fetched until this tab's URL filters are
+  // read, so an arrival costs exactly one request, with the URL's filters.
+  // MEH-2233 / MEH-3626: the layout's server rows are each tab's unfiltered
+  // list until the first answer (then the cache is): drawn in the server HTML
+  // and on a tab switch with no skeleton, refreshed quietly, and kept on
+  // screen if that refresh fails. A filtered list it has not read yet shows
+  // the skeleton, as before.
+  const endpoint = tab === "experiences" ? "/experiences" : "/events";
+  const unfiltered = !city && !categories.length;
+  const serverRows = Array.isArray(initialRows?.[tab]) ? initialRows[tab] : undefined;
+  /** @type {Record<string, unknown>} */
+  const listParams = {};
+  if (city) listParams.city = city;
+  // MEH-2847: the whole array — lib/api.js serializes it as repeated
+  // ?category= (paramsSerializer { indexes: null }); the server ORs it.
+  if (categories.length) listParams.category = categories;
+  const list = useApi(endpoint, {
+    params: listParams,
+    enabled: urlReady,
+    fallbackData: unfiltered ? serverRows : undefined,
+    // MEH-3463: every arrival (a tab tap, Back, Forward) reads the list once,
+    // even when the last read of the same key is under 2 s old: a quick
+    // A→B→A must still refresh A (e2e 46-hub-tab-switch). Only one hook reads
+    // this key, so there is nothing for the 2 s dedupe to share.
+    dedupingInterval: 0,
+  });
+  /** @type {any[]} */
+  const rows = useMemo(() => (Array.isArray(list.data) ? list.data : []), [list.data]);
+  // MEH-2396: a failed load is its own state, not the editorial empty state —
+  // unless rows are on screen (the server's, MEH-2233).
+  const loadError = Boolean(list.error) && list.data === undefined && !list.isValidating;
+  // MEH-3463: no rows of THIS query yet (another tab's never show), or a retry.
+  const busy = list.data === undefined && (!list.error || list.isValidating);
+  const load = () => list.mutate();
+  // MEH-3124: the categories with at least one result for {tab, city}, read
+  // from the category-less list of {tab, city} when it is cached — never a
+  // second request for it (MEH-2984). Unknown → every chip shows.
+  const { cache } = useSWRConfig();
+  const categorylessRows = categories.length
+    ? (cache.get(unstable_serialize(apiKey(endpoint, { params: city ? { city } : {} })))?.data ??
+      (!city ? serverRows : undefined))
+    : undefined;
+  const presentRows = categories.length ? categorylessRows : list.data;
+  const present = {
+    tab,
+    city,
+    cats: loadError || !Array.isArray(presentRows) ? null : presentCategories(presentRows),
   };
 
-  // MEH-3463: rows still belong to the previous tab (or to no filters yet)
-  // until this tab's URL filters are read — show the skeleton, never them.
-  // MEH-2233: the server rows of this same tab are shown while the URL is read.
-  const busy = loading || (!urlReady && rowsTab !== tab);
   const isExp = tab === "experiences";
   // Backward-compatibility alias so the render code keeps using `events`
   // even when the tab is experiences.
@@ -372,7 +301,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   // Group rows into consecutive month buckets (same logic as before —
   // restyled into the month-divider). Stores month + year labels split so
-  // the year can render in Cormorant italic per the FINAL.
+  // the year renders as an upright Frank Ruhl numeral (MEH-4487).
   const groupedByMonth = useMemo(() => {
     const groups = [];
     const index = {};
@@ -485,23 +414,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
-        action={
-          // MEH-3969: owner → the dashboard form; anyone else → a short
-          // dialog to business sign-up (was a straight link that sent a
-          // visitor to /login, then «אין גישה»).
-          <HostAddCta
-            href={isExp ? "/producer/dashboard/experiences/new" : "/producer/dashboard/events/new"}
-            kind={isExp ? "experiences" : "events"}
-            variant="text"
-            size="sm"
-            testId="events-add-cta"
-            className="min-w-0 hover:underline"
-            /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
-            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
-          >
-            {isExp ? t("submit_experience") : t("add_event")}
-          </HostAddCta>
-        }
       />
 
       {/* Toolbar + category chips — the tab's filter controls. MEH-1865: on an
@@ -521,13 +433,14 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 placeholder={t("filter_city_placeholder")}
                 className="flex-1 md:max-w-xs"
               />
+              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
               <div
                 role="tablist"
                 aria-label={t("view_mode_label")}
                 className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
                 onKeyDown={onViewTabsKeyDown}
               >
-                <button
+                <Pressable
                   role="tab"
                   data-tab-value="list"
                   aria-selected={view === "list"}
@@ -542,8 +455,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 >
                   <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
                   <span className="hidden sm:inline">{t("view_list")}</span>
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   role="tab"
                   data-tab-value="calendar"
                   aria-selected={view === "calendar"}
@@ -556,7 +469,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 >
                   <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
                   <span className="hidden sm:inline">{t("view_calendar")}</span>
-                </button>
+                </Pressable>
               </div>
             </div>
           </div>
@@ -566,6 +479,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             <div className="max-w-5xl mx-auto px-4 pt-3">
               <ChipScrollRow
                 variant="category"
+                // MEH-4605: the row holds the date chips too (MEH-3118), so
+                // «סינון לפי קטגוריה» named only half of it.
+                ariaLabel={t("chips_aria")}
                 chips={gatedChips}
                 activeKeys={activeChipKeys}
                 onChipClick={onChipClick}
@@ -603,7 +519,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <SectionHeading size="content" className="leading-none">
                     {group.monthLabel}
                   </SectionHeading>
-                  <span dir="ltr" className="font-english italic text-base font-medium text-accent numeric">
+                  <span dir="ltr" className="font-headline-display text-base font-semibold text-accent numeric">
                     {group.yearLabel}
                   </span>
                   <span className="flex-1 h-px bg-border" />
@@ -618,6 +534,36 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           </div>
         )}
       </section>
+
+      {/* Design pass 09/12 (Sapir chose it): «הוסיפו אירוע / חוויה» is for
+          business owners, so it left the tab row at the top, where every
+          visitor read it before the first date, for the end of the list. The
+          empty experiences shelf already carries its own add button
+          (EmptyState), so the end line is left out there. An admin gets no
+          button (HostAddCta returns null), and empty:hidden drops the strip.
+          Not drawn while the list loads: under a skeleton taller than the
+          result it would sit below the fold and then jump up into view when
+          the rows land, a layout shift the load guard (MEH-3809) measured at
+          0.375 on /events?city=… at 390. Drawn with the rows, it is inserted,
+          not moved. */}
+      {!busy && !(datasetEmpty && isExp) && (
+        <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="events-add-footer">
+          {/* MEH-3969: owner → the dashboard form; anyone else → a short
+              dialog to business sign-up. */}
+          <HostAddCta
+            href={isExp ? "/producer/dashboard/experiences/new" : "/producer/dashboard/events/new"}
+            kind={isExp ? "experiences" : "events"}
+            variant="text"
+            size="sm"
+            testId="events-add-cta"
+            className="min-w-0 hover:underline"
+            /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
+            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
+          >
+            {isExp ? t("submit_experience") : t("add_event")}
+          </HostAddCta>
+        </div>
+      )}
     </div>
   );
 }

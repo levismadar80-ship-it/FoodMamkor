@@ -263,14 +263,20 @@ def _image_routes():
 
 
 def _checked_fields(source: str) -> set[str]:
-    """Image field names that appear inside an assert_own_new_images(...) call.
+    """Image field names that appear inside an assert_own_new_images(...) call,
+    or its strict twin assert_own_upload(...) (MEH-4254; MEH-4569 posts).
 
     Reviewer (rule 5a): a bare substring search passed a comment, or a call on
     the wrong field. The call's own text (up to its closing paren) must name
     each image field the route's body carries.
     """
     checked: set[str] = set()
-    for chunk in source.split("assert_own_new_images(")[1:]:
+    chunks = [
+        c
+        for call in ("assert_own_new_images(", "assert_own_upload(")
+        for c in source.split(call)[1:]
+    ]
+    for chunk in chunks:
         depth, end = 1, 0
         for i, ch in enumerate(chunk):
             depth += ch == "("
@@ -287,7 +293,15 @@ def _checked_fields(source: str) -> set[str]:
 # to — named one by one (reviewer: a module-wide prefix would admit any
 # sibling whose text happens to carry the check).
 SHARED_WRITERS = frozenset(
-    {"create_event_for", "update_event_row", "submit_experience_for", "update_experience_row"}
+    {
+        "create_event_for",
+        "update_event_row",
+        "submit_experience_for",
+        "update_experience_row",
+        # MEH-2109: the recipe routes and the owner MCP recipe tools share these.
+        "create_recipe_for",
+        "update_recipe_for",
+    }
 )
 
 

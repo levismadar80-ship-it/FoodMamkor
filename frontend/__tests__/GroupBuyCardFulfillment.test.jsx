@@ -8,6 +8,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
@@ -43,7 +44,7 @@ const gb = (over) => ({
 
 async function renderCard(over) {
   rows.current = [gb(over)];
-  render(<GroupBuysClient />);
+  render(<GroupBuysClient />, { wrapper: FreshSwr });
   await screen.findByText("מארז לחמים");
 }
 const line = (kind) => screen.queryByTestId(`group-buy-card-${kind}`);

@@ -92,14 +92,16 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(hint()).toBeNull();
   });
 
-  it("delivery with no city: the time first, then the city", () => {
+  // MEH-4231: the city field sits above the times (MEH-4207), so the hint
+  // names the missing city first, and «בחרו מועד» only once the city is in.
+  it("delivery with no city: the city first, then the time", () => {
     vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
     renderSheet({ menu: { ...MENU, slots: [FRI_10, DELIVERY, { ...DELIVERY, start: "2026-11-22T08:00:00Z", end: "2026-11-22T09:00:00Z" }] } });
     pick("order-sheet-fulfilment", "delivery");
-    expect(hint()).toBe(t.pick_slot);
-    pick("order-sheet-slot", DELIVERY.start);
     expect(hint()).toBe(t.needs_city);
     expect(screen.getByTestId("order-sheet-needs-city")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
+    expect(hint()).toBe(t.pick_slot);
   });
 
   it("a quote error explains itself: no hint under the button", async () => {
@@ -127,6 +129,23 @@ describe("OrderSheet summary (MEH-4004)", () => {
     renderSheet();
     const footer = screen.getByTestId("order-sheet-footer");
     expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
+  });
+
+  it("a business that confirms by itself says so before sending", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ menu: { ...MENU, auto_confirm: true } });
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.auto_title + t.auto_after_send);
+    pick("order-sheet-slot", FRI_10.start);
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.auto_title + t.auto_after_send);
+  });
+
+  it("a weighed order waits for the business even when it confirms by itself", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { ...QUOTE, has_estimate: true } });
+    renderSheet({ menu: { ...MENU, auto_confirm: true } });
+    pick("order-sheet-slot", FRI_10.start);
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
   });
 
   it("pickup: no breakdown (the total is on the button)", async () => {

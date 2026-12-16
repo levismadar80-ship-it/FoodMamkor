@@ -1,8 +1,8 @@
 """
 Module:    models/models
 Purpose:   The core tables every other model module points at: City,
-           Producer, User, RetiredSlug, AdminSetting, StaticPage, Category,
-           ProducerCategory.
+           Producer, User, AdminSetting, StaticPage, Category,
+           ProducerCategory (RetiredSlug lives in models/retired_slug.py).
 Does NOT:  Hold the rest. Catalog, engagement, home products, events,
            analytics, admin ops, recipes and rescue each have their own
            module in this package (MEH-3269); every name they define is
@@ -43,11 +43,13 @@ from app.data.cities import canonical_city
 # MEH-339: pure functions, no app imports — no cycle.
 from app.services.producer_video import video_dict
 from app.database import Base
+from app.models.producer_notifications import ProducerNotificationColumns
 
 # MEH-1823: Producer.active_offer applies the expiry rule in Israel time, the
 # same tz basis as the vacation_until validator. clock.py imports only
 # app.config, so this adds no cycle.
 from app.utils.clock import israel_today, utc_now
+from app.models.retired_slug import RetiredSlug as RetiredSlug  # noqa: F401  (moved MEH-4443; old import path kept)
 
 
 class City(Base):
@@ -65,7 +67,7 @@ class City(Base):
     created_at = Column(DateTime, default=utc_now)
 
 
-class Producer(Base):
+class Producer(ProducerNotificationColumns, Base):
     __tablename__ = "producers"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -101,6 +103,9 @@ class Producer(Base):
     secondary_phone = Column(String(20), nullable=True)
     secondary_phone_label = Column(String(30), nullable=True)
     instagram = Column(String(100))
+    # MEH-3325: opt-in to a brand post (models/social_posts.py); set and cleared together.
+    social_consent_at = Column(DateTime(timezone=True), nullable=True)
+    social_consent_source = Column(String(20), nullable=True)
     website = Column(String(200))
     whatsapp_group = Column(String(300), nullable=True)  # invite link
     # MEH-17: flexible contact methods. `primary_contact_method` decides
@@ -124,6 +129,7 @@ class Producer(Base):
     # (schemas.ProducerUpdate, http(s) only). Free-text columns, no enum.
     facebook = Column(String(200), nullable=True)
     external_order_form = Column(String(500), nullable=True)
+    reservation_url = Column(String(500), nullable=True)  # MEH-4564: booking link
     # MEH-1612: free String(20) — no enum, no DB CHECK constraint. The
     # authoritative enumeration is the admin filter pattern in
     # routers/admin.py's list_producers (`status` Query pattern):
@@ -227,7 +233,7 @@ class Producer(Base):
     # is verification_tier/verified_at only (ADR-022). Do not re-add.
     # MEH-18: manual "מומלץ" (recommended) badge toggled by admins. Separate
     # from the "verified" trust badge — recommended ≈ editorial pick.
-    is_recommended = Column(Boolean, default=False)
+    is_recommended = Column(Boolean, default=False, server_default="false")
     # MEH-1494 chunk A: the editor's pick gets a DATE and a REASON (TripAdvisor
     # Travelers' Choice = 12-month window; MICHELIN re-inspects every 12-18
     # months and withdraws stars). Both nullable, NO backfill — rows already
@@ -350,13 +356,14 @@ class Producer(Base):
             name="fk_producers_top_product_id_products",
         ),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # MEH-1855 chunk 2 (contract step, ADR-007 Phase 4): the legacy
     # price-label alias column that used to sit here is GONE — backfilled into
     # this column by 97669fe803f5 (Phase 1) and dropped by 9849fab1637a.
     # price_range is the single price-label field; do not re-add an alias.
     price_range = Column(String(100), nullable=True)  # "מ-₪20" / "מ-₪65/ק״ג"
-    grass_fed = Column(Boolean, default=False)
+    grass_fed = Column(Boolean, default=False, server_default="false")
     # «עסק של מילואימניקים»: the owner declares that one of the owners serves
     # in the IDF reserves. Self-declared (no document is collected or stored),
     # drives a badge only, never ranking (ADR-027/030). NOT NULL + server
@@ -364,7 +371,7 @@ class Producer(Base):
     reservist_owned = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
-    organic_certified = Column(Boolean, default=False)
+    organic_certified = Column(Boolean, default=False, server_default="false")
     # MEH-1508 chunk 1 (schema only): business-level dietary scope — distinguishes
     # "one tagged product" (product-level flags, on Product in models/catalog.py) from "the whole catalog".
     # VARCHAR + app-level validation (no PG enum), like availability_state.
@@ -388,8 +395,8 @@ class Producer(Base):
     )  # unknown | shared | dedicated
     # MEH-293/MEH-479: dietary flags moved to products.is_X (canonical) and
     # ProducerListOut.has_X_products (aggregated, computed at attach time).
-    has_delivery = Column(Boolean, default=False)
-    pickup_points = Column(Boolean, default=False)
+    has_delivery = Column(Boolean, default=False, server_default="false")
+    pickup_points = Column(Boolean, default=False, server_default="false")
     # values: "כשר" / "לא כשר" / "כשר למהדרין"
     kosher = Column(String(50), nullable=True)
     # MEH-530: manufacturer license number (Ministry of Health). Nullable at the
@@ -475,7 +482,9 @@ class Producer(Base):
     # the admin "out of range" grey state rather than 500ing the GET.
     risk_score = Column(Integer, nullable=True)
     risk_reasoning = Column(Text, nullable=True)
-    is_available_today = Column(Boolean, default=False)  # producer self-marks daily
+    is_available_today = Column(
+        Boolean, default=False, server_default="false"
+    )  # producer self-marks daily
     # MEH-12: durable availability status (vs. the per-day is_available_today above).
     # Values: "available" (default) | "full" | "vacation". Rendered as a
     # colored-dot badge on ProducerCard + ProducerDetail.
@@ -490,6 +499,7 @@ class Producer(Base):
     )
     # MEH-155: optional vacation end date — cleared automatically when past.
     vacation_until = Column(Date, nullable=True)
+    opening_date = Column(Date, nullable=True)  # MEH-4571 «נפתח בקרוב»
     # MEH-2697: when the OWNER last said her availability is still true —
     # tz-aware UTC. Written only by the owner (setting the state, or the
     # «עדיין נכון» confirm route in producer_me.py). NULL = never confirmed:
@@ -529,6 +539,11 @@ class Producer(Base):
     # delivery_areas.zone_name; services/delivery_zones.py is the one writer
     # and copies each zone's values onto its cities.
     delivery_zones = Column(JSONB, nullable=True)
+    # MEH-4271: customer-praise screenshots the business chose, shown under
+    # «עליי» with a fixed label. Ordered [{id, url, status, created_at}],
+    # status pending/approved/rejected, ≤ MAX_TESTIMONIAL_IMAGES (limits.py).
+    # Only `approved` is public; never a review, never in the rating (f1a3c5e7b9d2).
+    testimonial_images = Column(JSONB, nullable=True)
     # MEH-3511 (b4e6a8c0d2f3): «מגיע תוך 3–5 ימי עסקים» for the whole business
     # (zones override it), and a business-wide order minimum — a city row's
     # own min_order still wins. NULL = not stated, renders nothing.
@@ -553,6 +568,7 @@ class Producer(Base):
     # Precedence at the READERS is chunk B — chunk A stores and validates only.
     # Paired migration for the COLUMN: c4e81b7a2f96 (MEH-1889).
     special_hours = Column(JSONB, nullable=True)
+    extra_hours = Column(JSONB, nullable=True)  # MEH-4563 «More hours»
     # MEH-213: location mode. Two independent booleans (not an enum) because
     # a producer can have BOTH a physical store AND offer delivery.
     # CHECK constraint (has_physical_location OR offers_delivery) enforced in DB.
@@ -587,6 +603,9 @@ class Producer(Base):
         nullable=False,
         default=[],
         server_default=text("'{}'::text[]"),
+    )
+    sells_at_markets = Column(  # MEH-4423: market stands (producer_locations kind='market_stand'); meets producer_location_mode alone.
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
     # MEH-1577: structured delivery cost, producer-level (NOT per delivery_area
     # — delivery_areas.min_order below already owns the per-city dimension).
@@ -626,8 +645,8 @@ class Producer(Base):
     search_embedding = deferred(Column(JSON, nullable=True))
     search_embedding_hash = deferred(Column(String(64), nullable=True))
     # MEH-51: trust ladder + kashrut badges
-    phone_verified = Column(Boolean, default=False)
-    ambassador = Column(Boolean, default=False)
+    phone_verified = Column(Boolean, default=False, server_default="false")
+    ambassador = Column(Boolean, default=False, server_default="false")
     kashrut_badges: Column[list[str]] = Column(ARRAY(Text), default=[])
     kashrut_verified_at = Column(DateTime, nullable=True)
     kashrut_expires_at = Column(DateTime, nullable=True)
@@ -635,10 +654,27 @@ class Producer(Base):
     # and filtered only next to verified kashrut. NULL = not said. Values:
     # dairy | meat | parve; CHECK below + revision c4e8a2f6b1d9.
     kashrut_dairy = Column(String(5), nullable=True)
+    # MEH-4476: «בלי תעודת כשרות» — when the OWNER said she has no kashrut
+    # certificate (PUT /producers/me/kashrut-none only; never admin, drafts or
+    # imports). NULL = not said. Never a tag on the page: it feeds the
+    # ?no_kashrut_certificate filter and the chat / MCP answer, and a verified
+    # certificate always wins over it (services/kashrut_status.py).
+    # Revision e1c7a3f9b5d2.
+    kashrut_none_declared_at = Column(DateTime, nullable=True)
     # MEH-4368: «סגנון מטבח» — up to MAX_CUISINE_STYLES codes from the closed
     # list in app/cuisine_styles.py (no CHECK on values; cap CHECK below +
     # revision d5b9e3f7a2c4). Empty = not said. Filtered by ?cuisine=.
     cuisine_styles: Column[list[str]] = Column(
+        ARRAY(Text),
+        nullable=False,
+        default=[],
+        server_default=text("'{}'::text[]"),
+    )
+    # MEH-4463: dashboard tips the owner marked «לא רלוונטי לעסק שלנו», e.g.
+    # "question:kosher" or "checklist:hours" (allowed keys:
+    # services/dismissed_hints.py). A dismissed tip is left out of the
+    # dashboard card and the monthly email. Capped by a DB CHECK.
+    dismissed_hints: Column[list[str]] = Column(
         ARRAY(Text),
         nullable=False,
         default=[],
@@ -734,6 +770,7 @@ class Producer(Base):
             name="fk_producers_owner_invite_created_by_users",
         ),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # MEH-2974 v3: the invite link no longer has to carry an email. Most
     # businesses reach us on Instagram or WhatsApp and we have no address for
@@ -790,13 +827,6 @@ class Producer(Base):
     # migration a8d41c2e7f90. Sender: services/page_freshness.
     last_confirmed_at = Column(DateTime(timezone=True), nullable=True)
     freshness_email_sent_at = Column(DateTime(timezone=True), nullable=True)
-    # MEH-3079: weekly summary email. opt_out is set by the signed unsubscribe
-    # link; sent_at is the idempotency stamp (skip if < 6 days old). Expand-only
-    # (ADR-007), migration 0cfa83f0f53e. Sender: services/weekly_owner_summary.
-    weekly_summary_opt_out = Column(
-        Boolean, nullable=False, default=False, server_default=text("false")
-    )
-    weekly_summary_sent_at = Column(DateTime(timezone=True), nullable=True)
 
     # MEH-1297: order_by position so categories[0] is deterministic (the
     # producer's primary/first-selected category), not an arbitrary row.
@@ -984,8 +1014,11 @@ class Producer(Base):
         # them idempotently (IF NOT EXISTS) so it's a no-op where they exist.
         # MEH-3977: widened — a business sold only through other stores
         # (partner_stores) is reachable too. Migration b2d4f6a8c0e3.
+        # MEH-4423: widened again — a market stand alone (sells_at_markets).
+        # Migration 654539e3d1c9.
         CheckConstraint(
-            "has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0",
+            "has_physical_location OR offers_delivery "
+            "OR cardinality(partner_stores) > 0 OR sells_at_markets",
             name="producer_location_mode",
         ),
         CheckConstraint(
@@ -999,6 +1032,11 @@ class Producer(Base):
         CheckConstraint(
             "cardinality(cuisine_styles) <= 3",
             name="producer_cuisine_styles_cap",
+        ),
+        # MEH-4463: dismissed dashboard tips. Migration 9b2bfd743731.
+        CheckConstraint(
+            "cardinality(dismissed_hints) <= 40",
+            name="producers_dismissed_hints_cap",
         ),
         # MEH-2459: the only two kinds. Mirrors migration f1a2b3c4d5e6 so a
         # bootstrapped DB (`create_all`, CI) carries the same guard as staging.
@@ -1031,6 +1069,13 @@ class Producer(Base):
             "delivery_nationwide OR delivery_excluded_cities = '{}'::text[]",
             name="delivery_excluded_requires_nationwide",
         ),
+        # MEH-3325: consent time and source are set and cleared together.
+        CheckConstraint(
+            "(social_consent_at IS NULL) = (social_consent_source IS NULL)"
+            " AND (social_consent_source IS NULL OR social_consent_source IN"
+            " ('register', 'claim', 'dashboard', 'whatsapp_admin'))",
+            name="producers_social_consent_check",
+        ),
     )
 
 
@@ -1039,6 +1084,14 @@ class User(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(200), unique=True, nullable=False)
+
+    # Refs MEH-4259: one stored form per address (trimmed, lowercased), on every
+    # write path, so a capital letter can't open a second account. Old rows keep
+    # their case until rewritten; lookups go through signup_race.user_by_email.
+    @validates("email")
+    def _canonical_email(self, _key: str, value: str | None) -> str | None:
+        return value.strip().lower() if isinstance(value, str) else value
+
     name = Column(String(200), nullable=False)
     password_hash = Column(
         String(200), nullable=True
@@ -1050,10 +1103,11 @@ class User(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     google_id = Column(String(200), unique=True, nullable=True)
     apple_id = Column(String(200), unique=True, nullable=True)
-    is_blocked = Column(Boolean, default=False)
+    is_blocked = Column(Boolean, default=False, server_default="false")
     # MEH-2952 (MEH-2892 §C.3): a test identity for the post-release smoke.
     # Same rules as Producer.is_test: NOT NULL + server default false
     # (revision b8cb5480552f), written only by the seed script and an admin
@@ -1069,7 +1123,7 @@ class User(Base):
     last_active_at = Column(DateTime, nullable=True, index=True)
     # MEH-143: one account / multiple roles. True once the user has ever
     # registered a producer, even if role is later changed by admin.
-    is_producer = Column(Boolean, default=False)
+    is_producer = Column(Boolean, default=False, server_default="false")
     # MEH-138: profile photo. Populated from Google OAuth picture on first
     # login, or via manual upload through POST /upload/avatar.
     avatar_url = Column(String, nullable=True)
@@ -1125,7 +1179,7 @@ class User(Base):
     # (or pre-MEH-305 user) — fail-open, no token rejection.
     password_changed_at = Column(DateTime(timezone=True), nullable=True, default=None)
     # MEH-192: email verification. Token is cleared on successful verify.
-    email_verified = Column(Boolean, default=False)
+    email_verified = Column(Boolean, default=False, server_default="false")
     # MEH-3301 (D14): WhatsApp alerts go only to a phone the user verified
     # with a code (user_phone_otp_tokens). `phone_verified_at` is when THIS
     # `phone` was verified — a phone change clears it. `whatsapp_consent_at`
@@ -1201,40 +1255,6 @@ class User(Base):
         if self.apple_id:
             return "apple"
         return None
-
-
-class RetiredSlug(Base):
-    """MEH-2528 — a public business URL that must never pass to another row.
-
-    `producers.slug` is UNIQUE, but deletion is a hard delete, so the moment a
-    business is deleted (or an admin changes its slug) the old `/p/<slug>` is
-    free again and the next business with that name inherits every link still
-    circulating in WhatsApp, Instagram and search results. This table is the
-    tombstone: `_ensure_unique_slug` (routers/admin.py) treats a retired slug
-    exactly like a taken one and suffixes past it.
-
-    `producer_id` is the business that owns the URL's history — set when the
-    slug was retired by a rename (the business still exists, so a later 301
-    can follow it), NULL when the business was deleted. ON DELETE SET NULL, so
-    deleting a renamed business leaves its old URLs reserved, not freed.
-
-    Only slugs that were ever public are retired (`retire_slug` in
-    services/retired_slugs.py checks the status): a draft that was never
-    approved had no live URL, and reserving its slug would only push a
-    re-created business onto `-2`.
-    """
-
-    __tablename__ = "retired_slugs"
-
-    slug = Column(String(100), primary_key=True)
-    producer_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
-    reason = Column(String(20), nullable=False)  # deleted | renamed
-    retired_at = Column(DateTime, default=utc_now, nullable=False)
 
 
 class AdminSetting(Base):
@@ -1342,7 +1362,10 @@ class ProducerCategory(Base):
         primary_key=True,
     )
     category_id = Column(
-        Integer, ForeignKey("categories.id", ondelete="CASCADE"), primary_key=True
+        Integer,
+        ForeignKey("categories.id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # MEH-1297: 0-based order within the producer's selection; 0 = primary.
     # server_default text("'0'") mirrors the migration ADD so `alembic check`
@@ -1392,6 +1415,7 @@ from app.models.engagement import (  # noqa: E402
     FavoriteAlert as FavoriteAlert,
     NewsletterSubscriber as NewsletterSubscriber,
     ProducerReview as ProducerReview,
+    ReviewPhoto as ReviewPhoto,
     Report as Report,
     SAVED_ITEM_TYPES as SAVED_ITEM_TYPES,
     SavedItem as SavedItem,
@@ -1439,31 +1463,16 @@ from app.models.rescue import (  # noqa: E402
 # so there is no cycle either way.
 import app.models.product_orders  # noqa: E402,F401
 
-# MEH-3305: an admin's passkeys and recovery codes (own module, same reason).
-import app.models.admin_passkeys  # noqa: E402,F401
-
-# MEH-3526: staff who handle a business's orders (own module, same reason).
-import app.models.producer_staff  # noqa: E402,F401
-
-# MEH-3535: the durable email queue (own module, same reason).
-import app.models.email_outbox  # noqa: E402,F401
-
-# MEH-3839: Resend delivery events (own module, same reason).
-import app.models.email_events  # noqa: E402,F401
-
-# MEH-3896: short preview / claim links (own module, same reason).
-import app.models.share_links  # noqa: E402,F401
-
-# MEH-4422: catalog-sync connections and runs (own module, same reason).
-import app.models.catalog_sync  # noqa: E402,F401
-
-# MEH-3933: a buyer's weekly repeat of an order (own module, same reason).
-import app.models.product_order_repeats  # noqa: E402,F401
-
-# MEH-4000 follow-up: «לעדכן אותי» back-in-stock requests (own module, same reason).
-import app.models.product_restock  # noqa: E402,F401
-
-# MEH-4038: a business's private note on a customer (own module, same reason).
-import app.models.product_order_notes  # noqa: E402,F401
+import app.models.admin_passkeys  # noqa: E402,F401  MEH-3305: an admin's passkeys and recovery codes
+import app.models.producer_staff  # noqa: E402,F401  MEH-3526: staff who handle a business's orders
+import app.models.email_outbox  # noqa: E402,F401  MEH-3535: the durable email queue
+import app.models.email_events  # noqa: E402,F401  MEH-3839: Resend delivery events
+import app.models.share_links  # noqa: E402,F401  MEH-3896: short preview / claim links
+import app.models.catalog_sync  # noqa: E402,F401  MEH-4422: catalog-sync connections and runs
+import app.models.product_order_repeats  # noqa: E402,F401  MEH-3933: a buyer's weekly repeat of an order
+import app.models.product_restock  # noqa: E402,F401  MEH-4000 follow-up: «לעדכן אותי» back-in-stock requests
+import app.models.product_order_notes  # noqa: E402,F401  MEH-4038: a business's private note on a customer
+import app.models.product_order_payments  # noqa: E402,F401  MEH-3962: a business's log of what a buyer paid on an order
 import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
 import app.models.holiday_campaigns  # noqa: E402,F401
+import app.models.social_posts  # noqa: E402,F401  MEH-3325: the queue of brand posts about new businesses

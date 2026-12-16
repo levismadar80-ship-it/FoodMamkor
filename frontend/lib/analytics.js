@@ -65,11 +65,10 @@ function loadPosthog(key) {
  * own `maskQueryParams` masks query parameters only; a token in the path goes
  * through whole.
  *
- * So today's safety is an accident of call sites, not a property of the
- * config: every trackEvent() caller happens to sit on /, /producers or
- * /register/producer, and the token routes import no analytics at all. One
- * trackEvent added to CancelRegistrationClient.jsx would leak a live
- * credential with nothing going red. This hook closes that by construction.
+ * Call sites are no protection: since MEH-4167 `back_first_frame` and
+ * `ios_viewport_drift` fire on every route (from the layout), including a Back
+ * onto /reset-password?token=…. This hook closes that by construction; the
+ * query rule for `token=` is in lib/claim-token.js.
  *
  * NOT `sanitize_properties`, which is the obvious-looking option and is wrong:
  * it is deprecated in the installed posthog-js 1.422.1

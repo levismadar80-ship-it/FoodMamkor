@@ -12,7 +12,7 @@
  * so "everything now says הסתיים" cannot pass.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { render, screen, within, waitFor, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -56,6 +56,13 @@ function renderIntl(ui) {
 }
 
 const rowOf = (title) => screen.getByText(title).closest("li");
+// MEH-4467: cancel / reactivate / delete sit in the row's ⋮; read its items, then close it.
+const menuOf = (title) => {
+  fireEvent.click(within(rowOf(title)).getByRole("button", { name: `אפשרויות עבור: ${title}` }));
+  const names = screen.getAllByRole("menuitem").map((el) => el.textContent);
+  fireEvent.keyDown(window, { key: "Escape" });
+  return names;
+};
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -73,11 +80,11 @@ describe("events list (MEH-2430 §1)", () => {
     const past = within(rowOf("אירוע שעבר"));
     expect(past.getByText(P.manage_events.badge_past)).toBeInTheDocument();
     expect(past.queryByText(P.manage_events.badge_active)).not.toBeInTheDocument();
-    expect(past.queryByText(P.manage_events.action_cancel)).not.toBeInTheDocument();
+    expect(menuOf("אירוע שעבר")).not.toContain(P.manage_events.action_cancel);
 
     const future = within(rowOf("אירוע שיבוא"));
     expect(future.getByText(P.manage_events.badge_active)).toBeInTheDocument();
-    expect(future.getByText(P.manage_events.action_cancel)).toBeInTheDocument();
+    expect(menuOf("אירוע שיבוא")).toContain(P.manage_events.action_cancel);
   });
 
   // The boundary: an event dated today (Israel calendar) is still on, so a
@@ -91,7 +98,7 @@ describe("events list (MEH-2430 §1)", () => {
 
     const today = within(rowOf("אירוע היום"));
     expect(today.queryByText(P.manage_events.badge_past)).not.toBeInTheDocument();
-    expect(today.getByText(P.manage_events.action_cancel)).toBeInTheDocument();
+    expect(menuOf("אירוע היום")).toContain(P.manage_events.action_cancel);
   });
 });
 
@@ -108,11 +115,11 @@ describe("experiences list (MEH-2430 §1)", () => {
 
     const past = within(rowOf("סדנה שעברה"));
     expect(past.getByText(P.manage_experiences.badge_past)).toBeInTheDocument();
-    expect(past.queryByText(P.manage_experiences.action_cancel)).not.toBeInTheDocument();
+    expect(menuOf("סדנה שעברה")).not.toContain(P.manage_experiences.action_cancel);
 
     const future = within(rowOf("סדנה שתבוא"));
     expect(future.queryByText(P.manage_experiences.badge_past)).not.toBeInTheDocument();
-    expect(future.getByText(P.manage_experiences.action_cancel)).toBeInTheDocument();
+    expect(menuOf("סדנה שתבוא")).toContain(P.manage_experiences.action_cancel);
   });
 
   // MEH-2840 (audit §4.1): «מבוטלת» showed only on approved rows, so a host
@@ -137,8 +144,8 @@ describe("experiences list (MEH-2430 §1)", () => {
     // Control: an active pending row has no «מבוטלת».
     expect(within(rowOf("פעילה ממתינה")).queryByText(P.manage_experiences.badge_inactive)).not.toBeInTheDocument();
     // Reactivate is still offered only where it works: approved.
-    expect(within(rowOf("מבוטלת מאושרת")).getByText(P.manage_experiences.action_activate)).toBeInTheDocument();
-    expect(within(rowOf("מבוטלת ממתינה")).queryByText(P.manage_experiences.action_activate)).not.toBeInTheDocument();
+    expect(menuOf("מבוטלת מאושרת")).toContain(P.manage_experiences.action_activate);
+    expect(menuOf("מבוטלת ממתינה")).not.toContain(P.manage_experiences.action_activate);
   });
 });
 

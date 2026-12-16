@@ -56,6 +56,7 @@ const EMPTY_FORM = {
   referral_source_other: "",
   kind: "producer",
   fulfilment: "",
+  market_stands: [], // MEH-4423
   external_order_form: "",
 };
 
@@ -187,6 +188,8 @@ describe("MEH-2915 · the draft stops carrying the person", () => {
     "city_known",
     "category_ids",
     "fulfilment",
+    // MEH-4423: the market stands — public business places, not the person.
+    "market_stands",
     // Business attributes collected by the wizard, not personal identifiers.
     "referral_source",
     "referral_source_other",

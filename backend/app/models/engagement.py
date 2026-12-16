@@ -19,6 +19,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    func,
     UniqueConstraint,
     text,
 )
@@ -38,6 +39,7 @@ class Favorite(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     created_at = Column(DateTime, default=utc_now)
 
@@ -118,23 +120,30 @@ class FavoriteAlert(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
-    notify_new_product = Column(Boolean, default=True)
-    notify_new_event = Column(Boolean, default=True)
-    notify_delivery_area = Column(Boolean, default=True)
+    notify_new_product = Column(Boolean, default=True, server_default="true")
+    notify_new_event = Column(Boolean, default=True, server_default="true")
+    notify_delivery_area = Column(Boolean, default=True, server_default="true")
     # MEH-1361: 4th alert type — fires when a favorited producer's recipe
     # first becomes publicly visible (admin approve). server_default in the
     # migration opts existing rows in, matching the sibling columns' default.
-    notify_new_recipe = Column(Boolean, default=True)
+    notify_new_recipe = Column(Boolean, default=True, server_default="true")
     # MEH-2828: 5th alert type — fires when a favorited producer opens a group
     # buy. Nullable + server_default true, exactly like MEH-1361; unlike the
     # siblings, the code reads NULL as ON (alerts.py, Sapir 08/11).
-    notify_new_group_buy = Column(Boolean, default=True)
+    notify_new_group_buy = Column(Boolean, default=True, server_default="true")
     # MEH-3117: 6th alert type — fires when a favorited producer publishes
     # rescue bags for TODAY. Same shape as notify_new_group_buy (NULL = ON).
-    notify_new_rescue = Column(Boolean, default=True)
+    notify_new_rescue = Column(Boolean, default=True, server_default="true")
+    # MEH-4569: 7th alert type — fires when a favorited business posts an
+    # update on its page. NOT NULL with server_default true (the MEH-4460
+    # table rules forbid a new nullable Boolean), so there is no NULL to read.
+    notify_new_post = Column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     push_subscription = Column(JSON, nullable=True)
-    whatsapp_opt_in = Column(Boolean, default=False)
+    whatsapp_opt_in = Column(Boolean, default=False, server_default="false")
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 
@@ -185,6 +194,7 @@ class DeliveryWaitlistEntry(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     created_at = Column(DateTime, default=utc_now, nullable=False)
     notified_at = Column(DateTime, nullable=True)
@@ -215,8 +225,9 @@ class AlertLog(Base):
     (user_id, producer_id, channel, sent_at >= now-24h) — the composite index
     below serves exactly that lookup. `alert_type` is recorded but is NOT part
     of the cap key (a new_product and a new_event from the same producer on the
-    same channel within 24h still collapse to one send); it is kept for a
-    future digest / analytics.
+    same channel within 24h still collapse to one send). It IS read for one
+    longer, per-type window: new_rescue, at most once a week per (user,
+    producer, channel) («טוב שנשאר», `_TYPE_CAP_WINDOWS` in routers/alerts.py).
 
     Append-only from the request path; rows older than 30 days are deleted by
     the daily retention purge (services/retention_purge.py, MEH-2303). Rows
@@ -242,6 +253,7 @@ class AlertLog(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     channel = Column(String(16), nullable=False)  # "push" | "whatsapp"
     alert_type = Column(
@@ -301,12 +313,16 @@ class Report(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     reporter_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     producer_id = Column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     # MEH-4182: what the report is about. 'business' = the whole business;
     # any other kind names one item in its column below. SET NULL (not
@@ -360,6 +376,7 @@ class Report(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
 
     reporter = relationship("User", foreign_keys=[reporter_id])
@@ -429,11 +446,14 @@ class ProducerReview(Base):
         nullable=False,
     )
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     stars = Column(Integer, nullable=False)  # 1-5
     body = Column(Text, nullable=True)
-    is_hidden = Column(Boolean, default=False)
+    is_hidden = Column(Boolean, default=False, server_default="false")
     created_at = Column(DateTime, default=utc_now)
     # MEH-1039: business-owner reply to a customer review — one per review,
     # set/edited only by the producer owner (review.producer_id ==
@@ -472,6 +492,53 @@ class ProducerReview(Base):
 
     producer = relationship("Producer", back_populates="reviews")
     user = relationship("User")
+    # MEH-3034: up to 3 photos per review (schemas/reviews.py
+    # MAX_REVIEW_PHOTOS), in the order the author picked them.
+    photos = relationship(
+        "ReviewPhoto",
+        order_by="ReviewPhoto.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class ReviewPhoto(Base):
+    """MEH-3034: one photo on a customer review.
+
+    The URL is always an upload of the review's author through
+    POST /upload/review-photo (metadata stripped, AI-checked before it is
+    stored): routers/reviews.py refuses any other URL. `is_hidden` is the
+    admin's per-photo hide; the review itself stays up. Deleted with the
+    review (FK CASCADE). Alembic revision 7b2e4c9a1d58.
+    """
+
+    __tablename__ = "review_photos"
+    __table_args__ = (
+        UniqueConstraint("review_id", "position", name="uq_review_photos_position"),
+        CheckConstraint("position >= 0", name="ck_review_photos_position"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    review_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producer_reviews.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    url = Column(String(500), nullable=False)
+    position = Column(Integer, nullable=False)
+    is_hidden = Column(Boolean, nullable=False, default=False, server_default="false")
+    created_at = Column(
+        DateTime, nullable=False, default=utc_now, server_default=func.now()
+    )
+    # An admin hide/unhide and an author's re-order write the row (MEH-4460).
+    updated_at = Column(
+        DateTime,
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=func.now(),
+    )
 
 
 class SearchQuery(Base):

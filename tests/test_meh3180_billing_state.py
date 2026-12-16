@@ -12,6 +12,7 @@ import importlib
 import inspect
 import re
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 
@@ -96,8 +97,18 @@ def test_an_unknown_state_is_an_error_not_a_silent_open(billing_on):
         capabilities.paid_tools_open("gold")
 
 
-def test_a_host_with_no_business_is_never_closed(billing_on, db):
-    capabilities.require_paid_tool(db, None, "paid_signup")  # does not raise
+def test_a_host_with_no_business_is_never_closed(billing_on, db, monkeypatch):
+    # Control: without billing on, the early return passes for the wrong
+    # reason and the None branch is never reached.
+    assert pricing.billing_is_on() is True
+    # The None branch must answer before any state lookup: the launch state
+    # is open, so a lookup would also pass today and close the host later.
+    looked_up: list = []
+    monkeypatch.setattr(
+        capabilities, "billing_state", lambda *a: looked_up.append(a) or "closed"
+    )
+    assert capabilities.require_paid_tool(db, None, "paid_signup") is None
+    assert looked_up == []
 
 
 def test_an_unknown_tool_is_an_error(db):
@@ -109,6 +120,8 @@ def test_an_unknown_tool_is_an_error(db):
     ("price", "method", "paid"),
     [
         (100, "site_form", True),
+        # MEH-4448: the cheapest paid price is still paid (kills `> 0` → `> 1`).
+        (1, "site_form", True),
         (0, "site_form", False),
         (None, "site_form", False),
         (100, "whatsapp", False),
@@ -117,6 +130,45 @@ def test_an_unknown_tool_is_an_error(db):
 )
 def test_only_a_priced_site_form_signup_is_a_paid_tool(price, method, paid):
     assert capabilities.is_paid_site_signup(price, method) is paid
+
+
+@pytest.mark.parametrize(
+    ("method", "paid"),
+    [("site_form", True), ("whatsapp", False), ("external_url", False)],
+)
+def test_a_price_on_request_site_form_signup_is_a_paid_tool(method, paid):
+    """MEH-4423: «מחיר בפנייה» holds no price (None / 0), yet the item is not
+    free. Through the site's form it is the same paid tool as a priced one;
+    otherwise a closed business could reopen paid sign-ups by hiding the price."""
+    assert capabilities.is_paid_site_signup(None, method, on_request=True) is paid
+    assert capabilities.is_paid_site_signup(0, method, on_request=True) is paid
+
+
+def test_with_billing_off_a_paid_tool_check_reads_nothing():
+    # MEH-4448: "Costs no query while billing is off" — with no db at all the
+    # check still returns. Kills `or` → `and`, which goes on to billing_state().
+    assert not pricing.billing_is_on()
+    assert capabilities.require_paid_tool(None, uuid4(), "paid_signup") is None
+
+
+def test_an_edit_that_does_not_say_it_was_running_counts_as_not_running(monkeypatch):
+    # MEH-4448: `was_running` defaults to False, so a caller that passes the
+    # old price and method but not whether it was running is asked, never
+    # waved through as "already open" (kills the default flipped to True).
+    asked: list[str] = []
+    monkeypatch.setattr(
+        capabilities, "require_paid_tool", lambda db, pid, tool: asked.append(tool)
+    )
+    capabilities.require_paid_signup(
+        None,
+        1,
+        price=100,
+        method="site_form",
+        on_request=False,
+        was_price=100,
+        was_method="site_form",
+    )
+    assert asked == ["paid_signup"]
 
 
 # ---------- every listed route asks the authority ----------
@@ -137,7 +189,14 @@ def test_each_listed_route_asks_about_its_own_tool(tool, target):
 # to — named one by one (reviewer: a module-wide prefix would admit any
 # sibling whose text happens to carry the check).
 SHARED_WRITERS = frozenset(
-    {"create_event_for", "update_event_row", "submit_experience_for", "update_experience_row"}
+    {
+        "create_event_for",
+        "update_event_row",
+        "submit_experience_for",
+        "update_experience_row",
+        # MEH-2109: the owner's POST /group-buys and her MCP tool share it.
+        "create_group_buy_for",
+    }
 )
 
 
@@ -257,7 +316,91 @@ def _reactivate_cancelled_paid_experience(client, db, state):
     )
 
 
+def _post_on_request_event(client, db, state):
+    """MEH-4423: «מחיר בפנייה» through the site's form."""
+    owner = _owner(db, email=f"evq-{state}@example.com")
+    _set_state(db, _producer_of(db, owner), state)
+    return client.post(
+        "/events",
+        json=_event_payload(price_on_request=True),
+        headers=auth_header(owner),
+    )
+
+
+def _make_free_event_on_request(client, db, state):
+    owner = _owner(db, email=f"evqu-{state}@example.com")
+    ev = _event(db, owner)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/events/{ev.id}", json={"price_on_request": True}, headers=auth_header(owner)
+    )
+
+
+def _post_on_request_experience(client, db, state):
+    owner = _owner(db, email=f"exq-{state}@example.com")
+    _set_state(db, _producer_of(db, owner), state)
+    return client.post(
+        "/experiences",
+        json=_experience_payload(
+            registration_method="site_form", price_on_request=True
+        ),
+        headers=auth_header(owner),
+    )
+
+
+def _make_whatsapp_on_request_experience_a_site_signup(client, db, state):
+    owner = _owner(db, email=f"exqm-{state}@example.com")
+    ex = _experience(db, owner, registration_method="whatsapp", price_on_request=True)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/experiences/{ex.id}",
+        json={"registration_method": "site_form"},
+        headers=auth_header(owner),
+    )
+
+
+def _hide_the_price_of_an_open_paid_event(client, db, state):
+    """MEH-4423 review: priced → «מחיר בפנייה» on an open site sign-up asks,
+    like raising the price does (the hidden price can be anything)."""
+    owner = _owner(db, email=f"evqh-{state}@example.com")
+    ev = _event(db, owner, price=120)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/events/{ev.id}", json={"price_on_request": True}, headers=auth_header(owner)
+    )
+
+
+def _hide_the_price_of_an_open_paid_experience(client, db, state):
+    owner = _owner(db, email=f"exqh-{state}@example.com")
+    ex = _experience(db, owner, price_per_person=150)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/experiences/{ex.id}",
+        json={"price_on_request": True},
+        headers=auth_header(owner),
+    )
+
+
+def _make_whatsapp_on_request_event_a_site_signup(client, db, state):
+    """The stored flag (not the payload) makes it priced."""
+    owner = _owner(db, email=f"evqm-{state}@example.com")
+    ev = _event(db, owner, registration_method="whatsapp", price_on_request=True)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/events/{ev.id}",
+        json={"registration_method": "site_form"},
+        headers=auth_header(owner),
+    )
+
+
 ROUTE_CALLS = [
+    _hide_the_price_of_an_open_paid_event,
+    _hide_the_price_of_an_open_paid_experience,
+    _make_whatsapp_on_request_event_a_site_signup,
+    _post_on_request_event,
+    _make_free_event_on_request,
+    _post_on_request_experience,
+    _make_whatsapp_on_request_experience_a_site_signup,
     _reactivate_cancelled_paid_event,
     _move_past_paid_event_forward,
     _make_whatsapp_event_a_paid_site_signup,
@@ -391,6 +534,43 @@ class TestWhatIsNeverClosed:
             headers=auth_header(owner),
         )
         assert r.status_code == 200, r.text
+
+    def test_an_open_on_request_event_can_still_be_edited(self, client, db, billing_on):
+        """MEH-4423: an open «מחיר בפנייה» site sign-up is an open paid item, so
+        what exists carries on (kills was_on_request ignored, `price or 1`)."""
+        owner = _owner(db, email="edit-q@example.com")
+        ev = _event(db, owner, price_on_request=True)
+        _set_state(db, _producer_of(db, owner), "unpaid")
+        r = client.put(
+            f"/events/{ev.id}", json={"title": "שם חדש"}, headers=auth_header(owner)
+        )
+        assert r.status_code == 200, r.text
+
+    def test_an_open_on_request_experience_can_still_be_edited(
+        self, client, db, billing_on
+    ):
+        owner = _owner(db, email="edit-qx@example.com")
+        ex = _experience(db, owner, price_on_request=True)
+        _set_state(db, _producer_of(db, owner), "page_only")
+        r = client.put(
+            f"/experiences/{ex.id}",
+            json={"title": "סדנת בישול טבעוני חדשה"},
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+
+    def test_naming_a_price_for_an_open_on_request_event_asks(
+        self, client, db, billing_on
+    ):
+        """«מחיר בפנייה» → a fixed price, even 1 ₪, opens new paid bookings at a
+        price never shown before, so it asks (kills `was_price or 1`)."""
+        owner = _owner(db, email="edit-q1@example.com")
+        ev = _event(db, owner, price_on_request=True)
+        _set_state(db, _producer_of(db, owner), "page_only")
+        r = client.put(
+            f"/events/{ev.id}", json={"price": 1}, headers=auth_header(owner)
+        )
+        assert r.status_code == 403, r.text
 
     @pytest.mark.parametrize(
         "change",

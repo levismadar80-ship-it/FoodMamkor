@@ -1,0 +1,88 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   HolidayHoursConfirmClient
+ * Purpose:  MEH-4568. The page the pre-holiday email links to: it saves
+ *           the owner's choice (as usual / closed / stop the reminders) for
+ *           the coming holiday days and shows the result.
+ * Touches:  POST /holiday-hours/confirm (backend/app/routers/holiday_hours.py).
+ * Does NOT: check the link (the server checks the signed token).
+ */
+
+import { LinkBreak } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+import StatusPage from "@/components/StatusPage";
+import api from "@/lib/api";
+import useEmailLinkAction from "@/hooks/useEmailLinkAction";
+const EDIT_HREF = "/producer/dashboard/edit?group=location";
+
+/**
+ * MEH-4568: the owner answers the pre-holiday hours email.
+ *
+ * REUSES: hooks/useEmailLinkAction.js, with freshness/confirm — nothing is
+ * posted on mount; she presses «אישור».
+ *
+ * @param {{ token: string, choice: "as_usual" | "closed" | "stop" }} props
+ */
+export default function HolidayHoursConfirmClient({ token, choice }) {
+  const t = useTranslations("producer.holiday_hours");
+  const tFresh = useTranslations("page_freshness");
+  const tErr = useTranslations("error");
+  const { status, send, result } = useEmailLinkAction(
+    () => api.post("/holiday-hours/confirm", { token, choice }),
+    Boolean(token),
+  );
+
+  const other = { href: EDIT_HREF, label: t("other_hours"), testid: "holiday-hours-other" };
+  const texts = {
+    as_usual: { ask: t("ask_as_usual"), done: t("done_as_usual") },
+    closed: { ask: t("ask_closed"), done: t("done_closed") },
+    stop: { ask: t("ask_stop"), done: t("done_stop") },
+  }[choice];
+
+  if (status === "done") {
+    // MEH-4568 review: nothing written = the days were already set (an
+    // earlier answer, or the editor); never claim a change that did not happen.
+    if (choice !== "stop" && result?.written === 0) {
+      return <StatusPage icon="seed" title={t("already_set")} primary={other} testid="holiday-hours-already" />;
+    }
+    return <StatusPage icon="seed" title={texts.done} testid="holiday-hours-done" />;
+  }
+  if (status === "refused") {
+    return (
+      <StatusPage
+        icon={LinkBreak}
+        title={tErr("api.holiday_hours_cannot_save")}
+        primary={other}
+        testid="holiday-hours-refused"
+      />
+    );
+  }
+  if (status === "dead") {
+    return <StatusPage icon={LinkBreak} title={tErr("api.holiday_hours_dead_link")} primary={other} testid="holiday-hours-dead" />;
+  }
+  if (status === "retry") {
+    return (
+      <StatusPage
+        icon={LinkBreak}
+        title={tErr("generic")}
+        primary={{ label: tErr("retry"), onClick: send, testid: "holiday-hours-retry" }}
+        secondary={other}
+      />
+    );
+  }
+  return (
+    <StatusPage
+      icon="seed"
+      title={texts.ask}
+      primary={{
+        label: status === "sending" ? tFresh("sending") : t("confirm"),
+        onClick: status === "sending" ? undefined : send,
+        testid: "holiday-hours-yes",
+      }}
+      secondary={choice === "stop" ? undefined : other}
+      testid="holiday-hours-ask"
+    />
+  );
+}

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import {
-  CATEGORY_ICONS,
+  CATEGORY_GLYPHS,
   CATEGORY_GLYPH_FALLBACK,
   DEFAULT_CATEGORY_STYLE,
   categoryGlyphKey,
@@ -12,7 +12,8 @@ import {
 } from "../lib/category-registry";
 
 // MEH-1482: the backend taxonomy (backend/seed_data.py CATEGORIES) and the
-// frontend glyph map (CATEGORY_ICONS, surfaced through lib/category-registry.js)
+// frontend glyph map (CATEGORY_GLYPHS by slug since MEH-4467, surfaced through
+// lib/category-registry.js; a seed name reaches its slug via NAME_TO_SLUG)
 // are two hand-maintained lists that must stay aligned — a seeded category with
 // no glyph key silently falls through to the DEFAULT Leaf on chips / the
 // register selector / home cards (the exact class of drift MEH-927/MEH-743/
@@ -20,10 +21,10 @@ import {
 //
 // This is the guard: it re-derives the seed category names from seed_data.py
 // (read as TEXT — never import/execute Python) and asserts every one has a key
-// in CATEGORY_ICONS. Direction is one-way — seed ⊆ glyph keys ONLY. Registry-only
+// in CATEGORY_GLYPHS. Direction is one-way — seed ⊆ glyph keys ONLY. Registry-only
 // keys are allowed (the CATEGORY_STYLES map deliberately carries 2 stale
 // combined legend keys that match no live DB category — MEH-1453 shape note;
-// those live in CATEGORY_STYLES, not CATEGORY_ICONS, and are out of scope for
+// those live in CATEGORY_STYLES, not CATEGORY_GLYPHS, and are out of scope for
 // this seed⊆glyph check anyway). The Phase B reverse direction (flag orphan
 // registry keys) is MEH-1456, not this test.
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -66,22 +67,29 @@ function seedCategoryNames() {
  * Scoped to the `NAME_TO_SLUG = { … }` block so `_HEBREW_TO_LATIN` below it —
  * same `"x": "y",` shape, 27 rows — cannot leak in.
  */
-function slugTableNames() {
+function slugTable() {
   const src = readFileSync(SLUG_TABLE_PATH, "utf8");
   const block = src.match(/NAME_TO_SLUG\s*=\s*\{([\s\S]*?)\n\}/);
-  if (!block) return [];
-  const rowRe = /"([^"]+)"\s*:\s*"[^"]*"/g;
-  const names = [];
+  if (!block) return {};
+  const rowRe = /"([^"]+)"\s*:\s*"([^"]*)"/g;
+  const table = {};
   let m;
   while ((m = rowRe.exec(block[1])) !== null) {
-    names.push(m[1]);
+    table[m[1]] = m[2];
   }
-  return names;
+  return table;
 }
+
+function slugTableNames() {
+  return Object.keys(slugTable());
+}
+
+/** MEH-4467: a seed category's slug, from the backend's own table. */
+const slugOf = (name) => slugTable()[name] ?? "";
 
 describe("MEH-1482 seed ↔ category-registry glyph drift gate", () => {
   const seedNames = seedCategoryNames();
-  const glyphKeys = new Set(Object.keys(CATEGORY_ICONS));
+  const glyphKeys = new Set(Object.keys(CATEGORY_GLYPHS));
 
   it("parsed a non-empty seed category list (guards a regex/format no-op)", () => {
     expect(seedNames.length).toBeGreaterThan(0);
@@ -89,7 +97,7 @@ describe("MEH-1482 seed ↔ category-registry glyph drift gate", () => {
   });
 
   it("every seed_data.py category name has a glyph key in category-registry.js", () => {
-    const missing = seedNames.filter((name) => !glyphKeys.has(name));
+    const missing = seedNames.filter((name) => !glyphKeys.has(slugOf(name)));
     expect(
       missing,
       missing.length
@@ -136,12 +144,12 @@ describe("MEH-2163 category-glyph registry: total lookup + backend coverage", ()
   });
 
   it("every backend category resolves to its OWN glyph, not the fallback", () => {
-    const fellBack = seedNames.filter((name) => resolveCategoryGlyph(name).isFallback);
+    const fellBack = seedNames.filter((name) => resolveCategoryGlyph(slugOf(name)).isFallback);
     expect(
       fellBack,
       fellBack.length
         ? `Backend categories with no glyph of their own (they render the ` +
-          `fallback): ${fellBack.join(", ")} — add a row to CATEGORY_ICONS in ` +
+          `fallback): ${fellBack.join(", ")} — add a row to CATEGORY_GLYPHS in ` +
           `frontend/components/CategoryIcons.jsx.`
         : undefined,
     ).toEqual([]);
@@ -175,7 +183,7 @@ describe("MEH-2163 category-glyph registry: total lookup + backend coverage", ()
   });
 
   // The discriminating case. Any OTHER unknown key is answered identically by
-  // `CATEGORY_ICONS[key] || FALLBACK` and by `Object.hasOwn` — the two forms
+  // `CATEGORY_GLYPHS[key] || FALLBACK` and by `Object.hasOwn` — the two forms
   // are indistinguishable except on names that exist on Object.prototype, where
   // the `||` form hands back a builtin as a "glyph component" and the fallback
   // never fires. The first expectation is the control that proves these four
@@ -183,7 +191,7 @@ describe("MEH-2163 category-glyph registry: total lookup + backend coverage", ()
   // for an ordinary unknown-key test.
   it("a prototype-member name falls back (|| would return a builtin here)", () => {
     for (const key of ["constructor", "toString", "valueOf", "__proto__"]) {
-      expect(CATEGORY_ICONS[key], `${key} must be truthy via the prototype`).toBeTruthy();
+      expect(CATEGORY_GLYPHS[key], `${key} must be truthy via the prototype`).toBeTruthy();
       const { glyph, isFallback } = resolveCategoryGlyph(key);
       expect(isFallback, `${key} must not resolve through the prototype`).toBe(true);
       expect(glyph).toBe(CATEGORY_GLYPH_FALLBACK);
@@ -192,11 +200,14 @@ describe("MEH-2163 category-glyph registry: total lookup + backend coverage", ()
 
   // The key indirection MEH-1456 will swap. Pinned so that swap is a visible,
   // reviewed change rather than a silent one.
-  it("categoryGlyphKey is the slug (MEH-1456 swap, done in MEH-3076)", () => {
-    expect(categoryGlyphKey("בשר")).toBe("meat");
+  it("categoryGlyphKey is the slug, and only the slug (MEH-3076, MEH-4467)", () => {
+    expect(categoryGlyphKey("meat")).toBe("meat");
     expect(categoryGlyphKey({ name: "בשר", slug: "meat" })).toBe("meat");
-    // a renamed row keeps its glyph: the slug wins over a name the list lacks
+    // a renamed row keeps its glyph: the slug is the key
     expect(categoryGlyphKey({ name: "בשר טרי", slug: "meat" })).toBe("meat");
+    // a Hebrew name alone keys on nothing
+    expect(categoryGlyphKey("בשר")).toBe("");
+    expect(categoryGlyphKey({ name: "בשר" })).toBe("");
     expect(categoryGlyphKey(null)).toBe("");
   });
 });

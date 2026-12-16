@@ -6,6 +6,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import AdminReviewsPage from "@/app/[locale]/admin/reviews/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the queue reads through useAdminList (SWR + the signed-in user).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 vi.mock("@phosphor-icons/react", () => ({
   Star: (props) => <span {...props} />,
@@ -55,7 +61,7 @@ const row = (id, conflict) => ({
 
 async function renderWith(rows) {
   mockResponse.current = { data: rows };
-  render(<AdminReviewsPage />);
+  render(<AdminReviewsPage />, { wrapper: FreshSwr });
   await screen.findByText(`${rows.length} מתוך ${rows.length}`);
 }
 const tags = () => screen.queryAllByTestId("review-conflict-tag").map((n) => n.textContent);

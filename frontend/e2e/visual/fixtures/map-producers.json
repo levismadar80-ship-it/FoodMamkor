@@ -9,7 +9,8 @@
     "categories": [
       {
         "id": 4,
-        "name": "לחמים ואפייה"
+        "name": "לחמים ואפייה",
+        "slug": "bread"
       }
     ],
     "images": [
@@ -45,7 +46,8 @@
     "categories": [
       {
         "id": 3,
-        "name": "חלב וגבינות"
+        "name": "חלב וגבינות",
+        "slug": "dairy"
       }
     ],
     "images": [
@@ -115,7 +117,8 @@
     "categories": [
       {
         "id": 1,
-        "name": "בשר"
+        "name": "בשר",
+        "slug": "meat"
       }
     ],
     "images": [],
@@ -149,7 +152,8 @@
     "categories": [
       {
         "id": 5,
-        "name": "דבש"
+        "name": "דבש",
+        "slug": "honey"
       }
     ],
     "images": [],
@@ -183,7 +187,8 @@
     "categories": [
       {
         "id": 6,
-        "name": "שמנים"
+        "name": "שמנים",
+        "slug": "oil"
       }
     ],
     "images": [],

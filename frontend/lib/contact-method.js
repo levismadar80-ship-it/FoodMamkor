@@ -3,8 +3,8 @@
  * Primary contact method helpers (MEH-17). Pure functions — no React.
  *
  * Producers pick one of whatsapp | phone | website | email | instagram |
- * facebook | external_order as the CTA channel (MEH-296 added the last
- * three). ProducerDetail renders it as the big primary button;
+ * facebook | external_order | reservation as the CTA channel (MEH-296 added
+ * instagram / facebook / external_order, MEH-4564 the booking link). ProducerDetail renders it as the big primary button;
  * ProducerCard highlights the matching icon.
  */
 
@@ -134,6 +134,9 @@ export function contactHref(method, producer, waMessage = "") {
       return httpUrl(producer.facebook);
     case "external_order":
       return isMehamakorLink(producer.external_order_form) ? null : httpUrl(producer.external_order_form);
+    // MEH-4564: the table-booking link; same loop guard as the order form.
+    case "reservation":
+      return isMehamakorLink(producer.reservation_url) ? null : httpUrl(producer.reservation_url);
     case "whatsapp_group":
       return httpUrl(producer.whatsapp_group);
     default:
@@ -227,7 +230,7 @@ export function isWhatsAppPrimary(producer) {
 // renders the shared ContactCard, its only outside caller).
 function isExternalMethod(method) {
   // MEH-296: instagram/facebook/external_order also open in a new tab.
-  return ["website", "instagram", "facebook", "external_order"].includes(method);
+  return ["website", "instagram", "facebook", "external_order", "reservation"].includes(method);
 }
 
 export function isPrimaryExternal(producer) {

@@ -10,6 +10,7 @@ import {
   EnvelopeSimple,
   FacebookLogo,
   Receipt,
+  CalendarCheck,
 } from "@phosphor-icons/react";
 
 /**
@@ -111,6 +112,8 @@ const CTA_VARIANTS = {
   instagram: { Icon: InstagramGlyph, className: OUTLINE },
   facebook: { Icon: FacebookGlyph, className: OUTLINE },
   external_order: { Icon: ExternalOrderGlyph, className: OUTLINE },
+  // MEH-4564: the booking link (Ontopo, Tabit…), outlined like the other links.
+  reservation: { Icon: phosphor(CalendarCheck), className: OUTLINE },
 };
 
 /**

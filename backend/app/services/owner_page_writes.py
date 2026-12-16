@@ -1,21 +1,24 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner page tools PR)
 """
 Module:   owner_page_writes
-Purpose:  The owner's product create/update and availability (pause,
+Purpose:  The owner's product create/update/delete and availability (pause,
           vacation) saves, as functions both the dashboard routes and the
           owner MCP tools call, so an AI app saves exactly what the
           dashboard saves: same checks, same AI review, same alerts.
 Touches:  products, product_tags, producers (availability columns) ·
-          BackgroundTasks (admin content ping, favourite alerts).
+          BackgroundTasks (admin content ping, favourite alerts, stamp check).
 Does NOT: route, rate-limit or authenticate (routers/producer_me.py and
           services/mcp_owner_page_writes.py do), or save the business card
           (services/producer_owner_update.py update_owner_producer).
 Related:  routers/producer_me.py create_my_product / update_my_product /
-          set_availability_state · services/owner_products.py (the lookup
+          delete_my_product / set_availability_state · services/owner_products.py (the lookup
           and the row rules) · services/mcp_owner_page_writes.py.
 History:  moved verbatim from routers/producer_me.py for the owner MCP page
           tools (08/12/2026, refs MEH-2109). One change: set_owner_availability
           takes the producer, and the 404 for a missing one stays in the router.
+          delete_owner_product moved the same way (13/12/2026, owner MCP
+          delete_product). MEH-4406: a stamp sent to review is queued for the
+          AI check that approves it on a full match (packaging_stamp_auto).
 """
 
 from datetime import datetime, timezone
@@ -39,8 +42,14 @@ from app.services.availability_validation import (
     validate_transition,
 )
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
-from app.services.owner_products import apply_product_update
+from app.services.owner_products import (
+    apply_product_update,
+    not_owner_removed,
+    remove_synced_product,
+    synced_from_live_source,
+)
 from app.services.packaging_stamp import refresh_stamp_status, stamp_snapshot
+from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
 from app.services.producer_owner_update import _test_cause
 from app.services.product_tags import sync_owner_tags, tag_columns
 from app.utils.clock import utc_now
@@ -52,7 +61,9 @@ def create_owner_product(
     """POST /producers/me/products, end to end (commits)."""
     # MEH-3022: per-business cap (app/limits.py).
     enforce_cap(
-        db.query(Product).filter(Product.producer_id == user.producer_id).count(),
+        db.query(Product)
+        .filter(Product.producer_id == user.producer_id, not_owner_removed())
+        .count(),
         "products",
     )
     assert_own_new_images(user, data.image_url)  # MEH-3247
@@ -71,6 +82,7 @@ def create_owner_product(
     db.add(product)
     db.commit()
     db.refresh(product)
+    _queue_stamp_review(background_tasks, product, stamp_snapshot(None))
 
     # PR #404 (3b7e3ea5, "audit Gap A"): notify favoriting users who opted in
     # for new-product alerts. Wires the previously-orphaned "new_product"
@@ -124,7 +136,25 @@ def update_owner_product(
     sync_owner_tags(product, user.id, tags_before)  # type: ignore[arg-type]  # MEH-4237
     db.commit()
     db.refresh(product)
+    _queue_stamp_review(background_tasks, product, before)
     return product
+
+
+def _queue_stamp_review(
+    background_tasks: BackgroundTasks, product: Product, before: tuple[Any, Any]
+) -> None:
+    """MEH-4406: a stamp this save sent to review is read once by the AI and
+    approved when everything matches; a save that left it as it was reads
+    nothing (no AI spend on a price edit)."""
+    after = stamp_snapshot(product)
+    if product.packaging_stamp_status != "pending" or after == before:
+        return
+    background_tasks.add_task(
+        auto_review_stamp,
+        product.id,  # type: ignore[arg-type]
+        str(after[1]),
+        str(after[0]),
+    )
 
 
 def set_owner_availability(
@@ -170,3 +200,32 @@ def set_owner_availability(
         if producer.vacation_until
         else None,
     }
+
+
+def delete_owner_product(db: Session, product: Product) -> bool:
+    """Remove the owner's product and commit. True when the row was deleted;
+    False when a connected source still sends it, so it is only hidden (a
+    deleted row would come back as a new draft on the next sync, ADR-044 §7).
+    The caller has already checked the product is hers (own_product_or_404)."""
+    if synced_from_live_source(db, product):
+        remove_synced_product(product)
+        db.commit()
+        return False
+
+    # MEH-375 (YF-2): capture image_url BEFORE db.delete; destroy after
+    # commit per the external-cleanup rule. Truthy guard skips the
+    # logger spam for products that never had an image.
+    old_image_url = product.image_url
+
+    db.delete(product)
+    db.commit()
+
+    if old_image_url:
+        from app.cloudinary_utils import destroy_image
+
+        destroy_image(
+            old_image_url,  # type: ignore[arg-type, unused-ignore]
+            context="producer_me.delete_my_product image",
+            db=db,  # MEH-3247
+        )
+    return True

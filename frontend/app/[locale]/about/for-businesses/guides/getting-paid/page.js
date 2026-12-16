@@ -32,18 +32,12 @@ export async function generateMetadata({ params }) {
 }
 
 const BLOCKS_STRUCTURE = [
-  { type: "h3", key: "b0" },
-  { type: "p", key: "b1" },
-  { type: "h3", key: "b2" },
-  { type: "p", key: "b3" },
-  { type: "h3", key: "b4" },
-  { type: "p", key: "b5" },
-  { type: "ul", key: "b6", count: 3 },
-  { type: "p", key: "b7" },
-  { type: "h3", key: "b8" },
-  { type: "p", key: "b9" },
-  { type: "h3", key: "b10" },
-  { type: "p", key: "b11" },
+  // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
+  { type: "ol", key: "s0", count: 4 },
+  { type: "details", key: "s1", list: { type: "ul", key: "s2", count: 4 } },
+  { type: "details", key: "s3", list: { type: "p", key: "s4" } },
+  { type: "h3", key: "s5" },
+  { type: "p", key: "s6" },
 ];
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "getting-paid")?.readMinutes;

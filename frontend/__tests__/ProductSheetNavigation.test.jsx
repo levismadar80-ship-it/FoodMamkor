@@ -58,6 +58,7 @@ vi.mock("@phosphor-icons/react", () => ({
   InstagramLogo: () => <span data-testid="icon-instagram" />,
   FacebookLogo: () => <span data-testid="icon-facebook" />,
   Receipt: () => <span data-testid="icon-receipt" />,
+  CalendarCheck: () => <span data-testid="icon-calendar-check" />,
   CaretLeft: () => <span data-testid="caret-left" />,
   CaretRight: () => <span data-testid="caret-right" />,
   CaretDown: () => <span />,

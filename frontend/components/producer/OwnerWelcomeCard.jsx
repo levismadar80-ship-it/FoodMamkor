@@ -3,24 +3,81 @@
 
 /**
  * Module:   OwnerWelcomeCard
- * Purpose:  A one-time «ברוכים הבאים למהמקור» note from the founders (Sapir + Topaz, MEH-3323) at the top of
- *           the dashboard home for a new business (≤ 30 days old), closed for
- *           good on «סגירה». No tour: NN/g found tours don't help (MEH-3200
- *           research, copy approved word for word by Sapir 14/11).
- * Does NOT: decide when it shows (hooks/useWhatsNew.js useOwnerWelcome).
- * History:  MEH-3200 (creation) · MEH-3720 (question line opens the support sheet).
+ * Purpose:  The «ברוכים הבאים למהמקור» card at the top of the dashboard home
+ *           for a new business (≤ 30 days old), closed for good on «סגירה».
+ *           One card, like Shopify's setup guide: a line from the team, the
+ *           three stages of a page (מכינים · בבדיקה · באוויר) with the current
+ *           one marked, the setup checklist inside it (`children`), what
+ *           happens next in this stage, and that stage's buttons.
+ * Does NOT: decide when it shows (hooks/useWhatsNew.js useOwnerWelcome), own
+ *           the checklist (ProfileCompletenessCard, passed as children), or
+ *           pick a contact channel — «שאלה? כתבו לנו» opens the one contact
+ *           sheet (SupportContactSheet), which lists every channel.
+ * History:  MEH-3200 (creation) · MEH-3720 (question line opens the support
+ *           sheet) · MEH-4467 (Sapir 9/12: one card with stages and the
+ *           checklist inside; «צוות מהמקור»; no «להשלמת העמוד» on a complete
+ *           page; copy approved word for word).
  */
 
+import Pressable from "@/components/ui/Pressable";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
-/** @param {{ onClose: () => void, onSupport?: () => void, showCta?: boolean }} props */
-// MEH-3079: showCta=false while the completeness card (same action) is on screen.
-export default function OwnerWelcomeCard({ onClose, onSupport, showCta = true }) {
+const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
+
+const PRIMARY =
+  "min-h-touch inline-flex items-center rounded-full px-4 bg-primary text-background text-sm font-medium hover:bg-primary-dark transition focus-ring";
+const OUTLINED =
+  "min-h-touch inline-flex items-center rounded-full px-4 border border-primary text-primary text-sm font-medium hover:bg-primary/5 transition focus-ring";
+
+/**
+ * @param {{ stage: "draft" | "pending" | "live" }} props
+ */
+function StageBar({ stage }) {
   const t = useTranslations("dashboard.producer.welcome_card");
+  const current = STAGES.indexOf(stage);
+  return (
+    // role="list": Safari drops list semantics once list-style is none.
+    // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role (above)
+    <ol role="list" aria-label={t("stages_label")} className="grid grid-cols-3 gap-1.5 mt-4" data-testid="owner-welcome-stages">
+      {STAGES.map((key, i) => (
+        <li
+          key={key}
+          aria-current={i === current ? "step" : undefined}
+          data-testid="owner-welcome-stage"
+          className={`text-xs ${i === current ? "font-semibold text-primary" : "text-fg-muted"}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`block h-1.5 rounded-full mb-1.5 ${i <= current ? "bg-primary" : "bg-border"}`}
+          />
+          {t(`stages.${key}`)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * @param {{
+ *   onClose: () => void,
+ *   onSupport?: () => void,
+ *   stage?: "draft" | "pending" | "live" | null,
+ *   pageHref?: string | null,
+ *   children?: import("react").ReactNode,
+ * }} props
+ * `stage` null (a status outside the three, e.g. rejected) shows no stage bar,
+ * no stage text and no stage buttons. `pageHref` is the public page of a live
+ * business. `children` is the setup checklist while it has something to do.
+ */
+export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, pageHref = null, children = null }) {
+  const t = useTranslations("dashboard.producer.welcome_card");
+  // The same words as the nav's «צפייה בעמוד» link: one key for one label.
+  const tNav = useTranslations("dashboard.producer.nav");
   return (
     <section
       data-testid="owner-welcome"
+      data-stage={stage ?? undefined}
       aria-labelledby="owner-welcome-heading"
       className="bg-surface border border-primary rounded-lg p-4 mb-6"
     >
@@ -28,38 +85,52 @@ export default function OwnerWelcomeCard({ onClose, onSupport, showCta = true })
         {t("title")}
       </h2>
       <p className="text-sm text-text mt-2">{t("body")}</p>
-      {/* MEH-3720: opens the one «צרו קשר» sheet (WhatsApp first) instead of
-          a direct wa.me link — the same contact pattern as the rest of the dashboard. */}
-      {onSupport ? (
-        <button
-          type="button"
-          onClick={onSupport}
-          data-testid="owner-welcome-whatsapp"
-          className="inline-block text-sm text-fg-muted mt-2 underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text text-start"
-        >
-          {t("whatsapp")}
-        </button>
-      ) : (
-        <p className="text-sm text-fg-muted mt-2">{t("whatsapp")}</p>
+      {stage && <StageBar stage={stage} />}
+      {children}
+      {stage && (
+        <p className="text-sm text-text bg-primary/5 rounded-md px-3 py-2.5 mt-4" data-testid="owner-welcome-next">
+          {t(`next.${stage}`)}
+        </p>
+      )}
+      {stage === "pending" && (
+        <div className="flex flex-wrap items-center gap-3 mt-4">
+          <Link href="/producer/dashboard/preview" data-testid="owner-welcome-preview" className={OUTLINED}>
+            {t("preview")}
+          </Link>
+        </div>
+      )}
+      {stage === "live" && (
+        <div className="flex flex-wrap items-center gap-3 mt-4">
+          <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={PRIMARY}>
+            {t("share")}
+          </Link>
+          {pageHref && (
+            <Link href={pageHref} data-testid="owner-welcome-view" className={OUTLINED}>
+              {tNav("view_page")}
+            </Link>
+          )}
+        </div>
       )}
       <div className="flex items-center gap-3 mt-3">
-        {showCta && (
-        <Link
-          href="/producer/dashboard/edit"
-          data-testid="owner-welcome-cta"
-          className="min-h-touch inline-flex items-center rounded-full px-4 bg-primary text-background text-sm font-medium hover:bg-primary-dark transition"
-        >
-          {t("cta")}
-        </Link>
+        {/* MEH-3720: opens the one «צרו קשר» sheet, every channel in it. */}
+        {onSupport && (
+          <Pressable
+            type="button"
+            onClick={onSupport}
+            data-testid="owner-welcome-support"
+            className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text text-start focus-ring rounded"
+          >
+            {t("question")}
+          </Pressable>
         )}
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           data-testid="owner-welcome-close"
-          className="min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
+          className="ms-auto min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
         >
           {t("close")}
-        </button>
+        </Pressable>
       </div>
     </section>
   );

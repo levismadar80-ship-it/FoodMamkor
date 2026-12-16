@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import RescueTab from "@/components/dashboard/RescueTab";
-import BackLink from "@/components/ui/BackLink";
 import { Link } from "@/i18n/navigation";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
+import PageHeader from "@/components/ui/PageHeader";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -30,11 +30,12 @@ export default async function RescueDashboardPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="rescue-dashboard-page">
-      <BackLink href="/producer/dashboard/tools" label={t("back")} />
-      {/* MEH-3271: the page title is the page's h1 (it was an h2 with no h1
-          above it). Same classes, so nothing moves on screen. */}
-      <h1 className="font-headline-md text-xl font-black text-text mt-1 mb-1">{t("title")}</h1>
-      <p className="font-body-sm text-sm text-fg-muted mb-2">{t("lead")}</p>
+      {/* MEH-4469: the shared dashboard header (was a hand-written h1, MEH-3271). */}
+      <PageHeader
+        back={{ href: "/producer/dashboard/tools", label: t("back") }}
+        title={t("title")}
+        description={t("lead")}
+      />
       {/* MEH-2733: the printable till card (MEH-2649) was reachable from nowhere. */}
       <Link
         href="/producer/dashboard/rescue/counter-card"

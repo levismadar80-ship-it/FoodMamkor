@@ -279,6 +279,22 @@ def _outbound_guard_as_production(monkeypatch, request):
 
 
 @pytest.fixture(autouse=True)
+def _reminders_run_on_a_weekday(monkeypatch):
+    """Notifications audit 10/12: the onboarding tips and the signup reminders
+    send nothing on Shabbat or a festival (services/owner_email_prefs.py
+    rest_day_today). Their tests assert what a weekday run sends, so the
+    Israel date those jobs read is pinned to an ordinary Tuesday; without it
+    they go red whenever CI runs on a Saturday. A test about the rest-day
+    skip patches it again."""
+    from datetime import date
+
+    from app.services import owner_email_prefs
+
+    monkeypatch.setattr(owner_email_prefs, "israel_today", lambda: date(2026, 12, 15))
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _mock_hibp_clean(monkeypatch, request):
     """MEH-306: stub HIBP to "no match" by default for tests that exercise
     validate_password through the API surface (test_api.py + test_auth.py).
@@ -425,6 +441,28 @@ def make_producer(
     db.commit()
     db.refresh(producer)
     return producer
+
+
+def add_main_address(db, producer: Producer, *, commit: bool = True):
+    """MEH-4561: the primary location a pickup slot with no point is picked up
+    at, as registration writes it (producer_queries.create_primary_branch_location).
+    make_producer leaves it out on purpose (map and location counts); a test
+    whose business takes pickup orders without a pickup point adds it here."""
+    from app.models.catalog import ProducerLocation
+
+    loc = ProducerLocation(
+        producer_id=producer.id,
+        kind="branch",
+        is_primary=True,
+        city=producer.city,
+        lat=producer.lat,
+        lng=producer.lng,
+        location_precision="approximate",
+    )
+    db.add(loc)
+    if commit:
+        db.commit()
+    return loc
 
 
 def make_category(

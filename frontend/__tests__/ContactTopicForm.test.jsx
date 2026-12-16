@@ -91,6 +91,20 @@ describe("/contact — topic select", () => {
     expect(document.body.textContent).not.toContain("bogus");
   });
 
+  it("a topic she picks stays when another param joins the address (MEH-4467)", async () => {
+    at("?topic=business");
+    const { rerender } = renderContact();
+    await waitFor(() => expect(screen.getByTestId("contact-topic").value).toBe("business"));
+    fireEvent.change(screen.getByTestId("contact-topic"), { target: { value: "correction" } });
+    at("?topic=business&utm_source=x");
+    rerender(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <ContactClient />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("contact-topic").value).toBe("correction");
+  });
+
   it("the reader can change the topic", async () => {
     at("");
     renderContact();

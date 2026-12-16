@@ -56,7 +56,13 @@ const PAGES = ["/", "/producers", "/map", "/events", "/about"];
 // Staging answers robots.txt "Disallow: /" on purpose (it must never be
 // indexed), which costs every staging page ~8 SEO points that production does
 // not lose. Skip exactly those two audits off production, so the SEO line
-// measures the same thing on both.
+// measures the same thing on both. Because robots-txt runs on production
+// only, a robots.txt line the Lighthouse version does not know reds the first
+// release that ships it and never staging: Lighthouse 12.6.1 (@lhci/cli
+// 0.15.1) scored the MEH-2109 Agentmap/Schemamap lines 0 on v1.5.40, so the
+// workflow runs @lhci/cli 0.17.0 (Lighthouse 13.8.0, which knows both). A new
+// robots.txt directive is checked against the bundled version's safelist
+// (core/audits/seo/robots-txt.js) first (MEH-4088).
 const isProduction = /^https:\/\/mehamakor\.co\.il$/.test(base);
 
 // MEH-3748: /events is noindex ON PURPOSE while its hub is known to be empty
@@ -95,10 +101,35 @@ function eventsInSitemap(origin) {
   }
 }
 
+/**
+ * MEH-4088 (Sapir 09/12, option «גם וגם»): one byte line per page, not one
+ * for the whole site. The single 1,300 KiB line was red on every release from
+ * 27/11 on the two catalog pages only — they carry one card per business, and
+ * the catalog grew to 32 businesses — so it no longer warned about anything.
+ * Measured on v1.5.39 (run 48347644896, median of 3): / 1,419,858 B,
+ * /producers 1,441,038 B. Each line below is that page's weight after
+ * PR #6222 (about 10 KB less) plus about 5%: a new heavy dependency or a
+ * payload regression still goes red. THE LINES ONLY GO DOWN: each cut from
+ * the follow-up card lowers its page's line in the same PR. A page not listed
+ * keeps the site line.
+ */
+const SITE_BYTE_BUDGET = 1300 * 1024;
+const PAGE_BYTE_BUDGETS = { "/": 1430 * 1024, "/producers": 1455 * 1024 };
+
+/** `matchingUrlPattern` for exactly one page path (no query, optional trailing slash). */
+function pagePattern(path) {
+  return `^https?://[^/]+${path === "/" ? "" : path}/?$`;
+}
+
+/** Every entry of the matrix carries the byte line of the pages it matches. */
+function withByteBudget(assertions, budget) {
+  return { ...assertions, "total-byte-weight": ["error", { maxNumericValue: budget, aggregationMethod: "median" }] };
+}
+
 function buildAssert(eventsNoindexExpected) {
   const assertions = {
     // error — regressions the diff causes
-    "total-byte-weight": ["error", { maxNumericValue: 1300 * 1024, aggregationMethod: "median" }],
+    "total-byte-weight": ["error", { maxNumericValue: SITE_BYTE_BUDGET, aggregationMethod: "median" }],
     "resource-summary:script:size": ["error", { maxNumericValue: 760 * 1024, aggregationMethod: "median" }],
     "cumulative-layout-shift": ["error", { maxNumericValue: 0.1, aggregationMethod: "median" }],
     "categories:accessibility": ["error", { minScore: 0.95, aggregationMethod: "median" }],
@@ -109,7 +140,16 @@ function buildAssert(eventsNoindexExpected) {
     "largest-contentful-paint": ["warn", { maxNumericValue: 7000, aggregationMethod: "median" }],
     "total-blocking-time": ["warn", { maxNumericValue: 1200, aggregationMethod: "median" }],
   };
-  if (!eventsNoindexExpected) return { assertions };
+  // MEH-4088: the pages with their own byte line, then everything else. The
+  // patterns do not overlap, so each page is asserted by exactly one entry.
+  const budgeted = Object.entries(PAGE_BYTE_BUDGETS).map(([path, budget]) => ({
+    matchingUrlPattern: pagePattern(path),
+    assertions: withByteBudget(assertions, budget),
+  }));
+  const notBudgeted = `^(?!${Object.keys(PAGE_BYTE_BUDGETS).map((path) => pagePattern(path).slice(1)).join("|")})`;
+  if (!eventsNoindexExpected) {
+    return { assertMatrix: [...budgeted, { matchingUrlPattern: `${notBudgeted}.*$`, assertions }] };
+  }
   const { "categories:seo": _seo, ...rest } = assertions;
   const perAudit = Object.fromEntries(
     // Off production robots-txt is skipped at collect (above); asserting it would fail on "did not run".
@@ -117,7 +157,8 @@ function buildAssert(eventsNoindexExpected) {
   );
   return {
     assertMatrix: [
-      { matchingUrlPattern: "^(?!.*/events/?$).*$", assertions },
+      ...budgeted,
+      { matchingUrlPattern: `${notBudgeted}(?!.*/events/?$).*$`, assertions },
       {
         matchingUrlPattern: "/events/?$",
         assertions: {
@@ -140,6 +181,7 @@ console.log(
 
 module.exports = {
   buildAssert,
+  PAGE_BYTE_BUDGETS,
   ci: {
     collect: {
       url: PAGES.map((p) => base + p),

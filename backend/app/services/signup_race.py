@@ -11,12 +11,14 @@ Does NOT: decide what to answer — routers/auth.py `register` and
 Related:  backend/app/models/models.py `User.email` (unique=True), the
           constraint that a lost race hits.
 History:  MEH-4104 (creation). MEH-4227 (MEH-3883 audit): commit_new_oauth_user,
-          the same race at the three OAuth first-login sites.
+          the same race at the three OAuth first-login sites. Refs MEH-4259:
+          user_by_email, canonical_email (one address, any letter case).
 """
 
 import logging
 from typing import Any
 
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -41,7 +43,7 @@ def commit_new_signup(db: Session, email: str) -> bool:
         db.rollback()
         # MEH-4104: re-read after the rollback. Only a row that now owns the
         # email proves the failure was the race and not another constraint.
-        if db.query(User.id).filter(User.email == email).first() is None:
+        if user_by_email(db, email) is None:  # Refs MEH-4259: stored lowercased
             raise
         logger.info("signup lost a same-email race; answering with the ack")
         return False
@@ -69,7 +71,7 @@ def commit_new_oauth_user(
         # The same identity first: a second tab of this login signs in.
         winner = db.query(User).filter(provider_col == provider_id).first()
         if winner is None:
-            winner = db.query(User).filter(User.email == email).first()
+            winner = user_by_email(db, email)
         if winner is None:
             raise
         logger.info("oauth first login lost a race; using the committed account")
@@ -84,3 +86,41 @@ def drop_orphan_avatar(url: str | None, db: Session) -> None:
         from app.cloudinary_utils import destroy_image
 
         destroy_image(url, context="signup_race.drop_orphan_avatar", db=db)
+
+
+# --- One address, whatever its letter case (Refs MEH-4259, 09/12/2026) ---
+# The owner of «דבש הרמה» had two accounts, golan… and Golan…: signup and the
+# Google / Apple fallback matched the address case-sensitively, so a capital
+# letter opened a second account. Gmail, Outlook and every big site treat the
+# address as one; Django and Devise store it lowercased. New addresses are
+# stored lowercased by User's @validates("email"); old rows keep their case,
+# so every lookup by address goes through user_by_email.
+# DO NOT match the super admin this way: is_super_admin stays exact (MEH-2890).
+
+
+def canonical_email(email: str) -> str:
+    """The stored form of an address: trimmed and lowercased."""
+    return email.strip().lower()
+
+
+def user_by_email(db: Session, email: str | None) -> User | None:
+    """The account on this address. An exact match first (so an account whose
+    stored address has capitals behaves as before), then any letter case,
+    preferring a business account, then the oldest. None for no address."""
+    if not email:
+        return None
+    # One query whether the address exists or not: login, signup and password
+    # reset must take the same time for a known and an unknown address
+    # (MEH-626, MEH-328). No index on lower(email) yet (needs the old case
+    # pairs merged first); the users table is small.
+    return (
+        db.query(User)
+        .filter(func.lower(User.email) == canonical_email(email))
+        .order_by(
+            (User.email == email.strip()).desc(),
+            User.producer_id.is_(None),
+            User.created_at,
+            User.id,
+        )
+        .first()
+    )

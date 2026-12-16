@@ -32,8 +32,8 @@ Uniformity where a machine reads, variety where a person reads. Three approved s
 | Sentence | Job | Where |
 |---|---|---|
 | **במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.** | What the site is (`SITE_DESCRIPTION`) | Google meta description, Organization JSON-LD `description`, `llms.txt`, PWA manifest (the /en manifest-en.json carries the English `seo.site.description`, MEH-4380) |
-| **אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | Home hero subheading, the shared-link card (og/twitter), JSON-LD `slogan` |
-| **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Footer; presenting the site to a business |
+| **אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | Home hero subheading, the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
+| **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Footer, «לבתי עסק» group (MEH-3080); presenting the site to a business |
 
 - The descriptor leads with **finding** («מוצאים»), because the problem the site solves is not knowing where to find local food. Approved word for word by Sapir, 18/11/2026.
 - **Do not** replace it with a category noun. «מדריך» was read as "a guide for businesses" (MEH-3424 research).
@@ -53,7 +53,7 @@ Surfaces may use clause 1 alone where space forbids the full version. Clause 2 m
 
 ### Tagline vs hero subtitle — different decisions
 
-The **tagline** is specced for: footer brand line, `/about` narrative. **Not the OpenGraph card or the Hebrew meta description** since 2026-11-18: the meta description carries the descriptor and the OpenGraph card the brand sentence (§1b, [ADR-043](./decisions/ADR-043-site-descriptor.md)). Before that, from 2026-11-12, the meta description carried the canonical sentence (`CANONICAL_SENTENCE`), because ChatGPT read the tagline there as the site's self-description ([ADR-041](./decisions/ADR-041-home-meta-description-canonical-sentence.md), MEH-2968). The footer renders it from `nav.footer.brand_tagline` (MEH-2364; pinned by `frontend/__tests__/adr011-tagline.test.js`). The **hero subtitle** is a separate decision (MEH-620 winner copy from PR #690, 2026-05-16; `עסקים` → `בתי עסק` per ADR-024): `"ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך."` (`he.json` `…subtitle`) — punchy CTA-supporting copy, not the brand tagline. Both are canonical; they serve different surfaces. Don't conflate.
+The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, Sapir: it left the footer's «לבתי עסק» group, its last surface; ADR-043 amendment). It stays the sentence for presenting the site to a business. **Not the OpenGraph card or the Hebrew meta description** since 2026-11-18: the meta description carries the descriptor and the OpenGraph card the brand sentence (§1b, [ADR-043](./decisions/ADR-043-site-descriptor.md)). Before that, from 2026-11-12, the meta description carried the canonical sentence (`CANONICAL_SENTENCE`), because ChatGPT read the tagline there as the site's self-description ([ADR-041](./decisions/ADR-041-home-meta-description-canonical-sentence.md), MEH-2968). Until MEH-3200 the footer rendered it from `nav.footer.brand_tagline`; `frontend/__tests__/adr011-tagline.test.js` now pins that no message key carries it. The **hero subtitle** is a separate decision (MEH-620 winner copy from PR #690, 2026-05-16; `עסקים` → `בתי עסק` per ADR-024): `"ישר מהמקור אליכם. את כל בתי העסק כאן בחרנו ואישרנו אחד אחד."` (`he.json` `…subtitle`; MEH-3080 replaced «בתי עסק שכבר בדקנו בשבילכם», an over-claim) — punchy CTA-supporting copy, not the brand tagline. Both are canonical; they serve different surfaces. Don't conflate.
 
 ## 3 · Brand LOCKs (cannot change without formal discussion)
 
@@ -73,7 +73,7 @@ The **tagline** is specced for: footer brand line, `/about` narrative. **Not the
 - Primary green `#2e6853` · cream background `#F5F0E8` (warm cream — NEVER pure white) · text `#1C1A17`
 - Seed layer (MEH-2833, 08/11): the logo's five seed colours appear only as decoration in the seed shape — never text/buttons/links/status; green stays the only action colour. Rules: `docs/DESIGN.md` → *Seed layer*
 - Dark mode (Sapir 06/12/2026, MEH-4348): warm brown-black page `#1A1815`, never pure black; cream text; the primary button stays the brand green, one step lighter (`#367A61`). Light stays the default; dark is the visitor's choice (light / dark / automatic, Sapir 06/12, MEH-4353). Palette and rules: `docs/DESIGN.md` → *Dark mode palette*
-- Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body
+- Rubik for every text role since 15/12/2026 (Sapir, MEH-3080), headlines at 700; before that Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body. Details: `docs/DESIGN.md` → typography
 - No pure white `#ffffff` anywhere
 - No gradient orbs, blurred backgrounds, glassmorphism (signals "app", opposite of "magazine")
 - No shadow lift on hover (SaaS pattern)
@@ -90,7 +90,7 @@ The **tagline** is specced for: footer brand line, `/about` narrative. **Not the
 
 - ❌ UI / ICU / brand-guidance / editorial surfaces → 0 emojis
 - ❌ Email subject + body, and every server-sent notification → 0 emojis (Sapir 22/11, MEH-3668). `scripts/checks/no-emoji-backend-guard.sh` blocks a new one in `backend/app`; the ones left in emails are frozen in its baseline until the open email PRs land and they are removed. Model text (the chat reply, the AI description and review-reply drafts) is stripped of emoji by `ai_text.strip_emoji` before it reaches anyone (MEH-3668).
-- ❌ WhatsApp outbound + share strings → no emoji either (Sapir 22/11, MEH-3668): the link card WhatsApp builds from the page's Open Graph tags carries the picture, and the text reads like a person wrote it («גיליתי את {title} במהמקור, שווה להציץ»). **One exception:** the 💚 in the short outreach message (`admin.outreach.wa_templates.short_body`), which Sapir kept («הלב הירוק אפשר להשאיר»). It is the only entry in `EXEMPT_KEYS` in `NoEmojiInMessages.test.js`. The Meta-approved templates (`whatsapp_templates.py`) carry none.
+- ❌ WhatsApp outbound + share strings → no emoji either (Sapir 22/11, MEH-3668): the link card WhatsApp builds from the page's Open Graph tags carries the picture, and the text reads like a person wrote it («גיליתי את {title} במהמקור, שווה להציץ»). No exception: the 💚 kept in the short outreach message on 22/11 was removed on 13/12/2026 (MEH-4378), under Sapir's rule of 01/12 «No emoji, ever» (`docs/STANDING_RULES.md`). `EXEMPT_KEYS` in `NoEmojiInMessages.test.js` is empty. The Meta-approved templates (`whatsapp_templates.py`) carry none.
 
 ## 4 · Voice (full rules in ADR-014, refined by ADR-024, reader address set by ADR-037)
 
@@ -131,7 +131,7 @@ Design **patterns** (component-level decisions like navbar shape, hero layout, c
 | Hero direction hierarchy (A canonical, B campaign-only) | ADR-018 + MEH-656 (canceled, content absorbed) | LOCKED |
 | ProducerCard state token compliance (opacity-on-cream + --fg-muted) | ADR-019 + MEH-656 (canceled, content absorbed) | LOCKED |
 | Logo lockup (5-pomegranate-seed) | MEH-637 | Done 2026-05-22 (+ MEH-664 DoD fix). Meaning shown on /about since MEH-3988: five seeds, each its own colour, one flower; the pomegranate is one of the Seven Species; each business its own story, together one whole |
-| English lockup on /en (seeds + «Mehamakor», Frank Ruhl Libre 900; /he keeps the Hebrew images) | MEH-4380 | `frontend/components/brand/LogoLockup.jsx` — header, error page; the footer brand name follows the locale too. The Hebrew wordmark itself stays as ADR-012 locks it |
+| English lockup on /en (seeds + «Mehamakor», Frank Ruhl Libre 900; /he was the Hebrew images until 15/12/2026; since then seeds + «מהמקור» in Rubik 800, live text, Sapir MEH-3080) | MEH-4380 | `frontend/components/brand/LogoLockup.jsx` — header, error page; the footer brand name follows the locale too. The Hebrew wordmark itself stays as ADR-012 locks it |
 | Category glyph system | ADR-013 Amendment + PR #2026 (hand-drawn MEH-683/666 archived) | LOCKED v2.1 |
 | Join page: feature groups (phone shelf / desktop list+stage), tiles, toggletip, sticky join bar | MEH-2799 | Done 2026-11-07 (#4123) |
 | Closing CTA band (site-wide, shared component) — full-green band that ends every page closing on a business call to action | MEH-2824 | In progress |
@@ -158,6 +158,7 @@ Phrasings that survived to production once and must be caught in review:
 - Phosphor duotone weight — too playful for editorial; regular weight only.
 - `"מורשה"` / `"מורשים"` in consumer copy — regulatory term consumers don't parse; tier language is מאומת / מוצהר only (ADR-022). Legal surfaces (terms, declaration text) may use it.
 - `"קבוצת רכש"` / `"רכישה קבוצתית"` / `"קנייה קבוצתית"` / `"קניות קבוצתיות"` — the feature is **«קבוצת רכישה / קבוצות רכישה»**, the common Israeli term (Sapir 08/11/2026, MEH-2827). Definite and prefixed forms follow it: «קבוצת הרכישה», «לקבוצת רכישה», «בקבוצות הרכישה». Keys, routes (`/group-buys`) and API fields keep their names; English stays "group buy".
+- `"כפתור הוואטסאפ"` · `"שיחה בוואטסאפ"` · `"לשאול בוואטסאפ"` as THE way to reach a business — each business picks its own primary channel (WhatsApp, phone, email, site, Instagram), so the copy is false for every business on another one. Write `"כפתור יצירת הקשר"`, `"אפשר לפנות לבית העסק ולשאול"`, or `"בוואטסאפ, בטלפון או בערוץ שבחרתם"`. WhatsApp may be named only where the UI is gated on it (a wa.me link, `isWhatsAppPrimary`) or for a WhatsApp-only metric. Sapir 08/12/2026, after correcting it several times. Checked by `scripts/checks/brand-lexicon-guard.sh` (rule `whatsapp-only-channel`, MEH-4459).
 - `"WhatsApp"` in Latin letters inside Hebrew text — in Hebrew the app is **«וואטסאפ»**, with prefixes: «בוואטסאפ», «לוואטסאפ», «הודעת וואטסאפ» (Sapir 08/11/2026, MEH-2837 — he.json had «וואטסאפ» on 84 lines and «WhatsApp» on 20). Latin «WhatsApp» stays **only inside a product or legal name**: «WhatsApp Business», «Meta (WhatsApp Cloud API)» — and the privacy policy's third-parties item (`privacy.sections.third_parties.items.meta`) stays as written in full, as legal text. Keys (`whatsapp_cta`…), code identifiers and English copy keep «WhatsApp».
 
 ### דיבור בשם בית העסק

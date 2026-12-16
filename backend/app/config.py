@@ -2,6 +2,8 @@ import logging
 import secrets
 from pydantic_settings import BaseSettings
 
+from app.market import MARKET  # MEH-4444
+
 logger = logging.getLogger(__name__)
 
 # SECURITY FIX #1 (docs/SECURITY.md): the previous default was the literal
@@ -137,7 +139,7 @@ class Settings(BaseSettings):
     # Railway sets EMAIL_FROM_ADDRESS in every deployed environment (confirmed
     # by Sapir 18/08), so this default is only ever reached at a boot with no
     # env — local dev and CI. The canonical domain is mehamakor.co.il.
-    email_from_address: str = "מהמקור <noreply@mehamakor.co.il>"
+    email_from_address: str = f"מהמקור <noreply@{MARKET.site_domain}>"
     # Admin account — used as the notification recipient AND as the initial
     # admin user seeded on first boot (see seed_data.py).
     # Leave admin_password empty in local dev to skip the admin seed.
@@ -193,7 +195,7 @@ class Settings(BaseSettings):
     # to reach the sender about a problem with its pushes, so it has to be an
     # address someone actually reads; contact@mehamakor.co.il is the one the
     # site already publishes.
-    vapid_subject: str = "mailto:contact@mehamakor.co.il"
+    vapid_subject: str = f"mailto:contact@{MARKET.site_domain}"
 
     # MEH-509 PR2b: after-hours watchdog feature flag. Default False so the
     # 5-min APScheduler job does not run until PR2c (the Meta webhook
@@ -368,7 +370,7 @@ settings = _load_settings()
 #
 # Schedule: Sun-Thu 09-19, Fri 09-13, Sat closed. Hours are half-open
 # (start <= hour < end) so 19:00 itself counts as after-hours.
-BUSINESS_HOURS_TIMEZONE: str = "Asia/Jerusalem"
+BUSINESS_HOURS_TIMEZONE: str = MARKET.time_zone  # MEH-4444
 BUSINESS_HOURS: dict[str, tuple[int, int] | None] = {
     "sunday": (9, 19),
     "monday": (9, 19),

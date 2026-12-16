@@ -82,15 +82,34 @@ card. What it does not cover is listed in the spec's header.
 - logged a React hydration mismatch (never allowlistable);
 - logged a `ChunkLoadError`, unless that same chunk's request failed with no
   response or mid-way through a 2xx body: WebKit cancels the chunks of a page
-  the test leaves while it loads (MEH-3907). A chunk that got a 404 still fails;
+  the test leaves while it loads (MEH-3907). Also excused: a chunk no request
+  showed missing (never requested, still open, or only answered 2xx or 304,
+  which can be the next page's own request for it), when its error came while
+  the test was already taking the page elsewhere (main-frame navigation request sent, new page not
+  yet committed). WebKit can cancel such a script before its request is
+  reported (14/12, producer-detail.spec.ts:471 and :557). A chunk with any
+  other answer (a 404, a 5xx) still fails;
   optional add-ons (the chat, the mini maps) no longer throw it at all: they
   load through `frontend/lib/optional-chunk.js` and render nothing (MEH-3946),
-  so a `ChunkLoadError` now points at a chunk the page needs;
+  so a `ChunkLoadError` now points at a chunk the page needs. Its message also
+  says what happened to that chunk's request: never made, answered with a
+  status, or failed and why (13/12, after one on WebKit with no failed request
+  on record);
 - shifted its layout by more than CLS 0.1 (web-vitals session window, shifts
   right after a click or key press excluded; same limit as `lighthouserc.cjs`).
   The failure names each shifted element with its old and new box
   (`y h w → y h w`) plus the viewport and scroll offset (MEH-3893), so the CI
   log alone tells a late block above it from the element resizing.
+
+When a test fails the guard, every `/api` answer of 500 or more is printed under
+the failures with who made it (MEH-4502): the backend (its `X-Request-ID`, or
+`x-railway-request-id` through Railway's edge) or not; under `next start` a 5xx
+with neither header is the local proxy's own bare 500. A proxy-made 500 means the backend never
+answered; its cause is in the job's `next start` log («Failed to proxy»). Since
+MEH-4502 `npm run start` (every CI and VRT job, the Docker image) preloads `frontend/scripts/next-proxy-fresh-socket.cjs`,
+so that proxy no longer sends a request down a pooled connection Railway's edge
+closed after 60 s idle, which was the cause of those 500s. `scripts/local-frontend.sh` and
+`scripts/link-check.sh` call `npx next start` directly and run without it.
 
 CLS runs on Chromium only: WebKit has no `layout-shift` entries. On Chromium a
 page whose observer never reported fails the test, so a dead probe cannot read
@@ -108,6 +127,19 @@ pattern, so it covers one state of a page (for example home with `?city=`) and n
 removes its row, and a new shift gets a fix, not a row. The guard's own
 self-test is `flows/00-load-guard-selftest.spec.ts`.
 
+### Empty held space — `flows/72-no-empty-hold.spec.ts` (MEH-3847)
+
+A `min-height` reserve (the usual cure for layout shift) must end where its
+content ends. The spec reads every page of spec 57 plus a business, event and
+group-buy page at 390 and 1280, once the page is quiet (frames counted), and
+fails on a box whose min-height leaves 24px or more below the last thing
+drawn in it, or a bare box with nothing drawn at all. Centred boxes, page
+shells (half the screen or more), painted placeholders and loaders are not
+judged. The rule for code: hold space for what the server said will come, not
+for the most there could be; the CI seed has every hub, so a hold sized for
+the seed passes here and is empty in production (13/12: the footer's «גלו»).
+Helper and self-test: `flows/_empty-hold.ts`, the first test in the spec.
+
 ### Slow-phone navigation — `flows/manual/nav-throttled.spec.ts` (MEH-3810)
 
 CI's network is fast, so the step from a list to a detail page is over in a
@@ -124,8 +156,11 @@ route `loading.js` files, it sampled the loader instead.
 
 ### Golden path — the `golden` project (MEH-2897, anchor plan §C.2)
 
-`frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
+`frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`), then `08-owner-sweep-and-privacy`: as each of the five business personas, every owner-dashboard page (the list and checks of `frontend/e2e/flows/_owner-sweep.ts`, shared with flows/73), and that one business cannot edit another's product, event or location or read `/admin/producers` (MEH-4503). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
 
+- **Targets:** the two staging hosts and a local stack only (`goldenTargetAllowed` in `frontend/e2e/golden-selection.ts`); production and Vercel URLs are refused before the first login. Until 09/12 the check refused `staging.mehamakor.co.il` too (MEH-2892).
+- **Where it runs:** `.github/workflows/golden-path.yml`, Monday 04:00 UTC and by hand (Actions → «Golden path»), staging only. A failed scheduled run opens a `ci-alert` issue that reaches Linear (`docs/MONITORING.md` §7).
+- **The public page is cached for 60 s** (`next: { revalidate: 60 }` in `frontend/app/[locale]/[slug]/page.js`), so a spec that checks a write on it goes through `expectOnPublicPage` (`frontend/e2e/golden/public-page.ts`), which reloads until it shows, up to 150 s. The first staging run (11/12) failed two tests that expected it on the first load.
 - **Not in the default suite.** The project is defined only when the command line says `--project=golden` (`frontend/e2e/golden-selection.ts`), and every other project ignores `e2e/golden/`. A bare `npx playwright test` (what CI runs) lists the same tests as before. Guard: `frontend/__tests__/GoldenProjectSelection.test.js`.
 - **Logins are serial**, one worker, each through `withRateLimitRetry` (`e2e/login-retry.ts`, MEH-2895): `/auth/login` is 5/minute per IP, plus 10 failed attempts per address in 15 minutes (MEH-3372; a successful login is not counted). A golden-only run skips global-setup's demo-role logins. Never run it while an E2E job is running on staging.
 - **Read-mostly and self-cleaning.** What a spec creates (a product, an event, a group buy, a rescue bag and its reservation, a favourite, a review) it deletes or cancels in `finally`. Group buys and rescue bags have no delete route, so they end `cancelled`, under a golden business only.
@@ -188,6 +223,16 @@ Report only the REAL issues."
 
 ---
 
+## להריץ רק את הטסטים שהשינוי נוגע בהם (MEH-4453)
+
+```bash
+python scripts/test_related.py            # מה שהשתנה מול origin/staging + עץ העבודה
+python scripts/test_related.py --list     # רק להדפיס את הרשימה
+python scripts/test_related.py backend/app/routers/admin_kashrut.py
+```
+
+צד לקוח: `vitest related`. צד שרת: מפת ה-imports של `backend/app` (צעד אחד למעלה; `--deep` לכל הגרף). הכלל המלא: `.claude/rules/testing.md`.
+
 ## בדיקות לפי פיצ'ר — הרץ בסדר הזה
 
 ### 1. עיצוב ו-UI
@@ -200,7 +245,7 @@ Report only the REAL issues."
 □ כרטיסיות עסקים — תמונה, שם, badges, כפתורים
 □ Footer — Instagram + ניוזלטר + "שקיפות ואמון"
 □ RTL — כל הטקסט מיושר ימין
-□ פונטים — Frank Ruhl Libre בכותרות, DM Sans בגוף
+□ פונטים — Rubik בכותרות ובגוף (MEH-3080)
 □ צבעים — background #F5F0E8 (לא לבן!)
 □ מובייל — bottom nav מוצג, כל הכרטיסיות נראות טוב
 ```
@@ -313,7 +358,7 @@ Report only the REAL issues."
 
 **עברית + RTL + iOS**
 ```bash
-□ פונטים נטענים: Frank Ruhl Libre בכותרות, DM Sans בגוף
+□ פונטים נטענים: Rubik בכותרות ובגוף (MEH-3080)
 □ כל העמודים RTL — אין דלף LTR בטופס / בטאב בר / במודל
 □ iOS Safari על iPhone: אין zoom אוטומטי על שדות (font-size ≥ 16px)
 □ טקסט פמיני עקבי: הגישי, טוענת, אישרי, דחי
@@ -509,8 +554,8 @@ node   scripts/checks/render_smoke.mjs --base-url <URL>                    # mai
 python scripts/checks/smoke_production.py --quick                          # גם בכל ריצה של uptime.yml, כל 30 דק' (MEH-3555)
 node   scripts/link-check.mjs <URL> --smoke                                # עד 10 כתובות (MEH-2864)
 python scripts/checks/live_security_headers.py --base-url <URL>            # CSP, HSTS ועוד
-npx @lhci/cli@0.15.1 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן בלבד)
-npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
+npx @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן בלבד)
+npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 ```
 
 - **Lighthouse רץ רק על פרודקשן.** Lighthouse שולח headers נוספים לכל בקשה
@@ -576,6 +621,7 @@ npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
 | טסט pytest חדש בלי בדיקה, skip/xfail בלי כרטיס, xfail לא strict, `.only` | `scripts/checks/test-honesty-guard.sh` | Repo guards, חוסם |
 | בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הסריקה השבועית (חמישי) |
 | טסטים מבוססי-תכונות (Hypothesis) לעמלות ולימי עסקים | `tests/test_meh3295_properties.py` | כל ריצה |
+| טסט vitest שבודק דרך עזר שלא בודק כלום, `expect` בתוך `if`, `waitFor` סביב `getBy`, ניקוי ידני (MEH-4467) | כללי `vitest/*` ו-`testing-library/*` ב-`frontend/eslint.config.mjs`, נעולים ב-`scripts/checks/eslint-ratchet.mjs` (המספר רק יורד) | כל PR |
 
 תוצאות הריצה הראשונה: [docs/research/mutation-testing.md](./research/mutation-testing.md).
 

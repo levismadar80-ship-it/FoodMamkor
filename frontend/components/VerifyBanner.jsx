@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { usePathname } from "@/i18n/navigation";
 import { useResendVerification } from "@/lib/use-resend-verification";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 // MEH-1071: per-session dismiss key. sessionStorage (not localStorage) so the
 // nudge returns in a fresh browser session but stays gone for the current one.
@@ -76,26 +78,26 @@ export default function VerifyBanner() {
         {resendError ? (
           <span className="text-error text-xs font-medium">{resendError}</span>
         ) : !resendSent ? (
-          <button
+          <Pressable
             onClick={handleResend}
             disabled={resendSending}
             className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50"
           >
             {t("auth.verify.resend")}
-          </button>
+          </Pressable>
         ) : (
           <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>
         )}
       </div>
       {/* Dismiss — end side (RTL: visual left), 44px tap target. */}
-      <button
+      <IconButton
         type="button"
         onClick={handleDismiss}
-        aria-label={t("auth.verify.dismiss")}
+        label={t("auth.verify.dismiss")}
         className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-11 h-11 rounded-full text-fg-muted hover:text-text focus-ring"
       >
         <X size={18} aria-hidden="true" />
-      </button>
+      </IconButton>
     </div>
   );
 }

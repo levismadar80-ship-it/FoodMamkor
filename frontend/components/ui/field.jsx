@@ -17,28 +17,34 @@
 /**
  * Padding + text size per size. `md` is the 44px field (used here only for an
  * inline md Input — the labelled md Input keeps its own locked string), `sm`
- * is a compact form field (~38px, the height the hand-written fields had),
+ * is a compact form field (~38px drawn from md; 44px on a phone, MEH-4472),
  * `xs` sits in a row of controls.
  */
 const FIELD_SIZES = {
   md: "min-h-touch px-3",
-  sm: "px-3 py-2 text-sm",
-  xs: "px-2 py-1 text-sm",
+  // MEH-4472: a phone gets the 44px touch floor, a pointer the 32px one
+  // (DESIGN.md «Interactive sizing minimums»). The drawn padding is unchanged.
+  sm: "min-h-touch md:min-h-8 px-3 py-2 text-sm",
+  xs: "min-h-touch md:min-h-8 px-2 py-1 text-sm",
 };
 
 /**
- * @param {{ size?: "md" | "sm" | "xs", invalid?: boolean, block?: boolean }} [opts]
+ * @param {{ size?: "md" | "sm" | "xs", invalid?: boolean, block?: boolean, tone?: "default" | "tinted" }} [opts]
  * `block` false leaves the width to the caller (`flex-1`, `w-20`): a field
  * inside a row must not also say `w-full`.
+ * `tone` "tinted" is the light-green field of the owner's edit cards (the
+ * business's own words: description, story, kashrut), MEH-4467.
  */
-export function fieldClasses({ size = "sm", invalid = false, block = true } = {}) {
+export function fieldClasses({ size = "sm", invalid = false, block = true, tone = "default" } = {}) {
+  const tinted = tone === "tinted";
+  const restBorder = tinted ? "border-primary/30" : "border-border";
   return [
     block ? "w-full" : "",
     // Same fill, placeholder, transition and focus border as the md Input.
-    "rounded-sm border bg-surface-card text-text",
+    `rounded-sm border ${tinted ? "bg-primary/5" : "bg-surface-card"} text-text`,
     FIELD_SIZES[size] || FIELD_SIZES.sm,
     "placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring",
-    invalid ? "border-error" : "border-border focus:border-primary",
+    invalid ? "border-error" : `${restBorder} focus:border-primary`,
     "disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-background",
   ]
     .filter(Boolean)

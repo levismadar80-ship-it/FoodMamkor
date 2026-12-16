@@ -19,6 +19,7 @@ import { useEffect, useRef } from "react";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useResendVerification } from "@/lib/use-resend-verification";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{ className?: string, live?: boolean, focusOnMount?: boolean, text?: string }} props
@@ -54,14 +55,14 @@ export default function UnverifiedEmailNotice({ className = "", live = true, foc
         {resendError ? (
           <span className="text-error text-xs font-medium">{resendError}</span>
         ) : !resendSent ? (
-          <button
+          <Pressable
             type="button"
             onClick={handleResend}
             disabled={resendSending}
             className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium self-start disabled:opacity-50"
           >
             {t("auth.verify.resend")}
-          </button>
+          </Pressable>
         ) : (
           <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>
         )}

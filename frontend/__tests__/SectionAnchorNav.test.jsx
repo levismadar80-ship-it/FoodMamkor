@@ -28,6 +28,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -126,7 +127,7 @@ function renderSections(producer) {
       producer={producer}
       events={[]}
       similarProducers={[]}
-      sectionRefs={{ current: {} }}
+     
       reviewsContainerRef={{ current: null }}
       reviewsVisible={false}
     />,
@@ -409,5 +410,20 @@ describe("SectionAnchorNav — prefers-reduced-motion", () => {
   it("a click marks that pill current", () => {
     clickWith(false);
     expect(pill("s-x")).toHaveAttribute("aria-current", "true");
+  });
+});
+
+// Design pass 2 (10/12): the admin edit page sticks the row below its own
+// phone strip. The default must stay the site-header offset everywhere else.
+describe("SectionAnchorNav — stickyTop", () => {
+  afterEach(cleanup);
+  const items = [{ id: "a", label: "A" }];
+  it("sticks below the site header by default", () => {
+    render(<SectionAnchorNav ariaLabel="nav" items={items} />);
+    expect(screen.getByTestId("section-anchor-nav").style.top).toBe("var(--chrome-top, 82px)");
+  });
+  it("uses the top a caller passes", () => {
+    render(<SectionAnchorNav ariaLabel="nav" items={items} stickyTop="calc(var(--chrome-top, 82px) + var(--admin-strip-h, 0px))" />);
+    expect(screen.getByTestId("section-anchor-nav").style.top).toBe("calc(var(--chrome-top, 82px) + var(--admin-strip-h, 0px))");
   });
 });

@@ -4,6 +4,8 @@
 import { useTranslations } from "next-intl";
 import { ChatCircleText } from "@phosphor-icons/react";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
+import Pressable from "@/components/ui/Pressable";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * BusinessChatAfterAnswer — what shows under the latest answer in the
@@ -41,17 +43,17 @@ export default function BusinessChatAfterAnswer({ business, messages, onAsk }) {
   return (
     <div className="flex flex-col gap-2 pt-1" data-testid="business-chat-after-answer">
       {followUps.map(({ id, label }) => (
-        <button
+        <Pressable
           key={id}
           type="button"
           onClick={() => onAsk(label)}
           className="min-h-11 text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
         >
           {label}
-        </button>
+        </Pressable>
       ))}
       {href && (
-        <a
+        <ExternalLink
           href={href}
           // MEH-3513: a new tab only where the contact button opens one
           // (website / social); wa.me, tel and mailto stay in place.
@@ -68,7 +70,7 @@ export default function BusinessChatAfterAnswer({ business, messages, onAsk }) {
         >
           <ChatCircleText size={16} aria-hidden="true" />
           {t("ask_business", { name: business.name })}
-        </a>
+        </ExternalLink>
       )}
     </div>
   );

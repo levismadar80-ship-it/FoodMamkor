@@ -80,6 +80,7 @@ const ROUTES = {
   "/about/for-businesses/guides/whatsapp-replies": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "whatsapp-replies"'] },
   "/about/for-businesses/guides/events-workshops": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "events-workshops"'] },
   "/about/for-businesses/guides/getting-paid": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "getting-paid"'] },
+  "/about/for-businesses/guides/self-check": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "self-check"'] },
   "/about/process": { kind: "indexed" },
   "/about/why-local": { kind: "indexed" },
   "/accessibility": { kind: "indexed" },
@@ -97,6 +98,7 @@ const ROUTES = {
   // MEH-4407: the presence check, reached from outreach messages only for now,
   // so noindex and out of the sitemap until it gets a place on /join.
   "/join/check": { kind: "noindex" },
+  "/join/check/s/[score]": { kind: "noindex" },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },
   // MEH-2109: the public MCP server docs page (see EXCEPTIONS for its inbound links).
@@ -123,6 +125,7 @@ const ROUTES = {
   "/organizers/[slug]": { kind: "family", sitemap: "`/organizers/${o.slug}`", linkedFrom: ["app/[locale]/events/[id]/EventDetailClient.jsx", "`/organizers/${event.owner_slug}`"] },
   "/producers/diet/[dietSlug]": { kind: "family", sitemap: "dietPagePath(", linkedFrom: ["app/[locale]/producers/diet/[dietSlug]/page.js", "dietPagePath("] },
   // MEH-4285: indexable from 3 businesses; the homepage holiday shelf links in.
+  "/producers/season": { kind: "indexed", linkedFrom: ["app/[locale]/home/HomeHolidayShelf.jsx", "SEASON_PAGE_PATH"] },
   "/producers/holiday/[holidaySlug]": { kind: "family", sitemap: "holidayPagePath(", linkedFrom: ["app/[locale]/home/HomeHolidayShelf.jsx", "holidayPageHref("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },
   // MEH-4406: a category across the country, and a region (located in it).
@@ -146,13 +149,16 @@ const ROUTES = {
   "/favorites": { kind: "noindex" },
   "/forgot-password": { kind: "noindex" },
   "/freshness/confirm": { kind: "noindex" },
+  "/holiday-hours/confirm": { kind: "noindex" },
   "/login": { kind: "noindex" },
   "/messages": { kind: "noindex" },
   "/my-group-buys": { kind: "redirect" }, // MEH-3698: → /my-orders (MEH-3609 page)
   "/my-orders": { kind: "noindex" }, // MEH-3525: signed-in only
+  "/cart": { kind: "noindex" }, // MEH-4069: browser-local carts
   "/newsletter/confirm": { kind: "noindex" }, // MEH-3300
   "/newsletter/unsubscribe": { kind: "noindex" },
   "/order/[id]": { kind: "noindex" },
+  "/order-destinations/verify": { kind: "noindex" }, // MEH-4432
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },
   "/staff-invite": { kind: "noindex" }, // MEH-3526
@@ -164,7 +170,9 @@ const ROUTES = {
   "/registration/[token]": { kind: "noindex" },
   "/reset-password": { kind: "noindex" },
   "/settings": { kind: "noindex" },
+  "/unsubscribe/order-copies": { kind: "noindex" },
   "/unsubscribe/weekly": { kind: "noindex" },
+  "/unsubscribe/owner": { kind: "noindex" },
   "/verify-email": { kind: "noindex" },
   "/p/[slug]": { kind: "redirect" },
 };

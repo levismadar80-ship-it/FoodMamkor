@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Storefront } from "@phosphor-icons/react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import FactLine from "@/components/ui/FactLine";
+import { listFormat } from "@/lib/intl-cache";
 
 /**
  * @param {{ producer: { partner_stores?: string[], has_physical_location?: boolean, offers_delivery?: boolean }, standalone?: boolean }} props
@@ -26,7 +27,7 @@ export default function PartnerStoresLine({ producer, standalone = false }) {
   const locale = useLocale();
   const stores = producer.partner_stores || [];
   if (stores.length === 0) return null;
-  const list = new Intl.ListFormat(locale, { type: "conjunction" }).format(stores);
+  const list = listFormat(locale, { type: "conjunction" }).format(stores);
   const also = producer.has_physical_location !== false || !!producer.offers_delivery;
   const line = (
     <FactLine icon={Storefront} className="text-sm text-text" data-testid="partner-stores-line">

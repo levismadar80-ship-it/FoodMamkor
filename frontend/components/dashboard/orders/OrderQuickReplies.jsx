@@ -12,15 +12,16 @@
  *           need a table, MEH-4035 over_engineering_guard). Renders nothing for
  *           an order with no phone (the buyer deleted her account).
  * Related:  OrderCard.jsx (the «וואטסאפ ללקוח» link above it)
- * History:  MEH-4035 (creation; Shopify Inbox quick replies)
+ * History:  MEH-4035 (creation; Shopify Inbox quick replies) · MEH-4233 (a
+ *           delivery order's «ההזמנה מוכנה» says it is on its way, not «לאיסוף»)
+ *           · MEH-4518 (the toggle moved to the card's footer bar: this renders
+ *           the panel only)
  */
 
-import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 
 import Link from "@/components/ui/Link";
-import ShowMore from "@/components/ui/ShowMore";
 import { getWhatsAppHref } from "@/lib/utils";
 import { replyName } from "@/lib/order-reminder";
 
@@ -30,22 +31,32 @@ export const QUICK_REPLIES = /** @type {const} */ (["ready", "sold_out", "late",
 // MEH-4202: replyName lives in lib/order-reminder.js; re-exported for callers here.
 export { replyName };
 
-/** @param {{ order: { customer_phone?: string | null, customer_name?: string | null } }} props */
-export default function OrderQuickReplies({ order }) {
+/** The text key of a reply: «ready» has its own words for a delivery (MEH-4233).
+ * @param {string} key @param {string | null | undefined} fulfilment */
+function replyTextKey(key, fulfilment) {
+  return key === "ready" && fulfilment === "delivery" ? "ready_delivery" : key;
+}
+
+/**
+ * @param {{
+ *   order: { customer_phone?: string | null, customer_name?: string | null, fulfilment?: string | null },
+ *   open: boolean,
+ *   panelId: string,
+ * }} props The toggle is the caller's (the order card's footer bar), and
+ *   its aria-controls names `panelId`.
+ */
+export default function OrderQuickReplies({ order, open, panelId }) {
   const t = useTranslations("dashboard.producer.orders.quick_replies");
-  const listId = useId();
-  const [open, setOpen] = useState(false);
   if (!order.customer_phone) return null;
   const name = replyName(order.customer_name);
 
   return (
     <div data-testid="order-quick-replies">
-      <ShowMore size="inline" label={t("title")} expanded={open} onClick={() => setOpen(!open)} aria-controls={listId} />
-      <ul id={listId} hidden={!open} className="pt-1 space-y-1">
+      <ul id={panelId} hidden={!open} className="pt-1 space-y-1">
         {QUICK_REPLIES.map((key) => (
           <li key={key}>
             <Link
-              href={getWhatsAppHref(order.customer_phone, t(`texts.${key}`, { name }))}
+              href={getWhatsAppHref(order.customer_phone, t(`texts.${replyTextKey(key, order.fulfilment)}`, { name }))}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium no-underline"

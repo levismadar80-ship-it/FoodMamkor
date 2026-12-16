@@ -8,7 +8,11 @@
  * appears and disappears with the date.
  */
 
-/* Date/weekday-dependent surfaces — presence varies by calendar day. */
+/* Date/weekday-dependent surfaces — presence varies by calendar day.
+ * MEH-3080 (11/12): the holiday shelf now sits inside the one seasonal section
+ * (holiday heading, story line, shelf, season items), whose whole shape follows
+ * the date, so the section is hidden with it. */
+[data-testid="home-season"],
 [data-testid="home-holiday-shelf"],
 [data-testid="friday-delivery-strip"] {
   display: none !important;

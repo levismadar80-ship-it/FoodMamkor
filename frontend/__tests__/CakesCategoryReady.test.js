@@ -13,13 +13,13 @@ import en from "../messages/en.json";
 const CAKES = { id: 97, name: "עוגות וקינוחים", slug: "cakes-desserts" };
 
 describe("MEH-3911 cakes and desserts category", () => {
-  it("resolves its own glyph by slug and by name, not the fallback", () => {
+  it("resolves its own glyph by slug, not the fallback", () => {
     expect(resolveCategoryGlyph({ slug: CAKES.slug }).isFallback).toBe(false);
-    expect(resolveCategoryGlyph(CAKES.name).isFallback).toBe(false);
+    expect(resolveCategoryGlyph(CAKES).isFallback).toBe(false); // the DB row (MEH-4467: by slug)
   });
 
   it("lands in exactly one /map group, the bread group", () => {
-    const hits = CATEGORY_CHIPS.filter((g) => g.matches)
+    const hits = CATEGORY_CHIPS.filter((g) => g.slugs)
       .filter((g) => resolveCategoryIds(g, [CAKES]).includes(CAKES.id))
       .map((g) => g.key);
     expect(hits).toEqual(["bread"]);

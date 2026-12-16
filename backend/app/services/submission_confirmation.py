@@ -42,6 +42,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from app.config import settings
+from app.market import MARKET  # MEH-4443
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
 
@@ -55,7 +56,7 @@ from app.utils.clock import ISRAEL_TZ
 # Deliberately a module constant and NOT a new env var: regression rule 8
 # requires env additions to be listed and confirmed first, and this address is
 # already hardcoded on the two surfaces it mirrors.
-SUPPORT_REPLY_TO = "contact@mehamakor.co.il"
+SUPPORT_REPLY_TO = f"contact@{MARKET.site_domain}"
 
 # Copy is Sapir-approved (17/08) and reproduced VERBATIM. Rule 22 makes
 # user-facing copy her gate — do not reword, re-punctuate or "improve" it here.

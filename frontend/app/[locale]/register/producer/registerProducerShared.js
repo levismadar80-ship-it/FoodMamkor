@@ -26,7 +26,9 @@ export const STEP = { ACCOUNT: 1, DETAILS: 2, CATEGORY: 3, STORY: 4, CONFIRM: 5 
 // `fulfilment` is STORED, not derived from the booleans: the form's defaults
 // ARE "onsite", so a derived value would never be "" and the required gate
 // could never fire. «nothing ticked» is "" — the required gate's empty answer.
-const FULFILMENT_AXES = ["onsite", "arranged", "delivery"];
+// MEH-4423 (T9): «דוכן בשוק» is a fourth axis — it pairs with any other, and
+// alone it is a stand-only business (no place, no delivery).
+const FULFILMENT_AXES = ["onsite", "arranged", "delivery", "market"];
 const EXCLUSIVE = { onsite: "arranged", arranged: "onsite" };
 
 /** @param {string} value @returns {string[]} */
@@ -79,13 +81,76 @@ export function fulfilmentBooleans(value) {
   // Nothing answered (an organizer, or a pre-gate draft) posts the schema
   // default — a place, no delivery, not by arrangement.
   if (axes.length === 0) {
-    return { has_physical_location: true, offers_delivery: false, by_arrangement: false };
+    return { has_physical_location: true, offers_delivery: false, by_arrangement: false, sells_at_markets: false };
   }
   return {
     has_physical_location: axes.includes("onsite") || axes.includes("arranged"),
     offers_delivery: axes.includes("delivery"),
     by_arrangement: axes.includes("arranged"),
+    sells_at_markets: axes.includes("market"),
   };
+}
+
+/**
+ * MEH-4423: one empty «דוכן בשוק» row (the market's name, town, days and
+ * hours). `city_known` is CitySearch's verdict on the town, as `city_known` is
+ * for the business's own town; never sent (marketStandsForPayload).
+ */
+export const EMPTY_MARKET_STAND = { label: "", city: "", city_known: false, opening_hours: "" };
+
+const LETTER = /[א-תa-zA-Z]/g;
+
+/** @param {{ label?: string, city?: string }} stand */
+function marketStandStarted(stand) {
+  return Boolean((stand?.label || "").trim() || (stand?.city || "").trim());
+}
+
+/**
+ * MEH-4423: a stand row the server will take — a name with at least three
+ * letters (backend/app/schemas/market_stands.py) and a town.
+ * @param {{ label?: string, city?: string }} stand
+ */
+function marketStandComplete(stand) {
+  return ((stand?.label || "").trim().match(LETTER) || []).length >= 3 && !!(stand?.city || "").trim();
+}
+
+/**
+ * MEH-4423 (review F3, F7): what stops «הבא» on the stand rows, and which rows
+ * it points at. A town CitySearch cannot vouch for has no centre on the map
+ * (the server answers 422), so it is held here like the business's own town.
+ * @param {Array<{ label?: string, city?: string, city_known?: boolean }>} stands
+ * @returns {{ messageKey: string, badRows: number[], badField: "label" | "city" } | null}
+ */
+export function marketStandsProblem(stands) {
+  const rows = stands && stands.length > 0 ? stands : [EMPTY_MARKET_STAND];
+  const started = rows.map((stand, index) => ({ stand, index })).filter(({ stand }) => marketStandStarted(stand));
+  if (started.length === 0) {
+    return { messageKey: "market_stands.required_none", badRows: [0], badField: "label" };
+  }
+  const half = started.filter(({ stand }) => !marketStandComplete(stand)).map(({ index }) => index);
+  if (half.length > 0) {
+    return { messageKey: "market_stands.required_row", badRows: half, badField: "label" };
+  }
+  const unknown = started.filter(({ stand }) => stand.city_known !== true).map(({ index }) => index);
+  if (unknown.length > 0) {
+    return { messageKey: "auth.register.producer.validation.city_pick_from_list", badRows: unknown, badField: "city" };
+  }
+  return null;
+}
+
+/**
+ * MEH-4423: the rows as the register POST sends them. A fully empty row (the
+ * one the form opens with) is dropped; hours are optional.
+ * @param {Array<{ label?: string, city?: string, opening_hours?: string }>} stands
+ */
+export function marketStandsForPayload(stands) {
+  return (stands || [])
+    .filter(marketStandStarted)
+    .map((s) => ({
+      label: (s.label || "").trim(),
+      city: (s.city || "").trim(),
+      opening_hours: (s.opening_hours || "").trim() || null,
+    }));
 }
 
 /**
@@ -244,6 +309,8 @@ export const EMPTY_FORM = {
   // all — the dashboard owns delivery areas, and ProducerRegister defaults
   // both (schemas.py:959-960).
   fulfilment: "",
+  // MEH-4423: the «דוכן בשוק» rows, asked only when that box is ticked.
+  market_stands: [],
   // MEH-2938: the online-store / order-form link (optional, step 2).
   external_order_form: "",
 };

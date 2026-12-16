@@ -13,9 +13,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("next-intl/middleware", () => ({
-  default: () => () => ({ headers: new Map(), __intl: true }),
+  default: () => () => ({ headers: new Headers(), __intl: true }),
 }));
-const rewrite = vi.fn((url, init) => ({ __rewrite: true, url, status: init?.status }));
+const rewrite = vi.fn((url, init) => ({ __rewrite: true, url, status: init?.status, headers: new Headers() }));
 vi.mock("next/server", () => ({
   NextResponse: { rewrite: (url, init) => rewrite(url, init), next: () => ({ __next: true }) },
 }));
@@ -194,7 +194,7 @@ describe.each([
     backend({ status: 200 });
     const req = requestFor(PAGE);
     req.nextUrl.searchParams = new URLSearchParams("utm_source=x");
-    expect((await middleware(req)).headers.get("X-Robots-Tag")).toBeUndefined();
+    expect((await middleware(req)).headers.get("X-Robots-Tag")).toBeNull();
   });
   it.each([
     ["next-router-prefetch", "1"],

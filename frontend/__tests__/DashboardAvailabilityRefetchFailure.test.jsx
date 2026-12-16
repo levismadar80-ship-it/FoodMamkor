@@ -113,10 +113,14 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-// MEH-2759: one «בהפסקה» switch replaced the four radios. The write under test
-// is now "resume" — a paused business flips the switch off, which POSTs
-// accepting_orders optimistically; the rollback must turn the switch back ON.
-const pauseSwitch = () => screen.getByRole("switch", { name: /options\.on_vacation/ });
+// MEH-2759: one «בהפסקה» control replaced the four radios. The write under test
+// is "resume": a paused business taps «חזרה לקבל הזמנות» (MEH-4467: a named
+// button, was a switch), which POSTs accepting_orders optimistically; the
+// rollback must put the status line back on «בהפסקה».
+const resumeButton = () => screen.getByRole("button", { name: /availability\.resume/ });
+const status = () => screen.getByTestId("availability-status");
+const PAUSED = /options\.on_vacation/;
+const OPEN = /options\.accepting_orders/;
 const availabilityPosts = () =>
   postSpy.mock.calls.filter((c) => c[0] === "/producers/me/availability-state");
 
@@ -140,25 +144,25 @@ describe("Dashboard availability — failed write never leaves the rejected stat
     refetchRef.current = () => Promise.resolve({ data: serverState() });
   });
 
-  it("write fails AND the refetch fails → the switch returns to the server state, and the failed re-sync is reported", async () => {
+  it("write fails AND the refetch fails → the status returns to the server state, and the failed re-sync is reported", async () => {
     postSpy.mockImplementation(() => Promise.reject(new Error("network")));
     refetchRef.current = () => Promise.reject(new Error("network"));
 
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    expect(pauseSwitch()).toHaveAttribute("aria-checked", "true");
+    await screen.findByRole("button", { name: /availability\.resume/ });
+    expect(status()).toHaveTextContent(PAUSED);
 
-    fireEvent.click(pauseSwitch());
+    fireEvent.click(resumeButton());
 
     // The optimistic write DID happen — otherwise a rollback proves nothing.
-    expect(pauseSwitch()).toHaveAttribute("aria-checked", "false");
+    expect(status()).toHaveTextContent(OPEN);
     expect(availabilityPosts()).toHaveLength(1);
     expect(availabilityPosts()[0][1]).toEqual({ state: "accepting_orders" });
 
     // After the POST rejects and the refetch rejects, the screen must show the
     // last server-confirmed state — not the one the server just refused.
     await waitFor(() => {
-      expect(pauseSwitch()).toHaveAttribute("aria-checked", "true");
+      expect(status()).toHaveTextContent(PAUSED);
     });
 
     // The refetch was attempted (rollback does not replace the re-sync)...
@@ -173,29 +177,29 @@ describe("Dashboard availability — failed write never leaves the rejected stat
     refetchRef.current = () => Promise.resolve({ data: serverState() });
 
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(pauseSwitch());
-    expect(pauseSwitch()).toHaveAttribute("aria-checked", "false");
+    await screen.findByRole("button", { name: /availability\.resume/ });
+    fireEvent.click(resumeButton());
+    expect(status()).toHaveTextContent(OPEN);
 
     await waitFor(() => {
-      expect(pauseSwitch()).toHaveAttribute("aria-checked", "true");
+      expect(status()).toHaveTextContent(PAUSED);
     });
     expect(dashboardGets.count).toBe(2);
     // Exactly one error: the rejected write. The re-sync worked, so it adds none.
     expect(toastError).toHaveBeenCalledTimes(1);
   });
 
-  it("write succeeds → the switch stays off and nothing is refetched or rolled back", async () => {
+  it("write succeeds → the status stays open and nothing is refetched or rolled back", async () => {
     postSpy.mockImplementation(() => Promise.resolve({}));
 
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(pauseSwitch());
+    await screen.findByRole("button", { name: /availability\.resume/ });
+    fireEvent.click(resumeButton());
 
     await waitFor(() => expect(availabilityPosts()).toHaveLength(1));
     // Give any (wrong) rollback a tick to land before asserting it did not.
     await new Promise((r) => setTimeout(r, 0));
-    expect(pauseSwitch()).toHaveAttribute("aria-checked", "false");
+    expect(status()).toHaveTextContent(OPEN);
     expect(dashboardGets.count).toBe(1);
     expect(toastError).not.toHaveBeenCalled();
   });

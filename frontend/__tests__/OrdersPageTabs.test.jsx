@@ -1,6 +1,6 @@
 /**
- * MEH-4375 — the owner orders page in four tabs: הזמנות · מוצרים · הגדרות ·
- * הודעות ללקוחות.
+ * MEH-4375 — the owner orders page in tabs: הזמנות · מוצרים · הגדרות ·
+ * הודעות ללקוחות · לקוחות (MEH-4464).
  *
  * States covered: set up / not set up (which tab opens first is in
  * OrderSettingsSetupSteps.test.jsx); a tab click (panel + URL); `?tab=` in
@@ -47,12 +47,13 @@ const SETTINGS = {
 const WINDOW = { weekday: 5, start_time: "08:00:00", end_time: "12:00:00", fulfilment: "pickup" };
 const PRODUCT = { id: "22222222-2222-4222-8222-222222222222", name: "לחם", has_price: true, is_orderable: false, in_stock: true, price_unit: "unit", contains_alcohol: false };
 
-function reads({ windows = [WINDOW], products = [PRODUCT] } = {}) {
+function reads({ windows = [WINDOW], products = [PRODUCT], groupBuys = [] } = {}) {
   apiMock.get.mockImplementation((url) => {
     if (url === "/producers/me/order-settings") return Promise.resolve({ data: SETTINGS });
     if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows } });
-    if (url === "/producers/me/product-orders") return Promise.resolve({ data: { orders: [], total: 0 } });
+    if (url === "/producers/me/product-orders" || url === "/producers/me/product-orders/board") return Promise.resolve({ data: { orders: [], total: 0 } });
     if (url === "/producers/me/products/ordering") return Promise.resolve({ data: { products } });
+    if (url === "/producers/me/group-buys") return Promise.resolve({ data: groupBuys });
     return Promise.resolve({ data: null });
   });
 }
@@ -64,7 +65,7 @@ const intl = (ui) => (
 );
 const panel = (name) => screen.getByTestId(`orders-panel-${name}`);
 const tab = (name) => screen.getByTestId(`orders-section-tab-${name}`);
-const shown = () => ["orders", "products", "settings", "messages"].filter((name) => !panel(name).hidden);
+const shown = () => ["orders", "customers", "products", "settings", "messages"].filter((name) => !panel(name).hidden);
 
 async function renderPage(url = "/he/producer/dashboard/orders") {
   window.history.replaceState(null, "", url);
@@ -80,10 +81,28 @@ beforeEach(() => {
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("MEH-4375 — the orders page tabs", () => {
-  it("four tabs in order, named as Sapir chose, the orders open", async () => {
+  it("MEH-4464: «הלקוחות שלכם» is in its own tab, not under the orders list", async () => {
+    await renderPage();
+    expect(panel("orders").querySelector('[data-testid="customers-card"]')).toBeNull();
+    expect(panel("customers").querySelector('[data-testid="customers-card"]')).not.toBeNull();
+  });
+
+  it("MEH-4464: not set up for site orders, but selling through a group buy → the orders open", async () => {
+    reads({ windows: [], groupBuys: [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T14:00:00", deadline: "2026-12-07T20:00:00" }] });
+    await renderPage();
+    await waitFor(() => expect(shown()).toEqual(["orders"]));
+  });
+
+  it("MEH-4464: not set up and no group buy or bag → the settings open first", async () => {
+    reads({ windows: [] });
+    await renderPage();
+    expect(shown()).toEqual(["settings"]);
+  });
+
+  it("five tabs in order, named as Sapir chose, the orders open", async () => {
     await renderPage();
     const names = screen.getAllByRole("tab").filter((el) => el.id.startsWith("orders-section"));
-    expect(names.map((el) => el.textContent)).toEqual([O.title, O.products.title, he.account.menu.settings, O.sections.messages]);
+    expect(names.map((el) => el.textContent)).toEqual([O.title, O.sections.customers, O.products.title, he.account.menu.settings, O.sections.messages]);
     expect(screen.getByRole("tablist", { name: O.sections.aria })).toBeInTheDocument();
     expect(shown()).toEqual(["orders"]);
     expect(tab("orders").getAttribute("aria-selected")).toBe("true");
@@ -134,12 +153,22 @@ describe("MEH-4375 — the orders page tabs", () => {
     expect(shown()).toEqual(["products"]);
   });
 
+  it("«מה חסר» is there with the tabs, not a read later (MEH-4451 CLS), and the products are read once", async () => {
+    await renderPage();
+    // Same render as the tabs: no wait. Before the fix the checklist waited
+    // for the products card's own read and pushed the tabs down on arrival.
+    expect(screen.getByTestId("order-setup-product")).toBeTruthy();
+    const productReads = () => apiMock.get.mock.calls.filter(([url]) => url === "/producers/me/products/ordering").length;
+    await waitFor(() => expect(screen.getByTestId("orders-panel-products")).toBeTruthy());
+    expect(productReads()).toBe(1);
+  });
+
   it("arrows move between the tabs (RTL: ArrowLeft is next)", async () => {
     await renderPage();
     fireEvent.keyDown(tab("orders"), { key: "ArrowLeft" });
-    expect(shown()).toEqual(["products"]);
-    expect(document.activeElement).toBe(tab("products"));
-    fireEvent.keyDown(tab("products"), { key: "End" });
+    expect(shown()).toEqual(["customers"]);
+    expect(document.activeElement).toBe(tab("customers"));
+    fireEvent.keyDown(tab("customers"), { key: "End" });
     expect(shown()).toEqual(["messages"]);
   });
 
@@ -148,7 +177,7 @@ describe("MEH-4375 — the orders page tabs", () => {
     window.history.replaceState(null, "", "/he/producer/dashboard/orders");
     render(intl(<OrdersPage />));
     await screen.findByTestId("orders-staff-note");
-    await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/producers/me/product-orders", expect.anything()));
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/producers/me/product-orders/board")); // MEH-4518: one read
     expect(screen.queryByRole("tablist", { name: O.sections.aria })).toBeNull();
     expect(screen.queryByTestId("orders-panel-orders")).toBeNull();
   });

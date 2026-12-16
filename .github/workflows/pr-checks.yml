@@ -328,6 +328,13 @@ jobs:
             jobs="[]"
             for r in $runs; do
               page=$(gh api "repos/$GH_REPO/actions/runs/$r/jobs?filter=all&per_page=100" --jq '.jobs')
+              # MEH-4545: only a run whose own Paths filter succeeded measured
+              # anything. When it failed (a 35-minute wait that ended red), every
+              # heavy leg there skipped and the vitest / pytest aggregators still
+              # ran and reported `failure` for the skipped shards; reusing that
+              # turned a green code run into a red CI gate (#6267, 10/12).
+              pf=$(jq -r '[.[] | select(.name == "Paths filter")] | max_by(.id) | .conclusion // "missing"' <<<"$page")
+              [ "$pf" = "success" ] || continue
               jobs=$(jq -s 'add' <(printf '%s' "$jobs") <(printf '%s' "$page"))
             done
             jq -c '
@@ -390,7 +397,10 @@ jobs:
           echo "Earlier results for $HEAD_SHA on this base: $prior"
           if [ -n "$(first_missing)" ]; then
             [ "$PRIVATE_MODE" = "true" ] && no_reuse "Private mode: no wait (one runner) — running every leg here."
-            wait_and_relookup; rc=$?
+            # MEH-4545: the step shell is `bash -e`, so a bare call that returns
+            # 1 or 2 ended the step red before rc was read: the 35-minute
+            # fallback («every leg runs here») never ran.
+            rc=0; wait_and_relookup || rc=$?
             if [ "$rc" = "2" ]; then
               echo "::error::The PR head moved past $HEAD_SHA while this run waited; the newer push's run is the one that counts."
               exit 1

@@ -54,7 +54,7 @@ from app.services.booking_cancellations import (  # MEH-3227
 )
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
-from app.services.producer_images import first_image  # MEH-3894
+from app.services.producer_images import event_fallback_image  # MEH-4486
 from app.services.producer_listing import (  # MEH-2952
     is_live_owner_row,
     not_test_producer,
@@ -115,11 +115,17 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
         # MEH-2768: «איך נרשמים?» = WhatsApp / phone, and «או שאלה למארחת»,
         # dial the business. The same number its public page already shows.
         producer_phone=event.producer.phone if event.producer else None,
-        # MEH-2546: the owner's first photo — the list rows fall back to it
-        # when the event has no image of its own (Meetup's group-cover rule).
-        # Read-only, no schema change.
-        # The first non-blank entry; blank / whitespace entries are skipped.
-        owner_image_url=first_image(event.producer.images) if event.producer else None,
+        # MEH-2546: an owner photo the event falls back to when it has no
+        # image of its own. One pick per event (event_fallback_image), so
+        # the business-page row, the lists and the event page show the same
+        # photo. Read-only, no schema change.
+        owner_image_url=(
+            event_fallback_image(
+                event.producer.images, cast("date | None", event.event_date)
+            )
+            if event.producer
+            else None
+        ),
         title=event.title,
         description=event.description,
         event_date=event.event_date,
@@ -467,7 +473,11 @@ def create_event_for(
 
     # MEH-3180: a priced sign-up through the site's form is a paid tool.
     capabilities.require_paid_signup(
-        db, producer_id, price=data.price, method=data.registration_method
+        db,
+        producer_id,
+        price=data.price,
+        method=data.registration_method,
+        on_request=data.price_on_request,  # MEH-4423
     )
 
     rows = [_new_event_row(producer_id, data, day) for day in dates]
@@ -633,6 +643,8 @@ def update_event_row(
         ),
         was_price=event.price,
         was_method=event.registration_method,
+        on_request=changes.get("price_on_request", event.price_on_request),  # MEH-4423
+        was_on_request=event.price_on_request,
         was_running=capabilities.is_running(event.is_active, event.event_date),
         date=changes.get("event_date", event.event_date),
         was_date=event.event_date,

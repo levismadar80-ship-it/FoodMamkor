@@ -231,6 +231,7 @@ Before PR:
 - [ ] Build green: npm run build + pytest
 - [ ] Preview URL sent
 - [ ] Mobile tested
+- [ ] Tried on 3+ real businesses or texts from the live site, output compared with reality (`## Real data`, workflow rule 47)
 - [ ] CHANGELOG updated
 - [ ] HANDOFF.md updated
 - [ ] PR description includes acceptance_criteria checklist

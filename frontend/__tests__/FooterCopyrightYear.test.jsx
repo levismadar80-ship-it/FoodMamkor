@@ -60,8 +60,6 @@ import DashboardFooter from "@/components/DashboardFooter";
 // where the old code and the Israel year disagree, which is what makes the
 // case discriminate.
 const NEW_YEAR_NIGHT_ISRAEL = new Date("2026-12-31T22:30:00Z");
-const RUNNER_IS_ISRAEL =
-  Intl.DateTimeFormat().resolvedOptions().timeZone === "Asia/Jerusalem";
 
 // Footer + DashboardFooter both print «© <year> footer.copyright».
 function copyrightYears() {
@@ -83,10 +81,19 @@ describe("© year follows the Israel calendar (MEH-2998)", () => {
 
   // The old code read the RUNNER's zone. CI runs in UTC, where this instant is
   // still 2026, so there the cases below fail on the old code (shown in the PR).
-  // On a machine set to Israel time no instant can tell the two apart; this
-  // precondition is skipped there and the cases below are only a sanity check.
-  it.skipIf(RUNNER_IS_ISRAEL)("precondition — the runner's own calendar still says 2026 at this instant", () => {
-    expect(NEW_YEAR_NIGHT_ISRAEL.getFullYear()).toBe(2026);
+  // On a machine set to Israel time no instant can tell the old code apart, so
+  // there the cases below are only a sanity check.
+  // The precondition runs on every machine (it used to skip on an Israel-zone
+  // runner): the
+  // instant must sit in the window where the UTC year (what a server renders
+  // with) and the Israel year disagree, whatever zone this runner is in.
+  it("precondition — at this instant UTC still says 2026 and Israel says 2027", () => {
+    expect(NEW_YEAR_NIGHT_ISRAEL.getUTCFullYear()).toBe(2026);
+    const israelYear = new Intl.DateTimeFormat("en", {
+      timeZone: "Asia/Jerusalem",
+      year: "numeric",
+    }).format(NEW_YEAR_NIGHT_ISRAEL);
+    expect(israelYear).toBe("2027");
   });
 
   it("consumer Footer shows 2027 at 00:30 on 1 Jan in Israel (22:30 UTC on 31 Dec)", () => {

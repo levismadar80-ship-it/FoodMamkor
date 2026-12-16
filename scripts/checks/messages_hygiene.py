@@ -89,7 +89,10 @@ def source_files(repo: Path) -> list[Path]:
         if not base.is_dir():
             continue
         for p in base.rglob("*"):
+            # lib/generated/ is made at install (MEH-4440) and is not in git, so
+            # a match there would save a key locally and not in CI.
             if p.suffix in SRC_EXT and "__tests__" not in p.parts and "node_modules" not in p.parts \
+                    and "generated" not in p.parts \
                     and ".test." not in p.name and ".spec." not in p.name:
                 out.append(p)
     # 03/12/2026: label keys the server owns (event / experience categories,

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-79 tables, 1004 columns.
+91 tables, 1131 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -41,12 +41,13 @@
 | `email_outbox` | 13 | — |
 | `events` | 20 | producers |
 | `experiences` | 36 | users |
-| `favorite_alerts` | 13 | producers, users |
+| `favorite_alerts` | 14 | producers, users |
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
 | `group_buy_waitlist` | 6 | group_buys, users |
-| `group_buys` | 29 | producer_locations, producers |
+| `group_buys` | 31 | producer_locations, producers |
 | `holiday_campaigns` | 12 | users |
+| `holiday_hours_reminders` | 6 | producers |
 | `home_product_ratings` | 7 | home_product_whatsapp_clicks, home_products, users |
 | `home_product_whatsapp_clicks` | 7 | home_products, users |
 | `home_products` | 30 | users |
@@ -55,35 +56,44 @@
 | `newsletter_subscribers` | 5 | — |
 | `oauth_grants` | 21 | producers, users |
 | `outbound_messages` | 9 | — |
-| `outreach_leads` | 19 | — |
+| `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 9 | producers |
+| `producer_agent_daily` | 7 | producers |
 | `producer_analytics_daily` | 6 | producers |
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
 | `producer_customer_notes` | 5 | producers |
-| `producer_locations` | 19 | producers |
+| `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
+| `producer_order_destinations` | 17 | producer_locations, producer_staff, producers |
+| `producer_order_feeds` | 4 | producers |
 | `producer_order_settings` | 17 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
+| `producer_posts` | 7 | producers |
 | `producer_recipe_products` | 2 | producer_recipes, products |
 | `producer_recipes` | 15 | producers |
 | `producer_review_checks` | 6 | admin_checklist_items, producers, users |
 | `producer_reviews` | 13 | producers, users |
+| `producer_search_terms_monthly` | 8 | producers |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 138 | products, users |
+| `producers` | 149 | products, users |
+| `product_option_groups` | 10 | producers |
+| `product_option_links` | 5 | product_option_groups, products |
+| `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
 | `product_order_events` | 8 | product_orders, users |
-| `product_order_items` | 12 | product_orders, product_variants, products |
+| `product_order_items` | 15 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
+| `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 44 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 45 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
-| `products` | 42 | catalog_connections, producers |
+| `products` | 44 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -92,9 +102,11 @@
 | `rescue_reviews` | 8 | rescue_orders |
 | `rescue_typical_items` | 6 | producers |
 | `retired_slugs` | 4 | producers |
+| `review_photos` | 7 | producer_reviews |
 | `saved_items` | 5 | users |
 | `search_queries` | 4 | — |
 | `share_links` | 7 | producers, users |
+| `social_posts` | 15 | producers |
 | `static_pages` | 4 | — |
 | `user_phone_otp_tokens` | 9 | users |
 | `users` | 30 | producers |
@@ -151,7 +163,7 @@
 
 **UNIQUE**
 
-- (credential_id)
+- `uq_admin_passkeys_credential_id`: (credential_id)
 
 **Indexes**
 
@@ -210,6 +222,7 @@
 **Indexes**
 
 - `ix_alert_log_cap_lookup` (user_id, producer_id, channel, sent_at)
+- `ix_alert_log_producer_id` (producer_id)
 
 ### `billable_events`
 
@@ -292,6 +305,7 @@
 
 **Indexes**
 
+- `ix_catalog_connections_consented_by` (consented_by)
 - `uq_catalog_connections_primary` UNIQUE (producer_id) WHERE `is_primary AND status <> 'revoked'`
 
 ### `catalog_sync_runs`
@@ -334,7 +348,7 @@
 
 **UNIQUE**
 
-- (name)
+- `uq_categories_name`: (name)
 - `uq_categories_slug`: (slug)
 
 **Indexes**
@@ -371,7 +385,7 @@
 
 **UNIQUE**
 
-- (name_he)
+- `uq_cities_name_he`: (name_he)
 
 ### `contact_messages`
 
@@ -401,6 +415,10 @@
 | `order_cutoff_day` | `VARCHAR(10)` | yes |  |  | business |
 | `order_cutoff_time` | `VARCHAR(5)` | yes |  |  | business |
 
+**Indexes**
+
+- `ix_delivery_areas_producer_id` (producer_id)
+
 ### `delivery_waitlist`
 
 | column | type | null | default | key | privacy |
@@ -425,6 +443,7 @@
 
 - `ix_delivery_waitlist_email_host_sent` (email, host_confirm_sent_at)
 - `ix_delivery_waitlist_producer_city` (producer_id, city_key)
+- `ix_delivery_waitlist_user_id` (user_id)
 
 ### `email_events`
 
@@ -442,7 +461,7 @@
 
 **UNIQUE**
 
-- (svix_id)
+- `uq_email_events_svix_id`: (svix_id)
 
 **Indexes**
 
@@ -499,12 +518,16 @@
 | `max_participants` | `INTEGER` | yes |  |  | business |
 | `registration_url` | `VARCHAR(500)` | yes |  |  | business |
 | `registration_method` | `VARCHAR(20)` | NOT NULL | server: `'site_form'`<br>app: `'site_form'` |  | business |
-| `is_active` | `BOOLEAN` | yes | app: `True` |  | business |
+| `is_active` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
 
 **CHECK**
 
 - `events_price_on_request_check`: `NOT price_on_request OR COALESCE(price, 0) = 0`
+
+**Indexes**
+
+- `ix_events_producer_id` (producer_id)
 
 ### `experiences`
 
@@ -519,7 +542,7 @@
 | `event_date` | `DATE` | NOT NULL |  |  | business |
 | `event_time` | `TIME WITHOUT TIME ZONE` | yes |  |  | business |
 | `duration_minutes` | `INTEGER` | yes |  |  | business |
-| `is_recurring` | `BOOLEAN` | yes | app: `False` |  | business |
+| `is_recurring` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
 | `recurring_schedule` | `TEXT` | yes |  |  | business |
 | `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `sessions` | `JSONB` | yes |  |  | business |
@@ -551,6 +574,10 @@
 
 - `experiences_price_on_request_check`: `NOT price_on_request OR COALESCE(price_per_person, 0) = 0`
 
+**Indexes**
+
+- `ix_experiences_host_user_id` (host_user_id)
+
 ### `favorite_alerts`
 
 | column | type | null | default | key | privacy |
@@ -558,20 +585,25 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | cookies |
-| `notify_new_product` | `BOOLEAN` | yes | app: `True` |  | cookies |
-| `notify_new_event` | `BOOLEAN` | yes | app: `True` |  | cookies |
-| `notify_delivery_area` | `BOOLEAN` | yes | app: `True` |  | cookies |
-| `notify_new_recipe` | `BOOLEAN` | yes | app: `True` |  | cookies |
-| `notify_new_group_buy` | `BOOLEAN` | yes | app: `True` |  | cookies |
-| `notify_new_rescue` | `BOOLEAN` | yes | app: `True` |  | cookies |
+| `notify_new_product` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_event` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
+| `notify_delivery_area` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_recipe` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_group_buy` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_rescue` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_post` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
 | `push_subscription` | `JSON` | yes |  |  | technical |
-| `whatsapp_opt_in` | `BOOLEAN` | yes | app: `False` |  | cookies |
+| `whatsapp_opt_in` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
 
 **UNIQUE**
 
 - `uq_favorite_alert_per_producer`: (user_id, producer_id)
+
+**Indexes**
+
+- `ix_favorite_alerts_producer_id` (producer_id)
 
 ### `favorites`
 
@@ -580,6 +612,10 @@
 | `user_id` | `UUID` | NOT NULL |  | PK<br>FK → `users.id` ON DELETE CASCADE | cookies |
 | `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | cookies |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
+
+**Indexes**
+
+- `ix_favorites_producer_id` (producer_id)
 
 ### `group_buy_commits`
 
@@ -664,10 +700,13 @@
 | `refunded_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `price_tiers` | `JSONB` | yes |  |  | business |
 | `final_price_per_unit` | `NUMERIC(10, 2)` | yes |  |  | business |
+| `bulk_min_units` | `INTEGER` | yes |  |  | business |
+| `bulk_price_per_unit` | `NUMERIC(10, 2)` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 
 **CHECK**
 
+- `group_buys_bulk_price_check`: `(bulk_min_units IS NULL AND bulk_price_per_unit IS NULL) OR (bulk_min_units IS NOT NULL AND bulk_price_per_unit IS NOT NULL AND bulk_min_units >= 2 AND bulk_price_per_unit > 0 AND bulk_price_per_unit < price_per_unit_group)`
 - `group_buys_final_price_check`: `final_price_per_unit IS NULL OR final_price_per_unit > 0`
 - `group_buys_price_tiers_check`: `price_tiers IS NULL OR jsonb_typeof(price_tiers) = 'array'`
 
@@ -697,6 +736,21 @@
 
 - `ck_holiday_campaigns_status`: `status IN ('draft', 'approved', 'sending', 'sent', 'cancelled')`
 
+**Indexes**
+
+- `ix_holiday_campaigns_approved_by` (approved_by)
+
+### `holiday_hours_reminders`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | business |
+| `season` | `VARCHAR(20)` | yes |  |  | business |
+| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `opted_out_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
 ### `home_product_ratings`
 
 | column | type | null | default | key | privacy |
@@ -713,6 +767,11 @@
 
 - `uq_one_rating_per_click`: (click_id)
 
+**Indexes**
+
+- `ix_home_product_ratings_home_product_id` (home_product_id)
+- `ix_home_product_ratings_user_id` (user_id)
+
 ### `home_product_whatsapp_clicks`
 
 | column | type | null | default | key | privacy |
@@ -721,13 +780,18 @@
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `home_product_id` | `UUID` | NOT NULL |  | FK → `home_products.id` ON DELETE CASCADE | cookies |
 | `clicked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
-| `rating_sent` | `BOOLEAN` | yes | app: `False` |  | cookies |
-| `rated` | `BOOLEAN` | yes | app: `False` |  | cookies |
+| `rating_sent` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
+| `rated` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
 | `rating_token` | `VARCHAR(100)` | yes |  | UNIQUE | cookies |
 
 **UNIQUE**
 
-- (rating_token)
+- `uq_home_product_whatsapp_clicks_rating_token`: (rating_token)
+
+**Indexes**
+
+- `ix_home_product_whatsapp_clicks_home_product_id` (home_product_id)
+- `ix_home_product_whatsapp_clicks_user_id` (user_id)
 
 ### `home_products`
 
@@ -746,15 +810,15 @@
 | `zip_code` | `VARCHAR(20)` | yes |  |  | identity |
 | `phone` | `VARCHAR(20)` | yes |  |  | identity |
 | `available_until` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
-| `is_active` | `BOOLEAN` | yes | app: `True` |  | ugc |
-| `is_hidden` | `BOOLEAN` | yes | app: `False` |  | ugc |
+| `is_active` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | ugc |
+| `is_hidden` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
 | `category` | `VARCHAR(50)` | yes |  |  | ugc |
 | `prep_date` | `DATE` | yes |  |  | ugc |
 | `expiry_date` | `DATE` | yes |  |  | ugc |
 | `storage_type` | `VARCHAR(30)` | yes |  |  | ugc |
 | `allergens` | `TEXT` | yes |  |  | ugc |
 | `kosher` | `VARCHAR(30)` | yes |  |  | ugc |
-| `is_organic` | `BOOLEAN` | yes | app: `False` |  | ugc |
+| `is_organic` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
 | `unit` | `VARCHAR(30)` | yes |  |  | ugc |
 | `delivery_method` | `VARCHAR(30)` | yes |  |  | ugc |
 | `location_notes` | `TEXT` | yes |  |  | identity |
@@ -763,6 +827,10 @@
 | `moderation_reason` | `TEXT` | yes |  |  | ugc |
 | `moderation_suggestion` | `TEXT` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+
+**Indexes**
+
+- `ix_home_products_user_id` (user_id)
 
 ### `inbound_messages`
 
@@ -780,7 +848,7 @@
 
 **UNIQUE**
 
-- (meta_message_id)
+- `uq_inbound_messages_meta_message_id`: (meta_message_id)
 
 **Indexes**
 
@@ -805,6 +873,7 @@
 **Indexes**
 
 - `ix_kashrut_badge_requests_producer_id` (producer_id)
+- `ix_kashrut_badge_requests_reviewed_by` (reviewed_by)
 
 ### `newsletter_subscribers`
 
@@ -818,7 +887,7 @@
 
 **UNIQUE**
 
-- (email)
+- `uq_newsletter_subscribers_email`: (email)
 
 ### `oauth_grants`
 
@@ -848,14 +917,14 @@
 
 **CHECK**
 
-- `oauth_grants_audience_check`: `audience IN ('owner', 'customer')`
+- `oauth_grants_audience_check`: `audience IN ('owner', 'customer', 'admin')`
 - `oauth_grants_audience_producer_check`: `(audience = 'owner') = (producer_id IS NOT NULL)`
 
 **UNIQUE**
 
-- (access_token_hash)
-- (code_hash)
-- (refresh_token_hash)
+- `uq_oauth_grants_access_token_hash`: (access_token_hash)
+- `uq_oauth_grants_code_hash`: (code_hash)
+- `uq_oauth_grants_refresh_token_hash`: (refresh_token_hash)
 
 **Indexes**
 
@@ -880,7 +949,7 @@
 
 **UNIQUE**
 
-- (meta_message_id)
+- `uq_outbound_messages_meta_message_id`: (meta_message_id)
 
 **Indexes**
 
@@ -906,8 +975,9 @@
 | `suggested_by_name` | `VARCHAR(100)` | yes |  |  | identity |
 | `suggested_by_email` | `VARCHAR(254)` | yes |  |  | identity |
 | `suggester_wants_update` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | outreach |
-| `suggestion_reason` | `TEXT` | yes |  |  | outreach |
+| `suggestion_reason` | `TEXT` | yes |  |  | identity |
 | `suggester_thanked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
+| `status_changed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | outreach |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | outreach |
 
@@ -932,6 +1002,18 @@
 **Indexes**
 
 - `ix_phone_otp_tokens_producer_id` (producer_id)
+
+### `producer_agent_daily`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | not-personal |
+| `day` | `DATE` | NOT NULL |  | PK | not-personal |
+| `kind` | `VARCHAR(10)` | NOT NULL |  | PK | not-personal |
+| `family` | `VARCHAR(20)` | NOT NULL |  | PK | not-personal |
+| `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `producer_analytics_daily`
 
@@ -960,6 +1042,10 @@
 | `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | business |
 | `category_id` | `INTEGER` | NOT NULL |  | PK<br>FK → `categories.id` ON DELETE CASCADE | business |
 | `position` | `INTEGER` | NOT NULL | server: `'0'` |  | business |
+
+**Indexes**
+
+- `ix_producer_categories_category_id` (category_id)
 
 ### `producer_contact_clicks`
 
@@ -1011,6 +1097,7 @@
 | `order_cutoff_time` | `VARCHAR(5)` | yes |  |  | business |
 | `phone` | `VARCHAR(20)` | yes |  |  | business |
 | `pickup_note` | `TEXT` | yes |  |  | business |
+| `place_features` | `VARCHAR(30)[]` | yes |  |  | business |
 | `rescue_schedule` | `JSONB` | yes |  |  | business |
 | `is_primary` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `location_precision` | `VARCHAR(20)` | NOT NULL | server: `'exact'`<br>app: `'exact'` |  | business |
@@ -1034,8 +1121,8 @@
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
-| `current_name` | `VARCHAR(100)` | NOT NULL |  |  | business |
-| `requested_name` | `VARCHAR(100)` | NOT NULL |  |  | business |
+| `current_name` | `VARCHAR(200)` | NOT NULL |  |  | business |
+| `requested_name` | `VARCHAR(200)` | NOT NULL |  |  | business |
 | `reason` | `TEXT` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'pending'` |  | business |
 | `admin_notes` | `TEXT` | yes |  |  | business |
@@ -1073,7 +1160,57 @@
 
 **Indexes**
 
+- `ix_producer_offers_producer_id` (producer_id)
 - `uq_producer_offers_active_per_producer` UNIQUE (producer_id) WHERE `is_active`
+
+### `producer_order_destinations`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
+| `channel` | `VARCHAR(10)` | NOT NULL |  |  | orders |
+| `address` | `VARCHAR(254)` | NOT NULL |  |  | orders |
+| `label` | `VARCHAR(60)` | yes |  |  | orders |
+| `step` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | orders |
+| `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE CASCADE | orders |
+| `staff_id` | `UUID` | yes |  | FK → `producer_staff.id` ON DELETE CASCADE | orders |
+| `verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `verify_hash` | `VARCHAR(64)` | yes |  |  | orders |
+| `verify_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `failures` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | orders |
+| `paused_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `pause_reason` | `VARCHAR(20)` | yes |  |  | orders |
+| `removed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+
+**CHECK**
+
+- `producer_order_destinations_channel_check`: `channel IN ('whatsapp', 'email')`
+- `producer_order_destinations_failures_check`: `failures >= 0`
+- `producer_order_destinations_pause_reason_check`: `pause_reason IN ('failures', 'opted_out') OR pause_reason IS NULL`
+- `producer_order_destinations_step_check`: `step IN (1, 2)`
+
+**Indexes**
+
+- `ix_producer_order_destinations_pickup_location_id` (pickup_location_id)
+- `ix_producer_order_destinations_producer_id` (producer_id)
+- `ix_producer_order_destinations_staff_id` (staff_id)
+- `uq_producer_order_destinations_address` UNIQUE (producer_id, channel, address) WHERE `removed_at IS NULL`
+
+### `producer_order_feeds`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | business |
+| `token_hash` | `CHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**UNIQUE**
+
+- `uq_producer_order_feeds_token_hash`: (token_hash)
 
 ### `producer_order_settings`
 
@@ -1151,6 +1288,27 @@
 - `ix_producer_page_views_created_at` (created_at)
 - `ix_producer_page_views_producer_id` (producer_id)
 
+### `producer_posts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `body` | `TEXT` | NOT NULL |  |  | business |
+| `image_url` | `TEXT` | yes |  |  | business |
+| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `producer_posts_body_length_check`: `char_length(body) BETWEEN 1 AND 300`
+
+**Indexes**
+
+- `ix_producer_posts_expires_at` (expires_at)
+- `ix_producer_posts_producer_id_expires_at` (producer_id, expires_at)
+
 ### `producer_recipe_products`
 
 | column | type | null | default | key | privacy |
@@ -1221,7 +1379,7 @@
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | ugc |
 | `stars` | `INTEGER` | NOT NULL |  |  | ugc |
 | `body` | `TEXT` | yes |  |  | ugc |
-| `is_hidden` | `BOOLEAN` | yes | app: `False` |  | ugc |
+| `is_hidden` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 | `reply` | `TEXT` | yes |  |  | ugc |
 | `reply_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
@@ -1239,6 +1397,23 @@
 **UNIQUE**
 
 - `uq_one_review_per_producer_per_user`: (producer_id, user_id)
+
+**Indexes**
+
+- `ix_producer_reviews_user_id` (user_id)
+
+### `producer_search_terms_monthly`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | cookies |
+| `month` | `DATE` | NOT NULL |  | PK | cookies |
+| `term` | `VARCHAR(60)` | NOT NULL |  | PK | cookies |
+| `shown` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `clicked` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `contacted` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `producer_staff`
 
@@ -1264,7 +1439,9 @@
 
 **Indexes**
 
+- `ix_producer_staff_invited_by` (invited_by)
 - `ix_producer_staff_producer_id` (producer_id)
+- `ix_producer_staff_user_id` (user_id)
 - `uq_producer_staff_active_user` UNIQUE (user_id) WHERE `status = 'active'`
 - `uq_producer_staff_live_email` UNIQUE (producer_id, lower(invited_email)) WHERE `status IN ('pending', 'active')`
 - `uq_producer_staff_token_hash` UNIQUE (token_hash) WHERE `token_hash IS NOT NULL`
@@ -1302,6 +1479,8 @@
 | `secondary_phone` | `VARCHAR(20)` | yes |  |  | business |
 | `secondary_phone_label` | `VARCHAR(30)` | yes |  |  | business |
 | `instagram` | `VARCHAR(100)` | yes |  |  | business |
+| `social_consent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `social_consent_source` | `VARCHAR(20)` | yes |  |  | business |
 | `website` | `VARCHAR(200)` | yes |  |  | business |
 | `whatsapp_group` | `VARCHAR(300)` | yes |  |  | business |
 | `primary_contact_method` | `VARCHAR(20)` | yes | app: `'whatsapp'` |  | business |
@@ -1309,12 +1488,13 @@
 | `contact_email` | `VARCHAR(200)` | yes |  |  | identity |
 | `facebook` | `VARCHAR(200)` | yes |  |  | business |
 | `external_order_form` | `VARCHAR(500)` | yes |  |  | business |
+| `reservation_url` | `VARCHAR(500)` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | yes | app: `'draft'` |  | business |
 | `kind` | `VARCHAR(20)` | NOT NULL | server: `producer`<br>app: `'producer'` |  | business |
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `submitted_for_review_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `images` | `TEXT[]` | yes | app: `[]` |  | business |
-| `is_recommended` | `BOOLEAN` | yes | app: `False` |  | business |
+| `is_recommended` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
 | `recommended_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `recommended_note` | `TEXT` | yes |  |  | business |
 | `in_season_until` | `DATE` | yes |  |  | business |
@@ -1338,15 +1518,15 @@
 | `top_product_name` | `VARCHAR(200)` | yes |  |  | business |
 | `top_product_id` | `UUID` | yes |  | FK → `products.id` ON DELETE SET NULL | business |
 | `price_range` | `VARCHAR(100)` | yes |  |  | business |
-| `grass_fed` | `BOOLEAN` | yes | app: `False` |  | business |
+| `grass_fed` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
 | `reservist_owned` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
-| `organic_certified` | `BOOLEAN` | yes | app: `False` |  | business |
+| `organic_certified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
 | `vegan_scope` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `vegetarian_scope` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `gluten_free_facility` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `lactose_free_facility` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
-| `has_delivery` | `BOOLEAN` | yes | app: `False` |  | business |
-| `pickup_points` | `BOOLEAN` | yes | app: `False` |  | business |
+| `has_delivery` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `pickup_points` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
 | `kosher` | `VARCHAR(50)` | yes |  |  | business |
 | `producer_license_number` | `VARCHAR(20)` | yes |  |  | business |
 | `license_expires_at` | `DATE` | yes |  |  | business |
@@ -1361,20 +1541,23 @@
 | `admin_notes` | `TEXT` | yes |  |  | business |
 | `risk_score` | `INTEGER` | yes |  |  | business |
 | `risk_reasoning` | `TEXT` | yes |  |  | business |
-| `is_available_today` | `BOOLEAN` | yes | app: `False` |  | business |
+| `is_available_today` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
 | `availability_status` | `VARCHAR(20)` | yes | app: `'available'` |  | business |
 | `availability_state` | `VARCHAR(32)` | NOT NULL | server: `'accepting_orders'` |  | business |
 | `vacation_until` | `DATE` | yes |  |  | business |
+| `opening_date` | `DATE` | yes |  |  | business |
 | `availability_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `opening_hours` | `VARCHAR` | yes |  |  | business |
 | `order_window` | `JSONB` | yes |  |  | business |
 | `payment_info` | `JSONB` | yes |  |  | business |
 | `product_groups` | `JSONB` | yes |  |  | business |
 | `delivery_zones` | `JSONB` | yes |  |  | business |
+| `testimonial_images` | `JSONB` | yes |  |  | business |
 | `delivery_days_min` | `SMALLINT` | yes |  |  | business |
 | `delivery_days_max` | `SMALLINT` | yes |  |  | business |
 | `delivery_min_order` | `INTEGER` | yes |  |  | business |
 | `special_hours` | `JSONB` | yes |  |  | business |
+| `extra_hours` | `JSONB` | yes |  |  | business |
 | `has_physical_location` | `BOOLEAN` | NOT NULL | app: `True` |  | business |
 | `offers_delivery` | `BOOLEAN` | NOT NULL | app: `False` |  | business |
 | `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
@@ -1382,6 +1565,7 @@
 | `delivery_cities` | `TEXT[]` | NOT NULL | app: `[]` |  | business |
 | `delivery_excluded_cities` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `partner_stores` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
+| `sells_at_markets` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `delivery_fee` | `INTEGER` | yes |  |  | business |
 | `free_delivery_above` | `INTEGER` | yes |  |  | business |
 | `avg_rating` | `FLOAT` | yes | app: `0` |  | business |
@@ -1391,13 +1575,15 @@
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | on update: `now()` |  | business |
 | `search_embedding` | `JSON` | yes |  |  | not-personal |
 | `search_embedding_hash` | `VARCHAR(64)` | yes |  |  | not-personal |
-| `phone_verified` | `BOOLEAN` | yes | app: `False` |  | business |
-| `ambassador` | `BOOLEAN` | yes | app: `False` |  | business |
+| `phone_verified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `ambassador` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
 | `kashrut_badges` | `TEXT[]` | yes | app: `[]` |  | business |
 | `kashrut_verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_dairy` | `VARCHAR(5)` | yes |  |  | business |
+| `kashrut_none_declared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `cuisine_styles` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
+| `dismissed_hints` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `custom_questions` | `TEXT[]` | yes |  |  | business |
 | `rejection_reason` | `TEXT` | yes |  |  | business |
 | `rejection_reason_code` | `VARCHAR(40)` | yes |  |  | business |
@@ -1427,6 +1613,8 @@
 | `freshness_email_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `weekly_summary_opt_out` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `weekly_summary_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `email_opt_outs` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `list()` |  | business |
+| `kashrut_reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 
 **CHECK**
 
@@ -1434,14 +1622,16 @@
 - `delivery_nationwide_xor_cities`: `NOT (delivery_nationwide AND array_length(delivery_cities, 1) > 0)`
 - `producer_cuisine_styles_cap`: `cardinality(cuisine_styles) <= 3`
 - `producer_kind_values`: `kind IN ('producer', 'organizer')`
-- `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`
+- `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0 OR sells_at_markets`
 - `producer_nationwide_requires_delivery`: `NOT (delivery_nationwide AND NOT offers_delivery)`
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
+- `producers_dismissed_hints_cap`: `cardinality(dismissed_hints) <= 40`
 - `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
+- `producers_social_consent_check`: `(social_consent_at IS NULL) = (social_consent_source IS NULL) AND (social_consent_source IS NULL OR social_consent_source IN ('register', 'claim', 'dashboard', 'whatsapp_admin'))`
 
 **UNIQUE**
 
-- (slug)
+- `uq_producers_slug`: (slug)
 
 **Indexes**
 
@@ -1449,7 +1639,74 @@
 - `idx_producers_created_at` (created_at)
 - `idx_producers_name` USING `gin` (to_tsvector('simple', name))
 - `ix_producers_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
+- `ix_producers_owner_invite_created_by` (owner_invite_created_by)
 - `ix_producers_owner_invite_token_hash` (owner_invite_token_hash)
+- `ix_producers_top_product_id` (top_product_id)
+
+### `product_option_groups`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `name` | `VARCHAR(40)` | NOT NULL |  |  | business |
+| `min_select` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `max_select` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | business |
+| `max_per_option` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | business |
+| `options` | `JSONB` | NOT NULL |  |  | business |
+| `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `product_option_groups_per_option_check`: `max_per_option >= 1`
+- `product_option_groups_range_check`: `min_select >= 0 AND max_select >= 1 AND min_select <= max_select`
+
+**Indexes**
+
+- `ix_product_option_groups_producer_id` (producer_id)
+
+### `product_option_links`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `product_id` | `UUID` | NOT NULL |  | PK<br>FK → `products.id` ON DELETE CASCADE | business |
+| `group_id` | `UUID` | NOT NULL |  | PK<br>FK → `product_option_groups.id` ON DELETE CASCADE | business |
+| `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**Indexes**
+
+- `ix_product_option_links_group_id` (group_id)
+
+### `product_order_destination_deliveries`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `destination_id` | `UUID` | NOT NULL |  | FK → `producer_order_destinations.id` ON DELETE CASCADE | orders |
+| `order_id` | `UUID` | NOT NULL |  | FK → `product_orders.id` ON DELETE CASCADE | orders |
+| `kind` | `VARCHAR(20)` | NOT NULL |  |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | orders |
+| `send_after` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
+| `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
+| `last_error` | `VARCHAR(20)` | yes |  |  | orders |
+| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+
+**CHECK**
+
+- `product_order_destination_deliveries_kind_check`: `kind IN ('new_order', 'buyer_cancelled')`
+- `product_order_destination_deliveries_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
+
+**Indexes**
+
+- `ix_product_order_destination_deliveries_destination_id` (destination_id)
+- `ix_product_order_destination_deliveries_due` (send_after) WHERE `outcome = 'pending'`
+- `uq_product_order_destination_deliveries_once` UNIQUE (order_id, kind, destination_id)
 
 ### `product_order_events`
 
@@ -1471,6 +1728,7 @@
 
 **Indexes**
 
+- `ix_product_order_events_actor_user_id` (actor_user_id)
 - `ix_product_order_events_order_id` (order_id)
 
 ### `product_order_items`
@@ -1488,13 +1746,18 @@
 | `contains_alcohol` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `variant_id` | `UUID` | yes |  | FK → `product_variants.id` ON DELETE SET NULL | orders |
 | `variant_name` | `VARCHAR(40)` | yes |  |  | orders |
+| `options` | `JSONB` | yes |  |  | orders |
 | `note` | `VARCHAR(140)` | yes |  |  | orders |
+| `unit_materials_agorot` | `INTEGER` | yes |  |  | business |
+| `unit_labour_agorot` | `INTEGER` | yes |  |  | business |
 
 **CHECK**
 
 - `product_order_items_price_check`: `unit_price_agorot >= 0`
 - `product_order_items_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
 - `product_order_items_qty_check`: `qty >= 1 AND qty <= 99`
+- `product_order_items_unit_labour_agorot_check`: `unit_labour_agorot >= 0 AND unit_labour_agorot <= 1000000`
+- `product_order_items_unit_materials_agorot_check`: `unit_materials_agorot >= 0 AND unit_materials_agorot <= 1000000`
 
 **Indexes**
 
@@ -1528,6 +1791,29 @@
 - `ix_product_order_notifications_due` (send_after) WHERE `outcome = 'pending'`
 - `uq_product_order_notifications_once` UNIQUE (order_id, kind, channel)
 
+### `product_order_payments`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `order_id` | `UUID` | NOT NULL |  | FK → `product_orders.id` ON DELETE CASCADE | orders |
+| `amount_agorot` | `INTEGER` | NOT NULL |  |  | orders |
+| `method` | `VARCHAR(20)` | NOT NULL |  |  | orders |
+| `paid_on` | `DATE` | NOT NULL |  |  | orders |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `created_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
+
+**CHECK**
+
+- `product_order_payments_amount_check`: `amount_agorot > 0 AND amount_agorot <= 10000000`
+- `product_order_payments_method_check`: `method IN ('bit', 'paybox', 'bank_transfer', 'cash', 'credit_card')`
+
+**Indexes**
+
+- `ix_product_order_payments_created_by` (created_by)
+- `ix_product_order_payments_order_id` (order_id)
+
 ### `product_order_phone_codes`
 
 | column | type | null | default | key | privacy |
@@ -1560,7 +1846,7 @@
 | `stopped_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
-| `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
+| `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
 | `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
@@ -1579,7 +1865,9 @@
 **Indexes**
 
 - `ix_product_order_repeats_phone` (customer_phone)
+- `ix_product_order_repeats_pickup_location_id` (pickup_location_id)
 - `ix_product_order_repeats_producer_state` (producer_id, state)
+- `ix_product_order_repeats_user_id` (user_id)
 
 ### `product_orders`
 
@@ -1616,13 +1904,14 @@
 | `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
+| `channel` | `VARCHAR(10)` | yes |  |  | orders |
 | `is_custom` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `guests` | `SMALLINT` | yes |  |  | orders |
 | `inspiration_image_url` | `VARCHAR(500)` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
-| `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
+| `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
 | `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
@@ -1633,6 +1922,7 @@
 **CHECK**
 
 - `product_orders_amounts_check`: `estimated_total_agorot >= 0 AND delivery_fee_agorot >= 0 AND (final_total_agorot IS NULL OR final_total_agorot >= 0)`
+- `product_orders_channel_check`: `channel IN ('qr', 'wa', 'ig', 'fb')`
 - `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
 - `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
 - `product_orders_handover_check`: `(handover_start IS NULL AND handover_end IS NULL) OR (handover_start IS NOT NULL AND handover_end > handover_start)`
@@ -1758,6 +2048,8 @@
 | `available_weekdays` | `SMALLINT` | yes |  |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
 | `lead_days` | `SMALLINT` | yes |  |  | business |
+| `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
+| `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
 | `is_draft` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `hidden_by_admin_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `source_image_url` | `TEXT` | yes |  |  | business |
@@ -1771,6 +2063,8 @@
 **CHECK**
 
 - `products_available_weekdays_check`: `available_weekdays >= 1 AND available_weekdays <= 127`
+- `products_cost_labour_agorot_check`: `cost_labour_agorot >= 0 AND cost_labour_agorot <= 1000000`
+- `products_cost_materials_agorot_check`: `cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000`
 - `products_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
@@ -1779,7 +2073,9 @@
 **Indexes**
 
 - `idx_products_dietary` (producer_id) WHERE `is_gluten_free OR is_vegan OR is_vegetarian OR is_lactose_free OR is_no_added_sugar OR is_low_carb`
+- `ix_products_connection_id` (connection_id)
 - `ix_products_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
+- `ix_products_producer_id` (producer_id)
 - `ix_products_source_producer_id` (source_producer_id)
 - `uq_products_connection_external` UNIQUE (connection_id, external_id) WHERE `connection_id IS NOT NULL AND external_id IS NOT NULL`
 
@@ -1816,7 +2112,7 @@
 
 **UNIQUE**
 
-- (cancel_token)
+- `uq_registrations_cancel_token`: (cancel_token)
 
 **Indexes**
 
@@ -1850,6 +2146,9 @@
 
 **Indexes**
 
+- `ix_reports_producer_id` (producer_id)
+- `ix_reports_reporter_id` (reporter_id)
+- `ix_reports_resolved_by` (resolved_by)
 - `uq_report_business` UNIQUE (reporter_id, producer_id) WHERE `target_kind = 'business'`
 - `uq_report_event` UNIQUE (event_id, reporter_id) WHERE `event_id IS NOT NULL`
 - `uq_report_experience` UNIQUE (experience_id, reporter_id) WHERE `experience_id IS NOT NULL`
@@ -1890,7 +2189,7 @@
 | `qty_donated` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `codes_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `product_id` | `UUID` | yes |  | FK → `products.id` ON DELETE SET NULL | business |
-| `item_name` | `VARCHAR(120)` | yes |  |  | business |
+| `item_name` | `VARCHAR(200)` | yes |  |  | business |
 | `item_description` | `VARCHAR(200)` | yes |  |  | business |
 | `item_image_url` | `TEXT` | yes |  |  | business |
 | `reason` | `VARCHAR(20)` | yes |  |  | business |
@@ -1941,6 +2240,7 @@
 
 **Indexes**
 
+- `ix_rescue_orders_handed_by` (handed_by)
 - `ix_rescue_orders_user_id` (user_id)
 
 ### `rescue_reviews`
@@ -1992,6 +2292,30 @@
 
 - `ix_retired_slugs_producer_id` (producer_id)
 
+### `review_photos`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | ugc |
+| `review_id` | `UUID` | NOT NULL |  | FK → `producer_reviews.id` ON DELETE CASCADE | ugc |
+| `url` | `VARCHAR(500)` | NOT NULL |  |  | ugc |
+| `position` | `INTEGER` | NOT NULL |  |  | ugc |
+| `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | ugc |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
+
+**CHECK**
+
+- `ck_review_photos_position`: `position >= 0`
+
+**UNIQUE**
+
+- `uq_review_photos_position`: (review_id, position)
+
+**Indexes**
+
+- `ix_review_photos_review_id` (review_id)
+
 ### `saved_items`
 
 | column | type | null | default | key | privacy |
@@ -2037,12 +2361,46 @@
 
 **UNIQUE**
 
-- (code_hash)
+- `uq_share_links_code_hash`: (code_hash)
 
 **Indexes**
 
+- `ix_share_links_created_by` (created_by)
 - `ix_share_links_expires_at` (expires_at)
 - `ix_share_links_producer_id` (producer_id)
+
+### `social_posts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `status` | `VARCHAR(20)` | NOT NULL | server: `'queued'` |  | business |
+| `scheduled_for` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `image_url` | `VARCHAR(500)` | NOT NULL |  |  | business |
+| `caption` | `TEXT` | NOT NULL |  |  | business |
+| `consent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `collaborator` | `VARCHAR(100)` | yes |  |  | business |
+| `published_via` | `VARCHAR(20)` | yes |  |  | business |
+| `external_post_id` | `VARCHAR(200)` | yes |  |  | business |
+| `post_url` | `VARCHAR(500)` | yes |  |  | business |
+| `published_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `error` | `TEXT` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>on update: `now()` |  | business |
+
+**CHECK**
+
+- `ck_social_posts_channel`: `published_via IS NULL OR published_via IN ('metricool', 'meta')`
+- `ck_social_posts_failed_error`: `status <> 'failed' OR error IS NOT NULL`
+- `ck_social_posts_published`: `(status = 'published') = (published_at IS NOT NULL) AND (published_at IS NULL) = (published_via IS NULL)`
+- `ck_social_posts_status`: `status IN ('queued', 'published', 'cancelled', 'failed', 'skipped')`
+
+**Indexes**
+
+- `ix_social_posts_producer_id` (producer_id)
+- `uq_social_posts_one_per_day` UNIQUE (((scheduled_for AT TIME ZONE 'Asia/Jerusalem')::date)) WHERE `status IN ('queued', 'published')`
+- `uq_social_posts_one_queued` UNIQUE (producer_id) WHERE `status = 'queued'`
 
 ### `static_pages`
 
@@ -2085,11 +2443,11 @@
 | `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | identity |
 | `google_id` | `VARCHAR(200)` | yes |  | UNIQUE | technical |
 | `apple_id` | `VARCHAR(200)` | yes |  | UNIQUE | technical |
-| `is_blocked` | `BOOLEAN` | yes | app: `False` |  | identity |
+| `is_blocked` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | identity |
 | `last_active_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
-| `is_producer` | `BOOLEAN` | yes | app: `False` |  | identity |
+| `is_producer` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
 | `avatar_url` | `VARCHAR` | yes |  |  | identity |
 | `reset_token` | `VARCHAR(64)` | yes |  |  | technical |
 | `reset_token_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
@@ -2097,7 +2455,7 @@
 | `terms_version` | `VARCHAR(10)` | yes |  |  | identity |
 | `token_version` | `INTEGER` | NOT NULL | server: `1`<br>app: `1` |  | technical |
 | `password_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
-| `email_verified` | `BOOLEAN` | yes | app: `False` |  | identity |
+| `email_verified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
 | `phone_verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `whatsapp_consent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `email_verify_token` | `VARCHAR(64)` | yes |  |  | technical |
@@ -2108,13 +2466,14 @@
 
 **UNIQUE**
 
-- (apple_id)
-- (email)
-- (google_id)
+- `uq_users_apple_id`: (apple_id)
+- `uq_users_email`: (email)
+- `uq_users_google_id`: (google_id)
 
 **Indexes**
 
 - `ix_users_email_verify_token` (email_verify_token)
 - `ix_users_last_active_at` (last_active_at)
+- `ix_users_producer_id` (producer_id)
 - `ix_users_reset_token` (reset_token)
 <!-- END GENERATED -->

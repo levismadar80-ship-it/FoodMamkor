@@ -146,6 +146,22 @@ class TestTrigger:
         assert call["content"].body == f"3 סלים, איסוף {start}–{end}"
         assert call["content"].url == "/rescue"
 
+    def test_a_single_item_is_named_in_the_alert(
+        self, client, db, monkeypatch, rescue_on, shop
+    ):
+        # «טוב שנשאר» (Sapir 13/12): an item says its name, not «סלים».
+        calls = _capture_fire_alerts(monkeypatch)
+        body = _payload(shop["location"], qty_total=1, item_name="עוגת יום הולדת")
+        resp = client.post(
+            "/rescue/offers", json=body, headers=auth_header(shop["owner"])
+        )
+        assert resp.status_code == 201, resp.text
+        assert len(calls) == 1
+        content = calls[0]["content"]
+        assert content.title == "טוב שנשאר היום במאפיית ההצלה"
+        assert content.body.startswith("עוגת יום הולדת, איסוף ")
+        assert "סלים" not in content.body
+
     def test_a_bag_for_tomorrow_fires_nothing(
         self, client, db, monkeypatch, rescue_on, shop
     ):

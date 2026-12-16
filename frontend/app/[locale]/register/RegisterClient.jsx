@@ -4,7 +4,7 @@
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import Image from "next/image";
+import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import { useTranslations } from "next-intl";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
@@ -25,11 +25,9 @@ import { rememberReturnPath } from "@/lib/post-auth-return";
 import { claimCodeForSignup } from "@/lib/claim-return";
 import { OAuthTermsLine, OrDivider } from "@/components/OAuthTermsLine";
 import { trackEvent } from "@/lib/analytics";
-import SeedMark from "@/components/brand/SeedMark";
 import Checkbox from "@/components/ui/Checkbox";
-
-// MEH-3676: display-scale size (DESIGN.md Icons), same as /login.
-const HERO_MARK_PX = 40;
+import PageTitle from "@/components/ui/PageTitle";
+import Button from "@/components/ui/Button";
 
 /**
  * Module:   RegisterClient
@@ -231,7 +229,7 @@ function RegisterPageBody() {
   // asset serves the tall desktop pane and the mobile top band undistorted.
   // REUSES: app/[locale]/login/LoginClient.jsx:104 (optimizeCloudinary + next/image fill)
   const heroSrc = optimizeCloudinary(
-    "https://res.cloudinary.com/dfzpscjks/image/upload/register/hero-box-produce.jpg"
+    "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214835/register/hero-box-produce.jpg"
   );
 
   // MEH-1489 chunk C: gate the form while auth resolves / redirect is in flight
@@ -267,7 +265,7 @@ function RegisterPageBody() {
           >
             <EnvelopeSimple size={32} className="text-fg-muted" aria-hidden="true" />
           </div>
-          <h1 className="font-headline-lg text-3xl font-black text-text mb-2">{t("auth.register.consumer.email_sent.title")}</h1>
+          <PageTitle kind="page" className="mb-2">{t("auth.register.consumer.email_sent.title")}</PageTitle>
           <p className="text-fg-muted text-sm mb-3">{t("auth.register.consumer.email_sent.body")}</p>
           <p className="text-fg-muted text-xs mb-6">{t("auth.register.consumer.email_sent.hint")}</p>
           <Link href="/" data-testid="register-email-sent-home" className="block w-full border-2 border-primary-dark text-primary-dark bg-transparent py-3 rounded-full hover:bg-primary-dark hover:text-white transition font-medium text-center">
@@ -281,39 +279,8 @@ function RegisterPageBody() {
   return (
     <div key="form" className="min-h-[calc(100svh-200px)] flex flex-col bg-background lg:grid lg:grid-cols-2">
 
-      {/* Image pane — END (left) on desktop only. MEH-2568: the 30vh top band
-          on phones is gone, as on /login since MEH-2397 — it pushed the first
-          field below the fold, and the two pages looked like two sites.
-          REUSES: app/[locale]/login/LoginClient.jsx (split pane + scrim + overlay) */}
-      <div data-testid="register-hero-pane" className="relative hidden lg:block lg:order-2 overflow-hidden">
-        <Image
-          src={heroSrc}
-          alt=""
-          fill
-          priority
-          // The pane is display:none below lg, but `priority` still preloads:
-          // the 1px fallback makes that preload the smallest variant.
-          sizes="(min-width: 1024px) 50vw, 1px"
-          className="object-cover"
-        />
-        {/* scrim — keeps the overlay AA-readable over any part of the photo */}
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-green-900/90 via-green-900/30 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-6 lg:p-10">
-          {/* Same locked string as /login — deliberately reads the auth.login
-              key (single owner) instead of duplicating it under auth.register.
-              MEH-3676: the same logo as /login closes the line that ends in «מהמקור». */}
-          <p className="font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50 flex flex-wrap items-center gap-3">
-            {t("auth.login.hero_overlay")}
-            <SeedMark size={HERO_MARK_PX} variant="dark" className="shrink-0" />
-          </p>
-        </div>
-      </div>
-
       {/* Form pane — START (right) on desktop */}
-      <div data-testid="register-form-pane" className="lg:order-1 flex items-center justify-center px-4 py-12 md:py-16">
+      <div data-testid="register-form-pane" className="flex items-center justify-center px-4 py-12 md:py-16">
       {/* MEH-839: de-boxed to match /login (LoginClient.jsx:157) — open form on
           cream, no floating white card. MEH-2577: OAuth now comes BEFORE the
           form, as on /login. */}
@@ -344,7 +311,7 @@ function RegisterPageBody() {
           </span>
           {/* MEH-788: headline-lg token (32px/900) — utility-page scale, exact
               parity with LoginClient's welcome headline (MEH-131 precedent). */}
-          <h1 data-testid="register-heading" className="font-headline-lg font-black text-headline-lg leading-tight text-text mb-1">{t("auth.register.consumer.heading")}</h1>
+          <PageTitle kind="page" data-testid="register-heading" className="mb-1">{t("auth.register.consumer.heading")}</PageTitle>
           <p className="text-fg-muted text-sm">{t("auth.register.consumer.subtitle")}</p>
         </div>
 
@@ -486,11 +453,13 @@ function RegisterPageBody() {
           {/* MEH-839: filled-green primary, mirrors /login's CTA fill
               (LoginClient.jsx:303) — was a ghost/outline. Height stays in
               register's 44px field rhythm (MEH-838), not login's 54px. */}
-          <button
+          {/* lg = 48px, the height py-3 gave it; ! keeps the bold label (VRT /register). */}
+          <Button
             type="submit"
+            size="lg"
             data-testid="register-submit"
             disabled={loading}
-            className="w-full min-h-touch flex items-center justify-center bg-primary text-white py-3 rounded-full font-bold hover:bg-primary-dark transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="w-full !font-bold"
           >
             {loading ? (
               <span className="inline-flex items-center gap-2">
@@ -500,7 +469,7 @@ function RegisterPageBody() {
             ) : (
               t("auth.register.consumer.actions.submit")
             )}
-          </button>
+          </Button>
           <p className="text-center mt-3 text-fg-muted font-body-md text-xs">
             {t("auth.register.consumer.email_hint")}
           </p>
@@ -514,6 +483,10 @@ function RegisterPageBody() {
         </p>
       </div>
       </div>
+
+      {/* Image pane — END (left) on desktop only. After the form in the
+          DOM: AuthHeroPane says why (MEH-4417). */}
+      <AuthHeroPane src={heroSrc} priority testId="register-hero-pane" mark />
     </div>
   );
 }

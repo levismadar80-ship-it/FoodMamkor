@@ -197,6 +197,18 @@ describe("ChipScrollRow — public API unchanged (MEH-1340)", () => {
   });
 });
 
+describe("ChipScrollRow — the toolbar's name (MEH-4605)", () => {
+  it("default: the variant's own name", () => {
+    renderRow();
+    expect(screen.getByRole("toolbar")).toHaveAttribute("aria-label", "category_aria");
+  });
+
+  it("ariaLabel: a row that holds more than categories names itself", () => {
+    renderRow({ ariaLabel: "סינון לפי מועד וקטגוריה" });
+    expect(screen.getByRole("toolbar")).toHaveAttribute("aria-label", "סינון לפי מועד וקטגוריה");
+  });
+});
+
 describe("ChipScrollRow — category glyph tint (MEH-1465 Direction A)", () => {
   // Chips carry a leading glyph (icon) + an iconColor. An INACTIVE category chip
   // tints its glyph with iconColor. Under MEH-1181-A "Direction A", a SELECTED
@@ -276,9 +288,16 @@ describe("ChipScrollRow — desktop edge scroll arrows (MEH-1383/MEH-1391)", () 
   let mqChangeListeners;
   let savedMatchMedia;
 
+  let desktopMatches;
+
+  // Like a real MediaQueryList: `matches` is live, and `change` fires after
+  // it moved (useScrollAffordance re-reads it, MEH-4467).
   function mockMatchMedia(matchesDesktop) {
+    desktopMatches = matchesDesktop;
     window.matchMedia = vi.fn().mockImplementation((query) => ({
-      matches: matchesDesktop && query === "(hover: hover) and (pointer: fine)",
+      get matches() {
+        return desktopMatches && query === "(hover: hover) and (pointer: fine)";
+      },
       media: query,
       addEventListener: (evt, cb) => {
         if (evt === "change") mqChangeListeners.push(cb);
@@ -424,7 +443,10 @@ describe("ChipScrollRow — desktop edge scroll arrows (MEH-1383/MEH-1391)", () 
     setOverflowMid(container);
     expect(getArrows(container).end).not.toBeNull();
     expect(mqChangeListeners.length).toBeGreaterThan(0);
-    act(() => mqChangeListeners.forEach((cb) => cb({ matches: false })));
+    act(() => {
+      desktopMatches = false;
+      mqChangeListeners.forEach((cb) => cb({ matches: false }));
+    });
     expect(getArrows(container).start).toBeNull();
     expect(getArrows(container).end).toBeNull();
   });

@@ -63,6 +63,10 @@ beforeEach(() => {
   api.delete.mockResolvedValue({ data: {} });
 });
 
+// MEH-4467: «ביטול» / «הפעלה» and «מחיקה» live in each row's ⋮.
+const openMenu = (title) => fireEvent.click(screen.getByRole("button", { name: `אפשרויות עבור: ${title}` }));
+const pick = (label) => fireEvent.click(screen.getByRole("menuitem", { name: label }));
+
 describe("MEH-1405 — ManageEventsPage", () => {
   it("lists own events with active/canceled badges", async () => {
     await renderPage();
@@ -75,8 +79,10 @@ describe("MEH-1405 — ManageEventsPage", () => {
   it("cancel toggle PUTs is_active:false for an active event", async () => {
     await renderPage();
     await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
-    // The active event's toggle shows the "cancel" label.
-    fireEvent.click(screen.getByText(L.action_cancel));
+    // The active event's toggle shows the "cancel" label, inside its ⋮.
+    expect(screen.queryByRole("button", { name: L.action_cancel })).toBeNull();
+    openMenu("אירוע פעיל");
+    pick(L.action_cancel);
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/events/e1", { is_active: false }),
     );
@@ -86,8 +92,9 @@ describe("MEH-1405 — ManageEventsPage", () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     await renderPage();
     await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
-    const deleteButtons = screen.getAllByLabelText(L.action_delete);
-    fireEvent.click(deleteButtons[0]);
+    expect(screen.queryByRole("button", { name: L.action_delete })).toBeNull();
+    openMenu("אירוע פעיל");
+    pick(L.action_delete);
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/events/e1"));
     await waitFor(() => expect(screen.queryByText("אירוע פעיל")).not.toBeInTheDocument());
     confirmSpy.mockRestore();
@@ -97,7 +104,8 @@ describe("MEH-1405 — ManageEventsPage", () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     await renderPage();
     await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
-    fireEvent.click(screen.getAllByLabelText(L.action_delete)[0]);
+    openMenu("אירוע פעיל");
+    pick(L.action_delete);
     expect(api.delete).not.toHaveBeenCalled();
     confirmSpy.mockRestore();
   });

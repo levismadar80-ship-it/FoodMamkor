@@ -1,0 +1,38 @@
+"""
+Module:   producer_notifications
+Purpose:  The producers columns that decide which emails and reminders a
+          business gets, kept out of models.py (at its 1,500-line cap).
+          Mixed into Producer, so they are ordinary producers columns.
+Touches:  table producers (columns only; no table of its own).
+Does NOT: decide anything (services/owner_email_prefs.py,
+          services/weekly_owner_summary.py, routers/admin_kashrut.py).
+Related:  models/models.py class Producer; migrations 0cfa83f0f53e (weekly),
+          a7c3e9d1f5b2 (email_opt_outs, kashrut_reminder_sent_at).
+History:  10/12/2026 notifications audit (moved the weekly-summary pair here,
+          added the two new columns).
+"""
+
+from sqlalchemy import Boolean, Column, DateTime, Text, text
+from sqlalchemy.dialects.postgresql import ARRAY
+
+
+class ProducerNotificationColumns:
+    # MEH-3079: weekly summary email. opt_out is set by the signed unsubscribe
+    # link; sent_at is the idempotency stamp (skip if < 6 days old). Expand-only
+    # (ADR-007), migration 0cfa83f0f53e. Sender: services/weekly_owner_summary.
+    weekly_summary_opt_out = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    weekly_summary_sent_at = Column(DateTime(timezone=True), nullable=True)
+    # 10/12/2026 notifications audit: the email categories this business
+    # stopped from a «להפסקת…» link (services/owner_email_prefs.py KINDS:
+    # tips, info_reminders, customer_activity). Empty = everything on, the
+    # default. The weekly summary keeps weekly_summary_opt_out above.
+    # No annotation: SQLAlchemy reads one on a declarative mixin as a Mapped[]
+    # declaration and refuses a plain Column (MappedAnnotationError).
+    email_opt_outs = Column(  # type: ignore[var-annotated]
+        ARRAY(Text), nullable=False, default=list, server_default=text("'{}'::text[]")
+    )
+    # When the kashrut-expiry WhatsApp (routers/admin_kashrut.py) last went to
+    # this business. A second press of the admin button within 7 days skips it.
+    kashrut_reminder_sent_at = Column(DateTime, nullable=True)

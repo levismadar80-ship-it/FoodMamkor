@@ -38,13 +38,39 @@ import { documentRenderTime } from "@/lib/render-time";
 // does not wait for the next tick.
 const ISRAEL_TODAY_CHECK_MS = 60_000;
 
+// MEH-4167: one timer and one listener for every subscriber. Each card on a
+// list reads the day and the minute, so a per-subscriber timer was ~50 timers
+// on /producers, all set up again whenever the list came back into view.
+/** @type {Set<() => void>} */
+const dayListeners = new Set();
+/** @type {ReturnType<typeof setInterval> | null} */
+let dayTimer = null;
+
+function notifyDayListeners() {
+  for (const fn of [...dayListeners]) {
+    try {
+      fn();
+    } catch (err) {
+      // one subscriber's error must not stop the others' day change
+      console.error(err);
+    }
+  }
+}
+
 /** @param {() => void} onChange */
 function subscribeToDayChange(onChange) {
-  const id = setInterval(onChange, ISRAEL_TODAY_CHECK_MS);
-  document.addEventListener("visibilitychange", onChange);
+  dayListeners.add(onChange);
+  if (dayTimer === null) {
+    dayTimer = setInterval(notifyDayListeners, ISRAEL_TODAY_CHECK_MS);
+    document.addEventListener("visibilitychange", notifyDayListeners);
+  }
   return () => {
-    clearInterval(id);
-    document.removeEventListener("visibilitychange", onChange);
+    dayListeners.delete(onChange);
+    if (dayListeners.size === 0 && dayTimer !== null) {
+      clearInterval(dayTimer);
+      dayTimer = null;
+      document.removeEventListener("visibilitychange", notifyDayListeners);
+    }
   };
 }
 

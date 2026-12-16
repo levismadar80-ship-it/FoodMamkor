@@ -4,7 +4,7 @@
  * Facebook join `sameAs`, and the founding year becomes `foundingDate`.
  */
 import { describe, it, expect } from "vitest";
-import { buildDescription, buildJsonLd } from "@/lib/seo";
+import { buildDescription, buildJsonLd, clampDescription } from "@/lib/seo";
 
 const base = { id: 1, slug: "farm", name: "משק הגליל", city: "קצרין", categories: [] };
 const business = (p) => buildJsonLd(p)["@graph"].find((e) => e["@type"] === "FoodEstablishment");
@@ -70,5 +70,40 @@ describe("buildJsonLd — sameAs and foundingDate", () => {
     expect(business({ ...base, established_year: 1998 }).foundingDate).toBe("1998");
     expect(business({ ...base, established_year: 98 }).foundingDate).toBeUndefined();
     expect(business(base).foundingDate).toBeUndefined();
+  });
+});
+
+// MEH-4459: Bing's site scan (08/12) — owner text reached the meta description
+// with its line breaks, bullets and emoji, and was cut inside a word.
+describe("clampDescription / buildDescription — one clean line", () => {
+  it("a bullet list with line breaks and an emoji becomes one comma line", () => {
+    const d = buildDescription({
+      ...base,
+      short_description: "קינוחים בעבודת יד:\n•מגולגלות\n•כדורי שוקולד \n•ועוד מגוון רחב של קינוחים❤️",
+    });
+    expect(d).toBe("קינוחים בעבודת יד: מגולגלות, כדורי שוקולד, ועוד מגוון רחב של קינוחים");
+  });
+
+  it("a long text is cut after a whole word, never inside one", () => {
+    const words = Array.from({ length: 60 }, (_, i) => `מילה${i}`).join(" ");
+    const d = clampDescription(words);
+    expect(d.length).toBeLessThanOrEqual(160);
+    expect(d.endsWith("...")).toBe(true);
+    const lastWord = d.slice(0, -3).split(" ").pop();
+    expect(words.split(" ")).toContain(lastWord);
+  });
+
+  it("a business with no text of its own gets its product names, signature first", () => {
+    const d = buildDescription({
+      ...base,
+      categories: [{ slug: "honey", name: "דבש" }],
+      top_product_id: 2,
+      products: [{ id: 1, name: "דבש אבוקדו" }, { id: 2, name: "דבש פרחי בר" }, { id: 3, name: "דבש אבוקדו" }],
+    });
+    expect(d.endsWith(": דבש פרחי בר, דבש אבוקדו")).toBe(true);
+  });
+
+  it("no text and no products keeps the generated sentence alone", () => {
+    expect(buildDescription({ ...base })).not.toContain(":");
   });
 });

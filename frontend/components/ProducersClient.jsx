@@ -1,15 +1,16 @@
 // @ts-check
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { MagnifyingGlass, Plant, Leaf, CaretDown, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plant, Leaf, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
 import { producersToMapQuery } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
 import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
+import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import ChipScrollRow from "@/components/ChipScrollRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
@@ -49,29 +50,34 @@ import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useUserCity } from "@/lib/use-user-city";
 import { useUserLocation, setUserLocation } from "@/lib/user-location";
+import { useLatestRef } from "@/lib/use-latest-ref";
+import { useSeededState } from "@/lib/use-seeded-state";
+import { useOrderReset } from "@/lib/use-order-reset";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
+import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
+import { readCorrectedQuery } from "@/lib/corrected-query"; // MEH-4562
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
+import { useMountMoment } from "@/lib/use-client-store";
+import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
+import PageTitle from "@/components/ui/PageTitle";
+import SortSelect from "@/components/ui/SortSelect";
+import Pressable from "@/components/ui/Pressable";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
 
-// MEH-2634: the six hardcoded escape chips (בשר/גבינה/לחם/ירקות/שמן/דבש) are
-// gone. They were a free-text `?q=` guess, so a chip could lead to a SECOND
-// empty state — "בשר" matched nothing while the catalog had a live בשר
-// category — and the set never moved when the catalog did. The empty state now
-// offers the page's own live `categoryChips`, which are built from the
-// categories the API returned, and links `?category=<id>` (the canonical axis,
-// MEH-1081) instead of a search string.
+// MEH-2634: the empty state offers the live `categoryChips` (`?category=<id>`, MEH-1081),
+// not the old hardcoded free-text escape chips that could lead to a second empty state.
 
 function initChipsFromParams(searchParams) {
   const result = { ...CHIPS_DEFAULT };
@@ -121,7 +127,8 @@ export default function ProducersClient({
   // the effect below fills it in afterwards. Reading `new Date()` during render
   // is exactly what lib/order-window-status.js's header warns against — the status is
   // time-derived, so a server pass and hydration can disagree.
-  const [openNowClock, setOpenNowClock] = useState(null);
+  // MEH-4467: read once on mount as a store (see useMountMoment).
+  const openNowClock = useMountMoment();
   // MEH-2767: the unfiltered catalog the chip gate counts (see visibleChipDefs).
   const catalogSnapshot = useCatalogSnapshot();
   const [cityFilter, setCityFilter] = useState(() => searchParams.get("city") || null);
@@ -203,6 +210,12 @@ export default function ProducersClient({
   const sentinelRef = useRef(null);
 
   const [searchQ, setSearchQ] = useState(() => searchParams.get("q") || "");
+  // MEH-4562: the query the backend searched instead of searchQ, when it
+  // corrected a misspelt word (X-Corrected-Query); null otherwise.
+  const [correctedQ, setCorrectedQ] = useState(null);
+  // MEH-4562: «לחפש בכל זאת» was pressed for this exact query — ask for it as
+  // typed. A new query differs from it, so the next search corrects again.
+  const asTypedRef = useRef("");
 
   // MEH-1081 (MEH-1077 DISC-04): canonical category axis — chip row backed by
   // ?category=<id>. MEH-1465: multi-select — categoryFilter is now an ARRAY of
@@ -218,7 +231,8 @@ export default function ProducersClient({
   });
 
   // MEH-820: free-text search box driving the existing q filter.
-  const [searchInput, setSearchInput] = useState(() => searchQ);
+  // Re-seeded in render when q changes elsewhere (chip ×, clear all, Back).
+  const [searchInput, setSearchInput] = useSeededState(searchQ, () => searchQ);
   const searchInputRef = useRef(null);
   const shouldFocus = searchParams.get("focus") === "1";
 
@@ -228,20 +242,13 @@ export default function ProducersClient({
   // already here, which wipes q / category / chips from the URL while the page
   // keeps showing them (a refresh or a shared link then loses the search).
   // Once focused, write the live filter state back over that URL.
-  const restoreUrlRef = useRef(null);
-  useEffect(() => {
-    if (!shouldFocus) return;
-    searchInputRef.current?.focus();
-    restoreUrlRef.current?.();
-  }, [shouldFocus]);
 
-  // Keep the box in sync when q is cleared elsewhere (🔍 chip ×, clear all).
-  useEffect(() => {
-    setSearchInput(searchQ);
-  }, [searchQ]);
 
   const hasActiveChips =
     Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
+  // Filters with no list yet (a shared link before its fetch) is loading too:
+  // the first frame is the skeleton, not «נמצאו 0» (rule 44).
+  const listLoading = loading || (hasActiveChips && filteredItems === null);
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
     : [...baseItems, ...appendItems];
@@ -251,6 +258,11 @@ export default function ProducersClient({
   const matchOn = personalMatchOn(initialTotal);
   const match = usePersonalMatch({ noMatchText: t("personal_match.no_match"), enabled: matchOn });
   const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
+  // MEH-4613: which businesses this search showed, for their owners' insights.
+  // Not while a fetch is in flight: the list on screen still answers the last search.
+  useEffect(() => {
+    if (searchQ && !listLoading) reportSearchImpressions(searchQ, shownItems);
+  }, [searchQ, listLoading, shownItems]);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
     key: "producers",
@@ -317,8 +329,13 @@ export default function ProducersClient({
     [],
   );
 
-  // MEH-2987: read by the ?focus=1 effect above (declared before syncUrl).
-  restoreUrlRef.current = () => syncUrl(chips, cityFilter, searchQ, categoryFilter);
+  // MEH-2987: the ?focus=1 effect (see above); the event reads live filters.
+  const restoreUrl = useEffectEvent(() => syncUrl(chips, cityFilter, searchQ, categoryFilter));
+  useEffect(() => {
+    if (!shouldFocus) return;
+    searchInputRef.current?.focus();
+    restoreUrl();
+  }, [shouldFocus]);
 
   const filterReqRef = useRef(0);
   const fetchFiltered = useCallback((chipState, city, q, category) => {
@@ -329,11 +346,13 @@ export default function ProducersClient({
     if (city && dayFilterRef.current.length) params.delivery_days = dayFilterRef.current;
     if (orderDateRef.current) params.order_date = orderDateRef.current; // MEH-4074
     if (q) params.q = q;
+    if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
     // MEH-1465: pass the whole array — api serializes it as repeated ?category=.
     if (category?.length) params.category = category;
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
       setFilteredItems(null);
+      setCorrectedQ(null);
       setLoading(false);
       return;
     }
@@ -348,12 +367,14 @@ export default function ProducersClient({
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
     setLoading(true);
+    setCorrectedQ(null); // MEH-4562: never the previous query's note
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
       .then((r) => {
         if (!isLatest()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         setFilteredItems(items);
+        setCorrectedQ(readCorrectedQuery(r.headers));
         trackEvent("producers_filter_results", { count: items.length });
       })
       .catch(() => { if (isLatest()) setFilteredItems([]); })
@@ -386,6 +407,7 @@ export default function ProducersClient({
       setOrderDate((orderDateRef.current = initOrderDate(sp))); bumpOrderDate((n) => n + 1);
       setSearchQ(nextQ);
       setSearchInput(nextQ);
+      asTypedRef.current = ""; // MEH-4562: as_typed is not in the URL
       setCategoryFilter(nextCategory);
       // fetchFiltered clears to the unfiltered list itself when nothing is set.
       fetchFiltered(nextChips, nextCity, nextQ, nextCategory);
@@ -396,7 +418,7 @@ export default function ProducersClient({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [fetchFiltered]);
+  }, [fetchFiltered, syncUrl, setSearchInput]);
 
   const loadNextPage = useCallback(() => {
     if (loadingMore || !hasMore) return;
@@ -439,14 +461,18 @@ export default function ProducersClient({
     return () => observer.disconnect();
   }, [hasMore, hasActiveChips, loadNextPage]);
 
+  // Effect event: the effects below read the filters, not keyed on them.
+  const refetchActiveFilters = useEffectEvent(() => {
+    if (hasActiveChips) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
+  });
+
   // Fetch on mount if URL already has active chips/search (shared link / back-nav).
+  // Until it lands, listLoading shows the skeleton.
   useEffect(() => {
     if (mountFetched.current) return;
     mountFetched.current = true;
-    const anyActive =
-      Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
-    if (anyActive) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    refetchActiveFilters();
+  }, []);
 
   // MEH-1483: keep the unfiltered base list in sync with the sort axis. Keyed on
   // sortOrder ONLY (not on the filters) so toggling a filter never resets the
@@ -460,6 +486,17 @@ export default function ProducersClient({
   // too. On a real change the filtered list is refetched here as well — this
   // effect is the single owner of "the order changed", so the select handler
   // and a live location event cannot double-fetch.
+  // MEH-4467: reset in render (lib/use-order-reset.js); the fetch is below.
+  useOrderReset(
+    { sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages, isDefault: effectiveSort === SORT_DEFAULT },
+    (restoreServerPage) => {
+      setAppendItems([]);
+      if (!restoreServerPage) return;
+      setBaseItems(initialItems); // the exact SSR order + pagination
+      setNextPage(initialPage + 1);
+      setHasMore(initialPage < totalPages);
+    },
+  );
   const prevSortRef = useRef(effectiveSort);
   const prevOriginRef = useRef(distanceOrigin);
   useEffect(() => {
@@ -467,16 +504,8 @@ export default function ProducersClient({
       prevSortRef.current !== effectiveSort || prevOriginRef.current !== distanceOrigin;
     prevSortRef.current = effectiveSort;
     prevOriginRef.current = distanceOrigin;
-    if (!changed && effectiveSort === SORT_DEFAULT) return; // mount, default → no-op
-    if (changed && hasActiveChips) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
-    setAppendItems([]);
-    if (effectiveSort === SORT_DEFAULT) {
-      // Revert to the exact SSR order + pagination.
-      setBaseItems(initialItems);
-      setNextPage(initialPage + 1);
-      setHasMore(initialPage < totalPages);
-      return;
-    }
+    if (changed) refetchActiveFilters();
+    if (effectiveSort === SORT_DEFAULT) return; // the render above restored the SSR page
     // No global `loading` flip here — keep the current grid + the sort select
     // visible and swap baseItems in when the sorted page 1 arrives (avoids a
     // skeleton flash + hiding the control the user just used).
@@ -498,9 +527,10 @@ export default function ProducersClient({
         if (!cancelled) { setBaseItems([]); setHasMore(false); }
       });
     return () => { cancelled = true; };
-    // Filter state is read, not keyed: a filter toggle must never reset the
-    // infinite-scroll base (MEH-1483), and fetchFiltered is stable.
-  }, [effectiveSort, distanceOrigin, initialItems, initialPage, totalPages]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Filter state is read (refetchActiveFilters), not keyed: a filter toggle
+    // must never reset the infinite-scroll base (MEH-1483). A new server page
+    // refetches the sorted page 1 too.
+  }, [effectiveSort, distanceOrigin, initialItems, initialPage, totalPages]);
 
   // MEH-1081: load the DB categories for the radio row. Rule-19: shape
   // validated; on parse/network failure the row self-hides (categories=[]).
@@ -526,14 +556,6 @@ export default function ProducersClient({
     };
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, []);
-
-  // MEH-2131: read the clock once after mount. Not on an interval — the chip's
-  // visibility changing under the visitor's finger would be worse than a value
-  // that is at most one page-view stale, and the server still decides the
-  // result set either way.
-  useEffect(() => {
-    setOpenNowClock(new Date());
   }, []);
 
   const toggleChip = (key) => {
@@ -608,8 +630,7 @@ export default function ProducersClient({
   // chips/search stay usable. The callback calls the LATEST applySort through
   // this ref, so it syncs the URL with the current filters, not the ones
   // captured at pick time. `mountedRef` drops an answer that lands after unmount.
-  const applySortRef = useRef(applySort);
-  applySortRef.current = applySort;
+  const applySortRef = useLatestRef(applySort);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -752,6 +773,13 @@ export default function ProducersClient({
     trackEvent("order_date_filter", { set: Boolean(date) });
   };
 
+  // MEH-4562: «לחפש בכל זאת» — the same filters, the query exactly as typed.
+  const searchAsTyped = () => {
+    asTypedRef.current = searchQ;
+    trackEvent("search_as_typed", { surface: "producers" });
+    fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
+  };
+
   // MEH-820: submit/Enter → reuse the existing q machinery (no new fetch logic).
   // Empty term flows through the same clear-q path as the 🔍 chip ×.
   const handleSearchSubmit = (e) => {
@@ -760,6 +788,7 @@ export default function ProducersClient({
     // can sit in the DOM before React's state hears it (PrehydrationInputReplay
     // catches up later), and what the visitor sees in the box is what she means.
     const term = (searchInputRef.current?.value ?? searchInput).trim();
+    asTypedRef.current = ""; // MEH-4562: a fresh submit is corrected again
     setSearchInput(term);
     setSearchQ(term);
     syncUrl(chips, cityFilter, term, categoryFilter);
@@ -774,6 +803,8 @@ export default function ProducersClient({
     setDayFilters([]);
     setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
+    asTypedRef.current = ""; // MEH-4562
+    setCorrectedQ(null);
     setCategoryFilter([]);
     setFilteredItems(null);
     syncUrl(CHIPS_DEFAULT, null, "", []);
@@ -895,12 +926,13 @@ export default function ProducersClient({
   const categoryRowState = useCategoryChips({ categories, visibleCategories, selected: categoryFilter });
   const { chips: categoryChips, activeKeys: activeCategoryKeys } = categoryRowState;
   const mapHref = `/map${producersToMapQuery({ chips, categoryKeys: [...activeCategoryKeys], city: cityFilter || "" })}`;
+  const products = useSearchProducts(searchQ); // drawn with the list, never after it
   const showFilterEmpty =
-    hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
+    hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
     !hasActiveChips && baseItems.length === 0 && liveTotal > 0;
   const showCatalogEmpty = !hasActiveChips && liveTotal === 0;
-  const showGrid = !loading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
+  const showGrid = !listLoading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const counterText = (() => {
     if (!showGrid) return null;
@@ -935,7 +967,7 @@ export default function ProducersClient({
           (producersToMapQuery); search text stays behind — /map has no
           free-text search. */}
       <div className="flex items-center justify-between gap-3 mb-6">
-        <h1 className="font-headline-lg text-3xl font-bold text-text">
+        <PageTitle kind="page">
           {searchQ ? (
             <>
               {t("title.search_results")}{" "}
@@ -944,7 +976,7 @@ export default function ProducersClient({
           ) : (
             t("title.all")
           )}
-        </h1>
+        </PageTitle>
         {/* MEH-4088: prefetching /map on sight cost ~110 KB of the map's RSC and JS
             on every /producers load (measured 02/12); load it on intent instead. */}
         <Link
@@ -952,7 +984,7 @@ export default function ProducersClient({
           {...intent(mapHref)}
           href={mapHref}
           data-testid="producers-map-link"
-          className="shrink-0 text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area shrink-0 text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <MapPin size={14} className="text-current" aria-hidden="true" />
           {t("title.map_link")}
@@ -992,6 +1024,19 @@ export default function ProducersClient({
           {t("search_input.submit")}
         </Button>
       </form>
+      {/* MEH-4562: a misspelt word was corrected («שמן זיית» → «שמן זית»).
+          Right under the box and above the filters and the list, where Google,
+          Amazon and Etsy put «Showing results for / Search instead for»: the
+          first thing read after pressing Enter, before any card. */}
+      {searchQ && correctedQ && (
+        <SearchCorrectionNote
+          corrected={correctedQ}
+          original={searchQ}
+          onSearchAsTyped={searchAsTyped}
+          testId="producers-search-correction"
+          className="mb-3 text-sm"
+        />
+      )}
       {/* MEH-1812 notice, moved here from /search when MEH-819 made this the
           one results page. Renders null outside /en. */}
       <EnSearchNotice className="mb-3 text-muted" />
@@ -1051,7 +1096,7 @@ export default function ProducersClient({
             phone, 44-text-scale). A plain button with «סינון»'s own chip classes:
             one control, nothing to scroll. me-2 clears the block's -ms-4. */}
         {matchOn && (
-        <button
+        <Pressable
           type="button"
           onClick={() => match.setOpen(true)}
           aria-haspopup="dialog"
@@ -1059,7 +1104,7 @@ export default function ProducersClient({
           className={`shrink-0 me-2 lg:me-0 inline-flex items-center whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition ${match.profile ? "bg-primary text-background border-primary" : "bg-surface text-text border-border hover:border-primary hover:text-primary"}`}
         >
           {t(match.profile ? "personal_match.edit" : "personal_match.entry")}
-        </button>
+        </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
         {/* Anchor wrapper — the sheet's lg+ panel positions off it (sticky is
@@ -1070,7 +1115,7 @@ export default function ProducersClient({
             trigger while the rail scrolls. lg:z-auto keeps the lg+ anchored sheet
             panel out of a z-10 stacking context, as it was before. */}
         <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
-          <button
+          <Pressable
             type="button"
             onClick={() => setSheetOpen((v) => !v)}
             aria-expanded={sheetOpen}
@@ -1085,7 +1130,7 @@ export default function ProducersClient({
             {activeAttributeCount > 0 && (
               <span className="numeric">{` · ${activeAttributeCount}`}</span>
             )}
-          </button>
+          </Pressable>
           <FilterSheet
             open={sheetOpen}
             onClose={closeSheet}
@@ -1183,7 +1228,7 @@ export default function ProducersClient({
               attribute/city/search chips remain removable here; "נקו הכל" still
               clears both dimensions. */}
           {activeChipDefs.map(withChipCopy).map((chip) => (
-            <button
+            <Pressable
               key={chip.key}
               type="button"
               onClick={() => toggleChip(chip.key)}
@@ -1191,14 +1236,14 @@ export default function ProducersClient({
             >
               <span aria-hidden="true" className="text-2xs font-bold">×</span>
               {chip.label}
-            </button>
+            </Pressable>
           ))}
           {/* MEH-2428: no city × here. The city chip in the row above is
               lit with the city's name and is its one control — tapping it
               clears the city AND its delivery day (MEH-1825). The tag that
               stood here repeated the filter and cleared only the city. */}
           {searchQ && (
-            <button
+            <Pressable
               type="button"
               data-testid="active-search-chip"
               onClick={() => {
@@ -1212,17 +1257,17 @@ export default function ProducersClient({
             >
               <span aria-hidden="true" className="text-2xs font-bold">×</span>
               <MagnifyingGlass size={14} weight="bold" aria-hidden="true" />{searchQ}
-            </button>
+            </Pressable>
           )}
           {hasActiveChips && (
-            <button
+            <Pressable
               type="button"
               onClick={clearAll}
               data-testid="producers-clear-all"
               className="text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
             >
               {t("filters.clear_all")}
-            </button>
+            </Pressable>
           )}
           {/* MEH-1483: backend-driven sort — pushed to the inline-end. Changing
               it re-syncs ?sort=, resets pagination, and refetches (both the
@@ -1234,16 +1279,14 @@ export default function ProducersClient({
           {/* MEH-2616: always rendered — "מרחק" is a trigger now, so even below
               the rating threshold there are two real choices (newest +
               distance), the same shape /map keeps. */}
-          <div className="relative inline-flex items-center shrink-0 ms-auto">
-            <span className="text-fg-muted" aria-hidden="true">{t("sort.label")}</span>
-            <select
+          <SortSelect
+            label={t("sort.label")} className="ms-auto"
               value={effectiveSort}
               onChange={handleSortChange}
               disabled={geoSortPending}
               aria-busy={geoSortPending || undefined}
               aria-label={t("sort.aria_label")}
               data-testid="producers-sort"
-              className="appearance-none bg-transparent border-0 font-medium text-primary min-h-touch ps-1 pe-6 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
             >
               <option value="newest">{t("sort.newest")}</option>
               {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
@@ -1252,19 +1295,15 @@ export default function ProducersClient({
               <option value={SORT_DISTANCE} data-testid="producers-sort-distance">
                 {t("sort.distance")}
               </option>
-            </select>
-            <CaretDown
-              size={14}
-              weight="bold"
-              aria-hidden="true"
-              className="pointer-events-none absolute end-1 text-primary"
-            />
-          </div>
+          </SortSelect>
         </div>
       )}
 
+      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
+      {searchQ && !showFilterEmpty && !listLoading && !products.pending && <SearchProductRow cards={products.cards} />}
+
       {/* Content area */}
-      {loading ? (
+      {listLoading || products.pending ? (
         <SkeletonProducerGrid count={8} />
       ) : showFilterEmpty ? (
         <FilterEmptyState
@@ -1290,7 +1329,7 @@ export default function ProducersClient({
             {shownItems.map((p, i) => (
               <div key={p.id} className="relative">
                 <ProducerCard
-                  producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
+                  producer={p} referrer="producers-index" highlightQuery={searchQ || undefined} searchTerm={searchQ || undefined}
                   imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}
@@ -1307,7 +1346,8 @@ export default function ProducersClient({
           {!hasActiveChips && (
             <>
               {/* Sentinel: observer triggers loadNextPage when this enters viewport */}
-              <div ref={sentinelRef} className="h-px" aria-hidden="true" />
+              {/* MEH-4547: data-has-more tells 69-viewport-parity.spec.ts the list is not done loading. */}
+              <div ref={sentinelRef} className="h-px" aria-hidden="true" data-has-more={hasMore || undefined} />
               {loadingMore && (
                 <div className="flex justify-center py-8">
                   <span role="status" aria-label={t("discovery.loading_more_aria")} className="text-primary">
@@ -1376,7 +1416,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
       {searchQ && onPickCategory && escapeChips.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 mb-6">
           {escapeChips.map((c) => (
-            <button
+            <Pressable
               key={c.id}
               type="button"
               onClick={() => onPickCategory(c.id)}
@@ -1384,7 +1424,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
               className="bg-surface border border-border text-text rounded-full px-4 py-1.5 text-sm hover:border-primary hover:text-primary transition"
             >
               {categoryLabel(tRoot, c)}
-            </button>
+            </Pressable>
           ))}
         </div>
       )}

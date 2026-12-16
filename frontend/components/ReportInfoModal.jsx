@@ -23,6 +23,7 @@ import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
+import Pressable from "@/components/ui/Pressable";
 
 export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const t = useTranslations("modals.report_info");
@@ -85,6 +86,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={t("placeholder")}
+            aria-labelledby="report-info-title"
             className="text-start resize-none"
           />
 
@@ -108,13 +110,13 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             >
               {loading ? t("submit_loading") : t("submit")}
             </Button>
-            <button
+            <Pressable
               type="button"
               onClick={onClose}
               className="px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition"
             >
               {t("close")}
-            </button>
+            </Pressable>
           </div>
         </form>
     </Dialog>

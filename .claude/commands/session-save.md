@@ -7,8 +7,8 @@ Write `session-state.md` at the repo root with the current session's load-bearin
 Gather the following and write it to `session-state.md`:
 
 1. **Current branch** — `git branch --show-current`
-2. **Open PR for this branch (if any)** — branch URL, PR number, title, `mergeable_state`, any outstanding review comments. Use `mcp__github__list_pull_requests` filtered by head branch.
-3. **Active todos** — dump the current TodoWrite list verbatim (content + status for each item). Mark the in-progress one clearly.
+2. **Open PR for this branch (if any)** — branch URL, PR number, title, `mergeable_state`, any outstanding review comments. Use `gh pr list --head <branch> --state open` (or the GitHub MCP where it is connected).
+3. **Active todos** — dump the current task list verbatim (content + status for each item). Mark the in-progress one clearly.
 4. **Decisions made this session** — 3–5 bullets covering architectural choices, rejected alternatives, and any new conventions. These are the items that would be lost if `/compact` auto-summarizes.
 5. **Blockers / awaiting-user** — anything you're waiting on (review approval, Linear issue body, network access, credentials).
 6. **Next concrete action** — one sentence describing what `/session-resume` should pick up first.

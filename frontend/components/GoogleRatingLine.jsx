@@ -33,13 +33,15 @@
  *           The one placeholder is GoogleRatingChipSlot, an empty line the
  *           header holds while the request is out (useGoogleRatingState
  *           .pending), so the chip fills a slot instead of pushing the page
- *           (load jumps, 04/12).
+ *           (load jumps, 04/12). MEH-4452: the reviews-area card holds its
+ *           place the same way (a hidden copy of the card while pending).
  */
 import { useTranslations } from "next-intl";
 import { Star, StarHalf } from "@phosphor-icons/react";
 
 import Link from "@/components/ui/Link";
 import { useApi } from "@/lib/use-api";
+import { INERT_PRESENT } from "@/lib/inert-attr";
 
 /** 200 with a rating → the payload; 204 (empty body) → null. */
 const eligibleOnly = (body) => (body && typeof body.rating === "number" ? body : null);
@@ -151,11 +153,34 @@ export function GoogleRatingChip({ producerId, className = "" }) {
   );
 }
 
+/**
+ * MEH-4452: the card's box while the request is out: the same lines at the
+ * same heights, with no rating in them (no made-up number in the HTML).
+ */
+function GoogleRatingCardSlot() {
+  return (
+    <div
+      className="mb-6 rounded-lg border border-transparent px-4 py-3.5 invisible"
+      aria-hidden="true"
+      inert={INERT_PRESENT}
+      data-testid="google-rating-card-slot"
+    >
+      <p className="text-sm">{"\u00a0"}</p>
+      <p className="mt-1 h-[30px]" />
+      <p className="mt-1.5 text-sm">{"\u00a0"}</p>
+    </div>
+  );
+}
+
 /** Reviews-area card — at the top of #reviews, above our own review block. */
 export default function GoogleRatingLine({ producerId }) {
   const t = useTranslations("producer.detail.google_rating");
-  const data = useGoogleRating(producerId);
-  if (!data) return null;
+  const { rating: data, pending } = useGoogleRatingState(producerId);
+  // MEH-4452: while the request is out the card's place is held, unseen, as
+  // the header holds the chip's line; read after the paint, the card pushed
+  // the reviews and everything under them down (~110px on a phone). A 204 or
+  // an error closes the held place, as the chip's slot closes.
+  if (!data) return pending ? <GoogleRatingCardSlot /> : null;
   return (
     <section
       className="mb-6 rounded-lg border border-border bg-surface px-4 py-3.5"

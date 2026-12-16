@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectStatus, goldenSession } from "./session";
+import { expectOnPublicPage } from "./public-page";
 
 /**
  * Spec:     golden/06-c1-customer — persona C1, a customer who signed up with
@@ -92,6 +93,7 @@ test.describe("C1 — customer (email)", () => {
     browser,
     baseURL,
   }) => {
+    test.setTimeout(240_000); // + PUBLIC_PAGE_FRESHNESS_MS
     const g1 = await goldenSession("g1", baseURL!);
     const c1 = await goldenSession("c1", baseURL!);
     const a1 = await goldenSession("a1", baseURL!);
@@ -146,8 +148,10 @@ test.describe("C1 — customer (email)", () => {
       const context = await c1.newContext(browser);
       try {
         const page = await context.newPage();
-        await page.goto(`/producer/${producerId}`);
-        await expect(page.getByTestId("reviews-summary")).toBeVisible();
+        // Cached for 60 s like any public page (golden/public-page.ts).
+        await expectOnPublicPage(page, `/producer/${producerId}`, (p) =>
+          p.getByTestId("reviews-summary"),
+        );
       } finally {
         await context.close();
       }

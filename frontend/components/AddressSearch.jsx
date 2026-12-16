@@ -94,16 +94,19 @@ export default function AddressSearch({
   // consumed on select. Nominatim ignores it (harmless).
   const sessionTokenRef = useRef(null);
 
+  // Below the query floor: no list. MEH-1766: nothing has been asked, so
+  // nothing has failed — the hint must never show here. Reset during render,
+  // not in the lookup effect (react-hooks/set-state-in-effect).
+  const belowFloor = (value || "").trim().length < 3;
+  if (belowFloor && (suggestions.length > 0 || providerIssue !== null)) {
+    setSuggestions([]);
+    setProviderIssue(null);
+  }
+
   // Debounced provider lookup (Google Places when keyed, else Nominatim).
   useEffect(() => {
     const q = (value || "").trim();
-    if (q.length < 3) {
-      setSuggestions([]);
-      // MEH-1766: below the query floor nothing has been asked, so nothing has
-      // failed — the hint must never show here.
-      setProviderIssue(null);
-      return;
-    }
+    if (q.length < 3) return;
     const seq = ++requestSeq.current;
     const controller = new AbortController();
     // Lazily open a session for the current autocomplete run (Google cost

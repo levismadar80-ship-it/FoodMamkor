@@ -6,8 +6,8 @@ import en from "../messages/en.json";
 
 /**
  * MEH-3869 — the business FAQs answer «the site is new, will it bring me
- * customers?». Approved word for word by Sapir (25/11, revised the same evening to name the tools). On /about/for-businesses
- * it follows «visibility»; on /join it is third, after the two money questions.
+ * customers?». Approved word for word by Sapir (25/11, revised the same evening to name the tools; 13/12 the
+ * answering sentence first; 9/12-approved short version swapped in 14/12, MEH-4467). On /about/for-businesses it follows «visibility»; on /join it is fifth.
  */
 
 const lookup = (ns) => (key) => `${ns ? `${ns}.` : ""}${key}`.split(".").reduce((o, k) => o?.[k], he);
@@ -41,17 +41,23 @@ import JoinPage from "@/app/[locale]/join/page";
 
 const params = { params: Promise.resolve({ locale: "he" }) };
 const Q = "האתר עוד חדש. זה באמת יביא לי לקוחות?";
-const A1 =
-  "העמוד מתחיל לעבוד בשבילכם מהיום הראשון, גם לפני שהאתר גדול. יש בו את הסיפור, התמונות, המוצרים עם המחירים ואזורי המשלוח, וכפתור שפותח שיחה בוואטסאפ. עוזרת AI עונה ללקוחות על שאלות לפי מה שכתוב בעמוד, וכל לקוח בודק לבד אם יש משלוח ליישוב שלו. במקום לענות על אותן שאלות שוב ושוב, שולחים לינק אחד.";
-const A2 =
-  "יש גם כלים שמביאים מכירות: קבוצות רכישה, אירועים וסדנאות, ומבצעים. לקוחות ששומרים את העסק מקבלים עדכון כשעולה משהו חדש, ויש QR להדפסה וכרטיסים מוכנים לשיתוף ברשתות.";
-const A3 =
-  "ובזמן שאתם מוכרים, אנחנו עובדות להביא אליכם תנועה. אנחנו בונות איתכם את העמוד, מספרות על כל בית עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. מי שמצטרף עכשיו הוא מהראשונים בתחום שלו. ובלוח הבקרה תראו כמה נכנסו לעמוד וכמה פנו אליכם, אז לא צריך להאמין לנו: רואים.";
-const A = `${A1}
+const A =
+  "העמוד עובד מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, ולינק אחד לשלוח במקום לענות על אותן שאלות. אנחנו מספרות על כל עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו לעמוד וכמה פנו אליכם.";
+const TOOLS = he.pricing.page.tools_link;
 
-${A2}
-
-${A3}`;
+// MEH-4459: the «?» after «ChatGPT» is a widget inside the answer; compare
+// the answer's own text without it, and check it sits right after the phrase.
+const withoutTip = (el) => {
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll('[data-testid="join-feature-tip-button"], [data-testid="join-feature-tip-region"]').forEach((n) => n.remove());
+  return copy.textContent;
+};
+const tipFollows = (el) => {
+  const btn = el.querySelector('[data-testid="join-feature-tip-button"]');
+  expect(btn).toBeTruthy();
+  const before = el.textContent.split(btn.closest("span").textContent)[0];
+  expect(before.endsWith(he.about_business.faq.chatgpt_tip_after)).toBe(true);
+};
 
 describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
   it("carries the approved Hebrew copy once, with an English mirror", () => {
@@ -62,24 +68,32 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
     expect(en.about_business.faq.new_site.a).toBeTruthy();
   });
 
-  it("/about/for-businesses: right after «visibility», three paragraphs, and in the FAQPage JSON-LD", async () => {
+  it("/about/for-businesses: right after «visibility», one short paragraph, and in the FAQPage JSON-LD", async () => {
     const { container } = render(await ForBusinessesPage(params));
     const qs = [...container.querySelectorAll("details summary span")].map((s) => s.textContent);
     const i = qs.indexOf(Q);
     expect(i).toBeGreaterThan(0);
     expect(qs[i - 1]).toBe(he.about_business.faq.visibility.q);
-    const paras = [...container.querySelectorAll("details")[i].querySelectorAll("p")].map((p) => p.textContent);
-    expect(paras).toEqual([A1, A2, A3]);
+    const pEls = [...container.querySelectorAll("details")[i].querySelectorAll(":scope p")].filter((p) => !p.parentElement.closest("p"));
+    const paras = pEls.map(withoutTip);
+    tipFollows(pEls[0]);
+    // MEH-4459: the answer ends with the link to the full tool list.
+    expect(paras).toEqual([A, TOOLS]);
+    expect(container.querySelector('[data-testid="for-businesses-tools-link"]').getAttribute("href")).toBe("/join/tools");
     const ld = JSON.parse(container.querySelector('script[type="application/ld+json"]').textContent);
     expect(ld.mainEntity.find((e) => e.name === Q)?.acceptedAnswer.text).toBe(A);
   });
 
-  it("/join: third question, after cost and price, closed on load", async () => {
+  it("/join: fifth question, after cost, licence, no time and integrations, closed on load", async () => {
     render(await JoinPage(params));
     const items = screen.getAllByTestId("join-faq-item");
     const titles = items.map((d) => d.querySelector("summary h3").textContent);
-    expect(titles.slice(0, 3)).toEqual([he.join.faq.q_cost, he.join.faq.q_price, Q]);
-    expect(items[2].open).toBe(false);
-    expect(items[2].querySelector("p").textContent).toBe(A);
+    expect(titles.slice(0, 5)).toEqual([
+      he.join.faq.q_cost, he.about_business.faq.license.q, he.join.faq.q_no_time, he.join.faq.q_integrations, Q,
+    ]);
+    expect(items[4].open).toBe(false);
+    expect(withoutTip(items[4].querySelector("p"))).toBe(`${A} ${TOOLS}`);
+    tipFollows(items[4].querySelector("p"));
+    expect(screen.getByTestId("join-faq-tools-new_site").getAttribute("href")).toBe("/join/tools");
   });
 });

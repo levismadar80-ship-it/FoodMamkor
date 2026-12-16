@@ -6,6 +6,7 @@ import {
   defineGoldenProject,
   isPlaywrightChild,
   GOLDEN_DIR,
+  goldenTargetAllowed,
 } from "../e2e/golden-selection";
 
 // MEH-2897 — the Playwright `golden` project exists only when the command line
@@ -148,5 +149,36 @@ describe("GOLDEN_DIR — what the other projects ignore", () => {
     expect(GOLDEN_DIR.test("/repo/frontend/e2e/visual/parity.spec.ts")).toBe(
       false,
     );
+  });
+});
+
+// MEH-2892 — the golden personas write to their target, so the suite refuses
+// production. The first version refused every host under mehamakor.co.il,
+// which since 20/11 includes staging itself (staging.mehamakor.co.il), so the
+// suite could not run anywhere it was meant to.
+describe("goldenTargetAllowed", () => {
+  it("allows the staging hosts and a local stack", () => {
+    expect(goldenTargetAllowed("https://staging.mehamakor.co.il")).toBe(true);
+    expect(goldenTargetAllowed("https://staging.mehamakor.online/he")).toBe(true);
+    expect(goldenTargetAllowed("http://localhost:3000")).toBe(true);
+    expect(goldenTargetAllowed("http://127.0.0.1:3000")).toBe(true);
+  });
+
+  it("refuses every production host", () => {
+    for (const url of [
+      "https://mehamakor.co.il",
+      "https://www.mehamakor.co.il/he",
+      "https://mehamakor.com",
+      "https://www.mehamakor.com",
+      "https://mehamakor.online",
+      "https://food-mamkor-levismadar80-ship-its-projects.vercel.app",
+    ]) {
+      expect(goldenTargetAllowed(url), url).toBe(false);
+    }
+  });
+
+  it("refuses a look-alike that only contains a staging label", () => {
+    expect(goldenTargetAllowed("https://staging.mehamakor.co.il.evil.com")).toBe(false);
+    expect(goldenTargetAllowed("https://xstaging.mehamakor.co.il")).toBe(false);
   });
 });

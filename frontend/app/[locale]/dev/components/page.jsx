@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { notFound } from "next/navigation";
 import { MagnifyingGlass, Heart, ArrowRight, Leaf } from "@phosphor-icons/react";
 import { Button, Input, Card, Badge, Heading, Link } from "@/components/ui";
@@ -57,7 +58,7 @@ export default function DevComponentsPage() {
   if (process.env.NODE_ENV === "production") notFound();
 
   return (
-    <main className="mx-auto max-w-[1100px] px-5 py-12 flex flex-col gap-12">
+    <div className="mx-auto max-w-[1100px] px-5 py-12 flex flex-col gap-12">
       <header className="flex flex-col gap-2">
         <Heading level={1} variant="hero">
           Atomic components
@@ -124,6 +125,7 @@ export default function DevComponentsPage() {
           <Input type="email" label="מייל" placeholder="you@example.com" />
           <Input type="search" label="חיפוש" placeholder="מה בא לך לאכול?" />
           <Input type="text" label="שדה שגוי" defaultValue="??" error="יש להזין לפחות 3 אותיות" />
+          {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- the primitive gallery shows the disabled state on purpose */}
           <Input type="text" label="מושבת" placeholder="לא ניתן לעריכה" disabled />
           {/* MEH-3136: compact sizes, the inline form, Select and Textarea. */}
           <Input size="sm" type="text" label="Small field (sm)" placeholder="Product name" />
@@ -142,7 +144,7 @@ export default function DevComponentsPage() {
           <Textarea label="Note" placeholder="A few words" helperText="Up to 300 characters" />
           <Textarea label="Note, invalid" defaultValue="…" error="Too long" />
           {/* MEH-1128 D1: startAdornment (currency + icon) and success state. */}
-          <Input type="number" dir="ltr" className="text-end" label="מחיר" placeholder="49" startAdornment="₪" />
+          <Input type="number" dir="ltr" className="text-end" label="מחיר" placeholder="49" startAdornment={MARKET.currencySymbol} />
           <Input type="search" label="יישוב" placeholder="חפשו עיר…" startAdornment={<MagnifyingGlass size={16} aria-hidden="true" />} />
           <Input type="text" label="שדה תקין" defaultValue="רות לוי" success successText="נראה מצוין" />
           <Input type="text" label="תקין בלי הודעה" defaultValue="זכרון יעקב" success helperText="ה-helper נשאר" />
@@ -200,7 +202,7 @@ export default function DevComponentsPage() {
               footer={
                 <>
                   {/* MEH-1140: keeps the gallery honest to the price canon (amount then ₪) */}
-                  <span className="text-sm font-semibold text-accent">45₪</span>
+                  <span className="text-sm font-semibold text-accent">45{MARKET.currencySymbol}</span>
                   <Heart size={18} weight="regular" className="text-primary" aria-hidden="true" />
                 </>
               }
@@ -241,7 +243,7 @@ export default function DevComponentsPage() {
           ))}
         </div>
       </Section>
-    </main>
+    </div>
   );
 }
 

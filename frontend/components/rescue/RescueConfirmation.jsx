@@ -10,6 +10,7 @@ import PrepayButton from "@/components/ui/PrepayButton";
 
 import { bagDay, rescueCancelText, israelTime, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   RescueConfirmation
@@ -90,7 +91,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       <p
         dir="ltr"
         data-testid="rescue-confirmation-code"
-        className="font-headline-md font-black text-text tracking-[0.2em] mt-2"
+        className="font-headline-md font-bold text-text tracking-[0.2em] mt-2"
         style={{ fontSize: "56px", lineHeight: 1.1 }}
       >
         {order.pickup_code}
@@ -101,7 +102,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       </p>
 
       {price !== null && (
-        <p className="font-headline-md text-base font-black text-text mt-3" data-testid="rescue-confirmation-price">
+        <p className="font-headline-md text-base font-bold text-text mt-3" data-testid="rescue-confirmation-price">
           {t(payAhead ? (paidConfirmed ? "confirm.paid_ahead" : "confirm.pay_ahead") : payDeposit ? "confirm.pay_deposit" : "confirm.pay", { price })}
         </p>
       )}
@@ -200,7 +201,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       )}
 
       {onCancel && cancellable && !asking && (
-        <button
+        <Pressable
           type="button"
           onClick={() => setAsking(true)}
           disabled={cancelling}
@@ -208,7 +209,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
           className="mt-4 font-body-sm text-sm text-fg-muted underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
         >
           {t("confirm.cancel")}
-        </button>
+        </Pressable>
       )}
     </div>
   );

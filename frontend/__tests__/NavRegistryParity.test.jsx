@@ -40,10 +40,12 @@ import AccountSheet from "@/components/AccountSheet";
  *     renders home/map/(whatsOn|about) — the sequences genuinely differ, so no single
  *     declaration order can describe both. Comparisons are sorted multisets.
  *     Order stays shell-local, which is exactly the chunk 0 finding.
- *   - The brand logo. Header.jsx:366 links "/" from an <img> anchor; it is a
- *     brand affordance rather than a nav item and is out of the registry. It
- *     is filtered out by the `<img>` test below so its duplicate "/" cannot
- *     mask a deleted home link.
+ *   - The brand logo. Header.jsx links "/" from the logo anchor (the
+ *     `header-logo-*` mark and lockup); it is a brand affordance rather than a
+ *     nav item and is out of the registry. It is filtered out by the logo test
+ *     below so its duplicate "/" cannot mask a deleted home link. Since
+ *     MEH-3080 the Hebrew lockup is live text, not an <img>, so the filter
+ *     keys on the logo's own test ids.
  *   - Styling, icons, icon sizes, wrapper classes. Shell-local by design.
  */
 
@@ -122,7 +124,7 @@ vi.mock("@phosphor-icons/react", () => {
     Compass: stub("Compass"),
     MapTrifold: stub("MapTrifold"),
     Flower: stub("Flower"),
-    CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"),
+    CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), ShoppingBag: stub("ShoppingBag"),
     User: stub("User"),
     // AccountSheet
     Heart: stub("Heart"),
@@ -245,12 +247,12 @@ function expectedLinks(surfaceName, state, gates = {}) {
 /**
  * Links actually rendered, harvested from the DOM.
  *
- * The `<img>` filter drops the brand logo (Header.jsx:366-382) — the only
- * anchor wrapping an image. Everything else is a nav link.
+ * The logo filter drops the brand logo anchor (Header.jsx, the anchor around
+ * `header-logo-mark` / `header-logo-lockup`). Everything else is a nav link.
  */
 function renderedLinks(container) {
   return Array.from(container.querySelectorAll("a[href]"))
-    .filter((a) => !a.querySelector("img"))
+    .filter((a) => !a.querySelector('[data-testid^="header-logo-"]'))
     .map((a) => ({
       href: a.getAttribute("href"),
       label: (a.getAttribute("aria-label") || a.textContent || "").trim(),
@@ -299,7 +301,7 @@ describe("MEH-1703 — the harness itself", () => {
     ).toBeGreaterThan(0);
     expect(
       harvested.length,
-      "the harvester dropped every anchor — the <img> filter is over-matching",
+      "the harvester dropped every anchor — the logo filter is over-matching",
     ).toBeGreaterThan(0);
     // The logo is an anchor and is NOT harvested: exactly one anchor difference.
     expect(anchors.length - harvested.length).toBe(1);
@@ -367,66 +369,21 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     });
   }
 
-  // MEH-2859: FOUR hooks can clear this one gate, and each is asserted on its
-  // own. A single "gates on" case would pass while three of the four were
-  // wired to nothing — which is the shape of gate this item replaced.
-  // MEH-3125: events + experiences clear `listing-supply` («אירועים»); group
-  // buys + rescue bags clear `opportunity-supply` («הזדמנויות»).
-  for (const [name, turnOn, hubHref, gate] of [
-    ["events", () => { eventsGateRef.current = true; }, "/events", "listing-supply"],
-    ["experiences", () => { experiencesGateRef.current = true; }, "/experiences", "listing-supply"],
-    ["group buys", () => { hubGateRefs.groupBuys = true; }, "/group-buys", "opportunity-supply"],
-    ["surprise baskets", () => { hubGateRefs.rescue = true; }, "/rescue", "opportunity-supply"],
-  ]) {
-    it(`header surface picks up the ${gate} link when ${name} alone clears it`, () => {
-      turnOn();
-      userRef.current = null;
-      const { container } = render(<Header />);
-      const rendered = sortLinks(renderedLinks(container));
-
-      expect(rendered).toEqual(
-        sortLinks(expectedLinks("header", STATES.guest, { [gate]: true, hubHrefs: { [gate]: hubHref } })),
-      );
-      // Belt and braces: the gate really did add a link, so the case above is
-      // not passing because both sides are missing it. MEH-2975: it lands on
-      // the type that has the supply, and on no other hub route.
-      const hubHrefs = rendered.map((l) => l.href).filter((h) => HUB_HREFS.includes(h));
-      expect(hubHrefs).toEqual([hubHref]);
-    });
-  }
-
-  // MEH-2975 / MEH-3125: each hub link is current on every route of its own
-  // group, wherever its href points, and on no route of the other group.
-  for (const [path, expected] of [
-    ["/events", "/experiences"],
-    ["/events/12", "/experiences"],
-    ["/experiences", "/experiences"],
-    ["/group-buys", "/rescue"],
-    ["/group-buys/7", "/rescue"],
-    ["/rescue", "/rescue"],
-  ]) {
-    it(`on ${path} the current hub link is ${expected}`, () => {
-      experiencesGateRef.current = true;
-      hubGateRefs.rescue = true;
-      userRef.current = null;
-      pathnameRef.current = path;
-      const { container } = render(<Header />);
-      const current = [...container.querySelectorAll('a[aria-current="page"]')].map((a) =>
-        a.getAttribute("href"),
-      );
-      expect(current).toEqual([expected]);
-    });
-  }
-
-  it("the hub link is not current off the hub", () => {
+  // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header has no
+  // page links, so supply opening any hub gate adds nothing to it. (Until
+  // MEH-3080 this block asserted that each of the four gates added «אירועים» /
+  // «הזדמנויות» to the header row; those links now live on BottomNav and the
+  // Footer only, and their gates are covered there.)
+  it("no gate adds a page link to the header", () => {
+    eventsGateRef.current = true;
+    experiencesGateRef.current = true;
     hubGateRefs.groupBuys = true;
+    hubGateRefs.rescue = true;
     userRef.current = null;
-    pathnameRef.current = "/about";
     const { container } = render(<Header />);
-    const current = [...container.querySelectorAll('a[aria-current="page"]')].map((a) =>
-      a.getAttribute("href"),
-    );
-    expect(current).toEqual(["/about"]);
+    const hrefs = renderedLinks(container).map((l) => l.href);
+    for (const href of HUB_HREFS) expect(hrefs).not.toContain(href);
+    expect(container.querySelectorAll('a[aria-current="page"]')).toHaveLength(0);
   });
 
   it("with all four types empty the hub link is absent, not disabled", () => {
@@ -435,19 +392,12 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     expect(renderedLinks(container).map((l) => l.href)).not.toContain("/events");
   });
 
-  // MEH-3809: a hub link arriving after the first paint wrapped the row at
-  // 768 px and pushed the page down (CLS 0.40). Until the gates answer, the
-  // link holds its place, invisible and out of the tab order.
-  it("before the gates answer, the hub links hold their place, invisible and not links", () => {
+  // MEH-3809's held places (a gated link holding its slot until its gate
+  // answered) went with the link row in MEH-3080; none is drawn, answered or not.
+  it("before the gates answer, the header holds no place for a hub link", () => {
     gatesSettledRef.current = false;
     const { container } = render(<Header />);
-    const held = screen.getAllByTestId("nav-link-pending");
-    expect(held).toHaveLength(2);
-    for (const el of held) {
-      expect(el).toHaveClass("invisible");
-      expect(el).toHaveAttribute("aria-hidden", "true");
-    }
-    expect(renderedLinks(container).map((l) => l.href)).not.toContain("/events");
+    expect(container.querySelectorAll('[data-testid="nav-link-pending"]')).toHaveLength(0);
   });
 
   it("once the gates answer «none», the held places are gone", () => {
@@ -464,46 +414,21 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     expect(rendered.map((l) => l.href)).not.toContain("/login");
   });
 
-  /**
-   * The register record declares TWO suppression entries — `"/register"`
-   * (exact) and `"/register/"` (prefix) — mirroring the two arms of
-   * `Header.jsx:200-201`. Only the prefix arm was exercised; these two cover
-   * the other one, and the SECOND is the one that discriminates.
-   *
-   * `/register` alone cannot tell the arms apart: it is suppressed under an
-   * exact match AND under a bare `startsWith("/register")`. `/register-cafe`
-   * separates them — exact keeps the link (correct), a bare prefix would eat
-   * it. That is not hypothetical: `lib/slug.js` reserves the exact word
-   * `register`, so `register-cafe` is a legal producer slug and a legal
-   * `/[slug]` route, and `Header.jsx:193-199` records the near-miss.
-   */
-  it("suppresses the register link on /register itself — the exact-match arm", () => {
-    pathnameRef.current = "/register";
-    userRef.current = null;
-    const { container } = render(<Header />);
-    const rendered = sortLinks(renderedLinks(container));
-    expect(rendered).toEqual(sortLinks(expectedLinks("header", STATES.guest)));
-    expect(rendered.map((l) => l.href)).not.toContain("/register");
-  });
-
-  it("KEEPS the register link on /register-cafe — a legal producer slug, not a prefix match", () => {
-    pathnameRef.current = "/register-cafe";
-    userRef.current = null;
-    const { container } = render(<Header />);
-    const rendered = sortLinks(renderedLinks(container));
-    expect(rendered).toEqual(sortLinks(expectedLinks("header", STATES.guest)));
-    // The assertion that fails if either side degrades to a bare startsWith.
-    expect(rendered.map((l) => l.href)).toContain("/register");
-  });
-
-  it("suppresses the register link on /register/producer, per suppressOnRoute", () => {
-    pathnameRef.current = "/register/producer";
-    userRef.current = null;
-    const { container } = render(<Header />);
-    const rendered = sortLinks(renderedLinks(container));
-    expect(rendered).toEqual(sortLinks(expectedLinks("header", STATES.guest)));
-    expect(rendered.map((l) => l.href)).not.toContain("/register");
-  });
+  // 13/12 (Sapir's staging review): the header's guest row is «כניסה» alone;
+  // /login leads a new visitor to /register. The registry has no header
+  // register record, and the header draws none, on any of the paths that used
+  // to gate it (exact, segment prefix, and a producer slug starting with it).
+  it.each(["/register", "/register/producer", "/register-cafe"])(
+    "no header register link on %s; the row matches the registry",
+    (path) => {
+      pathnameRef.current = path;
+      userRef.current = null;
+      const { container } = render(<Header />);
+      const rendered = sortLinks(renderedLinks(container));
+      expect(rendered).toEqual(sortLinks(expectedLinks("header", STATES.guest)));
+      expect(rendered.map((l) => l.href)).not.toContain("/register");
+    },
+  );
 
   it("renders the header controls the registry declares", () => {
     userRef.current = null;
@@ -744,16 +669,16 @@ describe("MEH-1703 — recorded asymmetries hold as described", () => {
     expect(renderedLinks(sheet.container).map((l) => l.href)).not.toContain("/admin");
   });
 
-  it("the home item renders a different i18n key on each shell", () => {
+  // MEH-3080: the home item left the desktop header, so its header key
+  // (nav.explore) is gone with it; the logo is the way home there.
+  it("the home item is a BottomNav tab only, and the header logo still links home", () => {
     const home = NAV_ITEMS.find((i) => i.id === "home");
-    expect(home.surfaces.header.labelKey).not.toBe(
-      home.surfaces.bottomNav.labelKey,
-    );
+    expect(home.surfaces.header).toBeUndefined();
+    expect(home.only).toBe("mobile");
 
     userRef.current = null;
     const header = render(<Header />);
-    const headerHome = renderedLinks(header.container).find((l) => l.href === "/");
-    expect(headerHome.label).toBe(home.surfaces.header.labelKey);
+    expect(header.container.querySelector('a[href="/"]')).not.toBeNull();
 
     cleanup();
     const bottom = render(<BottomNav />);

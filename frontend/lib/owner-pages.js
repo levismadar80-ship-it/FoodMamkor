@@ -52,6 +52,7 @@ const OWNER_ANCHORS = Object.freeze({
   "products": "products",
   "hours": "hours",
   "delivery": "delivery",
+  "payment-info": "payment-info",
   "contact-channels": "contact-channels",
   "tags": "tags",
   "license": "license",

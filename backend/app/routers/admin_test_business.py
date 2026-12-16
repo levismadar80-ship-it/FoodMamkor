@@ -32,6 +32,10 @@ from app.schemas.admin_block import (
     TestBusinessIdsOut,
 )
 from app.services import indexnow
+from app.services.social_post_queue import (
+    cancel_queued,
+    queue_social_post_after_commit,
+)  # MEH-3327
 
 # Admin-only routes: exempt from the MEH-3022 per-route rate limit and cap
 # (security.md: «every non-admin write route»), like the rest of /admin.
@@ -73,7 +77,13 @@ def set_test_business(
         was_public = indexnow.is_public_owner(producer)
         urls_before = indexnow.producer_urls(producer) if was_public else []
         producer.is_test = data.hidden  # type: ignore[assignment]
+        if data.hidden:
+            # MEH-3327: a test business is off the site; its post goes too.
+            cancel_queued(db, producer.id)
         db.commit()
+        if not data.hidden:
+            # MEH-3327: a real business again — queued if it agreed.
+            queue_social_post_after_commit(db, producer_id)
         db.refresh(producer)
         urls_after = (
             indexnow.producer_urls(producer)

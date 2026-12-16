@@ -198,11 +198,49 @@ html[dir="rtl"] {
 :root {
   color-scheme: only light;
 }
+
+/* MEH-3200: the first-paint value of --chrome-top, the bottom edge of the
+   sticky header. Header.jsx measures it on mount and sets it inline; until
+   then every `var(--chrome-top,82px)` used the 82px of the old floating pill,
+   so on a phone (flat 61px bar: py-2 + 44 + 1px hairline) a sticky bar sat
+   21px low before hydration. md+ keeps 82, the height the desktop rules were
+   written against. */
+:root {
+  --chrome-top: 61px;
+}
+@media (min-width: 768px) {
+  :root {
+    --chrome-top: 82px;
+  }
+}
 :root[data-theme="system"] {
   color-scheme: light dark;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* Theme switch fade (lib/theme-choice.js applyThemeChoice, Sapir 07/12/2026):
+   a pick in the theme picker repaints inside a view transition, so the page,
+   logo included, fades across instead of jumping. The browser's own
+   crossfade, a little slower. Never runs under reduced motion (the script
+   skips the transition), and a browser without the API just switches. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+
+/* Brand touches on the browser's own controls (Sapir 07/12/2026): selected
+   text gets a light tint of the brand green instead of the system blue, the
+   text cursor is green, and native checkboxes, radios and range sliders take
+   the green. The text keeps its own colour on the tint, so contrast does not
+   change. Ink variables, so dark mode gets its lighter green (theme-colors.js). */
+::selection {
+  background-color: rgb(var(--ink-primary) / 0.22);
+}
+:root {
+  caret-color: rgb(var(--ink-primary));
+  accent-color: rgb(var(--color-primary));
 }
 
 /* MEH-4353: an element that exists in one theme only (the header logo has a
@@ -320,7 +358,9 @@ html {
 @media (min-width: 768px) {
   /* md — BottomNav is `md:hidden`, so its 5rem drops out. The banner is still
      there (CookieBanner.jsx:72 `md:bottom-0`, flush to the viewport edge), so
-     its live height is the entire inset. */
+     its live height is the inset. The chat launcher's room is added by the
+     site footer alone (MEH-4300, rule beside MEH-2824's footer rule below),
+     so routes without the site footer (dashboard, /admin) keep 0 here. */
   html {
     --bottom-inset: var(--cookie-banner-h, 0px);
   }
@@ -373,8 +413,31 @@ h1, h2, h3 {
   font-family: var(--font-headline), var(--font-latin), 'Cormorant Garamond', serif;
 }
 
-/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Frank Ruhl Libre,
-   Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
+/* MEH-3080 (Sapir 15/12): Rubik is the site's type, for every text role.
+   The variables come from app/fonts.js (hebrew half, then the latin half that
+   carries the adjusted fallback, last). The rule below changes the family
+   only, never size, weight, tracking or line height, and it reaches the
+   shared text roles (portal sheets included). The logo lockups
+   ([data-logo-locale]) and code / order identifiers (.font-mono) keep their
+   own faces. `html` + `:is()` + `:not()` outrank the single-class Tailwind
+   font utilities, so a `font-headline-md` on an element still gets Rubik. */
+:root {
+  --font-ui: var(--font-rubik), var(--font-rubik-latin), "Rubik", system-ui, sans-serif;
+}
+html :is(
+  body, h1, h2, h3, h4, h5, h6,
+  .font-headline-display, .font-headline-lg, .font-headline-md,
+  .font-body-lg, .font-body-md, .font-body-sm, .font-label-md, .font-label-sm,
+  .font-english, .font-sans, .font-serif
+):not([data-logo-locale], [data-logo-locale] *, .font-mono) {
+  font-family: var(--font-ui);
+  /* Rubik ships upright only. An `italic` on a Latin island (.font-english)
+     must not make the browser fake a slant: it renders upright. */
+  font-synthesis-style: none;
+}
+
+/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Rubik, Frank Ruhl
+   Libre, Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
    slant. Emphasis on Hebrew is carried by colour or weight instead.
    Plain [dir] selectors on purpose, not :dir(rtl): the CSS minifier rewrites
    :dir() into :lang(he), which would also straighten the dir="ltr" islands.
@@ -417,9 +480,33 @@ html[data-home-filtered] [data-home-filter-pending] {
   display: block;
   min-height: 100svh;
 }
+html[data-home-filter-ready] [data-home-filter-result] {
+  min-height: 100svh;
+}
 html[data-home-filtered] [data-home-filter-hide],
 html[data-home-filtered] #producers-grid ~ * {
   display: none;
+}
+html[data-home-filtered][data-home-city-filtered] [data-home-filter-reserve] {
+  display: block;
+  min-height: 3.25rem;
+  visibility: hidden;
+}
+
+/* A fixed bar is not drawn until its last child is parsed (10/12/2026).
+   Chrome paints a half-parsed document when the parser yields (a slow phone,
+   a loaded CI runner). The bottom nav and the cookie banner sit near the end
+   of the body, so a frame could show them half built: two of five tabs at
+   twice their width, or the banner's text without its buttons (37px tall,
+   then 129px). The next frame moved them: layout shift 0.004 and 0.017,
+   measured in e2e/flows/64-home-filtered-link-no-swap.spec.ts. The element
+   carries data-parse-whole and ends with an empty [data-parse-end]; until
+   that marker exists it is display:none, so it first appears whole, and a
+   new box is not a layout shift. It needs :has() (Chrome 105, Safari 15.4);
+   without it the rule is dropped and the bar paints as before.
+   ParseWholeGuard.test.jsx holds each marker last in its bar. */
+[data-parse-whole]:not(:has([data-parse-end])) {
+  display: none !important;
 }
 
 /* MEH-3944: the same for the phone's «→ חזרה» (components/HistoryBackLink.jsx).
@@ -490,6 +577,20 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   footer[data-site-footer] {
     padding-bottom: var(--bottom-inset);
   }
+  /* MEH-4300: from md up the site footer also keeps a fixed 72px for the chat
+     launcher (24px from the bottom + its 48px pill), which covered the
+     footer's last row («צרו קשר», «הגדרות עוגיות») at the end of every page.
+     Fixed, not published by ChatWidget: the widget is lazy and remounts on a
+     route change, so a published reserve arrived after the page was shown and
+     the page grew 72px after Back from a business page (spec 58, staging
+     10/12). Pages with the site footer but no launcher (a business page,
+     /favorites) keep it too, as green inside the footer, so Back changes
+     nothing. */
+  @media (min-width: 768px) {
+    footer[data-site-footer] {
+      padding-bottom: calc(var(--bottom-inset) + 72px);
+    }
+  }
   /* MEH-3198: /map sizes its shell to the viewport (calc(100dvh - header)),
      and its bottom sheet clears the nav pill itself, so the nav part of the
      body reserve only added a scroll: measured 80px on a phone. The cookie
@@ -502,7 +603,8 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   /* MEH-3343: <main> is min-h-svh so the footer never starts inside the
      first screen while a page streams (layout.js). /map has no footer and
      sizes its own shell to calc(100dvh - header), so the minimum only added
-     the header's height as a scroll (measured 82px in E2E). The id selector
+     the header's height as a scroll (measured 82px in E2E; 61px on a
+     phone since the flat header, MEH-3200). The id selector
      outranks the .min-h-svh utility. */
   #main-content:has([data-map-shell]) {
     min-height: 0;
@@ -660,7 +762,13 @@ html[data-greeting="chag"] [data-greeting-word="chag"],
 html[data-greeting="chanuka"] [data-greeting-word="chanuka"],
 html[data-greeting="purim"] [data-greeting-word="purim"],
 html[data-greeting="tu_bishvat"] [data-greeting-word="tu_bishvat"] {
-  display: inline;
+  display: inline-block;
+}
+/* MEH-3080: the greeting is its own small line under the hero's value line.
+   With no greeting (night) and no Friday line there is nothing to show, so
+   the line takes no room; decided before the first paint like the words. */
+html:not([data-greeting]):not([data-friday-mode]) [data-hero-tag] {
+  display: none;
 }
 /* A stored session sees a «loading» line instead of an empty pane. */
 html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
@@ -685,6 +793,17 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 .leaflet-top.leaflet-left,
 .leaflet-top.leaflet-right {
   z-index: var(--z-map-controls) !important;
+}
+/* MEH-4482: Leaflet draws its zoom buttons 30×30 on touch screens
+   (leaflet.css `.leaflet-touch .leaflet-bar a`); a phone gets the 44px
+   floor. One class more specific than Leaflet's rule, so no !important;
+   Leaflet writes no inline size on these links. Desktop keeps 30px. */
+@media (max-width: 767.98px) {
+  .leaflet-container.leaflet-touch .leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
 }
 /* MEH-15 + MEH-30 #2/#3: Leaflet attribution (© OpenStreetMap) is
    legally required to be VISIBLE. Earlier pass pinned it to z-index:1
@@ -1111,7 +1230,8 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    x < 0, unreachable) or pushed it behind a sideways scroll. Below md each
    <tr> is a card, each <td> a "label: value" line whose label is the cell's
    `data-label` (the column header, passed by the page), and the actions cell
-   (`data-cell="actions"`) spans the card with ≥40px tap targets. The header
+   (`data-cell="actions"`) spans the card with ≥44px tap targets (40 until
+   MEH-4482; DESIGN.md's phone floor is 44). The header
    row stays in the DOM for assistive tech but is visually hidden. md and up:
    untouched — the rules below do not exist there.
    Shopify Polaris does the same by default (`s-table` variant "auto" renders a
@@ -1163,10 +1283,83 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     padding-top: 0.5rem;
   }
   .table-stack td[data-cell="actions"] :is(button, a) {
-    min-height: 40px;
+    min-height: 44px;
+    min-width: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+  /* A cell with nothing to say (no city, 0 favorites) is left out of the
+     card instead of printing «עיר: —». Desktop keeps the column. */
+  .table-stack td[data-empty] {
+    display: none;
+  }
+
+  /* `.table-stack--compact`: for long lists (users, reviews) a row is two
+     lines, not a label-per-line card. The «label: value» gutter cost 6rem
+     and one line per column: /admin/users ran 6,819px at 390 (09/12). Line 1 is the
+     row's name (`data-cell="primary"`) with the actions at the end; line 2
+     is the meta cells side by side in small muted text, their labels kept
+     for screen readers only (the values say what they are). A cell marked
+     `data-line="full"` (a review's text) gets its own line after the meta.
+     Row-only cells (`colspan`: loading, empty, error, an expanded row) keep
+     the plain stacked look. */
+  .table-stack--compact tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+  }
+  /* Breaks the flex row after line 1 (primary + actions). */
+  .table-stack--compact tr::after {
+    content: "";
+    order: 2;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .table-stack--compact td:not(.hidden):not([colspan]) {
+    width: auto;
+    padding: 0;
+    order: 3;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    @apply text-fg-muted;
+  }
+  .table-stack--compact td[data-label]:not(.hidden) {
+    padding-inline-start: 0;
+    min-height: 0;
+  }
+  /* The label leaves the screen but stays in the accessibility tree: below
+     md the table is display:block, so the hidden thead no longer names a
+     cell for a screen reader. */
+  .table-stack--compact td[data-label]::before {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .table-stack--compact td[data-cell="primary"]:not(.hidden) {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: inherit;
+  }
+  .table-stack--compact td[data-cell="actions"]:not(.hidden) {
+    order: 1;
+    flex-shrink: 0;
+    padding-top: 0;
+    align-self: center;
+  }
+  .table-stack--compact td[data-line="full"]:not(.hidden),
+  .table-stack--compact td[colspan]:not(.hidden) {
+    order: 4;
+    flex-basis: 100%;
+  }
+  .table-stack--compact td[data-cell="actions"][data-line="full"]:not(.hidden) {
+    order: 5;
   }
 }
 
@@ -1266,21 +1459,69 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 }
 
 /* MEH-2109: the top bar while the next page loads (components/NavigationProgress.jsx).
-   Nothing shows for the first 150 ms, so a prefetched page arrives with no bar;
-   then it grows from the inline start toward 85% and waits there for the page.
-   Reduced motion: a still bar at 40%, shown at once. */
+   Nothing shows for the first 500 ms (Turbo's default progressBarDelay), so a
+   fast navigation never paints a bar; then it grows from the inline start
+   toward 85% and waits there for the page. MEH-4167: at 150 ms the bar was
+   often on screen when iPhone Safari took the snapshot it shows during a swipe
+   Back, so the old page came back with a stale bar across its top.
+   Reduced motion: a still bar at 40%, after the same delay. */
 .nav-progress {
   width: 0;
-  animation: nav-progress-grow 6s cubic-bezier(0.1, 0.6, 0.3, 1) 150ms forwards;
+  animation: nav-progress-grow 6s cubic-bezier(0.1, 0.6, 0.3, 1) 500ms forwards;
 }
 @keyframes nav-progress-grow {
   from { width: 8%; }
   to { width: 85%; }
 }
+@keyframes nav-progress-still {
+  from, to { width: 40%; }
+}
 @media (prefers-reduced-motion: reduce) {
   .nav-progress {
+    animation: nav-progress-still 1ms linear 500ms forwards;
+  }
+}
+
+/* Reading progress (components/ReadingProgress.jsx, Sapir 07/12/2026): a line
+   that grows from the inline start as the reader scrolls through the article
+   it sits in. Its timeline is the article's own view timeline, from the moment
+   the article's top reaches the top of the screen to the moment its end
+   reaches the bottom, so the line is full where the text ends, not at the
+   footer. It is hidden when scroll-driven animation is unsupported or the
+   reader has asked for reduced motion. */
+.reading-progress {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    article:has(> .reading-progress) {
+      view-timeline: --reading block;
+    }
+    .reading-progress {
+      display: block;
+      inline-size: 0;
+      animation: reading-progress-grow linear both;
+      animation-timeline: --reading;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+@keyframes reading-progress-grow {
+  to { inline-size: 100%; }
+}
+
+/* Copy buttons (components/ui/CopyLabel.jsx, Sapir 07/12/2026): the check that
+   replaces the copy icon pops in once. Reduced motion: it just appears. */
+.copy-check-pop {
+  animation: copy-check-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes copy-check-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy-check-pop {
     animation: none;
-    width: 40%;
   }
 }
 

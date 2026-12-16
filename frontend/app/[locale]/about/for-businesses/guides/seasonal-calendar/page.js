@@ -29,14 +29,11 @@ export async function generateMetadata({ params }) {
 }
 
 const BLOCKS_STRUCTURE = [
-  { type: "h3", key: "b0" },
-  { type: "ul", key: "b1", count: 3 },
-  { type: "h3", key: "b2" },
-  { type: "ul", key: "b3", count: 6 },
-  { type: "h3", key: "b4" },
-  { type: "ol", key: "b5", count: 4 },
-  { type: "h3", key: "b6" },
-  { type: "p", key: "b7" },
+  // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
+  { type: "ol", key: "s0", count: 4 },
+  { type: "details", key: "s1", list: { type: "ul", key: "s2", count: 6 } },
+  { type: "details", key: "s3", list: { type: "ul", key: "s4", count: 3 } },
+  { type: "details", key: "s5", list: { type: "p", key: "s6" } },
 ];
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "seasonal-calendar")?.readMinutes;

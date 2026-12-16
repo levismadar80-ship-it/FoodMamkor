@@ -60,7 +60,7 @@ export default function HomepageMiniMapSkeleton({ sectionRef = null } = {}) {
         <div className="mt-3 text-center">
           <Link
             href="/map"
-            className="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
+            className="tap-area inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
           >
             {t("open_full")}
             <ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />

@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useId, useState } from "react";
-import { Basket, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Truck, ChatCircle, ShoppingCart } from "@phosphor-icons/react";
+import { Basket, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, ShoppingCart } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
@@ -19,6 +19,7 @@ import Switch from "@/components/ui/Switch";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import Input from "@/components/ui/Input";
+import Pressable from "@/components/ui/Pressable";
 
 const DEFAULT_PREFS = {
   notify_new_event: true,
@@ -30,6 +31,8 @@ const DEFAULT_PREFS = {
   notify_new_group_buy: true,
   // MEH-3117: 6th alert type — the business publishes rescue bags for today.
   notify_new_rescue: true,
+  // MEH-4569: 7th alert type — the business writes an update on its page.
+  notify_new_post: true,
   whatsapp_opt_in: false,
 };
 
@@ -61,6 +64,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
             notify_new_recipe: r.data.notify_new_recipe,
             notify_new_group_buy: r.data.notify_new_group_buy,
             notify_new_rescue: r.data.notify_new_rescue,
+            notify_new_post: r.data.notify_new_post,
             whatsapp_opt_in: r.data.whatsapp_opt_in,
           });
         } else {
@@ -137,6 +141,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         notify_new_group_buy: effective.notify_new_group_buy,
         // Sent only where its row is shown; otherwise the API default holds.
         ...(rescueBagsEnabled() ? { notify_new_rescue: effective.notify_new_rescue } : {}),
+        notify_new_post: effective.notify_new_post,
         whatsapp_opt_in: effective.whatsapp_opt_in,
         push_subscription,
       });
@@ -223,13 +228,13 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         {/* MEH-1359: exactly one dismissal affordance at a time — while the phone
             sub-field is open its own × is the active one, so hide the header ×. */}
         {onClose && !showPhoneField && (
-          <button
+          <Pressable
             onClick={onClose}
             className="text-fg-muted hover:text-text text-lg leading-none shrink-0"
             aria-label={t("close_aria")}
           >
             ×
-          </button>
+          </Pressable>
         )}
       </div>
 
@@ -245,6 +250,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
           {/* MEH-3117: only where the pilot is on — no toggle for a feature
               the site does not show (off in production by default). */}
           {rescueBagsEnabled() && toggleRow("notify_new_rescue", t("row_new_rescue"), Basket)}
+          {toggleRow("notify_new_post", t("row_new_post"), Megaphone)}
         </div>
       </div>
 
@@ -282,13 +288,13 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
                 >
                   {phoneSaving ? t("saving") : t("phone_save_cta")}
                 </Button>
-                <button
+                <Pressable
                   onClick={cancelPhone}
                   className="text-fg-muted hover:text-text text-lg leading-none px-2 py-2"
                   aria-label={t("close_aria")}
                 >
                   ×
-                </button>
+                </Pressable>
               </div>
             </div>
           )}
@@ -308,7 +314,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
           )}
 
           {(pushStatus === "prompt" || pushStatus === "denied") && (
-            <button
+            <Pressable
               onClick={enablePush}
               disabled={pushStatus === "denied"}
               className="w-full text-xs border border-primary/30 text-primary px-3 py-2 rounded-sm hover:bg-primary/5 transition disabled:opacity-50 flex items-center justify-center gap-1.5"
@@ -324,7 +330,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
                   {t("push_enable")}
                 </>
               )}
-            </button>
+            </Pressable>
           )}
 
           {pushStatus === "granted" && (

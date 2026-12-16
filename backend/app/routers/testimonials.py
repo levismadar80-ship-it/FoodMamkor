@@ -1,0 +1,120 @@
+# guard-ok: not in [tool.mypy].files — imports routers/upload.py and services/testimonials.py, which read untyped app/limits.py and app/models (MEH-4271)
+"""
+Module:   testimonials
+Purpose:  Customer-praise screenshots (MEH-4271): the owner uploads, lists and
+          deletes her own; an admin approves or rejects; only approved ones
+          reach the public page.
+Touches:  Cloudinary (one asset per upload, the uploader's own folder),
+          DB producers.testimonial_images through services/testimonials.py.
+Does NOT: serve the public list (ProducerDetailOut.testimonial_images), or
+          touch reviews or the rating.
+Related:  app/routers/upload.py read_validated_image (size + magic bytes) and
+          _upload_to_own_folder (Cloudinary, width ≤ 1200). Every public view
+          is a transformed delivery (next/image, Lightbox optimizeCloudinary).
+          A removed screenshot's asset is destroyed after the commit.
+History:  MEH-4271 (creation, chunk 2)
+"""
+
+from typing import Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
+from sqlalchemy.orm import Session
+
+from app.api_errors import api_error_detail
+from app.auth import require_admin, require_producer
+from app.cloudinary_utils import destroy_image
+from app.database import get_db
+from app.models import Producer, User
+from app.rate_limit import limiter
+from app.routers.product_organize import (  # REUSES: the owner's business, 404 Hebrew
+    _my_producer,
+)
+from app.routers.upload import (  # REUSES: one size cap, one sniff, one folder rule
+    _upload_to_own_folder,
+    read_validated_image,
+)
+from app.schemas.testimonials import (
+    TestimonialOut,
+    TestimonialQueueRow,
+    TestimonialStatusIn,
+)
+from app.services import admin_audit
+from app.services import testimonials as svc
+
+router = APIRouter(prefix="/producers/me", tags=["producer-management"])
+admin_router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/testimonials", response_model=list[TestimonialOut])
+def list_my_testimonials(
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    return svc.entries(_my_producer(user, db))
+
+
+@router.post("/testimonials", response_model=TestimonialOut, status_code=201)
+@limiter.limit("30/hour")  # MEH-3022; the cap (10) + destroy-on-delete bound storage
+async def upload_my_testimonial(
+    request: Request,  # required by slowapi
+    file: UploadFile,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    producer = _my_producer(user, db)
+    svc.check_room(producer)  # before Cloudinary, so a full list orphans nothing
+    contents = await read_validated_image(file)
+    url = await _upload_to_own_folder(contents, user)
+    try:
+        return svc.add(db, producer, url)
+    except HTTPException:
+        # Lost the race for the last slot (add re-checks under the row lock):
+        # the asset just uploaded is nobody's.
+        destroy_image(url, context="testimonials.upload lost race", db=db)
+        raise
+
+
+@router.delete("/testimonials/{testimonial_id}", status_code=204)
+@limiter.limit("60/hour")  # MEH-3022
+def delete_my_testimonial(
+    request: Request,  # required by slowapi
+    testimonial_id: UUID,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Response:
+    url = svc.remove(db, _my_producer(user, db), str(testimonial_id))
+    # After the commit, and only if no row still stores it (MEH-3247).
+    destroy_image(url, context="testimonials.delete", db=db)
+    return Response(status_code=204)
+
+
+@admin_router.get("/testimonials", response_model=list[TestimonialQueueRow])
+def admin_testimonial_queue(
+    status: Literal["pending", "approved"] = "pending",
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    return svc.queue(db, status)
+
+
+@admin_router.put(
+    "/producers/{producer_id}/testimonials/{testimonial_id}",
+    response_model=TestimonialOut,
+)
+def admin_set_testimonial_status(
+    producer_id: UUID,
+    testimonial_id: UUID,
+    body: TestimonialStatusIn,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    producer = db.query(Producer).filter(Producer.id == producer_id).first()
+    if producer is None:
+        raise HTTPException(
+            status_code=404,
+            # A gone business means the screenshot is gone too: one message.
+            detail=api_error_detail("testimonial_not_found", "צילום ההמלצה לא נמצא"),
+        )
+    admin_audit.note(user, after={"status": body.status})  # MEH-4271: the decision
+    return svc.set_status(db, producer, str(testimonial_id), body.status)

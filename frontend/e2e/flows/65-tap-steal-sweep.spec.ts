@@ -60,6 +60,38 @@ test.describe("tap-steal sweep (MEH-4300)", () => {
     expect(await findTapSteals(page)).toEqual([]);
   });
 
+  test("self-test: two rows that only share an edge at a fractional y steal nothing (spec 71, 10/12)", async ({ page }) => {
+    // The business page's product rows: transparent full-width buttons, a 1px
+    // bottom border, stacked with no gap, starting at a fractional y. At
+    // Pixel 5's 2.75 device pixel ratio the hit test of the shared edge
+    // returned the lower row at a point outside its box. The edge falls at
+    // y = 226.64, just below the sampled row y = 226 (70 + 6k).
+    await page.setContent(`
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <style>body{margin:0}</style>
+      <div style="padding-top:129.640625px">
+        <button style="display:flex;box-sizing:border-box;width:100%;height:97px;background:transparent;border:0;border-bottom:1px solid #ccc;align-items:center">one</button>
+        <button style="display:flex;box-sizing:border-box;width:100%;height:97px;background:transparent;border:0;border-bottom:1px solid #ccc;align-items:center">two</button>
+        <div style="height:600px"></div>
+      </div>`);
+    expect(await page.evaluate(() => devicePixelRatio), "control: a fractional device pixel ratio").toBe(2.75);
+    expect(await findTapSteals(page)).toEqual([]);
+  });
+
+  test("self-test: a transparent button laid over half of another is found", async ({ page }) => {
+    // The other side of the edge rule above: a real overlap, inside the upper
+    // control's own box, is still a steal.
+    await page.setContent(`
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <div style="position:relative;padding-top:131.640625px">
+        <button style="display:flex;width:100%;min-height:96px;background:transparent;border:0;align-items:center">under</button>
+        <button style="position:absolute;top:180px;left:0;width:100%;min-height:96px;background:transparent;border:0;align-items:center">over</button>
+        <div style="height:600px"></div>
+      </div>`);
+    const found = await findTapSteals(page);
+    expect(found.map((f) => f.steals)).toContain("button[over] over button[under]");
+  });
+
   for (const path of ["/", "/producers"]) {
     test(`${path}: no control steals a tap from another`, async ({ page }) => {
       test.setTimeout(180_000);

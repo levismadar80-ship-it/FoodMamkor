@@ -60,6 +60,7 @@ class PricingNow(BaseModel):
     overhead_pct: float | None = Field(None, ge=0, le=1000)
     profit_pct: float | None = Field(None, ge=0, le=1000)
     fee_pct: float | None = Field(None, ge=0, le=100)
+    pack_size: float | None = Field(None, ge=0, le=1_000_000)
 
 
 class PricingFillIn(BaseModel):
@@ -76,7 +77,8 @@ class PricingDraft(BaseModel):
     for it); see services/pricing_reader.py."""
 
     ingredients: float | None = None
-    units: int | None = None
+    # A decimal when she sells by weight: kilos per batch (10/12).
+    units: float | None = None
     waste_pct: float | None = None
     minutes: int | None = None
     hourly_rate: float | None = None
@@ -86,6 +88,8 @@ class PricingDraft(BaseModel):
     overhead_pct: float | None = None
     profit_pct: float | None = None
     fee_pct: float | None = None
+    # 10/12: units sold together in one pack («מארז של 6»).
+    pack_size: int | None = None
     vat: Literal["exempt", "licensed"] | None = None
     # A short answer when the text asked a question; never changes a number.
     answer: str | None = None

@@ -1,7 +1,7 @@
 ---
 name: i18n-scanner
 description: Find hardcoded Hebrew strings missing t() wrapper. Use during i18n sweep.
-tools: Read, Grep, Glob
+tools: Bash(python .claude/scripts/i18n-scan.py:*), Read, Grep, Glob
 model: sonnet
 ---
 

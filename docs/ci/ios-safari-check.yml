@@ -1,17 +1,23 @@
-# iOS Safari check (MEH-4167) — Safari in an iOS Simulator on a GitHub macOS
-# runner opens a list, a business page, goes Back, and records the screen.
-# scripts/ios-sim/back_check.py fails the job on a flash in the 2.5 s after a
-# Back (the MEH-4161 class: Chromium and Linux WebKit do not show it).
+# iOS Safari check (MEH-4167) — an iPhone simulator on a GitHub macOS runner.
+# On a release PR (base main) it is the iPhone gate: a WKWebView host app
+# swipes Back on staging (/producers, home, /events, /rescue) and WebKit's own
+# log says whether the old page's snapshot came off before the new frame
+# (scripts/ios-sim/swipe_host.py). Red = a gap or a blank frame after a swipe.
+# By hand it also runs the Safari history.back() rounds (back_check.py).
 #
-# Free on a public repo (standard runners). Skipped in private CI mode
-# (MEH-3453): the self-hosted runner is not a Mac. Public URLs only — the
-# address bar is in the video, so no bypass secret ever goes in a URL.
+# Cost: macOS minutes count against the account's included Actions usage
+# ($12 a month on GitHub Free; macOS $0.062/min). The account budget is $0
+# with «Stop usage» (Sapir 10/12), so it is never charged: when the month's
+# minutes are spent the job does not start and shows red.
+# Staging is reached with the Vercel bypass secret in a request header of the
+# host app (never in a URL); the Safari rounds run on public URLs only.
 # Prepared in docs/ci/ios-safari-check.yml; applied by the web editor.
 name: iOS Safari check (simulator)
 
 on:
-  schedule:
-    - cron: "40 3 * * 1"   # Monday 03:40 UTC
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       base_url:
@@ -23,16 +29,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-safari-check
-  cancel-in-progress: false
+  group: ios-safari-check-${{ github.event.pull_request.number || 'dispatch' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ios-safari:
-    if: ${{ vars.CI_MODE != 'private' && !github.event.repository.private }}
+    # A draft release PR waits; marking it ready starts the run (rule 46).
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 20 || 30 }}
     env:
-      BASE_URL: ${{ inputs.base_url || 'https://mehamakor.co.il' }}
+      BASE_URL: ${{ github.event_name == 'pull_request' && 'https://staging.mehamakor.co.il' || inputs.base_url }}
+      IOS_GATE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+      BYPASS_ORIGIN: ${{ github.event_name == 'pull_request' && 'https://staging.mehamakor.co.il' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -59,6 +68,8 @@ jobs:
           xcrun simctl list devices | grep "$UDID"
           echo "UDID=$UDID" >> "$GITHUB_ENV"
       - name: Back check (record + find flashes)
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ github.event_name == 'pull_request' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET || '' }}
         run: python scripts/ios-sim/back_check.py --base "$BASE_URL" --udid "$UDID" --out ios-sim-out
       - name: Upload the video and findings
         if: always()

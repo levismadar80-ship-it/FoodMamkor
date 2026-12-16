@@ -22,6 +22,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
+import IconButton from "@/components/ui/IconButton";
 
 // Tailwind `lg` — the width where the details card becomes the desktop side
 // card (EventDetailClient / ExperienceDetailClient `lg:grid`).
@@ -188,15 +189,15 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
         <h2 id="registration-sheet-title" className="font-semibold text-text pe-12 min-h-touch flex items-center">
           {title}
         </h2>
-        <button
+        <IconButton
           type="button"
           onClick={onClose}
-          aria-label={closeLabel}
+          label={closeLabel}
           className="absolute bottom-2 end-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
           data-testid="registration-sheet-close"
         >
           <X size={24} aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
       <div className="flex-1 overflow-y-auto px-4 pt-4 space-y-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
         {children}

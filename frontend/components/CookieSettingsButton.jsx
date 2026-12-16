@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import { openCookieSettings } from "@/lib/cookie-consent";
 import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   CookieSettingsButton
@@ -31,8 +32,8 @@ export default function CookieSettingsButton({ className = "", testId = "cookie-
     );
   }
   return (
-    <button type="button" onClick={openCookieSettings} data-testid={testId} className={className}>
+    <Pressable type="button" onClick={openCookieSettings} data-testid={testId} className={className}>
       {t("nav.footer.cookie_settings")}
-    </button>
+    </Pressable>
   );
 }

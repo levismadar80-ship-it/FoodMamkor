@@ -89,4 +89,13 @@ describe("ReviewExcerpt (MEH-1048 chunk 2)", () => {
     expect(mockGet).not.toHaveBeenCalled();
     expect(screen.queryByTestId("review-excerpt")).not.toBeInTheDocument();
   });
+
+  it("follows a quote the caller read again (the bag page after a cancel)", () => {
+    const view = render(<ReviewExcerpt producerId="p1" initialExcerpt="ישן" href="/b#reviews" />);
+    expect(screen.getByTestId("review-excerpt-text").textContent).toBe("ישן");
+    view.rerender(<ReviewExcerpt producerId="p1" initialExcerpt="חדש" href="/b#reviews" />);
+    expect(screen.getByTestId("review-excerpt-text").textContent).toBe("חדש");
+    view.rerender(<ReviewExcerpt producerId="p1" initialExcerpt={null} href="/b#reviews" />);
+    expect(screen.queryByTestId("review-excerpt")).not.toBeInTheDocument();
+  });
 });

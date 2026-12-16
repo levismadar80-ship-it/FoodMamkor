@@ -214,7 +214,20 @@ function renderableImages(raw: unknown): string[] {
   return raw.filter((s): s is string => typeof s === "string" && s.trim().length > 0);
 }
 
-async function catalog(page: Page): Promise<Producer[]> {
+// MEH-2615: one catalog read per worker. Every test used to read it, and the
+// burn-in (10 repeats x 2 projects, one IP) ran into the 120/minute limit on
+// GET /producers: 48 red runs of 429, none from the page under test.
+let catalogOnce: Promise<Producer[]> | null = null;
+
+function catalog(page: Page): Promise<Producer[]> {
+  catalogOnce ??= readCatalog(page).catch((err: unknown) => {
+    catalogOnce = null; // a failed read is not kept for the next test
+    throw err;
+  });
+  return catalogOnce;
+}
+
+async function readCatalog(page: Page): Promise<Producer[]> {
   const res = await page.request.get("/api/producers");
   expect(res.ok(), `GET /producers must respond 2xx — got ${res.status()}`).toBeTruthy();
   const body = (await res.json()) as unknown;
@@ -407,40 +420,30 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
     await expect(header.getByTestId("signature-product-trigger")).toHaveCount(0);
   });
 
-  // MT:MEH-1146B:2 — פירורי לחם בלבד: אין כפתור "→ חזרה"; רק נתיב פירורים.
-  // MEH-3019 (Sapir 13/11): the breadcrumb is desktop only; a phone gets the
-  // shared «→ חזרה» instead, and only when a page of the site is behind this
-  // one. Desktop is unchanged. Cells: arrival (direct / from inside the site)
-  // × project (desktop / mobile); the map arrival is the unit test's
-  // (__tests__/ProducerDetailBackLink.test.jsx).
-  test("direct arrival: the breadcrumb on desktop only, and no back button on either screen", async ({
-    page,
-  }, testInfo) => {
+  // MT:MEH-1146B:2 — no breadcrumb trail on any screen (Sapir 13/12,
+  // MEH-2615: «להוריד מכל הדפים»; the BreadcrumbList JSON-LD stays). The one
+  // way back is the shared «→ חזרה», on every width, and only when a page of
+  // the site is behind this one. Cells: arrival (direct / from inside the
+  // site) × project (desktop / mobile / webkit); the map arrival is the unit
+  // test's (__tests__/ProducerDetailBackLink.test.jsx).
+  test("direct arrival: no breadcrumb trail and no back button on either screen", async ({ page }) => {
     const list = await catalog(page);
     const target = list[0];
     const root = await openProducer(page, target.id);
     const block = root.getByTestId("producer-breadcrumb-block");
     await expect(block).toHaveCount(1, FIRST_PAINT);
 
-    // Exactly one nav, and it is the breadcrumb: first crumb is home. It is in
-    // the DOM on both projects; only the desktop shows it.
-    await expect(block.locator("nav")).toHaveCount(1);
-    const crumbHome = block.locator("nav a").first();
-    await expect(crumbHome).toHaveText(DETAIL_HE.breadcrumb_home);
-    await expect(crumbHome).toHaveAttribute("href", /^\/(?:[?#]|$)/);
-    if (isDesktop(testInfo)) await expect(block.locator("nav")).toBeVisible();
-    else await expect(block.locator("nav")).toBeHidden();
-
+    // The trail is gone from the DOM, not hidden.
+    await expect(block.locator("nav")).toHaveCount(0);
     // A visitor who landed here from outside (WhatsApp, Google) has nowhere
     // inside the site to go back to: no button on either screen. The ?from=map
     // return link (`back-to-map`) does not render without the param (MEH-1414).
     await expect(block.locator("button")).toHaveCount(0);
+    await expect(block.getByTestId("history-back")).toHaveCount(0);
     await expect(block.getByTestId("back-to-map")).toHaveCount(0);
   });
 
-  test("arrival from inside the site: «→ חזרה» on the phone (and it goes back), nothing new on desktop", async ({
-    page,
-  }, testInfo) => {
+  test("arrival from inside the site: «→ חזרה» on every screen, and it goes back", async ({ page }) => {
     const list = await catalog(page);
     const target = list[0];
     // A page of the site first, so one is behind the business page.
@@ -448,18 +451,9 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
     const root = await openProducer(page, target.id);
     const block = root.getByTestId("producer-breadcrumb-block");
     await expect(block).toHaveCount(1, FIRST_PAINT);
-    const back = block.getByTestId("history-back");
+    await expect(block.locator("nav")).toHaveCount(0);
 
-    if (isDesktop(testInfo)) {
-      // Desktop unchanged: the breadcrumb shows and the back button does not.
-      await expect(block.locator("nav")).toBeVisible();
-      // Mounted (a page of the site IS behind) but hidden by lg:hidden — the
-      // count makes this cell prove the hiding, not just an absence.
-      await expect(back).toHaveCount(1);
-      await expect(back).toBeHidden();
-      return;
-    }
-    await expect(block.locator("nav")).toBeHidden();
+    const back = block.getByTestId("history-back");
     await expect(back).toBeVisible();
     await expect(back).toHaveText(DETAIL_HE.back_label);
     await expect(back).toHaveAccessibleName(DETAIL_HE.aria.back);

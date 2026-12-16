@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import Seed from "@/components/brand/Seed";
 import { showToast } from "@/lib/toast";
@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 import ExperienceForm from "@/components/ExperienceForm";
 import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
+import PageHeader from "@/components/ui/PageHeader";
 
 // MEH-2249: experience creation moved here from the public /experiences/new.
 // Creation now sits beside the list and the edit page it belongs with, and the
@@ -57,18 +58,12 @@ export default function NewExperiencePage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
-      <nav className="text-sm text-fg-muted mb-4">
-        <Link href={LIST_HREF} className="hover:text-primary">
-          {tCrumb("crumb_dashboard")}
-        </Link>
-        <span className="mx-2">›</span>
-        <span className="text-text">{t("crumb_current")}</span>
-      </nav>
-
-      <h1 className="font-headline-lg text-3xl md:text-4xl font-bold text-text mb-2">
-        {t("title")}
-      </h1>
-      <p className="text-fg-muted mb-8">{t("subtitle")}</p>
+      {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 30/36px h1). */}
+      <PageHeader
+        back={{ href: LIST_HREF, label: tCrumb("crumb_dashboard") }}
+        title={t("title")}
+        description={t("subtitle")}
+      />
 
       {dup.source && (
         <p className="text-sm text-text bg-green-50 rounded-md px-4 py-3 mb-6" role="status" data-testid="duplicate-note">

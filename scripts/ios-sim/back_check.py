@@ -13,7 +13,7 @@ Does NOT: boot the simulator (the workflow does), swipe Back (it uses
 Related:  scripts/ios-sim/flash_detect.py, docs/ci/ios-safari-check.patch.md,
           frontend/e2e/flows/58-back-keeps-the-list.spec.ts (the same path,
           DOM only).
-History:  MEH-4167 (creation). 03/12 run 3: the card is clicked from the
+History:  MEH-4167 (creation). 09/12: finished rounds are analysed when a later one stops; every flash is printed. 03/12 run 3: the card is clicked from the
           page (JS), the WebDriver click did not navigate. 02/12 run 2: STEP + describe_page name the
           failing step in the log. 02/12: open_session warms Safari up and
           retries (first run: the session timed out finding Safari).
@@ -29,6 +29,8 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import flash_detect  # noqa: E402
+import swipe_check  # noqa: E402
+import swipe_host  # noqa: E402
 
 from selenium import webdriver  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
@@ -135,9 +137,19 @@ def one_round(driver, base, path, grid, scroll_y, t0):
     STEP["name"] = f"{path}: business page h1"
     wait.until(EC.visibility_of_element_located((By.TAG_NAME, "h1")))
     time.sleep(2)
+    # MEH-4167: the home round's Back landed on /producers (09/12); log the
+    # history around it so the next run says whether that is the site or the check
+    print(f"back_check: {path}: opened {driver.current_url} from {start_url}, history.length "
+          f"{driver.execute_script('return history.length')}", file=sys.stderr)
     t_back = time.monotonic() - t0
     STEP["name"] = f"{path}: Back to the list"
-    driver.back()
+    # MEH-4167: not driver.back(). safaridriver goes Back through the WKWebView
+    # API, and WebKit skips history items a page added from JS without user
+    # interaction on that path (the Back-button intervention, WebKit bug
+    # 233876 / commit e7faecc4). The card was opened by a script click, so
+    # the home round's Back skipped "/" and landed on /producers (09/12). A
+    # person's tap has user interaction; history.back() is the page's own Back.
+    driver.execute_script("history.back()")
     wait.until(lambda d: d.current_url == start_url)
     time.sleep(AFTER_BACK_S + 0.5)
     return t_back
@@ -163,7 +175,8 @@ def _read_page(driver, box):
             "return {url: location.href, title: document.title, ready: document.readyState,"
             " grids: document.querySelectorAll('[data-testid$=producers-grid]').length,"
             " cards: document.querySelectorAll('[data-testid=producer-card]').length,"
-            " h1: document.querySelectorAll('h1').length}")
+            " h1: document.querySelectorAll('h1').length, history: history.length,"
+            " referrer: document.referrer}")
     except Exception as exc:
         box["error"] = exc
 
@@ -177,27 +190,51 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     video = os.path.join(args.out, "back.mp4")
 
+    # MEH-4167: the swipe Back first, with no WebDriver attached. WebKit's
+    # own swipe path in a host app (swipe_host); synthesised edge touches in
+    # Safari (swipe_check) never started the swipe in five runs, so they run
+    # only on request (IOS_SAFARI_SWIPE=1). Counts as much as the Backs below.
+    swipe_rc = 0
+    phases = [swipe_host.run] + ([swipe_check.run] if os.environ.get("IOS_SAFARI_SWIPE") == "1" else [])
+    for phase in phases:
+        try:
+            swipe_rc = max(swipe_rc, phase(args.udid, args.base, args.out))
+        except Exception as exc:
+            print(f"back_check: {phase.__module__} stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
+            swipe_rc = max(swipe_rc, 2)
+    if swipe_host.gate():
+        # The release gate checks the swipe only: the history.back() rounds
+        # never showed the swipe flash, and their video shows the address bar.
+        return swipe_rc
+    rc = _backs(args, video)
+    return swipe_host.combine(rc, swipe_rc)
+
+
+def _backs(args, video):
+    """The history.back() rounds (MEH-4167), driven by safaridriver."""
     opts = Options()
     opts.set_capability("platformName", "iOS")
     opts.set_capability("safari:useSimulator", True)
     opts.set_capability("safari:deviceUDID", args.udid)
-    backs, proc, driver = [], None, None
+    backs, proc, driver, stopped = [], None, None, None
     try:
         STEP["name"] = "open the session"
         driver = open_session(args.udid, opts)
         STEP["name"] = "start the recording"
         proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
         for i, (path, grid) in enumerate(ROUNDS):
-            backs.append({"path": path, "t": round(one_round(driver, args.base, path, grid, 900 + 300 * i, t0), 2)})
-    except Exception as exc:  # any step that failed means the run proved nothing
-        print(f"back_check: the run stopped early at step «{STEP['name']}» — {type(exc).__name__}: {exc}", file=sys.stderr)
+            backs.append({"path": path, "t": round(one_round(driver, swipe_check.split_base(args.base)[0], path, grid, 900 + 300 * i, t0), 2)})
+    except Exception as exc:  # 09/12: the Backs that finished are still read (run 47069842055 lost three good rounds)
+        stopped = STEP["name"]
+        print(f"back_check: the run stopped early at step «{stopped}» — {type(exc).__name__}: {exc}", file=sys.stderr)
         describe_page(driver)
         try:
             if driver:
                 driver.save_screenshot(os.path.join(args.out, "stopped.png"))
         except Exception:
             pass
-        return 2
+        if not backs:
+            return 2
     finally:  # each cleanup on its own, so one failing does not skip the other
         try:
             if proc:
@@ -214,13 +251,20 @@ def main():
     found = flash_detect.find_flashes(a, FPS, 150)
     windows = [(b["t"] - BEFORE_BACK_S, b["t"] + AFTER_BACK_S) for b in backs]
     counted = [f for f in found if flash_detect.in_windows(f["t"], windows)]
-    report = {"base": args.base, "backs": backs, "frames": len(a), "all": found, "after_back": counted}
+    report = {"base": args.base, "backs": backs, "stopped_at": stopped, "frames": len(a), "all": found, "after_back": counted}
     with open(os.path.join(args.out, "findings.json"), "w") as fh:
         json.dump(report, fh, indent=1)
     print(f"back_check: {len(backs)} Backs, {len(a)} frames, {len(found)} flash(es) in the video, "
           f"{len(counted)} right after a Back")
     for f in counted:
         print(f"  {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f} of the height")
+    for f in found:  # 09/12: Sapir's iPhone shows whole black frames outside the Back windows too
+        print(f"  all {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f}")
+    if counted:
+        return 1
+    if stopped:
+        print(f"back_check: {len(backs)} of {len(ROUNDS)} rounds ran (stopped at «{stopped}»): no flash in those, the rest unchecked", file=sys.stderr)
+        return 2
     if len(a) < FPS * 10:
         print("back_check: under 10 s of video — this run proves nothing", file=sys.stderr)
         return 2

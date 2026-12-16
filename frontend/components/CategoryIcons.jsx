@@ -114,7 +114,7 @@ function Candle(props) {
 /**
  * CATEGORY_GLYPHS — category slug → glyph component (MEH-3076: keyed by the
  * stable slug of lib/category-taxonomy.js, no longer by the Hebrew DB name).
- * lib/category-registry.js derives the old name-keyed CATEGORY_ICONS from it.
+ * MEH-4467: the old name-keyed CATEGORY_ICONS view is gone; callers hold slugs.
  * CategoryTaxonomyGuard.test.js fails when a taxonomy slug has no glyph here.
  */
 export const CATEGORY_GLYPHS = {

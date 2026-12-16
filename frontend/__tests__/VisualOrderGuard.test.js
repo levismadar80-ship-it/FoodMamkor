@@ -31,14 +31,13 @@ const ALLOWED = {
   // Toast stack: newest toast at the bottom edge. Not page sections; toasts
   // are a live region announced on insert, not read in sequence.
   "components/Toaster.jsx": { count: 1, why: "toast stack direction, live region" },
-  // Inside ONE card: the desktop banner image is decorative (aria-hidden,
-  // no focusable content) and the mobile thumbnail is a separate node.
-  "components/EventEntryRow.jsx": { count: 1, why: "decorative image inside a card" },
-  // Login / register split layout: the hero pane is `hidden` below lg and
-  // decorative above it; the form is the only content on both viewports.
-  "components/auth/AuthSplitLayout.jsx": { count: 2, why: "decorative hero pane beside the form" },
-  "app/[locale]/login/LoginClient.jsx": { count: 2, why: "decorative hero pane beside the form" },
-  "app/[locale]/register/RegisterClient.jsx": { count: 2, why: "decorative hero pane beside the form" },
+  // MEH-4417 removed four "decorative" allowances (the event-row photo band
+  // and the login / register / AuthSplitLayout photo panes). Decorative was
+  // not enough: an element that CSS moves BEFORE a sibling which comes earlier
+  // in the HTML is drawn in the wrong place while the page is still being
+  // parsed, then jumps when the rest arrives — CLS 0.400 on /forgot-password.
+  // A reorder is safe only when the moved element is placed explicitly and
+  // nothing parsed before it moves (the sidebar rows below).
   // Detail pages: the info card sits between header and body in the DOM, so
   // phones read header → card → body; at lg it is lifted into the side column
   // next to the header. Same reading order, sidebar pattern.

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import api from "@/lib/api";
 import { catalogLengthComplete } from "@/lib/catalog-complete";
@@ -34,6 +34,8 @@ let cached = null;
 let cachedAt = 0;
 // MEH-4088: whether this tab ever filled the snapshot (seed or fetch).
 let filledOnce = false;
+// MEH-3080: deferred hooks waiting for another reader (the mini-map) to ask.
+const waiting = new Set();
 
 /**
  * MEH-4088: the same cached promise, for a caller that is not a hook — the
@@ -65,15 +67,17 @@ export function fetchCatalogSnapshot() {
         throw error;
       });
     cached = request;
+    for (const wake of [...waiting]) wake();
   }
   return cached;
 }
 
 /**
  * MEH-4088: hand the snapshot a catalog the server already read. That list is
- * the card list (slimCardList keeps one delivery_areas row per distinct fee),
- * so no reader of this snapshot may count delivery cities; today every reader
- * takes flags, hours and locations only. The home
+ * the card list (slimCardList keeps one delivery_areas row per distinct fee,
+ * the first photo only, no long description, and no null location fields),
+ * so no reader of this snapshot may count delivery cities, read a description
+ * or a second photo; today every reader takes flags, hours and locations only. The home
  * page fetches the same unfiltered GET /producers for its first paint
  * (app/[locale]/page.js) — so the browser does not ask for it again. Only a
  * catalog the server called complete, that parses, and only when nothing is
@@ -100,6 +104,7 @@ export function resetCatalogSnapshotCache() {
   cached = null;
   cachedAt = 0;
   filledOnce = false;
+  waiting.clear();
 }
 
 /**
@@ -107,23 +112,47 @@ export function resetCatalogSnapshotCache() {
  *   MEH-4088: the server's copy of the same catalog (seedCatalogSnapshot), read
  *   once on mount, and only if `when()` (read then, in the browser) says the
  *   server's read is this load's.
+ * @param {{ defer?: boolean }} [options]
+ *   MEH-3080: `defer` — do not ASK for the catalog while true; a seed, or a
+ *   copy another reader already asked for, is still used. The status stays
+ *   "pending" until it turns false, or until another reader (the home
+ *   mini-map, fetchCatalogSnapshot) asks: the hook listens for that request
+ *   and takes its answer. Home passes it while the server's counts stand in
+ *   for the catalog (its page budget left the rows out).
  */
-export function useCatalogSnapshot(seed = null) {
+export function useCatalogSnapshot(seed = null, { defer = false } = {}) {
   const [state, setState] = useState({ catalog: null, status: "pending", complete: undefined });
+  const seededRef = useRef(false);
   useEffect(() => {
+    if (!seededRef.current) {
+      seededRef.current = true;
+      if (seed && (!seed.when || seed.when())) seedCatalogSnapshot(seed.catalog, seed.complete);
+    }
     let alive = true;
-    if (seed && (!seed.when || seed.when())) seedCatalogSnapshot(seed.catalog, seed.complete);
-    fetchCatalogSnapshot()
-      .then(({ catalog, complete }) => {
-        if (alive) setState({ catalog, status: "ready", complete });
-      })
-      .catch(() => {
-        if (alive) setState({ catalog: null, status: "failed", complete: undefined });
-      });
+    const read = () =>
+      fetchCatalogSnapshot()
+        .then(({ catalog, complete }) => {
+          if (alive) setState({ catalog, status: "ready", complete });
+        })
+        .catch(() => {
+          if (alive) setState({ catalog: null, status: "failed", complete: undefined });
+        });
+    if (defer && !cached) {
+      const wake = () => {
+        waiting.delete(wake);
+        if (alive) read();
+      };
+      waiting.add(wake);
+      return () => {
+        alive = false;
+        waiting.delete(wake);
+      };
+    }
+    read();
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seeded once, on mount: a later seed is the same server read
-  }, []);
+  }, [defer]);
   return state;
 }

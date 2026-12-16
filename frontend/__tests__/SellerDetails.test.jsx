@@ -46,7 +46,7 @@ describe("SellerDetails", () => {
     const details = screen.getByTestId("order-sheet-seller-details");
     expect(details).toBeVisible();
     expect(screen.getByTestId("order-sheet-seller-toggle").getAttribute("aria-expanded")).toBe("true");
-    expect(details.textContent).toBe(`המוכר: המאפייה של רותי · מס׳ עוסק / ת״ז ${NUMBER} · רחובות.${LAW}`);
+    expect(details.textContent).toBe(`המוכר: המאפייה של רותי · מס׳ עוסק / ת״ז ${NUMBER} · רחובות.${LAW}${he.producer.detail.order_sheet.seller_law_source} (${he.a11y.new_window})`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
     expect(details).not.toBeVisible();
   });

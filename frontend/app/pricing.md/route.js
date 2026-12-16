@@ -12,6 +12,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 export async function GET() {
   const t = await getTranslations({ locale: "he", namespace: "pricing.page" });
   return new Response(buildPricingMd(t, rescueBagsEnabled()), {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
+    // MEH-2109: /join/pricing is the page that ranks; this copy is for agents.
+    headers: { "Content-Type": "text/markdown; charset=utf-8", "X-Robots-Tag": "noindex" },
   });
 }

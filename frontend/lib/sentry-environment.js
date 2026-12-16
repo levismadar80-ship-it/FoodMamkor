@@ -16,10 +16,12 @@
  * Does NOT: change sampling (lib/sentry-sampling.js) or what is scrubbed.
  */
 
-const PRODUCTION_HOSTS = new Set(["mehamakor.co.il", "www.mehamakor.co.il"]);
+import { MARKET } from "./site-region.js"; // MEH-4443
+
+const PRODUCTION_HOSTS = new Set([MARKET.siteDomain, `www.${MARKET.siteDomain}`]);
 // MEH-3405: staging moved to staging.mehamakor.co.il; the .online host stays
 // until it only redirects there.
-const STAGING_HOSTS = new Set(["staging.mehamakor.co.il", "staging.mehamakor.online"]);
+const STAGING_HOSTS = new Set([`staging.${MARKET.siteDomain}`, "staging.mehamakor.online"]);
 
 /** Browser: decide by the hostname the page was served from. */
 export function clientSentryEnvironment(hostname) {

@@ -123,10 +123,10 @@ def test_another_spelling_of_the_same_address_is_the_same_bucket(spelling):
     with the REAL parser deciding what counts as the same address."""
     from pydantic import validate_email
 
-    try:
-        resolved = validate_email(spelling)[1]
-    except Exception:
-        pytest.skip("this pydantic rejects the spelling, so it never reaches a handler")
+    # Was a skip on rejection. The pinned pydantic accepts all three; if an
+    # upgrade starts rejecting one, this goes red so the case is removed on
+    # purpose instead of silently checking nothing.
+    resolved = validate_email(spelling)[1]
     assert resolved.lower() == "victim@example.com", (
         "control: the spelling is the same address"
     )

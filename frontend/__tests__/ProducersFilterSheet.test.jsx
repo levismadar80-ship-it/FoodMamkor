@@ -64,6 +64,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
   ArrowLeft: (p) => <span {...p} />,
   ShoppingBag: (p) => <span {...p} />, // MEH-4000: site_orders chip icon
+  CalendarCheck: (p) => <span {...p} />, // MEH-4475: open_saturday chip icon
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
@@ -441,7 +442,7 @@ describe("MEH-2598 — «הצגה במפה» carries the active filters", () => 
 // the service / city / day chips — and that row stays under the header while
 // the list scrolls. «הצגה במפה» carries the category groups and the city.
 describe("MEH-3075 — one sticky filter row on the phone, and a map link that keeps the filters", () => {
-  const DAIRY = { id: 7, name: "חלב וגבינות", slug: null, requires_license: false };
+  const DAIRY = { id: 7, name: "חלב וגבינות", slug: "dairy", requires_license: false };
   const withDairy = (n) => items(n).map((p) => ({ ...p, categories: [DAIRY] }));
   const serveCategories = async () => {
     const { default: api } = await import("@/lib/api");

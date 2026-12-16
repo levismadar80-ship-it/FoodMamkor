@@ -29,7 +29,7 @@ from app.models.product_orders import (
 from app.routers import product_order_offer as offer_module
 from app.routers import product_orders as orders_module
 from app.services.product_order_slots import ClosedDays, SlotRules, compute_slots
-from tests.conftest import auth_header, make_producer, make_user
+from tests.conftest import add_main_address, auth_header, make_producer, make_user
 
 # 0 = Sunday, as in producers.order_window — not date.weekday().
 SUN, MON, TUE, WED, THU, FRI, SAT = range(7)
@@ -333,6 +333,7 @@ def test_owner_saves_her_week_and_reads_it_back_in_order(client, db, flag_on):
         "delivery_priced": False,
         # MEH-4187: her pickup points (none here).
         "pickup_points": [],
+        "delivery_zones": [],  # MEH-4233
     }
 
 
@@ -601,6 +602,8 @@ def _menu_fixture(db, **settings_fields):
             ),
         ]
     )
+    # MEH-4561: the pickup window is picked up at the main address.
+    add_main_address(db, producer, commit=False)
     db.commit()
     return producer
 

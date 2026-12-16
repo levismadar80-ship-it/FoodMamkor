@@ -3,7 +3,7 @@
 
 /**
  * Module:   OrderCustomersCard
- * Purpose:  «הלקוחות שלכם» in the «הזמנות» tab: who ordered through the site,
+ * Purpose:  «הלקוחות שלכם» in the «לקוחות» tab of orders: who ordered through the site,
  *           how many times and when last, «לקוח חוזר» from two orders, and a
  *           CSV download so the business keeps its own list.
  * Touches:  GET /producers/me/product-orders/customers (lib/order-customers.js).
@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { REPEAT_FROM, customersCsv, downloadCsv, loadCustomers } from "@/lib/order-customers";
 import { isolate } from "@/lib/bidi";  // MEH-3978
+import { shekelsText } from "@/lib/product-orders";  // Refs MEH-3962
 import { saveCustomerNote } from "@/lib/owner-notes";  // MEH-4038
 import OwnerNoteField from "./OwnerNoteField";
 
@@ -56,7 +57,7 @@ export default function OrderCustomersCard() {
   const shown = all ? customers : customers.slice(0, FIRST_ROWS);
   const download = () =>
     downloadCsv(
-      customersCsv(customers, [t("csv.name"), t("csv.phone"), t("csv.orders"), t("csv.last")], date),
+      customersCsv(customers, [t("csv.name"), t("csv.phone"), t("csv.orders"), t("csv.last"), t("csv.total")], date),
       // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the file name, built in the download handler
       `customers-${israelToday()}.csv`,
     );
@@ -90,6 +91,9 @@ export default function OrderCustomersCard() {
               <li key={c.phone} className="py-2 text-sm text-text space-y-1" data-testid="orders-customers-row">
                 <div className="flex flex-wrap items-center gap-2">
                   <span>{t("row", { name: isolate(c.name), count: c.order_count, date: date(c.last_order_at) })}</span>
+                  {c.total_agorot > 0 && (
+                    <span className="text-fg-muted" data-testid="orders-customers-total">{t("total", { total: shekelsText(c.total_agorot) })}</span>
+                  )}
                   {c.order_count >= REPEAT_FROM && (
                     <span className="rounded-full bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
                       {t("repeat")}

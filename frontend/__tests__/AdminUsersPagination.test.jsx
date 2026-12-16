@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdminUsersPage from "@/app/[locale]/admin/users/page";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 // MEH-1046: client-side pagination on /admin/users — slice correctness,
 // page reset on filter change, bounds disabling. The fetch stays a single
@@ -92,7 +93,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
   });
 
   const renderPage = async () => {
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("user1@example.com");
   };
 
@@ -147,7 +148,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
 
   it("keeps «אין משתמשים» while a filter reloads an empty result", async () => {
     apiMock.get.mockImplementation(() => Promise.resolve({ data: [] }));
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("אין משתמשים");
     let answer;
     apiMock.get.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
@@ -161,7 +162,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
 
   it("keeps the error row during a retry, then shows the rows", async () => {
     apiMock.get.mockImplementation(() => Promise.reject(new Error("down")));
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByTestId("admin-users-load-error");
     let answer;
     apiMock.get.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
@@ -200,7 +201,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
 
   it("empty result set shows the empty row and no pagination controls", async () => {
     apiMock.get.mockImplementation(() => Promise.resolve({ data: [] }));
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("אין משתמשים");
     expect(screen.queryByText("הקודם")).not.toBeInTheDocument();
     expect(screen.queryByText("הבא")).not.toBeInTheDocument();
@@ -211,7 +212,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
   // in flight.
   it("in-flight fetch shows the loading row and NOT the empty row", async () => {
     apiMock.get.mockImplementation(() => new Promise(() => {})); // never resolves
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     expect(screen.getByText("בטעינה…")).toBeInTheDocument();
     expect(screen.queryByText("אין משתמשים")).not.toBeInTheDocument();
     expect(screen.queryByText(/^user\d+@example\.com$/)).not.toBeInTheDocument();
@@ -221,5 +222,32 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     await renderPage();
     expect(screen.queryByText("בטעינה…")).not.toBeInTheDocument();
     expect(rowCount()).toBe(25);
+  });
+});
+
+// Compact phone rows (09/12 design pass): a cell with nothing to say is
+// marked `data-empty`, which `.table-stack` hides below md; the name cell is
+// the row's primary line.
+describe("AdminUsersPage — compact phone rows", () => {
+  it("marks no-city and zero-favorites cells empty, and keeps filled ones", async () => {
+    apiMock.get.mockImplementation(() =>
+      Promise.resolve({
+        data: [
+          { ...USERS[0], city: null, favorites_count: 0 },
+          { ...USERS[1], city: "חיפה", favorites_count: 3 },
+        ],
+      }),
+    );
+    render(<AdminUsersPage />);
+    const emptyRow = (await screen.findByText("user1@example.com")).closest("tr");
+    const fullRow = screen.getByText("user2@example.com").closest("tr");
+    const cell = (row, label) => row.querySelector(`td[data-label="${label}"]`);
+
+    expect(cell(emptyRow, "עיר")).toHaveAttribute("data-empty");
+    expect(cell(emptyRow, "מועדפים")).toHaveAttribute("data-empty");
+    expect(cell(fullRow, "עיר")).not.toHaveAttribute("data-empty");
+    expect(cell(fullRow, "מועדפים")).not.toHaveAttribute("data-empty");
+    expect(fullRow.querySelector('td[data-cell="primary"]')).toHaveTextContent("משתמש 2");
+    expect(fullRow.closest("table")).toHaveClass("table-stack", "table-stack--compact");
   });
 });

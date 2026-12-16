@@ -19,10 +19,12 @@
  * Visual:   the signup page's consent row is in the register VRT baseline
  *           (e2e/visual/parity.spec.ts); a change to the row's size or box
  *           shows there first.
- * History:  MEH-3830 (creation).
+ * History:  MEH-3830 (creation). MEH-4572: `radio` for one pick in a group
+ *           (dish add-ons, a size) — same row, same hit area.
  *
  * className    : on the <label> row — text size and colour, alignment, width.
  * boxClassName : extra classes on the box itself (rare; e.g. a top offset).
+ * radio        : a radio button instead (give rows of one group the same `name`).
  * Every other prop (checked, onChange, required, name, value, id,
  * data-testid, aria-*) goes to the native input.
  *
@@ -37,10 +39,11 @@
  *   children?: any,
  *   className?: string,
  *   boxClassName?: string,
+ *   radio?: boolean,
  *   [rest: string]: any,
  * }} props
  */
-export default function Checkbox({ children, className = "", boxClassName = "", ...rest }) {
+export default function Checkbox({ children, className = "", boxClassName = "", radio = false, ...rest }) {
   // The caller's unprefixed display / alignment / gap replace the defaults:
   // two display utilities on one element resolve by stylesheet order, not by
   // class order. A prefixed one (md:flex) needs nothing: it already comes
@@ -53,8 +56,8 @@ export default function Checkbox({ children, className = "", boxClassName = "", 
       className={`${display} ${align} ${gap} min-h-touch md:min-h-8 cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
     >
       <input
-        type="checkbox"
-        className={`w-5 h-5 shrink-0 accent-primary cursor-[inherit] focus-ring rounded-sm ${boxClassName}`}
+        type={radio ? "radio" : "checkbox"}
+        className={`w-5 h-5 shrink-0 accent-primary cursor-[inherit] focus-ring ${radio ? "rounded-full" : "rounded-sm"} ${boxClassName}`}
         {...rest}
       />
       {children}

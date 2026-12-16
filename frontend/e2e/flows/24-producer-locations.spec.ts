@@ -103,7 +103,7 @@ async function recenterOnSeededProducer(
   }
 
   // Per-project near-me control: desktop GPS circle (MapPane, hidden lg:flex)
-  // or the mobile NearMePill — both route to the same goToMyLocation flyTo.
+  // or the mobile NearMePill — handleGpsClick and goToMyLocation, both a zoom-13 flyTo.
   // :visible scopes to the active shell (MapClient renders twice — 07 precedent).
   const nearMe = page
     .locator(
@@ -111,7 +111,24 @@ async function recenterOnSeededProducer(
     )
     .first();
   await expect(nearMe).toBeVisible({ timeout: 15_000 });
+  // MEH-4538: tap near-me only once the map's own /producers read has drawn
+  // its pins. A tap before that runs the empty-near-me guard
+  // (MapClient.jsx handleGoToMyLocation) over an empty list, which shows
+  // «אין עדיין בתי עסק לידך» and flies the camera back to the zoom-8 default
+  // instead of onto the seeded pin (measured locally with /api/producers held
+  // 4 s: the notice on 6/6 runs).
+  await waitForPinsInView(page);
+  // MEH-4538: both near-me paths (goToMyLocation on mobile, handleGpsClick on
+  // desktop) write the fix to localStorage `user_location`
+  // (lib/user-location.js STORAGE_KEY) in the same callback that starts the
+  // flight. The context is fresh, so the key is cleared first and its
+  // appearance means "the flight has begun".
+  await page.evaluate(() => window.localStorage.removeItem("user_location"));
   await nearMe.click();
+  await page.waitForFunction(() => window.localStorage.getItem("user_location") !== null, null, {
+    timeout: 15_000,
+  });
+  await waitForCameraLanded(page);
   return multi!;
 }
 
@@ -127,6 +144,86 @@ async function recenterOnSeededProducer(
 const MAP_SETTLED = () => !document.querySelector(".leaflet-cluster-anim, .leaflet-zoom-anim");
 async function waitForMapSettled(page: import("@playwright/test").Page) {
   await page.waitForFunction(MAP_SETTLED, null, { timeout: 15_000 });
+}
+
+// MEH-4538: flyTo (1.2 s, the near-me flight) sets neither class MAP_SETTLED
+// reads, so a gate that only waits for pins passed on the clusters of the
+// view the camera was leaving, and the reveal loop clicked a cluster
+// mid-flight. That click starts markercluster's zoom-to-bounds, which stops
+// the flight wherever it was: the camera ends away from the seed, the loop
+// finds no cluster in view and breaks, and the assertion waits 20 s for pins
+// that are off screen (PR #6213 run 48515083370 and PR #6234 run
+// 48514994463, the same 30 s red; reproduced locally at 3x CPU throttle,
+// red 1/6). Every frame of a flight moves the tile levels and the marker
+// icons, so the camera has landed when their positions in the visible map
+// stay the same for `frames` consecutive animation frames (counted, not a
+// timer — testing.md MEH-2972) and no zoom animation is running.
+async function waitForCameraLanded(page: import("@playwright/test").Page, frames = 10) {
+  await page.evaluate(
+    (n) =>
+      new Promise<void>((resolve, reject) => {
+        const map = [...document.querySelectorAll(".leaflet-container")].find((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        });
+        if (!map) return reject(new Error("no visible map"));
+        let last = "";
+        let same = 0;
+        // A timer, not a check inside tick: rAF stops on a hidden page (same
+        // reason as _layout-settled.ts).
+        const timer = setTimeout(
+          () => reject(new Error(`camera still moving after 15 s (last ${last.slice(0, 200)})`)),
+          15_000,
+        );
+        const tick = () => {
+          const parts = [
+            ...map.querySelectorAll(".leaflet-tile-container, .leaflet-marker-icon, path.leaflet-interactive"),
+          ].map((el) => {
+            const r = el.getBoundingClientRect();
+            return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}`;
+          });
+          const animating = !!map.querySelector(".leaflet-cluster-anim, .leaflet-zoom-anim");
+          const sig = `${animating}|${parts.join(";")}`;
+          same = sig === last && !animating ? same + 1 : 0;
+          last = sig;
+          if (same >= n) {
+            clearTimeout(timer);
+            return resolve();
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    frames,
+  );
+}
+
+// The map draws its pins only when its /producers read answers. Wait until a
+// cluster or a secondary pin sits inside the visible map box (MapClient renders
+// twice; the hidden shell's boxes are zero or off-screen, as in
+// clickCentremostCluster below).
+async function waitForPinsInView(page: import("@playwright/test").Page) {
+  await page.waitForFunction(
+    () => {
+      const map = [...document.querySelectorAll(".leaflet-container")].find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      if (!map) return false;
+      const box = map.getBoundingClientRect();
+      return [...document.querySelectorAll(".mehamakor-cluster, .mehamakor-marker-secondary")].some((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        const x = r.x + r.width / 2;
+        const y = r.y + r.height / 2;
+        return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+      });
+    },
+    null,
+    { timeout: 30_000 },
+  ).catch((e) => {
+    throw new Error(`no cluster or secondary pin was drawn inside the visible map within 30 s (the map's /producers read, or the near-me flight): ${e}`);
+  });
 }
 
 // MEH-1568: click the cluster CLOSEST TO THE MAP CENTRE, not `.first()` in DOM
@@ -315,6 +412,16 @@ test.describe("producer_locations — multi-location E2E (MEH-1388)", () => {
     await recenterOnSeededProducer(page, context, producers);
 
     const secondary = page.locator(".mehamakor-marker-secondary");
+    // Staging run 48362357901 (09/12, mobile, both attempts): the loop below
+    // ran before the map had drawn any pin. Staging answered /producers in
+    // 1-3 s that hour, so the first pass found no cluster in view, took that
+    // as "nothing left to split" and broke out, and the pins that arrived a
+    // moment later were never clicked. Reproduced locally by holding
+    // /api/producers for 3 s: red 3/3, a "4" cluster and the business's pin
+    // on screen in the failure screenshot. Gate on the pins being drawn in
+    // the visible map first; the loop's "no cluster" exit then means what it
+    // says.
+    await waitForPinsInView(page);
     // Reveal loop: while the seeded points are still collapsed into a cluster,
     // click the centremost cluster (zoom-in, then spiderfy at max zoom). Bounded
     // + condition-based, never a fixed wait. Exits immediately when the pins are

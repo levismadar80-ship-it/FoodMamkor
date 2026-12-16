@@ -6,8 +6,8 @@
  *           slug, else the DB name. /en shows English, /he the same Hebrew as
  *           the DB (MEH-3076, names approved by Sapir 21/11).
  * Does NOT: translate a business's own text (MEH-3637, post-launch), change
- *           how categories are matched or filtered — the DB `name` and `id`
- *           stay the keys everywhere. Server-side SEO text (lib/seo.js) reads
+ *           how categories are matched or filtered — that is by `slug` and
+ *           `id` (MEH-4467). Server-side SEO text (lib/seo.js) reads
  *           the same messages through its own localCategory().
  * Related:  backend/app/services/category_slug.py NAME_TO_SLUG (the slugs),
  *           messages/{he,en}.json `category_names`.

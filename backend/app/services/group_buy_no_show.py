@@ -152,6 +152,16 @@ def require_owner(user: User, gb: GroupBuy) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="אין הרשאה")
 
 
+def require_group_hand_over(db: Session, user: User, gb: GroupBuy) -> None:
+    """The owner, an admin, or the business's active order staff (MEH-4461).
+    Only «נמסר» and the pickup list read this; «לא הגיע» stays `require_owner`,
+    which also gives the refusal here its 403."""
+    from app.services.order_access import may_hand_over  # noqa: PLC0415 — router-level import cycle
+
+    if not may_hand_over(db, user, gb.producer_id):
+        require_owner(user, gb)
+
+
 def group_or_404(db: Session, group_buy_id: UUID, *, lock: bool = False) -> GroupBuy:
     q = db.query(GroupBuy).filter(GroupBuy.id == group_buy_id)
     gb = (q.with_for_update() if lock else q).first()
@@ -167,7 +177,10 @@ def mark(
     participant cancelling in the same instant serialises behind it).
     Commits. `outcome` is "handed" or "no_show"."""
     gb = group_or_404(db, group_buy_id, lock=True)
-    require_owner(user, gb)
+    if outcome == "handed":  # MEH-4461: order staff may hand over, never mark a no-show
+        require_group_hand_over(db, user, gb)
+    else:
+        require_owner(user, gb)
     commit = (
         db.query(GroupBuyCommit)
         .filter(GroupBuyCommit.id == commit_id, GroupBuyCommit.group_buy_id == gb.id)
