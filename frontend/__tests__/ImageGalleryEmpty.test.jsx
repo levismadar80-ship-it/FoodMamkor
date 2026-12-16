@@ -93,7 +93,7 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
     // MEH-4470: the masthead name is PageTitle kind="hero" (32px phone, 48px md).
     expect(heading.className).toMatch(/font-headline-display/);
     expect(heading.className).toMatch(/md:text-headline-display/);
-    expect(heading.className).toMatch(/font-black/);
+    expect(heading.className).toMatch(/font-bold/);
   });
 
   // MEH-2833 (seed layer, board 1): the מ·ה monogram is replaced by the logo

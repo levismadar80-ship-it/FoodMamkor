@@ -7,6 +7,7 @@ import { render, screen, fireEvent, waitFor, within, cleanup } from "@testing-li
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
+import { registerPosts } from "./helpers/register-post";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
 // 5-frame nav (MEH-847), city/address payload (MEH-853), short_description
@@ -526,7 +527,7 @@ async function fillWizardAndSubmit() {
   await fillDetailsToStory();
   screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
   fireEvent.click(screen.getByText(`${K}.actions.submit`));
-  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
 }
 
 describe("non-upgrade confirm screen — the way in that exists (MEH-2920)", () => {
@@ -681,7 +682,7 @@ describe("RegisterProducerClient — CONFIRM scrolls to the top (MEH-2138 chunk 
   async function fillStoryAndSubmit() {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
   }
 
   /** The requirement, not the spelling of it. `behavior` is asserted as
@@ -897,8 +898,8 @@ describe("MEH-2241 chunk B — a typed town CitySearch could not match is as mis
     api.post.mockResolvedValue({ data: {} });
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const [, body] = api.post.mock.calls[0];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const [, body] = registerPosts(api.post)[0];
     expect(body).not.toHaveProperty("city_known");
     expect(body.city).toBe("תל אביב");
   });

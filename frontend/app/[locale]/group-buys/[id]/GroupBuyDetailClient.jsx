@@ -416,7 +416,7 @@ export default function GroupBuyDetailClient({ id }) {
         <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
           <p className="mt-0.5 flex items-baseline gap-1">
-            <span dir="ltr" className="font-headline-md text-4xl font-black text-primary leading-none">
+            <span dir="ltr" className="font-headline-md text-4xl font-bold text-primary leading-none">
               {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
             </span>
             {gb.unit && <span className="text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
