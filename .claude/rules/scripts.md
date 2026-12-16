@@ -17,6 +17,7 @@ set a «golden path» (Spotify engineering blog, 2020).
 | Step | Script | What it prints |
 |---|---|---|
 | Read a PR's CI | `bash scripts/ci/pr-ci-summary.sh <pr>` | one line of counts, each failed check with up to 25 error lines from its log, NOTE lines for older failed runs; exit 0 green, 1 failed, 2 running or cancelled, 3 could not read all checks |
+| Before closing a PR without merging it | `python scripts/pr/landed-check.py <pr> [<pr> …]` | per PR: LANDED (on staging), CARRIED #N (inside open PR #N; close after it merges) or NOT FOUND with the first missing lines; exit 0 / 2 / 1 |
 | Check the PR body before opening the PR or editing its body | `bash scripts/pr/check-body.sh <body-file> [--title t] [--labels a,b]` | PASS / FAIL per guard that reads the body (Skills, Big sites, Reviewer, Closes…), with the guard's own message; ~5 s |
 | Everything CI would fail on, before a push | `bash scripts/prepush.sh [--body <file>]` | PASS / FAIL for guards, related tests, API contract and (with `--body`) the body guards, in parallel; only a failing step's last lines |
 | Set up a new page's paperwork | `python scripts/scaffold/new-page.py <route> "<what>" --section "<FEATURES heading>" [--feature <slug>]` | the route row in `docs/FEATURES.md`, the route in the feature doc, and the PR body lines a new page needs |
