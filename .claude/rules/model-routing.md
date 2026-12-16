@@ -11,7 +11,7 @@ line below is house policy and not Anthropic's recommendation, it says so.
 | The session itself: planning, code, tests, review of findings | **Opus** (`opus`) | `medium` |
 | A hard bug: unfamiliar code, a flaky test, a schema or auth change | Opus | `high` |
 | Opus at `high` has failed twice on the same problem | Opus | `xhigh`, for that problem only |
-| Opus at `xhigh` still fails | **Fable** (`fable`), for that problem only, then back to Opus | `high` |
+| Opus at `xhigh` still fails | **Fable** (`fable`), for that problem only, as a subagent (see «Keep the prompt cache»), then back to Opus | `high` |
 | A subagent that searches files, reads logs or CI output, lists routes, collects call sites | **Haiku** (`haiku`) | default |
 | A subagent that has to judge what it reads: the rule-5a reviewer, a multi-file audit | **Sonnet** (`sonnet`) | default |
 | The rule-5a reviewer on a RED-tier PR (ADR-016) | **Sonnet first**, in narrow passes (testing.md «RED-tier PRs»); **Fable** only when needed, as that section says | default |
@@ -33,6 +33,26 @@ line below is house policy and not Anthropic's recommendation, it says so.
   the model once, as the table says; if that fails too, stop and describe.
 - **`Builder-Model:` names the model that wrote the commit** (workflow.md). An
   escalated fix is written by the escalation model and says so.
+
+## Keep the prompt cache (MEH-4695, Sapir 16/12/2026)
+
+Every request re-sends the whole conversation, and the API reuses only an
+unchanged prefix. Each model has its own cache, so switching the session's
+model re-reads the whole conversation uncached (code.claude.com/docs/en/prompt-caching).
+
+- **Pick the session's model at the start and keep it.** Do not `/model` in
+  the middle of a task. On Opus 5.5 and Sonnet 5.5 a change of effort keeps
+  the cache, so raising the effort (the table above) costs nothing extra.
+- **Escalate to Fable as a subagent, never by switching the session.** The
+  Agent tool with `model: fable`, given only the question and the files it
+  needs (the same narrow brief as testing.md «RED-tier PRs»). A subagent has
+  its own cache and leaves the session's cache intact.
+- **The advisor tool** (`advisorModel`, code.claude.com/docs/en/advisor) lets
+  the session consult a stronger model at decision points without a switch,
+  and toggling it keeps the cache. It is set in `.claude/settings.json`, which
+  is Sapir's to change: `docs/ci/advisor-security-guidance.patch.md`.
+- **Compact at a break between tasks**, not mid-task: a compaction rebuilds
+  the cache once.
 
 ## How to set it
 
