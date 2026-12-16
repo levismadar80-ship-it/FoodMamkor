@@ -90,6 +90,8 @@ const GATED = [
   // scanned under __tests__/.
   "testing-library/",
   "vitest/",
+  // MEH-4467: a second file doing a job one file owns (one-owner-per-job.json).
+  "one-owner/",
 ];
 
 export function isGated(ruleId) {
