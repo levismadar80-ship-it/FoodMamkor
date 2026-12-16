@@ -247,6 +247,10 @@ _OWNER_ORDER_FIELDS: Docs = {
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": "True when the price depends on weight.",
+    "items[].price_unit": (
+        "unit, kg or 100g. For kg, qty is kilos; for 100g, qty is steps of 100 g "
+        "(qty 3 = 300 g), so say the weight, never «3 ×»."
+    ),
     "items[].note": "The customer's note on this item.",
     "estimated_total": f"The total at ordering time, as text with a {_CUR} sign.",
     "final_total": f"The total you set, as text with a {_CUR} sign; null until set.",
@@ -433,7 +437,14 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "takes none. Absent when takes_orders is false."
         ),
         "payment": "How she pays: directly to the business, never on Mehamakor.",
-        "approval": "The business approves or declines each order.",
+        "approval": (
+            "Who confirms an order: automatically on sending, or the business "
+            "approves or declines each one. Tell her before she sends."
+        ),
+        "auto_confirm": (
+            "True: an order for an open time is confirmed the moment it is "
+            "sent (one with a weight-priced product still waits for the business)."
+        ),
         "business_id_number": "The business's registration number, shown before ordering by law.",
         "min_order_ils": "Minimum order in shekels; null when none.",
         "cancel_cutoff_hours": "She can cancel up to this many hours before the time.",

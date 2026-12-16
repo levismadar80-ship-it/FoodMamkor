@@ -22,6 +22,7 @@ import Badge from "@/components/ui/Badge";
 import Heading from "@/components/ui/Heading";
 import { isolate } from "@/lib/bidi";
 import { orderLineName } from "@/lib/product-variants";
+import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { dayLabel, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { isOwed } from "@/lib/order-paid";
 import { prepDayName } from "@/lib/daily-stock-owner";
@@ -30,10 +31,17 @@ import OrderCard from "./OrderCard";
 
 const SHOWN_LINES = 2;
 
-/** «עוגת שוקולד ×1 · קאפקייק ×24», the first two lines. @param {{ items?: any[] }} order */
-function linesText(order) {
+/**
+ * «עוגת שוקולד ×1 · קאפקייק ×24», the first two lines; a weighed line by its
+ * weight (MEH-3962). @param {{ items?: any[] }} order
+ * @param {ReturnType<typeof useWeighedLine>} weighed
+ */
+function linesText(order, weighed) {
   const items = order.items ?? [];
-  const text = items.slice(0, SHOWN_LINES).map((l) => `${orderLineName(l)} ×${l.qty}`).join(" · ");
+  const text = items
+    .slice(0, SHOWN_LINES)
+    .map((l) => weighed({ ...l, name: orderLineName(l) }) ?? `${orderLineName(l)} ×${l.qty}`)
+    .join(" · ");
   return items.length > SHOWN_LINES ? `${text} …` : text;
 }
 
@@ -48,6 +56,7 @@ function PaidLine({ order }) {
 /** @param {{ order: any, open: boolean, onToggle: () => void }} props */
 function CalendarOrderRow({ order, open, onToggle }) {
   const t = useTranslations("dashboard.producer.orders");
+  const weighed = useWeighedLine();
   return (
     // eslint-disable-next-line design-system/no-html-button -- a whole order row that opens its card (disclosure); ui/Button is a pill
     <button
@@ -63,7 +72,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
           <span className="font-semibold text-text truncate">{isolate(order.customer_name)}</span>
           <Badge>{t(`status.${order.status}`)}</Badge>
         </span>
-        <span className="block text-sm text-fg-muted truncate">{linesText(order)}</span>
+        <span className="block text-sm text-fg-muted truncate">{linesText(order, weighed)}</span>
       </span>
       <span className="flex flex-col items-end gap-0.5 shrink-0">
         <span className="font-semibold tabular-nums text-text">{shekelsText(toPayAgorot(order))} {MARKET.currencySymbol}</span>

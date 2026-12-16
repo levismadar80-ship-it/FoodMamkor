@@ -87,6 +87,7 @@ import {
   ListPartnerStoresPartnerStoresGetResponse,
   GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
   SmartSearchSearchGetResponse,
+  SearchProductsSearchProductsGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
   ReadKashrutCertAdminKashrutReadCertPostResponse,
@@ -266,6 +267,8 @@ export const MyRestockRequestsSchema = GetMyRestockRequestsProducersProducerIdRe
 // --- admin: «מבית» (MEH-3977) ------------------------------------------------
 /** The site search, read by the admin's «מבית» picker for its businesses. */
 export const SiteSearchSchema = SmartSearchSearchGetResponse;
+/** Product cards on the search results page (components/SearchProductRow.jsx). */
+export const SearchProductsSchema = SearchProductsSearchProductsGetResponse;
 /** The product after the admin set or cleared its source. */
 export const AdminProductSourceSchema =
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse;
