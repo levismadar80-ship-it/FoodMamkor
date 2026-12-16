@@ -44,17 +44,22 @@ import { draftProductIds } from "@/lib/order-setup-draft";
 /** MEH-4344: from this many products a search box sits above the list. */
 const SEARCH_FROM = 9;
 
-/** @param {{ id: string, label: string, checked: boolean, busy: boolean, onChange: (on: boolean) => void, help?: string }} props
- *   help: the field's «?» text (MEH-3752), shown on one row only. */
-/** A switch's visible name; with `help`, the «?» that opens its explanation. */
+/**
+ * A switch's visible name; with `help`, the «?» that opens its explanation.
+ * Both forms share FieldHelpLabel's look, so the first product row (the one
+ * with the «?») reads the same as the others (MEH-4467 review).
+ * @param {{ id: string, label: string, help?: string }} props
+ */
 function SwitchLabel({ id, label, help = undefined }) {
   return help ? (
     <FieldHelpLabel labelId={id} label={label} help={help} testId="order-help-product_ids" />
   ) : (
-    <span id={id} className="text-sm text-fg-muted">{label}</span>
+    <span id={id} className="text-sm font-medium text-text">{label}</span>
   );
 }
 
+/** @param {{ id: string, label: string, checked: boolean, busy: boolean, onChange: (on: boolean) => void, help?: string }} props
+ *   help: the field's «?» text (MEH-3752), shown on one row only. */
 function SwitchLine({ id, label, checked, busy, onChange, help = undefined }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1">
