@@ -90,10 +90,10 @@ someone last looked. This is the shape asset inventories use in big companies
 NIST SP 800-53 CM-8). Fill a row only from the owner's login in Meta Business
 settings, never from the API.
 
-**Last verified: 16/12/2026**, in Sapir's Chrome (Business settings). The 22/11
+**Seen 16/12/2026** in Sapir's Chrome (Business settings). Rows marked
+**unverified** have not been opened yet; do not rely on them. The 22/11
 version of this section guessed that every live asset sat in a portfolio on
-another person's login. It does not: all three portfolios are under Sapir's
-Facebook account. Meta restricted `1814713552900594` on 22/11 (ads and
+another person's login; the portfolios are under Sapir's Facebook account. Meta restricted `1814713552900594` on 22/11 (ads and
 audiences only; Instagram and WhatsApp kept working).
 
 **Portfolios (3)**
@@ -108,12 +108,12 @@ audiences only; Instagram and WhatsApp kept working).
 
 | Asset | ID | Owned by | Access | Secret (name only) |
 |---|---|---|---|---|
-| Facebook Page «מהמקור» | `1088677131001002` | `meha_makor` | `מהמקור` as partner | none |
+| Facebook Page «מהמקור» | `1088677131001002` | `meha_makor` (**unverified**: the portfolio switcher suggests it) | `מהמקור` as partner (**unverified**); system user: partial (content, messages, community activity, data, ads, creator content and management) | none |
 | Instagram `meha_makor` | IG user `17841427777150370`, asset `1300734263133377` | `meha_makor` | Shared 16/12 to `מהמקור` as partner, **content only**; assigned to the system user (partial: content) | none |
-| App «Mehamakor Publishing» | `1157611323396208` | `מהמקור` | Used by the system-user token | none |
-| Apps «Mehamakor», «Mehamakor Staging» | developers.facebook.com › My Apps | `מהמקור` | WhatsApp webhook (§5, Meta row) | webhook verify token: Railway |
+| App «Mehamakor Publishing» | `1157611323396208` | `מהמקור` (**unverified**) | System user: full access; used by the token | none |
+| Apps «Mehamakor», «Mehamakor Staging» | not recorded yet | `מהמקור` (**unverified**) | «Mehamakor»: system user has full access. WhatsApp webhook: §5, Meta row | webhook verify token: Railway |
 | System user «Mehamakor API» | `61589193733530` | `מהמקור` | Page + Instagram (content) | `META_PUBLISH_TOKEN` |
-| WhatsApp Business (WABA + number) | Railway `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID` | `מהמקור` (WhatsApp accounts) | Sends from `backend/app/services/whatsapp.py` | see Railway |
+| WhatsApp Business (WABA + number) | Railway `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID` | **unverified** (not checked which portfolio) | Sends from `backend/app/services/whatsapp.py` | see Railway |
 
 **`META_PUBLISH_TOKEN`**: Railway service `api`, environment `production`. A
 system-user token with **no expiry**, so there is no rotation date; rotate it
