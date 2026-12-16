@@ -53,7 +53,7 @@ export function useHomeOrders() {
   const { user, loading } = useAuth();
   const hint = useStoredValue(readHint, false);
   // 404 = ordering is off on this deployment: nobody has orders.
-  const { data, error } = useUserApi("/users/me/product-orders", { transform: parseOrders });
+  const { data, error } = useUserApi("/users/me/product-orders", { transform: parseOrders, view: "home-orders" });
   const orders = Array.isArray(data) ? data : [];
   const again = orderAgainList(orders);
   const settled = Boolean(data) || Boolean(error) || (!loading && !user);
