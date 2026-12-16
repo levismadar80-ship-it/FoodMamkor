@@ -350,8 +350,22 @@ html {
    MEH-2622 "sheet opened inside the card" class of bug). `translate` is its own
    property, so it composes with any `transform` the layer already animates.
    Not on MapBottomSheet: the map controls ride its edge via --map-sheet-h and
-   would split from it. */
+   would split from it.
+   MEH-3531: this is the DEFAULT for a layer whose class list holds `fixed`
+   and a base `bottom-…` class, and for every child of a `fixed inset-0
+   items-end` backdrop (the panel at the bottom), so a new sheet or bar needs
+   no class to remember. A `hidden md:…` desktop layer is left out, as the
+   old guard left it. A layer that must stay put carries `.vv-pin-exempt`
+   (MapBottomSheet, the dev viewport probe). `.vv-pin` stays for a layer
+   positioned some other way (an inline style). */
 .vv-pin {
+  translate: 0 var(--vv-shift);
+}
+/* Its own rule, so a browser that cannot read :where() still keeps .vv-pin. */
+:where(
+    [class~="fixed"]:is([class^="bottom-"], [class*=" bottom-"]):not([class~="hidden"]),
+    [class~="fixed"][class~="inset-0"][class~="items-end"]:not([class~="hidden"]) > *
+  ):not(.vv-pin-exempt) {
   translate: 0 var(--vv-shift);
 }
 
