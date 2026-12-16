@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { showToast } from "@/lib/toast";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { CoordSchema } from "@/lib/schemas";
 import { styleForProducer } from "@/lib/category-registry";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
@@ -426,7 +427,9 @@ export default function MapComponent({
   // abstraction. Both desktop + mobile MapComponents set this; the VISIBLE
   // one wins because the hidden container produces degenerate bounds (detected
   // in MapClient before use).
-  mapRef: parentMapRef = null,
+  // No default value (MEH-4467): `= null` hid from the compiler that this is
+  // a ref the caller owns, so the effect's write read as a props mutation.
+  mapRef: parentMapRef,
   // MEH-3054 (option ה׳, Sapir 13/11): one pin per business (mapPinPoints).
   // true → every business's pickup / market_stand points are drawn too; /map
   // passes the «איסוף עצמי» chip. The SELECTED business's points are drawn
@@ -485,17 +488,14 @@ export default function MapComponent({
   const layoutMoveRef = useRef(false);
 
   // Keep latest callbacks in refs so we don't re-init the map whenever
-  // the parent passes new arrow functions.
-  const onBoundsChangeRef = useRef(onBoundsChange);
-  onBoundsChangeRef.current = onBoundsChange;
-  const onProducerClickRef = useRef(onProducerClick);
-  onProducerClickRef.current = onProducerClick;
-  const onProducerHoverRef = useRef(onProducerHover);
-  onProducerHoverRef.current = onProducerHover;
-  const onMapMoveRef = useRef(onMapMove);
-  onMapMoveRef.current = onMapMove;
-  const onMapCanvasClickRef = useRef(onMapCanvasClick);
-  onMapCanvasClickRef.current = onMapCanvasClick;
+  // the parent passes new arrow functions. MEH-4467: synced after commit in a
+  // layout effect (useLatestRef), before any Leaflet handler or effect reads
+  // them, instead of a write during render.
+  const onBoundsChangeRef = useLatestRef(onBoundsChange);
+  const onProducerClickRef = useLatestRef(onProducerClick);
+  const onProducerHoverRef = useLatestRef(onProducerHover);
+  const onMapMoveRef = useLatestRef(onMapMove);
+  const onMapCanvasClickRef = useLatestRef(onMapCanvasClick);
 
   // Refresh a single marker's icon based on active/hover state
   const refreshMarkerIcon = (id) => {
@@ -536,8 +536,7 @@ export default function MapComponent({
   // through a ref because focusProducer's API closure is from the mount render.
   const selectedExtrasRef = useRef([]);
   const extrasLayerRef = useRef(null);
-  const showAllPickupPointsRef = useRef(showAllPickupPoints);
-  showAllPickupPointsRef.current = showAllPickupPoints;
+  const showAllPickupPointsRef = useLatestRef(showAllPickupPoints);
   const showSelectedExtras = (id) => {
     const old = selectedExtrasRef.current;
     if (old.length > 0) {
@@ -1003,7 +1002,10 @@ export default function MapComponent({
         hasFitBoundsRef.current = false;
       }
     };
-  }, []);
+    // Every dependency is a ref object with a fixed identity (useLatestRef's,
+    // and the caller's useRef from useMapSync, or undefined when none is
+    // passed), so the map is still built once.
+  }, [onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
 
   // Re-render markers when producers change
   useEffect(() => {
