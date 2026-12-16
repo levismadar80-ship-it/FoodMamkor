@@ -72,7 +72,8 @@
       "newsletter_success": "We sent you a confirmation email. Your signup is complete once you click the link in it.",
       "cookie_settings": "Cookie settings"
     },
-    "opportunities": "Finds"
+    "opportunities": "Finds",
+    "cart_aria": "{count, plural, =0 {My carts} one {My carts, 1 item} other {My carts, # items}}"
   },
   "auth": {
     "verify": {
@@ -11846,5 +11847,20 @@
       "accessible_parking": "Accessible parking",
       "accessible_restroom": "Accessible restroom"
     }
+  },
+  "cart": {
+    "title": "My carts",
+    "intro": "One cart per business. Each order goes straight to that business.",
+    "total": "Total {sum}",
+    "total_estimate": "Total about {sum}",
+    "min_short": "Add {sum} more to reach this business's minimum order.",
+    "some_gone": "Some products can no longer be ordered, so they are not shown here.",
+    "all_gone": "The products in this cart can no longer be ordered.",
+    "not_taking": "This business is not taking orders on the site right now.",
+    "continue": "Continue the order",
+    "clear": "Empty the cart",
+    "kept_note": "Carts are kept in this browser for 7 days.",
+    "empty_title": "No carts here",
+    "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here."
   }
 }

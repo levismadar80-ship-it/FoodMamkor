@@ -226,6 +226,24 @@ export const NAV_ITEMS = Object.freeze([
       "about item does not yield to it, only to whatsOn.",
   },
   {
+    // MEH-4069 follow-up (Sapir 14/12): «העגלות שלי», the carts saved in this
+    // browser (components/HeaderCartLink.jsx). Drawn on every page at both
+    // widths, so it is never a control that arrives after the first frame
+    // (rule 44); only its count badge waits for the browser.
+    id: "cart",
+    kind: "link",
+    href: "/cart",
+    surfaces: {
+      header: { labelKey: "nav.cart_aria", audience: "all" },
+    },
+    only: "desktop",
+    note:
+      "Desktop only in the nav sense, like search: the Header owns the cart " +
+      "link at BOTH widths (one mount: last in the phone row, first in the " +
+      "desktop action cluster), and no mobile shell renders one of its own. " +
+      "Not on the pill, which is at its five-tab cap.",
+  },
+  {
     id: "search",
     kind: "control",
     surfaces: {
