@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -73,18 +73,6 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
     };
   }, [user, itemType, itemId]);
 
-  // Finish a guest's save after sign-in (one-shot; see FavoriteButton).
-  const toggleRef = useRef(null);
-  useEffect(() => {
-    if (!user) return;
-    const intent = consumePendingAction(pendingType, itemId);
-    if (!intent) return;
-    ensureSavedLoaded().then(() => {
-      if (!isSaved(itemType, itemId)) toggleRef.current?.();
-    });
-    window.scrollTo({ top: intent.scrollY });
-  }, [user, pendingType, itemType, itemId]);
-
   const toggle = async () => {
     if (!user) {
       setPendingAction(pendingType, itemId);
@@ -127,7 +115,19 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
     setLoading(false);
   };
 
-  toggleRef.current = toggle;
+  // Finish a guest's save after sign-in (one-shot; see FavoriteButton).
+  // MEH-4167: an Effect Event reads the latest `toggle` without a ref written
+  // during render (React Compiler skips a component that does that).
+  const finishPendingSave = useEffectEvent(() => {
+    if (!isSaved(itemType, itemId)) toggle();
+  });
+  useEffect(() => {
+    if (!user) return;
+    const intent = consumePendingAction(pendingType, itemId);
+    if (!intent) return;
+    ensureSavedLoaded().then(() => finishPendingSave());
+    window.scrollTo({ top: intent.scrollY });
+  }, [user, pendingType, itemType, itemId]);
 
   const label = saved ? t("remove_aria") : t("add_aria");
   const look = VARIANT[variant] ?? VARIANT.overlay;
