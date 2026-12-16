@@ -11551,7 +11551,7 @@
     "admin_title": "{app} wants to connect to the Mehamakor admin account",
     "admin_login_body": "To approve, sign in to the admin account with its passkey.",
     "admin_scope_read": "Read admin data: the review queue, businesses, leads and the audit log",
-    "admin_scope_write": "Add and update leads and draft pages, after a preview. It cannot publish, delete or send messages"
+    "admin_scope_write": "Add and update leads and draft pages, and remove products, events and pictures from a draft page. Every change comes after a preview. It cannot publish or send messages"
   },
   "appearance": {
     "label": "Appearance",
