@@ -1,6 +1,7 @@
 // @ts-check
 import RescueSection from "@/components/rescue/RescueSection";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
 import Image from "next/image";
 import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
@@ -335,20 +336,25 @@ export default function ProducerSections({
   const productIds = (signatureProduct ? [signatureProduct, ...gridAll] : gridAll)
     .map((p) => p.id)
     .join(",");
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const wanted = new URLSearchParams(window.location.search).get("product");
-    if (!wanted) return;
-    const i = productIds.split(",").indexOf(wanted);
-    if (i < 0) return;
-    setActiveGroup(null);
-    // MEH-3021: a deep link to a product that sits in the collapsed part of
-    // the list opens the list too, so closing the sheet lands next to it.
-    const gridPos = signatureProduct ? i - 1 : i;
-    if (gridPos >= PRODUCTS_PREVIEW_MOBILE) setShowAllProducts(true);
-    setOpenIndex(i);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot read per product set
-  }, [productIds]);
+  // MEH-4467: read during render once the page is hydrated (the server and the
+  // hydration draw no `?product=`, as the effect this replaced did), latched
+  // per product set, so no effect sets state.
+  const hydrated = useHydrated();
+  const urlSearch = useUrlSearch();
+  const [deepLinkReadFor, setDeepLinkReadFor] = useState(/** @type {string | null} */ (null));
+  if (hydrated && deepLinkReadFor !== productIds) {
+    setDeepLinkReadFor(productIds);
+    const wanted = new URLSearchParams(urlSearch).get("product");
+    const i = wanted ? productIds.split(",").indexOf(wanted) : -1;
+    if (i >= 0) {
+      setActiveGroup(null);
+      // MEH-3021: a deep link to a product that sits in the collapsed part of
+      // the list opens the list too, so closing the sheet lands next to it.
+      const gridPos = signatureProduct ? i - 1 : i;
+      if (gridPos >= PRODUCTS_PREVIEW_MOBILE) setShowAllProducts(true);
+      setOpenIndex(i);
+    }
+  }
 
   // MEH-1463: when the signature product was deduped out of the grid and
   // the producer-level price_range (MEH-1855: the single price-label field)
