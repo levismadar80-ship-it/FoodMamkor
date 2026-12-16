@@ -4783,7 +4783,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -12280,7 +12280,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -13277,6 +13277,11 @@
       },
       "OrderMenuOut": {
         "properties": {
+          "auto_confirm": {
+            "default": false,
+            "title": "Auto Confirm",
+            "type": "boolean"
+          },
           "business_id_number": {
             "title": "Business Id Number",
             "type": "string"
@@ -15444,7 +15449,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -23053,7 +23058,7 @@
             "title": "Reason"
           },
           "requested_name": {
-            "maxLength": 100,
+            "maxLength": 200,
             "minLength": 2,
             "title": "Requested Name",
             "type": "string"
@@ -26613,6 +26618,108 @@
         "title": "ProducerViewIn",
         "type": "object"
       },
+      "ProductCardOut": {
+        "description": "A product card on the search results page (GET /search/products).\n\n`can_add`: one tap can put it in its business's cart (the business takes\nsite orders, the product needs no size, option or weight); otherwise the\ncard opens the business page. Prices are shekels, as on the product row.",
+        "properties": {
+          "can_add": {
+            "default": false,
+            "title": "Can Add",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
+          "producer_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer City"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "producer_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Slug"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "producer_id",
+          "producer_name"
+        ],
+        "title": "ProductCardOut",
+        "type": "object"
+      },
       "ProductCreate": {
         "properties": {
           "allergens": {
@@ -29759,7 +29866,7 @@
           "item_name": {
             "anyOf": [
               {
-                "maxLength": 120,
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -56966,6 +57073,77 @@
           }
         },
         "summary": "Smart Search",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/search/products": {
+      "get": {
+        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.",
+        "operationId": "search_products_search_products_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 8,
+              "maximum": 8,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_typed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "As Typed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCardOut"
+                  },
+                  "title": "Response Search Products Search Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Products",
         "tags": [
           "search"
         ]
