@@ -4,7 +4,7 @@
 import { useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { MagnifyingGlass, Plant, Leaf, Faders, ArrowLeft } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plant, Faders, ArrowLeft } from "@phosphor-icons/react";
 import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFulfillmentMode, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
@@ -56,7 +56,7 @@ import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
-import { useAuth } from "@/lib/auth-context";
+import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
 import api from "@/lib/api";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
@@ -1458,53 +1458,6 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           </Link>
         </div>
       )}
-    </div>
-  );
-}
-
-function CatalogEmptyState() {
-  const t = useTranslations("producers.catalog_empty");
-  // MEH-669: hide the "register as producer" CTA from admins.
-  // Server-side guard at backend/app/routers/auth.py:432 enforces; this
-  // is defense-in-depth UX. notify_cta link stays visible to everyone.
-  const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
-  return (
-    <div className="text-center py-16" data-testid="producers-catalog-empty">
-      <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4"
-        aria-hidden="true"
-      >
-        <Leaf size={24} weight="fill" className="text-primary" aria-hidden="true" />
-      </div>
-      <h2 className="font-headline-md text-xl font-bold text-text mb-2">
-        {t("title")}
-      </h2>
-      <p className="text-fg-muted text-sm mb-6 max-w-sm mx-auto">
-        {t("subtitle")}
-      </p>
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-        {!isAdmin && (
-          <Link
-            href="/join"
-            className="bg-primary text-white px-6 py-3 rounded-full font-medium hover:bg-primary-dark transition"
-          >
-            {t("add_cta")}
-          </Link>
-        )}
-        {/* MEH-1963: was `/about#newsletter` — a dead anchor. /about has no
-            element with that id (its sections are #contact / #editors-pick /
-            #verification), so the link navigated away and landed at the top of
-            an unrelated page. The newsletter signup this CTA promises lives in
-            the Footer, which renders on THIS page too, so the fix is a
-            same-page jump rather than a cross-page hop. */}
-        <Link
-          href="#newsletter"
-          className="border border-primary text-primary px-6 py-3 rounded-full font-medium hover:bg-green-50 transition"
-        >
-          {t("notify_cta")}
-        </Link>
-      </div>
     </div>
   );
 }
