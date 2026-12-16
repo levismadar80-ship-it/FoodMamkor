@@ -1,0 +1,62 @@
+> **Status: PENDING — prepared 16/12/2026.** Applied by the Chrome keeper thread through the GitHub web editor, on the branch of this PR.
+
+# Patch — CodeQL «Default setup» → advanced workflow `codeql.yml` without Swift (MEH-3083)
+
+Sapir 16/12/2026: «לא צריך לתקן אותה במקום להעלים?» … «מאשרת אז תתקן».
+
+## 1 · Why
+
+CodeQL Default setup chooses its languages by itself. The repo has one Swift
+file, `scripts/ios-sim/swipe_host/main.swift` (a helper of the iOS simulator
+check, run on Sapir's Mac, never built in CI). Default setup detects Swift,
+tries to analyse it, needs a macOS build it cannot do, and fails. The Security
+tab then shows a permanent red «Code scanning configuration error».
+
+Hiding it (removing the file, or a dismiss) was rejected: the fix is to tell
+CodeQL which languages this repo has. Default setup has no per-language
+exclude, so that needs the advanced setup: a workflow file.
+
+## 2 · The change — two steps, one right after the other
+
+1. **Settings → Code security → Code scanning → CodeQL analysis → ⋯ →
+   Disable CodeQL** (Default setup off). First, because GitHub refuses an
+   advanced-setup upload while Default setup is on («CodeQL analyses from
+   advanced configurations cannot be processed when the default setup is
+   enabled»), so the workflow's first run would fail. Turning it off clears
+   nothing: existing alerts stay.
+2. **New file** `.github/workflows/codeql.yml` = [`codeql.yml`](./codeql.yml)
+   byte for byte, committed on this PR's branch through the GitHub web editor,
+   right after step 1. sha256 of the prepared file:
+   `f298589ea154a8d9cd1bd125de4dfa7df00c07eb8e0c3e55f26920beab23f494`.
+   That commit starts the first run (the PR trigger).
+
+What the file does:
+
+- Languages: `javascript-typescript`, `python`, `actions`. No Swift.
+- `build-mode: none` for all three (no build step, nothing to install).
+- `runs-on: ubuntu-latest` only. No macOS (Actions budget $0, a macOS minute
+  counts as ten).
+- Triggers: push and PR to `staging` (docs and `*.md` ignored), weekly
+  Sunday 03:17 UTC, manual.
+- Skips (does not fail) if the repo turns private: code scanning on a private
+  repo needs GitHub Code Security, which is paid.
+- Actions pinned by SHA (MEH-3308): `actions/checkout` v7.0.1 (the repo's pin),
+  `github/codeql-action` v4.39.7 =
+  `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` (`git ls-remote`, peeled tag, 16/12).
+- Least privilege: `contents: read` at the top, `security-events: write` +
+  `actions: read` on the job only.
+
+## 3 · Verified before hand-off
+
+- `yaml.safe_load` → triggers `push, pull_request, schedule, workflow_dispatch`,
+  matrix of the three languages.
+- `actionlint` 1.7 → clean. Control: a misspelled `runs-onn` → red.
+
+## 4 · After it lands (same PR)
+
+- sha256 of `.github/workflows/codeql.yml` on the branch = the value above.
+- A `docs/ci/catalog.tsv` row for `codeql.yml` and a regenerated
+  `docs/CI_CATALOG.md` (`python scripts/ci/ci_catalog.py`).
+- The register row below moves to `applied`.
+- The first run: three green `Analyze (…)` jobs, and the configuration error
+  is gone from Security → Code scanning → Tool status.
