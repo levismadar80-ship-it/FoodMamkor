@@ -9,7 +9,7 @@
  * "unregistered" and "unknown code" cases pass on both versions: controls.
  */
 import { describe, it, expect, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import ApiErrorCopyBridge from "@/components/ApiErrorCopyBridge";
 import { detailToMessage, registerApiErrorResolver } from "@/lib/errors";
@@ -21,6 +21,7 @@ const messages = {
     },
   },
 };
+const MANY = 3;
 const fullDetail = (count) => ({
   code: "slot_full",
   message: "אין מספיק מקומות",
@@ -28,7 +29,7 @@ const fullDetail = (count) => ({
 });
 
 function mountBridge() {
-  render(
+  return render(
     <NextIntlClientProvider locale="he" messages={messages}>
       <ApiErrorCopyBridge />
     </NextIntlClientProvider>,
@@ -36,15 +37,14 @@ function mountBridge() {
 }
 
 afterEach(() => {
-  cleanup();
-  registerApiErrorResolver(undefined);
+  registerApiErrorResolver(null);
 });
 
 describe("ApiErrorCopyBridge", () => {
   it("renders he.json for a caller that passes no resolver, plural included", () => {
     mountBridge();
     expect(detailToMessage(fullDetail(1))).toBe("נשאר מקום אחד");
-    expect(detailToMessage(fullDetail(3))).toBe("נשארו 3 מקומות");
+    expect(detailToMessage(fullDetail(MANY))).toBe("נשארו 3 מקומות");
   });
 
   it("falls back to the backend message for a code with no key", () => {
@@ -53,17 +53,17 @@ describe("ApiErrorCopyBridge", () => {
   });
 
   it("without the bridge, the backend fallback is shown (control)", () => {
-    expect(detailToMessage(fullDetail(3))).toBe("אין מספיק מקומות");
+    expect(detailToMessage(fullDetail(MANY))).toBe("אין מספיק מקומות");
   });
 
   it("an explicit resolver still wins over the registered one", () => {
     mountBridge();
-    expect(detailToMessage(fullDetail(3), () => "מקומי")).toBe("מקומי");
+    expect(detailToMessage(fullDetail(MANY), () => "מקומי")).toBe("מקומי");
   });
 
   it("unmounting clears the resolver", () => {
-    mountBridge();
-    cleanup();
-    expect(detailToMessage(fullDetail(3))).toBe("אין מספיק מקומות");
+    const { unmount } = mountBridge();
+    unmount();
+    expect(detailToMessage(fullDetail(MANY))).toBe("אין מספיק מקומות");
   });
 });
