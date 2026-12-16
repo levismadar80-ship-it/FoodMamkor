@@ -67,6 +67,16 @@ LEAKY_CALLS = {"join", "sorted", "list", "str", "repr", "set", "tuple"}
 LEAKY_NAMES = {"exc", "e", "err", "error"}
 
 
+
+def shared_placeholders(template: str) -> set[str] | None:
+    """A shared API message accepts only {name} in both formatters."""
+    names = set(PLACEHOLDER.findall(template))
+    remainder = PLACEHOLDER.sub("", template)
+    if any(not name.isidentifier() for name in names) or any(c in remainder for c in "{}"):
+        return None
+    return names
+
+
 def _suppressed(source: str, line: int) -> bool:
     lines = source.splitlines()
     return any("guard-ok:" in chunk for chunk in lines[max(0, line - 2): line + 1])
@@ -213,9 +223,16 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
                 fails.append(f"{rel}:{line}: E2 message differs from he.json error.api.{code}: {he_api[code]!r}")
             if code not in en_api:
                 fails.append(f"{rel}:{line}: E2 code {code!r} has no en.json error.api.{code}")
-            names = set(PLACEHOLDER.findall(msg))
+            names = shared_placeholders(msg)
+            if names is None:
+                fails.append(f"{rel}:{line}: E2 {code!r} uses unsupported shared placeholders; use {{name}}, not ICU, in shared API copy")
             for lang, table in (("he", he_api), ("en", en_api)):
-                if code in table and set(PLACEHOLDER.findall(table[code])) != names:
+                if code not in table:
+                    continue
+                localized_names = shared_placeholders(table[code])
+                if localized_names is None:
+                    fails.append(f"{rel}:{line}: E2 {lang}.json error.api.{code} must use simple {{name}} placeholders")
+                elif names is not None and localized_names != names:
                     fails.append(f"{rel}:{line}: E2 {lang}.json error.api.{code} placeholders differ from the message's {sorted(names)}")
     for key in sorted(set(he_api) | set(en_api)):
         if key not in emitted:
@@ -274,6 +291,14 @@ def self_test() -> int:
     expect("plain count interpolation passes", by_line.get(10) == [])
     expect("raw count = 11: % and .format and a function local are counted, the helper call is not", len(raw) == 11)
     expect("helper call read as (code, message)", coded == [(11, "x_y", "שלום")])
+    expect("shared copy: a literal and named placeholders pass",
+           shared_placeholders("Missing name") == set()
+           and shared_placeholders("{days}: {city_name}") == {"days", "city_name"})
+    expect("shared copy: rejects ICU plural, numeric fields, and format specifiers",
+           all(shared_placeholders(t) is None for t in (
+               "{days, plural, one {# day} other {# days}}", "{0}", "{days:02d}")))
+    expect("shared copy: rejects stray or escaped braces with different semantics",
+           all(shared_placeholders(t) is None for t in ("{days", "days}", "{{days}}")))
     # Anchored to real repo files (MEH-1909): the checker must see what is there.
     real = (ROOT / "backend/app/services/owner_products.py").read_text()
     _, real_coded = scan(real)
