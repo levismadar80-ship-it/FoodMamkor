@@ -108,6 +108,21 @@ describe("«בחירת כמה הזמנות»", () => {
     expect(screen.queryByTestId("orders-bulk-skipped")).toBeNull();
   });
 
+  it("an estimate, a custom request, a day order with no hour and a delivery are not offered", () => {
+    const estimate = { ...order("pending", "מחיר משוער"), has_estimate: true };
+    const custom = { ...order("pending", "בקשה אישית"), is_custom: true };
+    const day = { ...order("pending", "בתיאום"), time_coordinated: true };
+    const delivery = { ...order("confirmed", "משלוח"), fulfilment: "delivery" };
+    wrap(<OrdersBoard orders={[order("pending", "דנה"), order("pending", "רון"), estimate, custom, day, order("confirmed", "נוי"), order("confirmed", "גיל"), delivery]} onChanged={() => {}} />);
+    openMode();
+    expect(screen.getAllByTestId("orders-bulk-row").map((r) => r.textContent).join()).not.toMatch(/מחיר משוער|בקשה אישית|בתיאום/);
+    expect(screen.getAllByTestId("orders-bulk-row")).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("orders-tab-confirmed"));
+    openMode();
+    expect(screen.getAllByTestId("orders-bulk-row")).toHaveLength(2);
+    expect(screen.queryByText("משלוח")).toBeNull();
+  });
+
   it("a failed call shows the error and keeps the ticks", async () => {
     const [a, b] = [order("pending", "דנה"), order("pending", "רון")];
     api.post.mockRejectedValue(new Error("network"));
@@ -128,6 +143,6 @@ describe("«בחירת כמה הזמנות»", () => {
     openMode();
     fireEvent.click(screen.getByTestId("orders-tab-confirmed"));
     expect(screen.queryByTestId("orders-bulk-bar")).toBeNull();
-    expect(modeButton().getAttribute("aria-pressed")).toBe("false");
+    expect(modeButton().textContent).toBe(B.select_many);
   });
 });

@@ -8,7 +8,10 @@ a mix with orders that cannot move, another business's order, order staff, the
 list cap.
 """
 
+from fastapi import HTTPException
+
 from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.services import product_order_actions as actions
 from app.schemas.product_order_buy import BULK_ORDERS_DETAIL, BULK_ORDERS_MAX
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     Shop,
@@ -131,3 +134,29 @@ def test_an_unknown_action_is_refused(client, db, flag_on):
     res = _bulk(client, shop.headers, "handed", [order])
     assert res.status_code == 422
     assert _status(db, order) == "pending"
+
+
+
+def test_a_refusal_after_the_move_rolls_back_that_order_only(client, db, flag_on, monkeypatch):
+    """Each order moves in its own savepoint. A refusal raised after the
+    status moved and its messages were queued (as assign_pickup_code does
+    when no code is left) takes back that order's move and messages; the
+    orders around it keep theirs."""
+    shop = Shop(db)
+    first, unlucky, last = (stored_order(db, shop, "pending") for _ in range(3))
+    real = actions.assign_pickup_code
+
+    def assign(session, order):
+        if order.id == unlucky.id:
+            raise HTTPException(status_code=409, detail="no code left")
+        return real(session, order)
+
+    monkeypatch.setattr(actions, "assign_pickup_code", assign)
+    res = _bulk(client, shop.headers, "confirm", [first, unlucky, last])
+    assert res.status_code == 200, res.text
+    assert res.json()["skipped"] == 1
+    owed = {o.id: db.query(ProductOrderNotification).filter_by(order_id=o.id).count() for o in (first, unlucky, last)}
+    assert owed[unlucky.id] == 0
+    assert owed[first.id] >= 1
+    assert owed[last.id] >= 1
+    assert [_status(db, o) for o in (first, unlucky, last)] == ["confirmed", "pending", "confirmed"]

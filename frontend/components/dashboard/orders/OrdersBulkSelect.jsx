@@ -11,9 +11,9 @@
  * Touches:  POST /producers/me/product-orders/bulk, through
  *           lib/product-orders.js `actMany`.
  * Does NOT: decide which move an order may take (the server does, order by
- *           order, with the same messages as each card's own button); a row
- *           the move is not open to is not offered, and one the server
- *           still skips is counted in the result line.
+ *           order, with the same messages as each card's own button). A row
+ *           the move is never open to here (BULK_MOVES.fits) is not offered;
+ *           one the server still refuses stays ticked and is counted.
  * Related:  OrdersBoard.jsx, ProductsBulkBar.jsx (the products card's bar),
  *           backend/app/routers/product_order_business.py (bulk_action)
  * History:  MEH-4296 (creation, 16/12/2026)
@@ -28,16 +28,25 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { actMany, dayLabel, handoverOf, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
 
-/** The list each move is for, and the status an order needs to take it. */
-const BULK_MOVES = /** @type {Record<string, { action: "confirm" | "ready", status: string, label: string }>} */ ({
-  waiting: { action: "confirm", status: "pending", label: "actions.confirm" },
-  confirmed: { action: "ready", status: "confirmed", label: "actions.ready" },
+/**
+ * The list each move is for, and which orders it is open to. «לאשר» in bulk
+ * sends no final price and no hour, so an estimate, a custom request and a
+ * day order with no agreed hour are confirmed on their own card; «מוכנה
+ * לאיסוף» is for a pickup only (MEH-4034).
+ */
+const BULK_MOVES = /** @type {Record<string, { action: "confirm" | "ready", label: string, fits: (o: any) => boolean }>} */ ({
+  waiting: {
+    action: "confirm",
+    label: "actions.confirm",
+    fits: (o) => o.status === "pending" && !o.has_estimate && !o.is_custom && !handoverOf(o).open,
+  },
+  confirmed: { action: "ready", label: "actions.ready", fits: (o) => o.status === "confirmed" && o.fulfilment !== "delivery" },
 });
 
 /** The orders of a list that its move is open to. @param {string} list @param {any[]} orders */
 function movableOrders(list, orders) {
   const move = BULK_MOVES[list];
-  return move ? orders.filter((o) => o.status === move.status) : [];
+  return move ? orders.filter(move.fits) : [];
 }
 
 /** One short row: the box, the name, the time, the total. @param {{ order: any, on: boolean, toggle: () => void }} props */
@@ -79,6 +88,11 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
   const ids = orders.map((o) => String(o.id));
   const allOn = ids.length > 0 && ids.every((id) => selected.includes(id));
   const none = selected.length === 0;
+  // A result line speaks of the last press only: a new tick clears it.
+  const pick = (/** @type {string[]} */ ids) => {
+    setState({});
+    setSelected(ids);
+  };
 
   const run = async () => {
     if (none || state.busy) return;
@@ -99,7 +113,7 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
     <div className="rounded-md border border-border bg-background p-3 space-y-2" data-testid="orders-bulk-bar">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-text" aria-live="polite" data-testid="orders-bulk-count">{t("bulk.selected", { n: selected.length })}</p>
-        <Button size="sm" variant="text" onClick={() => setSelected(allOn ? [] : ids)} data-testid="orders-bulk-select-all">
+        <Button size="sm" variant="text" onClick={() => pick(allOn ? [] : ids)} data-testid="orders-bulk-select-all">
           {allOn ? tOrganize("clear_selection") : tPay("select_all")}
         </Button>
       </div>
@@ -128,7 +142,7 @@ function BulkSwitch({ list, orders, on, setOn }) {
   if (!on && movableOrders(list, orders).length < 2) return null;
   return (
     <div className="flex justify-end">
-      <Button size="sm" variant={on ? "primary" : "outlined"} aria-pressed={on} onClick={() => setOn(!on)} data-testid="orders-bulk-mode">
+      <Button size="sm" variant={on ? "primary" : "outlined"} onClick={() => setOn(!on)} data-testid="orders-bulk-mode">
         {on ? tOrganize("done_cta") : t("bulk.select_many")}
       </Button>
     </div>

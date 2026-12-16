@@ -392,16 +392,17 @@ def bulk_action(
     """MEH-4296: «אישור» or «מוכנה» on the orders the business ticked. Every
     order sends the same messages its own button would; the ones that could
     not move are counted, not failed."""
+    ids = list(dict.fromkeys(body.order_ids))  # a repeated id counts once
     moved = [
         order
-        for order_id in dict.fromkeys(body.order_ids)
+        for order_id in ids
         if (order := _bulk_one(db, order_id, body.action, access)) is not None
     ]
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     return {
         "orders": [business_view(db, o, owner=access.is_owner) for o in moved],
-        "skipped": len(dict.fromkeys(body.order_ids)) - len(moved),
+        "skipped": len(ids) - len(moved),
     }
 
 
