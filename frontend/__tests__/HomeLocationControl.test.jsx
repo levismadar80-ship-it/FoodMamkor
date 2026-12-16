@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, renderHook } from "@testing-library/rea
 import HomeLocationControl from "@/app/[locale]/home/HomeLocationControl";
 import { useHomePage } from "@/lib/use-home-page";
 import api from "@/lib/api";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3080 (first screen): the home page asks where the visitor is in ONE
 // place, the row above the businesses list. It replaced the hero's two chips
@@ -75,7 +76,7 @@ function Wired() {
         onPickCity={() => h.setLocationModalOpen(true)}
       />
       <output data-testid="picker">{h.locationModalOpen ? "open" : "closed"}</output>
-      {h.locationModalOpen && <button type="button" onClick={() => h.handleCitySelected("חיפה", { scroll: false })}>בחרו חיפה</button>}
+      {h.locationModalOpen && <Pressable type="button" onClick={() => h.handleCitySelected("חיפה", { scroll: false })}>בחרו חיפה</Pressable>}
     </>
   );
 }

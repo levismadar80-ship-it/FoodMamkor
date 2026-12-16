@@ -467,7 +467,7 @@ export default function ContactCard({ producer, isVacation }) {
               </Pressable>
             )}
             {canExpand && (
-              <div id={extraChannelsId} className={showAllChannels ? "contents" : "hidden"}>
+              <div id={extraChannelsId} data-testid="contact-channels-extra" className={showAllChannels ? "contents" : "hidden"}>
                 {showAllChannels && extraChannels.map(renderChannel)}
               </div>
             )}

@@ -7,7 +7,7 @@
  * Cells: each of the three tabs selected → its own line, and only its own.
  */
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 
@@ -39,9 +39,14 @@ describe("the status hint in the hero disclosure", () => {
     const hero = screen.getByTestId("hub-hero");
     const disclosure = screen.getByTestId("group-buys-info");
     expect(hero).toContainElement(disclosure);
-    expect(disclosure.previousElementSibling).toHaveTextContent(`${NS}.hero_subtitle`);
-    expect(disclosure.querySelector("summary")).toHaveTextContent("search.offer_scope.group_how_it_works");
-    expect(disclosure.querySelector("summary")).toContainElement(screen.getByTestId("group-buys-info-symbol"));
+    const subtitle = screen.getByTestId("hub-hero-subtitle");
+    expect(subtitle).toHaveTextContent(`${NS}.hero_subtitle`);
+    expect(subtitle.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Nothing with text sits between the subtitle and the disclosure.
+    expect(hero.textContent).toContain(`${NS}.hero_subtitle search.offer_scope.group_how_it_works`);
+    const summary = within(disclosure).getByTestId("group-buys-info-summary");
+    expect(summary).toHaveTextContent("search.offer_scope.group_how_it_works");
+    expect(summary).toContainElement(screen.getByTestId("group-buys-info-symbol"));
     expect(screen.getByTestId("group-buys-info-symbol")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getAllByTestId("group-buys-info")).toHaveLength(1);
   });

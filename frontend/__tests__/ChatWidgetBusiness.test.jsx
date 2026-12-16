@@ -23,6 +23,7 @@ vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick }));
 import ChatWidget from "@/components/ChatWidget";
 import BusinessChatPrompt, { useBusinessChatEntry } from "@/app/[locale]/producer/[id]/components/BusinessChatPrompt";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import Pressable from "@/components/ui/Pressable";
 
 const B = he.chat.business;
 // MEH-3505: the page's data decides the questions — this one has a vegan
@@ -134,7 +135,7 @@ describe("MEH-3505: the questions differ per business", () => {
   it("opening from the adjacent header shortcut shows the business questions, without duplicating them or sending anything", () => {
     function HeaderEntryFixture() {
       const assistant = useBusinessChatEntry(PRODUCER, null);
-      return <button onClick={() => assistant.open()} type="button">עוזרת העסק</button>;
+      return <Pressable onClick={() => assistant.open()} type="button">עוזרת העסק</Pressable>;
     }
     render(withIntl(<><HeaderEntryFixture /><ChatWidget businessOnly /></>));
     expect(screen.queryByRole("button", { name: B.prompts.hours })).toBeNull();

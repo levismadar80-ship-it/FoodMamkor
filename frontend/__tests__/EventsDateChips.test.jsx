@@ -76,6 +76,7 @@ vi.mock("@/components/ChipScrollRow", () => ({
 
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
+import Pressable from "@/components/ui/Pressable";
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
@@ -218,11 +219,13 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   window.history.replaceState(null, "", "/events");
   function HeaderTrigger() {
     const filters = useHeaderDiscoveryToolbar("/");
-    return <button onClick={filters?.onOpen}>Open event filters</button>;
+    return <Pressable onClick={filters?.onOpen}>Open event filters</Pressable>;
   }
   render(<><HeaderTrigger /><EventsClient /></>);
   await screen.findByText("event today");
-  expect(screen.getByTestId("chip-row").parentElement).toHaveClass("hidden", "md:block");
+  const fallback = screen.getByTestId("events-chip-row-fallback");
+  expect(fallback).toHaveClass("hidden", "md:block");
+  expect(fallback).toContainElement(screen.getByTestId("chip-row"));
   fireEvent.click(screen.getByRole("button", { name: "Open event filters" }));
   const refinements = await screen.findByTestId("events-sheet-refinements");
   const shortcut = within(refinements).getByRole("button", { name: /when_tomorrow/ });

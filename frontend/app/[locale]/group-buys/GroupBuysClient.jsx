@@ -350,7 +350,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         subtitle={t("hero_subtitle")}
         subtitleAction={(
           <details className="inline text-sm" data-testid="group-buys-info">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-background underline underline-offset-4 align-middle focus-ring [&::-webkit-details-marker]:hidden">
+            <summary data-testid="group-buys-info-summary" className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-background underline underline-offset-4 align-middle focus-ring [&::-webkit-details-marker]:hidden">
               <Info size={16} aria-hidden="true" className="shrink-0" data-testid="group-buys-info-symbol" />
               <span className="whitespace-nowrap">{tSearch("group_how_it_works")}</span>
             </summary>

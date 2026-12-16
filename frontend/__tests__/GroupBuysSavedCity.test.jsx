@@ -13,6 +13,7 @@ import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { FreshSwr } from "./helpers/fresh-swr";
+import Pressable from "@/components/ui/Pressable";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
@@ -153,10 +154,10 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     function TestHeader() {
       const toolbar = useHeaderDiscoveryToolbar("/group-buys");
       return toolbar && (
-        <button aria-label={toolbar.filterLabel} aria-expanded={toolbar.open}
+        <Pressable aria-label={toolbar.filterLabel} aria-expanded={toolbar.open}
           onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}>
           {toolbar.count}
-        </button>
+        </Pressable>
       );
     }
     render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
@@ -164,7 +165,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     const opener = screen.getByRole("button", { name: "filters.button" });
     expect(opener).toHaveTextContent("0");
     expect(screen.queryByTestId("group-buys-applied-scope")).not.toBeInTheDocument();
-    expect(document.querySelector("#group-buys-city-mobile")).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("combobox").map((el) => el.id)).not.toContain("group-buys-city-mobile");
 
     fireEvent.click(opener);
     const sheet = screen.getByRole("dialog");
