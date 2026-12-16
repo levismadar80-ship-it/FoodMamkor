@@ -131,6 +131,7 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/self-check": ["google_profile", "settings", "terms", "whats_this"],
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
+  "cart": ["cart", "common", "group_buys", "handover_choice", "map", "opening_hours"],
   "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
@@ -236,7 +237,7 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whatsapp",
   ],
-  "producers": ["badges", "common", "cuisine", "filter_axes", "filters", "group_buys", "home", "kashrut", "map", "map_category_chips", "opening_hours", "trust"],
+  "producers": ["badges", "common", "cuisine", "filter_axes", "filters", "group_buys", "home", "kashrut", "map", "map_category_chips", "opening_hours", "price_unit", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],

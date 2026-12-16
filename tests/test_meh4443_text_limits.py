@@ -113,6 +113,34 @@ def test_the_too_long_net_is_registered_on_the_app():
     assert app.exception_handlers[DataError] is data_error
 
 
+@pytest.mark.parametrize("unit", ["א", "🍎", "שׁ", "👩‍🌾"])
+def test_city_limit_matches_postgres_code_points(unit):
+    import os
+
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.exc import DataError
+
+    from app.schemas.producer import ProducerUpdate
+
+    limit = _n(Producer, "city")
+    value = unit * (limit // len(unit)) + "א" * (limit % len(unit))
+    assert ProducerUpdate(city=value).city == value
+    with pytest.raises(ValidationError):
+        ProducerUpdate(city=value + "א")
+
+    engine = create_engine(os.environ["DATABASE_URL"])
+    try:
+        with engine.connect() as conn:
+            conn.exec_driver_sql(f"CREATE TEMP TABLE city_boundary (city varchar({limit}))")
+            insert = text("INSERT INTO city_boundary VALUES (:city) RETURNING char_length(city)")
+            assert conn.scalar(insert, {"city": value}) == limit
+            with pytest.raises(DataError) as err:
+                conn.execute(insert, {"city": value + "א"})
+            assert err.value.orig.pgcode == "22001"
+    finally:
+        engine.dispose()
+
+
 def _real_data_error(sqlstate_value):
     import os
 
