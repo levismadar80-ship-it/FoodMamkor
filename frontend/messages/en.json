@@ -8405,6 +8405,14 @@
           "step_paste": "Turn the greeting on, paste the message and save.",
           "step_away": "Want people who write while you are closed to get the link too? Paste it into «Away message» as well.",
           "when_sent": "WhatsApp sends the greeting to a customer who writes to you for the first time, or after a long break in the chat."
+        },
+        "bulk": {
+          "select_many": "Select several orders",
+          "select_row": "Select {name}'s order",
+          "selected": "{n, plural, =0 {Select orders to update several at once} one {One order selected} other {# orders selected}}",
+          "moved": "{n, plural, one {One order updated} other {# orders updated}}",
+          "skipped": "{n, plural, one {One order was not updated. Open it to handle it.} other {# orders were not updated. Open each one to handle it.}}",
+          "none_left": "No more orders to update here"
         }
       },
       "weekly_summary": {
