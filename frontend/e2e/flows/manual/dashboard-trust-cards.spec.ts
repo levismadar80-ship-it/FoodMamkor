@@ -399,7 +399,7 @@ test.describe("business-name card", () => {
     await openAt(page, "business-name");
     const pending = page.getByTestId("name-change-pending");
     await expect(pending).toContainText("בקשה לשינוי שם ממתינה לאישור");
-    await expect(pending).toContainText("ביקשת לשנות את השם ל«מאפיית שקד ובנות»");
+    await expect(pending).toContainText("ביקשתם לשנות את השם ל«מאפיית שקד ובנות»");
     await expect(page.getByTestId("name-change-form")).toHaveCount(0);
     await expect(page.getByTestId("name-change-current")).toHaveText(BASE.name);
   });
