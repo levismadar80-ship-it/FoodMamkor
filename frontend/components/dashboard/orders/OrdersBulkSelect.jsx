@@ -86,7 +86,9 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
     try {
       const { orders: moved, skipped } = await actMany(move.action, selected);
       for (const order of moved) onChanged(order);
-      setSelected([]);
+      // What did not move stays ticked, so the line below points at it.
+      const movedIds = new Set(moved.map((o) => String(o.id)));
+      setSelected(selected.filter((id) => !movedIds.has(id)));
       setState({ moved: moved.length, skipped });
     } catch (err) {
       setState({ error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("actions.failed") });
@@ -106,7 +108,7 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
       </Button>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {Boolean(state.moved) && (
-        <p className="text-sm text-fg-muted" role="status" data-testid="orders-bulk-moved">{t("bulk.moved", { n: state.moved ?? 0 })}</p>
+        <p className="text-sm text-fg-muted" role="status" data-testid="orders-bulk-moved">{t(`bulk.moved_${move.action}`, { n: state.moved ?? 0 })}</p>
       )}
       {Boolean(state.skipped) && (
         <InlineMessage tone="info" data-testid="orders-bulk-skipped">{t("bulk.skipped", { n: state.skipped ?? 0 })}</InlineMessage>

@@ -67,7 +67,7 @@ describe("«בחירת כמה הזמנות»", () => {
     // Only the two the move is open to get a row; the proposal is not offered.
     expect(screen.getAllByTestId("orders-bulk-row")).toHaveLength(2);
     expect(screen.queryByText("גיל")).toBeNull();
-    expect(screen.getByTestId("orders-bulk-count").textContent).toBe("בחרו הזמנות כדי לעדכן כמה יחד");
+    expect(screen.getByTestId("orders-bulk-count").textContent).toBe("סמנו הזמנות כדי לעדכן אותן יחד");
     expect(screen.getByTestId("orders-bulk-confirm").disabled).toBe(true);
   });
 
@@ -87,8 +87,11 @@ describe("«בחירת כמה הזמנות»", () => {
     expect(url).toBe("/producers/me/product-orders/bulk");
     expect(body.action).toBe("confirm");
     expect([...body.order_ids].sort()).toEqual([a.id, b.id, c.id].sort());
-    expect(screen.getByTestId("orders-bulk-moved").textContent).toBe("שתי הזמנות עודכנו");
+    expect(screen.getByTestId("orders-bulk-moved").textContent).toBe("שתי הזמנות אושרו");
     expect(screen.getByTestId("orders-bulk-skipped").textContent).toContain("הזמנה אחת לא עודכנה");
+    // The one that did not move is still ticked; the two that moved are not.
+    expect(screen.getByTestId(`orders-bulk-select-${c.id}`).checked).toBe(true);
+    expect(screen.getByTestId("orders-bulk-count").textContent).toBe("נבחרה הזמנה אחת");
   });
 
   it("«מאושרות»: «מוכנה לאיסוף» for the accepted ones; an order already ready is not offered", async () => {
@@ -100,7 +103,7 @@ describe("«בחירת כמה הזמנות»", () => {
     expect(screen.getAllByTestId("orders-bulk-row")).toHaveLength(2);
     fireEvent.click(screen.getByTestId("orders-bulk-select-all"));
     fireEvent.click(screen.getByTestId("orders-bulk-ready"));
-    await screen.findByTestId("orders-bulk-moved");
+    expect((await screen.findByTestId("orders-bulk-moved")).textContent).toBe("שתי הזמנות מוכנות לאיסוף");
     expect(api.post.mock.calls[0][1].action).toBe("ready");
     expect(screen.queryByTestId("orders-bulk-skipped")).toBeNull();
   });
