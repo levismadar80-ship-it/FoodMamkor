@@ -1121,8 +1121,8 @@
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
-| `current_name` | `VARCHAR(100)` | NOT NULL |  |  | business |
-| `requested_name` | `VARCHAR(100)` | NOT NULL |  |  | business |
+| `current_name` | `VARCHAR(200)` | NOT NULL |  |  | business |
+| `requested_name` | `VARCHAR(200)` | NOT NULL |  |  | business |
 | `reason` | `TEXT` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'pending'` |  | business |
 | `admin_notes` | `TEXT` | yes |  |  | business |
@@ -1846,7 +1846,7 @@
 | `stopped_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
-| `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
+| `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
 | `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
@@ -1912,7 +1912,7 @@
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
-| `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
+| `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
 | `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
@@ -2189,7 +2189,7 @@
 | `qty_donated` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `codes_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `product_id` | `UUID` | yes |  | FK → `products.id` ON DELETE SET NULL | business |
-| `item_name` | `VARCHAR(120)` | yes |  |  | business |
+| `item_name` | `VARCHAR(200)` | yes |  |  | business |
 | `item_description` | `VARCHAR(200)` | yes |  |  | business |
 | `item_image_url` | `TEXT` | yes |  |  | business |
 | `reason` | `VARCHAR(20)` | yes |  |  | business |

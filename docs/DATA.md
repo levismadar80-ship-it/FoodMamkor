@@ -1302,6 +1302,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-4390 (07/12/2026) — custom requests («בקשה להזמנה אישית»):** migration `d2f6a8c4e1b7`, expand-only, no new table. `product_orders` gains `is_custom` (bool, default false), `guests` (SMALLINT; CHECK: 1..500 on a custom request, NULL on any other order) and `inspiration_image_url` (VARCHAR 500, nullable); `producer_order_settings` gains `custom_requests` (bool, default false) and `custom_lead_days` (SMALLINT 1..30, default 3). `PUT /producers/me/order-settings` takes both as optional fields (omitted = keep, as `time_mode`); the GET and PUT return them. New `POST /product-orders/custom` (20/hour, 404 while `PRODUCT_ORDERS_ENABLED` is off or the business has not switched `custom_requests` on, 403 for the business's own owner): `{producer_id, day, guests, text, image_url?, fulfilment, customer_name, phone, code?, delivery_city?, delivery_address?, idempotency_key}`. The same phone proof, open-order caps and idempotency as `POST /product-orders` (`services/product_order_custom.py` reuses `product_order_create`'s helpers). The day must be at least `custom_lead_days` and at most 180 Israel days ahead, not a closed date or vacation, not Shabbat or a festival for an observant business (409 + Hebrew). A photo only from a logged-in buyer, her own upload (`image_ownership.is_own_upload`, else 422). Writes an order with no lines, `estimated_total_agorot` 0, `time_coordinated` true over the day span, expiring in 48 hours; returns the buyer view and `status_token` (no-store). The business answers only with `propose-change` carrying `total_agorot` (422 without it); `confirm` on a pending custom request → 409. The buyer view and the business view carry `is_custom`, `guests`, `inspiration_image_url`. The business hears by email, in request words; since 8/12/2026 both the first message (`product_order_custom_v1`) and the 4-hour reminder (`product_order_waiting_v1`) also go by WhatsApp, both approved by Meta; an account buyer gets «הבקשה נשלחה». `GET /producers/{id}` gains `custom_request_lead_days` (int, or null when the business takes none). Deleting the buyer's account clears the photo. Test: `tests/test_meh4390_custom_requests.py`.
 
+> **Auto-confirm told before sending (15/12/2026):** no migration. `GET /producers/{id}/order-menu` (and the owner preview) carries `auto_confirm` (bool): true when `auto_confirm` is on with a per-slot cap and `time_mode` is not `day` (`product_order_menu.auto_confirms`, the same rule `POST /product-orders` confirms by). The order sheet shows the buyer that the business confirms automatically, except for an order with a weighed line, which still waits. The MCP `get_order_menu` carries `auto_confirm` and an `approval` sentence that says the same. Test: `tests/test_auto_confirm_told_before_send.py`.
+
 > **MEH-4073 (01/12/2026) — a note on one dish:** new nullable column `product_order_items.note` VARCHAR(140) (migration `b6d1e4f8a2c7`, expand-only, no new table). `POST /product-orders` takes an optional `note` on each line (`OrderLineIn`, max 140 → 422, trimmed, blank → null); the buyer view and the business view return it on each line (`OrderLineOut.note`). A weekly repeat keeps each line's note in its `items` JSON. Deleting the buyer's account clears it (`release_buyer_orders`). The order emails and WhatsApp messages name no line, so they are unchanged. Test: `tests/test_meh4073_line_note.py`.
 
 > **MEH-3764 (23/11/2026):** every order line in the buyer view and the business view (`OrderLineOut`, `app/schemas/product_order_buy.py`) gains `product_id` and `variant_id` (UUID, nullable). They are the stored columns of `product_order_items`, so a product or variant deleted since reads null and the line keeps its copied name. No new column, no migration. Read by `/order/[id]` for «להזמין שוב», which puts the lines back in the cart on the business page (`frontend/lib/order-again.js`).
@@ -3159,7 +3161,21 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  as_typed (bool, default false — skip the keyboard-layout re-read)
                                  returns { producers, products, cities, categories, corrected_query }
                                  rate-limited 60/minute per IP
+GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
+                                 returns [ProductCardOut]: id, name, image_url, price_min, price_max,
+                                 price_unit, producer_id, producer_name, producer_slug, producer_city, can_add
+                                 rate-limited 60/minute per IP
 ```
+
+**Product cards on the results page (14/12/2026, `services/product_search.py`).**
+`GET /search/products` reads the same product match as the `products` group of
+`GET /search` (`matching_products`), keeps at most 2 products of one business and 8 in
+all, and retries a miss the same way (other keyboard layout, spelling, one word less)
+unless `as_typed`. Order (both endpoints): exact name, then a name that holds every word,
+then a match in the description only. `can_add` is true only when the business takes site orders
+(`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
+priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
+tap adds it to the business's saved cart in the browser (`lib/search-cart.js`).
 
 **What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
 business the same way (`natural_search.search_condition`): every word on `name` ·
@@ -3376,7 +3392,14 @@ POST /mcp/admin                              bearer (admin OAuth token). No/inva
                                              only, one admin_audit_log row each):
                                              admin_create_lead, admin_update_lead,
                                              admin_create_prefill_link, admin_create_draft_business,
-                                             admin_update_draft_business. 120/minute per connection
+                                             admin_update_draft_business; draft sections (3b-1, 16/12):
+                                             admin_update_draft_order_settings,
+                                             admin_add_draft_product, admin_update_draft_product,
+                                             admin_remove_draft_product, admin_add_draft_event,
+                                             admin_update_draft_event, admin_remove_draft_event,
+                                             admin_set_draft_images, admin_create_draft_preview_link.
+                                             Checks (admin:read): admin_prepare_*, admin_scan_website.
+                                             120/minute per connection
 GET  /mcp/admin                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource/api/mcp/admin   RFC 9728 metadata
 POST /oauth/authorize/approve                admin resource: 403 oauth_not_admin unless role admin;
