@@ -1532,3 +1532,11 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 @supports not (min-height: 1svh) {
   .min-h-svh { min-height: 100vh; } /* svh-fallback */
 }
+
+/* Four 2.75rem contact targets plus three gaps need 11.75rem.
+   Reflow with text zoom even when the phone viewport is unchanged. */
+@container (width < 12rem) {
+  .contact-channel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

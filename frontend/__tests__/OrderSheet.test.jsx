@@ -1,6 +1,6 @@
 // MEH-3216 stage 5c — the order sheet and its helpers.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -87,10 +87,10 @@ const NOT_A_PARTY = "מהמקור לא המוכרת ולא צד לעסקה.";
 /** MEH-3658: ways and slots are buttons now, picked by their value. */
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
 
-function renderSheet(picks = { [BREAD]: 2 }, producer = { id: PRODUCER, payment_info: { methods: ["bit", "cash"] } }, onStale = () => {}) {
+function renderSheet(picks = { [BREAD]: 2 }, producer = { id: PRODUCER, payment_info: { methods: ["bit", "cash"] } }, onStale = () => {}, menu = MENU) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderSheet producer={producer} menu={MENU} picks={picks} onStale={onStale} onClose={() => {}} />
+      <OrderSheet producer={producer} menu={menu} picks={picks} onStale={onStale} onClose={() => {}} />
     </NextIntlClientProvider>,
   );
 }
@@ -372,6 +372,19 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]").getAttribute("data-value")).toBe("2026-11-21T08:00:00Z");
     pick("order-sheet-fulfilment", "pickup");
     expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]")).toBeNull();
+  });
+
+  it.each(["city", "address"])("clears a chosen delivery time after editing %s", (field) => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    const second = slot("2026-11-21T11:00:00Z", "2026-11-21T12:00:00Z", { fulfilment: "delivery" });
+    renderSheet(undefined, undefined, undefined, { ...MENU, slots: [...MENU.slots, second] });
+    pick("order-sheet-fulfilment", "delivery");
+    pick("order-sheet-slot", second.start);
+    const selected = (id) => within(screen.getByTestId(id)).queryByRole("radio", { checked: true });
+    expect(selected("order-sheet-slot")).toHaveAttribute("data-value", second.start);
+    fireEvent.change(screen.getByTestId(`order-sheet-${field}`), { target: { value: "חיפה" } });
+    expect(selected("order-sheet-slot")).toBeNull();
+    expect(selected("order-sheet-fulfilment")).toHaveAttribute("data-value", "delivery");
   });
 
   it("ties the phone help line to the phone field", () => {

@@ -323,7 +323,7 @@ export default function ContactCard({ producer, isVacation }) {
   // anywhere else would satisfy the negative check alone (MEH-1592). Class
   // selectors are brittle; docs/E2E-LOCATORS.md mandates data-testid.
   return (
-    <div className="bg-surface rounded-lg p-6 border border-border" data-testid="contact-card">
+    <div className="bg-surface rounded-lg p-6 border border-border [container-type:inline-size]" data-testid="contact-card">
       <div className={isVacation ? "opacity-50 pointer-events-auto" : ""}>
         {/* MEH-1334: the "פתוח להזמנות" status line moved to the header meta
             line (3 states, one status home per page — revision-2 #2). */}
@@ -381,7 +381,7 @@ export default function ContactCard({ producer, isVacation }) {
               // the card, the button and the channels read as one unit.
               single
                 ? "flex flex-col gap-1 mt-4"
-                : "grid grid-cols-4 gap-x-1 gap-y-3 mt-5"
+                : "contact-channel-grid grid grid-cols-4 gap-x-1 gap-y-3 mt-5 [overflow-wrap:anywhere]"
             }
             // MEH-3191: no list roles — a listitem role on an <a> replaces the
             // link role (axe aria-allowed-role), so a screen reader lost "link".

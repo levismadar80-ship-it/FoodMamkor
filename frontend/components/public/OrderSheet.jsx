@@ -53,6 +53,7 @@ import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
+import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { addressLine } from "@/lib/address-line";
@@ -362,8 +363,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
-            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby="order-delivery-city-only" />
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
+            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby="order-delivery-city-only" />
             <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>
             {canRememberAddress && (
               <Checkbox disabled={busy} checked={saveChoice === addressChoice} className="text-sm text-fg-muted"
@@ -433,7 +434,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {!inert && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(manual ? "manual_after_send" : "after_send")}</p>}
+        {!inert && (afterSendKey(menu, quote, manual) === "auto_after_send"
+          ? <AutoConfirmNote title={t("auto_title")} body={t("auto_after_send")} />
+          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(afterSendKey(menu, quote, manual))}</p>)}
         <div className="flex gap-3">
           <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
@@ -468,6 +471,14 @@ function useQuote(body, setAnswer, setError, onStale, manual) {
     }, QUOTE_DELAY_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [body, setAnswer, setError, onStale, manual]);
+}
+
+/** Who confirms the order, said before the buyer sends. A business that
+ * confirms by itself (menu.auto_confirm) still confirms a weighed order by
+ * hand, as the create path does (product_order_create._may_auto_confirm). */
+function afterSendKey(menu, quote, manual) {
+  if (manual) return "manual_after_send";
+  return menu.auto_confirm && !quote?.has_estimate ? "auto_after_send" : "after_send";
 }
 
 /** «שליחת הבקשה · 56 ₪» once the server priced what is on the form (MEH-3658).

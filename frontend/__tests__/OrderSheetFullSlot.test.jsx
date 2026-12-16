@@ -41,8 +41,8 @@ const menu = (slots, full) => ({
   ...(full ? { full_slots: full.map(slot) } : {}),
 });
 
-const radios = (testId) => [...screen.getByTestId(testId).querySelectorAll("[role=radio]")];
-const byValue = (testId, value) => screen.getByTestId(testId).querySelector(`[data-value="${value}"]`);
+const radios = (testId) => within(screen.getByTestId(testId)).getAllByRole("radio");
+const byValue = (testId, value) => radios(testId).find((radio) => radio.getAttribute("data-value") === value) ?? null;
 
 function renderSheet(m) {
   return render(

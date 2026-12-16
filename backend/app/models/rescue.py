@@ -184,7 +184,7 @@ class RescueOffer(Base):
         ForeignKey("products.id", ondelete="SET NULL"),
         nullable=True,
     )
-    item_name = Column(String(120), nullable=True)
+    item_name = Column(String(200), nullable=True)  # MEH-4443: as products.name
     item_description = Column(String(200), nullable=True)
     item_image_url = Column(Text, nullable=True)
     reason = Column(String(20), nullable=True)
