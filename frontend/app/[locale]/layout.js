@@ -257,7 +257,21 @@ export default async function LocaleLayout({ children, params }) {
     notFound();
   }
   setRequestLocale(locale);
-  const tSweep = await getTranslations({ locale, namespace: "sweep_tail.layout" });
+  // MEH-4467: four independent reads, started together; the render time is
+  // read once and reused for the <meta>, the provider and the footer year.
+  // Each call stays in the scope it was in (setRequestLocale is above).
+  const [tSweep, navSupply, messages, renderedAt] = await Promise.all([
+    getTranslations({ locale, namespace: "sweep_tail.layout" }),
+    // MEH-4060: which conditional nav links exist («אירועים», «חוויות»,
+    // «הזדמנויות») is the same for every visitor, so it is read here and
+    // drawn into the HTML. Before, each nav asked from the browser and the
+    // link landed seconds after the page. Cached an hour, like this layout.
+    // DO NOT read anything personal here (cookies, headers): every page
+    // under this layout would become dynamic.
+    cachedNavSupply(),
+    getMessages(),
+    renderTimeIso(),
+  ]);
 
   // MEH-476 PR 3b2: the JSX <link rel="alternate"> fallback block that
   // PR 3b1 left behind has been removed. All 17 public routes now emit
@@ -265,13 +279,6 @@ export default async function LocaleLayout({ children, params }) {
   // layout's own generateMetadata.alternates above provides the root-URL
   // fallback signal for any route that doesn't override (auth chrome).
   const dir = locale === "he" ? "rtl" : "ltr";
-  // MEH-4060: which conditional nav links exist («אירועים», «חוויות»,
-  // «הזדמנויות») is the same for every visitor, so it is read here and drawn
-  // into the HTML. Before, each nav asked from the browser and the link landed
-  // seconds after the page. Cached an hour, like this layout (`revalidate`).
-  // DO NOT read anything personal here (cookies, headers): every page under
-  // this layout would become dynamic.
-  const navSupply = await cachedNavSupply();
 
   return (
     // suppressHydrationWarning: PREHYDRATION_FLAGS_SCRIPT adds data-* flags to
@@ -293,7 +300,7 @@ export default async function LocaleLayout({ children, params }) {
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it
             hydrates cleanly and then moves to the visitor's day. */}
-        <meta name={RENDER_TIME_META} content={await renderTimeIso()} />
+        <meta name={RENDER_TIME_META} content={renderedAt} />
         {/* MEH-1831: the fonts.googleapis/gstatic preconnects and the Google
             Fonts stylesheet that used to sit here are gone — next/font serves
             every family from our own origin, so there is nothing left to
@@ -329,11 +336,11 @@ export default async function LocaleLayout({ children, params }) {
         </a>
         {/* MEH-2233: not the whole catalog — admin/dashboard/server-only
             namespaces stay out of every page's payload (lib/client-messages.js). */}
-        <NextIntlClientProvider messages={rootClientMessages(await getMessages())}>
+        <NextIntlClientProvider messages={rootClientMessages(messages)}>
           {/* MEH-3987: the cached render time, for every component that draws
               by the Israel day. Without it a client component reads the clock
               while the page is prerendered and Next leaves it out of the HTML. */}
-          <RenderTimeProvider at={await renderTimeIso()}>
+          <RenderTimeProvider at={renderedAt}>
           <AuthProvider>
             <NavSupplyProvider supply={navSupply}>
               <SmoothScrollProvider>
@@ -361,7 +368,7 @@ export default async function LocaleLayout({ children, params }) {
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
                 <main id="main-content" tabIndex={-1} className="flex-1 min-h-svh focus:outline-none"><VerifyBanner />{children}</main>
-                <FooterSlot year={israelYearOf(await renderTimeIso())} />
+                <FooterSlot year={israelYearOf(renderedAt)} />
                 <BottomNav />
                 <Toaster />
                 <CookieBanner />
