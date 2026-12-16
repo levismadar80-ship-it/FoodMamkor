@@ -783,9 +783,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     scheduled tasks, most paused, and nobody could say what existed; each run
     spent model quota on work a script does for free (Google SRE «toil»).
     No hook can block it here (project threads load no repo hooks,
-    security.md «Runtime guardrails in threads»); the rule-5a reviewer and
-    the weekly maintenance run check `recurring-checks.md` against
-    `.github/workflows/`.
+    security.md «Runtime guardrails in threads»). The weekly maintenance run
+    checks `recurring-checks.md` against `.github/workflows/` only
+    (`scripts/ops/recurring_checks_drift.py`); an Apps Script, a Worker or a
+    server job is matched to its row by the rule-5a reviewer alone.
 
 ---
 
