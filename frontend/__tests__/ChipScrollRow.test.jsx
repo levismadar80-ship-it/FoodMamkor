@@ -139,6 +139,33 @@ describe("ChipScrollRow — conditional end spacer + shared gutter (MEH-1572)", 
     expect(container.querySelector("div.shrink-0.w-12")).not.toBeNull();
   });
 
+  // MEH-4167: the spacer flag moved from a render-time ref to state. Walk the
+  // MEH-1545/1572 cycle with a scroller whose scrollWidth includes the spacer
+  // while it is mounted, as a real browser's does: overflow mounts it, content
+  // that fits drops it and stays settled, real overflow brings it back.
+  it("spacer cycle: mounts on overflow, drops and settles when content fits, comes back", () => {
+    const { container } = renderRow();
+    const spacer = () => container.querySelector("div.shrink-0.w-12");
+    const scroller = getScroller(container);
+    let content = 1000;
+    Object.defineProperty(scroller, "scrollWidth", {
+      get: () => content + (spacer() ? 56 : 0),
+      configurable: true,
+    });
+    Object.defineProperty(scroller, "clientWidth", { value: 500, configurable: true });
+    Object.defineProperty(scroller, "scrollLeft", { value: 0, configurable: true, writable: true });
+    fireEvent.scroll(scroller);
+    expect(spacer()).not.toBeNull();
+    content = 500;
+    fireEvent.scroll(scroller);
+    expect(spacer()).toBeNull();
+    fireEvent.scroll(scroller);
+    expect(spacer()).toBeNull();
+    content = 1000;
+    fireEvent.scroll(scroller);
+    expect(spacer()).not.toBeNull();
+  });
+
   it("the IO sentinels are gone — the hook is the only affordance authority", () => {
     const { container } = renderRow();
     expect(container.querySelectorAll("div.shrink-0.w-px")).toHaveLength(0);
