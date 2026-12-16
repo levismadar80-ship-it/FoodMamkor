@@ -7,7 +7,7 @@ import { ISRAEL_CITIES } from "@/data/cities";
 import api from "@/lib/api";
 import Pressable from "@/components/ui/Pressable";
 import { collator } from "@/lib/intl-cache";
-import { OTHERS_DETAILS_AUTOCOMPLETE } from "@/lib/others-details-autocomplete";
+import { useScopedAutoComplete } from "@/components/ui/autofill-scope";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -119,6 +119,10 @@ export default function CitySearch({
   const t = useTranslations("search.city_search");
   const inputPlaceholder = placeholder ?? t("placeholder");
   const [isOpen, setIsOpen] = useState(false);
+  // MEH-4467: inside an <AutofillScope> (someone else's address) Chrome's
+  // guess is switched off with the scope token; elsewhere the person's own
+  // city/address keeps "off", which Chrome ignores, so her autofill works.
+  const scopedAutoComplete = useScopedAutoComplete();
   const [highlight, setHighlight] = useState(0);
   // Results of the last resolved query, tagged with the prefix they answer
   // (MEH-2241 chunk A). Tagging instead of clearing: results for "שד" are still
@@ -314,9 +318,9 @@ export default function CitySearch({
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted text-start"
           dir="rtl"
-          // Chrome ignores "off" for address autofill and paints its own list over
-          // ours; the unrecognised token switches that off (lib/others-details-autocomplete.js).
-          autoComplete={OTHERS_DETAILS_AUTOCOMPLETE}
+          // "off" for the person's own city/address; the scope token where the
+          // address is someone else's (see scopedAutoComplete above).
+          autoComplete={scopedAutoComplete ?? "off"}
           role="combobox"
           aria-expanded={isOpen && matches.length > 0}
           aria-autocomplete="list"
