@@ -131,6 +131,23 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
   });
 
+  it("a business that confirms by itself says so before sending", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ menu: { ...MENU, auto_confirm: true } });
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.auto_title + t.auto_after_send);
+    pick("order-sheet-slot", FRI_10.start);
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.auto_title + t.auto_after_send);
+  });
+
+  it("a weighed order waits for the business even when it confirms by itself", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { ...QUOTE, has_estimate: true } });
+    renderSheet({ menu: { ...MENU, auto_confirm: true } });
+    pick("order-sheet-slot", FRI_10.start);
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
+  });
+
   it("pickup: no breakdown (the total is on the button)", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();

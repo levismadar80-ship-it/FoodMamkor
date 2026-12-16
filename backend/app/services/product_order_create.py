@@ -73,7 +73,7 @@ from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
-from app.services.product_order_menu import offered_slots, takes_orders
+from app.services.product_order_menu import auto_confirms, offered_slots, takes_orders
 from app.services.product_order_slots import Slot
 from app.services.product_order_state import (
     SYSTEM,
@@ -385,7 +385,7 @@ def _may_auto_confirm(
 ) -> bool:
     """Automatic confirmation needs the business's own cap per slot, room
     under it, and a total that is already final."""
-    if not row.auto_confirm or row.auto_confirm_slot_cap is None or has_estimate:
+    if not auto_confirms(row) or has_estimate:
         return False
     if order.time_coordinated:
         # MEH-4012: a day order waits for the business to agree an hour.
