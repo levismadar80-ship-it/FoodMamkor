@@ -271,7 +271,7 @@ _PROPERTIES: dict[str, Any] = {
     "pickup_end": _WHEN,
     "cancel_until": _WHEN,
     "product_id": _ID,
-    "item_name": {"type": "string", "maxLength": 120},
+    "item_name": {"type": "string", "maxLength": 200},  # MEH-4443
     "item_description": {"type": "string", "maxLength": 200},
     "reason": {
         "type": "string",

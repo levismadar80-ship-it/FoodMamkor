@@ -222,6 +222,11 @@ only; the desktop chip stayed until MEH-2769.
   without a reason in `SHELL_ONLY`. Add a reason there; don't loosen it.
   Blind spot: the phone's region wrappers (`SHELL_WRAPPERS`) count as the
   shell, so a move between two of them is not caught.
+- **Discovery pages are checked phone and desktop side by side (Sapir
+  15/12).** Every change to `/`, `/producers`, `/map`, `/events`,
+  `/experiences` or `/group-buys`, also at 768 and 1024. Same controls and
+  words on every width, only the place changes; whatever is not on the
+  desktop row is inside «סינון»; no action shown twice.
 
 ---
 

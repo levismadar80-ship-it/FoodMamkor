@@ -13,7 +13,8 @@
  *
  * WHAT IT GATES — AND WHAT IT DELIBERATELY DOES NOT
  * -------------------------------------------------
- * Only product code (`app/`, `components/`, `lib/`) and only the rules in
+ * Product code (`app/`, `components/`, `lib/`) and, since MEH-4467, the unit
+ * tests (`__tests__/`), and only the rules in
  * GATED below: the ones whose finding is a likely bug or a bypass of a repo
  * rule (the repo's own `no-restricted-syntax` selectors, React hooks,
  * `eqeqeq`, Next's rules, dead stores / unused code, unsafe regex, eval).
@@ -58,7 +59,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..", "..");
 const FRONTEND_DIR = join(REPO_ROOT, "frontend");
 const BASELINE_PATH = join(HERE, "eslint-ratchet-baseline.tsv");
-const SCAN_DIRS = ["app", "components", "lib"];
+// __tests__ joined on 15/12/2026 (MEH-4467) for the testing-library / vitest rules.
+const SCAN_DIRS = ["app", "components", "lib", "__tests__"];
 const MAX_BUFFER = 512 * 1024 * 1024;
 
 /** Exact rule ids, or a `prefix/` that gates every rule of that plugin. */
@@ -86,6 +88,10 @@ const GATED = [
   "react-runtime/",
   // MEH-4467: a second file doing a job one file owns (one-owner-per-job.json).
   "one-owner/",
+  // MEH-4467 (Sapir 15/12/2026): test quality. Born at today's counts,
+  // scanned under __tests__/.
+  "testing-library/",
+  "vitest/",
 ];
 
 export function isGated(ruleId) {
@@ -257,7 +263,7 @@ function main() {
 
   const results = captured ? JSON.parse(readFileSync(captured, "utf8")) : runEslint(SCAN_DIRS);
   const scanned = results.filter((r) => SCAN_DIRS.some((d) => relative(FRONTEND_DIR, r.filePath).split(sep)[0] === d));
-  if (scanned.length === 0) fail("ESLint returned 0 files under app/, components/, lib/ — nothing was linted, so nothing was checked.");
+  if (scanned.length === 0) fail("ESLint returned 0 files under app/, components/, lib/, __tests__/ — nothing was linted, so nothing was checked.");
   const current = aggregate(scanned);
   const { risen, fallen, moved } = compare(baseline, current);
   const total = (rows) => [...rows.values()].reduce((a, b) => a + b, 0);

@@ -262,8 +262,10 @@ class ProducerNameChangeRequest(Base):
     # back from the producer at review time: the admin must judge the change
     # she was actually asked to approve, and `producers.name` can move under
     # her (another approved request, an admin edit) between filing and review.
-    current_name = Column(String(100), nullable=False)
-    requested_name = Column(String(100), nullable=False)
+    # MEH-4443: 200, as producers.name — a longer business name could not
+    # file a request at all (the copy failed the column).
+    current_name = Column(String(200), nullable=False)
+    requested_name = Column(String(200), nullable=False)
     reason = Column(Text, nullable=True)
     status = Column(String(20), default="pending", nullable=False, index=True)
     admin_notes = Column(Text, nullable=True)
