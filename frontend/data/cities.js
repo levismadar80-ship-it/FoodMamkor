@@ -231,13 +231,3 @@ export const ISRAEL_CITIES = [
   "פטיש",
   "שדה משה",
 ];
-
-// City keys → HE values are the API/canonical names (Hebrew). Display labels
-// resolve via t(`modals.location.popular_cities.${key}`) so /en/ shows the
-// transliterated form ("Tel Aviv", "Jerusalem", etc.).
-export const POPULAR_LOCATION_CITIES = [
-  { key: "tel_aviv", canonical: "תל אביב-יפו" },
-  { key: "jerusalem", canonical: "ירושלים" },
-  { key: "haifa", canonical: "חיפה" },
-  { key: "beersheba", canonical: "באר שבע" },
-];
