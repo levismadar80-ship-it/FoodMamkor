@@ -16,6 +16,7 @@
  *           Chips primitives reused here); app/[locale]/producer/dashboard/
  *           edit/page.js (GROUPS config, group state, previews map).
  * History:  MEH-1408 (creation — edit-tab hub-and-spoke, shell-only).
+ *           MEH-4467 (a row in one list card; the page draws the card).
  *           MEH-3723 (optional `href`: a tile that opens its own page).
  *
  * RTL: logical properties only; the drill-in caret uses CaretRight +
@@ -47,7 +48,7 @@ export default function EditHubCard({
   href,
   testId,
 }) {
-  const className = "w-full min-h-touch flex items-center justify-between gap-3 p-5 text-start bg-surface border border-border rounded-lg hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition";
+  const className = "w-full min-h-touch flex items-center justify-between gap-3 px-4 py-3.5 text-start hover:bg-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary transition-colors";
   const content = (
     <>
       <span className="min-w-0">
