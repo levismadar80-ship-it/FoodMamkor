@@ -29,7 +29,9 @@ jobs:
   weekly:
     name: Weekly maintenance
     if: github.event.schedule == '40 4 * * 1' || inputs.job == 'weekly'
-    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,7 +69,9 @@ jobs:
   monthly:
     name: Monthly MCP version + reminder
     if: github.event.schedule == '23 6 1 * *' || inputs.job == 'monthly'
-    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,7 +114,9 @@ jobs:
   quarterly:
     name: Quarterly reminder
     if: github.event.schedule == '23 7 2 1,4,7,10 *' || inputs.job == 'quarterly'
-    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
