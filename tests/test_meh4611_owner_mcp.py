@@ -1,0 +1,158 @@
+"""MEH-4611: the owner MCP order tools, fixed after the 11/12 audit.
+
+A day order («השעה בתיאום») can be confirmed from the chat with the agreed
+hour, a refused move comes back as its sentence (not a printed dict), and the
+order shows the dashboard's Hebrew status, every sum also in agorot, and the
+fields that were missing (custom request, paid, pickup code, agreed hour).
+"""
+
+import json
+from datetime import UTC, datetime, time, timedelta
+from pathlib import Path
+
+from app.models.product_orders import ProductOrder
+from app.services import mcp_owner_orders
+from app.utils.clock import ISRAEL_TZ
+from _test_meh3263_order_route__common import stored_order
+from test_owner_mcp_oauth import _call
+import test_owner_mcp_orders as owner_orders
+from test_owner_mcp_orders import _error, _ok, _shop_and_token
+
+flag_on = owner_orders.flag_on
+
+HE_JSON = Path(__file__).resolve().parents[1] / "frontend" / "messages" / "he.json"
+
+
+def _day_order(db, shop):
+    """A day order two days ahead: the slot is the whole Israel day."""
+    day = (datetime.now(ISRAEL_TZ) + timedelta(days=2)).date()
+    start = datetime.combine(day, time(8, 0), tzinfo=ISRAEL_TZ)
+    end = datetime.combine(day, time(20, 0), tzinfo=ISRAEL_TZ)
+    return stored_order(
+        db,
+        shop,
+        slot_start=start.astimezone(UTC).replace(tzinfo=None),
+        slot_end=end.astimezone(UTC).replace(tzinfo=None),
+        time_coordinated=True,
+    )
+
+
+def _confirm(client, token, order, **extra):
+    args = {"order_id": str(order.id), **extra}
+    preview = _ok(_call(client, token, "confirm_order", args))
+    return _call(
+        client,
+        token,
+        "confirm_order",
+        {**args, "confirm": True, "confirm_token": preview["confirm_token"]},
+    )
+
+
+def test_a_day_order_without_an_hour_is_refused_in_words(client, db, flag_on):
+    shop, token = _shop_and_token(client, db)
+    order = _day_order(db, shop)
+    text = _error(_confirm(client, token, order))
+    assert "שעת מסירה" in text
+    assert "'code'" not in text and "order_handover_needed" not in text
+
+
+def test_a_day_order_is_confirmed_with_the_agreed_hour(client, db, flag_on):
+    shop, token = _shop_and_token(client, db)
+    order = _day_order(db, shop)
+    preview = _ok(
+        _call(
+            client,
+            token,
+            "confirm_order",
+            {"order_id": str(order.id), "handover_from": "10:30"},
+        )
+    )
+    assert preview["will_apply"]["handover_from"] == "10:30"
+    assert preview["order"]["time_coordinated"] is True
+    done = _ok(_confirm(client, token, order, handover_from="10:30"))
+    assert done["order"]["status"] == "confirmed"
+    assert done["order"]["agreed_start"].endswith(
+        ("T10:30:00+02:00", "T10:30:00+03:00")
+    )
+    db.expire_all()
+    assert db.get(ProductOrder, order.id).handover_start is not None
+
+
+def test_an_hour_that_is_not_hh_mm_is_refused(client, db, flag_on):
+    shop, token = _shop_and_token(client, db)
+    order = _day_order(db, shop)
+    for bad in ("10", "10:3", "ten"):
+        text = _error(
+            _call(
+                client,
+                token,
+                "confirm_order",
+                {"order_id": str(order.id), "handover_from": bad},
+            )
+        )
+        assert "handover_from" in text and "HH:MM" in text
+
+
+def test_a_proposal_on_a_day_order_carries_the_hour(client, db, flag_on):
+    shop, token = _shop_and_token(client, db)
+    order = _day_order(db, shop)
+    args = {
+        "order_id": str(order.id),
+        "total_agorot": 6000,
+        "note": "המחיר עלה בגלל המשלוח",
+        "handover_from": "12:00",
+        "handover_to": "13:00",
+    }
+    preview = _ok(_call(client, token, "propose_order_change", args))
+    assert preview["will_apply"]["handover_to"] == "13:00"
+    done = _ok(
+        _call(
+            client,
+            token,
+            "propose_order_change",
+            {**args, "confirm": True, "confirm_token": preview["confirm_token"]},
+        )
+    )
+    assert done["order"]["status"] == "change_proposed"
+    assert done["order"]["proposal"]["total_agorot"] == 6000
+
+
+def test_the_order_shows_hebrew_status_agorot_and_the_missing_fields(
+    client, db, flag_on
+):
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop, pickup_code="1234", is_custom=True, guests=12)
+    body = _ok(_call(client, token, "get_order", {"order_id": str(order.id)}))
+    assert body["status_text"] == "חדשה"
+    assert body["total_agorot"] == 5600
+    assert body["estimated_total_agorot"] == 5600
+    assert body["final_total_agorot"] is None
+    assert body["paid"] is False
+    assert body["is_custom"] is True and body["guests"] == 12
+    assert body["pickup_code_required"] is True
+    assert "1234" not in json.dumps(body)  # the customer's proof stays hers
+    assert body["agreed_start"] is None and body["time_coordinated"] is False
+    listed = _ok(_call(client, token, "list_orders"))["orders"][0]
+    assert listed["status_text"] == "חדשה" and listed["total_agorot"] == 5600
+
+
+def test_status_words_are_the_dashboards(client, db):
+    dashboard = json.loads(HE_JSON.read_text(encoding="utf-8"))["dashboard"][
+        "producer"
+    ]["orders"]["status"]
+    assert mcp_owner_orders.STATUS_TEXT_HE == dashboard
+    assert set(mcp_owner_orders.ALL_STATUSES) == set(dashboard)
+
+
+def test_business_status_text_is_hebrew(client, db, flag_on):
+    _, token = _shop_and_token(client, db)
+    body = _ok(_call(client, token, "get_my_business"))
+    assert any("֐" <= ch <= "׿" for ch in body["status_text"])
+
+
+def test_get_my_page_sends_the_opening_hours_it_describes(client, db, flag_on):
+    shop, token = _shop_and_token(client, db)
+    shop.producer.opening_hours = "א׳–ה׳ 8:00–16:00"
+    db.commit()
+    body = _ok(_call(client, token, "get_my_page"))
+    assert body["opening_hours"] == "א׳–ה׳ 8:00–16:00"
