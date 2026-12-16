@@ -15,7 +15,9 @@ import re
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
+from typing import Annotated
+
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.constants import PICKUP_CODE_DIGITS
 from app.routers.google_rating import SEARCH_QUERY_MAX
@@ -63,17 +65,46 @@ _BASE = {
 
 
 @pytest.mark.parametrize("model", [ReviewReportCreate, ProducerInfoReportCreate])
-def test_report_email_refused_one_past_its_name(model: type) -> None:
-    fits = "a" * (EMAIL_MAX - len("@b.co")) + "@b.co"
-    model(**_BASE[model], reporter_email="a@b.co")  # control: the payload is valid
+def test_report_email_takes_an_address_of_exactly_its_name(model: type) -> None:
+    # email-validator refuses anything past 254 on its own, so the Field cap
+    # names the number for the form; what can break here is a cap set below it.
+    exact = "a" * (EMAIL_MAX - len("@b.co")) + "@b.co"
+    assert model(**_BASE[model], reporter_email=exact).reporter_email == exact
     with pytest.raises(ValidationError):
-        model(**_BASE[model], reporter_email="a" + fits)
-    assert len("a" + fits) == EMAIL_MAX + 1
+        model(**_BASE[model], reporter_email="a" + exact)
 
 
 def test_pickup_code_has_its_named_digits() -> None:
     codes = {new_pickup_code() for _ in range(50)}
     assert all(len(c) == PICKUP_CODE_DIGITS and c.isdigit() for c in codes)
+
+
+def test_pickup_code_schemas_take_the_named_digits() -> None:
+    # The handed-in check and the rescue order out-schemas validate the code
+    # the generators mint; a pattern left at another length refuses real codes.
+    good, long = "1" * PICKUP_CODE_DIGITS, "1" * (PICKUP_CODE_DIGITS + 1)
+    from app.schemas import product_order_buy, rescue
+
+    fields = [
+        m.model_fields["pickup_code"]
+        for mod in (product_order_buy, rescue)
+        for m in vars(mod).values()
+        if isinstance(m, type)
+        and issubclass(m, BaseModel)
+        and "pickup_code" in m.model_fields
+    ]
+    # Only the fields that check the code; the others pass it through.
+    fields = [f for f in fields if f.metadata]
+    assert len(fields) >= 5, (
+        "control: the scan finds the handed-in and the two out-schemas"
+    )
+    adapter_good = [
+        TypeAdapter(Annotated[f.annotation, f]).validate_python(good) for f in fields
+    ]
+    assert adapter_good == [good] * len(fields)
+    for f in fields:
+        with pytest.raises(ValidationError):
+            TypeAdapter(Annotated[f.annotation, f]).validate_python(long)
 
 
 def test_google_search_query_limit_is_the_route_limit() -> None:
@@ -106,7 +137,7 @@ def test_server_constants_carry_the_names() -> None:
 # Source text on purpose: nothing at runtime notices a `SHARED.<key>` that is
 # not in the JSON. It reads as `undefined`, and `maxLength={undefined}` is no
 # limit at all, silently.
-_REF = re.compile(r"\b(?:SHARED|serverConstants)((?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
+_REF = re.compile(r"\b(?:SHARED|SERVER|serverConstants)((?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
 
 
 def _refs() -> list[tuple[str, str]]:

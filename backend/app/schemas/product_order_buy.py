@@ -19,6 +19,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.constants import PICKUP_CODE_PATTERN  # MEH-4443
 from app.limits import cap_list
 from app.models.product_orders import (
     PRODUCT_ORDER_CHANNELS,
@@ -515,4 +516,4 @@ class HandedIn(BaseModel):
 
     # The four digits the buyer says at the counter. Optional: a delivery has
     # no counter, and a buyer who lost her code is known by name and phone.
-    pickup_code: str | None = Field(default=None, pattern=r"^[0-9]{4}$")
+    pickup_code: str | None = Field(default=None, pattern=PICKUP_CODE_PATTERN)
