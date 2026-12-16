@@ -189,7 +189,7 @@ class TestResubmitFromRejected:
         limiter._storage.reset()
         fourth = client.post(REVIEW, headers=headers)
         assert fourth.status_code == 409
-        assert fourth.json()["detail"] == "הגעתן למספר השליחות המקסימלי — צרו איתנו קשר"
+        assert fourth.json()["detail"] == "הגעתם למספר השליחות המקסימלי — צרו איתנו קשר"
         row = _fresh(db, producer)
         assert row.status == "rejected"
         assert row.resubmission_count == MAX_PRODUCER_RESUBMISSIONS

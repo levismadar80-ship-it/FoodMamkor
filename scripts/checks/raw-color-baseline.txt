@@ -109,6 +109,7 @@ frontend/components/StoryCardCanvas.jsx:hex:#e8823a
 frontend/components/StoryCardCanvas.jsx:hex:#ffffff
 frontend/components/SupportContactSheet.jsx:arb:#25d366
 frontend/components/VideoChip.jsx:bg-black
+frontend/components/icons/BrandSeedGlyph.jsx:hex:#f5f0e8
 frontend/components/ui/GoogleButton.jsx:hex:#34a853
 frontend/components/ui/GoogleButton.jsx:hex:#4285f4
 frontend/components/ui/GoogleButton.jsx:hex:#ea4335
