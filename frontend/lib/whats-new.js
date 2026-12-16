@@ -45,7 +45,10 @@ export const WHATS_NEW_RELEASES = [
   // here verbatim (i0–i2 product_orders, i3 posts), under Sapir's 11/12
   // 18:24 approval of all wording for this release («מאשרת גם את כל
   // הניסוחים וכל מה שצריך כדי שהיא תעלה»). The English lines are the
-  // release thread's translation.
+  // release thread's translation. i4 (product_details, import from a Google
+  // Sheet or CSV) and i5 (product_orders, confirmed orders in the calendar)
+  // came later from the same pending list, moved verbatim by #6683 (16/12),
+  // which emptied it; hence items: 6.
   { version: "1.5.47", key: "v1_5_47", date: "2026-12-12", items: 6 },
   // 1.5.46 (12/12): focused patch release with #6372, which avoids repeating
   // the «משלוח» category when a city is selected. No new business tool or
