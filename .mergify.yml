@@ -1,18 +1,8 @@
-# Merge queue for staging (MEH-4440, Sapir 08/12/2026).
-#
-# A thread that finished a PR (gates green, rule-5a reviewer done, evidence
-# lines in the body) adds the label `merge-queue`. Mergify then merges it into
-# staging on its own, one PR at a time, in the order they were queued. This
-# replaces the manual merge train.
-#
-# Checks run IN PLACE: batch_size 1 + max_parallel_checks 1, so Mergify never
-# opens draft PRs or mergify/* branches. Both would be red here by design:
-# pr-checks.yml skips every leg on a draft (MEH-4226, MEH-4178), and the
-# Branch name gate allows feature/*, levismadar80/* and dependabot/* only.
-#
-# What the queue does NOT do: resolve a text conflict. A conflicting PR leaves
-# the queue; its own thread merges staging into it and pushes once.
-# Release PRs (staging -> main) are out of scope: base=staging only.
+# Staging merge queue (MEH-4440). Keep both condition lists identical so
+# Mergify validates the original PR instead of opening a speculative draft.
+# The project CI rejects mergify/* branch names. Retain all required GitHub
+# checks; also require the guard job itself so a timed-out job cannot pass
+# through a successful summary that treated its cancellation as superseded.
 
 queue_rules:
   - name: staging
@@ -21,14 +11,22 @@ queue_rules:
       - -draft
       - label=merge-queue
       - label!=do-not-merge
-    merge_conditions:
-      # The three checks the protect-staging ruleset requires. «Staging health»
-      # is a commit status; Mergify's check-success matches statuses too.
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
       - check-success=Staging health
+      - check-success=@github-actions/Repo guards
+    merge_conditions:
+      - base=staging
+      - -draft
+      - label=merge-queue
+      - label!=do-not-merge
+      - check-success=CI gate (required)
+      - check-success=Deploy gate (required)
+      - check-success=Staging health
+      - check-success=@github-actions/Repo guards
     merge_method: squash
     batch_size: 1
+    max_checks_retries: 0
 
 pull_request_rules:
   - name: queue PRs labeled merge-queue
@@ -42,4 +40,5 @@ pull_request_rules:
 merge_queue:
   # One PR at a time: one push to staging = one full E2E run, and the account
   # has a 20-job cap (one self-hosted runner once the repo is private).
+  mode: serial
   max_parallel_checks: 1
