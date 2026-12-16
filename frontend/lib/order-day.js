@@ -93,3 +93,46 @@ export function groupDay(orders, day) {
     deliveries: groupBy(deliveries, (order) => (order.place_label ?? "").trim(), byRoute),
   };
 }
+
+/**
+ * MEH-4232: one place's list only (data minimisation: a pickup-point host or a
+ * driver gets her own group, not the other places' buyers). `point` keeps that
+ * pickup group and no delivery; `zone` the reverse. Neither: the whole day.
+ * @param {ReturnType<typeof groupDay>} day
+ * @param {{ point?: string, zone?: string }} pick the place_label to keep
+ * @returns {ReturnType<typeof groupDay>}
+ */
+export function filterToGroup(day, { point = "", zone = "" } = {}) {
+  if (!point && !zone) return day;
+  const pickups = point ? day.pickups.filter((place) => place.label === point) : [];
+  const deliveries = zone ? day.deliveries.filter((place) => place.label === zone) : [];
+  const count = [...pickups, ...deliveries].reduce((sum, place) => sum + place.orders.length, 0);
+  return { count, pickups, deliveries };
+}
+
+/** How many named places the day splits into: the per-place link shows from 2. */
+export function placeCount(/** @type {ReturnType<typeof groupDay>} */ day) {
+  return day.pickups.length + day.deliveries.length;
+}
+
+/**
+ * «What to pack» for a filtered view, from the shown orders' own lines (the
+ * server's prep list counts the whole day, so it would leak the other places).
+ * @param {ReturnType<typeof groupDay>} day
+ * @returns {any[]} lines shaped as the prep list's: name, variant_name, options, price_unit, confirmed
+ */
+export function packLinesOf(day) {
+  /** @type {Map<string, any>} */
+  const lines = new Map();
+  for (const group of [...day.pickups, ...day.deliveries]) {
+    for (const order of group.orders) {
+      for (const item of order.items ?? []) {
+        const key = JSON.stringify([item.name, item.variant_name ?? "", item.options ?? [], item.price_unit ?? ""]);
+        const line = lines.get(key) ?? { name: item.name, variant_name: item.variant_name, options: item.options, price_unit: item.price_unit, confirmed: 0 };
+        line.confirmed += Number(item.qty) || 0;
+        lines.set(key, line);
+      }
+    }
+  }
+  return [...lines.values()];
+}

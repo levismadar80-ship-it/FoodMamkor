@@ -1,0 +1,162 @@
+// MEH-4232 — the day sheet for ONE place only: a pickup-point host or a driver
+// gets her own group, never another place's buyers (data minimisation).
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "@/messages/he.json";
+
+let search = "d=2026-12-04";
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  Link: ({ children, href, ...rest }) => <a href={String(href)} {...rest}>{children}</a>,
+}));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
+vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-03" }));
+const accepted = vi.fn();
+const prep = vi.fn();
+vi.mock("@/lib/product-orders", async (orig) => ({ ...(await orig()), loadAcceptedOrders: () => accepted() }));
+vi.mock("@/lib/daily-stock-owner", async (orig) => ({ ...(await orig()), loadPrepList: () => prep() }));
+
+import { filterToGroup, groupDay, packLinesOf, placeCount } from "@/lib/order-day";
+import DaySheetClient from "@/app/[locale]/producer/dashboard/orders/day/DaySheetClient";
+
+let n = 0;
+function order(over = {}) {
+  n += 1;
+  return {
+    id: `0d000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    status: "confirmed", fulfilment: "pickup",
+    slot_start: "2026-12-04T07:00:00Z", slot_end: "2026-12-04T08:00:00Z",
+    items: [{ name: "חלה", qty: 2, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }],
+    customer_name: `לקוחה ${n}`, customer_phone: "972501234567",
+    delivery_city: null, delivery_address: null, place_label: null, note: null, owed: false,
+    ...over,
+  };
+}
+
+const A = order({ place_label: "נקודה א", customer_name: "אורנה אלפא", customer_phone: "972501111111", items: [{ name: "עוגת א", qty: 3, price_unit: "unit" }] });
+const B = order({ place_label: "נקודה ב", customer_name: "בנימין בטא", customer_phone: "972502222222", items: [{ name: "עוגת ב", qty: 1, price_unit: "unit" }] });
+const B2 = order({ place_label: "נקודה ב", customer_name: "בתיה בטא", customer_phone: "972503333333", items: [{ name: "עוגת ב", qty: 2, price_unit: "unit" }] });
+const Z = order({ fulfilment: "delivery", place_label: "אזור צפון", customer_name: "זהבה זטא", customer_phone: "972504444444", delivery_city: "חיפה", delivery_address: "הנביאים 3" });
+
+function show(query) {
+  search = query;
+  return render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <DaySheetClient />
+    </NextIntlClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  accepted.mockReset();
+  prep.mockReset();
+  prep.mockResolvedValue([{ day: "2026-12-04", lines: [{ product_id: "p", variant_id: null, name: "עוגת א", variant_name: null, confirmed: 99 }] }]);
+});
+
+describe("filterToGroup / packLinesOf / placeCount", () => {
+  const day = groupDay([A, B, B2, Z], "2026-12-04");
+  it("no filter returns the whole day", () => {
+    expect(filterToGroup(day, {})).toBe(day);
+    expect(placeCount(day)).toBe(3);
+  });
+  it("a point keeps only that pickup group and no delivery", () => {
+    const only = filterToGroup(day, { point: "נקודה ב" });
+    expect(only.count).toBe(2);
+    expect(only.deliveries).toEqual([]);
+    expect(JSON.stringify(only)).not.toContain("אורנה");
+    expect(JSON.stringify(only)).not.toContain("972501111111");
+  });
+  it("a zone keeps only that delivery group", () => {
+    const only = filterToGroup(day, { zone: "אזור צפון" });
+    expect(only.count).toBe(1);
+    expect(only.pickups).toEqual([]);
+  });
+  it("an unknown place is an empty day", () => {
+    expect(filterToGroup(day, { point: "אין כזו" }).count).toBe(0);
+  });
+  it("0 groups: no places, no pack lines", () => {
+    const none = groupDay([], "2026-12-04");
+    expect(placeCount(none)).toBe(0);
+    expect(packLinesOf(none)).toEqual([]);
+  });
+  it("packs from the shown orders only, summing a line", () => {
+    const lines = packLinesOf(filterToGroup(day, { point: "נקודה ב" }));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ name: "עוגת ב", confirmed: 3 });
+  });
+});
+
+describe("DaySheetClient with ?point= / ?zone=", () => {
+  it("many places, filter off: every group has its own-list link, with the right href", async () => {
+    accepted.mockResolvedValue([A, B, Z]);
+    show("d=2026-12-04");
+    await screen.findByTestId("order-day-sheet");
+    const links = screen.getAllByTestId("order-day-only-link");
+    expect(links).toHaveLength(3);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(expect.arrayContaining([
+      `/producer/dashboard/orders/day?d=2026-12-04&point=${encodeURIComponent("נקודה ב")}`,
+      `/producer/dashboard/orders/day?d=2026-12-04&zone=${encodeURIComponent("אזור צפון")}`,
+    ]));
+    expect(screen.queryByTestId("order-day-filtered")).toBeNull();
+    expect(screen.getAllByTestId("order-day-row")).toHaveLength(3);
+    // Control for the filtered test below: unfiltered, point A's phone IS on the page.
+    expect(screen.getByTestId("order-day-page")).toHaveTextContent("050-111-1111");
+  });
+
+  it("filter on: point B's list holds no name, phone, or pack line of point A or the zone", async () => {
+    accepted.mockResolvedValue([A, B, B2, Z]);
+    show(`d=2026-12-04&point=${encodeURIComponent("נקודה ב")}`);
+    await screen.findByTestId("order-day-sheet");
+    const page = screen.getByTestId("order-day-page");
+    expect(within(page).getAllByTestId("order-day-row")).toHaveLength(2);
+    for (const gone of ["אורנה אלפא", "050-111-1111", "זהבה זטא", "050-444-4444", "הנביאים 3", "עוגת א"]) {
+      expect(page).not.toHaveTextContent(gone);
+    }
+    expect(page).toHaveTextContent("בנימין בטא");
+    expect(page).toHaveTextContent("050-222-2222");
+    // The pack list is this point's own: 3 × עוגת ב, not the server's 99 × עוגת א.
+    const pack = screen.getByTestId("order-day-pack");
+    expect(within(pack).getAllByTestId("order-day-pack-line")).toHaveLength(1);
+    expect(pack).toHaveTextContent("עוגת ב");
+    expect(screen.getByTestId("order-day-count")).toHaveTextContent("שתי הזמנות");
+    expect(screen.getByTestId("order-day-filtered")).toHaveTextContent("נקודה ב");
+    expect(screen.getByTestId("order-day-show-all").getAttribute("href")).toBe("/producer/dashboard/orders/day?d=2026-12-04");
+    expect(screen.queryByTestId("order-day-only-link")).toBeNull();
+    expect(screen.getByTestId("order-day-print")).toBeInTheDocument();
+  });
+
+  it("filter on a zone shows only that zone's deliveries", async () => {
+    accepted.mockResolvedValue([A, B, Z]);
+    show(`d=2026-12-04&zone=${encodeURIComponent("אזור צפון")}`);
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.queryByTestId("order-day-pickups")).toBeNull();
+    expect(screen.getByTestId("order-day-page")).not.toHaveTextContent("אורנה אלפא");
+    expect(screen.getByTestId("order-day-page")).toHaveTextContent("זהבה זטא");
+  });
+
+  it("1 group: no own-list link (nothing to split)", async () => {
+    accepted.mockResolvedValue([B, B2]);
+    show("d=2026-12-04");
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.queryByTestId("order-day-only-link")).toBeNull();
+    expect(screen.getAllByTestId("order-day-row")).toHaveLength(2);
+  });
+
+  it("0 groups: empty message, no link, no print", async () => {
+    accepted.mockResolvedValue([]);
+    show("d=2026-12-04");
+    await screen.findByTestId("order-day-empty");
+    expect(screen.queryByTestId("order-day-only-link")).toBeNull();
+    expect(screen.queryByTestId("order-day-print")).toBeNull();
+  });
+
+  it("an unknown point shows the empty message and a way back to the whole day", async () => {
+    accepted.mockResolvedValue([A, B]);
+    show(`d=2026-12-04&point=${encodeURIComponent("אין כזו")}`);
+    await screen.findByTestId("order-day-empty");
+    expect(screen.getByTestId("order-day-show-all")).toBeInTheDocument();
+    expect(screen.queryByTestId("order-day-row")).toBeNull();
+  });
+});

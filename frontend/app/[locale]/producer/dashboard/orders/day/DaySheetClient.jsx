@@ -24,12 +24,13 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonList } from "@/components/Skeleton";
+import { isolate } from "@/lib/bidi";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { loadAcceptedOrders } from "@/lib/product-orders";
 import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
-import { groupDay, orderDays } from "@/lib/order-day";
+import { filterToGroup, groupDay, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
 import useIsraelToday from "@/lib/use-israel-today";
 import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
 
@@ -94,16 +95,28 @@ export default function DaySheetClient() {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const today = useIsraelToday();
-  const asked = useSearchParams().get("d") ?? "";
+  const search = useSearchParams();
+  const asked = search.get("d") ?? "";
+  // MEH-4232: one place's own list (a pickup point or a delivery zone), by its name.
+  const point = search.get("point") ?? "";
+  const zone = search.get("zone") ?? "";
+  const filtered = Boolean(point || zone);
   const { orders, prep, failed, prepFailed, retry } = useDayData();
   // MEH-4462: a day with only a group buy or bags is a working day too.
   const toolDays = (prep ?? []).filter((d) => hasToolLines({ day: d }) && d.day >= today).map((d) => d.day);
   const days = orders ? [...new Set([...orderDays(orders, today), ...toolDays])].sort() : [];
   const day = isDay(asked) ? asked : (days[0] ?? today);
-  const groups = orders ? groupDay(orders, day) : null;
-  const prepDay = prep ? prep.find((d) => d.day === day) : null;
-  const packLines = prep ? (prepDay?.lines ?? []) : null;
+  const whole = orders ? groupDay(orders, day) : null;
+  const groups = whole ? filterToGroup(whole, { point, zone }) : null;
+  // A place's own list packs from its own orders; the server's counts, group
+  // buys and bags are the whole day's, so they stay out of it.
+  const prepDay = prep && !filtered ? prep.find((d) => d.day === day) : null;
+  const packLines = filtered ? (groups ? packLinesOf(groups) : null) : prep ? (prepDay?.lines ?? []) : null;
   const withTools = hasToolLines({ day: prepDay });
+  const dayHref = `${ORDERS_PATH}/day?d=${day}`;
+  const canSplit = Boolean(whole) && !filtered && placeCount(whole) > 1;
+  const pointHref = canSplit ? (/** @type {string} */ label) => `${dayHref}&point=${encodeURIComponent(label)}` : null;
+  const zoneHref = canSplit ? (/** @type {string} */ label) => `${dayHref}&zone=${encodeURIComponent(label)}` : null;
   const hasWork = Boolean(groups && (groups.count > 0 || withTools));
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 print:p-0 space-y-4" data-testid="order-day-page">
@@ -135,6 +148,14 @@ export default function DaySheetClient() {
         )}
       </div>
       <DayChips days={days} day={day} />
+      {filtered && (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm text-text" data-testid="order-day-filtered">
+          <span className="font-semibold">{t("day.only_shown", { label: isolate(point || zone) })}</span>
+          <Link href={dayHref} className="inline-flex items-center min-h-touch font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm print:hidden" data-testid="order-day-show-all">
+            {t("day.show_all")}
+          </Link>
+        </p>
+      )}
       {!orders && !failed && <SkeletonList />}
       {failed && (
         <div className="space-y-2" data-testid="order-day-failed">
@@ -143,7 +164,7 @@ export default function DaySheetClient() {
         </div>
       )}
       {groups && !hasWork && <p className="text-fg-muted" data-testid="order-day-empty">{t("day.empty")}</p>}
-      {hasWork && groups && <OrderDaySheet groups={groups} packLines={packLines} packFailed={prepFailed} packTools={prepDay} />}
+      {hasWork && groups && <OrderDaySheet groups={groups} packLines={packLines} packFailed={prepFailed} packTools={prepDay} pointHref={pointHref} zoneHref={zoneHref} />}
     </div>
   );
 }

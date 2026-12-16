@@ -60,4 +60,31 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       await owner.close();
     }
   });
+
+  test("a point's own list (?point=) holds nothing of the other point or the zones (MEH-4232)", async ({ page, browser }) => {
+    await page.goto("/");
+    const owner = await ownerContext(browser, new URL(page.url()).origin, MANY.owner);
+    try {
+      const seeded = await seededOrders(owner);
+      const sheet = await owner.newPage();
+      await sheet.goto(`/producer/dashboard/orders/day?d=${seeded.day}`);
+
+      // The link is on point B's group; it opens the same day filtered to B.
+      const groupB = sheet.getByTestId("order-day-pickups").getByTestId("order-day-group").filter({ hasText: seeded.pickupB });
+      await expect(groupB).toHaveCount(1, { timeout: 20_000 });
+      await groupB.getByTestId("order-day-only-link").click();
+      await expect(sheet).toHaveURL(/[?&]point=/);
+
+      const page2 = sheet.getByTestId("order-day-page");
+      await expect(page2.getByTestId("order-day-row").filter({ hasText: seeded.pickupB })).toHaveCount(1, { timeout: 20_000 });
+      // Every seeded buyer shares one phone, so the names carry the check.
+      for (const other of [seeded.pickupA, seeded.delivery, seeded.krayot]) {
+        await expect(page2).not.toContainText(other);
+      }
+      await expect(sheet.getByTestId("order-day-deliveries")).toHaveCount(0);
+      await expect(sheet.getByTestId("order-day-show-all")).toBeVisible();
+    } finally {
+      await owner.close();
+    }
+  });
 });
