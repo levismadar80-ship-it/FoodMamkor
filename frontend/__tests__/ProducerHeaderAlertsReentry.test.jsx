@@ -164,6 +164,24 @@ describe("ProducerHeader — single AlertPrefsPanel mount (MEH-1693)", () => {
     );
   });
 
+  // MEH-4467: the signed-out reset runs during render, not in the watch effect.
+  // Signing out with the panel open must still drop `favorited`, which asks
+  // the page to close the panel (a stale true would re-open it on sign-in).
+  it("signing out drops the favorite and asks the page to close the panel", async () => {
+    mockUser = { id: "u-1" };
+    mockFavorited = true;
+    const onCloseAlerts = vi.fn();
+    const { rerender } = renderHeader({ alertsOpen: true, onCloseAlerts });
+    await waitFor(() => expect(screen.getAllByTestId("alert-prefs-panel")).toHaveLength(1));
+    onCloseAlerts.mockClear(); // the first frame (favorited still false) already asked once
+    mockUser = null;
+    rerender(
+      <ProducerHeader producer={producer} primaryCategory={null} hasImages alertsOpen onCloseAlerts={onCloseAlerts} />
+    );
+    await waitFor(() => expect(onCloseAlerts).toHaveBeenCalled());
+    expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
+  });
+
   it("alertsOpen=false keeps the panel closed — it is not self-opening", async () => {
     mockUser = { id: "u-1" };
     mockFavorited = true;

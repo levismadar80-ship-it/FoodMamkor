@@ -62,10 +62,20 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import api from "@/lib/api";
+import { ensureFavoritesLoaded, resetFavoritesCache } from "@/lib/favorites-cache";
 import FavoritesClient from "@/app/[locale]/favorites/FavoritesClient";
 import AdminAnalyticsPage from "@/app/[locale]/admin/analytics/page";
 
-beforeEach(() => {
+beforeEach(async () => {
+  // MEH-4431: the shared favorites-cache loads once per session, from the same
+  // GET /users/me/favorites the page reads. The retry case queues two `…Once`
+  // answers for the PAGE's reads; it passed only when an earlier case had
+  // already settled the cache, and run first the cache's own read took one of
+  // them. Every case now starts with the cache settled (its load failed, as
+  // api.get's default does), the state a later visit in the session has.
+  api.get.mockReset();
+  resetFavoritesCache();
+  await ensureFavoritesLoaded();
   vi.clearAllMocks();
 });
 

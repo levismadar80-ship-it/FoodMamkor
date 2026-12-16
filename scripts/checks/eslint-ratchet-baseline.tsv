@@ -2052,8 +2052,6 @@ frontend/app/[locale]/messages/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	design-system/no-html-heading	2
-frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	react-hooks/set-state-in-effect	1
-frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-radio	1
@@ -2109,9 +2107,6 @@ frontend/components/InstallPrompt.jsx	react-hooks/refs	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/LocationModal.jsx	design-system/no-html-heading	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
-frontend/components/MapComponent.jsx	react-hooks/exhaustive-deps	1
-frontend/components/MapComponent.jsx	react-hooks/immutability	2
-frontend/components/MapComponent.jsx	react-hooks/refs	6
 frontend/components/MapProducerCard.jsx	design-system/no-html-heading	1
 frontend/components/OrderDateRow.jsx	no-restricted-syntax	1
 frontend/components/PageFillPanel.jsx	design-system/no-html-heading	2
@@ -2123,9 +2118,6 @@ frontend/components/ProducerOAuthButtons.jsx	no-restricted-syntax	1
 frontend/components/ProducerUpdatesButton.jsx	react-hooks/refs	1
 frontend/components/ProducerUpdatesButton.jsx	react-hooks/set-state-in-effect	2
 frontend/components/ProducersClient.jsx	design-system/no-html-heading	2
-frontend/components/ProducersClient.jsx	react-hooks/exhaustive-deps	1
-frontend/components/ProducersClient.jsx	react-hooks/refs	2
-frontend/components/ProducersClient.jsx	react-hooks/set-state-in-effect	3
 frontend/components/ProductOrganizer.jsx	design-system/no-html-heading	2
 frontend/components/ProductOrganizer.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProductsSection.jsx	design-system/no-html-heading	1
@@ -2144,7 +2136,6 @@ frontend/components/ReportInfoModal.jsx	jsx-a11y/no-autofocus	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-heading	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-radio	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
-frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	2
 frontend/components/SaveButton.jsx	react-hooks/refs	1
 frontend/components/StoryCardCanvas.jsx	sonarjs/super-linear-regex	1
 frontend/components/SupportContactSheet.jsx	design-system/no-html-heading	1
