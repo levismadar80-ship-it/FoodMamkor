@@ -199,13 +199,19 @@ load only then (code.claude.com/docs/en/memory). So:
   hands back the conclusion. A repeated edit is a codemod, not file-by-file
   hand edits. Only the tests the change touches, then one full run before the
   PR. One CI check at the time the run should end, not every few minutes.
-- **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
-  reviewer run, evidence lines in the body) gets the label `merge-queue`, set
-  last, after the rule-38 self-check (reviewer, evidence lines, rule-40 E2E
-  quote), because Mergify checks only the required gates. Mergify (`.mergify.yml`) merges
-  it into staging when its required checks are green, one PR at a time. It
-  does not fix conflicts: a PR that conflicts leaves the queue, and its own
-  thread merges staging in and pushes once. Releases to main stay manual.
+- **Merge queue (16/12, MEH-4440):** prepare fixes in parallel. Group only
+  dependent changes in a small integration PR and record its member PRs and
+  heads. Test the combined head against the current `staging` tip. A green
+  result on a member or an earlier base does not qualify the group.
+  Before queueing, verify the current base is an ancestor of the tested head,
+  all required checks passed on that head, and rule 38's self-check is complete
+  (reviewer, evidence lines and rule 40's E2E quote, including applicable WebKit).
+  Apply `merge-queue` last. Mergify processes one PR at a time.
+  If `staging` advances or a conflict arises, the owning thread merges the new
+  base into the candidate, resolves conflicts, pushes once and verifies the
+  new checks before requeueing. GitHub's strict required checks on
+  `protect-staging` enforce freshness. Keep all approval holds above.
+  Verify each member landed before closing it. Releases to main stay manual.
 - **Stale CI runs are cancelled without asking (Sapir 15/12/2026, every
   account).** When the Actions queue is slowing merges, a thread cancels the
   queued `PR Checks`, `Deploy` and `E2E Tests` runs whose commit is no longer
