@@ -17,6 +17,10 @@ from app.models.product_orders import (
     ProductOrderItem,
     ProductOrderNotification,
 )
+from fastapi import HTTPException
+
+from app.models.product_order_payments import ProductOrderPayment
+from app.services import product_order_actions as actions
 from app.services.product_daily_stock import israel_day
 from app.utils.clock import utc_now
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
@@ -189,4 +193,66 @@ def test_a_past_day_is_refused_in_hebrew(client, db, flag_on):
     day = israel_day(utc_now() - timedelta(days=2)).isoformat()
     res = _post(client, shop.headers, shop.bread, day)
     assert res.status_code == 422
-    assert res.json()["detail"]["code"] == "sold_out_past_day"
+    assert res.json()["detail"]["code"] == "sold_out_day_out_of_range"
+
+
+def test_a_day_far_ahead_is_refused_not_a_500(client, db, flag_on):
+    shop = Shop(db)
+    for day in ("9999-12-31", israel_day(utc_now() + timedelta(days=200)).isoformat()):
+        res = _post(client, shop.headers, shop.bread, day)
+        assert res.status_code == 422, day
+
+
+def test_a_ready_order_loses_the_line_too(client, db, flag_on):
+    shop = Shop(db)
+    cake = _cake(db, shop)
+    order = _order(db, shop, "ready", [_line(shop.bread, BREAD), _line(cake, CAKE)], pickup_code="7777")
+    res = _post(client, shop.headers, shop.bread, _day(order))
+    assert [o["id"] for o in res.json()["changed"]] == [str(order.id)]
+    assert _fresh(db, order).status == "ready"
+
+
+def test_an_order_with_a_payment_is_left_for_her_card(client, db, flag_on):
+    shop = Shop(db)
+    cake = _cake(db, shop)
+    marked = _order(db, shop, "confirmed", [_line(shop.bread, BREAD), _line(cake, CAKE)],
+                    pickup_code="1111", paid_at=utc_now())
+    logged = _order(db, shop, "confirmed", [_line(shop.bread, BREAD), _line(cake, CAKE)], pickup_code="2222")
+    db.add(ProductOrderPayment(order_id=logged.id, amount_agorot=1000, method="cash",
+                               paid_on=israel_day(utc_now())))
+    db.commit()
+    res = _post(client, shop.headers, shop.bread, _day(marked))
+    assert (res.json()["changed"], res.json()["skipped"]) == ([], 2)
+    assert len(_fresh(db, marked).items) == 2 and len(_fresh(db, logged).items) == 2
+
+
+def test_only_a_priced_weighed_line_is_closed_not_skipped(client, db, flag_on):
+    shop = Shop(db)
+    order = _order(db, shop, "confirmed", [_line(shop.cheese, 11000, price_is_estimate=True)],
+                   final_total_agorot=12100, pickup_code="3333")
+    res = _post(client, shop.headers, shop.cheese, _day(order))
+    assert [o["id"] for o in res.json()["closed"]] == [str(order.id)]
+    assert _fresh(db, order).status == "cancelled"
+
+
+def test_a_refused_close_leaves_that_order_only(client, db, flag_on, monkeypatch):
+    """A move refused for one order (its savepoint rolls back) does not stop or
+    undo the others."""
+    shop = Shop(db)
+    cake = _cake(db, shop)
+    first = _order(db, shop, "pending", [_line(shop.bread, BREAD)])
+    second = _order(db, shop, "pending", [_line(shop.bread, BREAD), _line(cake, CAKE)])
+    real = actions.business_simple_move
+
+    def refuse(db_, order_id, *args):
+        real(db_, order_id, *args)  # the move happens, then is refused
+        raise HTTPException(status_code=409, detail="x")
+
+    monkeypatch.setattr(actions, "business_simple_move", refuse)
+    res = _post(client, shop.headers, shop.bread, _day(first))
+    assert res.status_code == 200, res.text
+    assert (res.json()["closed"], res.json()["skipped"]) == ([], 1)
+    assert [o["id"] for o in res.json()["changed"]] == [str(second.id)]
+    assert _fresh(db, first).status == "pending"
+    assert _owed(db, first) == 0
+    assert [i.name for i in _fresh(db, second).items] == ["עוגת גבינה"]

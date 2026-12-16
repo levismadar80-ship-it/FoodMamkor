@@ -535,6 +535,9 @@ def mark_order_paid(  # noqa: PLR0913
     return _done(db, response, set_order_paid(db, own, body.paid), access)
 
 
+SOLD_OUT_MAX_DAYS_AHEAD = 90
+
+
 # MEH-4296: «נגמר» for a day, from «מה להכין». Every open order of that day
 # loses the product; one that held only it is closed with the usual message.
 @router.post("/sold-out", response_model=SoldOutOut)
@@ -546,12 +549,15 @@ def sold_out_day(  # noqa: PLR0913
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    if body.day < datetime.now(ISRAEL_TZ).date():
+    today = datetime.now(ISRAEL_TZ).date()
+    # Today or a day ahead, within a season: a far date has no orders and
+    # date.max would overflow the day bounds.
+    if not today <= body.day <= today + timedelta(days=SOLD_OUT_MAX_DAYS_AHEAD):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=api_error_detail(
-                "sold_out_past_day",
-                "אפשר לסמן שמוצר נגמר רק להיום או ליום שעוד לא הגיע",
+                "sold_out_day_out_of_range",
+                "אי אפשר לסמן שמוצר נגמר ליום הזה. אפשר רק להיום או לימים הקרובים.",
             ),
         )
     result = sold_out_for_day(

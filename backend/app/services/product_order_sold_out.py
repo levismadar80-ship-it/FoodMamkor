@@ -11,12 +11,16 @@ Touches:  product_orders / product_order_items (rows locked), products.in_stock;
 Does NOT: message the buyer of an order that only lost a line: there is no
           approved WhatsApp template for that (Sapir 16/12, no Meta template);
           the owner's screen offers a ready WhatsApp text instead. Does NOT
-          touch an order waiting for the buyer's answer to a proposed change
-          (its proposed total was priced with the line), nor a weighed line
-          whose final price was already set (what that line cost is not
-          known): both are counted as skipped and stay for her to handle on
-          the order's own card. Does NOT substitute a product or refund.
-          Does NOT commit: the route does.
+          touch, and counts as skipped for her to handle on the order's own
+          card: an order waiting for the buyer's answer to a proposed change
+          (its proposed total was priced with the line), a weighed line whose
+          final price was already set (what that line cost is not known), and
+          an order with a payment already marked or logged (what is owed back
+          is hers to settle). Does NOT recompute the delivery fee or check the
+          minimum order: a lower subtotal never raises the fee, and the
+          minimum guards the buyer's cart, not the business's own change.
+          Does NOT substitute a product or refund. Does NOT commit: the route
+          does.
 Related:  app/services/product_options.py mark_order_sold_out (the per-order
           «אזל» on a decline), app/services/product_daily_stock.py (the days)
 History:  MEH-4296 (creation, 16/12/2026)
@@ -33,6 +37,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models.models import Product
+from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
     ProductOrder,
@@ -95,24 +100,33 @@ def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
         order.final_total_agorot = lowered_final
 
 
+def _paid_any(db: Session, order: ProductOrder) -> bool:
+    if order.paid_at is not None:
+        return True
+    logged = db.query(ProductOrderPayment.id).filter_by(order_id=order.id).first()
+    return logged is not None
+
+
 def _sold_out_one(
     db: Session, order_id: Any, product_id: Any, name: str, actor: Actor
 ) -> str:
-    """'changed', 'closed' or 'skipped' for one order, under its row lock."""
+    """'changed', 'closed', 'skipped' (hers to handle on the card) or 'gone'
+    (no longer open, or no longer holding it) for one order, under its lock."""
     order = actions.lock_order(db, order_id)
-    if str(order.status) not in EDITABLE_STATUSES:
-        return "skipped"
     lines = [ln for ln in order.items if ln.product_id == product_id]
-    if not lines:
-        return "skipped"  # it changed between the read and the lock
+    if str(order.status) not in PRODUCT_ORDER_OPEN_STATUSES or not lines:
+        return "gone"  # it moved between the read and the lock
+    if str(order.status) not in EDITABLE_STATUSES or _paid_any(db, order):
+        return "skipped"
+    if len(lines) == len(order.items):
+        # Nothing is left to price, so a final price set before does not matter.
+        to = "declined" if str(order.status) == "pending" else "cancelled"
+        actions.business_simple_move(db, order.id, actor, to, closing_note(name))
+        return "closed"
     if order.final_total_agorot is not None and any(
         ln.price_is_estimate for ln in lines
     ):
         return "skipped"
-    if len(lines) == len(order.items):
-        to = "declined" if str(order.status) == "pending" else "cancelled"
-        actions.business_simple_move(db, order.id, actor, to, closing_note(name))
-        return "closed"
     _take_off(order, lines)
     return "changed"
 
@@ -127,9 +141,13 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
 ) -> SoldOutResult:
     """Take the product off every open order of `day`. Each order runs in its
     own savepoint, so a refusal leaves only that order as it was."""
+    # The same order of locks as order creation: the business, then the
+    # product, then the orders.
+    actions.lock_business(db, producer_id)
     product = (
         db.query(Product)
         .filter(Product.id == product_id, Product.producer_id == producer_id)
+        .with_for_update(of=Product)
         .first()
     )
     if product is None:
@@ -139,8 +157,6 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
             detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
         )
     name = str(product.name)
-    # The same order of locks as order creation: the business, then orders.
-    actions.lock_business(db, producer_id)
     out = SoldOutResult()
     for order_id in _orders_with(db, producer_id, product_id, day):
         try:
@@ -150,6 +166,7 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
             verdict = "skipped"
         if verdict == "skipped":
             out.skipped += 1
+        if verdict in ("skipped", "gone"):
             continue
         order = db.get(ProductOrder, order_id)
         if order is None:  # it was just locked in this session

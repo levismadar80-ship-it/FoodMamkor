@@ -4,6 +4,7 @@
 // skipped; a WhatsApp text for a confirmed order and none for a waiting one;
 // a failed call keeps the question open. Rendered with the real he.json.
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -14,7 +15,6 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: { role: "
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import api from "@/lib/api";
 
-const S = he.dashboard.producer.orders.sold_out;
 const FRI = "2027-03-12";
 const P1 = "11111111-1111-4111-8111-111111111111";
 const P2 = "22222222-2222-4222-8222-222222222222";
@@ -28,11 +28,17 @@ const order = (status, name, total) => ({
   estimated_total_agorot: total, final_total_agorot: null, delivery_fee_agorot: 0,
 });
 
+/** The page: a new orders list on every change, which makes the prep list re-read. */
+function Page({ onChanged }) {
+  const [orders, setOrders] = useState([]);
+  return <OrderPrepList orders={orders} onChanged={(o) => { onChanged(o); setOrders((list) => [...list, o]); }} />;
+}
+
 async function show(lines, onChanged = vi.fn()) {
   api.get.mockResolvedValue({ data: { days: [{ day: FRI, lines, group_buys: [], bags: [] }] } });
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderPrepList orders={[]} onChanged={onChanged} />
+      <Page onChanged={onChanged} />
     </NextIntlClientProvider>,
   );
   await screen.findByTestId("orders-prep");
@@ -60,16 +66,19 @@ describe("«נגמר» in «מה להכין»", () => {
     ]);
     const buttons = await screen.findAllByTestId("sold-out-open");
     expect(buttons).toHaveLength(2);
-    expect(buttons[0].getAttribute("aria-label")).toBe("נגמר: חלה");
+    expect(buttons[0].getAttribute("aria-label")).toBe("חלה נגמר במלאי");
   });
 
   it("asks first, and «ביטול» sends nothing", async () => {
     await show([line()]);
     fireEvent.click(await screen.findByTestId("sold-out-open"));
-    expect(screen.getByTestId("sold-out-ask").textContent).toContain("להוריד את חלה מכל ההזמנות הפתוחות של");
+    const ask = screen.getByTestId("sold-out-ask");
+    expect(ask.textContent).toContain("להסיר את חלה מכל ההזמנות הפתוחות של");
+    expect(ask.textContent).toContain("«אזל כרגע»"); // the owner is told the menu changes too
+    expect(screen.getByTestId("sold-out-yes")).toHaveFocus();
     fireEvent.click(screen.getByTestId("sold-out-no"));
     expect(api.post).not.toHaveBeenCalled();
-    expect(screen.getByTestId("sold-out-open")).toBeTruthy();
+    expect(screen.getByTestId("sold-out-open")).toHaveFocus();
   });
 
   it("0 orders: says there is no one to tell", async () => {
@@ -89,8 +98,8 @@ describe("«נגמר» in «מה להכין»", () => {
     const waiting = order("pending", "דנה לוי", 9000);
     await soldOut({ changed: [waiting], closed: [], skipped: 0, marked: false });
     const result = screen.getByTestId("sold-out-result");
-    expect(result.textContent).toContain("הורדנו את חלה מהזמנה אחת, והסכום שלה ירד.");
-    expect(result.textContent).not.toContain("«אזל כרגע»");
+    expect(result.textContent).toContain("הסרנו את חלה מהזמנה אחת, והסכום שלה ירד.");
+    expect(result.textContent).toContain("עדיין פתוח להזמנה באתר"); // a staff call: the menu is untouched
     expect(within(result).queryByTestId("sold-out-tell")).toBeNull();
     expect(onChanged).toHaveBeenCalledWith(waiting);
   });
@@ -102,14 +111,15 @@ describe("«נגמר» in «מה להכין»", () => {
     const closed = [order("declined", "מיה", 0), order("cancelled", "נועה", 0)];
     await soldOut({ changed: [...confirmed, order("pending", "אבי", 3000)], closed, skipped: 2, marked: true });
     const result = screen.getByTestId("sold-out-result");
-    expect(result.textContent).toContain("הורדנו את חלה מ-3 הזמנות");
-    expect(result.textContent).toContain("שתי הזמנות נסגרו כי היה בהן רק חלה");
+    expect(result.textContent).toContain("הסרנו את חלה מ-3 הזמנות");
+    expect(result.textContent).toContain("שתי הזמנות בוטלו כי היה בהן רק חלה");
+    expect(result.textContent).toContain("שתי הזמנות שכבר אושרו השתנו");
     expect(result.textContent).toContain("שתי הזמנות לא שונו");
     const tell = within(result).getAllByTestId("sold-out-tell");
     expect(tell).toHaveLength(2);
     const href = decodeURIComponent(tell[0].getAttribute("href"));
     expect(href).toContain("https://wa.me/972501234567");
-    expect(href).toContain("שלום דנה, מצטערים, המלאי של חלה נגמר");
+    expect(href).toContain("שלום דנה, מצטערים, המלאי של חלה נגמר, ולכן הסרנו את המוצר מההזמנה שלכם ל");
     expect(href).toContain("הסכום החדש לתשלום: 90 ₪");
     expect(onChanged).toHaveBeenCalledTimes(5);
     fireEvent.click(screen.getByTestId("sold-out-close"));
@@ -123,6 +133,18 @@ describe("«נגמר» in «מה להכין»", () => {
     fireEvent.click(screen.getByTestId("sold-out-yes"));
     await screen.findByText(he.dashboard.producer.orders.actions.failed);
     expect(screen.getByTestId("sold-out-ask")).toBeTruthy();
-    expect(S.yes).toBe("כן, להוריד");
+    expect(screen.queryByTestId("sold-out-result")).toBeNull();
+  });
+
+  it("the result stays when the re-read list no longer has the product", async () => {
+    await show([line()]);
+    await screen.findByTestId("sold-out-open");
+    // After the move the orders change, the list is read again, and the day is empty.
+    api.get.mockResolvedValue({ data: { days: [] } });
+    await soldOut({ changed: [order("confirmed", "דנה לוי", 9000)], closed: [], skipped: 0, marked: true });
+    await vi.waitFor(() => expect(screen.queryByTestId("orders-prep")).toBeNull());
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("sold-out-result")).toBeTruthy();
+    expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(1);
   });
 });

@@ -33,7 +33,7 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import { Link } from "@/i18n/navigation";  // MEH-4201
 import PrepToolLines from "./PrepToolLines"; // MEH-4462
 import WhatsThis from "@/components/WhatsThis"; // MEH-4462
-import PrepSoldOut from "./PrepSoldOut"; // MEH-4296
+import PrepSoldOut, { SoldOutResult } from "./PrepSoldOut"; // MEH-4296
 
 /** @param {{ line: any, soldOut?: import("react").ReactNode }} props */
 function PrepLine({ line, soldOut = null }) {
@@ -92,6 +92,8 @@ export default function OrderPrepList({ orders, onChanged }) {
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // MEH-4296: what «נגמר» did, kept here: its row may be gone after the re-read.
+  const [soldOut, setSoldOut] = useState(/** @type {{ result: any, name: string, dayName: string } | null} */ (null));
   useEffect(() => {
     let live = true;
     loadPrepList()
@@ -107,7 +109,12 @@ export default function OrderPrepList({ orders, onChanged }) {
   }, [orders, attempt]);
   // A failed read says so: an empty box would read as «nothing to prepare».
   if (failed) return <PrepFailed onRetry={() => setAttempt((n) => n + 1)} />;
-  if (!days || days.length === 0) return null;
+  const soldOutBox = (
+    <div aria-live="polite">
+      {soldOut && <SoldOutResult done={soldOut} onClose={() => setSoldOut(null)} />}
+    </div>
+  );
+  if (!days || days.length === 0) return soldOut ? soldOutBox : null;
   const day = days.find((d) => d.day === picked) ?? days[0];
   const rows = prepRows(day.lines);
   const first = firstRows(rows);
@@ -136,13 +143,24 @@ export default function OrderPrepList({ orders, onChanged }) {
         </div>
       )}
       {days.length === 1 && <p className="text-sm text-fg-muted">{prepDayName(day.day, locale, tOrders)}</p>}
+      {soldOutBox}
       <ul className="max-w-xl text-sm space-y-1" aria-labelledby="orders-prep-title">
         {rows.map((/** @type {any} */ line) => (
           <PrepLine
             key={`${line.product_id}-${line.variant_id}-${line.name}`}
             line={line}
             soldOut={first.has(line) && (
-              <PrepSoldOut key={day.day} productId={line.product_id} name={line.name} day={day.day} dayName={prepDayName(day.day, locale, tOrders)} onChanged={onChanged} />
+              <PrepSoldOut
+                key={day.day}
+                productId={line.product_id}
+                name={line.name}
+                day={day.day}
+                dayName={prepDayName(day.day, locale, tOrders)}
+                onDone={(/** @type {any} */ result) => {
+                  [...result.changed, ...result.closed].forEach((/** @type {any} */ order) => onChanged?.(order));
+                  setSoldOut({ result, name: line.name, dayName: prepDayName(day.day, locale, tOrders) });
+                }}
+              />
             )}
           />
         ))}

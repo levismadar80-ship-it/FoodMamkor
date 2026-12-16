@@ -13,26 +13,29 @@
  * Touches:  POST /producers/me/product-orders/sold-out (lib/product-orders.js).
  * Does NOT: decide which orders change — the server does, on the Israel day
  *           (services/product_order_sold_out.py); send the WhatsApp itself.
+ * Does NOT: keep the result in the row: the row goes when its orders do, so
+ *           OrderPrepList holds the result (SoldOutResult) above the list.
  * Related:  OrderPrepList.jsx (the rows), OrderQuickReplies.jsx (the same wa.me form)
  * History:  MEH-4296 (creation, 16/12/2026)
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
+import { useOptionalAuth } from "@/lib/auth-context";
 import { getWhatsAppHref } from "@/lib/utils";
 import { replyName } from "@/lib/order-reminder";
 import { shekelsText, soldOutForDay, toPayAgorot } from "@/lib/product-orders";
 
-/** @param {{ order: any, product: string }} props */
-function TellCustomer({ order, product }) {
+/** @param {{ order: any, product: string, dayName: string }} props */
+function TellCustomer({ order, product, dayName }) {
   const t = useTranslations("dashboard.producer.orders.sold_out");
   if (!order.customer_phone) return null;
-  const text = t("tell_text", { name: replyName(order.customer_name), product, total: shekelsText(toPayAgorot(order)) });
+  const text = t("tell_text", { name: replyName(order.customer_name), product, day: dayName, total: shekelsText(toPayAgorot(order)) });
   return (
     <li>
       <Link
@@ -49,24 +52,32 @@ function TellCustomer({ order, product }) {
   );
 }
 
-/** @param {{ result: any, name: string, onClose: () => void }} props */
-function SoldOutResult({ result, name, onClose }) {
+/**
+ * What «נגמר» did, held by OrderPrepList so it stays after the rows re-read.
+ * @param {{ done: { result: any, name: string, dayName: string }, onClose: () => void }} props
+ */
+export function SoldOutResult({ done, onClose }) {
   const t = useTranslations("dashboard.producer.orders.sold_out");
   const tDash = useTranslations("dashboard.producer");
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useEffect(() => box.current?.focus(), []);
+  const { result, name, dayName } = done;
   const nothing = result.changed.length + result.closed.length + result.skipped === 0;
-  // A waiting order is told when she confirms it; a confirmed one needs her word now.
-  const tell = result.changed.filter((/** @type {any} */ o) => o.status !== "pending");
+  // A waiting order's buyer sees the new lines when she confirms it; a confirmed one needs her word now.
+  const tell = result.changed.filter((/** @type {any} */ order) => order.status !== "pending");
   return (
-    <div className="space-y-2 text-sm" role="status" data-testid="sold-out-result">
+    <div ref={box} tabIndex={-1} className="space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="sold-out-result">
       {nothing && <p>{t("none", { name })}</p>}
       {result.changed.length > 0 && <p>{t("changed", { count: result.changed.length, name })}</p>}
       {result.closed.length > 0 && <p>{t("closed", { count: result.closed.length, name })}</p>}
-      {result.skipped > 0 && <p>{t("skipped", { count: result.skipped })}</p>}
-      {result.marked && <p className="text-fg-muted">{t("marked", { name })}</p>}
+      {result.skipped > 0 && <p>{t("skipped", { count: result.skipped, name })}</p>}
+      <p className="text-fg-muted">{t(result.marked ? "marked" : "not_marked", { name })}</p>
       {tell.length > 0 && (
         <>
-          <p className="font-semibold">{t("tell_title")}</p>
-          <ul>{tell.map((/** @type {any} */ o) => <TellCustomer key={o.id} order={o} product={name} />)}</ul>
+          <p className="font-semibold">{t("tell_title", { count: tell.length })}</p>
+          <ul>
+            {tell.map((/** @type {any} */ order) => <TellCustomer key={order.id} order={order} product={name} dayName={dayName} />)}
+          </ul>
         </>
       )}
       <Button type="button" variant="outlined" size="sm" onClick={onClose} data-testid="sold-out-close">{tDash("whats_new.card_close")}</Button>
@@ -75,22 +86,29 @@ function SoldOutResult({ result, name, onClose }) {
 }
 
 /**
- * @param {{ productId: string, name: string, day: string, dayName: string, onChanged?: (order: any) => void }} props
+ * @param {{ productId: string, name: string, day: string, dayName: string, onDone: (result: any) => void }} props
  */
-export default function PrepSoldOut({ productId, name, day, dayName, onChanged }) {
+export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
   const t = useTranslations("dashboard.producer.orders.sold_out");
   const tOrders = useTranslations("dashboard.producer.orders");
+  const owner = useOptionalAuth()?.user?.role === "producer";
   const [stage, setStage] = useState(/** @type {"idle" | "ask" | "busy"} */ ("idle"));
-  const [result, setResult] = useState(/** @type {any} */ (null));
   const [failed, setFailed] = useState(false);
+  // Focus follows the step: the question's first button, then back to «נגמר».
+  const here = useRef(/** @type {HTMLElement | null} */ (null));
+  const asked = stage !== "idle";
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current && !asked) return;
+    moved.current = true;
+    here.current?.querySelector("button")?.focus();
+  }, [asked]);
 
   async function run() {
     setStage("busy");
     setFailed(false);
     try {
-      const answer = await soldOutForDay(productId, day);
-      [...answer.changed, ...answer.closed].forEach((/** @type {any} */ o) => onChanged?.(o));
-      setResult(answer);
+      onDone(await soldOutForDay(productId, day));
       setStage("idle");
     } catch {
       setFailed(true);
@@ -98,17 +116,18 @@ export default function PrepSoldOut({ productId, name, day, dayName, onChanged }
     }
   }
 
-  if (result) return <SoldOutResult result={result} name={name} onClose={() => setResult(null)} />;
-  if (stage === "idle") {
+  if (!asked) {
     return (
+      <span ref={here} className="contents">
       <Button type="button" variant="outlined" size="sm" onClick={() => setStage("ask")} aria-label={t("button_label", { name })} data-testid="sold-out-open">
         {t("button")}
       </Button>
+      </span>
     );
   }
   return (
-    <div className="w-full space-y-2 rounded-md border border-border p-3 text-sm" data-testid="sold-out-ask">
-      <p>{t("confirm", { name, day: dayName })}</p>
+    <div ref={here} className="w-full space-y-2 rounded-md border border-border p-3 text-sm" data-testid="sold-out-ask">
+      <p>{t("confirm", { name, day: dayName })}{owner && ` ${t("confirm_menu")}`}</p>
       {failed && <InlineMessage tone="error">{tOrders("actions.failed")}</InlineMessage>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={run} disabled={stage === "busy"} data-testid="sold-out-yes">{t("yes")}</Button>
