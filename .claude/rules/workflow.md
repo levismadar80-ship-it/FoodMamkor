@@ -304,9 +304,10 @@ together" → split.
 ### `Builder-Model:` trailer — required on every commit (MEH-1668)
 
 Last block of every commit message: `Builder-Model: <model the session actually
-ran as>`. `scripts/checks/builder-model-guard.sh` (Repo guards) fails when it is
-absent from the last authored (non-merge) commit, or equals the reviewer pin in
-`claude-review.yml`. Dependabot is exempt. Never write a model you did not run as.
+ran as>`. Never write a model you did not run as. It is a record, not a gate:
+Sapir removed `builder-model-guard.sh` on 16/12 (it blocked the v1.5.47 release
+on a squash message and checked only a self-declared line). The independent
+review is the fresh reviewer subagent of rule 5a.
 
 #### It conflicts with CC's harness instructions. That conflict is DECIDED: the repo wins (MEH-1718)
 
@@ -393,6 +394,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 22. **Copy approval gate before Linear issue creation (MEH-579 lesson, May 14 2026).**
     User-facing copy is approved verbatim by Smadar in conversation before it
     goes into an issue (draft → explicit approval per string → then the issue).
+    Exception (Sapir 09/12): generic UI copy in the wording big sites use
+    (labels, buttons, empty states, field names, errors) is approved without
+    her, after the Hebrew skills and a cold read (STANDING_RULES «Generic UI
+    copy does not wait for her»).
 23. **`/goal` merge gate for UI work (MEH-571 + MEH-579 lessons, May 14 2026).**
     A `/goal` must never race a human confirmation against a mechanical
     auto-close.
@@ -560,7 +565,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (quota, cancelled, unreachable), from CC's own local production build, and
     the PR says so; (3) every reviewer / CI-bot comment newer than the last push
     answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
-    answered; (5) every Hebrew string diffed against the card's approved table.
+    answered; (5) every Hebrew string diffed against the card's approved table
+    (generic UI copy excepted, rule 22).
     Then add the `merge-queue` label: Mergify squash-merges it when the
     required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
     «Merge queue»). The label goes on last, after all five and rules 39–40:
@@ -653,7 +659,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Any feature an owner fills or a customer sees on a business page, an email or a card (MEH-4423) | `business-type-check` — walk it through the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`, blocking) |
     | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
     | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
-    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22) |
+    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22, except generic UI copy) |
     | A new or changed business guide (`/about/for-businesses/guides`) | read `docs/guides/WRITING_GUIDES.md` first (shape, no second guide on one topic); `hebrew-content-writer`, `clarify` |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |

@@ -154,6 +154,7 @@ const ROUTES = {
   "/messages": { kind: "noindex" },
   "/my-group-buys": { kind: "redirect" }, // MEH-3698: → /my-orders (MEH-3609 page)
   "/my-orders": { kind: "noindex" }, // MEH-3525: signed-in only
+  "/cart": { kind: "noindex" }, // MEH-4069: browser-local carts
   "/newsletter/confirm": { kind: "noindex" }, // MEH-3300
   "/newsletter/unsubscribe": { kind: "noindex" },
   "/order/[id]": { kind: "noindex" },
