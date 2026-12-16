@@ -75,16 +75,28 @@ else: print("\n".join(l.get("name", "") for l in pr.get("labels") or []))
 pr_body()   { [ -n "${PR_EVIDENCE_BODY+x}" ] && { printf '%s\n' "$PR_EVIDENCE_BODY"; return 0; }; event_field body; }
 pr_labels() { [ -n "${PR_EVIDENCE_LABELS+x}" ] && { printf '%s\n' "$PR_EVIDENCE_LABELS"; return 0; }; event_field labels; }
 
-base_range() {
+fetch_base_oid() {
+  git fetch --no-tags --quiet --depth=100 origin "refs/heads/$GITHUB_BASE_REF" 2>/dev/null || return 2
+  # Capture the head of this explicit fetch. The ordinary deepen's refspec may
+  # include only the PR ref and can overwrite FETCH_HEAD without fetching base.
+  git rev-parse --verify "FETCH_HEAD^{commit}" 2>/dev/null || return 2
+}
+
+base_range() {  # 1 no base declared; 2 declared base unavailable
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
-  git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
+  local oid
+  oid="$(fetch_base_oid)" || oid=""
   git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
-  echo "origin/$GITHUB_BASE_REF...HEAD"
+  if [ -z "$oid" ]; then
+    # Retry only the failed explicit fetch; never trust an old tracking ref.
+    oid="$(fetch_base_oid)" || return 2
+  fi
+  printf '%s...HEAD\n' "$oid"
 }
 
 changed_files() {  # 0 ok, 1 no base, 2 git failed
   [ -n "${PR_EVIDENCE_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_FILES"; return 0; }
-  local r="$diff_range"; [ -n "$r" ] || return 1
+  local r="$diff_range"; [ -n "$r" ] || return "$diff_status"
   # --diff-filter=d: a deleted screenshot is not evidence. Two-dot fallback when
   # the shallow fetch did not reach the merge base.
   git diff --name-only --diff-filter=d "$r" 2>/dev/null \
@@ -98,14 +110,14 @@ changed_files() {  # 0 ok, 1 no base, 2 git failed
 all_changed_files() {
   [ -n "${PR_EVIDENCE_ALL_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_ALL_FILES"; return 0; }
   [ -n "${PR_EVIDENCE_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_FILES"; return 0; }
-  local r="$diff_range"; [ -n "$r" ] || return 1
+  local r="$diff_range"; [ -n "$r" ] || return "$diff_status"
   git diff --name-only --no-renames "$r" 2>/dev/null \
     || git diff --name-only --no-renames "${r/.../ }" 2>/dev/null || return 2
 }
 
 he_added() {
   [ -n "${PR_EVIDENCE_HE_ADDED+x}" ] && { printf '%s\n' "$PR_EVIDENCE_HE_ADDED" | moved_out; return 0; }
-  local r="$diff_range" d; [ -n "$r" ] || return 1
+  local r="$diff_range" d; [ -n "$r" ] || return "$diff_status"
   d="$(git diff --unified=0 "$r" -- "$HE_FILE" 2>/dev/null)" \
     || d="$(git diff --unified=0 "${r/.../ }" -- "$HE_FILE" 2>/dev/null)" || return 2
   printf '%s\n' "$d" | moved_out
@@ -166,7 +178,7 @@ reviewed() {
 }
 
 check() {
-  local body labels files rc he diff_range="" ui="" code="" e2e_code="" all="" router="" red="" missing=()
+  local body labels files rc he diff_range="" diff_status=1 ui="" code="" e2e_code="" all="" router="" red="" missing=()
   body="$(pr_body)"; rc=$?
   if [ "$rc" -eq 1 ]; then echo "pr-evidence-guard: skipped — not a pull request"; return 0; fi
   [ "$rc" -eq 3 ] && missing+=("this is a pull_request event but its payload could not be read")
@@ -179,7 +191,7 @@ check() {
   # These three readers inspect the same PR range. Fetch once in the caller:
   # each reader runs in a subshell, so caching inside it would not be shared.
   if [ -z "${PR_EVIDENCE_FILES+x}" ] || [ -z "${PR_EVIDENCE_HE_ADDED+x}" ]; then
-    diff_range="$(base_range)" || true
+    diff_range="$(base_range)" || diff_status=$?
   fi
   files="$(changed_files)"; rc=$?
   [ "$rc" -eq 1 ] && { echo "pr-evidence-guard: skipped — no base branch to diff against"; return 0; }
