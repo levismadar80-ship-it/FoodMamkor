@@ -1,6 +1,6 @@
 # postgres-mirror — pull the CI Postgres service from mirror.gcr.io, not Docker Hub (MEH-4440)
 
-State: **pending** (written 16/12/2026). `.github/**` is denied to agent sessions; the Chrome keeper applies it in the GitHub web editor on branch `feature/meh-4440-postgres-mirror`, then the sha256 values below are checked.
+State: **applied** 16/12/2026 by the Chrome keeper in the GitHub web editor on `feature/meh-4440-postgres-mirror` (commits 9aeb1bb5, 9186de33, 583dfc43); the sha256 of all three files matched the values below.
 
 ## Why
 On 16/12 staging went red: the `postgres:18` service container is pulled from Docker Hub without login, and Docker Hub answered `429 Too Many Requests` (anonymous pull limit, counted per IP, and GitHub-hosted runners share IPs). `mirror.gcr.io` is Google's public pull-through cache of Docker Hub's official images, with no login and no such limit for us. Checked 16/12 from the sandbox: `GET https://mirror.gcr.io/v2/library/postgres/manifests/18` → 200. `public.ecr.aws/docker/library/postgres:18` answered 429 to an anonymous token at the same time, so it was not chosen.
