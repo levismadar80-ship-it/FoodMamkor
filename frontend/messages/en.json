@@ -732,6 +732,16 @@
     "recent": {
       "heading": "Recently viewed"
     },
+    "order_again": {
+      "heading": "Order again",
+      "all": "All orders"
+    },
+    "active_order": {
+      "label": "Active order",
+      "details": "Details",
+      "many": "{count} active orders",
+      "all": "All orders"
+    },
     "favorites_strip": {
       "heading": "Your favorites",
       "all": "All favorites"

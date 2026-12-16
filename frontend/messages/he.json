@@ -732,6 +732,16 @@
     "recent": {
       "heading": "צפית לאחרונה"
     },
+    "order_again": {
+      "heading": "להזמין שוב",
+      "all": "כל ההזמנות"
+    },
+    "active_order": {
+      "label": "הזמנה פעילה",
+      "details": "לפרטים",
+      "many": "{count} הזמנות פעילות",
+      "all": "לכל ההזמנות"
+    },
     "favorites_strip": {
       "heading": "המועדפים שלכם",
       "all": "לכל המועדפים"
