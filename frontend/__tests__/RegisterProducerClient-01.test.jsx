@@ -9,6 +9,7 @@ import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
 import homes from "@/lib/signup-field-homes.json";
 import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
+import { registerPosts } from "./helpers/register-post";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
 // 5-frame nav (MEH-847), city/address payload (MEH-853), short_description
@@ -335,8 +336,8 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const [url, body] = api.post.mock.calls[0];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const [url, body] = registerPosts(api.post)[0];
     expect(url).toBe("/auth/register/producer");
     // Chunk C + D fields ride along, plus the pre-existing frozen fields.
     expect(body).toMatchObject({
@@ -370,8 +371,8 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     const social = screen.getByTestId("social-consent-checkbox");
     screen.getAllByRole("checkbox").filter((cb) => cb !== social).forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1]).toHaveProperty("social_consent", false);
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    expect(registerPosts(api.post)[0][1]).toHaveProperty("social_consent", false);
   });
 });
 
@@ -413,7 +414,7 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     // submit without checking the declaration boxes → blocked at the ToS gate
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
     expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.terms_required`);
-    expect(api.post).not.toHaveBeenCalled();
+    expect(registerPosts(api.post)).toHaveLength(0);
   });
 });
 
@@ -454,7 +455,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
   async function fillStoryAndSubmit() {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
   }
 
   it("non-upgrade ack (no access_token) renders the inbox-check screen, not הצטרפת!", async () => {
@@ -693,9 +694,9 @@ describe("RegisterProducerClient — attribution question on the last step (MEH-
     });
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1].referral_source).toBe("other");
-    expect(api.post.mock.calls[0][1].referral_source_other).toBe("חברה מהשוק");
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    expect(registerPosts(api.post)[0][1].referral_source).toBe("other");
+    expect(registerPosts(api.post)[0][1].referral_source_other).toBe("חברה מהשוק");
   });
 
   it("left empty, the submit still goes through with an empty source (optional)", async () => {
@@ -705,8 +706,8 @@ describe("RegisterProducerClient — attribution question on the last step (MEH-
     expect(screen.getByTestId("register-referral-source")).toBeInTheDocument();
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1].referral_source).toBe("");
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    expect(registerPosts(api.post)[0][1].referral_source).toBe("");
   });
 });
 
@@ -727,8 +728,8 @@ describe("RegisterProducerClient — no licence field at signup (Sapir 22/11)", 
   async function submit() {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByTestId("register-category-submit"));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    return api.post.mock.calls[0][1];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    return registerPosts(api.post)[0][1];
   }
 
   it("a licence-required category shows no licence input and submits as pending", async () => {
@@ -870,8 +871,8 @@ describe("RegisterProducerClient — cross-step validation (MEH-1807)", () => {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
 
-    // navigated back to the step that owns the field — no request went out
-    expect(api.post).not.toHaveBeenCalled();
+    // navigated back to the step that owns the field — no registration request went out
+    expect(registerPosts(api.post)).toHaveLength(0);
     expect(await screen.findByTestId("register-frame-details")).toBeInTheDocument();
     expect(screen.queryByTestId("register-frame-category")).not.toBeInTheDocument();
     // focused, marked, and explained
@@ -934,8 +935,8 @@ describe("RegisterProducerClient — cross-step validation (MEH-1807)", () => {
     fireEvent.click(screen.getByTestId("register-draft-continue"));
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const body = api.post.mock.calls[0][1];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const body = registerPosts(api.post)[0][1];
     expect(body.description, "description").toBe("");
     expect(body.short_description, "short_description").toBe("");
     expect(body.external_order_form, "external_order_form").toBeNull();

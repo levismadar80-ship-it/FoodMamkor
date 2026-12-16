@@ -195,12 +195,14 @@ export default function OrdersPage() {
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-headline-md text-xl font-bold text-text">{t("title")}</h1>
-        {!staffOf && <div className="flex flex-wrap items-center gap-2">
+        {/* Dashboard redesign (MEH-4467): two text links, not two outlined
+            pills that competed with the tab pills below. */}
+        {!staffOf && <div className="flex flex-wrap items-center gap-x-4">
         {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
         <Link
           href="/producer/dashboard/orders/preview"
           data-testid="orders-preview-link"
-          className="inline-flex items-center gap-1.5 min-h-touch px-3 rounded-full text-sm font-medium bg-transparent hover:bg-primary/5 text-action-primary border border-action-primary transition-colors focus-ring"
+          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-action-primary hover:underline underline-offset-4 focus-ring rounded-sm"
         >
           <Eye size={16} aria-hidden="true" />
           {t("preview_link")}
@@ -209,7 +211,7 @@ export default function OrdersPage() {
         <Link
           href={ORDERS_GUIDE_PATH}
           data-testid="orders-guide-link"
-          className="inline-flex items-center gap-1.5 min-h-touch px-3 rounded-full text-sm font-medium bg-transparent hover:bg-primary/5 text-action-primary border border-action-primary transition-colors focus-ring"
+          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-action-primary hover:underline underline-offset-4 focus-ring rounded-sm"
         >
           <Question size={16} aria-hidden="true" />
           {tGuide("guide_link")}

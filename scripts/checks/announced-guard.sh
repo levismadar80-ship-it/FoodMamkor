@@ -31,6 +31,8 @@
 
 set -uo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/lib/exact-pr-diff.sh"
+
 # The first pull request the rule blocks. Older ones are warned.
 FIRST_PR_UNDER_RULE=6557
 
@@ -62,6 +64,7 @@ pr_number() {
 name_status() {
   if [ -n "${ANNOUNCED_NAME_STATUS+x}" ]; then printf '%s\n' "$ANNOUNCED_NAME_STATUS"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
+  exact_pr_diff --name-status && return 0
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
   git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-status "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null

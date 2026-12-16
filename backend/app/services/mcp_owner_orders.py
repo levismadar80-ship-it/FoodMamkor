@@ -50,6 +50,7 @@ from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
+from app.services.product_order_outbox import item_line_text
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -131,7 +132,11 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         "slot_end": _iso_time(order.slot_end),
         "customer_name": order.customer_name,
         "total": _shekels(total),
-        "items": [f"{line.qty} × {line.name}" for line in order.items],
+        # MEH-3962: a weighed line as its weight, as the order card shows it.
+        "items": [
+            item_line_text(int(line.qty), str(line.name), line.price_unit)
+            for line in order.items
+        ],
     }
 
 
@@ -162,6 +167,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
                 "variant": line.variant_name,
                 "options": line_options(line.options),
                 "qty": line.qty,
+                "price_unit": line.price_unit,  # MEH-3962: kg / 100g steps
                 "unit_price": _shekels(line.unit_price_agorot),
                 "price_is_estimate": bool(line.price_is_estimate),
                 "note": line.note,
