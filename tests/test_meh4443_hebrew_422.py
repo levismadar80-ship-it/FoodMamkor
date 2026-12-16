@@ -14,7 +14,14 @@ from datetime import date
 from typing import Annotated, Literal
 
 import pytest
-from pydantic import AnyHttpUrl, BaseModel, EmailStr, Field, TypeAdapter, ValidationError
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    EmailStr,
+    Field,
+    TypeAdapter,
+    ValidationError,
+)
 
 from app import validation_messages as vm
 
