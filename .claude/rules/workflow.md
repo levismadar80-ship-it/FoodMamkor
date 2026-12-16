@@ -769,6 +769,24 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     features-vs-copy check (`docs/audits/announce-check.md`) catches what a
     PR line cannot: a tool whose line said «later».
 
+49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).**
+    A thread never creates a recurring scheduled task (`create_trigger` with a
+    cron, a «routine»), on any account. A need that repeats becomes, in this
+    order: (1) code that runs free on a clock (GitHub Actions `schedule`,
+    Apps Script, a Cloudflare Worker) and opens a GitHub issue only when
+    something is wrong; (2) if it needs judgement, a monthly or quarterly
+    reminder issue that the same code opens, and Sapir decides whether a
+    thread runs it. Either way the check gets its row in
+    `docs/ops/recurring-checks.md` in the same PR, and a check that is not
+    there does not exist. A one-shot reminder for a thread's own follow-up
+    (`send_later`) is allowed. Why: on 16/12 two accounts held about 20
+    scheduled tasks, most paused, and nobody could say what existed; each run
+    spent model quota on work a script does for free (Google SRE «toil»).
+    No hook can block it here (project threads load no repo hooks,
+    security.md «Runtime guardrails in threads»); the rule-5a reviewer and
+    the weekly maintenance run check `recurring-checks.md` against
+    `.github/workflows/`.
+
 ---
 
 ## Launch tier (/join tool list) — MEH-2830
