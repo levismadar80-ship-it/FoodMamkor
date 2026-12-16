@@ -238,3 +238,27 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
         test_cause=test_cause,
         kind="brand_post_live",
     )
+
+
+def notify_admin_brand_post_failed(producer_name: str, error: str) -> None:
+    """MEH-3327 (16/12): Meta refused an approved brand post at its slot. Sapir
+    hears at once; the row on /admin/social-posts says «שגיאה» with the
+    reason. Nothing retries by itself."""
+    from app.config import settings
+
+    if not settings.admin_email:
+        return
+    name = _one_line(producer_name)
+    body = "\n\n".join(
+        [
+            f"הפוסט על {name} לא עלה ב-Meta.",
+            f"הסיבה: {_one_line(error)}",
+            f"הפרטים במסך הפוסטים: {_link('/admin/social-posts')}",
+        ]
+    )
+    send_email(
+        settings.admin_email,
+        f"מהמקור — הפוסט על {name} לא עלה",
+        body,
+        kind="brand_post_failed",
+    )

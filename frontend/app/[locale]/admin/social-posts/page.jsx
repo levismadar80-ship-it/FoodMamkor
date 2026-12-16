@@ -5,11 +5,12 @@
  * Admin: «פוסטים לרשתות» — MEH-3327.
  *
  * The posts queued for Mehamakor's own Instagram and Facebook, one per newly
- * approved business that agreed (12:00 Israel time, one a day). Claude
- * publishes a queued post through Metricool, or Meta when Metricool's monthly
- * quota is spent, after Sapir's «כן», and the outcome is recorded here.
+ * approved business that agreed (12:00 Israel time, one a day). Sapir
+ * approves a queued post here (Sapir 16/12) and the site publishes it at its
+ * slot through Meta; a post sent by hand is recorded with «סימון: עלה».
  * Reads GET /admin/social-posts?view=open|done; writes
- * POST /admin/social-posts/{id}/outcome. Table shape: whatsapp-failures/page.jsx.
+ * POST /admin/social-posts/{id}/approve and /outcome. Table shape:
+ * whatsapp-failures/page.jsx.
  */
 
 import { useEffect, useState } from "react";
@@ -137,6 +138,43 @@ function OutcomeForm({ row, onDone }) {
   );
 }
 
+/** @param {{ row: any, onApproved: (row: any) => void }} props */
+function ApproveButton({ row, onApproved }) {
+  const t = useTranslations("admin");
+  const tError = useTranslations("error");
+  const [busy, setBusy] = useState(false);
+  if (row.approved_at) {
+    return (
+      <p className="text-xs font-medium text-success-800" data-testid="social-post-approved">
+        {t("social_posts.approved")}
+      </p>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="primary"
+      size="sm"
+      loading={busy}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const r = await api.post(`/admin/social-posts/${row.id}/approve`);
+          showToast.success(t("common.saved_check"));
+          onApproved(r.data);
+        } catch (err) {
+          showToast.error(errorMessage(err, tError));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {t("social_posts.actions.approve")}
+    </Button>
+  );
+}
+
 export default function AdminSocialPostsPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
@@ -169,6 +207,8 @@ export default function AdminSocialPostsPage() {
 
   const onDone = (/** @type {any} */ updated) =>
     setRows((prev) => prev.filter((r) => r.id !== updated.id));
+  const onApproved = (/** @type {any} */ updated) =>
+    setRows((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -254,9 +294,10 @@ export default function AdminSocialPostsPage() {
                         {t("social_posts.view_post")}
                       </ExternalLink>
                     )}
-                    {row.status === "failed" && row.error && (
+                    {row.status !== "queued" && row.error && (
                       <p className="text-xs text-fg-muted">{row.error}</p>
                     )}
+                    {row.status === "queued" && <ApproveButton row={row} onApproved={onApproved} />}
                     {row.status === "queued" && <OutcomeForm row={row} onDone={onDone} />}
                   </td>
                 </tr>

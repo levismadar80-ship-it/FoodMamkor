@@ -20,7 +20,8 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Any
 
 from sqlalchemy import cast, func
 from sqlalchemy.exc import IntegrityError
@@ -283,3 +284,93 @@ def queue_in_savepoint(db: Session, producer: Producer) -> None:
             queue_for_producer(db, producer)
     except Exception:  # noqa: BLE001 — fail-open, logged with the trace
         log.exception("[SOCIAL] queueing the post failed for %s", pid)
+
+
+def israel_date_of(now: datetime | None) -> date:
+    """Israel calendar day of a tz-naive UTC `now` (the jobs' shape), or today."""
+    if now is None:
+        return israel_today()
+    aware = now if now.tzinfo else now.replace(tzinfo=timezone.utc)
+    return aware.astimezone(ISRAEL_TZ).date()
+
+
+def _local_day() -> Any:
+    return cast(func.timezone(_INDEX_TZ, SocialPost.scheduled_for), Date)
+
+
+def slide_overdue(db: Session, *, today: date | None = None) -> int:
+    """A queued post whose day passed unpublished (not approved, or the
+    publisher could not run) moves to the next free day from today, skipping Shabbat and festivals (Sapir 16/12: nothing
+    publishes on its own; an unanswered post waits). Commits; fail-open for
+    each row. Returns how many moved."""
+    today = today or israel_today()
+    rows = (
+        db.query(SocialPost)
+        .filter(SocialPost.status == "queued", _local_day() < today)
+        .order_by(SocialPost.scheduled_for)
+        .all()
+    )
+    moved = 0
+    for row in rows:
+        taken = _taken_days(db, today)
+        day = today
+        for _ in range(MAX_DAYS_AHEAD):
+            if day in taken or is_rest_day(day):
+                day += timedelta(days=1)
+                continue
+            try:
+                with db.begin_nested():
+                    row.scheduled_for = _noon_slot(day)  # type: ignore[assignment]
+                    db.flush()
+            except IntegrityError:
+                day += timedelta(days=1)
+                continue
+            moved += 1
+            log.info("[SOCIAL] post %s moved to %s", row.id, day.isoformat())
+            break
+    db.commit()
+    return moved
+
+
+def todays_post_lines(db: Session, *, today: date | None = None) -> list[str]:
+    """Lines for the admin's morning digest: today's queued post that she has
+    not approved yet (MEH-3327, Sapir 16/12 — an event, not a Claude
+    scheduled task). An approved one needs nothing from her."""
+    today = today or israel_today()
+    rows = (
+        db.query(SocialPost, Producer.name)
+        .join(Producer, Producer.id == SocialPost.producer_id)
+        .filter(SocialPost.status == "queued", _local_day() == today)
+        .all()
+    )
+    if not rows:
+        return []
+    from app.config import settings
+    from app.services.auth_notifications import _sanitize_wa_param
+
+    link = f"{settings.frontend_url.rstrip('/')}/admin/social-posts"
+    return [
+        f"פוסט על {_sanitize_wa_param(str(name)) or 'בית עסק'} מתוזמן להיום ב-12:00 "
+        f"ועוד לא אושר. לאישור, עם התמונה והטקסט: {link}"
+        for row, name in rows
+        if row.approved_at is None
+    ]
+
+
+def owner_mail_args(
+    db: Session, row: SocialPost, producer: Producer
+) -> tuple[str, str, str | None, str | None, str, bool] | None:
+    """Arguments for content_notifications.notify_owner_brand_post once a post
+    is live (Sapir 10/12), the last one test_cause, or None when there is nobody to tell. Shared by the
+    admin outcome route and the publisher."""
+    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    if owner is None or not owner.email or not producer.slug:
+        return None
+    return (
+        str(owner.email),
+        str(producer.name),
+        row.post_url,  # type: ignore[return-value]
+        row.collaborator,
+        page_path(producer),
+        bool(producer.is_test or owner.is_test),
+    )

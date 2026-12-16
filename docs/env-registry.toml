@@ -1078,6 +1078,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "Meta WhatsApp Cloud API token."
 
+[vars.META_PUBLISH_TOKEN]
+owner = "api"
+integration = "meta"
+secret = true
+status = "active"
+set_in = ["railway:api:production"]
+purpose = "MEH-3327: token of the Meta system user «Mehamakor API»; publishes the brand post Sapir approved to our Instagram and Facebook Page. Production only; empty = nothing is published."
+
 [vars.WHATSAPP_API_VERSION]
 owner = "api"
 integration = "whatsapp"

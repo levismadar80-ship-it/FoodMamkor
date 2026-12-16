@@ -2,7 +2,7 @@
 Module:   schemas/social_posts
 Purpose:  Shapes for the admin list of queued posts on Mehamakor's Instagram
           and Facebook, and for recording how a post went (MEH-3327).
-Does NOT: publish anything (Claude does, through Metricool or Meta).
+Does NOT: publish anything (services/social_publisher.py does, once approved).
 History:  MEH-3327 (creation, 10/12/2026).
 """
 
@@ -38,6 +38,7 @@ class SocialPostOut(BaseModel):
     post_url: str | None = None
     published_at: datetime | None = None
     error: str | None = None
+    approved_at: datetime | None = None
     producer_id: UUID | None = None
     # The business as it is now (None after a delete).
     producer_name: str | None = None

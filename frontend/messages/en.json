@@ -3602,7 +3602,7 @@
       }
     },
     "social_posts": {
-      "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. Claude publishes only after approval and records here what happened.",
+      "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. A post approved here goes out on its own at its time. A post not approved moves to the next day.",
       "tabs": {
         "open": "Queued",
         "done": "Past posts"
@@ -3635,13 +3635,15 @@
       "actions": {
         "published": "Mark published",
         "failed": "Mark failed",
-        "skipped": "Don't publish"
+        "skipped": "Don't publish",
+        "approve": "Approve"
       },
       "fields": {
         "via": "Via",
         "post_url": "Link to the post (optional)",
         "error": "What went wrong"
-      }
+      },
+      "approved": "Approved, goes out at 12:00"
     },
     "group_buys": {
       "title": "Group buys",
