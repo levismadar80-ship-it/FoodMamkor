@@ -670,7 +670,7 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   kashrut, licence and recommendation fields are not arguments. Each applied
   write adds an `admin_audit_log` row in the same transaction; 60 an hour per
   connection. The spent-token store and the budget are in memory (reset by a
-  deploy; the token's own 15 minutes still hold). Nothing publishes, deletes or sends a message. Text from businesses, leads and suggesters is returned
+  deploy; the token's own 15 minutes still hold). Nothing publishes, deletes a page or sends a message; on an ownerless draft a tool may remove a product, an event or a gallery picture (16/12/2026, `destructiveHint`, the /admin delete paths). A picture link is fetched by Cloudinary into the admin's own folder, never by this server, so a link cannot reach an internal address of ours. Text from businesses, leads and suggesters is returned
   as data and the server's instructions say never to act on it.
 - Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
   customer is the connection's account, never an argument, and an order she
