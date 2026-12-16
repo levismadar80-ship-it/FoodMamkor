@@ -197,6 +197,7 @@ class Product(Base):
         """MEH-3926: the SQL test for a product the public may see — not an
         import draft (MEH-2312) and not hidden by the admin."""
         return and_(cls.is_draft.is_(False), cls.hidden_by_admin_at.is_(None))
+
     # MEH-2312: the source store's image URL, kept for a future image import
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
     # DO NOT expose this in a public schema — it points at a third-party host.
