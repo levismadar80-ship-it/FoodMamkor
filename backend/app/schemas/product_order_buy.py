@@ -117,7 +117,7 @@ class OrderCreateIn(BaseModel):
     )
     fulfilment: Fulfilment
     slot_start: datetime
-    customer_name: str = Field(..., max_length=120)
+    customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
     phone: str = Field(..., min_length=9, max_length=20)
     # MEH-3680: optional only for a logged-in buyer whose account phone is
     # verified and equals `phone`; create_order demands it from everyone else.
