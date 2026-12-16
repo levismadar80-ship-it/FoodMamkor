@@ -1,0 +1,84 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
+
+/**
+ * MEH-4001 follow-up. The product sheet on a business that takes orders on the site leads with
+ * the order control, not with the contact button. Before the fix a plain
+ * product (no sizes, no add-ons) opened a sheet whose only action was «שאלו
+ * על המוצר בוואטסאפ», while its own row had «הוספה» (Sapir 16/12, staging).
+ */
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "he",
+  useTranslations: () => (key) => key,
+  useFormatter: () => ({ dateTime: () => "" }),
+}));
+vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }));
+vi.mock("@phosphor-icons/react", () => {
+  const Icon = () => null;
+  return Object.fromEntries(
+    ["WhatsappLogo", "X", "CaretLeft", "CaretRight", "CaretDown", "Phone", "Globe", "EnvelopeSimple",
+      "InstagramLogo", "FacebookLogo", "Receipt", "CalendarCheck", "ShareNetwork", "Check", "Plus", "Minus",
+      "Bell", "BellRinging", "Info"].map((n) => [n, Icon]),
+  );
+});
+vi.mock("@/lib/contact-tracking", () => ({
+  pingWhatsAppBeacon: () => {},
+  markWhatsAppClickedLocal: () => {},
+  trackPrimaryCtaClick: () => {},
+}));
+
+import ProductSheet from "@/components/public/ProductSheet";
+
+const producer = { id: 7, name: "מאפיית בדיקה", phone: "0501234567", primary_contact_method: "whatsapp" };
+const product = { id: 11, name: "חלה", price_min: 28 };
+const orderable = { id: "11", name: "חלה", in_stock: true, price_agorot: 2800 };
+
+function renderSheet(order) {
+  return render(<ProductSheet product={product} producer={producer} onClose={() => {}} order={order} />);
+}
+
+describe("ProductSheet — what the footer offers", () => {
+  it("orderable plain product: the add control leads, WhatsApp is the quiet link", () => {
+    const onChange = vi.fn();
+    renderSheet({ orderable, picks: {}, onChange });
+    const order = screen.getByTestId("product-sheet-order");
+    fireEvent.click(within(order).getByTestId("order-add"));
+    expect(onChange).toHaveBeenCalledWith("11", 1);
+    // The loud WhatsApp button is gone; the contact stays as a text link.
+    expect(screen.queryByTestId("product-sheet-wa-cta")).toBeNull();
+    expect(screen.getByTestId("product-sheet-contact-secondary").getAttribute("href")).toMatch(/^https:\/\/wa\.me\//);
+  });
+
+  it("orderable plain product already in the cart: the sheet shows the same count as the row", () => {
+    renderSheet({ orderable, picks: { "11": 2 }, onChange: () => {} });
+    expect(within(screen.getByTestId("product-sheet-order")).getByTestId("order-qty").textContent).toBe("2");
+  });
+
+  it("product with sizes: «הוספה» stays per size in the body, the footer adds none", () => {
+    const withSizes = {
+      ...orderable,
+      variants: [
+        { id: "a", name: "קטנה", price_agorot: 2000, in_stock: true },
+        { id: "b", name: "גדולה", price_agorot: 3000, in_stock: true },
+      ],
+    };
+    render(
+      <ProductSheet
+        product={{ ...product, variants: withSizes.variants }}
+        producer={producer}
+        onClose={() => {}}
+        order={{ orderable: withSizes, picks: {}, onChange: () => {} }}
+      />,
+    );
+    expect(screen.queryByTestId("product-sheet-order")).toBeNull();
+    expect(screen.getAllByTestId("order-add")).toHaveLength(2);
+    expect(screen.queryByTestId("product-sheet-wa-cta")).toBeNull();
+  });
+
+  it("business that takes no site orders: the WhatsApp button stays the main action", () => {
+    renderSheet(null);
+    expect(screen.queryByTestId("product-sheet-order")).toBeNull();
+    expect(screen.getByTestId("product-sheet-wa-cta")).toBeTruthy();
+  });
+});
