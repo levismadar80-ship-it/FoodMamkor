@@ -154,6 +154,37 @@ async def upload_image(
     return {"url": await _upload_to_own_folder(contents, user)}
 
 
+def store_in_own_folder(source: bytes | str, user: Any) -> str:
+    """Store an image in the uploader's own Cloudinary folder and return its
+    URL. `source` is validated bytes, or an https link that Cloudinary
+    fetches itself (the admin MCP's pictures by link,
+    services/mcp_admin_draft_sections.py): this server never opens the link.
+    Raises whatever the Cloudinary client raises; each caller words it."""
+    import cloudinary
+    import cloudinary.uploader
+
+    cloudinary.config(
+        cloud_name=settings.cloudinary_cloud_name,
+        api_key=settings.cloudinary_api_key,
+        api_secret=settings.cloudinary_api_secret,
+    )
+    # SECURITY FIX #6: use a UUID public_id (not file.filename), and
+    # resource_type="image" which makes Cloudinary reject non-images
+    # server-side as a second layer of defense.
+    result = cloudinary.uploader.upload(
+        source,
+        # MEH-3247: per-uploader folder. image_ownership refuses a NEW
+        # image URL outside the caller's own folder on every write.
+        folder=f"mehamakor/u/{owner_key(user.id)}",
+        public_id=uuid.uuid4().hex,
+        resource_type="image",
+        transformation=[{"width": 1200, "crop": "limit"}],
+    )
+    url = str(result["secure_url"])
+    schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
+    return url
+
+
 async def _upload_to_own_folder(contents: bytes, user: User) -> str:
     """Store validated bytes in the uploader's own folder and return the URL.
 
@@ -166,30 +197,7 @@ async def _upload_to_own_folder(contents: bytes, user: User) -> str:
         return f"/placeholder-image.png?name={uuid.uuid4().hex[:8]}"
 
     try:
-        import cloudinary
-        import cloudinary.uploader
-
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
-        # SECURITY FIX #6: use a UUID public_id (not file.filename), and
-        # resource_type="image" which makes Cloudinary reject non-images
-        # server-side as a second layer of defense.
-        result = await asyncio.to_thread(
-            cloudinary.uploader.upload,
-            contents,
-            # MEH-3247: per-uploader folder. image_ownership refuses a NEW
-            # image URL outside the caller's own folder on every write.
-            folder=f"mehamakor/u/{owner_key(user.id)}",
-            public_id=uuid.uuid4().hex,
-            resource_type="image",
-            transformation=[{"width": 1200, "crop": "limit"}],
-        )
-        url = str(result["secure_url"])
-        schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
-        return url
+        return await asyncio.to_thread(store_in_own_folder, contents, user)
     except HTTPException:
         raise
     except Exception as e:

@@ -54,6 +54,44 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 | The site | mehamakor.online | mehamakor.co.il |
 | The name on messages sent for her | the account name | ספיר (30/11, «Messages» below) |
 
+## Where a rule goes (Sapir 16/12/2026, MEH-4604)
+
+The rule above (one home, the repo) was written on 11/12, and threads kept
+saving her rules to project memory anyway: on 16/12 seven rules from 9/12 to
+16/12 were in memory only. The cause: the harness tells every thread to save
+what a later thread needs to project memory, and nothing caught a rule that
+landed there. Memory is per account (claude.ai help center: a project uses
+its own memory, and memory is never shared between accounts), so the other
+account never saw them.
+
+**Pick the narrowest file that is read when the rule matters.** Anthropic's
+Claude Code docs say a long instruction file lowers adherence, and advise
+moving instructions that apply to part of the work into scoped files that
+load only then (code.claude.com/docs/en/memory). So:
+
+| The rule is about… | It goes in | Loaded when |
+|---|---|---|
+| how a session works with Sapir (asking, research, tokens, approvals, screenshots) | this file, «How to work with Sapir» | read at session start (CLAUDE.md «Documentation map» and `PROJECT_INSTRUCTIONS.md` point here) |
+| messages to businesses, posts, outreach wording | the skill under `.agents/skills/<skill>/` (wording in its `references/`); a rule that cuts across skills goes in «Messages to businesses» below | the skill runs |
+| code, tests, review, CI, model choice | `.claude/rules/<topic>.md` | that topic's files are touched |
+| one product decision (what a screen shows) | `docs/features/<slug>.md`, or an ADR when it binds the whole site | someone works on that feature |
+| a recurring check | `docs/ops/recurring-checks.md` | the scheduled task runs |
+
+- **Shape of a rule:** one bullet, a bold name, the date, her words when they
+  matter, and the check that holds it (a guard, a test) or «no check». A rule
+  with a check beats a rule in prose (workflow.md, Bug Protocol step 3).
+- **Same day, docs-only PR.** Memory then keeps one line that ends with
+  `Repo: <path>`, or nothing. What a thread is waiting for is state: it goes
+  in memory, Linear or the «איפה עצרנו» doc, never here.
+- **The catch net:** `scripts/ops/memory_rules_sweep.py` reads an export of
+  an account's project memory (the thread writes each document it gets from
+  `memory_list` + `memory_read` to one scratch folder, one `.md` per document) and lists every line that names Sapir with a
+  rule word and has no `Repo:` pointer to a file that exists. It runs
+  (1) when Sapir writes «עוברת חשבון», on the account she is leaving, before
+  the «איפה עצרנו» doc is written, so each switch sweeps the account just
+  used; and (2) in the weekly maintenance task (`docs/ops/recurring-checks.md`),
+  on that task's account. What it finds moves here in a docs-only PR.
+
 ---
 
 ## How to work with Sapir
@@ -101,6 +139,28 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **Build the efficient way (25/11).** When recurring work could be done more
   efficiently, build it instead of suggesting it. Reversible work goes ahead;
   irreversible steps still need her yes.
+- **Look for an existing skill or checklist before building one (16/12).**
+  Workflow rule 45 («existing solution») covers skills, checklists and
+  processes, not only libraries: before building a check or a process, search
+  for a maintained public one (skills.sh, claude-plugins.dev,
+  github.com/anthropics/skills) and recommend it unasked. A monthly scan of
+  new public skills for the stack is planned; its row goes in
+  `docs/ops/recurring-checks.md` when it is scheduled.
+- **Check every state, not only the page load (15/12).** A page check covers
+  the states after an action too (a filter open, after scroll, after Back).
+  Never write «we have what big sites have» without listing what is not
+  covered.
+- **Every screenshot is reviewed whole (15/12).** The whole screen, not only
+  the changed part, including anything shown twice (the same action, words or
+  component), by a reviewer who did not write the code. Precedent: the home
+  page showed search twice and nobody caught it.
+- **Generic UI copy does not wait for her (09/12).** Labels, buttons, empty
+  states, field names and errors in the wording big sites use for the same
+  thing are approved without her, after the Hebrew skills and a cold read;
+  the PR says «approved under the 09/12 generic-copy rule». Still hers: new
+  terms or feature names, marketing, messages to businesses or customers,
+  anything about money, fees or the law, anything unusual. Workflow rules 22,
+  38 and 43 carry this exception.
 - **Free first (30/11).** She does not want to pay for services. Prefer the
   free option, and say before building anything that would spend money
   (an API call past a free tier, a paid plan).
@@ -110,8 +170,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **Thread model (30/11).** New threads start on Opus. A light thread that
   will not commit to the repo (a message draft, a photo swap, an admin edit
   of a business page, Linear cleanup, screenshots, research) may start on
-  Sonnet. A thread that may commit starts on Opus (`builder-model-guard.sh`
-  rejects a commit by the reviewer's model). Subagents:
+  Sonnet. A thread that may commit starts on Opus. Subagents:
   [model-routing.md](../.claude/rules/model-routing.md).
 - **Fix obvious mistakes, then report (02/12).** E.g. a business in the wrong
   category. Ask only when the right value is unclear or it changes the
@@ -139,13 +198,43 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   hands back the conclusion. A repeated edit is a codemod, not file-by-file
   hand edits. Only the tests the change touches, then one full run before the
   PR. One CI check at the time the run should end, not every few minutes.
-- **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
-  reviewer run, evidence lines in the body) gets the label `merge-queue`, set
-  last, after the rule-38 self-check (reviewer, evidence lines, rule-40 E2E
-  quote), because Mergify checks only the required gates. Mergify (`.mergify.yml`) merges
-  it into staging when its required checks are green, one PR at a time. It
-  does not fix conflicts: a PR that conflicts leaves the queue, and its own
-  thread merges staging in and pushes once. Releases to main stay manual.
+- **The same change in more than 5 files starts with a script (Sapir
+  16/12/2026, «תכתוב את זה ככלל קבוע»).** On 15/12 a date-field migration
+  changed about 40 test files one by one in about 50 minutes; a script would
+  have taken minutes. Big sites work this way: Google's large-scale changes
+  are made by tools (ClangMR, Rosie), not by hand (Software Engineering at
+  Google, ch. 22); Facebook wrote jscodeshift for it; Airbnb's 3,500-file test
+  migration (2025) and current practice run a deterministic codemod first and
+  hand only what it could not do to a model.
+  1. Before the plan, count the blast radius: `grep` the call sites and the
+     tests that touch them, and write the number in the plan.
+  2. More than 5 files with one shape of change → a script. A transform that
+     can come back goes in `scripts/codemods/` (house style:
+     `button.mjs`); a one-off goes in the scratchpad. A subagent gets the
+     script, not a list of files.
+  3. Replacing a component that tests drive → write the shared test helper
+     first, then switch the tests to it by script.
+  4. Run the script, then fix by hand (or a light model) only what it
+     reported as not done, and say the two counts.
+  5. Quick gates before slow ones: `bash scripts/checks/run-all.sh` and
+     `python scripts/test_related.py` before the full suite.
+  6. Long commands (build, full suite, guards) run in the background, side by
+     side, while the session does the next step.
+  7. Build locally with the env CI uses (`NEXT_PUBLIC_API_URL`, see
+     `pr-checks.yml`), or the run fails on env validation and is wasted.
+- **Merge queue (16/12, MEH-4440):** prepare fixes in parallel. Group only
+  dependent changes in a small integration PR and record its member PRs and
+  heads. Test the combined head against the current `staging` tip. A green
+  result on a member or an earlier base does not qualify the group.
+  Before queueing, verify the current base is an ancestor of the tested head,
+  all required checks passed on that head, and rule 38's self-check is complete
+  (reviewer, evidence lines and rule 40's E2E quote, including applicable WebKit).
+  Apply `merge-queue` last. Mergify processes one PR at a time.
+  If `staging` advances or a conflict arises, the owning thread merges the new
+  base into the candidate, resolves conflicts, pushes once and verifies the
+  new checks before requeueing. GitHub's strict required checks on
+  `protect-staging` enforce freshness. Keep all approval holds above.
+  Verify each member landed before closing it. Releases to main stay manual.
 - **Stale CI runs are cancelled without asking (Sapir 15/12/2026, every
   account).** When the Actions queue is slowing merges, a thread cancels the
   queued `PR Checks`, `Deploy` and `E2E Tests` runs whose commit is no longer
@@ -229,6 +318,9 @@ These are the cross-cutting rules:
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
   the skill's limit. Ramp up gradually; stop at the first Meta warning.
+- **Asking consent for a post: send the post itself (09/12).** The message
+  that asks a business to OK a post about it carries the draft post (its
+  photos and the caption), not only the question. Sapir approves both first.
 - **Open the preview before every offer (01/12):** business name (not a
   person's), food/product main photo (no selfies), a description, no emoji,
   no «שכנות מבשלות מהבית» / «מהמטבח של השכן», no home street address, city + category set.
@@ -266,6 +358,18 @@ These are the cross-cutting rules:
 
 ## Switching between accounts (Sapir, 09/12/2026)
 
+**Home account (Sapir 16/12/2026).** Account A (the one that runs the
+scheduled checks, «חשבון א׳» in `docs/ops/recurring-checks.md`) is the home:
+every scheduled task, the main project, its memory and its environment live
+there. Account B («מהמקור של ספיר») is overflow only, for plain threads when
+A's quota runs out: no recurring scheduled tasks, nothing kept only there.
+The move list is `docs/ops/scheduled-tasks-account-b.md` «Moving to the home
+account». Where to look: what runs on a schedule → `recurring-checks.md`;
+what is to do → Linear; rules → this file.
+No thread creates a recurring Claude scheduled task: a recurring check is
+code that runs on a clock and opens an issue only on a finding
+(`.claude/rules/workflow.md` rule 49).
+
 Each account has its own project memory, project files, threads, scheduled
 tasks, environment and Claude docs. The other account sees none of them.
 Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
@@ -276,6 +380,8 @@ Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
   what is done, what is open, the next step, and links (PRs, cards, files).
   Every pending rule or decision of hers goes into this file the same day,
   not only into memory.
+  The same thread first runs `scripts/ops/memory_rules_sweep.py` on this
+  account's memory («Where a rule goes» above).
 - **On the other account,** the first session reads the newest «איפה עצרנו»
   doc, this file and `HANDOFF.md` before any work. Task state stays in
   Linear.
