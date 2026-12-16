@@ -22,7 +22,7 @@
  * and 1440 captures chunk 3 owes.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -118,14 +118,10 @@ describe("MEH-2916 · the owner preview route", () => {
     }
     const { default: PreviewClient } = await import(/* @vite-ignore */ CLIENT_SPECIFIER);
     render(<PreviewClient />);
-    await waitFor(
-      () =>
-        expect(
-          screen.queryByTestId("producer-detail"),
+    expect(
+          await screen.findByTestId("producer-detail", { timeout: 2000 }),
           "the preview must render ProducerDetail — chunk 3",
-        ).toBeTruthy(),
-      { timeout: 2000 },
-    );
+        ).toBeTruthy();
     // The path carries her own producer id — not a route param, which this
     // route does not have, and not a slug, which an unapproved business may
     // not have either.
