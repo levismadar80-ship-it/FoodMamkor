@@ -166,13 +166,9 @@
     {
       "id": "popular-cities",
       "what": "the popular-cities chips of the city picker",
-      "owner": "frontend/components/LocationModal.jsx",
+      "owner": "frontend/components/PopularCityChips.jsx",
       "signal": "POPULAR_CITIES\\s*=",
-      "known": [
-        {
-          "file": "frontend/app/[locale]/map/components/CityPickerModal.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "favorite-toggle",

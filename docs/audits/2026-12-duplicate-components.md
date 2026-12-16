@@ -62,7 +62,7 @@ copies should fold into. **Frozen** means the guard already lists it.
 | Job | Copies | Owner | Frozen |
 |---|---|---|---|
 | Device location («near me») | `lib/use-home-page.js`, `ProducersClient.jsx`, `map/MapClient.jsx`, `MapComponent.jsx` | `lib/locate-city.js` (add a `getDeviceFix()`) | yes |
-| City picker modal | `map/components/CityPickerModal.jsx` repeats `LocationModal.jsx` (same 4 popular-city chips plus CitySearch); /map mounts both | `LocationModal.jsx` | yes (popular-cities) |
+| City picker modal | Both city pickers reuse the existing `PopularCityChips.jsx`; the larger picker shells remain separate | `PopularCityChips.jsx` (popular-city chips) | yes (popular-cities) |
 | Type-ahead engine (debounce, arrow keys, `aria-activedescendant`) | `HeroSearch.jsx`, `CitySearch.jsx`, `CitiesAutocomplete.jsx`, `AddressSearch.jsx` | a shared `useCombobox` hook | 4 of 4 (`AddressSearch` via `role="combobox"`) |
 | Favorite toggle | `ProducerCard.jsx` (CardHeart), `ProducerUpdatesButton.jsx`, `lib/auth-context.js`, `SaveButton.jsx`, `AlertPrefsPanel.jsx` | `FavoriteButton.jsx` / a `useToggleFavorite` | yes |
 | Dialog shell (overlay, Esc, focus) | `LocationModal`, `LoginPromptModal`, `SupportContactSheet`, `ProductsSection` ×2, `RegistrationOverlays`, `ProducerHeader` | `ui/Dialog.jsx` | yes (modal-overlay) |
@@ -96,7 +96,7 @@ Fold a copy when it is next touched. Then delete its `known` line (the guard
 warns when a frozen copy no longer does the job). The biggest wins, in order:
 
 1. The device-location helper (5 copies, each with its own error toasts).
-2. City picker: CityPickerModal into LocationModal (two on /map).
+2. City picker: the popular-city chips now share `PopularCityChips.jsx`; a future shell consolidation can be reviewed separately.
 3. The `useCombobox` hook, after the home-search merge.
 4. The favorite toggle.
 5. Dialog plus scroll lock.

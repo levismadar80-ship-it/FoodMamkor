@@ -15,8 +15,17 @@ function stubGeo(impl) {
 }
 
 describe("getDeviceFix", () => {
-  beforeEach(() => localStorage.clear());
+  const storedValues = new Map();
+  beforeEach(() => {
+    storedValues.clear();
+    vi.stubGlobal("localStorage", {
+      getItem: (key) => storedValues.get(key) ?? null,
+      setItem: (key, value) => storedValues.set(key, String(value)),
+      removeItem: (key) => storedValues.delete(key),
+    });
+  });
   afterEach(() => {
+    vi.unstubAllGlobals();
     // @ts-ignore jsdom has none by default
     delete navigator.geolocation;
   });
@@ -26,7 +35,7 @@ describe("getDeviceFix", () => {
     const fix = await getDeviceFix({ timeout: 8000, enableHighAccuracy: true });
     expect(fix).toEqual({ lat: 32.18456, lng: 34.87123 });
     expect(call.mock.calls[0][2]).toEqual({ timeout: 8000, enableHighAccuracy: true });
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    const stored = JSON.parse((storedValues.get(STORAGE_KEY) ?? null) || "null");
     expect([stored?.lat, stored?.lng]).toEqual([32.18, 34.87]);
   });
 
@@ -39,7 +48,7 @@ describe("getDeviceFix", () => {
   ])("maps error code %s to %s and stores nothing", async (code, name) => {
     stubGeo((_ok, fail) => fail({ code, message: "English text never shown" }));
     expect(await getDeviceFix()).toEqual({ error: name });
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect((storedValues.get(STORAGE_KEY) ?? null)).toBeNull();
   });
 
   it("calls a fix with no numbers invalid", async () => {
@@ -55,6 +64,6 @@ describe("getDeviceFix", () => {
     stubGeo((ok) => ok({ coords: { latitude: 32.1, longitude: 34.8 } }));
     const fix = await getDeviceFix(undefined, { shouldKeep: () => false });
     expect(fix).toEqual({ lat: 32.1, lng: 34.8 });
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect((storedValues.get(STORAGE_KEY) ?? null)).toBeNull();
   });
 });
