@@ -21,7 +21,7 @@ import { describe, it, expect } from "vitest";
 import he from "../messages/he.json";
 
 const NUM = /\{(count|n|num|total|loaded|shown|remaining|left|days|hours|minutes|weeks|months|items|people|seats|units|qty|quantity)\}/g;
-const READS_WRONG = /(^|[^\d.,])1 (?:[א-ת]+ )?[א-ת]{2,}(ים|ות)(?=$|[^א-ת])/;
+const READS_WRONG = [/(?<![\d.,])1 [א-ת]{2,}(?:ים|ות)(?![א-ת])/u, /(?<![\d.,])1 [א-ת]+ [א-ת]{2,}(?:ים|ות)(?![א-ת])/u];
 
 function withOne(value) {
   return value.replace(NUM, "1");
@@ -30,7 +30,8 @@ function withOne(value) {
 function readsWrongWithOne(value) {
   if (/plural,/.test(value)) return false;
   if (!new RegExp(NUM.source).test(value)) return false;
-  return READS_WRONG.test(withOne(value));
+  const one = withOne(value);
+  return READS_WRONG.some((re) => re.test(one));
 }
 
 function offenders() {

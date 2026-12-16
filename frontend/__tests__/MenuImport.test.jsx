@@ -10,7 +10,6 @@ import { NextIntlClientProvider, createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import MenuImport from "@/components/MenuImport";
-import { heFmt } from "./helpers/he-format";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 // jsdom has no canvas: the helper returns the file untouched, as on a browser

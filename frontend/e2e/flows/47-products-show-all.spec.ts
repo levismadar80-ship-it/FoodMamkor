@@ -30,6 +30,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "./_cloudinary-stub";
 import { pickProducer, watchPageErrors, type FeedProducer } from "./_producer-fixture";
 import he from "../../messages/he.json";
+import { heFmt } from "../../__tests__/helpers/he-format";
 
 const SYNTHETIC = 12;
 const MOBILE_ROWS = 6;
@@ -65,7 +66,7 @@ async function serveLongList(page: Page, producer: FeedProducer): Promise<void> 
 }
 
 const showAll = (n: number) =>
-  he.producer.detail.sections.products.show_all.replace("{count}", String(n));
+  heFmt(he.producer.detail.sections.products.show_all, { count: n });
 
 let producer: FeedProducer;
 

@@ -10,6 +10,6 @@
  */
 import { IntlMessageFormat } from "intl-messageformat";
 
-export function heFmt(message, values = {}) {
-  return String(new IntlMessageFormat(message, "he").format(values));
+export function heFmt(message, values = {}, locale = "he") {
+  return String(new IntlMessageFormat(message, locale).format(values));
 }
