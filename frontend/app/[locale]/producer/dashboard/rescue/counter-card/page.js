@@ -108,7 +108,7 @@ export default async function CounterCardPage() {
           <span className="font-body-sm text-sm text-fg-muted shrink-0" dir="ltr">{MARKET.siteDomain}</span>
         </div>
 
-        <h1 className="font-headline-md text-3xl print:text-4xl font-black text-primary leading-tight mt-[7mm]">
+        <h1 className="font-headline-md text-3xl print:text-4xl font-bold text-primary leading-tight mt-[7mm]">
           {t("title")}
         </h1>
         <p className="font-body-sm text-base text-fg-muted mt-[2mm]">{t("subtitle")}</p>

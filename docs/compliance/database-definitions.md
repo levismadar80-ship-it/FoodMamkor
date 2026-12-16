@@ -44,11 +44,11 @@
 
 ## 5. ספקים שמעבדים מידע בשבילנו (מחזיקים)
 
-| ספק | מה הוא עושה | הסכם עיבוד (DPA) | מצב (נבדק 10/12/2026) |
+| ספק | מה הוא עושה | הסכם עיבוד (DPA) | מצב (נבדק 16/12/2026) |
 |---|---|---|---|
 | Railway | שרת ו-Postgres | [railway.com/legal/dpa](https://railway.com/legal/dpa) | **נחתם בשני הצדדים 10/12/2026** (DocuSign; מצד Railway: Head of Operations). עותק חתום בארכיון |
 | Vercel | אתר (frontend) | [vercel.com/legal/dpa](https://vercel.com/legal/dpa) (17/03/2026) | בתוקף: חלק מהתנאים לחשבונות Pro ו-Enterprise. החשבון Pro מ-09/11 ([quota inventory](../audits/2026-11-quota-inventory.md)). Hobby לא מכוסה |
-| Cloudinary | תמונות | [cloudinary.com/gdpr/dpa](https://cloudinary.com/gdpr/dpa) (יוני 2026) | **לא חל אוטומטית**: נכנס לתוקף עם Order Form, ותנאי השימוש לחשבון עצמאי לא מפנים אליו. בקשה נשלחה ל-privacy@cloudinary.com ב-09/12/2026, ממתין לתשובה |
+| Cloudinary | תמונות | [cloudinary.com/gdpr/dpa](https://cloudinary.com/gdpr/dpa) (יוני 2026) | **פער ידוע**: ההסכם נכנס לתוקף רק עם Order Form. Cloudinary ענתה ב-09/12/2026 (בקשה 400607) שהוא חל רק על Enterprise, וחשבון עצמאי כפוף לתנאי השימוש ולמדיניות הפרטיות בלבד. התמונות הן בעיקר צילומי בתי עסק ומוצרים. דרך לסגור: להעביר את התמונות ל-Cloudflare R2 (שם ההסכם בתוקף), או Enterprise. **מתי חובה לסגור:** לפני שהאתר מעלה תמונות של אנשים (תמונת פרופיל, תמונה בביקורת של לקוחה). החלטה 16/12/2026 |
 | Cloudflare (R2) | עותקי תמונות | [cloudflare.com/dpa](https://www.cloudflare.com/dpa) | בתוקף: ההסכם לחשבון עצמאי (Self-Serve Subscription Agreement §6.1) משלב אותו |
 | Resend | שליחת מיילים | [resend.com/legal/dpa](https://resend.com/legal/dpa) (31/12/2025) | בתוקף: מחייב עם קבלת התנאים, החתימה «לעיון בלבד» |
 | Meta (WhatsApp Cloud API) | שליחת וקבלת הודעות WhatsApp | [WhatsApp Business Data Processing Terms](https://www.whatsapp.com/legal/business-data-processing-terms) | בתוקף דרך תנאי WhatsApp Business שהתקבלו בחשבון העסקי. אין מה לחתום |
