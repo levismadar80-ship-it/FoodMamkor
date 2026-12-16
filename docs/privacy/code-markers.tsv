@@ -38,6 +38,7 @@ env:LOG_FORMAT	none	log format
 env:LOG_LEVEL	none	log level
 env:MCP_ADMIN_ENABLED	ai_clients	switches the admin MCP server on
 env:MCP_CUSTOMER_ENABLED	ai_clients	switches the customer MCP server on
+env:META_PUBLISH_TOKEN	meta	publishing approved brand posts on Mehamakor's own Instagram/Facebook (MEH-3324)
 env:MIGRATION_DATABASE_URL	infra	the database on Railway, for migrations
 env:NEXT_PHASE	none	build phase
 env:NEXT_PUBLIC_API_URL	none	our own backend address
@@ -135,7 +136,7 @@ host:fb.watch	none	video link pattern
 host:gemini.google.com	ai_clients	an AI assistant the user connects (MCP origin)
 host:generativelanguage.googleapis.com	google	search-by-meaning (Gemini)
 host:github.com	none	links
-host:graph.facebook.com	meta	WhatsApp Cloud API
+host:graph.facebook.com	meta	WhatsApp Cloud API; brand posts on Mehamakor's own Instagram/Facebook (MEH-3324)
 host:images.unsplash.com	none	stock photos on the home page; the browser's request carries nothing of ours
 host:img.mehamakor.co.il	cloudflare	photo copies on R2 under our domain
 host:instagram.com	none	links

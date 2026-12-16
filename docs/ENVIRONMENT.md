@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 26 direct backend reads · 27 frontend (site) · 28 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
+57 Settings fields · 26 direct backend reads · 27 frontend (site) · 28 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -81,6 +81,7 @@
 | `GOOGLE_CLIENT_SECRET` | `str` | ריק | MEH-3690: our own Google button sends an authorization code; the server swaps it at Google's token endpoint, which needs the client secret. |
 | `GOOGLE_PLACES_API_KEY` | `str` | ריק | MEH-1490: server-side Google Maps Platform key for the quiet Google-rating trust line (Places API New, Enterprise SKU: rating/userRatingCount). |
 | `LEADS_SYNC_TOKEN` | `str` | ריק | MEH-4310 — shared secret for GET /internal/leads-sync (the leads Google Sheet's Apps Script). |
+| `META_PUBLISH_TOKEN` | `str` | ריק | MEH-3327 (Sapir 16/12): the token of the Meta system user «Mehamakor API», which publishes an approved brand post to our Instagram and Facebook Page (service... |
 | `OTP_TEST_CODE` | `str` | ריק | — |
 | `OTP_TEST_NUMBERS` | `str` | ריק | MEH-2231: a fixed OTP code for a fixed allow-list of TEST phone numbers, so a harness can pass the `phone_verified` submission gate outside production. |
 | `OUTBOX_EXTERNAL_WORKER` | `bool` | יש | MEH-3535: who runs the outbox dispatchers (the email queue and the on-site order tick). |
