@@ -383,6 +383,22 @@ def offered_slots(
     `as_business=True` is the business proposing a new time to a buyer: she
     is bound neither by the notice she asks of buyers (lead time 0) nor by
     her own cap per slot — she may choose to take one more."""
+    return open_and_full_slots(db, producer, row, now_utc, as_business)[0]
+
+
+def open_and_full_slots(
+    db: Session,
+    producer: Producer,
+    row: ProducerOrderSettings,
+    now_utc: datetime,
+    as_business: bool = False,
+) -> tuple[list[Slot], list[Slot]]:
+    """The offered slots, and the ones her cap per slot has filled.
+
+    # MEH-3216 follow-up: a full slot used to vanish from the order sheet; the buyer
+    # now sees it marked full, with the nearest open times next to it
+    # (OpenTable's pattern). The full list is never offered: ordering it
+    # still answers SLOT_GONE_DETAIL."""
     rules = rules_of(row, lead_time_hours=0 if as_business else None)
     point_ids = [p.id for p in order_places.pickup_points(db, producer.id)]
     own = windows_for(rules, list(windows(db, producer.id)))  # MEH-4012
@@ -418,13 +434,16 @@ def offered_slots(
         slots = [slot for slot in slots if slot.fulfilment != "delivery"]
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:
-        return slots
+        return slots, []
     load = _slot_load(db, producer.id, slots)
-    return [
-        slot
+    room = [
+        load.taken(slot.start, slot.fulfilment, slot.place()) < int(cap)
         for slot in slots
-        if load.taken(slot.start, slot.fulfilment, slot.place()) < int(cap)
     ]
+    return (
+        [slot for slot, free in zip(slots, room, strict=True) if free],
+        [slot for slot, free in zip(slots, room, strict=True) if not free],
+    )
 
 
 def _slot_load(
