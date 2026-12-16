@@ -693,7 +693,7 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 | `terms.sections.verified.declared_title` (5.3 h) | `בית עסק ״מוצהר״` | 🕐 v1 — pending lawyer |
 | `terms.sections.verified.declared_body` (5.3) | `בית עסק הפועל בקטגוריה הפטורה לפי דין … על יסוד הצהרה מחייבת … האחריות … על בית העסק בלבד.` | 🕐 v1 — pending lawyer |
 | `terms.sections.verified.indemnity_title` (5.4 h) | `שיפוי` | 🕐 v1 — pending lawyer |
-| `terms.sections.verified.indemnity_body` (5.4) | `בית עסק ישפה את מפעילת האתר בגין כל נזק, הוצאה (לרבות שכר טרחת עורך דין סביר) או דרישה … מבלי לגרוע מכל סעד אחר. השיפוי לא יחול על נזק שנגרם ברשלנות של מפעילת האתר. מפעילת האתר תודיע לבית העסק בהקדם … לפני שתדרוש ממנו שיפוי.` (16/12/2026: שכר טרחה סביר, החרגת רשלנות, הודעה מראש) | 🕐 v1 — pending lawyer |
+| `terms.sections.verified.indemnity_body` (5.4) | `בית עסק ישפה את מפעילת האתר בגין כל נזק, הוצאה (לרבות שכר טרחת עורך דין סביר) או דרישה … מבלי לגרוע מכל סעד אחר, למעט נזק שנגרם ברשלנותה. לפני שתדרוש תשלום, היא תודיע לו בהקדם … ותאפשר לו להתגונן.` (16/12/2026: שכר טרחה סביר, החרגת רשלנות, הודעה מראש) | 🕐 v1 — pending lawyer |
 | `terms.sections.verified.no_supervision` (5.5) | `אין באמור בסעיף זה כדי להטיל על מפעילת האתר חובת פיקוח מתמשכת על בתי העסק.` | 🕐 v1 — pending lawyer |
 
 **Why:** Brief §3 — the pre-ADR-022 §5 ("בדיקה ראשונית של קריטריוני הפלטפורמה") defined no

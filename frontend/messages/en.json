@@ -5891,7 +5891,7 @@
         "declared_title": "“Declared” business",
         "declared_body": "A business operating in a category that is legally exempt from the licensing requirement is displayed on the site on the basis of a binding declaration it provided, stating that it operates lawfully. We do not verify this declaration with the authorities; responsibility for its accuracy and for keeping it up to date rests with the business alone.",
         "indemnity_title": "Indemnification",
-        "indemnity_body": "A business shall indemnify the site operator for any damage, expense (including reasonable attorneys' fees), or claim arising from a breach of its declaration, a breach of its obligations, or the provision of false information, without derogating from any other remedy. This indemnity does not apply to damage caused by the site operator's own negligence. The site operator will promptly notify the business of any such claim, demand or lawsuit and allow it to defend itself before asking it to indemnify.",
+        "indemnity_body": "A business shall indemnify the site operator for any damage, expense (including reasonable attorneys' fees), or claim arising from a breach of its declaration, a breach of its obligations, or the provision of false information, without derogating from any other remedy, except for damage caused by the operator's own negligence. Before asking for payment, the operator will promptly notify the business of the claim and allow it to defend itself.",
         "no_supervision": "Nothing in this section shall impose on the site operator an ongoing duty to supervise the businesses."
       },
       "report": {
