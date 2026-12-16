@@ -30,8 +30,15 @@ const DEFAULT_PER_PAGE = 25;
 // specific cue. There is no request-changes chip for it on purpose: the owner
 // verifies the number herself in the dashboard, so the handler surfaces the
 // backend's own instruction instead of composing a mail.
+// MEH-1943: the gate codes once producer_approval.py sends
+// `{code, message, params}`. An object with another code is not a gate (null).
+const GATE_CODES = { approval_phone_unverified: "phone", approval_photo_missing: "photo" };
+
 export function approveGateReason(detail) {
-  const d = detail || "";
+  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+    return GATE_CODES[detail.code] ?? null;
+  }
+  const d = typeof detail === "string" ? detail : "";
   if (d.includes("וואטסאפ")) return "phone";
   return d.includes("רישיון") ? "license" : "photo";
 }
@@ -176,16 +183,19 @@ function useProducerActions(loadAllProducers, deps) {
         if (detail?.code === "slug_required" || detail?.code === "slug_taken") {
           // slug_taken (409): the typed address belongs to another business;
           // the dialog reopens on the free variant the server proposes.
-          if (detail.code === "slug_taken") showToast.error(detail.message);
+          if (detail.code === "slug_taken") showToast.error(detailToMessage(detail) || errorMessage(err, tError));
           setSlugPrompt({ producer, suggested: detail.suggested || "" });
           return;
         }
         // Any other refusal ends the address step: the dialog would otherwise
         // stay open over the request-changes modal or the toast below.
         setSlugPrompt(null);
-        if (err?.response?.status === 422 && typeof detail === "object" && detail?.message) {
+        if (
+          err?.response?.status === 422 && detail && typeof detail === "object" &&
+          !Array.isArray(detail) && !approveGateReason(detail) && detailToMessage(detail)
+        ) {
           // A typed address was refused (slug_not_latin, …): say why, keep the dialog.
-          showToast.error(detail.message);
+          showToast.error(detailToMessage(detail));
           return;
         }
         if (err?.response?.status === 422) {

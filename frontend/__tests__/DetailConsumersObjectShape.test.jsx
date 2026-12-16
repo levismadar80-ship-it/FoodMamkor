@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdminContentPage from "@/app/[locale]/admin/content/page";
 import RegisterClient from "@/app/[locale]/register/RegisterClient";
+import { approveGateReason } from "@/app/[locale]/admin/producers/use-admin-producers";
+import { reserveErrorKey } from "@/lib/rescue";
 
 // MEH-1943: the backend moves every HTTPException `detail` from a Hebrew string
 // to {code, message, params}. These sites showed `detail` only when it was a
@@ -129,5 +131,25 @@ describe("object-shaped detail reaches the person (MEH-1943)", () => {
     registerMock.mockRejectedValueOnce(rejectWith({ code: "x" }));
     submitRegister();
     expect(await screen.findByText("error.generic")).toBeInTheDocument();
+  });
+});
+
+// MEH-1943: consumers that branched on Hebrew text also accept the code, so a
+// backend chunk that moves the detail to `{code, message, params}` keeps them.
+
+describe("Hebrew-matching consumers accept the code", () => {
+  it("approveGateReason maps gate codes, null for another code, strings as before", () => {
+    expect(approveGateReason({ code: "approval_phone_unverified", message: "x" })).toBe("phone");
+    expect(approveGateReason({ code: "approval_photo_missing", message: "x" })).toBe("photo");
+    expect(approveGateReason({ code: "slug_not_latin", message: "x" })).toBe(null);
+    expect(approveGateReason("לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ")).toBe("phone");
+    expect(approveGateReason("לא ניתן לאשר בית עסק ללא תמונה")).toBe("photo");
+  });
+
+  it("reserveErrorKey reads the max-two code and the legacy sentence", () => {
+    const err = (detail) => ({ response: { status: 409, data: { detail } } });
+    expect(reserveErrorKey(err({ code: "rescue_max_two_bags", message: "x" }))).toBe("errors.max_two");
+    expect(reserveErrorKey(err("אפשר לשריין עד שני סלים"))).toBe("errors.max_two");
+    expect(reserveErrorKey(err({ code: "other", message: "x" }))).toBe("errors.sold_out");
   });
 });
