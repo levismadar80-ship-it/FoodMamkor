@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import ProducersClient from "@/components/ProducersClient";
 import { readCorrectedQuery } from "@/lib/corrected-query";
 import api from "@/lib/api";
@@ -96,7 +97,7 @@ vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="card" /> }));
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 vi.mock("@/components/LocationModal", () => ({ default: () => null }));
-vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => null }));
+vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div data-testid="skeleton-grid" /> }));
 // MEH-819: the /en search-locale notice moved here from /search. The locale
 // gate (renders on /en, nothing on /he) is the component's own contract and
 // is pinned both ways in EnSearchNotice.test.jsx; this file pins only that
@@ -225,6 +226,16 @@ describe("ProducersClient free-text search (MEH-830)", () => {
     box.value = "דבש"; // DOM only — what the visitor typed before hydration
     fireEvent.submit(box.closest("form"));
     expect(window.location.search).toContain(`q=${encodeURIComponent("דבש")}`);
+  });
+
+  // Rule 44, MEH-4467: a shared ?q= link has no results before its first
+  // fetch. The server HTML (and so the first frame) is the skeleton, not
+  // «נמצאו 0» over an empty grid.
+  it("a shared ?q= link's first frame is the skeleton, not a zero count", () => {
+    params = { q: "לחם" };
+    const view = renderToString(<ProducersClient {...PROPS} />);
+    expect(view).toContain('data-testid="skeleton-grid"');
+    expect(view).not.toContain("discovery.found_count");
   });
 
   it("hydrates the box from an existing ?q= param", () => {

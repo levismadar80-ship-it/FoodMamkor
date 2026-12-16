@@ -520,7 +520,7 @@ def request_producer_review(
     if resubmitting and producer.resubmission_count >= MAX_PRODUCER_RESUBMISSIONS:
         raise HTTPException(
             status_code=409,
-            detail="הגעתן למספר השליחות המקסימלי — צרו איתנו קשר",
+            detail="הגעתם למספר השליחות המקסימלי — צרו איתנו קשר",
         )
 
     # MEH-2120: ordered AFTER the status check, matching submit_for_review — an
