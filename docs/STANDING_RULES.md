@@ -337,6 +337,9 @@ A's quota runs out: no recurring scheduled tasks, nothing kept only there.
 The move list is `docs/ops/scheduled-tasks-account-b.md` «Moving to the home
 account». Where to look: what runs on a schedule → `recurring-checks.md`;
 what is to do → Linear; rules → this file.
+No thread creates a recurring Claude scheduled task: a recurring check is
+code that runs on a clock and opens an issue only on a finding
+(`.claude/rules/workflow.md` rule 49).
 
 Each account has its own project memory, project files, threads, scheduled
 tasks, environment and Claude docs. The other account sees none of them.
