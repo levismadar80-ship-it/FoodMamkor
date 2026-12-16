@@ -50,7 +50,7 @@ function movableOrders(list, orders) {
 }
 
 /** One short row: the box, the name, the time, the total. @param {{ order: any, on: boolean, toggle: () => void }} props */
-function OrderRow({ order, on, toggle }) {
+function BulkOrderRow({ order, on, toggle }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const hand = handoverOf(order);
@@ -170,7 +170,7 @@ function BulkRows({ list, orders, onChanged }) {
       ) : (
         <ul className="space-y-2">
           {rows.map((order) => (
-            <OrderRow key={order.id} order={order} on={selectedShown.includes(String(order.id))} toggle={() => toggle(String(order.id))} />
+            <BulkOrderRow key={order.id} order={order} on={selectedShown.includes(String(order.id))} toggle={() => toggle(String(order.id))} />
           ))}
         </ul>
       )}
