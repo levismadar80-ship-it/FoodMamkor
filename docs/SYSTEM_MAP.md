@@ -299,6 +299,9 @@ inventory.
    moved out of process first. The two outbox
    ticks are the first to move (MEH-3535, the outbox worker); the daily jobs
    and the rate limiter have not.
+   The brand-post publisher (MEH-3327) is already safe with two: it claims a
+   row in the database before it calls Meta, so a second replica, or a
+   restart mid-send, never posts twice.
    The nightly duplicate-business scan (MEH-4089) compares every business
    with every other one in pure Python, inside this process: about 1 s at
    1,000 businesses and 8 s at 3,000 (measured 01/12), growing with the square.

@@ -110,7 +110,7 @@ def _stub_services(monkeypatch):
 
     monkeypatch.setattr(product_order_repeat, "run_due", lambda db: {})
     # MEH-3327: the brand-post publisher.
-    monkeypatch.setattr(social_publisher, "publish_due", lambda db: 0)
+    monkeypatch.setattr(social_publisher, "publish_due_posts", lambda db: 0)
 
 
 JOBS = [

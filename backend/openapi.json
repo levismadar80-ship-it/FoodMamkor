@@ -33182,6 +33182,11 @@
             ],
             "title": "Published Via"
           },
+          "publisher_on": {
+            "default": false,
+            "title": "Publisher On",
+            "type": "boolean"
+          },
           "scheduled_for": {
             "format": "date-time",
             "title": "Scheduled For",

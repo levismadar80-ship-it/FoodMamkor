@@ -39,6 +39,9 @@ class SocialPostOut(BaseModel):
     published_at: datetime | None = None
     error: str | None = None
     approved_at: datetime | None = None
+    # Whether the site can publish at all (production + META_PUBLISH_TOKEN);
+    # an approved post with this False never goes out (fresh reviewer 16/12).
+    publisher_on: bool = False
     producer_id: UUID | None = None
     # The business as it is now (None after a delete).
     producer_name: str | None = None

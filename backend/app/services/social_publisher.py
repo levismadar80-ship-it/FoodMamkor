@@ -9,8 +9,14 @@ Purpose:  Publish the approved brand post of the day (MEH-3327, Sapir 16/12:
 Touches:  social_posts (queued → published | failed); Meta Graph API
           (graph.facebook.com); the owner mail and an admin mail on failure.
 Does NOT: publish an unapproved post, publish twice, retry a failure (a failed
-          post waits for Sapir), or run outside production or without
+          post waits for Sapir), publish on Shabbat, a festival or a day
+          other than the post's own, or run outside production or without
           META_PUBLISH_TOKEN. Queueing is services/social_post_queue.py.
+          Never holds a row lock across a Meta call: a row is CLAIMED
+          (publish_started_at, committed) and only then sent, so a crash
+          mid-send never sends it twice; a claim that never finished is
+          closed as failed «לא ידוע אם עלה» (fresh reviewer 16/12; the
+          holiday_campaigns._claim_campaign shape).
 Related:  app/routers/admin_social_posts.py (approve) · app/startup.py (the
           job) · docs/features/brand-posts.md · docs/STATE_MACHINES.md.
 History:  MEH-3327 (creation, 16/12/2026).
@@ -21,7 +27,8 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+import json
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -31,17 +38,20 @@ from app.config import settings
 from app.market import MARKET
 from app.models import Producer
 from app.models.social_posts import SocialPost
+from app.services.hebrew_calendar import is_rest_day
+from app.services.rescue_emails import israel_date
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 
 log = logging.getLogger(__name__)
 
 # Every 15 minutes 12:00–14:45 Israel, so a deploy over noon publishes a
-# little late rather than not at all; each row is locked before it is sent.
+# little late rather than not at all; each row is claimed before it is sent.
 PUBLISH_CRON = "*/15 12-14 * * *"
 PUBLISH_TZ = MARKET.time_zone
 JOB_ID = "meh_3327_social_publish_noon"
 
-GRAPH = "https://graph.facebook.com/v21.0"
+# v26.0 is current (Meta, 29/07/2026); each version lives about two years.
+GRAPH = "https://graph.facebook.com/v26.0"
 # Not secrets: the ids of our own accounts (docs/ACCESS.md).
 IG_USER_ID = "17841427777150370"  # @meha_makor
 FB_PAGE_ID = "1088677131001002"  # «מהמקור»
@@ -50,6 +60,15 @@ _TIMEOUT = 30.0
 # status_code before media_publish.
 _READY_POLLS = 6
 _READY_WAIT_S = 5.0
+# A claim older than this that is still queued never finished: the process
+# died or the database refused the outcome. It may or may not be live.
+STUCK_AFTER = timedelta(minutes=30)
+
+# Admin-facing texts (row.error and the admin mail), Hebrew like the screen.
+NO_ANSWER = "Meta לא ענתה"
+UNKNOWN_OUTCOME = "לא ידוע אם הפוסט עלה. בדקו באינסטגרם לפני שמפרסמים שוב."
+IMAGE_NOT_READY = "אינסטגרם לא סיים לעבד את התמונה"
+FACEBOOK_PREFIX = "פייסבוק: "
 
 
 class PublishError(Exception):
@@ -69,30 +88,47 @@ def is_enabled() -> bool:
     return is_production() and bool(settings.meta_publish_token.strip())
 
 
-def _call(method: str, path: str, **params: Any) -> dict[str, Any]:
-    params["access_token"] = settings.meta_publish_token.strip()
+def _auth(token: str) -> dict[str, str]:
+    # A header, never a query parameter: httpx logs every request URL at
+    # INFO, and Sentry keeps them in breadcrumbs (fresh reviewer, 16/12).
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _call(
+    method: str, path: str, token: str | None = None, **params: Any
+) -> dict[str, Any]:
     try:
         r = httpx.request(
             method,
             f"{GRAPH}/{path}",
             params=params if method == "GET" else None,
             data=params if method != "GET" else None,
+            headers=_auth(token or settings.meta_publish_token.strip()),
             timeout=_TIMEOUT,
         )
     except httpx.HTTPError as exc:
-        raise PublishError(f"Meta did not answer: {type(exc).__name__}") from None
+        raise PublishError(f"{NO_ANSWER} ({type(exc).__name__})") from None
     try:
-        body: dict[str, Any] = r.json()
+        body = r.json()
     except ValueError:
-        body = {}
+        body = None
+    step = path.split("/")[-1]
+    if not isinstance(body, dict):
+        raise PublishError(f"{step}: {r.status_code}")
     if r.status_code >= 400 or "error" in body:
         err = body.get("error") or {}
-        # The token is never in Meta's error text; only its message is kept.
+        # Only Meta's message is kept; the token never appears in it.
         raise PublishError(
-            f"{path.split('/')[-1]}: {err.get('message') or r.status_code}"
-            f" (code {err.get('code')})"
+            f"{step}: {err.get('message') or r.status_code} (code {err.get('code')})"
         )
     return body
+
+
+def _id(body: dict[str, Any], step: str) -> str:
+    value = body.get("id")
+    if not value:
+        raise PublishError(f"{step}: no id")
+    return str(value)
 
 
 def _wait_ready(container_id: str) -> None:
@@ -101,108 +137,162 @@ def _wait_ready(container_id: str) -> None:
         if status == "FINISHED":
             return
         if status in ("ERROR", "EXPIRED"):
-            raise PublishError(f"Instagram could not take the image ({status})")
+            raise PublishError(f"{IMAGE_NOT_READY} ({status})")
         time.sleep(_READY_WAIT_S)
-    raise PublishError("Instagram did not finish the image in time")
+    raise PublishError(IMAGE_NOT_READY)
 
 
 def publish_to_meta(row: SocialPost) -> Published:
     """Instagram first (the main channel, with the Collab invite), then the
-    Facebook Page. Instagram failing fails the post; Facebook failing after
-    Instagram went out is noted on the row, not a failure."""
+    Facebook Page. Before media_publish nothing is live, so an error fails
+    the post. From media_publish on nothing raises, except an unknown
+    media_publish outcome: a Facebook problem is a note on a live post."""
     params: dict[str, Any] = {"image_url": row.image_url, "caption": row.caption}
     if row.collaborator:
-        params["collaborators"] = f'["{row.collaborator}"]'
-    container = _call("POST", f"{IG_USER_ID}/media", **params)["id"]
+        params["collaborators"] = json.dumps([row.collaborator])
+    container = _id(_call("POST", f"{IG_USER_ID}/media", **params), "media")
     _wait_ready(container)
-    media_id = str(
-        _call("POST", f"{IG_USER_ID}/media_publish", creation_id=container)["id"]
-    )
-    permalink: str | None
+    try:
+        media_id = _id(
+            _call("POST", f"{IG_USER_ID}/media_publish", creation_id=container),
+            "media_publish",
+        )
+    except PublishError as exc:
+        if NO_ANSWER in str(exc):
+            # Meta may have published before the connection dropped.
+            raise PublishError(f"{exc}. {UNKNOWN_OUTCOME}") from None
+        raise
+    permalink: str | None = None
     try:
         permalink = _call("GET", media_id, fields="permalink").get("permalink")
-    except PublishError:
-        permalink = None
+    except Exception:  # noqa: BLE001 — the post is live; a link is a nicety
+        log.warning("[SOCIAL] no permalink for %s", media_id)
     facebook_error = None
     try:
-        page_token = _call("GET", FB_PAGE_ID, fields="access_token")["access_token"]
-        _fb_photo(page_token, row)
-    except (PublishError, KeyError) as exc:
-        facebook_error = f"פייסבוק: {exc}"
+        page = _call("GET", FB_PAGE_ID, fields="access_token")
+        page_token = str(page["access_token"])
+        # Page Photos: `message` is deprecated, `caption` is the field.
+        _call(
+            "POST",
+            f"{FB_PAGE_ID}/photos",
+            token=page_token,
+            url=row.image_url,
+            caption=row.caption,
+        )
+    except Exception as exc:  # noqa: BLE001 — Instagram is live; never raise now
+        facebook_error = f"{FACEBOOK_PREFIX}{exc}"[:2000]
     return Published(media_id, permalink, facebook_error)
 
 
-def _fb_photo(page_token: str, row: SocialPost) -> None:
-    try:
-        r = httpx.post(
-            f"{GRAPH}/{FB_PAGE_ID}/photos",
-            data={
-                "url": row.image_url,
-                "message": row.caption,
-                "access_token": page_token,
-            },
-            timeout=_TIMEOUT,
-        )
-    except httpx.HTTPError as exc:
-        raise PublishError(f"Meta did not answer: {type(exc).__name__}") from None
-    body = r.json() if r.content else {}
-    if r.status_code >= 400 or "error" in body:
-        raise PublishError(
-            str((body.get("error") or {}).get("message") or r.status_code)
-        )
-
-
-def _due(db: Session, now: datetime) -> list[SocialPost]:
-    return (
-        db.query(SocialPost)
+def _due_post_ids(db: Session, now: datetime) -> list[Any]:
+    """Approved, unclaimed, queued posts whose slot is today and has come.
+    Never on Shabbat or a festival, never a day late: an overdue post is
+    moved by slide_overdue, not sent beside today's."""
+    today = israel_date(now)
+    if is_rest_day(today):
+        return []
+    rows = (
+        db.query(SocialPost.id, SocialPost.scheduled_for)
         .filter(
             SocialPost.status == "queued",
             SocialPost.approved_at.isnot(None),
+            SocialPost.publish_started_at.is_(None),
             SocialPost.scheduled_for <= now,
         )
         .order_by(SocialPost.scheduled_for)
         .all()
     )
+    return [rid for rid, slot in rows if israel_date(slot) == today]
 
 
-def publish_due(db: Session, *, now: datetime | None = None) -> int:
-    """Publish every approved post whose slot has come. Each row is locked
-    and re-read first, so two runs never send one post twice. Returns how
-    many went out."""
-    if not is_enabled():
-        return 0
-    now = now or datetime.now(timezone.utc)
-    sent = 0
-    for candidate in _due(db, now):
-        row = (
-            db.query(SocialPost)
-            .filter(SocialPost.id == candidate.id)
-            .with_for_update(skip_locked=True)
-            .populate_existing()
-            .first()
+def _claim_post(db: Session, post_id: Any, now: datetime) -> bool:
+    """One conditional UPDATE, committed before any Meta call: only one
+    process wins a row, and a crash after it leaves a visible claim."""
+    won = (
+        db.query(SocialPost)
+        .filter(
+            SocialPost.id == post_id,
+            SocialPost.status == "queued",
+            SocialPost.approved_at.isnot(None),
+            SocialPost.publish_started_at.is_(None),
         )
-        if row is None or row.status != "queued" or row.approved_at is None:
-            db.rollback()
-            continue
+        .update({SocialPost.publish_started_at: now}, synchronize_session=False)
+    )
+    db.commit()
+    return bool(won == 1)
+
+
+def _not_publishable(db: Session, producer: Producer | None) -> bool:
+    """The business left, withdrew consent, became a test, or lost its page
+    after the approval. cancel_queued normally beats this; never publish."""
+    from app.services.social_post_queue import owned_by_test
+
+    return bool(
+        producer is None
+        or producer.status != "approved"
+        or producer.social_consent_at is None
+        or not producer.slug
+        or owned_by_test(db, producer)
+    )
+
+
+def close_stuck(db: Session, *, now: datetime | None = None) -> int:
+    """A claim that never finished → failed «לא ידוע אם עלה», and Sapir
+    hears. Never re-sent."""
+    now = now or datetime.now(timezone.utc)
+    rows = (
+        db.query(SocialPost)
+        .filter(
+            SocialPost.status == "queued",
+            SocialPost.publish_started_at.isnot(None),
+            SocialPost.publish_started_at < now - STUCK_AFTER,
+        )
+        .all()
+    )
+    for row in rows:
+        row.status = "failed"  # type: ignore[assignment]
+        row.error = UNKNOWN_OUTCOME  # type: ignore[assignment]
+    db.commit()
+    for row in rows:
         producer = (
             db.query(Producer).filter(Producer.id == row.producer_id).first()
             if row.producer_id
             else None
         )
-        if producer is None or producer.status != "approved":
-            # Left the site after the approval: cancel_queued normally beat
-            # us to it; never publish a page that is gone.
+        _tell_admin(producer, UNKNOWN_OUTCOME, live=False)
+    return len(rows)
+
+
+def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
+    """Publish every approved post whose slot has come today. Returns how many
+    went out."""
+    if not is_enabled():
+        return 0
+    now = now or datetime.now(timezone.utc)
+    close_stuck(db, now=now)
+    sent = 0
+    for post_id in _due_post_ids(db, now):
+        if not _claim_post(db, post_id, now):
+            continue
+        row = db.query(SocialPost).filter(SocialPost.id == post_id).one()
+        producer = (
+            db.query(Producer).filter(Producer.id == row.producer_id).first()
+            if row.producer_id
+            else None
+        )
+        if producer is None or _not_publishable(db, producer):
             row.status = "skipped"  # type: ignore[assignment]
             db.commit()
             continue
         try:
             out = publish_to_meta(row)
-        except PublishError as exc:
+        except Exception as exc:  # noqa: BLE001 — any refusal fails the post, once
+            message = str(exc) if isinstance(exc, PublishError) else type(exc).__name__
             row.status = "failed"  # type: ignore[assignment]
-            row.error = str(exc)[:2000]  # type: ignore[assignment]
+            row.error = message[:2000]  # type: ignore[assignment]
             db.commit()
-            log.warning("[SOCIAL] post %s failed: %s", row.id, exc)
-            _tell_admin_failed(producer, str(exc))
+            log.warning("[SOCIAL] post %s failed: %s", row.id, message)
+            _tell_admin(producer, message, live=False)
             continue
         row.status = "published"  # type: ignore[assignment]
         row.published_via = "meta"  # type: ignore[assignment]
@@ -213,13 +303,15 @@ def publish_due(db: Session, *, now: datetime | None = None) -> int:
         db.commit()
         sent += 1
         log.info("[SOCIAL] post %s published (%s)", row.id, out.media_id)
-        _tell_owner(db, row, producer)
+        _tell_owner(db, row, producer, on_facebook=out.facebook_error is None)
         if out.facebook_error:
-            _tell_admin_failed(producer, out.facebook_error)
+            _tell_admin(producer, out.facebook_error, live=True)
     return sent
 
 
-def _tell_owner(db: Session, row: SocialPost, producer: Producer) -> None:
+def _tell_owner(
+    db: Session, row: SocialPost, producer: Producer, *, on_facebook: bool
+) -> None:
     from app.services.content_notifications import notify_owner_brand_post
     from app.services.social_post_queue import owner_mail_args
 
@@ -227,17 +319,26 @@ def _tell_owner(db: Session, row: SocialPost, producer: Producer) -> None:
         args = owner_mail_args(db, row, producer)
         if args is not None:
             to, name, url, collab, path, test_cause = args
-            notify_owner_brand_post(to, name, url, collab, path, test_cause=test_cause)
+            notify_owner_brand_post(
+                to,
+                name,
+                url,
+                collab,
+                path,
+                test_cause=test_cause,
+                on_facebook=on_facebook,
+            )
     except Exception:  # noqa: BLE001 — the post is out; a mail never undoes it
         log.exception("[SOCIAL] owner mail failed for post %s", row.id)
 
 
-def _tell_admin_failed(producer: Producer, error: str) -> None:
+def _tell_admin(producer: Producer | None, error: str, *, live: bool) -> None:
     from app.services.content_notifications import notify_admin_brand_post_failed
 
+    name = str(producer.name) if producer is not None else "בית עסק שנמחק"
     try:
-        notify_admin_brand_post_failed(str(producer.name), error)
-    except Exception:  # noqa: BLE001 — logged; the row already says failed
+        notify_admin_brand_post_failed(name, error, live_on_instagram=live)
+    except Exception:  # noqa: BLE001 — logged; the row already says what happened
         log.exception("[SOCIAL] admin mail failed")
 
 
@@ -252,7 +353,7 @@ def run_social_publish_job() -> None:
 
     db = SessionLocal()
     try:
-        sent = publish_due(db)
+        sent = publish_due_posts(db)
         log.info("[SOCIAL-PUBLISH] run complete sent=%s", sent)
     except Exception as exc:  # noqa: BLE001 — the scheduler must survive
         db.rollback()

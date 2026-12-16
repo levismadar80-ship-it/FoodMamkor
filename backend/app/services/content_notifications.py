@@ -212,14 +212,17 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
     collaborator: str | None,
     page_path: str,
     test_cause: bool = False,
+    on_facebook: bool = True,
 ) -> None:
     """The post about the business is live (Sapir 10/12): the link, the Collab
-    invite to accept when there is one, and the page link."""
+    invite to accept when there is one, and the page link. on_facebook=False
+    when only Instagram took it (MEH-3327, 16/12)."""
     name = _one_line(producer_name)
     subject = f"מהמקור — הפוסט על {name} עלה"
     parts = [
         "שלום,",
-        f"היום פרסמנו פוסט על {name} באינסטגרם ובפייסבוק של מהמקור.",
+        f"היום פרסמנו פוסט על {name} באינסטגרם"
+        f"{' ובפייסבוק' if on_facebook else ''} של מהמקור.",
     ]
     if post_url:
         parts.append(f"לפוסט: {post_url}")
@@ -240,25 +243,26 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
     )
 
 
-def notify_admin_brand_post_failed(producer_name: str, error: str) -> None:
-    """MEH-3327 (16/12): Meta refused an approved brand post at its slot. Sapir
-    hears at once; the row on /admin/social-posts says «שגיאה» with the
-    reason. Nothing retries by itself."""
-    from app.config import settings
-
+def notify_admin_brand_post_failed(
+    producer_name: str, error: str, live_on_instagram: bool = False
+) -> None:
+    """MEH-3327 (16/12): an approved brand post did not fully go out. Sapir
+    hears at once; the row on /admin/social-posts carries the reason. Nothing
+    retries by itself. live_on_instagram: only the Facebook half failed."""
     if not settings.admin_email:
         return
     name = _one_line(producer_name)
+    if live_on_instagram:
+        subject = f"מהמקור — הפוסט על {name} עלה רק באינסטגרם"
+        first = f"הפוסט על {name} עלה באינסטגרם, אבל לא בפייסבוק."
+    else:
+        subject = f"מהמקור — הפוסט על {name} לא עלה"
+        first = f"הפוסט על {name} לא עלה."
     body = "\n\n".join(
         [
-            f"הפוסט על {name} לא עלה ב-Meta.",
+            first,
             f"הסיבה: {_one_line(error)}",
             f"הפרטים במסך הפוסטים: {_link('/admin/social-posts')}",
         ]
     )
-    send_email(
-        settings.admin_email,
-        f"מהמקור — הפוסט על {name} לא עלה",
-        body,
-        kind="brand_post_failed",
-    )
+    send_email(settings.admin_email, subject, body, kind="brand_post_failed")

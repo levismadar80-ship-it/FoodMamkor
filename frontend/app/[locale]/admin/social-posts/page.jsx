@@ -145,8 +145,11 @@ function ApproveButton({ row, onApproved }) {
   const [busy, setBusy] = useState(false);
   if (row.approved_at) {
     return (
-      <p className="text-xs font-medium text-success-800" data-testid="social-post-approved">
-        {t("social_posts.approved")}
+      <p
+        className={`text-xs font-medium ${row.publisher_on ? "text-success-800" : "text-danger-800"}`}
+        data-testid="social-post-approved"
+      >
+        {t(row.publisher_on ? "social_posts.approved" : "social_posts.approved_off")}
       </p>
     );
   }

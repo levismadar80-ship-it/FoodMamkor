@@ -9,7 +9,8 @@
  *                            the row leaves the waiting list
  *   many, history tab      → statuses read in Hebrew, no actions, link to post
  * Approve (Sapir 16/12): not approved → «אישור לפרסום» posts /approve and the
- * row reads «אושר, יעלה ב-12:00»; already approved → the line, no button;
+ * row reads «אושר. יעלה לבד בשעה שלו.»; already approved → the line, no button;
+ * approved while the publisher is off → «...כבוי...», never «יעלה»;
  * a refused approve says why and keeps the button.
  * Plus: «לא לפרסם» posts {status: skipped}; a 409 shows the server's reason
  * and drops the row; a failed load shows an error, not «no posts»; a deleted business reads «בית עסק שנמחק». Real he.json.
@@ -161,7 +162,7 @@ describe("admin social posts", () => {
 
   it("not approved → «אישור לפרסום» posts approve and the row turns approved", async () => {
     apiMock.lists.open = [post()];
-    apiMock.post.mockResolvedValue({ data: post({ approved_at: "2026-12-16T12:00:00+00:00" }) });
+    apiMock.post.mockResolvedValue({ data: post({ approved_at: "2026-12-16T12:00:00+00:00", publisher_on: true }) });
     renderPage();
     const row = await screen.findByTestId("social-post-row");
     expect(within(row).queryByTestId("social-post-approved")).toBeNull();
@@ -171,8 +172,16 @@ describe("admin social posts", () => {
     expect(within(row).queryByRole("button", { name: he.admin.social_posts.actions.approve })).toBeNull();
   });
 
+  it("approved while the publisher is off → says it will not go out", async () => {
+    apiMock.lists.open = [post({ approved_at: "2026-12-16T09:00:00+00:00", publisher_on: false })];
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    expect(within(row).getByText(he.admin.social_posts.approved_off)).toBeTruthy();
+    expect(within(row).queryByText(he.admin.social_posts.approved)).toBeNull();
+  });
+
   it("already approved → the line, no approve button", async () => {
-    apiMock.lists.open = [post({ approved_at: "2026-12-16T09:00:00+00:00" })];
+    apiMock.lists.open = [post({ approved_at: "2026-12-16T09:00:00+00:00", publisher_on: true })];
     renderPage();
     const row = await screen.findByTestId("social-post-row");
     expect(within(row).getByText(he.admin.social_posts.approved)).toBeTruthy();

@@ -8,8 +8,10 @@ MEH-3327 (Sapir 16/12/2026: «כמו הגדולים: כפתור אישור ו-Me
 A queued post now waits for one tap on /admin/social-posts; the site itself
 publishes an approved post at its 12:00 slot through the Meta Graph API.
 
-Expand-only per ADR-007: one nullable column, metadata-only on Postgres 11+,
-no backfill (every existing queued row is simply not approved yet). No CHECK:
+Expand-only per ADR-007: two nullable columns, metadata-only on Postgres
+11+, no backfill (every existing queued row is simply not approved yet).
+publish_started_at is the publisher's claim, committed before it calls Meta,
+so a crash mid-send never sends a post twice. No CHECK:
 an approval on a row that later left «queued» is history, not an error.
 
 downgrade() drops exactly what upgrade() adds; recorded approvals are lost.
@@ -32,7 +34,12 @@ def upgrade() -> None:
         "social_posts",
         sa.Column("approved_at", sa.DateTime(timezone=True), nullable=True),
     )
+    op.add_column(
+        "social_posts",
+        sa.Column("publish_started_at", sa.DateTime(timezone=True), nullable=True),
+    )
 
 
 def downgrade() -> None:
+    op.drop_column("social_posts", "publish_started_at")
     op.drop_column("social_posts", "approved_at")

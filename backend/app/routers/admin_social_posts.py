@@ -35,6 +35,7 @@ from app.rate_limit import limiter
 from app.schemas.social_posts import SocialPostOut, SocialPostOutcomeIn
 from app.services.content_notifications import notify_owner_brand_post
 from app.services.social_post_queue import owner_mail_args
+from app.services.social_publisher import is_enabled
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +64,7 @@ def _post_out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
         published_at=row.published_at,
         error=row.error,
         approved_at=row.approved_at,
+        publisher_on=is_enabled(),
         producer_id=row.producer_id,
         producer_name=producer.name if producer else None,
         producer_slug=producer.slug if producer else None,

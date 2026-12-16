@@ -33,10 +33,12 @@ SOCIAL_CONSENT_SOURCES = ("register", "claim", "dashboard", "whatsapp_admin")
 class SocialPost(Base):
     """One brand post about one business.
 
-    queued → published (posted after Sapir's «כן»; `published_via` says
-    whether Metricool or Meta carried it) · queued → cancelled (the owner
+    queued → published (Sapir approved it, `approved_at`, and the publisher
+    sent it through Meta at its slot, or it was sent by hand through
+    Metricool and recorded; `published_via` says which) · queued → cancelled (the owner
     turned consent off, or the business left «approved», before it went out)
-    · queued → failed (the channel refused it; `error`) · queued → skipped
+    · queued → failed (the channel refused it, or a publisher claim,
+    `publish_started_at`, never finished; `error`) · queued → skipped
     (on the day the page was not live or had no image any more). A row
     leaves «queued» once and never comes back; a new post is a new row.
     At most one queued row per business, and at most one queued or
@@ -110,6 +112,9 @@ class SocialPost(Base):
     # MEH-3327 (Sapir 16/12): her tap on /admin/social-posts. Only an approved
     # queued post is published by the site, at its slot (social_publisher).
     approved_at = Column(DateTime(timezone=True), nullable=True)
+    # Set, and committed, before the publisher calls Meta: the claim that
+    # stops a second send after a crash (social_publisher._claim).
+    publish_started_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
