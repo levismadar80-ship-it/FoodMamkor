@@ -8,7 +8,8 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "@/i18n/navigation";
 import { producerCompleteness } from "@/lib/producer-completeness";
-import { buildBusinessQrUrl, QR_RENDER_OPTIONS } from "@/lib/qr";
+import { renderQrSvg } from "@/lib/render-qr-svg";
+import { buildBusinessQrUrl } from "@/lib/qr";
 import BackLink from "@/components/ui/BackLink";
 import { LAYOUTS, PRINT_FORMATS } from "@/components/producer/print-kit/PrintKitLayouts";
 import Pressable from "@/components/ui/Pressable";
@@ -89,8 +90,7 @@ export default function QrCardPage() {
     if (!url) return;
     let alive = true;
     // MEH-4467: the library loads when a QR is drawn, not with the page.
-    import("qrcode")
-      .then(({ default: QRCode }) => QRCode.toString(url, { ...QR_RENDER_OPTIONS, type: "svg" }))
+    renderQrSvg(url)
       .then((markup) => {
         if (alive) setSvg(markup);
       })

@@ -13,6 +13,8 @@ vi.mock("next-intl", () => ({
 vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }));
 // next/dynamic → the MiniMap marker; MEH-4467: the two tap-only overlays the
 // page now loads lazily resolve to the real components, so the tests still see them.
+// The synchronous dynamic stub identifies the original import. OptionalChunk.test.jsx covers failed downloads.
+vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
 vi.mock("next/dynamic", async () => {
   const { default: ProductSheet } = await import("@/components/public/ProductSheet");
   const { default: ReportInfoModal } = await import("@/components/ReportInfoModal");
