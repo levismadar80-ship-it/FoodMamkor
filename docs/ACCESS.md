@@ -131,7 +131,7 @@ an empty credit stops requests; it never bills.
 
 | Claude account | Console org | Credit on 16/12 | Card | Used for |
 |---|---|---|---|---|
-| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site`, set as `ANTHROPIC_API_KEY` in Railway production. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month |
+| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site-2`, set as `ANTHROPIC_API_KEY` in Railway production by Sapir on 16/12 (deploy defc1d2c, `/api/health` 200). The unused first key `mehamakor-site` was deleted by Sapir on 16/12. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month |
 | topaz000s | Mehamakor | $100, expires 2027-01-16 | none | Key `topaz-api-key`: $200.90 in December, **what runs on it is not yet identified**. Not the site |
 | sint12345 | not read yet | unknown | unknown | unknown |
 
