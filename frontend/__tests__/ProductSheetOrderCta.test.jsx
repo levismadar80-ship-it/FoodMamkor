@@ -99,6 +99,19 @@ describe("ProductSheet — what the footer offers", () => {
     );
   });
 
+  it("shared link opened before the order menu arrives: no loud WhatsApp button flashes first", () => {
+    render(
+      <ProductSheet
+        product={product}
+        producer={{ ...producer, takes_site_orders: true, products: [product] }}
+        onClose={() => {}}
+        order={null}
+      />,
+    );
+    expect(screen.queryByTestId("product-sheet-wa-cta")).toBeNull();
+    expect(screen.getByTestId("product-sheet-contact-secondary")).toBeTruthy();
+  });
+
   it("business that takes no site orders: the WhatsApp button stays the main action", () => {
     renderSheet(null);
     expect(screen.queryByTestId("product-sheet-order")).toBeNull();

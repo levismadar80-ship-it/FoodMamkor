@@ -24,6 +24,7 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
+import { takesSiteOrdersFirst } from "@/components/public/OrderBar";
 import { pickedOf } from "@/lib/product-variants";
 import {
   formatPriceRange,
@@ -415,12 +416,18 @@ export default function ProductSheet({
   // quiet text link, as ContactCard and the sticky bar did in MEH-4001.
   // A product with a choice keeps its «הוספה» per size in the body; a product
   // the owner marked out keeps the wide «לעדכן אותי» in the body.
-  const orderHere = Boolean(order?.orderable && order.onChange);
+  // A shared `?product=` link opens the sheet as soon as the page hydrates,
+  // before the order menu arrives. At a business that takes site orders the
+  // footer then waits quietly (contact as the text link) instead of flashing
+  // the loud contact button that «הוספה» replaces a moment later.
+  const menuPending = order === null && takesSiteOrdersFirst(producer);
+  const canOrder = Boolean(order?.orderable && order.onChange);
+  const orderHere = canOrder || menuPending;
   // Marked out by the owner: the body's wide «לעדכן אותי» stands in — unless
   // she already has it in the cart, when the stepper stays for «−», as on the row.
-  const inCart = orderHere && pickedOf(order.picks ?? {}, String(order.orderable.id)) > 0;
+  const inCart = canOrder && pickedOf(order.picks ?? {}, String(order.orderable.id)) > 0;
   const footerOrder =
-    orderHere &&
+    canOrder &&
     (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
 
