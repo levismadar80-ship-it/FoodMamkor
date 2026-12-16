@@ -15,6 +15,8 @@
 # History:  MEH-3295 (creation). WARN-ONLY: a PR body edited after the run
 #           does not re-run this job, so blocking would strand a fixed PR.
 set -uo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib/exact-pr-diff.sh"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
@@ -58,6 +60,7 @@ print(pr.get("body") or "")
 changed_files() {
   if [ -n "${MUTATION_CHANGED+x}" ]; then printf '%s\n' "$MUTATION_CHANGED"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
+  exact_pr_diff --name-only && return 0
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
   git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null || return 2
