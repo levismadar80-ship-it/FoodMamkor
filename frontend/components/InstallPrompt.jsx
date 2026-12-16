@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X, DeviceMobile } from "@phosphor-icons/react";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 // MEH-2927 (pilot B3b): the same predicate BottomNav gates on, imported from
@@ -59,8 +60,7 @@ export default function InstallPrompt() {
   // MEH-2927: the effect below runs once per page load, so it closes over the
   // pathname of the route it mounted on. A ref refreshed every render is how
   // the 30s callback asks where she is NOW rather than where she was 30s ago.
-  const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
+  const pathnameRef = useLatestRef(pathname);
 
   useEffect(() => {
     if (isStandalone()) return; // already installed — never show
@@ -109,7 +109,7 @@ export default function InstallPrompt() {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       clearTimeout(tid);
     };
-  }, []);
+  }, [pathnameRef]);
 
   const handleInstall = async () => {
     if (promptRef.current) {
