@@ -156,7 +156,7 @@ export function dialogDuplicates(): string[] {
  * runs the checks and reports every new problem string once, to the
  * `__stateReport` binding (survives navigations) and to window.__stateProblems.
  */
-export function installStateChecks(pinned: () => string[], dupes: () => string[]): void {
+function installStateChecks(pinned: () => string[], dupes: () => string[]): void {
   if (window.top !== window) return;
   const w = window as unknown as {
     __stateProblems?: string[];

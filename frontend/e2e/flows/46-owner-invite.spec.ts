@@ -18,18 +18,19 @@
  * skip the gate. So a browser cannot complete an acceptance, and the two
  * dishonest ways to make it look as if it could are both rejected:
  *
- *   * stubbing `POST …/email-code` and `POST …/accept` would leave a test that
+ *   * answering `POST …/accept` with a SUCCESS would leave a test that
  *     asserts nothing about the backend while reading like a full journey —
  *     a mock in a `flows/` spec, which is exactly the MEH-417 regression
- *     e2e/CLAUDE.md protects, and it meets none of the three MEH-1968
- *     conditions (no shared resource is burned);
+ *     e2e/CLAUDE.md protects (the two requests answered here carry the
+ *     backend's own refusal and ack; see «THE TWO ANSWERED REQUESTS»);
  *   * adding a test-only way to read the code would put a bypass of the
  *     feature's last gate into production for the convenience of a test.
  *
- * What the browser DOES own is tested here for real, against the real backend:
- * the preview renders, the address is editable, the submit stays refused until
- * a code is live, the send-code round trip answers, and a WRONG code is
- * refused with the server's own message. The transaction on the far side —
+ * What the browser DOES own is tested here, the invite itself against the real
+ * backend: the preview renders, the address is editable, the submit stays
+ * refused until a code is live, the page sends the token and the typed address
+ * and then the code, password and consents, and a refusal is shown with the
+ * server's own words. The transaction on the far side —
  * the account, the consents, the publish, `/auth/me`, logging in with the
  * password she chose — is covered end to end by
  * `tests/test_producer_owner_invite.py` (105 tests), which can read the code
@@ -63,9 +64,35 @@
  * spec 37 defers registration: the thing under test is precisely that the
  * BROWSER journey ends in the dashboard.
  *
+ * ─── THE TWO ANSWERED REQUESTS (15/12/2026, MEH-4467) ──────────────────────
+ *
+ * `POST /auth/owner-invite/email-code` and `POST /auth/owner-invite/accept`
+ * are answered in the test with the backend's own bodies (MEH-1968
+ * exception; all three conditions hold for both):
+ *   1. No backend behaviour is asserted at either step. The send's answer is
+ *      the SAME ack for a free address, a taken one and a failed send, by
+ *      design (no account-existence oracle). The accept is answered with the
+ *      422 the backend gives when no code was ever asked for, the only answer
+ *      a browser can get, since the code is unreadable (above). The spec
+ *      asserts what the page SENDS, and what it does with the answer (moves
+ *      to the code; shows the refusal verbatim and stays on the form).
+ *   2. Both bodies are pinned word for word in pytest:
+ *      `test_the_answer_is_byte_identical_for_a_free_and_a_taken_address`
+ *      (the ack) and `test_no_code_at_all_is_422_and_writes_nothing` (the
+ *      refusal, which also proves such an accept writes nothing), both in
+ *      tests/_test_producer_owner_invite__p02.py.
+ *   3. The real calls burn a shared resource: send-code is limited to 5/hour
+ *      and accept to 10 per 15 minutes, per IP, and every run of the suite
+ *      comes from one IP. The E2E burn-in (every changed spec ×10, desktop +
+ *      mobile = 20 runs) passed its first 5 sends and failed the next 15 on
+ *      PR #6611 (job 152642077071), on this test, which that PR did not
+ *      change; the 20 accepts would have hit the second limit. The server
+ *      limits stay as they are.
+ * The invite page itself (lookup, preview) still comes from the real backend.
+ *
  * SELECTORS: `data-testid` only (docs/E2E-LOCATORS.md). Hebrew copy is
- * asserted in exactly one place — the «לא בתוקף» end state — and there it is
- * read through the testid, never matched as text.
+ * asserted in two places: the «לא בתוקף» end state, read through the testid,
+ * and the refusal, compared with the backend's own words (ACCEPT_NO_CODE).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -124,6 +151,35 @@ const created: { producers: string[]; emails: string[] } = { producers: [], emai
 
 function freshEmail(slot: string): string {
   return `owner-invite-${slot}-${RUN_TAG}@example.com`;
+}
+
+// The ack the backend returns for EVERY send (producer_owner_invite.py,
+// `ack` in send_owner_invite_email_code), copied, not invented.
+const SEND_CODE_ACK = { detail: "אם הכתובת תקינה, הקוד בדרך" };
+
+// The 422 body the backend returns for an accept with no code asked for
+// (`_NO_CODE` in producer_owner_invite.py), copied, not invented.
+const ACCEPT_NO_CODE = { detail: "צריך לבקש קוד אימות ולהזין אותו." };
+
+/** Answers the page's send-code request with the real ack; returns what it sent. */
+async function answerSendCode(page: Page): Promise<Array<{ token: string; email: string }>> {
+  const sent: Array<{ token: string; email: string }> = [];
+  await page.route("**/api/auth/owner-invite/email-code", async (route: Route) => {
+    const { token, email } = route.request().postDataJSON() as { token: string; email: string };
+    sent.push({ token, email });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(SEND_CODE_ACK) });
+  });
+  return sent;
+}
+
+/** Answers the page's accept with the backend's no-code 422; returns what it sent. */
+async function answerAcceptNoCode(page: Page): Promise<Array<Record<string, unknown>>> {
+  const sent: Array<Record<string, unknown>> = [];
+  await page.route("**/api/auth/owner-invite/accept", async (route: Route) => {
+    sent.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify(ACCEPT_NO_CODE) });
+  });
+  return sent;
 }
 
 /** The debounced strength check — a stub, see the header. */
@@ -348,30 +404,48 @@ test.describe("owner invite", () => {
     await expect(page.getByTestId("owner-invite-password")).toHaveCount(0);
     await expect(page.getByTestId("owner-invite-submit")).toHaveCount(0);
 
-    // The real round trip. Its answer is deliberately the same whatever
-    // happened on the far side, so the only thing to assert is that the page
-    // moved on to the code.
+    // The send is answered here, not by the backend (MEH-1968 exception, all
+    // three conditions — see the header «THE TWO ANSWERED REQUESTS»). Its real
+    // answer is deliberately the same whatever happened on the far side, so
+    // what this step owns is what the page SENDS and that it moves on.
+    const sent = await answerSendCode(page);
     await page.getByTestId("owner-invite-email").fill(email);
     await page.getByTestId("owner-invite-send-code").click();
+    await expect.poll(() => sent, { message: "the page never sent its code request" }).toEqual([
+      { token, email },
+    ]);
     await expect(page.getByTestId("owner-invite-code-sent")).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByTestId("owner-invite-code")).toBeVisible();
     await expect(page.getByTestId("owner-invite-password")).toHaveCount(0);
 
-    // A WRONG code is refused by the SERVER, and its message is rendered
-    // verbatim. The right one is unreachable from a browser — see the header.
+    // The accept is answered here too (header «THE TWO ANSWERED REQUESTS»):
+    // with the 422 a browser gets, since the code is unreadable. That the
+    // backend writes nothing for such an accept is pinned in pytest
+    // (test_no_code_at_all_is_422_and_writes_nothing). What the page owns:
+    // it sends what she typed and agreed to, shows the refusal in the
+    // server's own words, and stays on the form.
+    const accepted = await answerAcceptNoCode(page);
     await page.getByTestId("owner-invite-code").fill("000000");
     await page.getByTestId("owner-invite-password").fill(OWNER_PASSWORD);
     await page.getByTestId("owner-invite-consent").check();
     await expect(page.getByTestId("owner-invite-submit")).toBeEnabled();
     await page.getByTestId("owner-invite-submit").click();
-    await expect(page.getByTestId("owner-invite-error")).toBeVisible({ timeout: 15_000 });
-    // Still on the form, and the page is still hidden: a refused code creates
-    // nothing and publishes nothing.
+    await expect.poll(() => accepted.length, { message: "the page never sent its accept" }).toBe(1);
+    expect(accepted[0]).toMatchObject({
+      token,
+      email,
+      code: "000000",
+      password: OWNER_PASSWORD,
+      declaration_accepted: true,
+      terms_accepted: true,
+    });
+    await expect(page.getByTestId("owner-invite-error")).toHaveText(ACCEPT_NO_CODE.detail, {
+      timeout: 15_000,
+    });
     await expect(page.getByTestId("owner-invite-form")).toBeVisible();
-    const after = await admin.get(`/api/admin/producers/${business.id}`);
-    expect((await after.json()).status).toBe("inactive");
+    expect(sent, "a second code request left the page").toHaveLength(1);
   });
 
   test("a hidden business is not on the site before its owner approves", async ({

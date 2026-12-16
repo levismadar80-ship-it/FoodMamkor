@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
 import { beforeEach, vi } from "vitest";
 import { _resetExistenceLookup } from "../lib/existence-lookup";
+import "./helpers/waitfor-last-check";
 
 // MEH-4605: the middleware's existence-lookup cache and timeout breaker live
 // at module level; many tests mock fetch differently for the same slug.
