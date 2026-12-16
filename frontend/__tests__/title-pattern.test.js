@@ -247,6 +247,36 @@ const BAD_SEPARATORS = (brand) => [` — ${brand}`, ` - ${brand}`, ` – ${brand
 const LAYOUT = {};
 const RESULTS = { he: [], en: [] };
 
+// One render per (locale, route), shared by the route's own test and by the
+// over-65 report, so the report does not depend on the route tests having run
+// before it (MEH-4431: under a shuffled order it ran first and saw nothing).
+const RENDERED = new Map();
+async function renderedFor(locale, [route, load, args, entity]) {
+  const key = `${locale} ${route}`;
+  if (!RENDERED.has(key)) {
+    requestLocale = locale;
+    entityOverride = entity ?? null;
+    let meta;
+    try {
+      const mod = await load();
+      meta = mod.generateMetadata ? await mod.generateMetadata(args(locale)) : mod.metadata;
+    } finally {
+      entityOverride = null;
+    }
+    const { template, default: homeTitle } = LAYOUT[locale].title;
+    const title = render(meta.title, template, homeTitle);
+    RESULTS[locale].push([route, title]);
+    // Optional: TITLE_PATTERN_DUMP=<file> appends every rendered title, for the
+    // PR's before → after table.
+    if (process.env.TITLE_PATTERN_DUMP) {
+      const row = [locale, route, title, meta.openGraph?.title ?? null, meta.twitter?.title ?? null];
+      fs.appendFileSync(process.env.TITLE_PATTERN_DUMP, `${JSON.stringify(row)}\n`);
+    }
+    RENDERED.set(key, { meta, title });
+  }
+  return RENDERED.get(key);
+}
+
 beforeAll(async () => {
   const { generateMetadata } = await import("@/app/[locale]/layout");
   for (const locale of ["he", "en"]) {
@@ -275,21 +305,10 @@ describe.each(["he", "en"])("MEH-2853 title pattern (%s)", (locale) => {
     expect(LAYOUT[locale].title.default).toBe(MESSAGES[locale].seo.site.title);
   });
 
-  it.each(ROUTES)("%s", async (route, load, args, entity) => {
-    requestLocale = locale;
-    entityOverride = entity ?? null;
-    const mod = await load();
-    const meta = mod.generateMetadata ? await mod.generateMetadata(args(locale)) : mod.metadata;
-    entityOverride = null;
-    const { template, default: homeTitle } = LAYOUT[locale].title;
-    const title = render(meta.title, template, homeTitle);
-    RESULTS[locale].push([route, title]);
-    // Optional: TITLE_PATTERN_DUMP=<file> appends every rendered title, for the
-    // PR's before → after table.
-    if (process.env.TITLE_PATTERN_DUMP) {
-      const row = [locale, route, title, meta.openGraph?.title ?? null, meta.twitter?.title ?? null];
-      fs.appendFileSync(process.env.TITLE_PATTERN_DUMP, `${JSON.stringify(row)}\n`);
-    }
+  it.each(ROUTES)("%s", async (...row) => {
+    const [route] = row;
+    const { meta, title } = await renderedFor(locale, row);
+    const { default: homeTitle } = LAYOUT[locale].title;
 
     if (!TITLE_STOPPED.has(route)) {
       expect(title, "brand suffix exactly once").not.toBe(homeTitle);
@@ -323,7 +342,8 @@ describe.each(["he", "en"])("MEH-2853 title pattern (%s)", (locale) => {
     }
   });
 
-  it("reports titles over 65 characters (reported, not reworded)", () => {
+  it("reports titles over 65 characters (reported, not reworded)", async () => {
+    for (const row of ROUTES) await renderedFor(locale, row);
     const long = RESULTS[locale].filter(([, t]) => t.length > 65);
     for (const [route, t] of long) console.info(`[MEH-2853] ${locale} ${route} — ${t.length} chars: ${t}`);
     expect(RESULTS[locale].length).toBe(ROUTES.length);

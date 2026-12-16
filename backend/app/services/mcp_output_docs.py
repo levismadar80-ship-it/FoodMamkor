@@ -437,7 +437,14 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "takes none. Absent when takes_orders is false."
         ),
         "payment": "How she pays: directly to the business, never on Mehamakor.",
-        "approval": "The business approves or declines each order.",
+        "approval": (
+            "Who confirms an order: automatically on sending, or the business "
+            "approves or declines each one. Tell her before she sends."
+        ),
+        "auto_confirm": (
+            "True: an order for an open time is confirmed the moment it is "
+            "sent (one with a weight-priced product still waits for the business)."
+        ),
         "business_id_number": "The business's registration number, shown before ordering by law.",
         "min_order_ils": "Minimum order in shekels; null when none.",
         "cancel_cutoff_hours": "She can cancel up to this many hours before the time.",
