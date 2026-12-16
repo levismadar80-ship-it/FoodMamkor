@@ -72,6 +72,9 @@ the test-quality plugins there: `vitest/*` (a test with no assert, a hollow
 cleanup, `waitFor` around a `getBy`). A helper that asserts is named
 `expect…` / `assert…` so `vitest/expect-expect` sees it
 (`assertFunctionNames` in `frontend/eslint.config.mjs`).
+And `one-owner/no-second-owner` (MEH-4467, local plugin
+`frontend/eslint-rules/one-owner.mjs`): a file doing a UI job another file
+owns, read from `scripts/checks/one-owner-per-job.json`. Total 0.
 
 ---
 

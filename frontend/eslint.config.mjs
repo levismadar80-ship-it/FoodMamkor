@@ -11,6 +11,7 @@ import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
 import testingLibrary from "eslint-plugin-testing-library";
 import vitestPlugin from "@vitest/eslint-plugin";
+import oneOwner from "./eslint-rules/one-owner.mjs";
 
 export default [
   {
@@ -287,6 +288,17 @@ export default [
     files: ["**/*.{js,jsx}"],
     plugins: { "react-runtime": reactRuntime },
     rules: { "react-runtime/ref-needs-forward-ref": "warn" },
+  },
+
+  // ── MEH-4467: one owner per UI job ──────────────────────────────────────
+  // The editor twin of scripts/checks/one-owner-per-job.sh: same job list,
+  // same matcher, so a second «near me» or site search is flagged while it is
+  // written. "warn" here; the guard blocks in CI and the `one-owner/` total
+  // is gated by scripts/checks/eslint-ratchet.mjs.
+  {
+    files: ["app/**/*.{js,jsx,mjs}", "components/**/*.{js,jsx,mjs}", "lib/**/*.{js,jsx,mjs}"],
+    plugins: { "one-owner": oneOwner },
+    rules: { "one-owner/no-second-owner": "warn" },
   },
 
   // ── MEH-1618: i18n literal gate ──────────────────────────────────────
