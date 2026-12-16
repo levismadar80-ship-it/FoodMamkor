@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useMediaQuery } from "@/lib/use-client-store";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type ScopedSearch = (actions: { close: () => void; searchSite: (query: string) => void }) => ReactNode;
 
@@ -125,17 +126,9 @@ export function useMobileDiscoveryPanel(options: Omit<Toolbar, "open" | "onOpen"
   const onOpen = useCallback(() => setOpenRoute(route), [route]);
   const onClose = useCallback(() => setOpenRoute(null), []);
   const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen });
-  // A panel opened for another route (or while disabled) is forgotten during
-  // render, so it cannot reopen when that route returns.
-  if (!open && openRoute !== null) setOpenRoute(null);
-  useEffect(() => {
-    if (!open) return;
-    if (!connected) return;
-    const desktop = window.matchMedia?.("(min-width: 768px)");
-    if (desktop?.matches) onClose();
-    const dismiss = (event: MediaQueryListEvent) => { if (event.matches) onClose(); };
-    desktop?.addEventListener?.("change", dismiss);
-    return () => desktop?.removeEventListener?.("change", dismiss);
-  }, [open, openRoute, connected, onClose]);
+  const desktop = useMediaQuery("(min-width: 768px)");
+  // Forget a mobile sheet on navigation or resize. A standalone panel
+  // without connected header controls is also used on desktop.
+  if (openRoute !== null && (!open || (connected && desktop))) setOpenRoute(null);
   return { connected, open, onClose };
 }

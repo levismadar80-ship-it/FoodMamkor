@@ -327,7 +327,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
     fallbackData: isSeedQuery && initialList ? initialList : undefined,
   });
   /** @type {any[]} */
-  const items = Array.isArray(list.data) ? list.data : [];
+  const items = useMemo(() => (Array.isArray(list.data) ? list.data : []), [list.data]);
   // MEH-863 F12: a failed read is its own state (retry), not the empty list —
   // unless rows are on screen (the server's list, MEH-2233).
   const error = Boolean(list.error) && list.data === undefined && !list.isValidating;
