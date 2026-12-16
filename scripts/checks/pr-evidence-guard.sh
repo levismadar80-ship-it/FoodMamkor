@@ -84,7 +84,7 @@ base_range() {
 
 changed_files() {  # 0 ok, 1 no base, 2 git failed
   [ -n "${PR_EVIDENCE_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_FILES"; return 0; }
-  local r; r="$(base_range)" || return 1
+  local r="$diff_range"; [ -n "$r" ] || return 1
   # --diff-filter=d: a deleted screenshot is not evidence. Two-dot fallback when
   # the shallow fetch did not reach the merge base.
   git diff --name-only --diff-filter=d "$r" 2>/dev/null \
@@ -98,14 +98,14 @@ changed_files() {  # 0 ok, 1 no base, 2 git failed
 all_changed_files() {
   [ -n "${PR_EVIDENCE_ALL_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_ALL_FILES"; return 0; }
   [ -n "${PR_EVIDENCE_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_FILES"; return 0; }
-  local r; r="$(base_range)" || return 1
+  local r="$diff_range"; [ -n "$r" ] || return 1
   git diff --name-only --no-renames "$r" 2>/dev/null \
     || git diff --name-only --no-renames "${r/.../ }" 2>/dev/null || return 2
 }
 
 he_added() {
   [ -n "${PR_EVIDENCE_HE_ADDED+x}" ] && { printf '%s\n' "$PR_EVIDENCE_HE_ADDED" | moved_out; return 0; }
-  local r d; r="$(base_range)" || return 1
+  local r="$diff_range" d; [ -n "$r" ] || return 1
   d="$(git diff --unified=0 "$r" -- "$HE_FILE" 2>/dev/null)" \
     || d="$(git diff --unified=0 "${r/.../ }" -- "$HE_FILE" 2>/dev/null)" || return 2
   printf '%s\n' "$d" | moved_out
@@ -166,7 +166,7 @@ reviewed() {
 }
 
 check() {
-  local body labels files rc he ui="" code="" e2e_code="" all="" router="" red="" missing=()
+  local body labels files rc he diff_range="" ui="" code="" e2e_code="" all="" router="" red="" missing=()
   body="$(pr_body)"; rc=$?
   if [ "$rc" -eq 1 ]; then echo "pr-evidence-guard: skipped — not a pull request"; return 0; fi
   [ "$rc" -eq 3 ] && missing+=("this is a pull_request event but its payload could not be read")
@@ -176,6 +176,11 @@ check() {
                && { echo "pr-evidence-guard: skipped — release PR (staging → main)"; return 0; } ;;
   esac
   labels="$(pr_labels || true)"
+  # These three readers inspect the same PR range. Fetch once in the caller:
+  # each reader runs in a subshell, so caching inside it would not be shared.
+  if [ -z "${PR_EVIDENCE_FILES+x}" ] || [ -z "${PR_EVIDENCE_HE_ADDED+x}" ]; then
+    diff_range="$(base_range)" || true
+  fi
   files="$(changed_files)"; rc=$?
   [ "$rc" -eq 1 ] && { echo "pr-evidence-guard: skipped — no base branch to diff against"; return 0; }
   if [ "$rc" -eq 2 ]; then
