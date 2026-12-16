@@ -12,9 +12,13 @@ check, run on Sapir's Mac, never built in CI). Default setup detects Swift,
 tries to analyse it, needs a macOS build it cannot do, and fails. The Security
 tab then shows a permanent red «Code scanning configuration error».
 
-Hiding it (removing the file, or a dismiss) was rejected: the fix is to tell
-CodeQL which languages this repo has. Default setup has no per-language
-exclude, so that needs the advanced setup: a workflow file.
+Hiding it (removing the file, or a dismiss) was rejected. Correction found by
+the rule-5a reviewer: Default setup does let you deselect a language (Settings →
+Code security → CodeQL → View configuration → Edit → Languages), so deselecting
+Swift there was also a fix, with no workflow file to maintain. The advanced setup
+was chosen because Sapir approved it on 16/12: the languages, the runner, the
+triggers and the action versions (pinned by SHA) are written in the repo and
+reviewed in a PR, not held in a setting. Cost: one more workflow file to keep.
 
 ## 2 · The change — two steps, one right after the other
 
@@ -52,11 +56,16 @@ What the file does:
   matrix of the three languages.
 - `actionlint` 1.7 → clean. Control: a misspelled `runs-onn` → red.
 
-## 4 · After it lands (same PR)
+## 4 · Done in the same PR
 
-- sha256 of `.github/workflows/codeql.yml` on the branch = the value above.
-- A `docs/ci/catalog.tsv` row for `codeql.yml` and a regenerated
-  `docs/CI_CATALOG.md` (`python scripts/ci/ci_catalog.py`).
-- The register row below moves to `applied`.
-- The first run: three green `Analyze (…)` jobs, and the configuration error
-  is gone from Security → Code scanning → Tool status.
+- sha256 of `.github/workflows/codeql.yml` on the branch = the value above
+  (measured by the keeper from the raw file, 16/12).
+- `docs/ci/catalog.tsv` row, regenerated `docs/CI_CATALOG.md`, and
+  `docs/JOBS.md` (the weekly cron is listed there; `test_meh3599_jobs_map.py`
+  fails without it).
+- Register row `applied`.
+- Still to read after the merge: the first run on `staging` shows three green
+  `Analyze (…)` jobs, and Security → Code scanning → Tool status no longer shows
+  the configuration error. The banner stays until a first upload succeeds.
+- The cron minute (`17 3 * * 0`) equals `post-deploy-checks.yml`. Harmless
+  (separate runners); change it only if they ever queue behind each other.
