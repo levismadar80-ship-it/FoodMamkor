@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-27 server jobs · 10 GitHub Actions schedules.
+27 server jobs · 11 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -72,6 +72,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | קובץ | workflow | cron | הערה בקובץ |
 |---|---|---|---|
 | `backup-restore-verify.yml` | Backup restore drill | `0 4 * * 1` | — |
+| `codeql.yml` | CodeQL | `17 3 * * 0` | Sunday 03:17 UTC, the same weekly sweep Default setup ran |
 | `dependency-audit.yml` | Dependency Audit | `0 3 * * 1` | — |
 | `e2e.yml` | E2E Tests | `30 1 * * *` | nightly Chromium suite on staging (both modes); WebKit too when public |
 | `e2e.yml` | E2E Tests | `30 2 * * 0` | PRIVATE MODE only: WebKit shadow run, weekly (Sunday) |
