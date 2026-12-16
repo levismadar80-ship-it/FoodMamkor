@@ -233,9 +233,9 @@ describe("ProducersClient free-text search (MEH-830)", () => {
   // «נמצאו 0» over an empty grid.
   it("a shared ?q= link's first frame is the skeleton, not a zero count", () => {
     params = { q: "לחם" };
-    const html = renderToString(<ProducersClient {...PROPS} />);
-    expect(html).toContain('data-testid="skeleton-grid"');
-    expect(html).not.toContain("discovery.found_count");
+    const view = renderToString(<ProducersClient {...PROPS} />);
+    expect(view).toContain('data-testid="skeleton-grid"');
+    expect(view).not.toContain("discovery.found_count");
   });
 
   it("hydrates the box from an existing ?q= param", () => {

@@ -6,8 +6,8 @@
  * PopularCityChips; this pins that each picker shows the same four buttons, at
  * the 44px tap size, and sends the canonical Hebrew name the API searches by.
  */
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
@@ -25,8 +25,6 @@ vi.mock("@/lib/api", () => ({
 import LocationModal from "@/components/LocationModal";
 import CityPickerModal from "@/app/[locale]/map/components/CityPickerModal";
 import { POPULAR_CITIES } from "@/components/PopularCityChips";
-
-afterEach(cleanup);
 
 const PICKERS = [
   ["LocationModal", LocationModal],
