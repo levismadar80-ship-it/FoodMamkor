@@ -163,7 +163,8 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
     | adds a page | `docs/FEATURES.md` «route inventory» | `features-route-guard.sh` |
     | changes a feature's routes, key files, flags or guard test | `docs/features/<slug>.md` ([feature-docs.md](./feature-docs.md)) | `feature-docs-guard.sh` (paths only) |
     | adds a status, transition, service, store or load limit | STATE_MACHINES / SYSTEM_MAP ([system-map.md](./system-map.md)) | `test_state_machines_doc_sync.py` (status columns only) |
-    | changes admin, design, security or deploy behaviour | ADMIN / DESIGN / SECURITY / DEPLOYMENT | the rule-5a reviewer |
+    | adds or removes an external service, account, token, app or other asset someone must own (Meta, Cloudflare, Railway, a SaaS) | `docs/ACCESS.md`: the row (owner, access, secret **name**, expiry), and its date in §9 | `expiry-register-check.sh` (dates only); the rule-5a reviewer |
+| changes admin, design, security or deploy behaviour | ADMIN / DESIGN / SECURITY / DEPLOYMENT | the rule-5a reviewer |
 12. **After every PR that touches `backend/app/routers/**`,
     `backend/app/models/**` or `backend/app/auth.py` — update `.ai/diagrams/`.**
     The diagrams are maps, not inventories; no guard reads them.
