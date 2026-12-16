@@ -1,7 +1,8 @@
-// Topaz 16/12: the quantity price (MEH-4439) outside the group's own page —
+// MEH-4698 (Topaz 16/12): the quantity price (MEH-4439) outside the group's own page —
 // on the business card in the listing / search results, and on the group-buy
 // row of the business page. Cells: card no offer / offer / malformed offer
-// (with and without a unit); row open / joining closed / funded / no price.
+// (with and without a unit); row open / funded / joining closed / full / no room for the minimum /
+// no price.
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
@@ -25,16 +26,18 @@ describe("CardBulkOffer (listing card)", () => {
     const { container } = wrap(<Card offer={null} />);
     expect(container).toBeEmptyDOMElement();
   });
-  it("an offer: one line with the minimum, the unit and the price", () => {
-    wrap(<Card offer={{ group_buy_id: "g", unit: "שק", min_units: 10, price_per_unit: "80.00" }} />);
+  it("an offer: one line with the product, the minimum, the unit and the price", () => {
+    wrap(<Card offer={{ group_buy_id: "g", product_name: "קמח מלא", unit: "שק", min_units: 10, price_per_unit: "80.00" }} />);
     const line = screen.getByTestId("card-bulk-offer");
-    expect(line.textContent).toContain("מחיר כמות");
+    expect(line.textContent).toContain("הנחת כמות על קמח מלא");
     expect(line.textContent).toContain("10 שק");
     expect(line.textContent).toContain("80");
   });
   it("no unit: the fallback unit", () => {
     wrap(<Card offer={{ group_buy_id: "g", unit: null, min_units: 5, price_per_unit: 9 }} />);
-    expect(screen.getByTestId("card-bulk-offer").textContent).toContain(`5 ${he.producer.card.bulk_unit_fallback}`);
+    const text = screen.getByTestId("card-bulk-offer").textContent;
+    expect(text).toContain(`5 ${he.producer.card.bulk_unit_fallback}`);
+    expect(text.startsWith("הנחת כמות:")).toBe(true); // no product → no «על…»
   });
   it("a malformed offer promises nothing", () => {
     const { container } = wrap(<Card offer={{ group_buy_id: "g", min_units: 1, price_per_unit: "0" }} />);
@@ -61,8 +64,16 @@ describe("group-buy row on the business page", () => {
     row({ ...GB, joins_closed: true });
     expect(screen.queryByTestId("group-buy-bulk-offer")).toBeNull();
   });
-  it("funded: no line", () => {
+  it("funded (still takes joins, MEH-3289): the line shows", () => {
     row({ ...GB, status: "funded" });
+    expect(screen.getByTestId("group-buy-bulk-offer")).toBeTruthy();
+  });
+  it("full of people: no line", () => {
+    row({ ...GB, max_participants: 2 });
+    expect(screen.queryByTestId("group-buy-bulk-offer")).toBeNull();
+  });
+  it("fewer units left than the minimum: no line", () => {
+    row({ ...GB, units_left: 5 });
     expect(screen.queryByTestId("group-buy-bulk-offer")).toBeNull();
   });
   it("no quantity price: no line", () => {

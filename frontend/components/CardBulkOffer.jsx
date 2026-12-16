@@ -2,8 +2,9 @@
 "use client";
 
 /**
- * Topaz 16/12: the quantity price on a business card in the listing and the
- * search results («מחיר כמות: מ-10 שק בהזמנה אחת, ₪80 ליחידה»), so a
+ * MEH-4698 (Topaz 16/12): the quantity price on a business card in the listing and the
+ * search results («הנחת כמות על קמח מלא: מ-10 שק בהזמנה אחת, ₪80 ליחידה», the
+ * site's one name for it, as in the owner's form), so a
  * restaurant sees it without opening the group's page — the way Shopify B2B
  * shows the volume price beside the product.
  *
@@ -16,7 +17,7 @@
 import { Package } from "@phosphor-icons/react";
 import { formatPrice } from "@/lib/utils";
 
-/** @param {{ offer?: { min_units: number, unit?: string | null, price_per_unit: string | number } | null, t: (key: string, values?: Record<string, any>) => string }} props */
+/** @param {{ offer?: { min_units: number, product_name?: string | null, unit?: string | null, price_per_unit: string | number } | null, t: (key: string, values?: Record<string, any>) => string }} props */
 export default function CardBulkOffer({ offer, t }) {
   const units = Number(offer?.min_units);
   const price = Number(offer?.price_per_unit);
@@ -25,10 +26,14 @@ export default function CardBulkOffer({ offer, t }) {
     <p className="flex items-start gap-1 text-xs font-semibold text-gold-deep" data-testid="card-bulk-offer">
       <Package size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
       <span className="min-w-0">
-        {t("producer.card.bulk_offer", {
+        {t(offer.product_name ? "producer.card.bulk_offer" : "producer.card.bulk_offer_no_product", {
+          product: offer.product_name || "",
           units,
           unit: offer.unit || t("producer.card.bulk_unit_fallback"),
-          price: formatPrice(price),
+          // docs/audits/meh999-feature-matrix.md: a price on a card is
+          // direction-isolated inside the Hebrew sentence (FSI … PDI, the
+          // text form of <bdi>; t() takes strings only).
+          price: `\u2068${formatPrice(price)}\u2069`,
         })}
       </span>
     </p>

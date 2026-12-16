@@ -11,7 +11,7 @@ import Image from "next/image";
 import { Clock, HeartStraight } from "@phosphor-icons/react";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
-import CardBulkOffer from "./CardBulkOffer"; // Topaz 16/12
+import CardBulkOffer from "./CardBulkOffer"; // MEH-4698
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
 import { optimizeCloudinary, previewPhotoUrl, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -970,8 +970,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {!freeAbove && <OfferBadge offer={producer.active_offer} variant="chip" />}
         {/* /MEH-1823 */}
 
-        {/* Topaz 16/12: the quantity price for a big buyer, from an open group
-            buy. Nothing without one. */}
+        {/* MEH-4698 (Topaz 16/12): the quantity price for a big buyer, from a
+            group buy that still takes joins. Nothing without one. The one
+            price on a discovery card: an approved exception to MEH-1210. */}
         <CardBulkOffer offer={producer.bulk_offer} t={t} />
 
         {localFavCount >= 5 && (
@@ -985,7 +986,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
         {/* MEH-1210: price removed from discovery cards ("מגזין, לא marketplace")
             — exact prices are a marketplace signal; they stay at product level
-            inside /producer. The prior MEH-1142 price-only footer (mt-auto span)
+            inside /producer. One exception (MEH-4698): the quantity price
+            line for a business buyer (CardBulkOffer). The prior MEH-1142 price-only footer (mt-auto span)
             is gone; p-4 supplies the card's bottom padding. */}
       </div>
     </article>
