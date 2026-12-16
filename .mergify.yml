@@ -1,7 +1,7 @@
 # Staging merge queue (MEH-4440). Keep both condition lists identical so
 # Mergify validates the original PR instead of opening a speculative draft.
 # The project CI rejects mergify/* branch names. Retain all required GitHub
-# checks; also require the guard job itself so a timed-out job cannot pass
+# checks; also require the guard job itself so a cancelled job cannot pass
 # through a successful summary that treated its cancellation as superseded.
 
 queue_rules:
@@ -28,6 +28,8 @@ queue_rules:
     batch_size: 1
     max_checks_retries: 0
 
+## Label automation applies only if the Workflow Automation product is enabled.
+## Without it, keep the eligibility label and request queueing explicitly.
 pull_request_rules:
   - name: queue PRs labeled merge-queue
     conditions:
