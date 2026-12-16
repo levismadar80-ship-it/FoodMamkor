@@ -1,6 +1,6 @@
 // MEH-3216 stage 5c — the order sheet and its helpers.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -358,7 +358,7 @@ describe("OrderSheet", () => {
     renderSheet(undefined, undefined, undefined, { ...MENU, slots: [...MENU.slots, second] });
     pick("order-sheet-fulfilment", "delivery");
     pick("order-sheet-slot", second.start);
-    const selected = (id) => screen.getByTestId(id).querySelector("[aria-checked=true]");
+    const selected = (id) => within(screen.getByTestId(id)).queryByRole("radio", { checked: true });
     expect(selected("order-sheet-slot")).toHaveAttribute("data-value", second.start);
     fireEvent.change(screen.getByTestId(`order-sheet-${field}`), { target: { value: "חיפה" } });
     expect(selected("order-sheet-slot")).toBeNull();
