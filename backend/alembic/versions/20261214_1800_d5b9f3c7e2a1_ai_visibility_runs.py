@@ -1,7 +1,7 @@
 """ai_visibility_runs: how 10 test businesses appear in Gemini and Claude answers
 
 Revision ID: d5b9f3c7e2a1
-Revises: 3b7e5f1c9d24
+Revises: 153934643da5
 Create Date: 2026-12-14 18:00:00.000000+00:00
 
 AI-visibility test (Sapir, 13/12/2026: «לפתוח»): for a business, the customer
@@ -19,7 +19,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "d5b9f3c7e2a1"
-down_revision: Union[str, None] = "3b7e5f1c9d24"
+down_revision: Union[str, None] = "153934643da5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -39,8 +39,13 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("finished_at", sa.DateTime(), nullable=True),
-        sa.ForeignKeyConstraint(["producer_id"], ["producers.id"], ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("id"),
+        sa.ForeignKeyConstraint(
+            ["producer_id"],
+            ["producers.id"],
+            ondelete="CASCADE",
+            name="fk_ai_visibility_runs_producer_id_producers",
+        ),
+        sa.PrimaryKeyConstraint("id", name="pk_ai_visibility_runs"),
     )
     op.create_index(
         "ix_ai_visibility_runs_producer_id", "ai_visibility_runs", ["producer_id"]
