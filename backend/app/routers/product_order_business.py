@@ -300,7 +300,7 @@ def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
 def israel_midnight_utc(day: date) -> datetime:
     """00:00 of an Israel day as the naive UTC instant slot_start is stored in."""
     local = datetime.combine(day, time.min, tzinfo=ISRAEL_TZ)
-    return local.astimezone(UTC).replace(tzinfo=None)
+    return local.astimezone(UTC)
 
 
 @router.get("/customers", response_model=BusinessCustomersOut)

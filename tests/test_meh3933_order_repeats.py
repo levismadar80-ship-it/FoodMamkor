@@ -42,7 +42,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
 )
 from tests.conftest import auth_header, make_producer, make_user
 
-_START = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+_START = datetime.now(UTC).replace(microsecond=0)
 
 
 class _Clock:
@@ -166,9 +166,9 @@ def test_the_business_cap_is_registered():
 
 def test_the_next_week_keeps_the_israel_hour_across_the_clock_change():
     # Friday 23/10/2026 10:00 IDT (UTC+3); the clock goes back on 25/10.
-    last = datetime(2026, 10, 23, 7, 0)
+    last = datetime(2026, 10, 23, 7, 0, tzinfo=UTC)
     nxt = rep.next_slot_start(last)
-    assert nxt == datetime(2026, 10, 30, 8, 0)  # Friday 10:00 IST (UTC+2)
+    assert nxt == datetime(2026, 10, 30, 8, 0, tzinfo=UTC)  # Friday 10:00 IST (UTC+2)
     local = nxt.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
     assert (local.weekday(), local.hour) == (4, 10)
 
@@ -266,7 +266,7 @@ def test_shabbat_waits_for_an_observant_business(client, db, flag_on, sent):
     day = _START.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
     day += timedelta(days=(5 - day.weekday()) % 7 or 7)
     saturday = datetime(day.year, day.month, day.day, 12, tzinfo=ISRAEL_TZ)
-    _Clock.now = saturday.astimezone(UTC).replace(tzinfo=None)
+    _Clock.now = saturday.astimezone(UTC)
     repeat.last_slot_start = _Clock.now - timedelta(hours=1)
     db.commit()
 

@@ -61,10 +61,9 @@ def _as_utc(value: datetime) -> datetime:
 
 def _to_naive_utc(value: datetime) -> datetime:
     """Input side: whatever offset the caller wrote, store the UTC instant in
-    the naive column, and compare naive with naive (a mixed pair raises)."""
-    if value.tzinfo is None:
-        return value
-    return value.astimezone(timezone.utc).replace(tzinfo=None)
+    the column. MEH-4443 C3: aware UTC now, a naive value taken as UTC, so it
+    compares with `utc_now()` and with every stored instant."""
+    return _as_utc(value)
 
 
 UtcDatetimeOut = Annotated[datetime, AfterValidator(_as_utc)]

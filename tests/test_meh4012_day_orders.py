@@ -45,7 +45,7 @@ from tests.conftest import add_main_address, make_producer
 
 SUN, MON, TUE, WED, THU, FRI, SAT = range(7)
 # Sunday 13/12/2026, 06:00 Israel (04:00 UTC).
-NOW = datetime(2026, 12, 13, 4, 0)
+NOW = datetime(2026, 12, 13, 4, 0, tzinfo=UTC)
 
 
 class W:
@@ -121,7 +121,7 @@ def test_day_mode_lead_time_goes_by_the_span_start():
     assert days == [date(2026, 12, 14), date(2026, 12, 15)]
     # + 26h = Monday 08:00 exactly, still in; + 27h drops Monday.
     assert compute_slots([], day_rules(26), NOW, horizon=3)[0].start == datetime(
-        2026, 12, 14, 6, 0
+        2026, 12, 14, 6, 0, tzinfo=UTC
     )
     assert _israel(
         compute_slots([], day_rules(27), NOW, horizon=3)[0].start
@@ -299,7 +299,7 @@ def test_an_hour_business_confirms_without_an_hour(client, db, flag_on, sent):
 
 def _order(slot_day: date, **over) -> ProductOrder:
     start = datetime.combine(slot_day, time(8), tzinfo=ISRAEL_TZ)
-    start_utc = start.astimezone(UTC).replace(tzinfo=None)
+    start_utc = start.astimezone(UTC)
     fields = {
         "slot_start": start_utc,
         "slot_end": start_utc + timedelta(hours=12),
@@ -357,7 +357,7 @@ def test_a_day_order_can_be_agreed_until_its_span_ends(monkeypatch):
 
     order = _order(date(2026, 12, 15))
     # 10:00 Israel: after the 08:00 span start, before its 20:00 end.
-    monkeypatch.setattr(actions, "utc_now", lambda: datetime(2026, 12, 15, 8, 0))
+    monkeypatch.setattr(actions, "utc_now", lambda: datetime(2026, 12, 15, 8, 0, tzinfo=UTC))
     actions._check_confirmable(order, False, None)  # noqa: SLF001
     hourly = _order(date(2026, 12, 15), time_coordinated=False)
     with pytest.raises(Exception) as late:
@@ -369,15 +369,15 @@ def test_the_cancel_cutoff_and_no_show_follow_the_agreed_hour():
     from app.services import product_order_actions as actions
 
     order = _order(date(2026, 12, 15), status="confirmed")
-    order.handover_start = datetime(2026, 12, 15, 16, 0)  # 18:00 Israel
-    order.handover_end = datetime(2026, 12, 15, 17, 0)
+    order.handover_start = datetime(2026, 12, 15, 16, 0, tzinfo=UTC)  # 18:00 Israel
+    order.handover_end = datetime(2026, 12, 15, 17, 0, tzinfo=UTC)
     # 15:00 Israel, cutoff 2 hours: still before 16:00.
-    assert actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 13, 0))
-    assert not actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 14, 30))
-    assert handover_service.agreed_end(order) == datetime(2026, 12, 15, 17, 0)
+    assert actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 13, 0, tzinfo=UTC))
+    assert not actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 14, 30, tzinfo=UTC))
+    assert handover_service.agreed_end(order) == datetime(2026, 12, 15, 17, 0, tzinfo=UTC)
     order.handover_start = order.handover_end = None
     # With no hour, the span (08:00) is the cutoff's start (control).
-    assert not actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 13, 0))
+    assert not actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 13, 0, tzinfo=UTC))
 
 
 def test_a_day_order_proposal_carries_the_hour_it_is_confirmed_for(
@@ -412,7 +412,7 @@ def test_messages_say_coordinated_until_the_hour_is_agreed():
     order = _order(date(2026, 12, 15))
     assert outbox._hours_text(order) == outbox.COORDINATED_HOURS  # noqa: SLF001
     assert outbox.COORDINATED_HOURS in outbox._when_day(order)  # noqa: SLF001
-    agreed = datetime(2026, 12, 15, 8, 30)  # 10:30 Israel
+    agreed = datetime(2026, 12, 15, 8, 30, tzinfo=UTC)  # 10:30 Israel
     order.handover_start = agreed
     order.handover_end = agreed + timedelta(hours=1)
     assert outbox._hours_text(order) == "10:30–11:30"  # noqa: SLF001

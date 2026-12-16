@@ -36,6 +36,7 @@ from sqlalchemy.orm import deferred, relationship, validates
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
+from app.models.utc_datetime import UtcDateTime
 from app.services.category_slug import _column_default as _category_slug_default
 
 from app.data.cities import canonical_city
@@ -64,7 +65,7 @@ class City(Base):
     name_he = Column(String(100), unique=True, nullable=False)
     lat = Column(Float, nullable=True)
     lng = Column(Float, nullable=True)
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
 
 
 class Producer(ProducerNotificationColumns, Base):
@@ -625,8 +626,8 @@ class Producer(ProducerNotificationColumns, Base):
     # Aggregates (denormalized for fast list queries) — maintained in review router
     avg_rating = Column(Float, default=0)
     reviews_count = Column(Integer, default=0)
-    created_at = Column(DateTime, default=utc_now)
-    last_active_at = Column(DateTime, default=utc_now)  # for v2 activity check
+    created_at = Column(UtcDateTime, default=utc_now)
+    last_active_at = Column(UtcDateTime, default=utc_now)  # for v2 activity check
     # MEH-1291: "עודכן לאחרונה" freshness signal. Nullable, NO default, NO
     # server_default, NO backfill — an honest signal: the column stays NULL
     # until a real UPDATE fires `onupdate=func.now()`, so untouched producers
@@ -648,8 +649,8 @@ class Producer(ProducerNotificationColumns, Base):
     phone_verified = Column(Boolean, default=False, server_default="false")
     ambassador = Column(Boolean, default=False, server_default="false")
     kashrut_badges: Column[list[str]] = Column(ARRAY(Text), default=[])
-    kashrut_verified_at = Column(DateTime, nullable=True)
-    kashrut_expires_at = Column(DateTime, nullable=True)
+    kashrut_verified_at = Column(UtcDateTime, nullable=True)
+    kashrut_expires_at = Column(UtcDateTime, nullable=True)
     # MEH-4367: «חלבי · בשרי · פרווה» — the business's own declaration, shown
     # and filtered only next to verified kashrut. NULL = not said. Values:
     # dairy | meat | parve; CHECK below + revision c4e8a2f6b1d9.
@@ -660,7 +661,7 @@ class Producer(ProducerNotificationColumns, Base):
     # ?no_kashrut_certificate filter and the chat / MCP answer, and a verified
     # certificate always wins over it (services/kashrut_status.py).
     # Revision e1c7a3f9b5d2.
-    kashrut_none_declared_at = Column(DateTime, nullable=True)
+    kashrut_none_declared_at = Column(UtcDateTime, nullable=True)
     # MEH-4368: «סגנון מטבח» — up to MAX_CUISINE_STYLES codes from the closed
     # list in app/cuisine_styles.py (no CHECK on values; cap CHECK below +
     # revision d5b9e3f7a2c4). Empty = not said. Filtered by ?cuisine=.
@@ -1112,12 +1113,12 @@ class User(Base):
     is_test = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
     # Analytics (feature/producer-analytics): updated on every authenticated
     # request via a tiny middleware in main.py. Used to compute daily-active-user
     # counts on the /admin/dashboard. Nullable for pre-existing users who
     # haven't made a request yet after this column was added.
-    last_active_at = Column(DateTime, nullable=True, index=True)
+    last_active_at = Column(UtcDateTime, nullable=True, index=True)
     # MEH-143: one account / multiple roles. True once the user has ever
     # registered a producer, even if role is later changed by admin.
     is_producer = Column(Boolean, default=False, server_default="false")
@@ -1127,7 +1128,7 @@ class User(Base):
     # MEH-166: password reset. Token is a 32-byte URL-safe random string,
     # expires 1 hour after issue, cleared on redeem or re-issue.
     reset_token = Column(String(64), nullable=True, index=True)
-    reset_token_expires_at = Column(DateTime, nullable=True)
+    reset_token_expires_at = Column(UtcDateTime, nullable=True)
     # MEH-1995: evidence that this user accepted the terms, and which version.
     # Mirrors the Producer.declared_at / declaration_version pair (see ~:188) —
     # same shape, same rationale, same Expand-only treatment (ADR-007).
@@ -1201,7 +1202,7 @@ class User(Base):
         return self.phone_verified and self.whatsapp_consent_at is not None
 
     email_verify_token = Column(String(64), nullable=True, index=True)
-    email_verify_expires = Column(DateTime, nullable=True)
+    email_verify_expires = Column(UtcDateTime, nullable=True)
     # MEH-2644: rescue-bag no-shows. The pilot blocks new reservations after
     # the SECOND no_show inside 30 days, so the window is what decides and
     # `rescue_orders.status` is the authority; this is the cheap denormalised
@@ -1215,10 +1216,10 @@ class User(Base):
     # gate counts only no-shows whose offer `pickup_end` falls AFTER this
     # moment, so one write releases a buyer without deleting the no-show
     # history the chunk-5 metrics read. NULL = never cleared.
-    rescue_block_cleared_at = Column(DateTime, nullable=True)
+    rescue_block_cleared_at = Column(UtcDateTime, nullable=True)
     # MEH-3735: the same release, for the group-buy no-show count, which is
     # separate from the rescue one (services/group_buy_no_show.py).
-    group_buy_block_cleared_at = Column(DateTime, nullable=True)
+    group_buy_block_cleared_at = Column(UtcDateTime, nullable=True)
 
     # MEH-2974: `foreign_keys` is REQUIRED here, and the requirement arrived
     # with `producers.owner_invite_created_by`. There are now two foreign-key
@@ -1259,7 +1260,7 @@ class AdminSetting(Base):
 
     key = Column(String(100), primary_key=True)
     value = Column(Text, nullable=True)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
 
 class StaticPage(Base):
@@ -1268,7 +1269,7 @@ class StaticPage(Base):
     slug = Column(String(50), primary_key=True)  # 'about' | 'terms'
     title = Column(String(200), nullable=False)
     body = Column(Text, nullable=False, default="")
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
 
 class Category(Base):

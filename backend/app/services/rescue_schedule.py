@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session, selectinload
 from app import pricing
 from app.models.models import Producer, ProducerLocation, RescueOffer
 from app.models.product_orders import ProducerOrderSettings
+from app.models.utc_datetime import as_utc
 from app.schemas.rescue_schedule import (
     HOLIDAY_DAYS_AHEAD,
     HOLIDAY_FIRST_DAY,
@@ -50,7 +51,7 @@ def _routine_wall_clock_utc(day: date, hhmm: str) -> datetime:
     zoneinfo applies the offset of that date, so a DST switch moves nothing."""
     hours, minutes = (int(part) for part in hhmm.split(":"))
     local = datetime.combine(day, time(hours, minutes), tzinfo=ISRAEL_TZ)
-    return local.astimezone(timezone.utc).replace(tzinfo=None)
+    return local.astimezone(timezone.utc)
 
 
 def stored(location: ProducerLocation) -> RescueScheduleStored | None:
@@ -186,6 +187,7 @@ def publish_due(
     """Publish every scheduled day that has no bag yet; commits. Returns how
     many bags were published. Safe to run again: a day with any offer is left
     alone. `location_id` limits the run to one point (a save on the page)."""
+    now = as_utc(now)
     lock_offer_publishing(db)
     query = (
         db.query(ProducerLocation)
