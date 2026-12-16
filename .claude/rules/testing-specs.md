@@ -145,7 +145,26 @@ run it locally: `npx playwright test <spec> --project=desktop
 - **A real delay inside a findBy is a wall-clock budget.** To make time pass
   inside a request, freeze `Date` (`vi.useFakeTimers({ toFake: ["Date"] })`)
   and move it with `vi.setSystemTime`, never `setTimeout(…, 700)`.
+- **Every waitFor / findBy* gets a last check after its 1 s timer**
+  (`frontend/__tests__/helpers/waitfor-last-check.js`, loaded by `setup.js`).
+  dom-testing-library rejects the moment its timer fires, so a worker pause
+  failed a wait whose answer was one event-loop turn away (CI run
+  49590841875). The last check runs on up to 20 turns of already-queued work,
+  not on a clock, so it is not a budget raise. A wait it saved prints
+  `[waitfor-last-check] saved after N turn(s): <test>` on stderr: that test
+  lost its 1 s to a pause, so read it like a flaky warning. Keep a waitFor
+  callback free of side effects (it may run 20 more times).
+  `WaitForLastCheck.test.js` goes red if a version stops waitFor or findBy*
+  from reading the patched function.
+- **A shared test helper or a setup-file patch is written against the
+  questions in `.claude/commands/adversarial-review.md` «Extra step for PRs
+  that add a shared test helper»**, before the review, not after it.
 - No gate can hold this without flaking itself, so the measurement is a tool:
   `npx vitest run --config scripts/slow-finds/vitest.config.mjs` (from
   `frontend/`) logs every wait over 400 ms. Measured 08/12 on the whole suite:
   the two above were the only default-budget waits over 600 ms.
+- **Waiting for a call that needs several renders awaits the call.**
+  `waitFor` fails when its 1 s timer fires, with no last check, so a pause of
+  the worker lands before React's next render (CI run 49590841875). Use
+  `nextCall` + `untilCalled` (`frontend/__tests__/helpers/next-call.js`); it
+  fails at the test timeout if the call never comes.

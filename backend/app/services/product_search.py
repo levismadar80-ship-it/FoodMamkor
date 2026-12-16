@@ -1,0 +1,211 @@
+# guard-ok: not yet in [tool.mypy].files: backend/pyproject.toml is edit-denied for agent sessions (MEH-442); `mypy --strict` passes on this file (14/12/2026). Add the line, then drop this one.
+"""
+Module:   product_search
+Purpose:  Find products by what the shopper typed, across every business:
+          the product rows the hero dropdown reads, and the product cards the
+          results page shows above the businesses («גבינת עיזים» → goat cheese
+          from several businesses, each with «הוספה לסל» when it can be added
+          as is).
+Touches:  products, producers, producer_order_settings (reads only).
+Does NOT: search businesses (services/search_service.py) or read the query's
+          words (services/natural_search.py). Does not save a cart: the
+          browser keeps one per business (frontend lib/order-cart-saved.js).
+Related:  routers/search.py (GET /search, GET /search/products),
+          services/product_order_menu.py (menu_product_clause,
+          attach_takes_site_orders_list: the same "can be ordered" answer
+          as the business page).
+History:  14/12/2026 (creation: product results in search, Sapir's buying-gaps
+          list; the product sub-query moved here from routers/search.py).
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from typing import Any
+
+from sqlalchemy import and_, not_, or_, select
+from sqlalchemy.orm import Session, joinedload, selectinload
+
+from app.models import Producer, Product
+from app.models.product_orders import WEIGHED_PRICE_UNITS
+from app.services import product_options, product_variants
+from app.services.natural_search import (
+    TAG_KINDS,
+    Group,
+    ParsedQuery,
+    filter_condition,
+    product_tag_condition,
+)
+from app.services.producer_listing import is_business
+from app.services.product_order_menu import attach_takes_site_orders_list
+from app.utils.hebrew_search import token_patterns
+from app.utils.sql import LIKE_ESCAPE
+
+# A results page shows a few products, not a catalogue: the magazine feel
+# (Sapir's buying-gaps list) and no infinite product grid.
+CARDS_MAX = 8
+# At most this many cards from one business, so «גבינת עיזים» shows several
+# businesses' cheese before a second page of one business's menu.
+PER_BUSINESS = 2
+# Rows read before the per-business cap thins them.
+_READ_FACTOR = 4
+
+
+def token_conditions(tokens: list[str], columns: list[Any]) -> list[Any]:
+    """One condition per token: OR over (variant x column). AND-ed by .filter().
+
+    Every pattern is escape_like-escaped by token_patterns; escape=LIKE_ESCAPE
+    here is the other half of that contract (MEH-1176).
+    """
+    return [
+        or_(
+            *[
+                column.ilike(pattern, escape=LIKE_ESCAPE)
+                for pattern in token_patterns(token)
+                for column in columns
+            ]
+        )
+        for token in tokens
+    ]
+
+
+def _product_tag_filter(group: Group) -> Any:
+    """MEH-4342 — a diet / allergen-free word on a product hit: the product
+    carries the tag, OR its name / description says the words."""
+    columns = [Product.name, Product.description]
+    text = and_(*token_conditions(list(group.words), columns))
+    if group.alt:
+        text = or_(text, and_(*token_conditions(list(group.alt), columns)))
+    tag = product_tag_condition(group)
+    return text if tag is None else or_(tag, text)
+
+
+def matching_products(
+    db: Session, parsed: ParsedQuery, q_clean: str, limit: int
+) -> list[Product]:
+    """Public products whose name or description holds the product words.
+
+    MEH-4095: the city / delivery words filter the business («שמן זית אשדוד»
+    → olive oil from a business in or delivering to Ashdod). No product words
+    and no diet / allergen word (MEH-4342) → no products.
+    The business ids come from a derived table, not a plain IN (SELECT …): the
+    condition carries EXISTS subqueries on Product, which a subquery inside a
+    query FROM Product would auto-correlate away (SQLAlchemy "returned no FROM
+    clauses"). A derived table never correlates.
+    """
+    tag_filters = [_product_tag_filter(g) for g in parsed.groups if g.kind in TAG_KINDS]
+    if not (parsed.text_words or tag_filters):
+        return []
+    business_cond = filter_condition(db, parsed)
+    business_ids = (
+        db.query(Producer.id).filter(is_business(), business_cond).subquery()
+        if business_cond is not None
+        else None
+    )
+    query = (
+        db.query(Product)
+        .options(joinedload(Product.producer))
+        .join(Producer, Producer.id == Product.producer_id)
+        .filter(is_business())  # MEH-2459
+        .filter(Product.is_draft.is_(False))  # MEH-2312: drafts are not public
+        .filter(
+            *token_conditions(
+                list(parsed.text_words), [Product.name, Product.description]
+            )
+        )
+        .filter(*tag_filters)
+    )
+    if business_ids is not None:
+        query = query.filter(Product.producer_id.in_(select(business_ids.c.id)))
+    # Exact name first, then products whose NAME holds every word, then the
+    # ones that match only in the description: on 14/12 «גבינה» on production
+    # put picnic boxes («…ארבעה מאפי גבינה…» in the description) beside cheeses.
+    # With no product words (a diet word alone) there is no name rule: a
+    # constant sort key renders as `ORDER BY false`, which PostgreSQL rejects
+    # («non-integer constant in ORDER BY»); SQLite accepts it.
+    order: list[Any] = [Product.name != q_clean]
+    if parsed.text_words:
+        order.append(
+            not_(and_(*token_conditions(list(parsed.text_words), [Product.name])))
+        )
+    order.append(Product.name.asc())
+    return query.order_by(*order).limit(limit).all()
+
+
+def spread_over_businesses(rows: list[Product], limit: int) -> list[Product]:
+    """Keep the order, at most PER_BUSINESS rows of one business, `limit` rows."""
+    seen: Counter[Any] = Counter()
+    out: list[Product] = []
+    for row in rows:
+        if seen[row.producer_id] >= PER_BUSINESS:
+            continue
+        seen[row.producer_id] += 1
+        out.append(row)
+        if len(out) == limit:
+            break
+    return out
+
+
+def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
+    """Can one tap put this product in its business's cart?
+
+    Only when the business takes site orders (the same answer as its page)
+    and the product is on the menu, in stock, and needs no choice: no size,
+    no option group, not sold by weight, one price (a range such as a cake
+    «from 250» is settled with the business). Anything else opens the
+    business page, where the buyer makes the choice. Alcohol is left to the
+    page too: whether the business may sell it is a per-business licence.
+    """
+    return bool(
+        business_takes_orders
+        and product.is_orderable
+        and product.price_min is not None
+        and (product.price_max is None or product.price_max == product.price_min)
+        and not product.contains_alcohol
+        and product.price_unit not in WEIGHED_PRICE_UNITS
+        and product_variants.has_stock(product)
+        and not product_variants.variants_of(product)
+        and not product_options.dish_groups(product)
+    )
+
+
+def product_cards(
+    db: Session, parsed: ParsedQuery, q_clean: str, limit: int = CARDS_MAX
+) -> list[dict[str, Any]]:
+    """The product cards of the results page, spread over the businesses."""
+    rows = matching_products(db, parsed, q_clean, limit * _READ_FACTOR)
+    rows = spread_over_businesses(rows, limit)
+    if not rows:
+        return []
+    ids = [r.id for r in rows]
+    # The variants and option groups of the few cards, in two queries.
+    loaded = {
+        p.id: p
+        for p in db.query(Product)
+        .options(selectinload(Product.variants), selectinload(Product.option_links))
+        .filter(Product.id.in_(ids))
+        .all()
+    }
+    producers = list({r.producer_id: r.producer for r in rows if r.producer}.values())
+    attach_takes_site_orders_list(producers, db)
+    takes = {p.id for p in producers if getattr(p, "takes_site_orders", False)}
+    cards = []
+    for row in rows:
+        product = loaded.get(row.id, row)
+        producer = row.producer
+        cards.append(
+            {
+                "id": product.id,
+                "name": product.name,
+                "image_url": product.image_url,
+                "price_min": product.price_min,
+                "price_max": product.price_max,
+                "price_unit": product.price_unit,
+                "producer_id": product.producer_id,
+                "producer_name": producer.name if producer else "",
+                "producer_slug": producer.slug if producer else None,
+                "producer_city": producer.city if producer else None,
+                "can_add": can_add_as_is(product, product.producer_id in takes),
+            }
+        )
+    return cards
