@@ -507,6 +507,7 @@ export default function ProducersClient({
       prevSortRef.current !== effectiveSort || prevOriginRef.current !== distanceOrigin;
     prevSortRef.current = effectiveSort;
     prevOriginRef.current = distanceOrigin;
+    const keepPages = !changed && restoredOnReturn.current;
     if (changed) refetchActiveFilters();
     if (effectiveSort === SORT_DEFAULT) return; // the render above restored the SSR page
     // No global `loading` flip here — keep the current grid + the sort select
