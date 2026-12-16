@@ -6,6 +6,7 @@ import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { pageUpdated } from "@/lib/page-dates";
 import ExternalLink from "@/components/ui/ExternalLink";
+import EmailAddress from "@/components/ui/EmailAddress";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -82,10 +83,10 @@ const SECTIONS = [
         <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
         <ExternalLink
           href={`mailto:${CONTACT_EMAIL}`}
-          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
+          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
           dir="ltr"
         >
-          {CONTACT_EMAIL}
+          <EmailAddress email={CONTACT_EMAIL} />
         </ExternalLink>
         <br />
         {/* MEH-1074 legal review (12/07): named coordinator + real phone line

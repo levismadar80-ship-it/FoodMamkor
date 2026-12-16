@@ -12,15 +12,9 @@ import { formatDate } from "@/lib/format-date";
 import { isOpeningSoon } from "@/lib/availability";
 import { producerPath } from "@/lib/producer-path";
 
-/**
- * MEH-2406: the one target for a business page's category links — the
- * breadcrumb crumb and the header meta line. /producers?category=<id> is the
- * canonical listing (home category cards, MEH-1080; the JSON-LD breadcrumb in
- * lib/seo.js). /?category= stays a home-feed deep-link only.
- */
-export function categoryListingHref(categoryId) {
-  return `/producers?category=${encodeURIComponent(categoryId)}`;
-}
+// MEH-2406's categoryListingHref (the business page's category target) moved
+// to lib/region-pages.js categoryHref (MEH-4605), which names the category
+// page when it exists and is shared with the JSON-LD breadcrumb.
 
 export function buildShareUrl(producer) {
   if (typeof window === "undefined") return "";

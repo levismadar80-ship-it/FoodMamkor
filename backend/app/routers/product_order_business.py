@@ -45,6 +45,7 @@ from app.schemas.product_order_buy import (
     BusinessOrdersOut,
     ConfirmIn,
     CustomerMessagesOut,
+    DeclineIn,
     HandedIn,
     NoteIn,
     OrderHistoryOut,
@@ -53,6 +54,7 @@ from app.schemas.product_order_buy import (
 )
 from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
+from app.services import product_options  # MEH-4572 chunk E
 from app.services.product_order_customer_messages import customer_messages
 from app.services.product_order_customers import customer_order_counts, list_customers
 from app.services.product_order_history import order_history
@@ -454,11 +456,20 @@ def decline_order(  # noqa: PLR0913
     request: Request,
     response: Response,
     order_id: UUID,
-    body: NoteIn,
+    body: DeclineIn,
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    return _simple_move(response, order_id, body, access, db, "declined")
+    own = _own_order_id(db, order_id, access)
+    order = actions.business_simple_move(db, own, _actor(access), "declined", body.note)
+    # MEH-4572 chunk E: what ran out is marked «אזל» in the same commit. The
+    # menu is the owner's: a staff member's decline marks nothing (her own
+    # stock switches need the owner's sign-in too).
+    if access.is_owner:
+        product_options.mark_order_sold_out(
+            db, order, body.sold_out_product_ids, body.sold_out_option_ids
+        )
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/ready", response_model=BusinessOrderOut)

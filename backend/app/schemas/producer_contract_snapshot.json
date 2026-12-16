@@ -191,6 +191,8 @@
     "phone_verified",
     "pickup_points",
     "plan",
+    "popular_product_ids",
+    "posts",
     "price_range",
     "primary_contact_method",
     "product_groups",
@@ -282,7 +284,15 @@
       "precision",
       "upcoming"
     ],
+    "ProducerDetailOut.posts": [
+      "body",
+      "created_at",
+      "expires_at",
+      "id",
+      "image_url"
+    ],
     "ProducerDetailOut.product_groups": [
+      "hours",
       "id",
       "name"
     ],
@@ -306,6 +316,7 @@
       "name",
       "no_allergens",
       "nuts_detail",
+      "option_groups",
       "packaging_stamp",
       "position",
       "price_max",

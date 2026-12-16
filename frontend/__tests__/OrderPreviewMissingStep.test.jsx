@@ -65,6 +65,22 @@ describe("OrderPreviewClient missing-step line", () => {
     expect(screen.getByRole("link", { name: t.preview_fix_link }).getAttribute("href")).toBe("/producer/dashboard/orders");
   });
 
+  it("MEH-4561: pickup hours with nowhere to pick up → the address line, linking to her places", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: menu({ slots: [], pickup_needs_place: true }) });
+    page();
+    const line = await screen.findByTestId("order-preview-missing");
+    expect(line.getAttribute("data-step")).toBe("no_place");
+    expect(line.textContent).toContain(t.preview_no_place);
+    expect(screen.getByRole("link", { name: t.preview_place_link }).getAttribute("href")).toBe("/producer/dashboard/edit#locations");
+  });
+
+  it("MEH-4561: delivery times still offered → the address line shows all the same", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: menu({ slots: [{ ...SLOT, fulfilment: "delivery" }], pickup_needs_place: true }) });
+    page();
+    const line = await screen.findByTestId("order-preview-missing");
+    expect(line.getAttribute("data-step")).toBe("no_place");
+  });
+
   it("read failed → the reload line, with no link", async () => {
     vi.mocked(api.get).mockRejectedValue(new Error("500"));
     page();

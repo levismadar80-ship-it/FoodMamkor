@@ -118,3 +118,18 @@ export function hasCardRating(producer) {
     avg > 0
   );
 }
+
+/**
+ * MEH-3080 (home research 11/12: buyers look for proof) — the card's quieter
+ * half: from 1 review up to CARD_RATING_MIN_REVIEWS − 1, a card shows how many
+ * reviews were left («ביקורת אחת», «שתי ביקורות») without stars or an average.
+ * An average of one or two reviews is noise (MEH-1243); the count is a fact.
+ * Returns the count to show, or 0 when the card shows the full rating or
+ * nothing.
+ * @param {{ reviews_count?: unknown, avg_rating?: unknown } | null | undefined} producer
+ */
+export function cardReviewCountOnly(producer) {
+  if (hasCardRating(producer)) return 0;
+  const count = Number(producer?.reviews_count);
+  return Number.isInteger(count) && count >= 1 && count < CARD_RATING_MIN_REVIEWS ? count : 0;
+}

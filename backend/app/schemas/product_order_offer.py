@@ -19,6 +19,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
 from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT, cap_list
 from app.models.product_orders import (
     PRODUCT_LEAD_DAYS_MAX,
@@ -277,9 +278,15 @@ class OrderMenuProductOut(BaseModel):
     # MEH-3932: the pickup day is at least today + lead_days (Israel clock);
     # NULL = no product rule. The sheet offers only such slots.
     lead_days: int | None = None
+    # MEH-4572 chunk D: {"start", "end"} HH:MM on the Israel clock, from the
+    # dish's group; a slot must start inside them. NULL = any hour.
+    serve_hours: dict[str, str] | None = None
     # MEH-3617: empty = no choice. One = applied without a choice. Many = the
     # buyer must pick one; `in_stock` above is false when all are out.
     variants: list[OrderMenuVariantOut] = []
+    # MEH-4572: add-on and removal groups; the price of each is added to one
+    # unit. Empty = the dish has none.
+    option_groups: list[ProductOptionGroupOut] = []
 
 
 class OrderMenuStockOut(BaseModel):
@@ -319,6 +326,10 @@ class OrderMenuOut(BaseModel):
     lead_time_hours: int
     # MEH-4012: "day" = the buyer picks a day; the hour is agreed on confirm.
     time_mode: str = "slots"
+    # True: the business confirms an order by itself when it is sent (a
+    # weighed line still waits for her). The order sheet and the AI ordering
+    # tools say so before the buyer sends.
+    auto_confirm: bool = False
     # MEH-3216: the seller's «מספר עוסק או ח״פ», for the order form's seller
     # line (distance-selling disclosure). Always set for a buyer:
     # takes_orders() needs it. MEH-3746: the owner's preview, readable before
@@ -328,6 +339,16 @@ class OrderMenuOut(BaseModel):
     slots: list[OrderMenuSlotOut]
     stock: list[OrderMenuStockOut] = []
     pickup_points: list[OrderMenuPointOut] = []
+    # MEH-4561: pickup hours are set, but there is no pickup point and no main
+    # address, so no pickup slot is offered. The owner's preview names it.
+    pickup_needs_place: bool = False
+
+
+class PrepAddOnOut(BaseModel):
+    group: str
+    name: str
+    confirmed: int
+    waiting: int
 
 
 class PrepLineOut(BaseModel):
@@ -337,8 +358,12 @@ class PrepLineOut(BaseModel):
     variant_name: str | None = None
     confirmed: int
     waiting: int
+    # MEH-3962: kg / 100g → the screen prints a weight, not a count.
+    price_unit: str = "unit"
     limit: int | None = None
     product_limit: int | None = None
+    # MEH-4572: units of each add-on over the line's orders, for the kitchen.
+    add_ons: list[PrepAddOnOut] = []
 
 
 class PrepGroupBuyOut(BaseModel):

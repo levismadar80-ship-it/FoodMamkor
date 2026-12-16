@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * Module:   28-register-success-state
@@ -94,7 +95,7 @@ async function driveWizardToStorySubmitReady(page) {
   await page.getByTestId("register-details-name").fill("העסק שלי");
   await page.getByTestId("register-details-phone").fill("0501234567");
   await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-  await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+  await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
   await page.getByTestId("register-details-next").click();
 
   await expect(page.getByTestId("register-frame-category")).toBeVisible();

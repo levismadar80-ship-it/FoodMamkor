@@ -98,11 +98,14 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4547",
   },
   {
-    page: /^\/(events\/\[id\]|\[slug\])$/,
-    side: "desktop",
-    key: /^link \/(events)?$/,
-    reason: "The breadcrumb is desktop only; the phone has «חזרה» in its place (MEH-2989, ProducerDetail.jsx producer-breadcrumb-block).",
-    card: "MEH-2989",
+    page: /^\/$/,
+    side: "phone",
+    // ADR-046 row 5 (13/12): the desktop photo tiles became links to each
+    // category page, so the phone row's group chips (buttons that filter in
+    // place) no longer have a same-named button on desktop.
+    key: /^button (כל הקטגוריות|בשר ודגים|חלב וביצים|טיפוח ובית|ירקות ופירות|מאפים וקינוחים|מזווה)$/,
+    reason: "Once the photo category row scrolls away, the phone pins a compact category chip row under the header (HomeProducersGrid.jsx, useScrolledPast); desktop keeps the photo row, which holds the same choices as links to each category page (ADR-046 row 5).",
+    card: "MEH-3080",
   },
 ];
 

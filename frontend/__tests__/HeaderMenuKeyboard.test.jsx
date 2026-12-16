@@ -37,7 +37,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next-intl", () => {
   const DICT = {
-    "nav.explore": "גלו",
     "nav.map": "מפה",
     "nav.about": "אודות",
     "nav.login": "כניסה",
@@ -80,6 +79,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
   Basket: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,

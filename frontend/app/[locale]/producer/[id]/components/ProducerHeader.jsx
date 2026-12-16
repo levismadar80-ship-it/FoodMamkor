@@ -22,7 +22,8 @@ import { approxKm, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
 import ReviewExcerpt from "./ReviewExcerpt";
 import { parseHasLocation } from "./ProducerSections";
-import { categoryListingHref, getOpeningSoonDate, getVacationReturnDate } from "../lib/producer-format";
+import { getOpeningSoonDate, getVacationReturnDate } from "../lib/producer-format";
+import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { israelToday } from "@/lib/israel-date";
 import { resolveCategoryGlyph, styleForProducer } from "@/lib/category-registry";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -104,6 +105,7 @@ export default function ProducerHeader({
   producer,
   isVacation,
   primaryCategory,
+  primaryCategoryHref = null,
   hasImages = true,
   shareUrl,
   alertsOpen = false,
@@ -135,12 +137,12 @@ export default function ProducerHeader({
   // the visitor tapped.
   const { user } = useAuth();
   const [favorited, setFavorited] = useState(false);
+  // Signed out: nothing is favorited. Reset during render, not in the watch
+  // effect (MEH-4467, react-hooks/set-state-in-effect; SaveButton does the same).
+  if (!user && favorited) setFavorited(false);
 
   useEffect(() => {
-    if (!user) {
-      setFavorited(false);
-      return undefined;
-    }
+    if (!user) return undefined;
     return watchFavorited(producer.id, setFavorited);
   }, [user, producer.id]);
 
@@ -244,6 +246,7 @@ export default function ProducerHeader({
   const facts = [];
   if (producer.reviews_count > 0 && !googleLeads) {
     facts.push(
+      // eslint-disable-next-line design-system/no-html-anchor -- in-page anchor to #reviews, stays <a> (ui/ExternalLink doc)
       <a
         key="rating"
         href="#reviews"
@@ -269,7 +272,8 @@ export default function ProducerHeader({
     facts.push(
       <Link
         key="category"
-        href={categoryListingHref(primaryCategory.id)}
+        // MEH-4605: ProducerDetail passes the breadcrumb's own target.
+        href={primaryCategoryHref ?? categoryHref(primaryCategory, null)}
         className="group inline-flex min-h-[24px] items-center gap-1 font-medium text-text hover:text-primary focus-visible:text-primary transition"
         data-testid="producer-header-category-link"
       >
@@ -295,6 +299,7 @@ export default function ProducerHeader({
   if (producer.city) {
     facts.push(
       parseHasLocation(producer, primaryPoint(producer)) ? (
+        // eslint-disable-next-line design-system/no-html-anchor -- in-page anchor to #section-location, stays <a> (ui/ExternalLink doc)
         <a
           key="city"
           href="#section-location"

@@ -639,18 +639,14 @@ function EditPageInner() {
   const groupTile = (g) => {
     const members = membersOf(g);
     const done = members.filter((k) => cardFilled[k]).length;
-    const withPreview = members.filter((k) => cardFilled[k] && previews[k]);
     // MEH-1920: hub tiles take only fixed-shape previews (see HUB_PREVIEW_KEYS).
-    const hubSafe = withPreview.filter((k) => HUB_PREVIEW_KEYS.has(k));
+    const hubSafe = members.filter((k) => cardFilled[k] && previews[k] && HUB_PREVIEW_KEYS.has(k));
     const groupPreviews =
-      hubSafe.length > 0
-        ? hubSafe.slice(0, 2).map((k) => previews[k])
-        : withPreview.length > 0
-          ? // Filled, but every preview it could offer is free text: keep the
-            // row with the dashed placeholder the empty cards already use,
-            // rather than dropping the tile's preview row without a trace.
-            [<PreviewEmpty key="hub-empty" />]
-          : [];
+      // Dashboard redesign (MEH-4467): the hub is one list now, so a row
+      // with nothing structured to show has no preview line. The dashed
+      // placeholder kept tiles in a grid the same height, and on a filled
+      // group («2 מתוך 2») it read as a field still missing.
+      hubSafe.slice(0, 2).map((k) => previews[k]);
     return {
       statusLine: tAcc("hub_progress", { done, total: members.length }),
       marker:
@@ -757,7 +753,10 @@ function EditPageInner() {
         {/* Locations as the page shows them (an edit this session wins over the loaded profile). */}
         {showFill && (<PageFillPanel profile={{ ...profile, locations: currentLocations }} readUrl="/producers/me/page-fill/read" saveUrl="/producers/me" blocked={anyDirty}
           onSaved={() => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); })} />)}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Dashboard redesign (MEH-4467): one card of rows (title, status,
+            peek, chevron) instead of six bordered tiles: iOS Settings and
+            Shopify's settings list. */}
+        <div className="bg-surface border border-border rounded-lg divide-y divide-border overflow-hidden">
           {visibleGroupKeys.map((g) => {
             const tile = groupTile(g);
             return (
@@ -962,6 +961,7 @@ function EditPageInner() {
             topProductName={profile.top_product_name}
             topProductId={profile.top_product_id}
             onTopProductChange={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
+            takesOrders={Boolean(profile.takes_site_orders)}
           />
         </EditAccordionCard>
 

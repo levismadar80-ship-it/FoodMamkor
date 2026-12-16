@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 import { pricingCopyValues } from "../../../lib/pricing";
@@ -216,18 +217,18 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(faq).toContainText(COPY.faq.eyebrow);
     await expect(faq.getByRole("heading", { level: 2 })).toHaveText(COPY.faq.heading);
     const questions = faq.getByRole("heading", { level: 3 });
-    await expect(questions).toHaveCount(10); // MEH-3869 added q_new_site; MEH-4320 q_home, q_branches; q_integrations (08/12)
+    await expect(questions).toHaveCount(9); // Sapir 13/12: the questions that stop a signup; price/updates/home/branches/revenue moved to the full FAQ
     await expect(questions.first()).toHaveText(COPY.faq.q_cost);
     // Accordion (Sapir, 07/11): every answer closed on load; a tap on a
     // question opens its answer.
     const items = faq.getByTestId("join-faq-item");
     const first = items.nth(0);
     await expect(first.getByText(COST_ANSWER)).toBeHidden();
-    // MEH-2841 reordered FAQ_KEYS to [cost, price, google, updates, revenue,
-    // customers] (MEH-3869 inserted new_site third), so index 1 is the price answer.
     // The ticket named only the count; this positional assertion is the
-    // other half, and it would have gone red on the wrong text.
-    await expect(items.nth(1).getByText(COPY.faq.a_price)).toBeHidden();
+    // other half, and it would have gone red on the wrong text. Sapir 13/12:
+    // FAQ_KEYS starts [cost, license, …], so index 1 is the licence answer
+    // (read from the full FAQ).
+    await expect(items.nth(1).getByText(he.about_business.faq.license.a)).toBeHidden();
     await first.locator("summary").click();
     await expect(first.getByText(COST_ANSWER)).toBeVisible();
     // MEH-3166: the cost answer carries the one link to the price list.
@@ -725,10 +726,26 @@ test.describe("manual › /join (MEH-995)", () => {
   // The toggletip overlays: opening it moves nothing below it.
   test("toggletip opens over the list without moving it, and closes on Esc", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    // A consent choice already made, as in the «מצטרפים» case above. 13/12
+    // (staging run 49052013199, iPhone/WebKit, 2 of 2 tries; 2 of 2 locally):
+    // the panel landed with the first tip at y≈677–763 of 844, and the point at
+    // its centre was the cookie banner (z-1100, a fixed bar above everything on
+    // purpose), not the next row this check is about.
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem("cookieConsent", "essential");
+      } catch {
+        /* storage blocked: the banner then shows and this case reports it */
+      }
+    });
     await gotoTools(page);
     const panel = scope(page).getByTestId("join-panel");
-    await panel.scrollIntoViewIfNeeded();
     const button = panel.getByTestId("join-feature-tip-button").first();
+    // The tip opens below its button, so the button goes to mid-screen: where
+    // scrollIntoViewIfNeeded leaves it differs by engine, and near the bottom
+    // the tip meets the bottom nav instead of the next row.
+    await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await layoutSettled(button);
     const lastItem = panel.getByTestId("join-check-item").last();
     const before = await lastItem.boundingBox();
     await button.click();

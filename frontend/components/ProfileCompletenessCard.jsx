@@ -11,6 +11,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Heading from "@/components/ui/Heading";
 import CustomerQuestions from "@/components/CustomerQuestions";
 import DismissHintMenu from "@/components/DismissHintMenu";
+import DismissHintNotice from "@/components/DismissHintNotice";
 import useDismissedHints from "@/hooks/useDismissedHints";
 import {
   MISSING_CATEGORY,
@@ -433,8 +434,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
   const tQ = useTranslations("dashboard.producer.questions");
   // MEH-4463: tips she marked «לא רלוונטי לעסק שלנו», kept on the server.
   const dh = useDismissedHints(producer);
-  // Shared words, one key each (messages-hygiene): «ביטול» and the save error.
-  const tUndo = useTranslations("rescue.dashboard");
+  // Shared words, one key each (messages-hygiene): the save error.
   const tSave = useTranslations("settings.profile");
   if (!producer) return null;
 
@@ -501,26 +501,21 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
   const extras = (
     <>
       {rowHidden && (
-        <p role="status" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-text" data-testid="completeness-row-hidden">
-          {tQ("row_hidden")}
-          <button type="button" onClick={dh.undo} className="min-h-touch px-1 text-primary underline underline-offset-2 focus-ring rounded">
-            {tUndo("leftover_undo")}
-          </button>
-        </p>
+        <DismissHintNotice text={tQ("row_hidden")} onUndo={dh.undo} testId="completeness-row-hidden" />
       )}
       <CustomerQuestions producer={producer} dh={dh} />
       {dh.failed && (
         <InlineMessage data-testid="dismissed-hints-error">{tSave("save_error_fallback")}</InlineMessage>
       )}
       {dh.hints.length > 0 && (
-        <button
+        <Pressable
           type="button"
           onClick={dh.restoreAll}
           data-testid="dismissed-hints-restore"
           className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2 focus-ring rounded"
         >
           {tQ("restore")}
-        </button>
+        </Pressable>
       )}
     </>
   );

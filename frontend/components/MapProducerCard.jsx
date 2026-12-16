@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
-import { CaretRight, ShoppingBag } from "@phosphor-icons/react";
+import { CaretRight } from "@phosphor-icons/react";
+import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 import { styleForProducer } from "@/lib/category-registry";
@@ -16,7 +17,7 @@ import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { hasCardRating } from "@/lib/rating-gate";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import {
   fulfillmentTags,
   FULFILLMENT_WASH_GREEN,
@@ -92,6 +93,8 @@ export default function MapProducerCard({ producer, active, onClick }) {
   // the threshold the row still reserves its height so every card is equal-height.
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const showRating = hasCardRating(p);
+  // MEH-3080: 1–2 reviews → the count alone, as on the list card (ProducerCard).
+  const reviewCountOnly = cardReviewCountOnly(p);
 
   // MEH-826: client-side distance — haversine(user GPS, producer lat/lng). GPS is
   // read from sessionStorage (useUserLocation); shows only for GPS users (null
@@ -202,12 +205,21 @@ export default function MapProducerCard({ producer, active, onClick }) {
           )}
         </p>
 
-        {/* Rating row — reserves its height ALWAYS; renders content only at ≥3
-            reviews (uniform-height guarantee, 🔒 §5). MEH-1296: below the meta line. */}
+        {/* Rating row — reserves its height ALWAYS; the rating at ≥3 reviews,
+            the bare count at 1–2 (MEH-3080), nothing at 0 (uniform-height
+            guarantee, 🔒 §5). MEH-1296: below the meta line. */}
         <div className="h-[18px] flex items-center" data-testid="map-rating-row">
           {showRating && (
             // 🔒 §7: ★ X.X (N), whole block dir="ltr" — the shared RatingCompact (MEH-3071).
             <RatingCompact avg={p.avg_rating} count={p.reviews_count} size="xs" data-testid="map-rating" />
+          )}
+          {/* MEH-3080: one or two reviews → how many, no star, no average, in
+              the row's own height and the rating's text size (matches the
+              list card). */}
+          {reviewCountOnly > 0 && (
+            <span className="whitespace-nowrap text-xs text-fg-muted" data-testid="map-review-count">
+              {tRoot("producer.detail.header.review_count", { count: reviewCountOnly })}
+            </span>
           )}
         </div>
 
@@ -260,7 +272,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
               data-testid="map-site-orders"
               className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap font-semibold ${FULFILLMENT_WASH_GREEN}`}
             >
-              <ShoppingBag size={FULFILLMENT_ICON_PX} weight="regular" aria-hidden="true" className="shrink-0" />
+              <BrandSeedGlyph size={FULFILLMENT_ICON_PX} aria-hidden="true" className="shrink-0" />
               {tRoot("filter_axes.site_orders.label")}
             </span>
           )}

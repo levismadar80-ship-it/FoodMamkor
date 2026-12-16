@@ -13,6 +13,7 @@ import { MyPilotLocationsProducersMeRescuePilotLocationsGetResponse as PilotLoca
 import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { bagDay, DAY_MS, israelTime, leftoverGroupUrl, RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, shekels } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip"; // MEH-3703
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -21,6 +22,8 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import RescueItemFields, { EMPTY_ITEM, itemIncomplete, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 
@@ -226,7 +229,7 @@ export default function RescueTab() {
         // status cell holds (two buttons, a time, or one word).
         className="grid grid-cols-[3.5rem_4rem_1fr] items-center gap-2 border border-border rounded-md px-3 py-2"
       >
-        <span dir="ltr" className="font-headline-md font-black tracking-[0.2em]" data-testid="rescue-order-code">
+        <span dir="ltr" className="font-headline-md font-bold tracking-[0.2em]" data-testid="rescue-order-code">
           {o.pickup_code}
         </span>
         <span className="font-body-sm text-sm text-fg-muted">{t("qty", { qty: o.qty })}</span>
@@ -236,25 +239,25 @@ export default function RescueTab() {
           </span>
         ) : o.status === "reserved" && !tomorrow ? (
           <span className="justify-self-end flex gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
               disabled={busyId === o.id}
               onClick={() => act(o, "handed")}
               data-testid="rescue-order-hand"
-              className="whitespace-nowrap bg-primary text-white px-3 py-1 rounded-full font-body-sm text-sm disabled:opacity-50"
+              className="whitespace-nowrap"
             >
               {t("hand_over")}
-            </button>
-            <button
+            </Button>
+            <Pressable
               type="button"
               disabled={!windowClosed || busyId === o.id}
               title={windowClosed ? undefined : t("no_show_too_early")}
               onClick={() => act(o, "no-show")}
               data-testid="rescue-order-noshow"
-              className="whitespace-nowrap border border-border px-3 py-1 rounded-md font-body-sm text-sm disabled:opacity-50"
+              className="whitespace-nowrap inline-flex items-center min-h-touch border border-border px-3 rounded-full font-body-sm text-sm disabled:opacity-50"
             >
               {t("no_show")}
-            </button>
+            </Pressable>
           </span>
         ) : (
           <span className="justify-self-end font-body-sm text-sm text-fg-muted">{t(`status.${o.status}`)}</span>
@@ -511,7 +514,7 @@ export default function RescueTab() {
       {/* MEH-2935: what is in the bag and its allergens come BEFORE the publish
           buttons — buyers see them before they reserve, so they are filled first. */}
       <section className="border border-border rounded-md px-4 py-4 space-y-2" data-notice-scope="items" data-testid="rescue-items-section">
-        <h3 className="font-headline-md text-base font-black text-text">{t("items_title")}</h3>
+        <h3 className="font-headline-md text-base font-bold text-text">{t("items_title")}</h3>
         <p className="font-body-sm text-sm text-fg-muted">{t("items_help")}</p>
         <Input inline size="sm"
           value={items}
@@ -567,7 +570,7 @@ export default function RescueTab() {
       {producerStatus === null ? null : gated ? (
         producerStatus === "pending" && (
           <section className="border border-border rounded-md px-4 py-4 space-y-2">
-            <h3 className="font-headline-md text-base font-black text-text">{t("publish_title")}</h3>
+            <h3 className="font-headline-md text-base font-bold text-text">{t("publish_title")}</h3>
             <p className="font-body-sm text-sm text-fg-muted">{t("pending_form_note")}</p>
           </section>
         )
@@ -593,12 +596,12 @@ export default function RescueTab() {
           className="border border-border rounded-md px-4 py-4 space-y-2"
           data-testid="rescue-not-in-pilot"
         >
-          <h3 className="font-headline-md text-base font-black text-text">{t("publish_title")}</h3>
+          <h3 className="font-headline-md text-base font-bold text-text">{t("publish_title")}</h3>
           <p className="font-body-sm text-sm text-text">{t("not_in_pilot", { city: exactLocation?.city || "" })}</p>
         </section>
       ) : (
         <section className="border border-border rounded-md px-4 py-4 space-y-3" data-notice-scope="publish">
-          <h3 className="font-headline-md text-base font-black text-text">{t("publish_title")}</h3>
+          <h3 className="font-headline-md text-base font-bold text-text">{t("publish_title")}</h3>
           {/* MEH-2918: say it before the fields — publish 403s without it (rescue.py:340). */}
           {(emailUnverified || unverifiedHits > 0) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
           {/* MEH-2921 (e): the numbers below are a suggestion, not a setting. */}
@@ -753,7 +756,7 @@ export default function RescueTab() {
       <div className="grid grid-cols-3 gap-3" data-testid="rescue-counters">
         {["reserved", "handed", "no_show"].map((k) => (
           <div key={k} className="border border-border rounded-md px-3 py-3 text-center">
-            <p className="font-headline-md text-2xl font-black text-text" data-testid={`rescue-counter-${k}`}>
+            <p className="font-headline-md text-2xl font-bold text-text" data-testid={`rescue-counter-${k}`}>
               {counters[k]}
             </p>
             <p className="font-body-sm text-sm text-fg-muted">{t(`counter.${k}`)}</p>
@@ -794,7 +797,7 @@ export default function RescueTab() {
       )}
 
       <section data-notice-scope="orders">
-        <h3 className="font-headline-md text-base font-black text-text mb-2">{t("orders_title")}</h3>
+        <h3 className="font-headline-md text-base font-bold text-text mb-2">{t("orders_title")}</h3>
         {orders === null && <p className="font-body-sm text-sm text-fg-muted">{t("loading")}</p>}
         {orders !== null && todayOrders.length === 0 && (
           <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-orders-empty">
@@ -810,7 +813,7 @@ export default function RescueTab() {
       {/* MEH-3702: tomorrow's reservations, once there is a bag for tomorrow. */}
       {(tomorrowOrders.length > 0 || tomorrowBags) && (
         <section data-testid="rescue-orders-tomorrow">
-          <h3 className="font-headline-md text-base font-black text-text mb-2">{t("orders_title_tomorrow")}</h3>
+          <h3 className="font-headline-md text-base font-bold text-text mb-2">{t("orders_title_tomorrow")}</h3>
           {tomorrowOrders.length === 0 && (
             <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-orders-tomorrow-empty">
               {t("orders_empty_tomorrow")}
@@ -859,7 +862,7 @@ export default function RescueTab() {
                       ? t("cancel_offer_one")
                       : t("cancel_offer_many", { n: open })}
                 </p>
-                <div className="flex gap-2">
+                <ActionRow>
                   <Button
                     variant="danger"
                     size="sm"
@@ -878,7 +881,7 @@ export default function RescueTab() {
                   >
                     {t("cancel_offer_no")}
                   </Button>
-                </div>
+                </ActionRow>
               </div>
             ) : (
               // MEH-3823: the link stood alone under «ההזמנות של מחר» and did
@@ -924,36 +927,30 @@ export default function RescueTab() {
           data-testid="rescue-leftover"
           data-notice-scope="leftover"
         >
-          <h3 className="font-headline-md text-base font-black text-text" data-testid="rescue-leftover-count">
+          <h3 className="font-headline-md text-base font-bold text-text" data-testid="rescue-leftover-count">
             {t("leftover_title", { count: leftoverTotal })}
           </h3>
           <p className="font-body-sm text-sm text-fg-muted">{t("leftover_hint")}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {/* Without the business name the text would carry an empty slot. */}
             {businessName && (
-              <button
-                type="button"
-                onClick={shareLeftover}
-                data-testid="rescue-leftover-share"
-                className="block w-full text-center bg-primary text-background py-2 rounded-full font-medium"
-              >
+              <Button onClick={shareLeftover} data-testid="rescue-leftover-share" className="w-full">
                 {tShare("trigger")}
-              </button>
+              </Button>
             )}
-            <a
+            <ExternalLink
               href={leftoverHref}
-              target="_blank"
-              rel="noopener noreferrer"
+              newTab
               data-testid="rescue-leftover-link"
               className="block text-center border border-primary text-primary py-2 rounded-full font-medium"
             >
               {t("leftover_link")}
-            </a>
+            </ExternalLink>
           </div>
           {donatedTotal > 0 ? (
             <p className="font-body-sm text-sm text-text" data-testid="rescue-leftover-done">
               {t("leftover_done", { count: donatedTotal })}{" "}
-              <button
+              <Pressable
                 type="button"
                 onClick={() => markDonated(0)}
                 disabled={donating}
@@ -961,7 +958,7 @@ export default function RescueTab() {
                 className="underline text-primary font-medium disabled:opacity-50"
               >
                 {t("leftover_undo")}
-              </button>
+              </Pressable>
             </p>
           ) : (
             <div className="space-y-2 border-t border-border pt-3">

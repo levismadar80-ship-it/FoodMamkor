@@ -24,7 +24,8 @@ import "./globals.css";
 import { Suspense } from "react";
 import { FONT_VARIABLES } from "./fonts";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { buildEntityTitle } from "@/lib/i18n-seo";
 import { AuthProvider } from "@/lib/auth-context";
 import Header from "@/components/Header";
 import FooterSlot from "@/components/FooterSlot";
@@ -33,10 +34,21 @@ import NotFound from "./[locale]/not-found";
 
 // Next injects noindex on the global 404 automatically; declare it explicitly
 // so crawlers never index this error document even if that behavior changes.
-export const metadata = {
-  title: "404",
-  robots: { index: false, follow: false },
-};
+// MEH-4605: the tab and the result title were a bare «404» — no words, no
+// brand, the same in both languages. Now the page's own heading in the
+// path's locale, in the site's «{title} | מהמקור» pattern. This file replaces
+// the root layout, so the layout's `%s | brand` template never reaches it and
+// the brand is added here (buildEntityTitle, the entity pages' helper).
+// Reading the locale defers the metadata to request time, like the content
+// below, which already reads it inside <Suspense> (MEH-3987).
+export async function generateMetadata() {
+  const locale = await getLocale();
+  const t = await getTranslations({ locale, namespace: "errors.not_found" });
+  return {
+    title: buildEntityTitle(t("heading"), locale),
+    robots: { index: false, follow: false },
+  };
+}
 
 // MEH-3987: with cacheComponents the document shell must not wait for request
 // data, so <html> cannot read the locale on the server. The shell is static

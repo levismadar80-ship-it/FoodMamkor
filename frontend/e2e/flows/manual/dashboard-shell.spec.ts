@@ -778,10 +778,11 @@ test.describe("dashboard shell — tools tab", () => {
     await expect(grid.locator('a[href$="/producer/dashboard/google-profile"]')).toHaveCount(0);
   });
 
-  // MT:MEH-1102:2 — each card (a group card or a single tile) carries its
-  // icon above the title. The open/close caret is not that icon, so the
-  // title icon is matched by its own classes.
-  test("every card carries an icon above its title", async ({ page }) => {
+  // MT:MEH-1102:2 — each tool row (a group row or a single tool) carries its
+  // icon. MEH-4467: rows in one card per group, the icon at the row's start;
+  // the open/close caret and the forward arrow are not that icon, so it is
+  // matched by its own attribute.
+  test("every tool row carries its icon", async ({ page }) => {
     await stubSession(page);
     const grid = await openTools(page);
     const cards = [
@@ -792,7 +793,7 @@ test.describe("dashboard shell — tools tab", () => {
       grid.getByTestId("tools-share-tile"),
     ];
     for (const [i, card] of cards.entries()) {
-      await expect(card.locator("svg.mb-2"), `card ${i} has no title icon`).toHaveCount(1);
+      await expect(card.locator("svg[data-tool-icon]"), `row ${i} has no icon`).toHaveCount(1);
     }
   });
 });

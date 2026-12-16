@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.services.dismissed_hints import ALLOWED_HINTS
+from app.services.dismissed_hints import is_allowed_hint
 
 
 class DismissHintIn(BaseModel):
@@ -17,7 +17,7 @@ class DismissHintIn(BaseModel):
         # Only keys the dashboard itself sends; a required checklist item is
         # never one (services/dismissed_hints.py). Unknown → 422, no copy:
         # the dashboard never sends one.
-        if v not in ALLOWED_HINTS:
+        if not is_allowed_hint(v):
             raise ValueError("unknown hint key")
         return v
 
@@ -25,3 +25,4 @@ class DismissHintIn(BaseModel):
 class DismissHintOut(BaseModel):
     dismissed_hints: list[str]
     customer_questions_missing: list[str]
+    customer_questions_asked: list[str] = []

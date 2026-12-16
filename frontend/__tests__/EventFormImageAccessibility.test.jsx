@@ -35,6 +35,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import EventForm from "@/components/EventForm";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190: previews ask for the stored copy
 
 // MEH-1981: the surface now renders CollectionNotice, whose privacy link is
 // the next-intl Link — stubbed like the register/EventForm suites do, so the
@@ -131,7 +132,7 @@ describe("MEH-2031 — EventForm upload control accessibility", () => {
     await selectFile(fileInput());
     await waitFor(() => expect(preview()).toBeInTheDocument());
 
-    expect(preview()).toHaveAttribute("src", CLOUD_URL);
+    expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 320 }));
     expect(preview()).toHaveAttribute("alt", T.image_label);
   });
 

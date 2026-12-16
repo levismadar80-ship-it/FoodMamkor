@@ -11,7 +11,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { hasCardRating, CARD_RATING_MIN_REVIEWS } from "@/lib/rating-gate";
+import { hasCardRating, cardReviewCountOnly, CARD_RATING_MIN_REVIEWS } from "@/lib/rating-gate";
 
 const ROOT = path.resolve(__dirname, "..");
 const OWNER = "components/ui/RatingCompact.jsx";
@@ -76,6 +76,15 @@ describe("RatingCompactGuard (MEH-3071)", () => {
     }
   });
 
+  // MEH-3080: every surface that shows the card rating also shows the bare
+  // count at 1–2 reviews, so the list card and the map card never disagree.
+  it("every card that shows the rating also uses cardReviewCountOnly", () => {
+    for (const rel of ["components/ProducerCard.jsx", "components/MapProducerCard.jsx", "components/rescue/BagRow.jsx"]) {
+      const src = files.find((f) => f.rel === rel).src;
+      expect(src, rel).toMatch(/cardReviewCountOnly\(/);
+    }
+  });
+
   it("hasCardRating: 0 / 2 / 3+ reviews, bad averages", () => {
     expect(CARD_RATING_MIN_REVIEWS).toBe(3);
     expect(hasCardRating({ reviews_count: 0, avg_rating: 4.5 })).toBe(false);
@@ -87,5 +96,18 @@ describe("RatingCompactGuard (MEH-3071)", () => {
     expect(hasCardRating(null)).toBe(false);
     // a numeric string count is read as its number (both cards agree now)
     expect(hasCardRating({ reviews_count: "5", avg_rating: 4 })).toBe(true);
+  });
+
+  // MEH-3080: the count-only half covers exactly 1..2 reviews; never with
+  // the full rating, never at 0, never on junk.
+  it("cardReviewCountOnly: 0 / 1 / 2 / 3+ reviews, junk", () => {
+    expect(cardReviewCountOnly({ reviews_count: 0, avg_rating: 0 })).toBe(0);
+    expect(cardReviewCountOnly({ reviews_count: 1, avg_rating: 5 })).toBe(1);
+    expect(cardReviewCountOnly({ reviews_count: "2", avg_rating: 4 })).toBe(2);
+    expect(cardReviewCountOnly({ reviews_count: 3, avg_rating: 4.5 })).toBe(0);
+    expect(cardReviewCountOnly({ reviews_count: 12, avg_rating: 4.5 })).toBe(0);
+    expect(cardReviewCountOnly({ reviews_count: 1.5 })).toBe(0);
+    expect(cardReviewCountOnly({ reviews_count: null })).toBe(0);
+    expect(cardReviewCountOnly(null)).toBe(0);
   });
 });

@@ -33,7 +33,6 @@ vi.mock("@/i18n/navigation", () => ({
 
 import BackLink from "@/components/ui/BackLink";
 import InfoTooltip from "@/components/InfoTooltip";
-import Breadcrumb from "@/components/Breadcrumb";
 import BadgeRow from "@/components/BadgeRow";
 
 const INSET = "min(0px, calc((100% - 44px) / 2))";
@@ -72,14 +71,6 @@ describe("shared small controls carry .tap-area", () => {
   it("InfoTooltip «i» trigger (measured 16px)", () => {
     render(<InfoTooltip content="עזרה" label="מידע" />);
     expect(screen.getByRole("button", { name: "מידע" }).classList.contains("tap-area")).toBe(true);
-  });
-
-  it("every linked Breadcrumb crumb (measured 24px), not the current page", () => {
-    render(<Breadcrumb items={[{ href: "/", label: "בית" }, { href: "/events", label: "אירועים" }, { label: "כאן" }]} />);
-    const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(2);
-    for (const a of links) expect(a.classList.contains("tap-area")).toBe(true);
-    expect(screen.getByText("כאן").classList.contains("tap-area")).toBe(false);
   });
 
   it("every BadgeRow chip button (measured 24px)", () => {

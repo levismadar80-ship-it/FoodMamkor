@@ -47,6 +47,10 @@ vi.mock("next-intl", () => ({
     };
     if (flat[key]) return flat[key];
     if (key === "producer.card.aria.image_missing") return `${values.name} — תמונה חסרה`;
+    // MEH-3080: the business page header's review count, reused on the card.
+    if (key === "producer.detail.header.review_count") {
+      return values.count === 1 ? "ביקורת אחת" : values.count === 2 ? "שתי ביקורות" : `${values.count} ביקורות`;
+    }
     if (key === "producer.card.favorites_count_short") {
       // Match the HE plural rendering for `{count} שמרו` (one/two/other).
       return `${values.count} שמרו`;
@@ -438,6 +442,36 @@ describe("ProducerCard — Phase B anatomy", () => {
       <ProducerCard producer={{ ...fullProducer, reviews_count: 2, avg_rating: 5 }} />,
     );
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
+  });
+
+  // MEH-3080 (home research 11/12): one or two reviews → the count alone, in
+  // the rating's slot — no star, no average — and the empty slot is not drawn
+  // beside it, so the row keeps one height.
+  it.each([
+    [1, "ביקורת אחת"],
+    [2, "שתי ביקורות"],
+  ])("%i review(s): shows the count without stars or average", (n, text) => {
+    const { container } = render(
+      <ProducerCard producer={{ ...fullProducer, reviews_count: n, avg_rating: 5 }} />,
+    );
+    expect(screen.getByTestId("card-review-count")).toHaveTextContent(text);
+    expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("card-rating-slot")).not.toBeInTheDocument();
+    expect(container.querySelectorAll('[data-testid="icon-star"]')).toHaveLength(0);
+    expect(container.textContent).not.toMatch(/5\.0/);
+  });
+
+  it("0 reviews: no count, the invisible slot holds the row; 3+: stars, no count line", () => {
+    const { unmount } = render(
+      <ProducerCard producer={{ ...fullProducer, reviews_count: 0, avg_rating: 0 }} />,
+    );
+    expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-rating-slot")).toBeInTheDocument();
+    unmount();
+    render(<ProducerCard producer={fullProducer} />);
+    expect(screen.getByTestId("card-rating")).toBeInTheDocument();
+    expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("card-rating-slot")).not.toBeInTheDocument();
   });
 
   // MEH-1864: the zero-review case stated explicitly. The `< 3` case above

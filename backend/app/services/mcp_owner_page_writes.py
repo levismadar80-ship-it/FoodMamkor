@@ -83,6 +83,11 @@ _BUDGET_NAMESPACE = "mcp-owner-page-write"
 # store is per process; the app runs one worker (startup.py refuses more).
 _SPENT = "1/30minutes"
 _SPENT_NAMESPACE = "mcp-owner-page-token"
+# A tool whose dashboard route has its own limit (an AI check of the text
+# runs on every try) counts every confirm that reaches the save, refused or
+# not, as that route does: a refused confirm keeps its token, so without this
+# a client could replay it at the transport limit, one AI call each.
+_ATTEMPT_NAMESPACE = "mcp-owner-attempt"
 _EDIT_URL = "producer/dashboard/edit"
 
 # MCP argument → ProducerUpdate field, for update_page_details.
@@ -195,6 +200,21 @@ def _spend_budget(producer_id: Any) -> None:
         logger.warning("owner MCP write budget unavailable: %s", e)
 
 
+def _attempt_ok(attempts: tuple[str, str], producer_id: Any) -> bool:
+    """Count this try against the tool's own limit; False once it is used up.
+    A broken counter must not switch the tool off (logged)."""
+    tool, limit = attempts
+    try:
+        return bool(
+            limiter._limiter.hit(
+                parse_limit(limit), _ATTEMPT_NAMESPACE, tool, str(producer_id)
+            )
+        )
+    except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
+        logger.warning("owner MCP attempt limit unavailable: %s", e)
+        return True
+
+
 def _token_unspent(token: str) -> bool:
     """False once a save went through with this token."""
     try:
@@ -291,10 +311,25 @@ def _stale() -> ToolInputError:
     )
 
 
-def _apply(ctx: Any, token: Any, save: Callable[[BackgroundTasks], Any]) -> Any:
-    """Run one dashboard save, its errors as tool errors, then its pings."""
+def _apply(
+    ctx: Any,
+    token: Any,
+    save: Callable[[BackgroundTasks], Any],
+    attempts: tuple[str, str] | None = None,
+) -> Any:
+    """Run one dashboard save, its errors as tool errors, then its pings.
+
+    `attempts` is (tool, limit) for a tool whose dashboard route has a limit
+    of its own (group buys, recipes, review replies): every try counts."""
     db: Session = ctx.db
-    if not _budget_ok(ctx.session.producer.id):
+    producer_id = ctx.session.producer.id
+    if attempts is not None and not _attempt_ok(attempts, producer_id):
+        db.rollback()
+        raise ToolInputError(
+            f"Too many tries of {attempts[0]} in a short time (the dashboard "
+            f"allows {attempts[1]}). Try again later, or do it in the dashboard."
+        )
+    if not _budget_ok(producer_id):
         db.rollback()
         raise ToolInputError(
             "Too many changes from AI apps in the last hour. Try again later, "
@@ -392,7 +427,6 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     if "order_window" in args:
         args["order_window"] = _order_window(args["order_window"])
     keys = sorted(args)
-    db: Session = ctx.db
     producer = ctx.session.producer
     tool = "update_page_details"
     action = "Change the page's " + ", ".join(keys)
@@ -402,22 +436,12 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         return _page_preview(
             ctx, tool, action, bound, before, args, bound=[before, _version(producer)]
         )
-    # The save's own lock, taken first: no other owner save of this page (the
-    # dashboard PUT or another app) lands between the token check and the
-    # save (a transaction-scoped lock, re-entrant).
-    _lock_producer_updates(db, producer.id)
-    db.refresh(producer)
-    before = _page_snapshot(producer, keys)
-    if not _page_token_ok(
-        ctx, tool, bound, [before, _version(producer)], arguments.get("confirm_token")
-    ):
-        db.rollback()
-        raise _stale()
-    user = ctx.session.user
-    saved = _apply(
+    saved = _confirm_producer_save(
         ctx,
+        (tool, bound),
+        lambda p: _page_snapshot(p, keys),
+        validated,
         arguments.get("confirm_token"),
-        lambda tasks: update_owner_producer(db, user, validated, tasks),
     )
     return {
         "preview": False,
@@ -426,6 +450,38 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         "page": _page_snapshot(saved, keys),
         "dashboard_url": site_url(_EDIT_URL),
     }
+
+
+def _confirm_producer_save(
+    ctx: Any,
+    call: tuple[str, dict[str, Any]],
+    snapshot: Callable[[Any], dict[str, Any]],
+    validated: Any,
+    token: Any,
+) -> Any:
+    """The confirm half of a tool that saves through the dashboard's PUT.
+
+    Shared by update_page_details and update_business_profile
+    (mcp_owner_profile.py). The save's own lock is taken first: no other owner
+    save of this page (the dashboard PUT or another app) lands between the
+    token check and the save (a transaction-scoped lock, re-entrant).
+    `call` is the tool name and the arguments the token is bound to.
+    """
+    tool, bound = call
+    db: Session = ctx.db
+    producer = ctx.session.producer
+    _lock_producer_updates(db, producer.id)
+    db.refresh(producer)
+    before = snapshot(producer)
+    if not _page_token_ok(ctx, tool, bound, [before, _version(producer)], token):
+        db.rollback()
+        raise _stale()
+    user = ctx.session.user
+    return _apply(
+        ctx,
+        token,
+        lambda tasks: update_owner_producer(db, user, validated, tasks),
+    )
 
 
 # ------------------------------------------------------ set_availability

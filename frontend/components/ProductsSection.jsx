@@ -14,7 +14,8 @@
  *           never rendered); MEH-1809 (unified submit validation: all field
  *           errors computed together, rendered inline via ui/Input, focus to
  *           the first invalid field — replaced the one-at-a-time setError chain);
- *           MEH-3430 (mounts MenuImport — upload a menu, review, publish).
+ *           MEH-3430 (mounts MenuImport — upload a menu, review, publish);
+ *           MEH-4425 (mounts CatalogSync — import from a Google Sheet or CSV).
  */
 "use client";
 
@@ -41,12 +42,16 @@ import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
 import MenuImport from "@/components/MenuImport";
+import CatalogSync from "@/components/CatalogSync";
 import ProductOrganizer from "@/components/ProductOrganizer";
+import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
+import ProductOptionGroupsField from "@/components/dashboard/options/ProductOptionGroupsField"; // MEH-4572
 import { orderProducts } from "@/lib/product-display-order";
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -132,6 +137,7 @@ function clearFieldError(setErrors, field) {
  *   topProductName?: string | null,
  *   topProductId?: string | number | null,
  *   onTopProductChange?: ((change: { top_product_id: string | number | null, top_product_name: string | null }) => void) | null,
+ *   takesOrders?: boolean,
  * }} [props]
  */
 export default function ProductsSection({
@@ -144,6 +150,8 @@ export default function ProductsSection({
   // behaviour she has today rather than having one of her rows picked for her.
   topProductId = null,
   onTopProductChange = null,
+  // MEH-4572: add-ons are picked only in a site order, so they show only then.
+  takesOrders = false,
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
@@ -594,13 +602,12 @@ export default function ProductsSection({
             while empty — show it only once products exist (or restores after the
             first add). Empty state → the EmptyState CTA is the single button. */}
         {!adding && products?.length > 0 && (
-          <Pressable type="submit"
+          // MEH-4606: the shared outlined pill, like every other action on this tab.
+          <Button type="submit" variant="outlined" size="sm" leadingIcon={<Plus size={14} />}
             onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
-            className="inline-flex items-center gap-1.5 text-sm text-primary border border-primary/30 rounded-sm px-3 py-1.5 hover:bg-primary/5 transition"
           >
-            <Plus size={14} aria-hidden="true" />
             {t("add_cta")}
-          </Pressable>
+          </Button>
         )}
       </div>
 
@@ -616,6 +623,15 @@ export default function ProductsSection({
           productCount={products.length}
           hidden={adding || editingId !== null}
           onPublished={() => setReloadKey((k) => k + 1)}
+        />
+      )}
+
+      {/* MEH-4425: «ייבוא מגיליון» — a secondary import action on the product
+          list (Shopify / Wix / Square place import there). Same step-aside rule. */}
+      {products && !loadError && (
+        <CatalogSync
+          hidden={adding || editingId !== null}
+          onSynced={() => setReloadKey((k) => k + 1)}
         />
       )}
 
@@ -765,6 +781,10 @@ export default function ProductsSection({
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants}
                   onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
+                {takesOrders && (
+                  <ProductOptionGroupsField productId={product.id} linked={product.option_groups}
+                    onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
+                )}
               </ProductMoreFields>
               <div className="flex gap-2">
                 <Button
@@ -799,7 +819,7 @@ export default function ProductsSection({
               {product.image_url && failedThumbs[product.id] !== product.image_url ? (
                 <div className="relative w-12 h-12 shrink-0 rounded-sm overflow-hidden">
                   <Image
-                    src={product.image_url}
+                    src={optimizeCloudinary(product.image_url, { aspectRatio: "1:1", width: 320 })}
                     alt={product.name}
                     fill
                     className="object-cover"
@@ -893,6 +913,7 @@ export default function ProductsSection({
       {products && !adding && editingId == null && (
         <ProductOrganizer products={products} onProductsChange={setProducts} />
       )}
+      {products && takesOrders && !adding && editingId == null && <OptionGroupsPanel products={products} onProductsChange={setProducts} />}
 
       {adding && (
         <form onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 bg-green-50">
@@ -1131,7 +1152,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
     return (
       <div className="flex items-center gap-3">
         <div className="relative w-16 h-16 rounded-sm overflow-hidden shrink-0 border border-border">
-          <Image src={imageUrl} alt={tForm("image_alt")} fill className="object-cover" sizes="64px" onError={() => setFailedSrc(imageUrl)} />
+          <Image src={optimizeCloudinary(imageUrl, { aspectRatio: "1:1", width: 320 })} alt={tForm("image_alt")} fill className="object-cover" sizes="64px" onError={() => setFailedSrc(imageUrl)} />
         </div>
         {/* MEH-2033: sr-only (NOT hidden) keeps the input in the tab order —
             display:none removes it and the wrapping label is not natively

@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { Plus, Trash } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import IconButton from "@/components/ui/IconButton";
 import Input from "@/components/ui/Input";
 import { formatAgorot } from "@/lib/money";
@@ -90,10 +91,10 @@ function FreeLineForm({ onDone }) {
         <Input label={tUnits("units")} type="number" inputMode="numeric" min={1} max={FREE_QTY_MAX} value={typed.qty} onChange={(e) => type("qty", e.target.value)} error={error === "qty" ? t("error_qty", { max: FREE_QTY_MAX }) : undefined} onKeyDown={enterAdds} data-testid="free-line-qty" />
         <Input label={t("price")} type="number" inputMode="decimal" min={0} step="0.01" placeholder="0" value={typed.price} onChange={(e) => type("price", e.target.value)} error={error === "price" ? t("error_price") : undefined} onKeyDown={enterAdds} data-testid="free-line-price" />
       </div>
-      <div className="flex gap-3">
+      <ActionRow>
         <Button type="button" size="sm" onClick={add} data-testid="free-line-add">{t("add")}</Button>
         <Button type="button" size="sm" variant="outlined" onClick={onDone} data-testid="free-line-cancel">{tCommon("cancel")}</Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

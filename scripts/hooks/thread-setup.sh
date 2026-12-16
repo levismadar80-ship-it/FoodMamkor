@@ -6,6 +6,12 @@
 #           .claude/settings.json into /etc/claude-code/managed-settings.json.
 #           Keeping the body here means both of Sapir's accounts run the same
 #           steps, and a change reaches both through the repo.
+#           LIMIT (measured 11/12): Claude started before this script ran in a
+#           freshly built container, so no hooks loaded. The file may take
+#           effect only in threads whose container comes from the
+#           environment's cache (unverified). Not a documented method; see
+#           security.md «Why it breaks, and what is supported» and the
+#           start-of-thread probe there.
 # Touches:  /etc/claude-code/managed-settings.json, /root/guardrails-setup.log.
 # Does NOT: fail the session. It always exits 0 and logs why it skipped.
 # Related:  .claude/hooks/install_thread_settings.py ·

@@ -2,9 +2,10 @@
 /**
  * Module:   region-pages
  * Purpose:  Single owner of the category x region landing pages (MEH-2790) —
- *           the threshold, the path shape, and the region lookup. Consumed by
- *           the route (app/[locale]/producers/[category]/[region]) and by
- *           sitemap.js, which must agree with it exactly.
+ *           the threshold, the path shape, the region lookup, and the link
+ *           for a category (categoryHref, MEH-4605). Consumed by the routes
+ *           (app/[locale]/producers/[category]/...) and by sitemap.js, which
+ *           must agree with it exactly.
  * Touches:  nothing — pure data + pure helpers, no React, no fetch.
  * Does NOT: own the region → cities mapping (data/regions.js is the SoT, per
  *           MEH-1256), the category slugs (the backend owns those —
@@ -13,7 +14,7 @@
  * Related:  lib/diet-pages.js (the module this mirrors); MEH-1204 §B
  *           (hub-and-spoke internal linking); MEH-1754 (a 404 must mean
  *           "genuinely absent").
- * History:  MEH-2790 (creation, 2026-11-07).
+ * History:  MEH-2790 (creation, 2026-11-07) · MEH-4605 (categoryHref).
  */
 import { REGIONS } from "@/data/regions";
 
@@ -45,6 +46,34 @@ export function categoryPagePath(categorySlug) {
   return `/producers/${categorySlug}`;
 }
 
+/**
+ * MEH-4605: THE link for a category, everywhere a page links one (the
+ * business page's breadcrumb and meta line, its JSON-LD BreadcrumbList, the
+ * holiday page's «to all of them» link).
+ *
+ * The national category page when it exists — a slug that is not reserved and
+ * a KNOWN national total at or above REGION_PAGE_MIN, the same gate the route
+ * (app/[locale]/producers/[category]/page.js), middleware.js
+ * (categoryPageExists) and sitemap.js apply. Otherwise the filtered list,
+ * which always answers 200: a link must never lead to that page's real 404.
+ *
+ * `total` is the caller's read of `GET /producers?category=<id>` X-Total-Count
+ * (on the server: lib/landing-listing.js categoryTotals); unknown → fallback.
+ * /producers?category=<id> renders the unfiltered first page on the server
+ * and canonicalises to /producers, so to a crawler it is the hub, not the
+ * category — which is why the page wins whenever it is there.
+ *
+ * @param {{ id?: number | string | null, slug?: string | null } | null | undefined} category
+ * @param {number | null | undefined} total
+ */
+export function categoryHref(category, total) {
+  const slug = category?.slug;
+  if (slug && !RESERVED_CATEGORY_SLUGS.includes(slug) && Number(total) >= REGION_PAGE_MIN) {
+    return categoryPagePath(slug);
+  }
+  return `/producers?category=${encodeURIComponent(String(category?.id ?? ""))}`;
+}
+
 /** MEH-4406: every business LOCATED in a region (`?cities=`), any category. */
 export function regionOnlyPagePath(regionKey) {
   return `/producers/region/${regionKey}`;
@@ -74,7 +103,8 @@ export const REGION_KEYS = REGIONS.map((r) => r.key);
  */
 // MEH-4285: "holiday" is the holiday-page segment, reserved the same way.
 // MEH-4406: "region" is the region-only page segment (/producers/region/<key>).
-export const RESERVED_CATEGORY_SLUGS = ["diet", "holiday", "region"];
+// MEH-4406: "season" is the season hub (/producers/season).
+export const RESERVED_CATEGORY_SLUGS = ["diet", "holiday", "region", "season"];
 
 /**
  * The cities whose businesses belong on a region's page.

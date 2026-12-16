@@ -3,6 +3,7 @@
 import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
+import { forwardReal } from "../_forward-real";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
@@ -30,6 +31,8 @@ import { ORDER_DAY_KEYS } from "../../../lib/order-window-status.js";
 import { REGIONS } from "../../../data/regions.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
 import { CATEGORY_CARDS } from "../../../lib/home-categories.js";
+// @ts-expect-error TS7016 — JS lib, no .d.ts
+import { HOME_FIRST_PAGE } from "../../../lib/home-feed-budget.js";
 import { heAxisCopy } from "../_axis-label";
 
 // MEH-2308: the chat launcher's accessible name is its visible pill text on a
@@ -156,8 +159,10 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `hero-search` · `hero-search-submit` · `hero-search-dropdown` ·
- *           `hero-search-history` · `hero-chips-row` · `hero-delivery-cta` ·
- *           `trust-lead` · `trust-count` · `trust-count-value` · `trust-count-skeleton` · `home-filter-row` ·
+ *           `hero-search-history` (inside `header-search-sheet` since
+ *           MEH-3080) · `home-location-control` · `home-location-near-me` ·
+ *           `home-location-city` (the hero chips moved there, MEH-3080 11/12) ·
+ *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
  *           `geo-empty-notice` · `producers-counter` · `day-empty-suggestion` ·
@@ -219,10 +224,13 @@ export const mobileOnly = (info: TestInfo, why: string) => test.skip(isDesktop(i
 
 // ── copy ────────────────────────────────────────────────────────────────────
 export const HERO = he.home.hero;
+export const LOCATION = he.home.location;
 export const SEARCH_PH = he.home.search.placeholders;
 export const HERO_SEARCH = he.search.hero;
 export const PROD = he.home.producers;
-export const CATS_COPY = he.home.categories;
+// The old photo section's heading (MEH-3080 removed it and its keys); kept as a
+// literal so a spec can assert it never comes back.
+export const CATS_COPY = { heading: "גלו לפי קטגוריה" };
 export const CTA = he.home.cta;
 export const RECENT = he.home.recent;
 export const TRUST = he.home.trust;
@@ -267,8 +275,8 @@ export const I18N_KEY_PATH = /group_buys\.friday_delivery/;
 // have a category to select. Slugs come from CATEGORY_CARDS, not from literals;
 // a card's shown name is he.json category_names.<slug> (MEH-4467: the cards
 // carry no Hebrew name of their own).
-export type CategoryCard = { key: string; slug: string; name: string; image?: string };
-export const CARDS: CategoryCard[] = (CATEGORY_CARDS as Omit<CategoryCard, "name">[]).map((c) => ({
+type CategoryCard = { key: string; slug: string; name: string; image?: string };
+const CARDS: CategoryCard[] = (CATEGORY_CARDS as Omit<CategoryCard, "name">[]).map((c) => ({
   ...c,
   name: (he.category_names as Record<string, string>)[c.slug],
 }));
@@ -370,9 +378,10 @@ const area = (n: number, city: string, day: string | null): DeliveryArea => ({
   delivery_day: day,
 });
 
-// Ten businesses so the grid overflows PAGE_SIZE (8, use-home-page.js:48) and
-// the "load more" button exists — MT:T12:20 needs it, and a 10-row feed also
-// makes the counter's "8 of 10" first state assertable.
+// Sixteen businesses so the grid overflows PAGE_SIZE (12 since MEH-3080,
+// lib/home-feed-budget.js) and the "load more" button exists — MT:T12:20 needs
+// it, and a 16-row feed also makes the counter's "12 of 16" first state
+// assertable. Still under the cap (24), so one «show more» shows them all.
 export const P1 = producer(1, "מחלבת הגבעה", CAT_A, {
   verification_tier: "verified",
   verified_at: "2026-01-01",
@@ -412,7 +421,7 @@ const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01T00:00:00Z" };
 // MEH-4476: «בלי תעודת כשרות» is gated at one business whose owner declared
 // no certificate (filter-taxonomy.js gateMin 1), so one other row carries it.
 const NO_KASHRUT_CERTIFICATE = { no_kashrut_certificate: true };
-const REST = [6, 7, 8, 9, 10].map((n) =>
+const REST = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) =>
   producer(
     n,
     `עסק לדוגמה ${n}`,
@@ -421,7 +430,8 @@ const REST = [6, 7, 8, 9, 10].map((n) =>
   ),
 );
 export const PRODUCERS: Producer[] = [P1, P2, P3, P4, P5, ...REST];
-export const PAGE_SIZE = 8; // use-home-page.js:48
+// MEH-3080: read, not copied — the grid's first page.
+export const PAGE_SIZE: number = HOME_FIRST_PAGE;
 export const CAT_A_MEMBERS = PRODUCERS.filter(
   (p) => (p.categories as Array<{ id: number }>)[0]?.id === CAT_A.id,
 );
@@ -526,8 +536,10 @@ export async function mockApi(
     // 48362357901), and the load guard failed the test. A runner with no
     // backend still gets a valid answer; its server shell then had no count
     // either (it reads the same missing backend), so 10 matches it.
+    // forwardReal reads the body at once (a fetched response read later can
+    // be disposed by then: flows/_forward-real.ts).
     const real = await route.fetch().catch(() => null);
-    if (real?.ok()) return route.fulfill({ response: real });
+    if (real?.ok() && (await forwardReal(route, real))) return;
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
@@ -578,7 +590,7 @@ export async function gotoHome(page: Page, path = "/"): Promise<void> {
   await page.goto(path);
   // Count gates first (they RETRY; the strict checks the tests run would throw
   // instead of waiting if a stray copy ever landed INSIDE the landmark).
-  await expect(scope(page).getByTestId("hero-search")).toHaveCount(1, FIRST_PAINT);
+  await expect(scope(page).getByTestId("home-location-control")).toHaveCount(1, FIRST_PAINT);
   await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1, FIRST_PAINT);
 }
 
@@ -629,13 +641,19 @@ export async function gotoWithFeed(
 export const cards = (page: Page) => scope(page).getByTestId("producer-card");
 
 /**
- * MEH-3080: the sticky category row (the /producers row). Its lit chip is the
- * mark of an active category, and «כל הקטגוריות» clears it — the applied-filters
- * row carries no category tag any more.
+ * MEH-3080: the sticky category chips (the /producers row). On home they show
+ * only once the photo tiles have scrolled away, below lg (Sapir 11/12).
  */
 export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
-export const categoryAllChip = (page: Page) =>
-  categoryRow(page).getByRole("button", { name: he.producers.filters.category_all, exact: true });
+/**
+ * The photo tiles at the top of the businesses section open their category
+ * page (ADR-046 row 5, 13/12). A home URL that still carries ?category= lights
+ * its tile (data-active), and the category chips above the grid clear it.
+ */
+const categoryTiles = (page: Page) => scope(page).getByTestId("home-category-card");
+export const litTiles = (page: Page) => categoryTiles(page).and(page.locator('[data-active="true"]'));
+/** 13/12: a lit tile is a pressed button, and a tap clears its category. */
+export const litTileButton = (page: Page) => litTiles(page).and(page.locator('button[aria-pressed="true"]'));
 
 // ── the SSR first paint, and how these rows get out from under it ───────────
 // Read the ⚠️ block in the file header first; this is the machinery it names.
@@ -809,9 +827,21 @@ export const promotedChip = (page: Page, key: string) => scope(page).getByTestId
 export const filtersButton = (page: Page) => scope(page).getByTestId("home-filters-button");
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled to <body> — unscoped
 export const counter = (page: Page) => scope(page).getByTestId("producers-counter");
-export const heroSearch = (page: Page) => scope(page).getByTestId("hero-search");
+// MEH-3080 (Sapir 11/12, Airbnb): the search field lives in the header's
+// search sheet, portalled to <body> — open it first with openSearch().
+export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet");
+export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
+/** Tap the header's search control for this viewport and wait for the focused field. */
+export async function openSearch(page: Page): Promise<void> {
+  await page
+    .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
+    .filter({ visible: true })
+    .click();
+  await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
+}
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
-export const nearMe = (page: Page) => scope(page).getByTestId("hero-chips-row").getByRole("button", { name: HERO.near_me });
+// MEH-3080 (11/12): near-me lives in the one location control above the list.
+export const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
 
 export type Box = { x: number; y: number; width: number; height: number };
 export async function box(l: Locator): Promise<Box> {

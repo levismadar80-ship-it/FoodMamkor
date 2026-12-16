@@ -41,7 +41,7 @@ from app.data.cities import canonical_city, city_variants
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import ON_VACATION
-from app.services.cert_badges import attach_page_badges
+from app.services.cert_badges import attach_page_badges, in_season_now_clause
 from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
 from app.services.producer_queries import (
     attach_badge_fields,
@@ -659,17 +659,16 @@ def site_orders_condition() -> ColumnElement[bool]:
     SQL twin of product_order_menu.takes_orders, the answer the business page
     uses to offer «הוספה»: a live business (is_business: approved, kind
     'producer', not a test row) whose order settings are switched on and carry
-    a business number, and with at least one product the order menu lists
-    (follow-up 29/11). With the site flag off (PRODUCT_ORDERS_ENABLED, its
-    default) no business takes orders, so the filter matches none.
+    a business number, with one product the order menu lists (29/11) and a
+    way to hand it over (MEH-4561). With the site flag off
+    (PRODUCT_ORDERS_ENABLED, its default) the filter matches none.
 
-    Python twin: product_order_menu.attach_takes_site_orders_list, held
-    together by tests/test_meh4000_site_orders_filter.py.
+    Python twin: attach_takes_site_orders_list (test_meh4000_site_orders_filter).
     """
     if not getattr(settings, "product_orders_enabled", False):
         return false()
     # Imported here: product_order_menu → indexnow → this module at import time.
-    from app.services.product_order_menu import menu_product_clause  # noqa: PLC0415
+    from app.services import product_order_menu as menu  # noqa: PLC0415
 
     takes = (
         select(ProducerOrderSettings.producer_id)
@@ -682,9 +681,10 @@ def site_orders_condition() -> ColumnElement[bool]:
             select(Product.id)
             .where(
                 Product.producer_id == ProducerOrderSettings.producer_id,
-                menu_product_clause(ProducerOrderSettings.alcohol_licensed),
+                menu.menu_product_clause(ProducerOrderSettings.alcohol_licensed),
             )
             .exists(),
+            menu.handover_clause(),  # MEH-4561: a way to hand the order over
         )
         .exists()
     )
@@ -929,9 +929,9 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # the table. Asserted in both directions in the chunk-B tests.
     in_season = filters.get("in_season")
     if in_season is not None:
-        season_cond = Producer.in_season_until.is_not(None) & (
-            Producer.in_season_until >= israel_today()
-        )
+        # MEH-4406: the editor's mark OR the category's calendar season, the
+        # same rule as the card's «בעונה» badge (cert_badges.SEASON_MONTHS).
+        season_cond = in_season_now_clause()
         q = q.filter(season_cond if in_season else ~season_cond)
         count_q = count_q.filter(season_cond if in_season else ~season_cond)
 
@@ -1413,7 +1413,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     present), has_delivery, verified, kosher, city, near_city (MEH-2602),
     grass_fed, gluten_free, vegan, vegetarian, lactose_free, no_added_sugar,
     low_carb (MEH-1934), allergen_free (MEH-4360), sort, search_q, limit,
-    offset, exclude, ids (MEH-4369), created_before (MEH-2109, cursor paging).
+    offset, exclude, ids (MEH-4369), created_before (MEH-2109), log_search (MEH-4562).
     (MEH-1259: `organic` removed — the public ?organic filter is gone.)
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
@@ -1478,9 +1478,8 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     # MEH-3415 — nothing for the query as typed: re-read it on the other
     # keyboard layout ("sca" -> "דבש") and try once, with every other filter
     # unchanged. Only on a miss, so a real word with results is never rewritten.
-    # MEH-4095: dropping words is NOT done here — this list has no place to
-    # say «showing results for …», and a silent swap would misreport the page.
-    # Only the hero dropdown relaxes (routers/search.py), with its note.
+    # MEH-4095: dropping words is NOT done here (only routers/search.py).
+    # MEH-4562: spelling is corrected after this, in search_service.search_result.
     if total_count == 0 and search_q:
         alternative = layout_alternative(search_q.strip())
         if alternative:
@@ -1488,8 +1487,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             alt_total = alt_count_q.scalar() or 0
             if alt_total:
                 q, count_q, total_count = alt_q, alt_count_q, alt_total
-    # Logged as typed, with the count actually served.
-    _log_search(db, search_q, total_count)
+    # Logged as typed; a spelling re-run passes log_search=False (MEH-4562).
+    if filters.get("log_search", True):
+        _log_search(db, search_q, total_count)
     results = _finalize_results(
         q,
         db,

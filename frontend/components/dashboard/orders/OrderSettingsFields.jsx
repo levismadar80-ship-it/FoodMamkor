@@ -15,12 +15,30 @@ import { useTranslations } from "next-intl";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Switch from "@/components/ui/Switch";
 
-/** @param {{ id: string, label: string, checked: boolean, onChange: (value: boolean) => void }} props */
-export function SwitchRow({ id, label, checked, onChange }) {
+/**
+ * @param {{ id: string, label: string, checked: boolean, onChange: (value: boolean) => void, state?: string, warn?: boolean }} props
+ *   state — MEH-4467: one line under the label saying what the switch's
+ *   position means right now («כבוי: …» / «פעיל: …»), so a switch is never
+ *   bare. warn — amber, for the one «off» that stops orders.
+ */
+export function SwitchRow({ id, label, checked, onChange, state, warn = false }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1">
-      <span id={id} className="text-sm text-text">{label}</span>
-      <Switch checked={checked} aria-labelledby={id} onClick={() => onChange(!checked)} data-testid={id} />
+      <span className="flex flex-col">
+        <span id={id} className="text-sm text-text">{label}</span>
+        {state ? (
+          <span id={`${id}-state`} className={`text-xs ${warn ? "text-warning-700" : "text-fg-muted"}`} data-testid={`${id}-state`}>
+            {state}
+          </span>
+        ) : null}
+      </span>
+      <Switch
+        checked={checked}
+        aria-labelledby={id}
+        aria-describedby={state ? `${id}-state` : undefined}
+        onClick={() => onChange(!checked)}
+        data-testid={id}
+      />
     </div>
   );
 }

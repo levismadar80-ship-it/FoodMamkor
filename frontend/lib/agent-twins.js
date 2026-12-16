@@ -14,11 +14,11 @@
  */
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
-import { CONTACT_EMAIL } from "@/lib/env.client";
 import { join, pageUrl } from "@/lib/page-md";
 import { oneLine } from "@/lib/llms-txt";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
+import { formatAiAssistants } from "./ai-assistants";
 
 const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
 
@@ -56,12 +56,17 @@ function plain(text) {
   return out;
 }
 
-/** The server address each section of /mcp names, shown after its text. */
+/**
+ * The address each section of /mcp names, shown after its text. The contact
+ * section links the site's contact page in the twin's own language (Sapir
+ * 11/12, was a mailto).
+ * @type {Record<string, (locale: "he" | "en") => string[]>}
+ */
 const SECTION_URLS = {
-  address: [`${SITE_URL}/api/mcp`],
-  customers: [`${SITE_URL}/api/mcp/customer`],
-  business: [`${SITE_URL}/api/mcp/owner`],
-  contact: [`mailto:${CONTACT_EMAIL}`],
+  connect: () => [`${SITE_URL}/api/mcp`],
+  customers: () => [`${SITE_URL}/api/mcp/customer`],
+  business: () => [`${SITE_URL}/api/mcp/owner`],
+  contact: (locale) => [pageUrl(locale, "contact")],
 };
 
 /**
@@ -71,7 +76,9 @@ const SECTION_URLS = {
  * @param {"he" | "en"} locale
  */
 export function buildMcpMd(docs, locale) {
-  const lines = [`# ${docs.heading}`, "", docs.date_label, "", `- ${pageUrl(locale, "mcp")}`];
+  // The title names the assistants from lib/ai-assistants.json, as the page does.
+  const heading = docs.heading.replace("{assistants}", formatAiAssistants(locale));
+  const lines = [`# ${heading}`, "", docs.date_label, "", `- ${pageUrl(locale, "mcp")}`];
   for (const [id, section] of Object.entries(docs.sections)) {
     lines.push("", `## ${plain(section.title)}`, "");
     for (const [key, value] of Object.entries(section)) {
@@ -80,7 +87,7 @@ export function buildMcpMd(docs, locale) {
       else if (id === "tools") lines.push(`- \`${key.slice(5)}\`: ${plain(value)}`);
       else lines.push(`- ${plain(value)}`);
     }
-    for (const url of SECTION_URLS[id] || []) lines.push("", `- ${url}`);
+    for (const url of SECTION_URLS[id]?.(locale) ?? []) lines.push("", `- ${url}`);
   }
   return join(lines);
 }

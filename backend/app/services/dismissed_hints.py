@@ -4,13 +4,16 @@ Stored on Producer.dismissed_hints as keys. Only the keys below can be
 stored: a tip that blocks publishing (submission gate) is never dismissible,
 and an unknown key is refused so the list stays small (DB CHECK caps it too).
 
-Read by: services/customer_questions.py (card + monthly email) and the
+Read by: services/customer_questions.py (card + monthly email), the
 «לשפר את העמוד» checklist (frontend/components/ProfileCompletenessCard.jsx,
-recommended items only).
+recommended items only) and the suggestion rows of «מה ממתין לטיפול»
+(frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu and
+allergens rows only, never orders or reviews).
 """
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app.services.customer_questions import QUESTION_IDS, hint_key
@@ -20,9 +23,23 @@ from app.services.customer_questions import QUESTION_IDS, hint_key
 # their face off the page. The required items are not here on purpose.
 CHECKLIST_HINTS: tuple[str, ...] = ("checklist:hours", "checklist:owner_photo")
 
+# MEH-4467: suggestion rows of «מה ממתין לטיפול». The allergens row is kept
+# with the count it had when hidden («attention:allergens:3»): it comes back
+# when more products are left unmarked than that. Orders, reviews and the
+# other rows are someone waiting for an answer, so they are never here.
+ATTENTION_HINTS: tuple[str, ...] = ("attention:menu",)
+_ALLERGENS_PREFIX = "attention:allergens:"
+_ALLERGENS_RE = re.compile(r"^attention:allergens:[1-9][0-9]{0,4}$")
+
 ALLOWED_HINTS: frozenset[str] = frozenset(
-    [hint_key(q) for q in QUESTION_IDS] + list(CHECKLIST_HINTS)
+    [hint_key(q) for q in QUESTION_IDS] + list(CHECKLIST_HINTS) + list(ATTENTION_HINTS)
 )
+
+
+def is_allowed_hint(key: str) -> bool:
+    """A key from the closed list, or the allergens row with its count."""
+    return key in ALLOWED_HINTS or bool(_ALLERGENS_RE.match(key))
+
 
 # Held by the DB CHECK producers_dismissed_hints_cap (same number).
 MAX_DISMISSED = 40
@@ -30,12 +47,15 @@ MAX_DISMISSED = 40
 
 def set_dismissed(producer: Any, key: str, dismissed: bool) -> list[str]:
     """Add or remove one key. Returns the new list, sorted. Idempotent."""
-    if key not in ALLOWED_HINTS:
+    if not is_allowed_hint(key):
         raise ValueError(key)
     current = set(getattr(producer, "dismissed_hints", None) or [])
     # Drop any stored key that is no longer allowed (a retired tip).
-    current &= ALLOWED_HINTS
+    current = {k for k in current if is_allowed_hint(k)}
     if dismissed:
+        if key.startswith(_ALLERGENS_PREFIX):
+            # One count at a time: the newest hide replaces the older one.
+            current = {k for k in current if not k.startswith(_ALLERGENS_PREFIX)}
         current.add(key)
     else:
         current.discard(key)

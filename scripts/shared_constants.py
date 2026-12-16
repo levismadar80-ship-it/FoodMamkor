@@ -53,6 +53,7 @@ def build() -> dict[str, object]:
         payment_link,
         product_order_buy,
         product_order_owner_add,
+        product_options,
         recipes_outreach,
         site,
     )
@@ -64,6 +65,7 @@ def build() -> dict[str, object]:
         product_order_custom,
         product_order_outbox,
         product_order_paid,
+        request_photos,
         review_photos,
         share_links,
         submission_gate,
@@ -99,6 +101,8 @@ def build() -> dict[str, object]:
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
         # Photos on one customer review (MEH-3034).
         "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
+        # Photos on one sample-page request (MEH-4399).
+        "max_request_photos": request_photos.MAX_REQUEST_PHOTOS,
         # Why a rescue item is up for grabs, form order (MEH-4421).
         "rescue_reasons": list(rescue.RESCUE_REASONS),
         # How a business takes payment (producers.payment_info).
@@ -158,12 +162,21 @@ def build() -> dict[str, object]:
             product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
         ),
         "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
+        "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL,
         "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
         "max_staff": limits.MAX_STAFF,
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
+        # MEH-4572: a business's add-on groups.
+        "max_option_groups_per_business": limits.MAX_OPTION_GROUPS_PER_BUSINESS,
+        "max_option_groups_per_product": product_options.MAX_OPTION_GROUPS,
+        "max_options_per_group": product_options.MAX_OPTIONS_PER_GROUP,
+        "max_option_group_select": product_options.MAX_GROUP_SELECT,
+        "max_per_option": product_options.MAX_PER_OPTION,
+        "option_name_max": product_options.OPTION_NAME_MAX,
+        "option_price_max_agorot": product_options.OPTION_PRICE_MAX_AGOROT,
         "max_delivery_zones": limits.MAX_DELIVERY_ZONES,
         "max_testimonial_images": limits.MAX_TESTIMONIAL_IMAGES,  # MEH-4271
         # Form fields.

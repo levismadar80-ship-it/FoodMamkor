@@ -234,10 +234,14 @@ APPEND_TABLES = frozenset(
         "events",
         "group_buys",
         "producer_recipes",
+        "producer_posts",  # MEH-4569: her page updates join the draft's
         "kashrut_badge_requests",
         "producer_name_change_requests",
         "category_requests",
         "billable_events",
+        # MEH-4572: her add-on groups follow her dishes, which move to the
+        # draft linked to them; the draft's own groups stay with its dishes.
+        "product_option_groups",
     }
 )
 # Hers replace the draft's when she has any (one per business, or keyed by the
@@ -248,6 +252,10 @@ REPLACE_TABLES = frozenset(
         "rescue_typical_items",
         "holiday_hours_reminders",  # MEH-4568: her season claim and off switch
         "producer_staff",
+        # MEH-4424: where her orders also go (a number or address the person
+        # on it confirmed for her business), like producer_staff; one live row
+        # per address in a unique index, so hers replace the draft's.
+        "producer_order_destinations",
         "producer_order_settings",
         "producer_order_windows",
         "business_billing",
@@ -262,6 +270,8 @@ REPLACE_TABLES = frozenset(
         "delivery_waitlist",
         "alert_log",
         "producer_analytics_daily",
+        "producer_agent_daily",
+        "producer_search_terms_monthly",
         "producer_page_views",
         "producer_contact_clicks",
         "producer_whatsapp_clicks",
@@ -278,9 +288,12 @@ REPLACE_TABLES = frozenset(
 # products keep their values and stop syncing until the owner reconnects.
 # social_posts (MEH-3325): a brand post queued for her old row is not moved
 # (one queued row per business); the merged page is queued on its own approval.
+# producer_order_feeds (MEH-3962): her private calendar link is a secret made
+# for her old row; she makes a new one on the merged page (one row per business).
 LEFT_TABLES = frozenset(
     {
         "phone_otp_tokens",
+        "producer_order_feeds",
         "retired_slugs",
         "share_links",
         "oauth_grants",

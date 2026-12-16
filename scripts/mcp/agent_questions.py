@@ -120,6 +120,12 @@ QUESTIONS: list[Question] = [
         "can_order_now",
     ),
     Question(
+        "auto_confirm",
+        "Which Mehamakor businesses confirm an order the moment it is sent?",
+        "get_order_menu",
+        "auto_confirm",
+    ),
+    Question(
         "personal_requests",
         "Which Mehamakor businesses take a personal request for something not on their menu?",
         "get_order_menu",
@@ -283,7 +289,7 @@ def main() -> int:
 
     table = truth_table(args.base)
     print(f"{len(table)} businesses read from {args.base}\n")
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(http_client=anthropic.DefaultHttpxClient())
     perfect = True
     for number, q in enumerate(QUESTIONS, start=1):
         if args.only and number != args.only:

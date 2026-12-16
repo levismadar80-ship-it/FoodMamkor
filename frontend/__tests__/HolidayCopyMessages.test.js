@@ -38,8 +38,12 @@ describe("holiday copy lives in messages (MEH-2741)", () => {
   // those, it does not prove neutrality of new wording.
   it("holiday copy addresses the reader in the plural (ADR-037)", () => {
     expect(he.holidays.pesach.tagline).toContain("מצאו");
-    // MEH-3993: the Hanukkah subline is the holiday shelf's now, still plural.
-    expect(he.holidays.chanuka.tagline).toContain("בשבילכם");
+    // MEH-3993: the Hanukkah subline is the holiday shelf's. MEH-3080: it no
+    // longer claims «שבדקנו בשבילכם», and it does not repeat the hero's
+    // approval line during Hanukkah: it speaks of the oil alone.
+    expect(he.holidays.chanuka.tagline).toBe("כתית מעולה, ישר מבית הבד.");
+    expect(he.holidays.chanuka.tagline).not.toMatch(/בדקנו|אישרנו|אושר/);
+    expect(en.holidays.chanuka.tagline).toBe("Extra virgin, straight from the press.");
     const SINGULAR = /(^|[\s?:—])(מצאי|הדליקי|גלי|קני|הזמיני|בחרי|חפשי|עדכני|לך|שלך)([\s?:—.,]|$)/;
     for (const k of KEYS) {
       for (const f of FIELDS) {

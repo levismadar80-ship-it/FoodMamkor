@@ -20,6 +20,7 @@ import { env } from "@/lib/env";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
+import EmailAddress from "@/components/ui/EmailAddress";
 import Pressable from "@/components/ui/Pressable";
 
 const ROW =
@@ -61,7 +62,9 @@ export default function SupportContactSheet({ onClose }) {
           <EnvelopeSimple size={24} className="text-primary shrink-0" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium">{t("email_label")}</p>
-            <p className="text-xs text-fg-muted" dir="ltr">{CONTACT_EMAIL}</p>
+            <p className="text-xs text-fg-muted">
+              <EmailAddress email={CONTACT_EMAIL} />
+            </p>
           </div>
         </ExternalLink>
         <LocaleLink href="/contact?topic=business" data-testid="support-form" className={ROW}>

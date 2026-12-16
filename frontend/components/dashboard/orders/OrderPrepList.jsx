@@ -25,8 +25,9 @@ import { useLocale, useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
+import { addOnsText, loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
 import { orderLineName } from "@/lib/product-variants";
+import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { Link } from "@/i18n/navigation";  // MEH-4201
 import PrepToolLines from "./PrepToolLines"; // MEH-4462
@@ -35,12 +36,16 @@ import WhatsThis from "@/components/WhatsThis"; // MEH-4462
 /** @param {{ line: any }} props */
 function PrepLine({ line }) {
   const t = useTranslations("dashboard.producer.orders.prep");
+  const weighed = useWeighedLine();
   const total = line.confirmed + line.waiting;
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-3" data-testid="orders-prep-line">
       <span className="text-text">
-        {t("line", { count: total, name: isolate(orderLineName(line)) })}
+        {weighed({ price_unit: line.price_unit, qty: total, name: isolate(orderLineName(line)) }) ?? t("line", { count: total, name: isolate(orderLineName(line)) })}
         {line.all && <span className="text-fg-muted"> {t("all_kinds")}</span>}
+        {addOnsText(line, "all") && (
+          <span className="block text-xs text-fg-muted" data-testid="orders-prep-add-ons">{addOnsText(line, "all")}</span>
+        )}
       </span>
       <span className="text-xs text-fg-muted">
         {line.waiting > 0 && t("waiting", { count: line.waiting })}

@@ -15,9 +15,11 @@ History:  MEH-3296 — order templates, copy approved by Sapir 18/11/2026
 
 from __future__ import annotations
 
+from app.market import MARKET
+
 SIGNATURE = "צוות מהמקור"
 
-META_BODIES: dict[str, str] = {
+_HE: dict[str, str] = {
     # 09/12/2026 (Refs MEH-4259): email to the business owner bounces and
     # Resend stops sending to the address. Copy pending Sapir's word-for-word OK.
     "owner_email_failing_v1": (
@@ -25,6 +27,12 @@ META_BODIES: dict[str, str] = {
         "שתפספסו עדכונים על הזמנות. מה עושים? הכול מוסבר בלוח הבקרה באתר: "
         "https://mehamakor.co.il/producer/dashboard\n"  # guard-ok: the body as Meta approved it, letter for letter
         + SIGNATURE
+    ),
+    # MEH-3147, copy approved by Sapir 14/11/2026; moved here from the class
+    # docstring (MEH-4443) so it is linted and kept per language.
+    "admin_business_pending_v1": (
+        "בית עסק מחכה לאישור במהמקור: {{1}}, עיר: {{2}}.\n"
+        "לבדיקה ולאישור: https://mehamakor.co.il/admin/producers"  # guard-ok: Meta-approved copy
     ),
     "product_order_new_v1": (
         "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\n"
@@ -100,10 +108,37 @@ META_BODIES: dict[str, str] = {
     # MEH-3605: never submitted before 21/11 (Meta had no template by this
     # name). {{1}} business, {{2}} "HH:MM–HH:MM", {{3}} "0431 (2), 0887 (1)".
     "rescue_codes_digest_v1": (
-        "שלום, אלה קודי האיסוף של סלי ההפתעה להיום בבית העסק {{1}}.\n"
+        # 9/12/2026 (MEH-4443): the text Meta holds (last edited there 21/11);
+        # the repo had drifted to «קודי האיסוף», which Meta never received.
+        # Do not put «קוד» back: on 9/12 WhatsApp Manager answered that edit
+        # with «הקטגוריה לא תואמת» and recommended AUTHENTICATION.
+        "שלום, אלה ההזמנות של סלי ההפתעה לאיסוף היום בבית העסק {{1}}.\n"
         "חלון האיסוף: {{2}}\n"
-        "הקודים, ובסוגריים מספר הסלים בכל הזמנה: {{3}}\n"
-        "הלקוחות יציגו את הקוד בזמן האיסוף. כל ההזמנות מופיעות גם בלוח הבקרה באתר.\n"
+        "מספרי ההזמנות, ובסוגריים מספר הסלים בכל הזמנה: {{3}}\n"
+        "הלקוחות יציגו את מספר ההזמנה בזמן האיסוף. כל ההזמנות מופיעות גם בלוח הבקרה באתר.\n"
         "תודה, צוות מהמקור"
     ),
+    # MEH-4443 (9/12/2026): copied from WhatsApp Manager, where these were
+    # approved before this file existed (their text was never in the repo).
+    "producer_welcome_v1": "שלום {{1}}\n\nברוכה הבאה למהמקור 💚\nהפרופיל שלך נוצר בהצלחה ונמצא כרגע בבדיקה.\nנעדכן אותך ברגע שיאושר.\n\nmehamakor.co.il",  # guard-ok: Meta-approved copy
+    "producer_approved_v1": "שלום {{1}},\n\nהליך האימות של החשבון שלך במהמקור הושלם. \nהחשבון מאומת ופעיל.",
+    "producer_welcome_v2": "שלום {{1}}\nברוכה הבאה למהמקור 💚\nהחשבון נפתח. כדי שהעמוד יעלה, נשאר להשלים כמה פרטים בלוח הבקרה וללחוץ «שליחה לבדיקה». אחרי השליחה נחזור אלייך תוך עד 3 ימי עסקים.\nmehamakor.co.il/producer/dashboard",  # guard-ok: Meta-approved copy
+    "producer_changes_requested_v1": 'שלום\nהבקשה לרישום "{{1}}" במהמקור נבדקה. כדי שנוכל לאשר ולפרסם את בית העסק, נשאר להשלים:\n\n{{2}}\n\nתוכלי להשלים בלוח הבקרה: mehamakor.co.il/producer/dashboard\nאחרי ההשלמה נמשיך באישור ונעדכן אותך.',  # guard-ok: Meta-approved copy
+    "producer_otp_v1": "\u200f*{{1}}*\u200f הוא קוד האימות שלך. מטעמי אבטחה, אין לשתף את הקוד הזה.",
+    "kashrut_expiry_reminder": "שלום {{1}}, תעודת הכשרות של {{2}} במהמקור בתוקף עד {{3}}. אחרי חידוש אצל הגוף המנפיק אפשר להעלות תעודה מעודכנת מהדשבורד, וה-badge יישאר רציף.",
+    "favorite_alert_he_v1": "שמרת את {{1}} במועדפים, ויש עדכון:\n\n{{2}}\n\nאפשר לשנות את הגדרות ההתראות בעמוד המועדפים באתר.",
+    "vacation_response_he_v2": "שלום,\n\nהודעתך ל{{1}} התקבלה. בית העסק כעת בהפסקה ולא זמין למענה. נחזור אלייך בהקדם.",
+    "after_hours_response_he": "שלום,\n\nהודעתך התקבלה במהמקור. אנחנו מחוץ לשעות הפעילות כרגע ונחזור אלייך בהקדם בשעות הפעילות.",
 }
+
+# MEH-4443: Meta's model is one template name with one approved translation
+# per language, chosen by the `language` code of the send. The text of each
+# language, its currency sign and the site domain included, is its approved
+# copy, so it is written out here per language and never assembled from
+# MARKET. A new market adds its language's dict (and submits it to Meta)
+# before it goes live; tests/test_whatsapp_template_lint.py fails a language
+# that lacks a template another language has.
+META_BODIES_BY_LANGUAGE: dict[str, dict[str, str]] = {"he": _HE}
+
+# The bodies this deployment sends (its market's language).
+META_BODIES: dict[str, str] = META_BODIES_BY_LANGUAGE[MARKET.whatsapp_language]

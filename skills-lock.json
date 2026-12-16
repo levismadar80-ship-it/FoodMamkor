@@ -394,7 +394,7 @@
     "hebrew-human-comments": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "681e4bebad02c2b78a5762468d585cf2bcb5117251002ecec194a7b5a5a638c7"
+      "computedHash": "cbdcd6b020afcea8cbbc7cd556ede0b2813329a1b7ee8693d132f8f65ff91a19"
     },
     "hebrew-spoken-script": {
       "source": "local",
@@ -404,17 +404,17 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b6104ab804d3c2c6e7db013174fae5bc72d25d53683fb345136ae525f5abf07a"
+      "computedHash": "67382ce29e84edb7f20f5dace6d0995d6bfe760ad0c5382bad4dbd000c101898"
     },
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "61438e219c5d3f7970d34f9d6eebf4ec12cbd6bfb60f831281f5cc4c5ff07cba"
+      "computedHash": "52244b4a98b1ee9206f8d705182fdb241522ae8d405e2be669180c6ada3161f8"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "3d396513385662a9b85f13268f0b0c345b4d8ee901a2f16bbe6108343b164c7f"
+      "computedHash": "1619766ae65947ad62409318e3294b7c041dd106c8e30003d112964fba8fbf3e"
     },
     "mehamakor-voice-reel": {
       "source": "local",
@@ -425,6 +425,16 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "39cd70a75337d332ca64404b0d17d7c0b736a133d142188a22d7cbea60371ad8"
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "computedHash": "36699fea33eb0f526f5e7ade9c2e7978594041b8c1cacb9a1b07181b82f6f977"
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "computedHash": "9cd3854076ec93b691e59b4ff45a58088142f9d1e8e17cf17a235ed91aad38c2"
     }
   }
 }

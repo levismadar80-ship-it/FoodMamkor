@@ -293,6 +293,11 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
           onClick={() => {
             if (it.disabled) return;
             setOpen(false);
+            // APG menu-button: after an item runs, focus is back on the ⋮.
+            // Done before onSelect, so a confirm or dialog it opens records
+            // the ⋮ as its opener, and an item that removes itself (cancel →
+            // activate) does not drop keyboard users on <body>. MEH-4467.
+            triggerRef.current?.focus({ preventScroll: true });
             it.onSelect();
           }}
           className={`block w-full text-start px-3 py-2 text-sm transition ${

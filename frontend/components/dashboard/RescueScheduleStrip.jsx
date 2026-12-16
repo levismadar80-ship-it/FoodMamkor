@@ -29,6 +29,7 @@ import { israelToday } from "@/lib/israel-date";
 import useIsraelToday from "@/lib/use-israel-today";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 
 /** Tomorrow on the Israel clock, and its mask bit (Sunday = 1). @param {string} today */
@@ -180,14 +181,14 @@ export default function RescueScheduleStrip({ today, onChanged }) {
             {asking.includes(row.producer_location_id) && (
               <div className="space-y-2" data-testid="rescue-schedule-ask">
                 <p className="font-body-sm text-sm text-text">{t("skip_has_orders")}</p>
-                <div className="flex gap-2">
+                <ActionRow>
                   <Button type="button" variant="danger" size="sm" disabled={busy} onClick={() => skip(row, true)} data-testid="rescue-schedule-skip-yes">
                     {t("skip_yes")}
                   </Button>
                   <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => setAsking((ids) => ids.filter((id) => id !== row.producer_location_id))} data-testid="rescue-schedule-skip-no">
                     {t("skip_no")}
                   </Button>
-                </div>
+                </ActionRow>
               </div>
             )}
           </div>

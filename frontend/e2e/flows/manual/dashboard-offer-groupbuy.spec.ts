@@ -9,6 +9,9 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/producers/me/order-settings", (r) =>
     r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
   );
+  await page.route((url) => url.pathname === "/api/producers/me/posts", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
 });
 
 /**

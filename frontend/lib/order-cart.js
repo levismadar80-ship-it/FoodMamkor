@@ -20,14 +20,13 @@ import api from "@/lib/api";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
 import { mostLeft } from "@/lib/daily-stock";
 import { splitKey, variantFor, variantsOf } from "@/lib/product-variants";
+import { choiceValid, countsOf, groupsOf, optionsAgorot, pickedOptions } from "@/lib/dish-choice"; // MEH-4572
 import { isWeighedUnit } from "@/lib/product-orders";
-import SHARED from "@/lib/server-constants.json";
 
-// PRODUCT_ORDER_MAX_QTY_PER_ITEM / PRODUCT_ORDER_MAX_LINES, generated copy
-// (backend/app/models/product_orders.py). The server refuses past them; the
-// page stops the «+» there so the buyer never builds an order it would refuse.
-export const MAX_QTY_PER_ITEM = SHARED.order_max_qty_per_item;
-export const MAX_LINES = SHARED.order_max_lines;
+// The caps and the pure pick sums live in lib/order-cart-picks.js, which the
+// header's cart link reads on every page without this file's menu schema.
+// Re-exported so every business-page import keeps working.
+export { MAX_QTY_PER_ITEM, MAX_LINES, setQty, pickedCount } from "@/lib/order-cart-picks";
 
 /** @typedef {import("zod").infer<typeof GetOrderMenuProducersProducerIdOrderMenuGetResponse>} OrderMenu */
 /** @typedef {OrderMenu["products"][number]} MenuProduct */
@@ -63,7 +62,7 @@ async function readMenu(read) {
   try {
     const { data } = await read();
     const parsed = GetOrderMenuProducersProducerIdOrderMenuGetResponse.safeParse(data);
-    return parsed.success ? withLeft(parsed.data) : null;
+    return parsed.success ? withDailyStock(parsed.data) : null;
   } catch {
     return null;
   }
@@ -75,7 +74,7 @@ async function readMenu(read) {
  * @param {OrderMenu} menu
  * @returns {OrderMenu}
  */
-function withLeft(menu) {
+export function withDailyStock(menu) {
   return {
     ...menu,
     products: menu.products.map((p) => ({
@@ -84,31 +83,6 @@ function withLeft(menu) {
       variants: (p.variants ?? []).map((v) => ({ ...v, left: mostLeft(menu, p.id, v.id) })),
     })),
   };
-}
-
-/**
- * The picks with one product's quantity changed. Zero removes the line; a new
- * line past MAX_LINES and a quantity past MAX_QTY_PER_ITEM are refused (the
- * picks come back unchanged).
- * @param {Picks} picks
- * @param {{ id: string, qty: number }} change
- * @returns {Picks}
- */
-export function setQty(picks, { id, qty }) {
-  const next = { ...picks };
-  if (qty <= 0) {
-    delete next[id];
-    return next;
-  }
-  if (qty > MAX_QTY_PER_ITEM) return picks;
-  if (!(id in picks) && Object.keys(picks).length >= MAX_LINES) return picks;
-  next[id] = qty;
-  return next;
-}
-
-/** @param {Picks} picks */
-export function pickedCount(picks) {
-  return Object.values(picks).reduce((sum, qty) => sum + qty, 0);
 }
 
 /**
@@ -133,22 +107,41 @@ export function pickedTotalAgorot(picks, products) {
  * One unit as the order route prices it: the higher end of a range.
  * @param {MenuProduct} product
  */
-function unitPriceAgorot(product) {
+export function unitPriceAgorot(product) {
   return Math.max(product.price_min_agorot, product.price_max_agorot);
 }
 
 /**
  * What one cart line is, or null when it can no longer be ordered: the
  * product left the menu or sold out, or the variant did (MEH-3617). A line
- * of a product with variants must name one.
+ * of a product with variants must name one. MEH-4572: a dish with add-on
+ * groups needs a valid choice; `options` are its add-ons by name and count.
  * @param {Map<string, MenuProduct>} byId
  * @param {string} key
- * @returns {{ product: MenuProduct, variant: MenuProduct["variants"][number] | null, unitAgorot: number } | null}
+ * @returns {{ product: MenuProduct, variant: MenuProduct["variants"][number] | null, unitAgorot: number, options: { name: string, qty: number }[] } | null}
  */
 export function pickedLine(byId, key) {
-  const { productId, variantId } = splitKey(key);
+  const { productId, variantId, optionIds } = splitKey(key);
   const product = byId.get(productId);
   if (!product || !product.in_stock) return null;
+  const base = baseLine(product, variantId);
+  if (!base) return null;
+  // MEH-4572: a dish with add-on groups is bought only with a valid choice
+  // (its required groups filled); a choice that no longer fits today's menu
+  // is dropped like a sold-out size. The server prices the add-ons again.
+  const groups = groupsOf(product);
+  if (groups.length === 0) return optionIds.length ? null : { ...base, options: [] };
+  if (!choiceValid(groups, optionIds)) return null;
+  const extra = optionsAgorot(groups, countsOf(optionIds), base.variant?.name ?? null);
+  return { ...base, unitAgorot: base.unitAgorot + extra, options: pickedOptions(groups, optionIds) };
+}
+
+/**
+ * The line before add-ons: the product, or the picked size.
+ * @param {MenuProduct} product
+ * @param {string | null} variantId
+ */
+function baseLine(product, variantId) {
   if (variantsOf(product).length === 0) {
     return variantId ? null : { product, variant: null, unitAgorot: unitPriceAgorot(product) };
   }

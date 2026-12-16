@@ -35,7 +35,6 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   ArrowSquareOut,
-  Copy,
   IdentificationCard,
   Image as ImageIcon,
   MagnifyingGlass,
@@ -46,6 +45,7 @@ import { instagramUrl } from "@/lib/social-links";
 import { copyText } from "@/lib/clipboard";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 const ICON = 14;
 const SECTION_ICON = 16;
@@ -167,8 +167,7 @@ export default function ReviewEvidence({ producer }) {
           onClick={copyName}
           className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
         >
-          <Copy size={ICON} weight="bold" aria-hidden="true" />
-          {copied ? t("copied") : t("copy_name")}
+          <CopyLabel copied={copied} label={t("copy_name")} copiedLabel={t("copied")} size={ICON} />
         </Pressable>
         <span className="text-xs text-muted">
           {licenseNumber ? t("license_number", { number: licenseNumber }) : t("no_license_number")}

@@ -4,8 +4,8 @@
  * Module:   InsightLine
  * Purpose:  The one-line stat shape on the insights page: an icon and a
  *           sentence. Callers decide whether to render it (hidden at 0).
- * Related:  components/producer/ShareVisitsLine.jsx ·
- *           components/producer/GroupBuyJoinsLine.jsx (callers).
+ * Related:  components/producer/GroupBuyJoinsLine.jsx (caller). ShareVisitsLine
+ *           was the other; MEH-4609 folded it into TrafficSourcesCard.
  */
 
 /** @param {{ icon: import("react").ElementType, testId: string, children: import("react").ReactNode }} props */

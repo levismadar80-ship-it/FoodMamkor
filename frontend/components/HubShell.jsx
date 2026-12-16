@@ -34,7 +34,7 @@ import PageTitle from "@/components/ui/PageTitle";
 const HERO_MAX_WIDTH = 1920;
 const HUB_HERO_SRC =
   "https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg";
-const HUB_HERO_IMAGE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH });
+const HUB_HERO_IMAGE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH, wide: true });
 // MEH-4190 follow-up (Cloudinary bandwidth, 03/12): below md the band is
 // ~390×150 CSS px under a ≥0.6 scrim, and cover scales the 16:9 photo by
 // width (the band is wider than 16:9), so the phone needs the band's width

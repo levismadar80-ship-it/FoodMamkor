@@ -45,8 +45,10 @@ import GroupBuyBulkPriceFields, { bulkPricePayload } from "@/components/group-bu
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮ for cancel next to «סימון שנמסר»
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
+import Pressable from "@/components/ui/Pressable";
 
 const STATUS_CLS = {
   open: STATUS_CLASSES.info,
@@ -467,26 +469,24 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
         )}
         {error && <InlineMessage>{error}</InlineMessage>}
         <div className="flex gap-3 justify-start pt-1">
-          <button
-            type="button"
+          <Button
+            variant={destructive ? "danger" : "primary"}
+            size="sm"
             data-testid="group-buy-action-confirm"
             // stale: the server refused (409) because the group changed while
             // the dialog was open. Confirming again would only repeat the 409;
             // «חזרה» returns her to the card, which now shows the real state.
             disabled={busy || stale}
             onClick={onConfirm}
-            className={`px-4 py-2 min-h-touch rounded-full text-sm font-medium text-white transition disabled:opacity-50 ${
-              destructive ? "bg-danger-600 hover:bg-danger-700" : "bg-primary hover:bg-primary-dark"
-            }`}
           >
             {/* The close and deliver confirms reuse their button's own label —
                 the approved copy names a confirm label only for cancel. */}
             {action === "cancel" ? t("cancel_confirm") : t(action)}
-          </button>
+          </Button>
           {/* Focus lands on the safe choice, so a keyboard user starts inside
               the dialog and Enter never confirms by accident. data-autofocus,
               not autoFocus: see useDialogFocus on why the two don't mix. */}
-          <button
+          <Pressable
             type="button"
             data-autofocus
             disabled={busy}
@@ -494,7 +494,7 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
             className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
           >
             {t("back")}
-          </button>
+          </Pressable>
         </div>
     </Dialog>
   );
@@ -522,6 +522,7 @@ export default function ProducerGroupBuysPage() {
   const [actionError, setActionError] = useState("");
   const [actionStale, setActionStale] = useState(false);
   const tActions = useTranslations("group_buys.dashboard.actions");
+  const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
   const tError = useTranslations("error");
   // MEH-4462: «מה להכין» opens one group buy (?gb=<id>) — its codes are here.
   const linked = useLinkedCard("gb", items ? items.length : null);
@@ -643,20 +644,23 @@ export default function ProducerGroupBuysPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
+      {/* MEH-4467: the heading gets its own full-width row (at 390 it
+          wrapped beside the button); the guide link and the create button
+          share the row under it. */}
+      <div className="mb-2">
+        {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
+        <BackLink href="/producer/dashboard/tools" label={t("back")} />
+        <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
+          {t("heading")}
+        </h1>
+        {/* MEH-1115: what a group buy is, under the page heading. */}
+        <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
+      </div>
       {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
           when the button unmounts. */}
-      <div className="flex items-center justify-between mb-6 min-h-touch">
-        <div>
-          {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
-          <BackLink href="/producer/dashboard/tools" label={t("back")} />
-          <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
-            {t("heading")}
-          </h1>
-          {/* MEH-1115: what a group buy is, under the page heading. */}
-          <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
-          {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
-          <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" className="mt-2" />
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 min-h-touch">
+        {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
+        <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />
         {/* MEH-1420: hide the header toggle in the approved empty state so the
             EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
             in recipes/page.js:85). The button returns once a group exists, or
@@ -820,23 +824,54 @@ export default function ProducerGroupBuysPage() {
                 {actions.length > 0 && (
                   <div
                     data-testid="group-buy-actions"
-                    className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border"
+                    className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border"
                   >
-                    {actions.map((action) => (
-                      <button
-                        key={action}
-                        type="button"
-                        data-testid={`group-buy-action-${action}`}
-                        onClick={() => openAction(gb, action)}
-                        className={
-                          action === "deliver"
-                            ? "px-4 py-2 min-h-touch rounded-sm text-sm font-medium bg-primary text-white hover:bg-primary-dark transition"
-                            : "px-4 py-2 min-h-touch rounded-sm text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
-                        }
-                      >
-                        {tActions(action)}
-                      </button>
+                    {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
+                        («ביטול הקבוצה») sit in a ⋮ beside it, as on the order
+                        card; a lone cancel/close stays a visible button. */}
+                    {(actions.includes("deliver") ? ["deliver"] : actions).map((action) => (
+                      action === "deliver" ? (
+                        <Button
+                          key={action}
+                          size="sm"
+                          data-testid={`group-buy-action-${action}`}
+                          onClick={() => openAction(gb, action)}
+                        >
+                          {tActions(action)}
+                        </Button>
+                      ) : (
+                        <Pressable
+                          key={action}
+                          data-testid={`group-buy-action-${action}`}
+                          onClick={() => openAction(gb, action)}
+                          className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
+                        >
+                          {tActions(action)}
+                        </Pressable>
+                      )
                     ))}
+                    {actions.includes("deliver") && actions.length > 1 && (
+                      <AdminRowMenu
+                        touch
+                        ariaLabel={tQ("menu_aria", { item: gb.title })}
+                        items={actions
+                          .filter((a) => a !== "deliver")
+                          .map((a) => ({
+                            key: a,
+                            label: tActions(a),
+                            // The item unmounts with the menu, so the dialog
+                            // would record <body> as its opener; put focus
+                            // back on this card's ⋮ first so «חזרה» returns there.
+                            onSelect: () => {
+                              /** @type {HTMLElement | null} */ (
+                                document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
+                              )?.focus();
+                              openAction(gb, a);
+                            },
+                            tone: /** @type {"danger"} */ ("danger"),
+                          }))}
+                      />
+                    )}
                   </div>
                 )}
               </div>

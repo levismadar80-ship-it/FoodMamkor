@@ -187,8 +187,10 @@ export async function generateMetadata({ params }) {
   if (!resolved) notFound();
 
   const { entry } = resolved;
-  const t = await getTranslations({ locale, namespace: "diet_pages" });
-  const tRoot = await getTranslations({ locale });
+  const [t, tRoot] = await Promise.all([
+    getTranslations({ locale, namespace: "diet_pages" }),
+    getTranslations({ locale }),
+  ]);
   const label = dietPageLabel(entry, tRoot);
   const path = dietPagePath(entry.slug);
   const title = t("meta_title", { label });
@@ -213,10 +215,11 @@ export default async function DietLandingPage({ params }) {
   // (`producers.discovery.showing_count`), and the link text reuses the map
   // pane's `show_all` — zero new strings, so rule 22 is satisfied by reuse.
   // Ruling: MEH-1944 description, 02/09 + 03/09 (option a, no new copy).
-  const [tProducers, tMap, tRoot] = await Promise.all([
+  const [tProducers, tMap, tRoot, siblings] = await Promise.all([
     getTranslations({ locale, namespace: "producers" }),
     getTranslations({ locale, namespace: "map" }),
     getTranslations({ locale }),
+    fetchServableSiblings(entry.slug), // MEH-4467: needs only the slug
   ]);
   const label = dietPageLabel(entry, tRoot);
   const path = dietPagePath(entry.slug);
@@ -229,7 +232,6 @@ export default async function DietLandingPage({ params }) {
   // value; the render site did not, which is the asymmetry this closes.
   const rawFaq = t.raw(`pages.${entry.attribute}.faq`);
   const faq = Array.isArray(rawFaq) ? rawFaq : [];
-  const siblings = await fetchServableSiblings(entry.slug);
 
   const jsonLd = buildDietPageJsonLd({
     label,
@@ -253,7 +255,7 @@ export default async function DietLandingPage({ params }) {
   });
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
       {jsonLd && (
         <script
           type="application/ld+json"
@@ -349,6 +351,6 @@ export default async function DietLandingPage({ params }) {
       <p className="mt-10">
         <BackLink href="/producers" label={t("back_to_hub")} />
       </p>
-    </main>
+    </div>
   );
 }

@@ -34,6 +34,8 @@
  * <Avatar src={user.avatar_url} name={user.name} size={34} />
  */
 
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+
 /**
  * The single initial for a name: first code point (not UTF-16 unit), upper-cased.
  * @param {string | null | undefined} name
@@ -91,8 +93,10 @@ export default function Avatar({
       {src ? (
         // raw img: OAuth provider avatar — host not in next.config.js
         // images.remotePatterns (frozen, MEH-3069 keeps it as it was).
+        // MEH-4605: width/height = the circle, so the <img> carries its size
+        // (public pages: the owner row, surprise bags).
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} />
+        <img src={optimizeCloudinary(src, { width: size * 2 })} alt="" width={size} height={size} className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} />
       ) : decorative ? (
         <span
           data-initial={avatarInitial(name, fallback)}

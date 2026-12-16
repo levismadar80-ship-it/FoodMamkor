@@ -90,6 +90,16 @@ describe("admin/AdminRowMenu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
+  it("returns focus to the trigger before onSelect runs (MEH-4467: an item that unmounts itself must not drop focus to <body>)", () => {
+    let focusedDuringSelect = null;
+    renderMenu([promote(() => { focusedDuringSelect = document.activeElement; })]);
+    const trigger = screen.getByRole("button", { name: "פעולות נוספות" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "העלי לאדמין" }));
+    expect(focusedDuringSelect).toBe(trigger);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   // MEH-1027: per-item disabled — mirrors the inline buttons' busy guards
   // when actions move into the menu (producers table). Ch.B: aria-disabled +
   // click-guard instead of native disabled so busy items stay focusable (APG).

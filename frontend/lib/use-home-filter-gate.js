@@ -35,7 +35,7 @@ export function useHomeFilterGate(producersLoading) {
     // Not flagged: a default load (or the failsafe already fired). Flagged:
     // wait for the filtered load to start and end.
     if (!flagged || (sawLoadRef.current && !producersLoading)) {
-      releaseHomeFilterGate();
+      releaseHomeFilterGate({ reserveResults: true });
     }
   }, [producersLoading]);
 

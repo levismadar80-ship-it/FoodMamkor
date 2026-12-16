@@ -25,11 +25,8 @@ const {
   HERO_PHONE_SRCSET,
   HERO_PHONE_MEDIA,
   HERO_WIDE_MEDIA,
-  HERO_IMAGE_SET_NARROW,
-  HERO_NARROW_SRCSET,
-  HERO_NARROW_MEDIA,
-  HERO_PHONE_ONLY_MEDIA,
 } = await import("@/lib/home-hero-image");
+const { R2_IMAGE_HOST } = await import("@/lib/cloudinary");
 const { HomeHero } = await import("@/app/[locale]/home/HomeHero");
 
 /**
@@ -58,59 +55,45 @@ const srcsetPairsOf = (srcset) =>
     return [u, d.replace(/x$/, "")];
   });
 const cssPairs = setPairs(HERO_IMAGE_SET_PHONE);
-const narrowPairs = setPairs(HERO_IMAGE_SET_NARROW);
 
 beforeEach(() => preload.mockClear());
 
 describe("MEH-4519 — the hero photo is preloaded with the URLs its CSS picks", () => {
-  it("each preload srcset is its CSS image-set, candidate for candidate", () => {
+  it("the phone preload srcset is its CSS image-set, candidate for candidate", () => {
     expect(cssPairs).toHaveLength(4);
     expect(srcsetPairsOf(HERO_PHONE_SRCSET)).toEqual(cssPairs);
-    expect(narrowPairs).toHaveLength(4);
-    expect(srcsetPairsOf(HERO_NARROW_SRCSET)).toEqual(narrowPairs);
   });
 
-  it("/he: 4:3 up to 420px, the 16:9 phone set at 421–639px, w_1920 above, all high priority", () => {
+  it("/he: the 16:9 phone set up to 639px, w_1920 above, both high priority", () => {
     preloadHeroImage("he");
     expect(preload.mock.calls).toEqual([
-      [narrowPairs[0][0], { as: "image", fetchPriority: "high", imageSrcSet: HERO_NARROW_SRCSET, media: HERO_NARROW_MEDIA }],
-      [cssPairs[0][0], { as: "image", fetchPriority: "high", imageSrcSet: HERO_PHONE_SRCSET, media: HERO_PHONE_ONLY_MEDIA }],
+      [cssPairs[0][0], { as: "image", fetchPriority: "high", imageSrcSet: HERO_PHONE_SRCSET, media: HERO_PHONE_MEDIA }],
       [HERO_IMAGE, { as: "image", fetchPriority: "high", media: HERO_WIDE_MEDIA }],
     ]);
-    // The three media queries split the widths with no gap and no overlap.
+    // The two media queries split the widths with no gap and no overlap.
     expect(HERO_WIDE_MEDIA).toBe(`not all and ${HERO_PHONE_MEDIA}`);
-    expect(HERO_PHONE_ONLY_MEDIA).toBe(`${HERO_PHONE_MEDIA} and (not ${HERO_NARROW_MEDIA})`);
   });
 
-  it("each preload's media is exactly where the hero layer's CSS switches set, narrow rule last so it wins", async () => {
-    expect(await compiledMediaOfHeroLayer()).toEqual([
-      ["--hero-phone", HERO_PHONE_MEDIA],
-      ["--hero-narrow", HERO_NARROW_MEDIA],
-    ]);
+  it("each preload's media is exactly where the hero layer's CSS switches set", async () => {
+    expect(await compiledMediaOfHeroLayer()).toEqual([["--hero-phone", HERO_PHONE_MEDIA]]);
   });
 
-  it("the narrow set is the centred 4:3 of the same g_auto 16:9 frame, at least as tall as the 16:9 step it replaces", () => {
-    expect(narrowPairs).toHaveLength(4);
-    const tall16 = (u) => Math.floor((Number(/,w_(\d+)\//.exec(u)[1]) * 9) / 16);
-    for (const [i, [u, d]] of narrowPairs.entries()) {
-      expect(d).toBe(cssPairs[i][1]);
-      // Step 1 is the 16:9 g_auto crop of the other sets; g_auto only there.
-      expect(u).toMatch(
-        /\/upload\/c_fill,g_auto,ar_16:9\/f_auto,q_auto,c_fill,g_center,ar_4:3,w_\d+\/home\/hero-produce\.jpg$/,
-      );
-      const w = Number(/ar_4:3,w_(\d+)\//.exec(u)[1]);
-      expect(Math.floor((w * 3) / 4)).toBeGreaterThanOrEqual(tall16(cssPairs[i][0]));
-    }
-  });
-
-  it("the layer carries the narrow set in --hero-narrow, behind a /he-gated 420px class only", () => {
+  // MEH-4190 (14/12): every hero candidate, on every width, is our R2 copy. The
+  // ≤420px 4:3 Cloudinary chain (MEH-4519 item 2) cost free-plan credits on
+  // every visit from most phones.
+  it("no hero URL the page can load is on Cloudinary", () => {
     render(<HomeHero onSubmit={() => {}} onNearMe={() => {}} />);
     const layer = screen.getByTestId("hero-image-layer");
-    expect(layer.style.getPropertyValue("--hero-narrow")).toBe(HERO_IMAGE_SET_NARROW);
-    const cls = layer.className.split(/\s+/);
-    expect(cls).toContain("max-[420px]:[html[lang=he]_&]:[background-image:var(--hero-narrow)]");
-    // No ungated narrow class: /en (lang="en") must keep --hero-bg.
-    expect(cls).not.toContain("max-[420px]:[background-image:var(--hero-narrow)]");
+    const vars = [...layer.style].filter((p) => p.startsWith("--hero-"));
+    expect(vars.sort()).toEqual(["--hero-bg", "--hero-phone"]);
+    preloadHeroImage("he");
+    preloadHeroImage("en");
+    const urls = [
+      ...vars.flatMap((v) => [...layer.style.getPropertyValue(v).matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1])),
+      ...preload.mock.calls.flatMap(([u, o]) => [u, ...(o.imageSrcSet ? srcsetPairsOf(o.imageSrcSet).map((p) => p[0]) : [])]),
+    ];
+    expect(urls.length).toBeGreaterThanOrEqual(8);
+    for (const u of urls) expect(u.startsWith(`${R2_IMAGE_HOST}/16x9/`), u).toBe(true);
   });
 
   it("/en: one w_1920 preload at every width (its band has no phone set)", () => {

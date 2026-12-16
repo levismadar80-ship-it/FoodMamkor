@@ -33,6 +33,7 @@ from app.models.models import (
     ReviewPhoto,
     User,
 )
+from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder
 from app.models.social_posts import SocialPost
 
@@ -66,6 +67,8 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     SocialPost.image_url,
     # MEH-3034: a customer's photo on a business review.
     ReviewPhoto.url,
+    # MEH-4569: the optional photo on a business update, live until the purge.
+    ProducerPost.image_url,
 )
 ARRAY_URL_SOURCES: tuple[Any, ...] = (
     Producer.images,

@@ -40,7 +40,6 @@ pair	guides.pricing_calculator.empty_event
 pair	guides.seasonal_calendar.body.s2.i4
 pair	holiday_pages.empty
 pair	join.faq.a_google
-pair	mcp_docs.sections.about.body
 pair	mcp_docs.sections.data.body
 pair	oauth_authorize.customer_business_note
 pair	order_repeat.sheet_hint
@@ -176,7 +175,6 @@ sibling	guides.index.heading	guides.index.og_description
 sibling	guides.index.meta_title	guides.index.intro
 sibling	guides.index.meta_title	guides.index.meta_description
 sibling	guides.index.meta_title	guides.index.og_description
-sibling	home.hero.search_area_label	home.hero.subtitle
 sibling	mcp_docs.sections.data.title	mcp_docs.sections.data.body
 sibling	modals.install_prompt.aria_label	modals.install_prompt.android_subtitle
 sibling	my_orders.guest_link.title	my_orders.guest_link.verify_description
@@ -201,7 +199,6 @@ sibling	recommend.field_name_label	recommend.subtitle
 sibling	region_only_pages.h1	region_only_pages.meta_description
 sibling	region_pages.meta_title	region_pages.meta_description
 sibling	rescue.dashboard.leftover_qty_label	rescue.dashboard.leftover_donated_help
-sibling	rescue.page.title	rescue.page.description
 sibling	rescue.schedule.days_label	rescue.schedule.lead
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint

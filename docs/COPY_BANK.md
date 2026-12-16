@@ -20,12 +20,12 @@
 ### Subtitle — Homepage hero
 | Field | Value |
 |---|---|
-| **Current** | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` |
-| **Previous** | `ישר מהמקור הביתה. בתי עסק שכבר בדקנו בשבילך.` (MEH-2661, 04/11 — the neutral-address sweep) · `ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך.` (the value still live on the site) · `ישר מהמקור אלייך. עסקים שכבר בדקנו בשבילך.` (MEH-620 wording; `עסקים` → `בתי עסק` in MEH-1308) · earlier `בתי עסק מקומיים, כולם במקום אחד.` |
+| **Current** | `ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים` (en: `From the farm, the bakery and the kitchens near you.`, MEH-3080, decided by the owner 11/12) |
+| **Previous** | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` (MEH-2842; «בדקנו» read as an overclaim, MEH-1692) · `ישר מהמקור הביתה. בתי עסק שכבר בדקנו בשבילך.` (MEH-2661, 04/11 — the neutral-address sweep) · `ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך.` (the value still live on the site) · `ישר מהמקור אלייך. עסקים שכבר בדקנו בשבילך.` (MEH-620 wording; `עסקים` → `בתי עסק` in MEH-1308) · earlier `בתי עסק מקומיים, כולם במקום אחד.` |
 | **i18n key** | `home.hero.subtitle` |
 | **Status** | ✅ (MEH-620, PR #690; value corrected per MEH-1308, PR #1904; `אלייך` → `הביתה` in MEH-2661; `הביתה` → `אליכם` in MEH-2842) |
 | **Why** | MEH-522 ideation winner (variant κ). H1 asks "לא ידעת איפה" → Sub answers "אנחנו כבר בדקנו". Closes the arc; uses "כבר" work-already-done signal. **08/11 (MEH-2842):** MEH-2661's `הביתה` reads oddly — Sapir rejected it and approved `אליכם` / `בשבילכם` verbatim. Neutral plural per ADR-014, and it keeps the κ arc intact. |
-| **MEH** | MEH-620 (refs MEH-522) · MEH-2661 · MEH-2842 |
+| **MEH** | MEH-620 (refs MEH-522) · MEH-2661 · MEH-2842 · MEH-3080 |
 
 ### Subtitle — Friday variant
 | Field | Value |
@@ -46,10 +46,10 @@
 ### Near me CTA button
 | Field | Value |
 |---|---|
-| **Current** | `קרוב אלי` |
-| **i18n key** | `home.hero.near_me` |
-| **Status** | ✅ (MEH-41) |
-| **Why** | Short, location-action verb. Mirrors the "קרוב אלייך" theme of the H1. |
+| **Current** | `קרוב אליי` |
+| **i18n key** | `home.location.near_me` |
+| **Status** | ✅ (MEH-41; MEH-3080 moved it from the hero to the one location row above the businesses list, HomeLocationControl.jsx) |
+| **Why** | Short, location-action verb. |
 | **MEH** | MEH-41 (location feature) |
 
 ### Header banner CTA
@@ -437,10 +437,10 @@
 ### Footer brand tagline
 | Field | Value |
 |---|---|
-| **Current** | `ישר מהמקור אליך — בתי עסק מקומיים, כולם במקום אחד.` |
-| **i18n key** | `nav.footer.brand_tagline` |
-| **Status** | ✅ |
-| **Why** | Reinforces the brand name as a direction ("מהמקור" = from the source). |
+| **Current** | — (removed from the footer, MEH-3200, 12/12/2026) |
+| **i18n key** | `nav.footer.brand_tagline` (removed) |
+| **Status** | ❌ retired from the site; the ADR-011 wording stays locked for presenting the site to businesses |
+| **Why** | Sapir was not sure it belonged in the footer; on a phone it opened the folded «לבתי עסק» group before the links. |
 
 ### Footer CTA pitch (business owner)
 | Field | Value |
@@ -480,6 +480,10 @@
 
 | Date | MEH | Changed | Before | After | Why |
 |---|---|---|---|---|---|
+| 2026-12-14 | MEH-4467 | Shared FAQ answer «האתר עוד חדש. זה באמת יביא לי לקוחות?» shortened (`about_business.faq.new_site.a`, he+en) | three paragraphs: the page, the tools, our traffic work, ordering from ChatGPT, Claude and Gemini, «מי שמצטרף עכשיו הוא מהראשונים בתחום שלו» | «העמוד עובד מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, ולינק אחד לשלוח במקום לענות על אותן שאלות. אנחנו מספרות על כל עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו לעמוד וכמה פנו אליכם.» | Sapir 09/12 found the long answer hard to read and approved this text word for word; it waited for #6144. Ordering from a chat stays in the «?» after «ChatGPT» (`chatgpt_how`) and the tool list. Guard: `BusinessFaqNewSite.test.jsx`. |
+| 2026-12-13 | MEH-4406 (follow-up) | /join FAQ: four new questions (`join.faq.{q,a}_no_time`, `_orders`, `_leave`, `about_business.faq.license`), order cost · licence · no time · integrations · new site · orders · customers · leaving · Google; price, updates, home and branches moved to `about_business.faq.*`, `join.faq.*_revenue` dropped (the full FAQ has `revenue_model`); `about_business.faq.new_site.a` opens with the answering sentence; licence wording elsewhere (`about.consumer.values.safety.body`, `seo.experiences.description`, he+en) | no licence question · «בקטגוריות מסוימות נדרש רישיון ייצור בישראל, ושם נבקש אותו.» · «בתי עסק מקומיים מורשים» | «צריך רישיון כדי להצטרף?» «לא. עסק בלי רישיון מופיע באתר כרגיל. אם יש לכם רישיון או אישור פטור, נבדוק אותו ונוסיף לעמוד תג «מאומת».» · «בקטגוריות מסוימות החוק דורש רישיון ייצור. בית עסק שהציג לנו רישיון או אישור פטור, ובדקנו אותו, מקבל תג "מאומת".» · «בתי עסק מקומיים» | Research doc 7/12 («שאלות נפוצות לעמוד ההצטרפות», Drive): the questions that stop a signup, Etsy/Airbnb keep the signup list short. Sapir 13/12 «מאשרת הכל וגם את הפער», then the licence wording «לא חובה» (Sapir 06/12: no licence = listed without «מאומת»). `a_orders` names the channel neutrally (brand-lexicon whatsapp-only-channel). |
+| 2026-12-12 | MEH-3200 | The ADR-011 tagline left the footer's «לבתי עסק» group (`nav.footer.brand_tagline` removed, he+en) | `מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.` above the business links | the group is links only | Sapir 12/12 (phone screenshots): not sure it belongs in the footer. Wording unchanged and still locked (ADR-011); no site surface now. Guards: `adr011-tagline.test.js`, `FooterMobileAccordion.test.jsx`. |
+| 2026-12-11 | MEH-3080 | Home trust copy says what is true (`home.hero.subtitle`, `holidays.chanuka.tagline`, he+en); footer brand line speaks to buyers (`nav.footer.brand_line` new, `nav.footer.brand_tagline` moved to the «לבתי עסק» group) | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` · `כתית מעולה, ישר מבית הבד. בתי עסק שבדקנו בשבילכם.` · footer brand column: the ADR-011 tagline | `ישר מהמקור אליכם. את כל בתי העסק כאן בחרנו ואישרנו אחד אחד.` · `כתית מעולה, ישר מבית הבד.` (the approval clause dropped: during Hanukkah it repeated the hero) · footer brand column: `CANONICAL_SENTENCE` | Home research 11/12: «בדקנו בשבילכם» promises a check of the food that nobody makes (MEH-1692); what is true is that we chose and approved every business, one by one. English `nav.footer.brand_tagline` (it opens «For businesses») became the owner line: `Mehamakor: your business's first home online. Where the story begins.` The footer's brand column is read by buyers, and BRAND.md §1b gives a consumer surface the brand sentence. Owner delegated the wording to Claude (11/12). Guards: `HomeTrustBandCountGate.test.jsx`, `HolidayCopyMessages.test.js`, `adr011-tagline.test.js`. |
 | 2026-12-03 | MEH-4136 (follow-up 2) | No promise that people find the business (`join.subhead`, `join.faq.a_google`, `draft_preview.about.body`, he+en) | `…במהמקור מוצאים דווקא אותם: עמוד עם התמונות והסיפור שלכם…` · `…ומוצאים דווקא בתי עסק קטנים, וכל עמוד בנוי כך שגם גוגל ימצא אותו…` · `…ואצלנו מוצאים דווקא אותם…` | `בגוגל עסקים קטנים נבלעים מתחת לגדולים. במהמקור מקבלים עמוד עם התמונות והסיפור שלכם, ומחפשים באתר לפי אזור ולפי סוג אוכל. הלקוחות פונים אליכם ישירות, בערוץ שתבחרו. בחינם.` · `…אצלנו מחפשים לפי אזור ולפי סוג אוכל, וכל עמוד בנוי כך שגוגל יוכל למצוא אותו…` · `אתר חדש שעוזר לאנשים למצוא אוכל מבתי עסק קטנים ומקומיים, לפי אזור ולפי סוג אוכל. לכל עסק יש עמוד עם התמונות והסיפור שלו. העמוד בחינם, והלקוחות פונים אליכם ישירות.` | Sapir 03/12: «אל תכתוב שמוצאים דווקא אותם כי זה לא משהו שאני יכולה להבטיח». Describe what is on the site, not an outcome. Approved word by word in the project thread. Guard: `RegistrationJourneyCopyLock.test.js`. `join.h1` and `join.benefits.found_title` still carry «ימצאו אתכם», pending Sapir. |
 | 2026-12-03 | MEH-4136 (follow-up 3) | /join headline and «found» benefit say what the page does, not that customers will come (`join.h1`, `join.benefits.found_title`, `join.benefits.found_text`, he+en) | `אנשים מהאזור מחפשים אוכל כמו שלכם. כאן הם ימצאו אתכם.` · `ימצאו אתכם` · `לקוחות מהאזור מגיעים לעמוד שלכם מהמפה ומהחיפוש באתר.` | `אנשים מהאזור מחפשים אוכל כמו שלכם. כאן הם יכולים למצוא אתכם.` · `קל למצוא אתכם` · `העמוד שלכם מופיע במפה ובחיפוש באתר.` | Sapir 03/12 «תחקור מה הכי כדאי ותחליט»: delegated the choice. Same rule as follow-up 2 (no guaranteed result; FTC and LocalHarvest wording). The tool-group labels «שימצאו אתכם» (`business_features.groups.found.*`) stay: they name a goal in a parallel set (שיפנו אליכם, שיחזרו לקנות, שיסמכו עליכם), not a claim. Guard: `RegistrationJourneyCopyLock.test.js`. |
 | 2026-12-02 | MEH-4136 (follow-up) | /join hero + Google FAQ, and a new «מה זה מהמקור?» box on the draft preview (`join.h1`, `join.subhead`, `join.faq.a_google`, `draft_preview.about.*`, `seo.draft_preview.*`) | `העסק שלכם. עמוד משלו.` · `עמוד עם התמונות והסיפור שלכם, ולקוחות מקומיים פונים אליכם ישירות, בערוץ שתבחרו.` · `גוגל טוב כדי שימצאו אתכם בחיפוש…` | `אנשים מהאזור מחפשים אוכל כמו שלכם. כאן הם ימצאו אתכם.` · `בגוגל עסקים קטנים נבלעים מתחת לגדולים. במהמקור מוצאים דווקא אותם: עמוד עם התמונות והסיפור שלכם, והלקוחות פונים אליכם ישירות, בערוץ שתבחרו. בחינם.` · `זה בנוסף לגוגל ולאינסטגרם, לא במקומם…` | Businesses answering the first outreach asked «מטעם מה ומי», «במה מדובר?», «מה היתרון על גוגל». The old hero said what the product is, not why it helps; the old Google answer contradicted outreach reply 10. Sapir approved the strings 02/12; «בערוץ שתבחרו» kept from the old subhead (channel-neutral rule, `RegistrationJourneyCopyLock.test.js`). |
@@ -1320,10 +1324,10 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 | `terms.sections.pricing.early` | `בית עסק שנרשם לאתר לפני תום תקופת ההשקה יקבל מנוי עמלה מופחתת בלי דמי מנוי, במשך {earlyMonths} החודשים הראשונים שבהם הוא מחויב, בלי צורך לבחור מסלול. בתקופה זו ישלם את העמלה המופחתת שמשלמים מנויים, כפי שהיא מפורסמת בעמוד המחירון (כיום {subPercent}% מהזמנה בתשלום). {noticeDays} יום לפני תום התקופה תישלח לבית העסק הודעה בכתב, ובית העסק יבחר מסלול. תקופת ההשקה נמשכת עד שהאתר יתחיל לגבות תשלום מבתי עסק. מועד הסיום שלה יפורסם בעמוד המחירון {priceChangeDays} יום מראש.` |
 | `terms.sections.pricing.change` | `על אף האמור בסעיף «שינויים בתנאים», שינוי במחירון יפורסם בעמוד המחירון ויימסר בכתב לבתי העסק, וייכנס לתוקף רק {priceChangeDays} יום לאחר ההודעה. מנוי שנתי ימשיך במחיר שבו נרכש עד מועד החידוש.` |
 | `terms.sections.pricing.threshold` | `בית עסק מחויב בעמלה רק על חודש קלנדרי שבו סך ההזמנות בתשלום שנרשמו בכלים של האתר הגיע ל-{threshold} ₪. הרשמה בחינם אינה נספרת.` |
-| `terms.sections.pricing.nochoice` | `בית עסק שלא בחר מסלול עד תום תקופת ההודעה יישאר עם העמוד בלבד. הכלים בתשלום ייסגרו להזמנות חדשות, והזמנות שנרשמו קודם לכן יתקיימו כרגיל.` |
+| `terms.sections.pricing.nochoice` | `בית עסק שלא בחר מסלול עד תום תקופת ההודעה יישאר עם העמוד בלבד, ולא יוכל לפתוח באתר קבוצת רכישה חדשה או הרשמה חדשה בתשלום לאירוע, לסדנה או לחוויה, אבל ימשיך לקבל בקשות הזמנה מהעמוד. בהרשמות ובקבוצות רכישה שנפתחו קודם לכן אפשר יהיה להמשיך להירשם ולהצטרף, הזמנות שכבר נרשמו יתקיימו כרגיל, והקשר הישיר עם הלקוחות יימשך.` |
 | `terms.sections.pricing.trial` | `בית עסק שנרשם לאתר לאחר תום תקופת ההשקה לא יחויב בעמלה ב-{trialDays} הימים הראשונים שלו באתר, ואינו נדרש למסור אמצעי תשלום בתקופה זו.` |
 | `terms.sections.pricing.cancel` | `מנוי ניתן לביטול בכל עת. מנוי חודשי יישאר בתוקף עד תום החודש ששולם. בביטול מנוי שנתי יוחזר החלק היחסי של החודשים המלאים שנותרו.` |
-| `terms.sections.pricing.unpaid` | `על חיוב שלא שולם תישלח תזכורת. אם החיוב לא יוסדר, הכלים בתשלום ייסגרו להזמנות חדשות עד להסדרתו. העמוד יישאר באתר, והזמנות שנרשמו קודם לכן יתקיימו כרגיל.` |
+| `terms.sections.pricing.unpaid` | `על חיוב שלא שולם תישלח תזכורת. אם החיוב לא יוסדר, בית העסק לא יוכל לפתוח באתר קבוצת רכישה חדשה או הרשמה חדשה בתשלום לאירוע, לסדנה או לחוויה עד להסדרתו, אבל ימשיך לקבל בקשות הזמנה מהעמוד. העמוד יישאר באתר, בהרשמות ובקבוצות רכישה שנפתחו קודם לכן אפשר יהיה להמשיך להירשם ולהצטרף, והזמנות שכבר נרשמו יתקיימו כרגיל.` |
 | `terms.sections.pricing.vat` | `המחירים כוללים מע"מ, אם יחול.` |
 | `pricing.page.early_title` | `למי שמצטרף בתקופת ההשקה` |
 | `pricing.page.early_body` | `מנוי עמלה מופחתת במתנה ב-{earlyMonths} החודשים הראשונים של החיוב, בלי לבחור ובלי לשלם {monthly} ₪: עמלה של {subPercent}% ו-{subBagFee} ₪ לשקית. {noticeDays} יום לפני הסוף נודיע, ותבחרו איך להמשיך.` |
@@ -1338,7 +1342,7 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 | `pricing.page.cancel_title` | `ביטול מנוי` |
 | `pricing.page.cancel_body` | `אפשר לבטל בכל רגע. מנוי חודשי נשאר פעיל עד סוף החודש ששולם. במנוי שנתי מוחזר החלק היחסי של החודשים המלאים שנותרו.` |
 | `pricing.page.unpaid_title` | `אם חיוב לא שולם` |
-| `pricing.page.unpaid_body` | `נשלח תזכורת. אם הוא עדיין לא שולם, הכלים בתשלום נסגרים להזמנות חדשות עד שהוא מוסדר. העמוד נשאר באתר.` |
+| `pricing.page.unpaid_body` | `נשלח תזכורת. אם הוא עדיין לא שולם, אי אפשר לפתוח הרשמה בתשלום או קבוצת רכישה חדשה עד שהוא מוסדר. העמוד נשאר באתר.` |
 | `pricing.page.compare_body` | `אפליקציות משלוחים גובות עשרות אחוזים מכל הזמנה. כאן הפניות אליכם בחינם, והעמלה היא {percent}% רק על הזמנה שנרשמה בכלים של האתר.` |
 | `pricing.page.vat` | `המחירים כוללים מע"מ, אם יחול.` |
 | `pricing.page.sub_title` | `מנוי עמלה מופחתת` |
@@ -1346,7 +1350,7 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 | `pricing.page.fee_example` | `לדוגמה: על הזמנה של {examplePrice} ₪, העמלה היא {exampleFee} ₪ ונשארים לכם {exampleKeep} ₪.` |
 | `pricing.page.results_lead` | `בית עסק שההזמנות בתשלום שלו דרך האתר מגיעות ל-{threshold} ₪ בחודש בוחר איך להמשיך:` |
 | `pricing.page.step2_body` | `כשההזמנות בתשלום דרך האתר מגיעות ל-{threshold} ₪ בחודש, נודיע {noticeDays} יום מראש, בכתב.` |
-| `pricing.page.notice_body` | `נודיע {noticeDays} יום מראש, בכתב. מי שלא בוחר מסלול נשאר עם העמוד, בחינם: הכלים בתשלום נסגרים להזמנות חדשות, והזמנות שכבר נרשמו מתקיימות כרגיל.` |
+| `pricing.page.notice_body` | `נודיע {noticeDays} יום מראש, בכתב. מי שלא בוחר מסלול נשאר עם העמוד, בחינם: אי אפשר לפתוח הרשמה בתשלום או קבוצת רכישה חדשה, והזמנות שכבר נרשמו מתקיימות כרגיל.` |
 | `pricing.page.counted_body` | `הרשמה שלא בוטלה, הזמנה בקבוצת רכישה שנסגרה ושקית שנאספה. ביטול, או לקוח שלא הגיע, לא נספרים. הרשמה בחינם לא נספרת. פנייה בוואטסאפ, בטלפון או במייל לא נספרת ולא עולה כסף.` |
 | `about_business.faq.difference.a` | `שם העסק הוא עוד שורה בפיד או ברשימת תוצאות. כאן כל עסק מקבל עמוד משלו עם הסיפור, התמונות והאנשים שמאחוריו — כמו כתבה על העסק, לא כמו מודעה. בלי אלגוריתם שמחליט מי יראה את העסק. ומאחורי האתר עומדת אני, ספיר — קוראת כל מייל אישית ועונה. ואם תרצו לרדת מהאתר, מסירות את העסק בלי שאלות.` |
 | `about_why_local.fairness_body` | `בלי מתווכים: הכסף עובר ישירות למי שגידל, אפה, בישל או יצר.` |
@@ -1374,6 +1378,9 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 |---|---|
 | `join.benefits.found_title` | `קל למצוא אתכם` (03/12, MEH-4136 follow-up 3) |
 | `join.benefits.found_text` | `העמוד שלכם מופיע במפה ובחיפוש באתר.` (03/12, MEH-4136 follow-up 3) |
+| `join.benefits.found_pain` | `קשה ללקוחות חדשים למצוא אתכם?` (14/12, Sapir «מאשרת איזה טקסט שתחליט», MEH-4406) |
+| `join.benefits.direct_pain` | `לקוחות לא יודעים איך להשיג אתכם?` (14/12, same) |
+| `join.benefits.one_place_pain` | `מקבלים הזמנות בהודעות ומאבדים את הסדר?` (14/12, same) |
 | `join.benefits.direct_title` | `פונים אליכם ישירות` |
 | `join.benefits.direct_text` | `כפתור בעמוד פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם.` |
 | `join.benefits.one_place_title` | `הכול במקום אחד` |

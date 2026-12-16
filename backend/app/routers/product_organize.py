@@ -13,6 +13,7 @@ History:  MEH-3055 (creation); MEH-3472 (logic moved to
           MEH-4242 (AI check on new group names)
 """
 
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -54,7 +55,7 @@ def _my_producer(user: User, db: Session) -> Producer:
 def list_my_product_groups(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     return svc.groups_of(_my_producer(user, db))
 
 
@@ -66,7 +67,7 @@ def replace_my_product_groups(
     background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     """The whole ordered list in one write: add (no id), rename, reorder,
     delete (absent). Products of a deleted group become ungrouped."""
     producer = _my_producer(user, db)

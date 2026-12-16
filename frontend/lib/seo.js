@@ -44,6 +44,10 @@ import { variantsOf } from "@/lib/product-variants";  // MEH-3617
 import { agorotToShekels } from "./money";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
+import { categoryHref } from "./region-pages"; // MEH-4605
+import { formatDate } from "./format-date"; // MEH-4605
+import { formatTimeRange } from "./time-range"; // MEH-4605
+import { optimizeCloudinary, r2OgUrl } from "./cloudinary"; // MEH-4190: JSON-LD images and og:image from the R2 copies
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -217,7 +221,9 @@ export function buildDescription(producer, locale = "he") {
 }
 
 /**
- * Cloudinary OG image transform: 1200x630 crop, auto quality, < 300KB.
+ * The og:image of a stored photo: our 1200x630 JPEG copy in R2 (MEH-4190), or,
+ * for a Cloudinary URL with no copy (another cloud, a transformed or
+ * unversioned URL), the Cloudinary 1200x630 crop as before.
  * Passes through non-Cloudinary URLs untouched.
  */
 export function ogImage(url) {
@@ -230,7 +236,7 @@ export function ogImage(url) {
   }
   // MEH-3419: the host itself, not a substring anywhere in the URL.
   if (host !== "res.cloudinary.com") return url;
-  return url.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/");
+  return r2OgUrl(url) ?? url.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/");
 }
 
 /**
@@ -364,6 +370,19 @@ function absoluteUrl(raw) {
 }
 
 /**
+ * MEH-4190 (14/12): an image URL for structured data. A Cloudinary upload
+ * becomes our R2 copy (WebP, at most 1200 wide), which Google reads like any
+ * image: the stored URL is the full original, and every crawler fetch of it
+ * spent Cloudinary free-plan credits. Anything else passes through as
+ * absoluteUrl does. Not for og:image, whose readers (WhatsApp, Facebook) are
+ * not all known to take WebP.
+ */
+export function structuredImageUrl(raw) {
+  const url = absoluteUrl(raw);
+  return url ? optimizeCloudinary(url) : null;
+}
+
+/**
  * MEH-2789: the business's products, in the same set and the same order the
  * page renders them.
  *
@@ -442,7 +461,7 @@ function variantOffer(p, v) {
 function productOffer(p) {
   const item = { "@type": "Product", name: p.name.trim() };
   if (p.description?.trim()) item.description = p.description.trim();
-  const image = absoluteUrl(p.image_url);
+  const image = structuredImageUrl(p.image_url);
   if (image) item.image = image;
 
   const offer = { "@type": "Offer", itemOffered: item };
@@ -536,13 +555,18 @@ export function producerEventRefs(activities) {
   return [...pick(activities.events, "events"), ...pick(activities.experiences, "experiences")];
 }
 
-export function buildJsonLd(producer, locale = "he", activities = null) {
+// MEH-4605: `categoryTotals` — the national business count per category id
+// (lib/landing-listing.js categoryTotals), so the category crumb can name the
+// category page (/producers/<slug>) when it exists. Left out, the crumb keeps
+// the always-200 /producers?category=<id>.
+export function buildJsonLd(producer, locale = "he", activities = null, categoryTotals = null) {
   if (!producer) return null;
 
   const isDeliveryOnly = producer.has_physical_location === false && producer.offers_delivery;
   const pageUrl = buildPageUrl(producer);
   const title = buildTitle(producer, locale);
-  const category = producer.categories?.[0]?.name || "";
+  const primaryCategory = producer.categories?.[0];
+  const category = primaryCategory?.name || "";
   const city = producer.city || "";
 
   // FoodEstablishment ----------------------------------------------------
@@ -637,7 +661,8 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
     business.foundingDate = String(producer.established_year);
   }
 
-  if (producer.images?.length > 0) business.image = producer.images;
+  const images = (producer.images || []).map(structuredImageUrl).filter(Boolean);
+  if (images.length > 0) business.image = images;
   if (producer.price_range) business.priceRange = producer.price_range;
   // MEH-3035: schema.org `paymentAccepted` (Text). Methods only — the timing
   // and the owner's note are page copy, not a structured fact.
@@ -696,10 +721,13 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
   const crumbs = [
     { name: countryLabel(locale), item: SITE_URL },
   ];
-  if (category) {
+  // MEH-4605: the crumb used to carry the category NAME as `?category=`, a
+  // value the list does not read (it filters by id) — the crumb pointed at
+  // the unfiltered hub. Now the one helper the visible breadcrumb uses.
+  if (category && primaryCategory?.id != null) {
     crumbs.push({
       name: category,
-      item: `${SITE_URL}/producers?category=${encodeURIComponent(category)}`,
+      item: `${SITE_URL}${categoryHref(primaryCategory, categoryTotals?.[String(primaryCategory.id)])}`,
     });
   }
   if (city) {
@@ -720,7 +748,7 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
     name: title,
     inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
     isPartOf: { "@id": `${SITE_URL}#website` },
-    primaryImageOfPage: producer.images?.[0] || undefined,
+    primaryImageOfPage: structuredImageUrl(producer.images?.[0]) || undefined,
     breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
     about: { "@id": `${pageUrl}#business` },
   };
@@ -820,10 +848,11 @@ function buildWebSiteNode(locale = "he") {
  * MEH-804: homepage site-level JSON-LD. Emits the Organization + WebSite
  * graph (the homepage previously carried no structured data at all). The
  * SearchAction it used to add was removed in MEH-3638 (Google retired the
- * sitelinks search box). Shares the `#organization` / `#website` @ids with
- * buildJsonLd() (seo.js:297-315) so the cross-page entity graph stays
- * consistent. Standalone — the homepage has no producer FoodEstablishment to
- * describe.
+ * sitelinks search box; the site's search is /producers?q=, linked from the
+ * header, not from markup). Its two nodes come from buildOrganizationNode()
+ * and buildWebSiteNode(), the same builders buildJsonLd() uses, so the
+ * `#organization` / `#website` @ids match across pages. Standalone — the
+ * homepage has no producer FoodEstablishment to describe.
  */
 export function buildHomeJsonLd(locale = "he") {
   // MEH-2192: was a second, hand-written copy of the same node. Now the one
@@ -937,6 +966,31 @@ export function israelOffset(date, time = "12:00") {
   }
 }
 
+/**
+ * MEH-4605: an event page's <title> part and meta description, both carrying
+ * the event's own date. «האירוע חוזר כל שבוע» (MEH-4082) saves a separate
+ * event per week with the same title and text, so without the date every
+ * week's page had the same title and description in search results. Each
+ * week stays its own page (its own date, places and sign-ups; the past ones
+ * end), so the date tells them apart rather than a canonical to one of them.
+ * The date reads as the event row does (format-date «long»: יום שישי, 18
+ * בדצמבר); the description adds the time, for two events on one day.
+ * @param {{ title?: string, event_date?: string, event_time?: string|null, end_time?: string|null, description?: string|null }} event
+ * @param {string} locale
+ * @param {string} fallbackDescription used when the event has no text of its own
+ * @returns {{ title: string, description: string }}
+ */
+export function buildEventMetaText(event, locale, fallbackDescription) {
+  const { title = "", event_date, event_time, end_time, description } = event ?? {};
+  const date = formatDate(event_date, locale, "long");
+  if (!date) return { title, description: clampDescription(description) || fallbackDescription };
+  const time = formatTimeRange(event_time, end_time);
+  const when = time ? `${date}, ${time}` : date;
+  const sep = " · ";
+  const text = clampDescription(description, DESCRIPTION_MAX - when.length - sep.length) || fallbackDescription;
+  return { title: `${title}${sep}${date}`, description: `${when}${sep}${text}` };
+}
+
 export function buildEventJsonLd(event, locale = "he") {
   if (!event) return null;
   const eventUrl = `${SITE_URL}/events/${event.id}`;
@@ -970,7 +1024,7 @@ export function buildEventJsonLd(event, locale = "he") {
   if (startDate) ev.startDate = startDate;
   if (endDate) ev.endDate = endDate;
   if (event.description) ev.description = event.description;
-  if (event.image_url) ev.image = event.image_url;
+  if (event.image_url) ev.image = structuredImageUrl(event.image_url) || undefined;
 
   // location — a Place, only when we actually have a venue name or city.
   // Attendance mode is asserted OFFLINE only alongside a real location.
@@ -1116,7 +1170,7 @@ export function buildExperienceJsonLd(experience, locale = "he") {
     location: place,
   };
   if (experience.description) ev.description = experience.description;
-  if (experience.image_url) ev.image = experience.image_url;
+  if (experience.image_url) ev.image = structuredImageUrl(experience.image_url) || undefined;
   if (experience.host?.name) {
     ev.organizer = { "@type": "Person", name: experience.host.name };
     // MEH-3348: the host's public business page, when she has one.
@@ -1154,7 +1208,7 @@ export function buildOrganizerJsonLd(organizer, locale = "he") {
   const org = { "@type": "Organization", "@id": `${url}#organizer`, name: organizer.name, url };
   const description = organizer.short_description || organizer.description;
   if (description) org.description = description;
-  const images = (organizer.images || []).map(absoluteUrl).filter(Boolean);
+  const images = (organizer.images || []).map(structuredImageUrl).filter(Boolean);
   if (images.length) org.image = images;
   if (organizer.city) {
     org.address = {

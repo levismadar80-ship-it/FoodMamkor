@@ -33,6 +33,7 @@ import { detailToMessage } from "@/lib/errors";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { DAY_MS, RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
@@ -40,6 +41,7 @@ import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import WeekdayChips from "@/components/ui/WeekdayChips";
+import Pressable from "@/components/ui/Pressable";
 
 // Tomorrow is the strip's; the list starts the day after.
 const FIRST_LISTED = 2;
@@ -479,7 +481,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
           </span>
         </Checkbox>
       )}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button type="button" variant="primary" disabled={busy || draft.weekdays === 0 || badDay} onClick={save} data-testid="rescue-schedule-save">
           {t("save")}
         </Button>
@@ -488,7 +490,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
             {t("remove")}
           </Button>
         )}
-      </div>
+      </ActionRow>
       {row.schedule && others.length > 0 && !askCopy && dirty && (
         <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-schedule-copy-save-first">{t("copy_save_first")}</p>
       )}
@@ -508,14 +510,14 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
       {askCopy && (
         <div className="space-y-2" data-testid="rescue-schedule-copy-ask">
           <p className="font-body-sm text-sm text-text">{t("copy_ask", { places: overwritten.join(", ") })}</p>
-          <div className="flex gap-2">
+          <ActionRow>
             <Button type="button" variant="primary" size="sm" disabled={busy} onClick={copyToOthers} data-testid="rescue-schedule-copy-yes">
               {t("copy_yes")}
             </Button>
             <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => setAskCopy(false)} data-testid="rescue-schedule-copy-no">
               {t("copy_no")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
       {note && (
@@ -532,7 +534,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
               const skipped = skips.includes(day);
               return (
                 <li key={day}>
-                  <button
+                  <Pressable
                     type="button"
                     disabled={busy}
                     aria-pressed={skipped}
@@ -542,7 +544,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
                   >
                     {longDays[weekday]} {day.slice(8, 10)}/{day.slice(5, 7)}
                     {skipped && <span className="ms-1 no-underline">· {t("day_skipped")}</span>}
-                  </button>
+                  </Pressable>
                 </li>
               );
             })}

@@ -120,8 +120,11 @@ export async function generateMetadata({ params }) {
   if (!resolved) notFound();
 
   const { category, total } = resolved;
-  const t = await getTranslations({ locale, namespace: "region_pages" });
-  const categoryName = categoryLabel(await getTranslations({ locale }), category);
+  const [t, tRootMeta] = await Promise.all([
+    getTranslations({ locale, namespace: "region_pages" }),
+    getTranslations({ locale }),
+  ]);
+  const categoryName = categoryLabel(tRootMeta, category);
   const regionIn = t(`regions.${regionKey}`);
   const path = regionPagePath(categorySlug, regionKey);
   const title = t("meta_title", { category: categoryName, region_in: regionIn });
@@ -142,17 +145,20 @@ export default async function RegionLandingPage({ params }) {
   if (!resolved) notFound();
   const { category, items, total } = resolved;
 
-  const t = await getTranslations({ locale, namespace: "region_pages" });
-  const tRoot = await getTranslations({ locale });
+  // MEH-4467: the translators and the category list do not depend on each other.
+  const [t, tRoot, categories] = await Promise.all([
+    getTranslations({ locale, namespace: "region_pages" }),
+    getTranslations({ locale }),
+    fetchLandingCategories(),
+  ]);
   const categoryName = categoryLabel(tRoot, category);
   const regionIn = t(`regions.${regionKey}`);
   const heading = t("h1", { category: categoryName, region_in: regionIn });
 
-  const categories = await fetchLandingCategories();
   const siblings = await fetchServableSiblings(category, regionKey, categories);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
       <Breadcrumb
         className="mb-4"
         items={[{ href: "/producers", label: t("breadcrumb_producers") }, { label: heading }]}
@@ -229,6 +235,6 @@ export default async function RegionLandingPage({ params }) {
       <p className="mt-10">
         <BackLink href="/producers" label={t("back_to_hub")} />
       </p>
-    </main>
+    </div>
   );
 }

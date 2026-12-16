@@ -157,7 +157,13 @@ export default function InstallPrompt() {
       // MEH-2148: bottom-24 (96px) was a static copy of the nav clearance plus a
       // gap. Derived; 72 + 24 = 96 at the fallback, so nothing moves without the
       // var. `md:bottom-6` unchanged and still wins at md+, where no pill renders.
-      className="vv-pin fixed bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+24px)] md:bottom-6 start-4 end-4 md:start-auto md:end-6 md:w-80 bg-surface rounded-lg shadow-xl border border-border p-4 z-install-prompt flex items-start gap-3"
+      // MEH-4605 #8: + the cookie banner's live height, on both sides of md.
+      // Every other bottom float (chat launcher, BackToTop, toasts) rides above
+      // the banner through --cookie-banner-h; this card did not, so on a 2nd
+      // visit with consent still unanswered it opened 16px above the banner's
+      // BOTTOM edge (z 9997 over the banner's 1100) and hid its text and its
+      // «רק הכרחיים» / accept buttons. 0px once the banner is answered.
+      className="vv-pin fixed bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+24px+var(--cookie-banner-h,0px))] md:bottom-[calc(1.5rem+var(--cookie-banner-h,0px))] start-4 end-4 md:start-auto md:end-6 md:w-80 bg-surface rounded-lg shadow-xl border border-border p-4 z-install-prompt flex items-start gap-3"
     >
       <DeviceMobile size={24} weight="fill" className="shrink-0 text-primary" aria-hidden="true" />
       <div className="flex-1 min-w-0">

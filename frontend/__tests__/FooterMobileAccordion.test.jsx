@@ -122,4 +122,22 @@ describe("Footer link groups collapse on mobile (MEH-2397)", () => {
       ["/about", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/developers", "/map", "/mcp#business", "/mcp#customers", "/producers", "/recommend", "/recommend#share"].sort(),
     );
   });
+
+  // MEH-3080: the brand column speaks to buyers (brand_line). MEH-3200
+  // (Sapir 12/12): the owner tagline that opened «לבתי עסק» is gone — the
+  // group the button controls holds its links and nothing else.
+  it("brand column carries the buyer line; «לבתי עסק» holds only its links (MEH-3200)", () => {
+    const { container } = render(<Footer />);
+    const brandLine = screen.getByTestId("footer-brand-line");
+    expect(brandLine).toHaveTextContent("nav.footer.brand_line");
+    expect(screen.queryByTestId("footer-business-tagline")).toBeNull();
+    expect(container.textContent).not.toContain("brand_tagline");
+    const business = groupButton("nav.footer.group_business_heading");
+    const controlled = listOf(business);
+    expect([...controlled.children].map((el) => el.tagName)).toEqual(["UL"]);
+    expect(controlled.classList.contains("hidden")).toBe(true);
+    expect(controlled.classList.contains("md:flex")).toBe(true);
+    fireEvent.click(business);
+    expect(listOf(business).classList.contains("hidden")).toBe(false);
+  });
 });

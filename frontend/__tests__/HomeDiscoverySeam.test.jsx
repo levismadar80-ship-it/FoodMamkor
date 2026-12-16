@@ -4,10 +4,10 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 
 // MEH-1174 — homepage discovery seam:
 //  A) (removed in MEH-2394 with the coach-mark tour)
-//  B) heading is dynamic — default vs "בתי עסק · {name}" when a category is active
-//  C) MEH-3080: the category is picked and cleared on the sticky chip row (the
-//     /producers row). Its lit chip is the mark; the old "× {name}" tag in the
-//     applied-filters row is gone, as on /producers.
+//  B) the heading stays put; the lit tile names the category (Sapir 11/12)
+//  C) Sapir 11/12: the category is picked and cleared on the photo tiles at
+//     the top of the section (the sticky chips show only once they scroll
+//     away). The lit tile is the mark; no "× {name}" tag in the applied row.
 
 vi.mock("next-intl", () => ({
   // `has` → false: a category is named by its DB name here (lib/category-label.js).
@@ -80,49 +80,67 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.queryByText(/heading_category/)).not.toBeInTheDocument();
   });
 
-  it("B — one category id (an old link) → the heading names that category", () => {
-    render(<HomeProducersGrid {...baseProps} filters={withCategory} />);
-    expect(litChips()).toHaveLength(1);
-    const heading = screen.getByRole("heading", { level: 2 });
-    expect(heading).toHaveTextContent("home.producers.heading_category");
-    expect(heading).toHaveTextContent("חלב וגבינות");
+  // Sapir 12/12: the heading is not shown on screen, in either variant; it
+  // stays an h2 for screen readers, and the map link is the row's only
+  // visible item.
+  it.each([
+    ["no category", noCategory],
+    ["one category", withCategory],
+  ])("the h2 is screen-reader only (%s); the map link is not", (_label, filters) => {
+    render(<HomeProducersGrid {...baseProps} filters={filters} />);
+    expect(screen.getByRole("heading", { level: 2 }).className.split(/\s+/)).toContain("sr-only");
+    expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
-  it("B — one lit chip of several ids → the heading names the chip", () => {
-    render(<HomeProducersGrid {...baseProps} filters={{ ...noCategory, category: ["4", "5"] }} />);
-    const lit = litChips();
-    expect(lit).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-      `home.producers.heading_category:${JSON.stringify({ name: lit[0].replace("chip:", "") })}`,
-    );
-  });
+  // Sapir 11/12: the heading no longer names the category (it broke onto two
+  // lines on a phone); the lit tile is the mark. One id, a multi-id group and
+  // two groups all keep the default heading, with the right tiles lit.
+  for (const [name, category, lit] of [
+    ["one category id (an old link)", ["3"], 1],
+    ["one lit group of several ids", ["4", "5"], 1],
+    ["two lit groups", ["3", "4", "5"], 2],
+  ]) {
+    it(`B — ${name} → the default heading, ${lit} lit tile(s)`, () => {
+      render(<HomeProducersGrid {...baseProps} filters={{ ...noCategory, category }} />);
+      expect(litChips()).toHaveLength(lit);
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("home.producers.heading");
+      expect(screen.queryByText(/heading_category/)).not.toBeInTheDocument();
+    });
+  }
 
-  it("B — two lit chips → the default heading, not one of the two names", () => {
-    render(<HomeProducersGrid {...baseProps} filters={twoGroups} />);
-    expect(litChips()).toHaveLength(2);
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("home.producers.heading");
-    expect(screen.queryByText(/heading_category/)).not.toBeInTheDocument();
-  });
-
-  it("C — a chip tap hands the whole group; «הכל» clears; a lit chip drops its group", () => {
+  it("C — a tile opens its category page with the whole group (ADR-046 row 5, 13/12)", () => {
     const onCategorySelect = vi.fn();
-    const { rerender } = render(
-      <HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />,
-    );
-    // 0 selected: «הכל» + the two groups, nothing lit.
-    const chips = screen.getAllByRole("button", { name: /^chip:/ });
-    expect(chips).toHaveLength(3);
-    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
-    // The bread chip carries both of its categories.
-    const bread = chips.find((b) => !b.textContent.includes("category_all") && b !== chips[1]);
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />);
+    // No category active: the chip row waits until the tiles scroll away (no
+    // IntersectionObserver here, so it never shows).
+    expect(screen.queryByRole("button", { name: /^chip:/ })).not.toBeInTheDocument();
+    const tiles = () => screen.getAllByTestId("home-category-card");
+    expect(tiles().map((t) => t.dataset.key)).toEqual(["dairy", "bread"]);
+    // The bread tile carries both of its categories, as a link, not a filter.
+    const href = new URL(tiles()[1].getAttribute("href"), "https://x");
+    expect(href.pathname).toMatch(/\/producers$/);
+    expect(href.searchParams.getAll("category")).toEqual(["4", "5"]);
+    fireEvent.click(tiles()[1]);
+    expect(onCategorySelect).not.toHaveBeenCalled();
+  });
+
+  const tiles2 = () => screen.getAllByTestId("home-category-card");
+
+  it("C — a home ?category= URL lights its tiles; a lit tile is a pressed button that clears its group, and no chip row is added", () => {
+    const onCategorySelect = vi.fn();
+    render(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
+    // 13/12: a chip row shown for an old ?category= link moved the desktop
+    // page 56px after hydration (CLS 0.134); the lit tile clears it instead.
+    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+    const lit = tiles2().filter((t) => t.dataset.active === "true");
+    expect(lit).toHaveLength(2);
+    for (const t of lit) {
+      expect(t.tagName).toBe("BUTTON");
+      expect(t.getAttribute("aria-pressed")).toBe("true");
+    }
+    const bread = lit.find((t) => t.dataset.key === "bread");
     fireEvent.click(bread);
-    expect(onCategorySelect).toHaveBeenLastCalledWith(["4", "5"]);
-    // Many selected: tapping the lit bread chip drops only its ids.
-    rerender(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
-    fireEvent.click(screen.getAllByRole("button", { name: /^chip:/ })[2]);
     expect(onCategorySelect).toHaveBeenLastCalledWith(["3"]);
-    fireEvent.click(screen.getAllByRole("button", { name: /^chip:/ })[0]);
-    expect(onCategorySelect).toHaveBeenLastCalledWith([]);
   });
 
   it("C — an active category has no second mark in the applied-filters row", () => {

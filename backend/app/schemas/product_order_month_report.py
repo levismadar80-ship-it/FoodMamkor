@@ -5,7 +5,7 @@ Purpose:  MEH-3962 — the shape of «סיכום החודש»: the month's sums 
           payments recorded in it, for the owner's summary and her
           accountant's file.
 Related:  services/product_order_month_report.py (builds it)
-History:  MEH-3962 (creation, 09/12/2026)
+History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (top_products)
 """
 
 from datetime import date
@@ -23,6 +23,13 @@ class MonthPaymentOut(BaseModel):
     amount_agorot: int
 
 
+class MonthTopProductOut(BaseModel):
+    name: str
+    variant_name: str | None
+    qty: int
+    total_agorot: int
+
+
 class OrdersMonthOut(BaseModel):
     month: str
     orders: int
@@ -33,3 +40,7 @@ class OrdersMonthOut(BaseModel):
     left_agorot: int | None
     without_cost: int
     payments: list[MonthPaymentOut]
+    # MEH-4572: up to five, largest sum first; [] for a month with no lines.
+    top_products: list[MonthTopProductOut]
+    # MEH-4575: the month's site orders by way in (qr, wa, ig, fb, other).
+    channels: dict[str, int]

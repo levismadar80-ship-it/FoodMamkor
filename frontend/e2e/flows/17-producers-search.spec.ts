@@ -64,6 +64,25 @@ test.describe("Producers search", () => {
     await expect(page.locator("main, [role='main']").first()).toBeVisible();
   });
 
+  // MEH-3153 follow-up (15/12): an Enter on the emptied box BEFORE React
+  // hydrates is the form's native GET (name="q"), which lands on «?q=». The
+  // test above went red on WebKit when that happened (run 49476471742), since
+  // nothing ever removed the empty param. This pins the end state directly,
+  // without racing hydration: an empty ?q= is dropped once the page is live.
+  test("an empty ?q= (a pre-hydration submit) is dropped from the URL", async ({ page }) => {
+    await page.goto("/producers?q=");
+    await expect(page.locator("#producers-search-input:visible").first()).toBeVisible({ timeout: 15_000 });
+    await page.waitForURL((url) => !new URL(url).searchParams.has("q"), { timeout: 20_000 });
+    // The router must hold the clean URL too, or its next history write puts
+    // «?q=» back (a review finding: a replaceState carrying Next's own state
+    // skips its URL update). A refresh makes the router write its URL.
+    await page.evaluate(() => (window as unknown as { next: { router: { refresh: () => void } } }).next.router.refresh());
+    await expect
+      .poll(() => new URL(page.url()).search, { timeout: 5_000, intervals: [250, 500, 1_000] })
+      .toBe("");
+    await expect(page.getByTestId("active-search-chip")).toHaveCount(0);
+  });
+
   // MEH-819: /search is gone and the one results page is /producers. The
   // vitest guard reads the rule out of next.config.js; this one asks the
   // running server, so a rule that is present but shadowed or malformed still

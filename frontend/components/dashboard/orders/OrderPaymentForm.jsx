@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import { PAYMENT_METHODS } from "@/lib/order-payments";
@@ -72,14 +73,14 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
         onChange={(event) => setDay(event.target.value)}
         data-testid="order-payment-day"
       />
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button size="sm" loading={busy} onClick={save} data-testid="order-payment-save">
           {t("save")}
         </Button>
         <Button variant="text" size="sm" onClick={onCancel} disabled={busy}>
           {tOrders("staff_leave_cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

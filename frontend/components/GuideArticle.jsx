@@ -30,11 +30,13 @@ import BackLink from "@/components/ui/BackLink";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { Link as LocaleLink } from "@/i18n/navigation";
+import ReadingProgress from "@/components/ReadingProgress";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
 import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 import PageTitle from "@/components/ui/PageTitle";
+import Heading from "@/components/ui/Heading";
 
 // MEH-821: brand colors via canonical ADR-019 token classes (text-primary,
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
@@ -329,6 +331,7 @@ export default async function GuideArticle({
   return (
     <section className="min-h-svh bg-background text-text">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <ReadingProgress />
         <header className="mb-8 sm:mb-10">
           <p className="text-xs sm:text-sm mb-3 text-accent">
             {t("eyebrow", { minutes: readMinutes })}
@@ -369,9 +372,9 @@ export default async function GuideArticle({
                     className="flex items-center gap-3 min-h-[56px] px-4 py-3 focus-ring"
                   >
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-headline-md text-base font-bold text-primary-dark">
+                      <Heading level={3} size={4} className="text-primary-dark">
                         {tAll(`guides.${g.nsKey}.title`)}
-                      </h3>
+                      </Heading>
                       <span className="block text-xs text-accent mt-0.5">
                         {tAll("dashboard.producer.guides.minutes", { minutes: g.readMinutes })}
                       </span>

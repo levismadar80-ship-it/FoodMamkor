@@ -86,6 +86,7 @@ const Z_INDEX = {
   popover: "800", // ui/Popover desktop panel
   "map-controls": "1000", // map chrome + Leaflet controls (globals.css)
   "bottom-nav": "1000", // mobile BottomNav pill
+  "save-bloom": "1040", // lib/save-bloom.js seeds from a saved heart: over cards and the BottomNav, under the header
   "back-to-top": "1000", // BackToTop button
   "hero-suggestions": "1000", // home hero search dropdowns
   "user-menu": "1001", // Header UserMenu dropdown
@@ -93,6 +94,7 @@ const Z_INDEX = {
   autocomplete: "1010", // address / city suggestion lists
   header: "1050", // global sticky header
   "chat-launcher-mobile": "1050", // ChatWidget launcher below lg (inline style)
+  "reading-progress": "1054", // ReadingProgress line on articles: above the header, under the navigation bar
   "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)
   "account-scrim": "1056", // AccountSheet overlay — above the chat launcher
   "account-sheet": "1057", // AccountSheet panel

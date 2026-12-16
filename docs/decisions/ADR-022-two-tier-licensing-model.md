@@ -96,3 +96,12 @@ invite (send and accept, `services/invite_gate.py`). `enforce_license_gate_on_up
 (MEH-999 / MEH-2707) is deleted. Registration keeps its `license_pending`
 opt-in and public `POST /producers` keeps its guard; both are self-serve forms
 whose wording is handled in the copy PR of the same card.
+
+## Amendment 24/11/2026 — cooking to order without a licence (MEH-3743)
+
+Sapir, 17/11, confirmed 24/11: a business that cooks to order is treated like
+any other license-required business. Without a licence it is approved and
+listed without the «מאומת» badge. This replaces «Home-cook LOCK unchanged» in
+the Decision section; the forbidden marketing phrases (BRAND.md) are
+unchanged. Recorded here on 11/12 (MEH-4604); CONTEXT.md and BRAND.md carried
+it from 24/11.

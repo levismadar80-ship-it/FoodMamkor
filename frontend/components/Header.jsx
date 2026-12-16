@@ -22,44 +22,44 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // messages the page already has). Measured 10/11: +121 KB JS on /map and
 // +137 KB on /events after load, gone when only those prefetches are blocked.
 // Navigation still works; it fetches on tap. Guarded by ChromePrefetchGuard.test.js.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
+import SeedMark from "@/components/brand/SeedMark";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
-import { useEventsNavGateState } from "@/lib/use-events-nav-gate";
-import { useExperiencesNavGateState } from "@/lib/use-experiences-nav-gate";
-import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
-import { useHubNavGateState } from "@/lib/use-hub-nav-gate";
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
+import { buttonLook } from "@/components/ui/Button";
+import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
+import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk";
+// MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
+// optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
+// only the sheet is missing.
+const HeaderSearchSheet = dynamic(optionalChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet"), { ssr: false });
 
 /**
  * MEH-1703 chunk 2 — ORDER stays here, identity comes from the registry.
  *
- * This is the chunk 0 finding made concrete: the Header renders
- * home → map → experiences → about while the BottomNav renders
- * home → map → about, so no single declaration order can describe both.
- * Deriving order from the registry would itself be a visual change. The
- * registry supplies each item's `href` and its per-surface `labelKey`; these
- * two arrays supply the sequence, and stay shell-local by design.
+ * Until MEH-3080 the Header kept its own link order here, apart from the
+ * BottomNav's. Now only the account menu's order is kept (below); the
+ * registry supplies each item's `href` and its per-surface `labelKey`.
  *
  * An id listed here that the registry does not declare for this surface is
  * simply dropped — but it cannot go unnoticed, because
  * __tests__/NavRegistryParity.test.jsx compares the rendered link set against
  * the registry for every auth state.
  */
-// MEH-3125: «הזדמנויות» sits right after «אירועים», before «אודות».
-const HEADER_NAV_ORDER = ["home", "map", "whatsOn", "opportunities", "about"];
-// MEH-3125: which hub group each gated link opens (lib/hub-landing.js).
-const HUB_GROUP_BY_GATE = {
-  "listing-supply": HUB_GROUPS.whatsOn,
-  "opportunity-supply": HUB_GROUPS.opportunities,
-};
+// MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header lost its
+// link row — «גלו», «מפה», «אירועים», «הזדמנויות», «אודות». It is logo, search
+// in the middle, and the account. Those pages are reached from the Footer
+// (and the map from «הצגה במפה» beside the business list); the phone keeps
+// them on BottomNav. HEADER_MENU_ORDER is now the only order kept here.
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -153,6 +153,17 @@ function orderedForSurface(surface, state, order) {
  * (PR-A) owns mobile navigation; its AccountSheet carries favorites /
  * settings / language / logout / the add-business entry. Mobile header
  * chrome is now logo + search only. Desktop nav is untouched.
+ *
+ * MEH-3200 (Sapir 12/12, phone screenshots: «המעטפת מסביב לנאבבר לא מוסיפה
+ * כלום ונראית רע»): below md the floating pill is GONE. The bar is one flat,
+ * edge-to-edge cream band with a hairline under it — the five-seed mark
+ * (32px, no wordmark) at the start and the search field filling the rest —
+ * the shape Airbnb, Wolt, Etsy and Amazon use on a phone: no card around
+ * the header, a small brand mark, the search as the widest thing. The
+ * nav-shell <div> that centred the pill (and its 20px gutters and 16px top
+ * gap) is removed. From md up nothing changes: the full lockup, the
+ * three-column bar (MEH-3080). The pill history in the notes below is
+ * kept for context; the "pill" there is today's <nav> bar.
  */
 export default function Header() {
   const { user, logout, loading: authLoading } = useAuth();
@@ -205,10 +216,14 @@ export default function Header() {
   // during the fade. (MEH-789 PR-B: the drawer's menuOpen reset left with it.)
   // Adjusted during render when the path changes, not in an effect
   // (react-hooks/set-state-in-effect).
+  const [searchOpen, setSearchOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
     setMenuPath(pathname);
     setUserMenuOpen(false);
+    // MEH-3080: a navigation (a search, a business, Back) closes the search
+    // sheet, and coming back to the page does not reopen it.
+    setSearchOpen(false);
   }
 
   // MEH-4059 (06/12): the header has NO scroll listener and no scroll state.
@@ -226,118 +241,58 @@ export default function Header() {
   // so at scrollY 0 nothing looks different with the band always on.
   // DO NOT bring back a scroll-driven surface here: what the header looks like
   // must not depend on JS having seen the latest scroll position.
+  // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
+  // A tap opens HeaderSearchSheet; on /producers, which has its own field, it
+  // focuses that field instead. The sheet is open only on the path it was
+  // opened on: the path reset above closes it on any navigation.
+  const onProducers = pathname === "/producers";
+  const openSearch = (/** @type {HTMLElement | null} */ opener) => {
+    if (onProducers) {
+      router.push("/producers?focus=1");
+      return;
+    }
+    // Focus the button first: the sheet returns focus to whatever held it at
+    // open, and an iOS tap does not focus a button (it would be <body>).
+    opener?.focus();
+    setSearchOpen(true);
+  };
+  // Fetch the sheet's chunk once the browser is idle, so the first tap opens
+  // it in the same task and iOS raises the keyboard on the focused field
+  // (focus() outside the tap's task does not open it).
+  useEffect(() => {
+    const load = () => void import("@/components/HeaderSearchSheet");
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(load, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(load, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
+  const openSearchFromKey = useEffectEvent(() => openSearch(null));
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== "/") return;
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Not over another open modal (two focus traps on one page).
+      if (document.querySelector('[aria-modal="true"]')) return;
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       const active = document.activeElement;
       if (active instanceof HTMLElement && active.isContentEditable) return;
       e.preventDefault();
-      router.push("/producers?focus=1");
+      openSearchFromKey();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, []);
 
   // MEH-907: the add-business CTA (and its MEH-669 producer/admin role-gate)
   // was removed from the Header — see the action-cluster comment below. The
   // server guard at auth.py:432 remains the authority for /register/producer.
 
-  // MEH-643: navbar uses nav.explore (not nav.discover). MEH-732: both keys
-  // de-masculinized to "גלו" (ADR-014 plural-voice for nav chrome) — nav.explore
-  // here, nav.discover on the BottomNav home tab.
-  // MEH-1918: the experiences link is data-gated — it joins the desktop nav
-  // only once /experiences has real supply, and is absent (not disabled, not
-  // greyed) below the threshold. Mirrors the existing items exactly; no
-  // redesign, no count badge.
-  // MEH-1703 chunk 2: the list is now DERIVED from lib/nav-registry rather than
-  // written out here. Same four items, same order, same keys — `nav.explore`
-  // still comes from the registry's `header` surface and `nav.discover` stays
-  // the BottomNav's, which is exactly why the registry keeps a separate record
-  // per surface instead of one canonical labelKey.
-  // MEH-2859: «מה קורה» replaced «חוויות» and points at the hub, so its gate
-  // widened with it — the link appears when ANY of the four date-bound types
-  // has supply, not only experiences. Each hook owns one endpoint, starts from
-  // the answer the server rendered (MEH-4060) and confirms it with its own
-  // read; with neither, it fails closed, so the link is hidden rather than
-  // offering an empty hub. The four reads are cached per session by the hooks.
-  const events = useEventsNavGateState();
-  const experiences = useExperiencesNavGateState();
-  const groupBuys = useHubNavGateState("groupBuys");
-  const rescue = useHubNavGateState("rescue");
-  const showEvents = events.visible;
-  const showExperiences = experiences.visible;
-  const showGroupBuys = groupBuys.visible;
-  const showRescue = rescue.visible;
-  // MEH-3125: one gate per group — «אירועים» answers to events + experiences,
-  // «הזדמנויות» to group buys + rescue bags.
-  const supply = { events: showEvents, experiences: showExperiences, groupBuys: showGroupBuys, rescue: showRescue };
-  const gateOpen = {
-    "listing-supply": showEvents || showExperiences,
-    "opportunity-supply": showGroupBuys || showRescue,
-  };
-  // MEH-3809: a gated link whose answer is still on its way holds its place
-  // (invisible), so its late arrival does not wrap the row at 768 px and push
-  // the whole page down 48 px (CLS 0.40 on every page, staging 25/11). A gate
-  // that answers «no» drops the link as before.
-  const gatePending = {
-    "listing-supply": !gateOpen["listing-supply"] && !(events.settled && experiences.settled),
-    "opportunity-supply": !gateOpen["opportunity-supply"] && !(groupBuys.settled && rescue.settled),
-  };
-  const NAV_ITEMS = orderedForSurface(
-    "header",
-    { signedIn: !!user, role: user?.role ?? null },
-    HEADER_NAV_ORDER,
-  )
-    // The data gate stays here: the registry records THAT the item is gated on
-    // supply, not what the current supply is.
-    .filter(({ item }) => !(item.dataGate in HUB_GROUP_BY_GATE) || gateOpen[item.dataGate] || gatePending[item.dataGate])
-    .map(({ item, surface }) => ({
-      // Stable across a href change: the hub link's href can move after mount
-      // as the four gates answer, and a key that moved with it would remount
-      // the link and drop keyboard focus.
-      id: item.id,
-      // MEH-2975: the hub link lands on the first tab that has something in
-      // it, not on an empty «אירועים» when the supply is elsewhere.
-      href:
-        item.dataGate in HUB_GROUP_BY_GATE
-          ? hubLandingHref(supply, HUB_GROUP_BY_GATE[item.dataGate])
-          : item.href,
-      label: t(surface.labelKey),
-      pending: !!gatePending[item.dataGate],
-    }));
-
   const isHomepage = pathname === "/";
   // MEH-732: hide the guest login link on /login (locale-stripped pathname).
   const isLoginPage = pathname === "/login";
-  // MEH-1964: same idea for the register link — no CTA pointing at the page
-  // you are already on. Both /register (consumer) and /register/producer
-  // count: the producer wizard opens from /register, so offering "הרשמה"
-  // mid-wizard would send an owner back to the top of her own flow.
-  // MEH-1971: segment boundary, not a string prefix. A bare
-  // `startsWith("/register")` also matches a PRODUCER whose slug happens to
-  // begin with those letters — `lib/slug.js` reserves the exact word
-  // `register` (`RESERVED.has(s)`, not a prefix test), so `register-cafe` is a
-  // legal slug and a legal `/[slug]` match. On that business's own page the
-  // הרשמה link would silently vanish. Caught in review, before any such
-  // business existed.
-  const isRegisterPage =
-    pathname === "/register" || (pathname || "").startsWith("/register/");
-
-  const isActive = (href) => {
-    if (!pathname) return false;
-    if (href === "/") return pathname === "/";
-    // MEH-2975: the hub link's href is whichever hub route has supply, and the
-    // hub is four routes under one tab row — so it is current on all four, as
-    // on the pill (BottomNav.jsx), not only on the one its href names.
-    // MEH-3125: per group — on /rescue «הזדמנויות» is current, not «אירועים».
-    for (const group of Object.values(HUB_GROUPS)) {
-      if (isHubHref(href, group)) return isHubPath(pathname, group);
-    }
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
 
   // MEH-900: same-route home click ("/" while already on "/") is a Next.js
   // Link no-op — no navigation event, no scroll-restore — so the logo and
@@ -387,18 +342,6 @@ export default function Header() {
         // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
         className="sticky top-0 z-header pointer-events-none bg-background"
       >
-        {/* Nav-shell — centers the pill. When the strip rendered above already
-            provided desktop top-padding, drop the pill's md+ top padding to
-            avoid doubling (mobile + non-strip pages keep pt-4). */}
-        {/* MEH-1251: pointer-events-none — this full-width wrapper is the click
-            shield (inherits from the <header> too); the <nav> pill re-enables
-            events. pointer-events only, no visual/layout change. */}
-        <div
-          className={[
-            "relative flex flex-col items-center px-5 sm:px-6 pb-2 pointer-events-none",
-            "pt-4",
-          ].join(" ")}
-        >
         <nav
           aria-label={t("nav.main_label")}
           className={[
@@ -432,7 +375,19 @@ export default function Header() {
             // drops to a second line inside the pill. md+ only: below md the
             // pill holds just the logo and the search circle, which shrink to
             // fit, and wrapping there split them onto two lines at 200%.
-            "pointer-events-auto w-full justify-between md:w-auto md:justify-normal max-w-[92vw] flex md:flex-wrap md:gap-y-1 items-center rounded-full border",
+            // MEH-3200 (Sapir 12/12): below md the pill and its shell are gone
+            // — the <nav> is the whole bar, flat and edge to edge: no border
+            // all round, no rounded-full, no shadow-lg, no 92vw cap. One
+            // hairline under it separates it from the page (Etsy / Amazon /
+            // Wolt on a phone). The comments above describe the retired pill.
+            "pointer-events-auto w-full flex items-center border-b",
+            // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): from md the pill
+            // becomes a full-width bar — three columns, logo · search · account,
+            // the search in the centre column so it sits on the page's axis.
+            // The side columns are 1fr each (never narrower than their
+            // content), so the centre stays centred; the search column has
+            // min 0 and gives way first when text is enlarged (MEH-2522).
+            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -459,7 +414,9 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "bg-background border-border shadow-lg py-1.5",
+            // MEH-3200: py-2 around the 44px search on a phone (the pill's
+            // py-1.5 + shadow-lg went with it); md:py-3 unchanged.
+            "bg-background border-border py-2 md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -470,20 +427,19 @@ export default function Header() {
             // MEH-4161 (one solid pill on every page).
             // MEH-1103: end-cap padding px-4 → px-6 (still FIXED geometry, not
             // animated — the MEH-1072 frozen-geometry lock is preserved).
-            "gap-8 px-6",
+            // MEH-3200: a phone bar gutter is 16px (px-4, the page's own
+            // gutter) and the mark sits 12px from the search (gap-3); the
+            // pill's gap-8 px-6 (MEH-1072/1103) went with the pill.
+            // MEH-4069 follow-up (14/12) had set gap-2 px-6 so the cart link
+            // and «חיפוש» both fit at 390 beside the 111px lockup; with the
+            // 32px mark (MEH-3200) the row has more room at gap-3 px-4.
+            "gap-3 px-4 md:px-8 lg:px-12",
           ].join(" ")}
         >
-          {/* LEAD GROUP — logo + nav links together. MEH-1072: the intra-group
-              gap (logo ↔ links) is FIXED at gap-9 — supersedes MEH-899 width
-              switching (was gap-11 at rest → gap-9 at y=60) per Sapir 09/07 +
-              NAV-01. Fixed compact geometry, scroll-independent, matches the
-              frozen end-cap/gap above. start of the row (visual right in RTL). */}
-          {/* MEH-3125: five links (with «הזדמנויות») outgrow 92vw at 768px with
-              150% text (and 1024 at 200%) — «אודות» landed at x -172. The lead
-              group and the links wrap at md+, like the pill itself (MEH-2522),
-              and the link gap is gap-6 below lg so 768 at 100% stays one row.
-              lg+ geometry (gap-9) is unchanged. */}
-          <div className="flex md:flex-wrap md:min-w-0 items-center gap-9 md:gap-y-1">
+          {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
+              11/12): the nav links that shared this group left the desktop
+              header; on md+ the logo cell is the grid's first column. */}
+          <div className="flex shrink-0 items-center md:justify-self-start">
             <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
@@ -491,41 +447,56 @@ export default function Header() {
               {/* MEH-3412: the link carries the localized name (he «מהמקור — דף הבית»,
                   en «Mehamakor — Home page», same key as the Footer), so the
                   lockup is decorative. MEH-4380: the lockup follows the site
-                  language — Hebrew images on /he (light + MEH-4353 dark),
-                  seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
-              <LogoLockup locale={locale} width={111} height={42} priority />
+                  language — on /he the seeds + «מהמקור» in Rubik 800, live
+                  text since MEH-3080; seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
+              {/* MEH-3200 (Sapir 12/12): on a phone the five-seed mark alone,
+                  32px — the 111×42 lockup took a third of the bar beside the
+                  search. The mark is the logo (never recoloured: the light
+                  set on cream, the on-dark set in dark mode); the link's
+                  aria-label still names the brand. From md the full lockup. */}
+              <span className="inline-flex items-center justify-center min-w-touch md:hidden" data-testid="header-logo-mark">
+                <SeedMark size={32} className="theme-light-only" />
+                <SeedMark size={32} variant="dark" className="theme-dark-only" />
+              </span>
+              <span className="hidden md:inline-flex items-center" data-testid="header-logo-lockup">
+                <LogoLockup locale={locale} width={111} height={42} />
+              </span>
             </Link>
-
-            {/* NAV LINKS — desktop only, part of the lead group. */}
-            <div className="hidden md:flex md:flex-wrap items-center gap-x-6 lg:gap-x-9 gap-y-1">
-              {NAV_ITEMS.map((item) => (
-                <NavLink
-                  key={item.id}
-                  href={item.href}
-                  label={item.label}
-                  pending={item.pending}
-                  active={isActive(item.href)}
-                  // MEH-900: only the home item needs the same-route scroll-reset.
-                  onClick={item.href === "/" ? handleHomeClick : undefined}
-                />
-              ))}
-            </div>
           </div>
 
-          {/* ACTION CLUSTER — end of the row (visual left in RTL). */}
-          <div className="flex items-center gap-1.5 md:gap-2">
-            {/* Desktop search — MEH-789: quiet icon-only affordance (was the
-                MEH-732 filled-primary action). The hero owns the prominent
-                search field, so a filled green search here was redundant +
-                competed with the add-business CTA + lengthened the pill. Same
-                route + a11y as the mobile circle (:261). */}
+          {/* Desktop search (MEH-3080, Sapir 11/12: «לא מבינים שהחיפוש הוא
+              משהו ממש חשוב», then «כלום, כמו Wolt ו-Yelp»): the site's only
+              search entry, in the MIDDLE of the bar — the grid's centre
+              column, so it sits on the page's axis whatever the two sides
+              hold. A field with its label at the start and the brand's filled
+              magnifier at the end (Airbnb's header search). It opens the same
+              HeaderSearchSheet. */}
+          <Pressable
+            onClick={(e) => openSearch(e.currentTarget)}
+            aria-label={t("home.search.sr_label")}
+            aria-haspopup={onProducers ? undefined : "dialog"}
+            className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}`}
+            data-testid="header-search"
+          >
+            <SearchPillContent label={t("home.search.sr_label")} iconEnd />
+          </Pressable>
+
+          {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
+              takes the rest of the row, for the search pill (MEH-3080). */}
+          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
+            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
+                phone header): a labelled pill, not a bare magnifier, opening the
+                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <Pressable
-              onClick={() => router.push("/producers?focus=1")}
-              aria-label={t("nav.search_label")}
-              className="hidden md:flex items-center justify-center w-11 h-11 rounded-full transition-colors duration-fast ease-quart focus-ring text-fg-muted hover:bg-primary/5"
+              onClick={(e) => openSearch(e.currentTarget)}
+              aria-label={t("home.search.sr_label")}
+              aria-haspopup={onProducers ? undefined : "dialog"}
+              className={`md:hidden flex flex-1 overflow-hidden ${SEARCH_PILL_CLASS}`}
+              data-testid="header-search-mobile"
             >
-              <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
+              <SearchPillContent label={t("nav.search_label")} />
             </Pressable>
+            <HeaderCartLink />
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -541,19 +512,11 @@ export default function Header() {
                 menuRef={userMenuRef}
               />
             ) : (
-              // MEH-732: quiet text link, hidden on /login.
-              // MEH-1964: registration now has a header entry too. Before this
-              // there was NO path to /register from any chrome — a visitor
-              // reached it only through /login or by typing the URL, which is
-              // the one thing a marketplace header must never do (Baymard:
-              // the primary signup action stays reachable from every page).
-              // Deliberately a quiet text link and NOT a pill: MEH-907 removed
-              // the header CTA pill on purpose to leave search as the single
-              // bold action, and that decision stands — this restores
-              // reachability without re-opening the real estate it freed.
-              // While /auth/me is still answering, the links keep their space
-              // but are not painted: a signed-in visitor otherwise saw
-              // «התחברות · הרשמה» for a second and then the avatar (30/10).
+              // One guest entry, «כניסה», hidden on /login (MEH-732). /login
+              // leads a new visitor on to /register (13/12, see LoginAccount).
+              // While /auth/me is still answering, the button keeps its space
+              // but is not painted: a signed-in visitor otherwise saw it for a
+              // second and then the avatar (30/10).
               <span className={`contents ${authLoading ? "[&>*]:invisible" : ""}`}>
                 {!isLoginPage && (
                   <LoginAccount
@@ -561,9 +524,6 @@ export default function Header() {
                     // MEH-3026 (F2): signing in from a page returns her to it.
                     href={loginLinkFor(pathname, locale === "en" ? "/en" : "")}
                   />
-                )}
-                {!isRegisterPage && (
-                  <RegisterAccount label={t("nav.register")} />
                 )}
               </span>
             )}
@@ -574,71 +534,22 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
-            {/* Mobile: search (44px circle) — nav lives in BottomNav (MEH-789 PR-A) */}
-            <Pressable
-              onClick={() => router.push("/producers?focus=1")}
-              aria-label={t("nav.search_label")}
-              className="md:hidden flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted"
-            >
-              <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
-            </Pressable>
           </div>
         </nav>
-      </div>
     </header>
+    {/* Rendered only once opened, so its chunk is not fetched on load. */}
+    {searchOpen && (
+      <HeaderSearchSheet open onClose={() => setSearchOpen(false)} />
+    )}
     </>
   );
 }
 
 /**
- * Nav link — MEH-896 chunk 2 soft active-chip (replaces the MEH-643 gold
- * underline). Polish: tint NEUTRALIZED — bg-text/[0.07] (warm grey) instead of
- * the original bg-primary/10 so the active chip no longer reads as a sibling
- * to the green CTA. Text stays text-primary + font-semibold (two cues —
- * shape + color, AA preserved on both /85 at-rest and /60 scrolled glass).
- * Inactive = plain text-text with primary-ink hover. min-h-touch keeps each
- * link a ≥44px tap target independent of the slim pill chrome (~50px) around it.
- */
-function NavLink({ href, label, active, onClick, pending = false }) {
-  // MEH-3628: load the page from the first touch / hover (Sapir 21/11).
-  const intent = useIntentPrefetch();
-  // MEH-3809: a link whose gate has not answered yet only holds its place —
-  // `invisible` keeps it out of the tab order and the accessibility tree.
-  if (pending) {
-    return (
-      <span aria-hidden="true" data-testid="nav-link-pending" className={`invisible inline-flex items-center min-h-touch px-3 text-base ${active ? "font-semibold" : "font-medium"}`}>
-        {label}
-      </span>
-    );
-  }
-  return (
-    <Link prefetch={false}
-      href={href}
-      {...(active ? {} : intent(href))}
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      className={[
-        "inline-flex items-center min-h-touch px-3 rounded-full text-base transition-colors duration-fast ease-quart focus-ring",
-        active
-          // MEH-896 polish: neutral warm tint (text-token at 7%) instead of
-          // green so the active chip no longer echoes the green CTA. Text
-          // stays primary + semibold (two cues — shape + color, AA preserved).
-          ? "bg-text/[0.07] text-primary font-semibold"
-          : "text-text font-medium hover:text-primary",
-      ].join(" ")}
-    >
-      {label}
-    </Link>
-  );
-}
-
-/**
- * MEH-643/MEH-732 — quiet "כניסה לחשבון" account link (guests). MEH-732
- * dropped the border → no fill, no border (search is the one bold action);
- * hover = ink shift only. Hidden on /login (gated at the call site via
- * isLoginPage). MEH-890 chunk 2: ink is now always primary — the pill is glass
- * in every state, so the surface-aware on-dark branch + over-hero shadow were
- * dropped. Quiet text link (no fill, no border); hover = ink shift only.
+ * The guest's one account entry, «כניסה» (MEH-643 / MEH-732; since 13/12 the
+ * filled pill, and the header's only guest button). Hidden on /login (gated at
+ * the call site via isLoginPage). Desktop only: on a phone the AccountSheet
+ * owns the account entries.
  */
 function LoginAccount({ label, href = "/login" }) {
   return (
@@ -649,27 +560,12 @@ function LoginAccount({ label, href = "/login" }) {
       // desktop and NOT on mobile, and the spec asserts both halves rather
       // than only the one that happens to be present.
       data-testid="header-login-link"
-      className="hidden md:inline-flex items-center justify-center min-h-touch px-2 rounded-full text-base font-medium transition-colors duration-fast ease-quart focus-ring text-primary hover:text-primary-dark"
-    >
-      {label}
-    </Link>
-  );
-}
-
-/**
- * MEH-1964 — quiet "הרשמה" link for guests, the twin of LoginAccount above.
- * Same geometry and the same quiet treatment (no fill, no border, ink shift on
- * hover) so the pair reads as one unit rather than as a CTA competing with
- * search. Hidden on /register* (gated at the call site via isRegisterPage).
- * Desktop-only, matching LoginAccount: on mobile the AccountSheet owns the
- * account entries and the BottomNav owns navigation.
- */
-function RegisterAccount({ label }) {
-  return (
-    <Link prefetch={false}
-      href="/register"
-      data-testid="header-register-link"
-      className="hidden md:inline-flex items-center justify-center min-h-touch px-2 rounded-full text-base font-medium transition-colors duration-fast ease-quart focus-ring text-primary hover:text-primary-dark"
+      // 13/12 (Sapir's staging review, «למה הכניסה וההרשמה הם כפתורים
+      // שונים?»): one guest button, «כניסה», the bar's one filled pill.
+      // /login offers «הרשמה» to a new visitor, as Airbnb, Wolt and
+      // Booking do with one «Log in or sign up» entry. Replaces MEH-1964's
+      // separate «הרשמה» pill (MEH-3080 had made it the filled one).
+      className={buttonLook("primary", "md").replace("inline-flex", "hidden md:inline-flex")}
     >
       {label}
     </Link>
@@ -729,6 +625,9 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       ({ item }) =>
         item.dataGate !== "producer-id-present" || Boolean(user.producer_id),
     )
+    // MEH-4503: an organizer has no /producer/<id> page (404); the dashboard
+    // tab bar hides this row for her too (MEH-2460).
+    .filter(({ item }) => item.id !== "producerPublicPage" || user.producer_kind !== "organizer")
     .filter(({ item }) => item.dataGate !== "orders-on" || ordersOn)
     .filter(({ item }) => item.dataGate !== "staff-of" || Boolean(user.staff_of))
     .map(({ item, surface }) => ({
@@ -881,7 +780,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         <div
           data-testid="user-menu-panel"
           className="absolute top-11 bg-surface-card border border-border rounded-xl shadow-lg p-2 z-user-menu"
-          style={{ minWidth: 240, insetInlineStart: 0 }}
+          // MEH-4503: the avatar sits at the inline END of the header (the left in
+          // Hebrew), so the panel hangs from that edge and opens into the page.
+          // insetInlineStart hung it from the avatar's right edge, so it opened
+          // to the left, 158–186px past the edge of the screen at 1280.
+          style={{ minWidth: 240, insetInlineEnd: 0 }}
         >
           <div className="flex items-center gap-3 px-2 pt-1 pb-3 mb-1 border-b border-border">
             <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary shrink-0">
@@ -972,5 +875,47 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         </div>
       )}
     </div>
+  );
+}
+
+// MEH-3080: the header's search entry looks like a field (Airbnb's header
+// pill): a bordered pill holding the brand's filled magnifier and the words
+// «חיפוש בתי עסק וערים». aria-label repeats it, for md where only the circle shows.
+// MEH-3080 (Sapir 11/12): the desktop field in the middle of the bar — wider
+// and a touch taller than the phone pill, label start, magnifier end.
+const DESKTOP_SEARCH_CLASS =
+  "w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm " +
+  "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
+
+const SEARCH_PILL_CLASS =
+  "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
+  "ps-1.5 pe-3 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
+
+/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean }} props */
+function SearchPillContent({ label, labelClassName = "", iconEnd = false }) {
+  const icon = (
+    <span
+      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "size-[32px]"}`}
+      aria-hidden="true"
+    >
+      <MagnifyingGlass size={18} weight="bold" />
+    </span>
+  );
+  // MEH-3080: the desktop field reads like a text box (label at the start,
+  // quiet), with the green magnifier at its end; the phone pill keeps its
+  // icon-first, bold label.
+  if (iconEnd) {
+    return (
+      <>
+        <span className={`truncate text-base font-medium text-fg-muted ${labelClassName}`}>{label}</span>
+        {icon}
+      </>
+    );
+  }
+  return (
+    <>
+      {icon}
+      <span className={`truncate text-base font-semibold ${labelClassName}`}>{label}</span>
+    </>
   );
 }

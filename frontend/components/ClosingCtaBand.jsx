@@ -97,7 +97,7 @@ export default function ClosingCtaBand({
           unoptimized
           className="mx-auto mb-5"
         />
-        <h2 className="font-headline-lg font-black text-background text-[clamp(28px,6vw,44px)] leading-tight text-balance">
+        <h2 className="font-headline-lg font-bold text-background text-[clamp(28px,6vw,44px)] leading-tight text-balance">
           {title}
         </h2>
         {lines.map((line, i) => (

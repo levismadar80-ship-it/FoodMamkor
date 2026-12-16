@@ -275,8 +275,14 @@ class Wire:
                 outcome=wa_outcome, ok=wa_outcome == "accepted", http_status=http_status
             )
 
-        def fake_mail(to, subject, body, html=None, reply_to=None, test_cause=False, kind=None):
+        self.headers = []
+
+        def fake_mail(  # noqa: PLR0913 — the signature of send_email_result
+            to, subject, body, html=None, reply_to=None, test_cause=False,
+            kind=None, headers=None,
+        ):
             self.mail.append((to, subject, body, test_cause))
+            self.headers.append(headers)
             return "skipped_test" if test_cause else mail
 
         monkeypatch.setattr(outbox.whatsapp, "send_template_result", fake_wa)
@@ -421,8 +427,11 @@ def test_the_business_gets_the_approved_new_order_text_by_email(db, monkeypatch)
     outbox.dispatch_due(db)
     to, subject, body, _ = wire.mail[0]
     assert to == shop.owner.email
-    assert subject == f"{shop.producer.name}: {outbox.NEW_ORDER_SUBJECT}"
-    assert body.startswith("הזמנה חדשה ממהמקור: דנה לוי, ")
+    assert subject.startswith(f"{shop.producer.name}: {outbox.NEW_ORDER_SUBJECT} · ")
+    assert "₪" in subject  # email-structure doc 13/12: the sum in the inbox line
+    assert body.startswith("הזמנה חדשה ממהמקור מחכה לאישור שלכם")
+    assert "\nלקוח: דנה לוי\nטלפון: " in body and "\nלתשלום: " in body
+    assert "לאישור ההזמנה: " in body
     assert "/he/producer/dashboard/orders" in body
 
 
@@ -597,8 +606,9 @@ def test_an_auto_confirmed_order_is_not_announced_as_waiting(db, monkeypatch):
     assert outcome_of(db, wa) == ("skipped", "auto_confirmed", 0)
     assert wire.wa == []
     _, subject, body, _ = wire.mail[0]
-    assert subject == f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT}"
-    assert "לאישור" not in body and "פרטים: " in body
+    assert subject.startswith(f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT} · ")
+    assert "לאישור" not in body and "לפרטי ההזמנה: " in body
+    assert body.startswith(outbox.NEW_ORDER_AUTO_OPENING)
 
 
 def test_a_business_typing_the_deletion_note_still_tells_the_buyer(db):

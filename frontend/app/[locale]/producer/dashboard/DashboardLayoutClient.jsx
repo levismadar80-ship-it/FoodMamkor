@@ -52,6 +52,7 @@ import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
 import DashboardSearch from "@/components/producer/DashboardSearch";
+import Pressable from "@/components/ui/Pressable";
 
 // Tab order is the source of truth for the persistent nav (locked design
 // order: Overview / Edit / Insights / Tools). `exact` marks the index route
@@ -390,7 +391,7 @@ export default function ProducerDashboardLayout({ children }) {
       {(pathname === "/producer/dashboard" || staff) && (
         // MEH-4112: data-after-page — hidden while the page under it still loads (globals.css).
         <div className="md:hidden print:hidden flex justify-center px-4 pt-2 pb-6" data-after-page="">
-          <button
+          <Pressable
             type="button"
             data-testid="dashboard-mobile-logout"
             onClick={logout}
@@ -398,7 +399,7 @@ export default function ProducerDashboardLayout({ children }) {
           >
             <SignOut size={18} aria-hidden="true" />
             {tAccount("logout")}
-          </button>
+          </Pressable>
         </div>
       )}
     </div>

@@ -57,7 +57,6 @@
     "KashrutBadgeStrip": "components/KashrutBadgeStrip.jsx",
     "LanguageToggle": "components/LanguageToggle.jsx",
     "Lightbox": "components/Lightbox.jsx",
-    "LocationBanner": "components/LocationBanner.jsx",
     "LocationModal": "components/LocationModal.jsx",
     "LoginPromptModal": "components/LoginPromptModal.jsx",
     "MapBottomSheet": "components/MapBottomSheet.jsx",

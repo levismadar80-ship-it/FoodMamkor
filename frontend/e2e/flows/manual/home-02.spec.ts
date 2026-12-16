@@ -3,6 +3,7 @@
 // ./_home-shared.ts.
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
@@ -15,12 +16,12 @@ import {
   desktopOnly,
   mobileOnly,
   HERO,
+  LOCATION,
   PROD,
   CTA,
   LOC_MODAL,
   HOME_CHIPS,
   PROMOTED,
-  CARDS,
   CAT_A,
   CAT_EMPTY,
   CATEGORIES,
@@ -123,7 +124,7 @@ test.describe("manual › cause-aware empty state (MEH-1085)", () => {
     await empty.getByRole("button", { name: PROD.clear_category_cta }).click();
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(page).toHaveURL(/\/(he\/?)?(\?|$)/);
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
   });
 });
 
@@ -243,11 +244,14 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 · task 11)", () => {
-  // MT:1269:1 + MT:T11:1 — the button is in the hero chips row, with a glyph,
+  // MT:1269:1 + MT:T11:1 — the button is in the one location control above
+  //   the list (MEH-3080 11/12; it was in the hero chips row), with a glyph,
   //   and no location chip exists before it is pressed.
-  test("the near-me button is in the hero chips row and no location chip exists yet", async ({ page }) => {
+  test("the near-me button is in the location control and no location chip exists yet", async ({ page }) => {
     await gotoWithFeed(page);
     await expect(nearMe(page)).toBeVisible(FIRST_PAINT);
+    await expect(nearMe(page)).toHaveText(LOCATION.near_me);
+    await expect(scope(page).getByTestId("home-location-control")).toContainText(LOCATION.label);
     await expect(nearMe(page).locator("svg")).toHaveCount(1);
     await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
   });
@@ -362,7 +366,8 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
   });
 
   // MT:T11:5 — the in-flight label. DRIFT: the row quotes «מחפשת...»; the live
-  //   string is `home.hero.searching`, read from he.json. The matrix marks this
+  //   string is `home.location.searching` (MEH-3080; was home.hero.searching),
+  //   read from he.json. The matrix marks this
   //   row STALE on the grounds that the loading state can never engage —
   //   refuted: use-home-page.js:643 sets it before the prompt.
   test("while locating, the button shows the searching label and is disabled", async ({ page }) => {
@@ -378,93 +383,69 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     });
     await gotoWithFeed(page);
     await nearMe(page).click();
-    const busy = scope(page).getByTestId("hero-chips-row").getByRole("button", { name: HERO.searching });
+    const busy = scope(page).getByTestId("home-location-control").getByRole("button", { name: LOCATION.searching });
     await expect(busy).toBeVisible(FIRST_PAINT);
     await expect(busy).toBeDisabled();
   });
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › category cards — caption strip + hover zoom (MEH-1224)", () => {
+// Sapir 11/12 («כמו wolt»): ONE category row on home. The photo tiles sit at
+// the top of «בתי עסק מקומיים», one per department group of the chip row, and
+// a tap filters the grid in place (no navigation). The old «גלו לפי קטגוריה»
+// section of ten single-category links is gone.
+test.describe("manual › category tiles — photo, caption, filter in place (MEH-1224 · Sapir 11/12)", () => {
   const catCards = (page: Page) => scope(page).getByTestId("home-category-card");
-
-  // MT:1224:1 — the name sits BELOW the photo, and no text is painted over
-  //   the image. Asserted geometrically (caption box entirely below the image
-  //   box). MEH-3061 removed the card frame and its surface-card fill, so the
-  //   old "the strip is opaque" read is gone: with no frame it could only find
-  //   the page background, which is green whatever the card does.
-  test("the caption sits below the photo, never over it", async ({ page }) => {
+  const open = async (page: Page) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    await expect(catCards(page)).toHaveCount(CARDS.length, FIRST_PAINT);
-    // The grid re-renders once `/categories` resolves (a card with an unresolved
-    // id is an inert <div>, a resolved one a <Link>), which DETACHES the first
-    // render's nodes. Gate on the resolved form before measuring anything.
-    await expect(catCards(page).first()).toHaveAttribute("href", /category=/, FIRST_PAINT);
+    await expect(catCards(page).first()).toBeVisible(FIRST_PAINT);
+  };
+
+  // MT:1224:1 — the name sits BELOW the photo, never over it.
+  test("the caption sits below the photo, never over it", async ({ page }) => {
+    await open(page);
     const card = catCards(page).first();
     await card.scrollIntoViewIfNeeded();
-    // Both rects in ONE evaluate: the card enters on a `whileInView` y-slide, so
-    // two sequential boundingBox() reads can straddle the animation and report an
-    // overlap that never existed on screen (measured: an 18px phantom).
     const rects = await card.evaluate((el) => {
       const f = el.querySelector('[data-testid="home-category-image-frame"]')!.getBoundingClientRect();
       const c = el.querySelector('[data-testid="home-category-caption"]')!.getBoundingClientRect();
       return { frameBottom: f.y + f.height, captionTop: c.y };
     });
-    const caption = card.getByTestId("home-category-caption");
     await expect(card.getByTestId("home-category-image-frame")).toHaveCount(1);
     expect(rects.captionTop, "the caption starts at or below the image's bottom edge").toBeGreaterThanOrEqual(
       rects.frameBottom - 1,
     );
-    await expect(caption, "the caption is its own block, not an overlay on the photo").not.toHaveCSS("position", "absolute");
+    await expect(card.getByTestId("home-category-caption")).not.toHaveCSS("position", "absolute");
   });
 
   // MT:1224:2 — a motion-safe hover zoom on the photo (desktop).
   test("hovering an image card zooms the photo when motion is allowed", async ({ page }, info) => {
-    desktopOnly(info, "the row specifies @1440px with a mouse; there is no hover state on the touch project");
+    desktopOnly(info, "there is no hover state on the touch project");
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await consent(page);
-    await stubTiles(page);
-    await mockApi(page);
-    await gotoHome(page);
-    await expect(catCards(page).first()).toHaveAttribute("href", /category=/, FIRST_PAINT);
+    await open(page);
     const card = catCards(page).first();
     const img = card.getByTestId("home-category-image");
     await card.scrollIntoViewIfNeeded();
     expect(await scaleX(img), "the photo is at rest before the hover").toBe(1);
     await card.hover();
-    // Poll the NUMBER, not a before/after string comparison: the 300ms transition
-    // means any single read can land mid-flight, and the resting value itself
-    // alternates between "none" and an identity matrix.
     await expect
       .poll(() => scaleX(img), { message: "the photo scales UP on hover (motion-safe:group-hover:scale-105)" })
       .toBeGreaterThan(1);
   });
 
-  // MT:1224:3 — under reduce-motion the photo does NOT zoom. This is the mirror
-  //   of the test above, and the PAIR is what discriminates: either alone is
-  //   green on an app that lost the hover zoom entirely.
+  // MT:1224:3 — under reduce-motion the photo does NOT zoom (the pair discriminates).
   test("under reduce-motion the photo does not zoom on hover", async ({ page }, info) => {
     desktopOnly(info, "there is no hover state on the touch project");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await consent(page);
-    await stubTiles(page);
-    await mockApi(page);
-    await gotoHome(page);
-    await expect(catCards(page).first()).toHaveAttribute("href", /category=/, FIRST_PAINT);
+    await open(page);
     const card = catCards(page).first();
-    const img = card.getByTestId("home-category-image");
     await card.scrollIntoViewIfNeeded();
-    expect(await scaleX(img), "the photo is at rest before the hover").toBe(1);
+    expect(await scaleX(card.getByTestId("home-category-image")), "at rest before the hover").toBe(1);
     await card.hover();
-    // Inverted bounded wait (.claude/rules/testing.md): await the UNWANTED event
-    // and require that it times out. A single read straight after `hover()` would
-    // be green on a build where the zoom IS live — it would just be sampling
-    // before the 300ms transition started, which is the green-for-two-reasons
-    // shape. This resolves instantly if the zoom fires and reports false after
-    // the bound if it never does.
+    // Inverted bounded wait: await the UNWANTED zoom and require a timeout.
     const zoomed = await page
       .waitForFunction(
         () => {
@@ -481,105 +462,76 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
     expect(zoomed, "the photo must stay at rest under reduce-motion").toBe(false);
   });
 
-  // MT:1224:4 — the image frame holds its proportion from the first paint (zero
-  //   CLS), which is what the "slow connection" instruction is really testing.
-  test("every image frame locks an aspect ratio, so the cards cannot jump as photos load", async ({ page }) => {
-    await consent(page);
-    await stubTiles(page);
-    await mockApi(page);
-    await gotoHome(page);
-    await expect(catCards(page)).toHaveCount(CARDS.length, FIRST_PAINT);
-    const frames = catCards(page).getByTestId("home-category-image-frame");
-    await expect(frames).toHaveCount(CARDS.length);
-    const ratios = await frames.evaluateAll((els) => els.map((el) => getComputedStyle(el as HTMLElement).aspectRatio));
-    expect(ratios.length).toBe(CARDS.length);
-    for (const r of ratios) expect(r, "every image frame declares an aspect-ratio (zero CLS)").not.toBe("auto");
+  // MT:1224:4 — every frame holds its proportion from the first paint (zero CLS).
+  test("every image frame locks an aspect ratio, so the tiles cannot jump as photos load", async ({ page }) => {
+    await open(page);
+    const ratios = await catCards(page)
+      .getByTestId("home-category-image-frame")
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el as HTMLElement).aspectRatio));
+    expect(ratios.length).toBeGreaterThan(0);
+    for (const r of ratios) expect(r, "every image frame declares an aspect-ratio").not.toBe("auto");
+  });
+
+  test("a tile opens its category page, /producers with the tile's categories (ADR-046 row 5)", async ({ page }) => {
+    await open(page);
+    const tile = catCards(page).filter({ hasText: CAT_A.name }).first();
+    const href = new URL((await tile.getAttribute("href")) ?? "", page.url());
+    expect(href.pathname, "the tile links to the businesses page").toMatch(/\/producers$/);
+    // The ids are the group's, resolved from the categories the server page
+    // holds (not this spec's stubbed ids); categoryTiles' unit test pins
+    // which ids a group carries.
+    const ids = href.searchParams.getAll("category");
+    expect(ids.length, "with the tile's category ids").toBeGreaterThan(0);
+    for (const id of ids) expect(id).toMatch(/^\d+$/);
+    await tile.click();
+    await expect.poll(() => new URL(page.url()).pathname, { message: "the tap leaves home" }).toMatch(/\/producers$/);
+    expect(new URL(page.url()).searchParams.getAll("category").sort()).toEqual([...ids].sort());
   });
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-// MEH-2412 — on a phone the ten category cards are ONE swipeable row, not a
-// 2-hero + 2×4 stack (~1,400px of scroll before the first business).
-// MEH-3061 — desktop is ONE row too: ten equal cells, no heroes, no sideways
-// scroll (the old 4-column grid put the first business ~2,100px down at 1440).
-// The pair discriminates: the phone test is red on the old stack; the desktop
-// test is red on the old 4-column grid (rows, columns and widths all differ).
-test.describe("manual › category cards — one row on phone and desktop (MEH-2412 · MEH-3061)", () => {
+// MEH-2412 · MEH-3061 — the tiles are ONE row on a phone (swipeable) and on
+// desktop (equal grid cells, no sideways scroll).
+test.describe("manual › category tiles — one row on phone and desktop (MEH-2412 · MEH-3061)", () => {
   const grid = (page: Page) => scope(page).getByTestId("home-category-grid");
-  const rail = (page: Page) => scope(page).getByTestId("home-category-rail");
 
-  test("on a phone the cards are one horizontal row with the next card peeking", async ({ page }, info) => {
-    mobileOnly(info, "the row is the phone layout; desktop is covered by the grid test below");
+  const measure = async (page: Page) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    await expect(grid(page).getByTestId("home-category-card")).toHaveCount(CARDS.length, FIRST_PAINT);
+    await expect(grid(page).getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
     await grid(page).scrollIntoViewIfNeeded();
-    const m = await rail(page).evaluate((el) => {
-      const cards = [...el.querySelectorAll('[data-testid="home-category-card"]')].map((c) =>
-        c.getBoundingClientRect(),
-      );
-      // Rows from offsetTop, NOT the rect: each card enters on a `whileInView`
-      // y-slide, so off-screen cards still carry translateY(40px) and their rects
-      // read as a second "row" that the layout never had (measured under load).
-      const tops = new Set(
-        [...el.children].map((w) => (w as HTMLElement).offsetTop),
-      );
-      const box = el.getBoundingClientRect();
-      const visible = cards.filter((r) => r.right > box.left + 1 && r.left < box.right - 1).length;
-      const whole = cards.filter((r) => r.left >= box.left - 1 && r.right <= box.right + 1).length;
-      return { rows: tops.size, scrollW: el.scrollWidth, clientW: el.clientWidth, height: box.height, visible, whole };
-    });
-    expect(m.rows, "all ten cards share one row").toBe(1);
-    expect(m.scrollW, "the row overflows sideways — there is more to swipe to").toBeGreaterThan(m.clientW);
-    // Sapir 07/12 (Wolt-size tiles): the row was 180px with 2.5 cards in view;
-    // the 76px tiles make it ~127px with four whole cards and a fifth peeking.
-    expect(m.height, "the row is one small tile tall (76px tile + name)").toBeLessThanOrEqual(160);
-    expect(m.whole, "four whole tiles are on screen").toBeGreaterThanOrEqual(4);
-    expect(m.visible, "and a fifth peeks in as the swipe cue").toBeGreaterThanOrEqual(5);
-    // Swiping reaches the tenth card: scroll the rail to its far end (RTL, so
-    // the end is the most negative scrollLeft) and require the last card fully
-    // inside the rail's box.
-    const lastInView = await rail(page).evaluate(async (el) => {
-      el.scrollTo({ left: -el.scrollWidth, behavior: "instant" as ScrollBehavior });
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const cards = el.querySelectorAll('[data-testid="home-category-card"]');
-      const last = cards[cards.length - 1].getBoundingClientRect();
-      const box = el.getBoundingClientRect();
-      return last.left >= box.left - 1 && last.right <= box.right + 1;
-    });
-    expect(lastInView, "the tenth card is reachable by swiping to the end").toBe(true);
-  });
-
-  test("on desktop the ten cards are one row of equal cells with no sideways scroll", async ({ page }, info) => {
-    desktopOnly(info, "the ten-column row is the desktop layout");
-    await consent(page);
-    await stubTiles(page);
-    await mockApi(page);
-    await gotoHome(page);
-    await expect(grid(page).getByTestId("home-category-card")).toHaveCount(CARDS.length, FIRST_PAINT);
-    await grid(page).scrollIntoViewIfNeeded();
-    const m = await rail(page).evaluate((el) => {
-      const cards = [...el.querySelectorAll('[data-testid="home-category-card"]')].map((c) =>
-        c.getBoundingClientRect(),
-      );
-      const widths = cards.map((r) => r.width);
-      // Rows from offsetTop — the cards enter on a whileInView y-slide (see above).
-      const tops = new Set([...el.children].map((w) => (w as HTMLElement).offsetTop));
+    return grid(page).evaluate((el) => {
+      const kids = [...el.children] as HTMLElement[];
+      const widths = kids.map((k) => k.getBoundingClientRect().width);
       return {
+        n: kids.length,
+        rows: new Set(kids.map((k) => k.offsetTop)).size,
+        spread: Math.max(...widths) - Math.min(...widths),
+        height: el.getBoundingClientRect().height,
         display: getComputedStyle(el).display,
-        cols: getComputedStyle(el).gridTemplateColumns.split(" ").length,
-        rows: tops.size,
-        widest: Math.max(...widths),
-        narrowest: Math.min(...widths),
         overflows: el.scrollWidth > el.clientWidth + 1,
       };
     });
+  };
+
+  test("on a phone the tiles are one small row of equal tiles", async ({ page }, info) => {
+    mobileOnly(info, "the swipe row is the phone layout");
+    const m = await measure(page);
+    expect(m.n).toBeGreaterThan(0);
+    expect(m.rows, "all tiles share one row").toBe(1);
+    expect(m.spread, "every tile is the same width").toBeLessThanOrEqual(1);
+    expect(m.height, "one small tile tall (76px tile + name)").toBeLessThanOrEqual(160);
+  });
+
+  test("on desktop the tiles are one grid row of equal cells with no sideways scroll", async ({ page }, info) => {
+    desktopOnly(info, "the grid row is the desktop layout");
+    const m = await measure(page);
+    expect(m.n).toBeGreaterThan(0);
     expect(m.display).toBe("grid");
-    expect(m.cols, "ten columns").toBe(10);
-    expect(m.rows, "all ten cards share one row").toBe(1);
-    expect(m.widest - m.narrowest, "every card is the same width — no hero").toBeLessThanOrEqual(1);
+    expect(m.rows, "all tiles share one row").toBe(1);
+    expect(m.spread, "every tile is the same width").toBeLessThanOrEqual(1);
     expect(m.overflows, "no sideways scroll on desktop").toBe(false);
   });
 });
@@ -712,12 +664,28 @@ test.describe("manual › the filter bar stays under the header on a phone (MEH-
   // included, sticks under the header while the grid scrolls — the /producers
   // bar (MEH-3075). Measured against the header's own bottom, so a bar that
   // scrolled away with the page (the old row) reads as far above it.
+  // Sapir 11/12: while the photo tiles are on screen the bar carries NO
+  // category chips (they would repeat the tiles); once the tiles scroll away,
+  // the chips appear in the stuck bar, as Wolt's category row collapses.
   test("after a scroll into the grid the bar sits at the header's bottom, with the category row in it", async ({ page }, info) => {
     mobileOnly(info, "the bar is sticky below lg only; at lg+ it is plain flow");
     await gotoWithFeed(page);
+    // 13/12 (#6472 burn-in, run 49140403650, 2 of 10): the scroll to the last
+    // card brings the mini-map near the screen, and it asks for the unfiltered
+    // catalog (lib/use-catalog-snapshot.js). The fixture answered it with
+    // categories 101/102, while the category list came from the server render
+    // (the real backend's ids), so no tile matched the catalog: the tiles went
+    // away and the chip row kept only «הכל» (`tilesBottom: null`, nth(1)
+    // detached). The catalog has to come from the backend the categories came
+    // from, as on the real site. Registered after the mocks, so it wins.
+    await page.route(
+      (u) => u.pathname.endsWith("/api/producers") && u.search === "",
+      (route) => route.continue(),
+    );
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const bar = scope(page).getByTestId("home-filter-bar");
-    await expect(categoryRow(page)).toHaveCount(1);
+    await scope(page).getByTestId("home-category-grid").scrollIntoViewIfNeeded();
+    await expect(categoryRow(page), "no chips while the tiles are on screen").toHaveCount(0);
     const topBefore = (await bar.boundingBox())!.y;
     // Scroll so the last card is on screen: the bar's own place is far above.
     await cards(page).last().scrollIntoViewIfNeeded();
@@ -732,12 +700,29 @@ test.describe("manual › the filter bar stays under the header on a phone (MEH-
       .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 1);
     expect(Math.round((await bar.boundingBox())!.y)).toBeLessThanOrEqual(Math.ceil(chromeTop) + 1);
     // The category chips ride inside the stuck bar, on screen.
+    await expect(categoryRow(page), "the chips take over once the tiles are gone").toHaveCount(1);
     const box = (await categoryRow(page).boundingBox())!;
     expect(box.y + box.height, "the category row is inside the viewport").toBeGreaterThan(0);
     expect(box.y).toBeLessThan((page.viewportSize()?.height ?? 0) / 2);
     // A tap on the stuck bar brings the results' top back under the header,
     // so the reader is not left below a list that just got shorter.
-    await categoryRow(page).getByRole("button").nth(1).click();
+    // 13/12 (staging run 49052013199, iPhone/WebKit, first try only; 30 of 30
+    // locally): the chip was found, then detached, and the row never came back
+    // in 20 s, so the chips had left the bar (useScrolledPast read the tiles as
+    // on screen again). Not reproduced, so the tap waits for a still page, and
+    // a lost row says where the page and the tiles were instead of timing out.
+    const chip = categoryRow(page).getByRole("button").nth(1);
+    await layoutSettled(chip);
+    await chip.click().catch(async (error) => {
+      const state = await page.evaluate(() => ({
+        scrollY: Math.round(window.scrollY),
+        rows: document.querySelectorAll('#main-content [data-testid="home-category-row"]').length,
+        tilesBottom: Math.round(
+          document.querySelector('#main-content [data-testid="home-category-grid"]')?.getBoundingClientRect().bottom ?? NaN,
+        ),
+      }));
+      throw new Error(`the category chip could not be tapped: ${JSON.stringify(state)}, chromeTop=${chromeTop}`, { cause: error });
+    });
     await expect
       .poll(async () => Math.round((await scope(page).locator("#producers-grid").boundingBox())!.y), {
         message: "the section's top returns to the header's bottom",

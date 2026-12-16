@@ -120,7 +120,7 @@ export default function AdminRecipesPage() {
       {/* Tabs */}
       <div className="flex gap-2 overflow-x-auto">
         {TAB_VALUES.map((value) => (
-          <button
+          <Pressable
             key={value}
             data-testid={`admin-recipes-tab-${value}`}
             onClick={() => setTab(value)}
@@ -131,7 +131,7 @@ export default function AdminRecipesPage() {
             }`}
           >
             {t(`recipes.tabs.${value}`)}
-          </button>
+          </Pressable>
         ))}
       </div>
 

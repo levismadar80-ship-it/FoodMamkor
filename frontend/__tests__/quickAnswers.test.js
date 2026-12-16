@@ -191,7 +191,7 @@ describe("WhatsAppQuestionChips (MEH-1302)", () => {
     const toggle = screen.getByRole("button", { name: /אפשר משלוח ל/ });
     // MEH-3666: the only answer-first question on the page starts open.
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("כן! משלוחים לכל הארץ")).toBeInTheDocument();
+    expect(screen.getByText("כן, יש משלוחים לכל הארץ")).toBeInTheDocument();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });

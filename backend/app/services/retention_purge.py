@@ -15,6 +15,7 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-3535: also `email_outbox`, 30 days after created_at.
           MEH-3839: also `email_events`, 30 days after created_at.
           MEH-3896: also `share_links`, 90 days after expires_at.
+          MEH-4569: also `producer_posts`, 90 days after expires_at.
           Owner MCP: also `oauth_grants` that can never act again.
           MEH-2638: `outreach_leads` declined or registered more than 180
           days ago are UPDATEd — the suggester's name, email and reason set
@@ -65,6 +66,7 @@ from sqlalchemy.orm import Session
 from app.models.email_events import EmailEvent  # MEH-3839
 from app.models.email_outbox import EmailOutbox  # MEH-3535
 from app.models.share_links import ShareLink  # MEH-3896
+from app.models.producer_posts import ProducerPost  # MEH-4569
 from app.models.oauth import OAuthGrant  # owner MCP
 from app.models.models import (
     AlertLog,
@@ -104,6 +106,9 @@ INTEREST_RETENTION_DAYS = 180
 # then delete it.
 OTP_RETENTION_AFTER_EXPIRY = timedelta(days=1)
 
+# MEH-4569: page updates, like share_links — 90 days after expiry.
+POST_RETENTION_AFTER_EXPIRY = timedelta(days=90)
+
 #: Rows per DELETE statement. Small enough that one batch never holds a long
 #: lock on a table the request path writes to; the loop runs until empty.
 BATCH_SIZE = 5000
@@ -128,6 +133,7 @@ class PurgeResult:
     oauth_grants_deleted: int = 0
     suggesters_erased: int = 0
     second_suggestions_erased: int = 0
+    posts_deleted: int = 0
 
 
 def _israel_day_start_utc(day: date) -> datetime:
@@ -463,6 +469,15 @@ def run_purge(
         now - SHARE_LINK_RETENTION_AFTER_EXPIRY,
     )
 
+    # MEH-4569: a business's page update, 90 days after it stopped showing
+    # (the owner's screen and the page show live ones only).
+    posts = _delete_in_batches(
+        db,
+        ProducerPost,
+        ProducerPost.expires_at,
+        now - POST_RETENTION_AFTER_EXPIRY,
+    )
+
     grants = _purge_dead_oauth_grants(db, now)
     suggesters = _erase_old_suggesters(db, today)
     second_suggestions = _erase_old_second_suggestions(db, today)
@@ -482,6 +497,7 @@ def run_purge(
         grants,
         suggesters,
         second_suggestions,
+        posts,
     )
     logger.info("[RETENTION-PURGE] %s", result)
     return result

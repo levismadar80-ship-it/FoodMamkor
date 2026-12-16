@@ -180,16 +180,26 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
             if location.location_precision != "exact":
                 p_lat, p_lng = round(p_lat, 2), round(p_lng, 2)  # = round_coord
             distance = round(haversine_km(lat, lng, p_lat, p_lng), 2)
-        out.append(
-            _public_row(
-                offer,
-                location,
-                producer,
-                typical.get(producer.id) or ([], None),
-                distance,
-            )
+        row = _public_row(
+            offer,
+            location,
+            producer,
+            typical.get(producer.id) or ([], None),
+            distance,
         )
+        # The pickup pin, by the bag page's rule (exact point only). The list
+        # route's schema has no lat/lng and drops them; the MCP map reads them.
+        row["lat"], row["lng"] = _exact_pin(location)
+        out.append(row)
     return out
+
+
+def _exact_pin(location: ProducerLocation) -> tuple[Any, Any]:
+    """The pickup point, only when it is exact (MEH-829: an approximate
+    point's coordinates never leave the API)."""
+    if location.location_precision != "exact":
+        return None, None
+    return location.lat, location.lng
 
 
 def kosher_verified(producer: Producer) -> bool:
@@ -332,8 +342,7 @@ def offer_detail(
     # business can switch the point to approximate later; then the pin is not
     # sent (MEH-829: an approximate point's coordinates never leave the API).
     exact = location.location_precision == "exact"
-    out["lat"] = location.lat if exact else None
-    out["lng"] = location.lng if exact else None
+    out["lat"], out["lng"] = _exact_pin(location)
     # MEH-3593: the point's own; withheld with the pin on an approximate point.
     out["pickup_note"] = location.pickup_note if exact else None
     out["producer"]["short_description"] = (

@@ -33,7 +33,9 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="minimap" /> }));
 vi.mock("@/components/Breadcrumb", () => ({
-  default: ({ className }) => <nav data-testid="breadcrumb" className={className} />,
+  default: ({ className, phoneBack = true }) => (
+    <nav data-testid="breadcrumb" className={className} data-phone-back={String(phoneBack)} />
+  ),
 }));
 vi.mock("@/lib/israel-date", () => ({ israelToday: () => "2026-10-29" }));
 
@@ -218,11 +220,12 @@ describe("MEH-2989 — no repeated information", () => {
     expect(screen.getByTestId("experience-date").textContent).toMatch(/20 בנובמבר 2026/);
   });
 
-  it("the breadcrumb is desktop only", async () => {
+  // MEH-4603: Breadcrumb itself is desktop only and adds «→ חזרה» on a phone
+  // (Breadcrumb.test.jsx). This page shows its own «→ חזרה» on every width,
+  // so it must turn the component's off, or a phone shows two.
+  it("the breadcrumb adds no second «חזרה» on a phone", async () => {
     await renderWith();
-    expect(screen.getByTestId("breadcrumb").className.split(" ")).toEqual(
-      expect.arrayContaining(["hidden", "lg:block"]),
-    );
+    expect(screen.getByTestId("breadcrumb").dataset.phoneBack).toBe("false");
   });
 
   it("category «אחר» → no chip", async () => {

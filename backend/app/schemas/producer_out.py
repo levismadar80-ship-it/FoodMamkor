@@ -22,6 +22,7 @@ from pydantic import (
 from app.services.open_saturday import opens_on_saturday
 from app.utils.clock import israel_today
 from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
+from app.services.testimonials import approved_urls  # MEH-4271: one public gate
 from app.schemas.catalog import (
     CategoryOut,
     DeliveryAreaOut,
@@ -35,6 +36,7 @@ from app.schemas.registration import ProducerOwnerSummary
 from app.schemas.producer import normalize_google_place_id
 from app.schemas.rescue import RescueTodayOut
 from app.schemas.producer_video import VideoOut
+from app.schemas.producer_posts import ProducerPostOut  # MEH-4569
 
 
 class KashrutCertRef(BaseModel):
@@ -540,17 +542,13 @@ class ProducerDetailOut(ProducerListOut):
 
     # MEH-4271: customer-praise screenshots, admin-APPROVED URLs only. The
     # column holds pending/rejected too; this filter is the one public gate
-    # (same rule as services/testimonials.approved_urls). Never a review.
+    # (services/testimonials.approved_urls owns the rule). Never a review.
     testimonial_images: list[str] = []
 
     @field_validator("testimonial_images", mode="before")
     @classmethod
     def _approved_testimonials_only(cls, v: Any) -> list[str]:
-        return [
-            str(e["url"])
-            for e in (v or [])
-            if isinstance(e, dict) and e.get("status") == "approved" and e.get("url")
-        ]
+        return approved_urls(v)
 
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
@@ -582,6 +580,10 @@ class ProducerDetailOut(ProducerListOut):
     # and how many days ahead a request must be. None = it does not. Set by
     # the business page route only (product_order_custom.custom_request_lead_days).
     custom_request_lead_days: int | None = None
+    # MEH-4572: «הכי מוזמנים» — up to 4 product ids the business's customers
+    # ordered most, site and hand-added orders (services/popular_products.py). Business page
+    # route only, and only while it takes site orders; [] everywhere else.
+    popular_product_ids: list[str] = []
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = None
     # MEH-1490: admin-mapped Google Maps Place ID. Exposed on read so the admin
@@ -599,6 +601,10 @@ class ProducerDetailOut(ProducerListOut):
     # MEH-339: the approved, still-reachable video, or None. Read from the model
     # property `Producer.video`, never from the pending columns.
     video: VideoOut | None = None
+    # MEH-4569: the business's live page updates, newest first (at most
+    # MAX_LIVE_POSTS). Filled by services/producer_detail.detail_payload for
+    # the public page; every other builder leaves it empty (no ORM attribute).
+    posts: list[ProducerPostOut] = []
 
     model_config = {"from_attributes": True}
 
@@ -913,6 +919,9 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # important first (services/customer_questions.py). Filled by GET/PUT
     # /producers/me; empty on every other serializer path.
     customer_questions_missing: list[str] = []
+    # Every question asked of a business like this, answered or not (the «Y»
+    # of the card's «X מתוך Y»), same source and paths.
+    customer_questions_asked: list[str] = []
     # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
     # (services/dismissed_hints.py). Owner-only.
     dismissed_hints: list[str] = []

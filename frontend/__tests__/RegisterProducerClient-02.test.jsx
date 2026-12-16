@@ -5,7 +5,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within, cleanup } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
+import { registerPosts } from "./helpers/register-post";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
 // 5-frame nav (MEH-847), city/address payload (MEH-853), short_description
@@ -255,7 +257,7 @@ beforeEach(() => {
 // of "מתחילים" (not an auto-skip-under-test flag) so every walk exercises the
 // production entry path before reaching frame 01.
 async function renderWizard() {
-  render(<RegisterProducerClient />);
+  render(<RegisterProducerClient />, { wrapper: FreshSwr });
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
 }
 
@@ -299,7 +301,7 @@ function selectReferral(value = "instagram") {
 describe("RegisterProducerClient — logged-in producer/admin gate (MEH-1489)", () => {
   it("producer sees the gate (dashboard CTA), never the preflight or wizard", async () => {
     authState.user = { email: "p@example.com", role: "producer" };
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("register-producer-gate")).toBeInTheDocument();
     expect(screen.getByText(`${K}.gate.producer_heading`)).toBeInTheDocument();
     // CTA reuses the account-menu dashboard label (no new i18n key).
@@ -311,7 +313,7 @@ describe("RegisterProducerClient — logged-in producer/admin gate (MEH-1489)", 
 
   it("admin sees the gate with NO dashboard CTA (separate-account message)", async () => {
     authState.user = { email: "a@example.com", role: "admin" };
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("register-producer-gate-admin")).toBeInTheDocument();
     expect(screen.getByText(`${K}.gate.admin_heading`)).toBeInTheDocument();
     expect(screen.queryByText("account.menu.dashboard")).not.toBeInTheDocument();
@@ -320,7 +322,7 @@ describe("RegisterProducerClient — logged-in producer/admin gate (MEH-1489)", 
 
   it("logged-in consumer (role consumer) still gets the wizard — no gate", async () => {
     authState.user = { email: "c@example.com", role: "consumer" };
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("register-hero-heading")).toBeInTheDocument();
     expect(screen.queryByTestId("register-producer-gate")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-producer-gate-admin")).not.toBeInTheDocument();
@@ -525,7 +527,7 @@ async function fillWizardAndSubmit() {
   await fillDetailsToStory();
   screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
   fireEvent.click(screen.getByText(`${K}.actions.submit`));
-  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
 }
 
 describe("non-upgrade confirm screen — the way in that exists (MEH-2920)", () => {
@@ -680,7 +682,7 @@ describe("RegisterProducerClient — CONFIRM scrolls to the top (MEH-2138 chunk 
   async function fillStoryAndSubmit() {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
   }
 
   /** The requirement, not the spelling of it. `behavior` is asserted as
@@ -896,8 +898,8 @@ describe("MEH-2241 chunk B — a typed town CitySearch could not match is as mis
     api.post.mockResolvedValue({ data: {} });
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const [, body] = api.post.mock.calls[0];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const [, body] = registerPosts(api.post)[0];
     expect(body).not.toHaveProperty("city_known");
     expect(body.city).toBe("תל אביב");
   });

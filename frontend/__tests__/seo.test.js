@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import {
   buildTitle,
   buildDescription,
@@ -10,6 +11,7 @@ import {
   serializeJsonLd,
   SITE_URL,
 } from "@/lib/seo";
+import { R2_IMAGE_HOST } from "@/lib/cloudinary"; // MEH-4190
 
 const fullProducer = {
   id: 42,
@@ -113,6 +115,18 @@ describe("ogImage", () => {
     expect(ogImage(url)).toBe(
       "https://res.cloudinary.com/demo/image/upload/w_1200,h_630,c_fill,f_auto,q_auto/v1/photo.jpg",
     );
+  });
+
+  it("a stored photo of our cloud is the R2 JPEG copy (MEH-4190)", () => {
+    const url = "https://res.cloudinary.com/dfzpscjks/image/upload/v1700000000/mehamakor/u/ab/a.jpg";
+    expect(ogImage(url)).toBe(`${R2_IMAGE_HOST}/og/w1200/v1700000000/mehamakor/u/ab/a.jpg`);
+  });
+
+  it("a kashrut certificate or an unversioned upload of our cloud stays on Cloudinary", () => {
+    const cert = "https://res.cloudinary.com/dfzpscjks/image/upload/v1/mehamakor/kashrut/c.jpg";
+    const bare = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/a.jpg";
+    expect(ogImage(cert)).toBe(cert.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/"));
+    expect(ogImage(bare)).toBe(bare.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/"));
   });
 
   it("passes non-Cloudinary URLs through untouched", () => {
@@ -275,7 +289,9 @@ describe("buildJsonLd", () => {
 
   it("includes FULL images array (not just the first)", () => {
     const business = getBusiness(buildJsonLd(fullProducer));
-    expect(business.image).toEqual(fullProducer.images);
+    // MEH-4190: each one passes through optimizeCloudinary (our R2 copy, or a
+    // width-capped Cloudinary URL for another cloud), never the raw original.
+    expect(business.image).toEqual(fullProducer.images.map((u) => optimizeCloudinary(u)));
     expect(business.image.length).toBe(2);
   });
 
@@ -347,11 +363,41 @@ describe("buildJsonLd", () => {
     expect(crumb.itemListElement[0].name).toBe("ישראל");
     expect(crumb.itemListElement[0].position).toBe(1);
     expect(crumb.itemListElement[1].name).toBe("חלב וגבינות");
-    expect(crumb.itemListElement[1].item).toContain("/producers?category=");
+    // MEH-4605: the list filters by id — the crumb used to carry the NAME.
+    expect(crumb.itemListElement[1].item).toBe(`${SITE_URL}/producers?category=1`);
     expect(crumb.itemListElement[2].name).toBe("רחובות");
     expect(crumb.itemListElement[2].item).toContain("/producers?city=");
     expect(crumb.itemListElement[3].name).toBe("חוות השקמה");
     expect(crumb.itemListElement[3].item).toBe(`${SITE_URL}/havat-hashikma`);
+  });
+
+  // MEH-4605: the category crumb names the national category page when that
+  // page exists (slug + REGION_PAGE_MIN businesses), else the always-200 list.
+  // Cells: (page exists) · (under the minimum) · (count unknown) · (no slug).
+  describe("category crumb target (MEH-4605)", () => {
+    const withSlug = {
+      ...fullProducer,
+      categories: [{ id: 1, slug: "dairy", name: "חלב וגבינות" }, { id: 2, slug: "bakery", name: "מאפים" }],
+    };
+    const crumbItem = (producer, totals) =>
+      getBreadcrumb(buildJsonLd(producer, "he", null, totals)).itemListElement[1].item;
+
+    it("points at /producers/<slug> when the primary category has enough businesses", () => {
+      expect(crumbItem(withSlug, { 1: 5 })).toBe(`${SITE_URL}/producers/dairy`);
+    });
+
+    it("keeps /producers?category=<id> under the minimum — the category page is a 404 there", () => {
+      expect(crumbItem(withSlug, { 1: 4 })).toBe(`${SITE_URL}/producers?category=1`);
+    });
+
+    it("keeps /producers?category=<id> when the count is unknown", () => {
+      expect(crumbItem(withSlug, null)).toBe(`${SITE_URL}/producers?category=1`);
+      expect(crumbItem(withSlug, { 2: 50 })).toBe(`${SITE_URL}/producers?category=1`);
+    });
+
+    it("keeps /producers?category=<id> for a category with no slug", () => {
+      expect(crumbItem(fullProducer, { 1: 50 })).toBe(`${SITE_URL}/producers?category=1`);
+    });
   });
 
   it("skips breadcrumb gaps when category or city is missing", () => {
@@ -652,7 +698,7 @@ describe("MEH-2789 — hasOfferCatalog", () => {
   it("carries description and an absolute image only when present", () => {
     const [cheese, labneh] = getCatalog(withProducts).itemListElement;
     expect(cheese.itemOffered.description).toBe("מיושנת 60 יום");
-    expect(cheese.itemOffered.image).toBe("https://res.cloudinary.com/demo/image/upload/v1/cheese.jpg");
+    expect(cheese.itemOffered.image).toBe(optimizeCloudinary("https://res.cloudinary.com/demo/image/upload/v1/cheese.jpg")); // MEH-4190
     expect(labneh.itemOffered.description).toBeUndefined();
     expect(labneh.itemOffered.image).toBeUndefined();
   });

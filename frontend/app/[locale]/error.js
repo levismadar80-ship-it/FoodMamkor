@@ -22,11 +22,11 @@ export default function GlobalError({ error, reset }) {
   }, [error]);
 
   return (
-    <main className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
+    <div className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
       <div className="text-center max-w-md">
         <Link href="/" className="inline-block mb-8" tabIndex={-1} aria-hidden="true">
-          {/* MEH-4380: the lockup in the page's language (Hebrew images incl.
-              the MEH-4353 dark one on /he, seeds + «Mehamakor» on /en). The
+          {/* MEH-4380: the lockup in the page's language (seeds + «מהמקור» on
+              /he, seeds + «Mehamakor» on /en; live text since MEH-3080). The
               link is aria-hidden, so the lockup needs no alt. */}
           <LogoLockup locale={locale} width={120} height={40} className="mx-auto" />
         </Link>
@@ -70,6 +70,6 @@ export default function GlobalError({ error, reset }) {
           </pre>
         )}
       </div>
-    </main>
+    </div>
   );
 }

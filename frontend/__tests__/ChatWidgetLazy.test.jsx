@@ -85,7 +85,18 @@ describe("ChatWidgetLazy", () => {
   // MEH-2512: on phones the launcher sat over primary form buttons (login
   // submit, register preflight, password field, contact input). Form pages
   // ask the widget to skip mobile; desktop keeps it.
-  it.each(["/login", "/register", "/register/producer", "/forgot-password", "/reset-password", "/contact"])(
+  it.each([
+    "/login",
+    "/register",
+    "/register/producer",
+    "/forgot-password",
+    "/reset-password",
+    "/contact",
+    "/oauth/authorize",
+    "/claim/abc",
+    "/owner-invite/abc",
+    "/staff-invite/abc",
+  ])(
     "asks the widget to hide on mobile on the form page %s",
     async (route) => {
       mockUsePathname.mockReturnValue(route);

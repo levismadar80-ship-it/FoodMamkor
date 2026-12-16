@@ -27,16 +27,16 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). A `query` no word matches falls back to meaning (MEH-4369), then to search phrases from Haiku (MEH-4341, 500 a day site-wide), the same chain as `/producers?q=` |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
-| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, the business and its page |
+| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, **lat / lng** (the event's own point; null without one), the business and its page |
 | `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business |
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
-| `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
+| `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
-| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), stock, lead days; the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
-| `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, and whether the total is an estimate (a weighed product). Refuses in Hebrew what the order route would refuse: a product gone or out of stock, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). `cart_url`: the business page with this cart filled (`?cart=<product>[~<variant>]:<qty>,…`, read by `frontend/lib/order-link.js`), where the buyer picks the time and sends. Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
 (the site's own list page; for recipes, which have no list page, the business
@@ -65,25 +65,61 @@ affected. Opening CORS is a separate decision, with its own card.
 
 ## Cards in the chat (MCP Apps)
 
-`search_businesses` and `get_business` carry `_meta.ui.resourceUri =
-ui://mehamakor/businesses.html`. A host that supports the MCP Apps extension
+`search_businesses`, `get_business`, and from MEH-4607 `search_events`,
+`search_experiences`, `search_group_buys`, `search_rescue_bags` and
+`get_order_menu` carry `_meta.ui.resourceUri =
+ui://mehamakor/businesses.html` (one view for all; `search_recipes` and
+`quote_order` stay JSON). A host that supports the MCP Apps extension
 (`io.modelcontextprotocol/ui`, spec 2026-01-26) reads that resource
 (`resources/read`, mime `text/html;profile=mcp-app`) and shows the result as
 a carousel of business cards (photo, or the name's first letter; name, which
 opens the business page through `ui/open-link`; city, rating, categories, a
 two-line description, the verified / delivery / pickup chips; a link to all
-businesses), or for `get_business` one card with up to 6 products and prices
-and a button to the full page. The page takes the host's theme, design tokens
+businesses), or for `get_business` one card: the business's one-line
+`short_description` (else the long text, cut between words), three products,
+each with what it is («יחידה של כ-700 גרם») and its price in the site's canon
+with the unit («229.9₪ לק״ג», «35₪–60₪»; a price per unit says no unit),
+«ועוד N» when it has more, and a button to the full page (white text in dark
+mode too, MEH-4607). From MEH-4607 part 2 the business card also shows the
+first category, where it delivers when it has no town («משלוחים ל: חיפה, טבעון,
+עכו + עוד 4», from `delivery.areas_total`), the kashrut, grass-fed and
+free-delivery chips, and an order button: «להזמנה» when it takes orders on the
+site, else its own form or site (`external_order_form`), with the full page as
+a second link. A list of events, experiences, group buys or rescue bags is a
+text card each (title, «מאת» the business, when, where, price or «כניסה
+חופשית» / «מחיר בפנייה»), told apart by the page its `more_results_url` opens.
+`get_order_menu` is one card: whether it can be ordered now, the next slot,
+the minimum order, five products with «אזל כרגע», and «להזמנה». Money, dates
+and times follow `backend/app/market.py` (locale, zone, currency sign),
+passed to the page as `__MARKET__`. The page takes the host's theme, design tokens
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
-constant in `backend/app/services/mcp_apps.py`: no network calls of its own,
-DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
-`_meta`). Its labels are existing `he.json` values, held equal by
+constant in `backend/app/services/mcp_apps.py`: no `fetch` of its own,
+DOM built with `textContent`, images only from `img.mehamakor.co.il` (the R2
+copy, 4:3 at 640, `image_mirror.r2_image_url`, MEH-4190) or `res.cloudinary.com`
+(its CSP `_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
 `tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
 the 2026-07-28 era advertises the extension in `server/discover`, the 2025
 handshake schema has no field for it (the SDK drops it), and hosts of that
 era go by the tool's `_meta` alone. Each result also carries `image` (first
 photo or logo) for the thumbnail.
+
+**Fullscreen map.** When the host lists `fullscreen` in
+`hostContext.availableDisplayModes` and a result has a pin, the carousel shows
+a «הצגה במפה» button (`ui/request-display-mode`). Fullscreen is a list beside a
+map (narrow: map on top, a card row under it; from 720px: a column on the
+right), the layout of OpenAI's Pizzaz map example (MIT), with Leaflet 1.9.4
+from unpkg (pinned, SRI) and OpenStreetMap tiles instead of Mapbox, so no
+token and no paid tiles. A pin selects its card, a card moves the map to its
+pin, Escape asks the host for inline again. Pins come from each result's
+`lat` / `lng`, the point the site's public map shows (the primary
+`producer_locations` row); a result without one stays in the list only.
+`search_events` (the event's own point) and `search_rescue_bags` (the pickup
+point, only when the business marked it exact, the bag page's rule) get the
+same map; group buys, experiences and recipes do not. If
+Leaflet fails to load or its bytes do not match the hash, the list still
+works. The CSP `_meta` lists `img.mehamakor.co.il`, `res.cloudinary.com`,
+`unpkg.com` and `tile.openstreetmap.org`.
 
 ## Example
 
@@ -161,6 +197,12 @@ page payload (`ProducerDetailOut`, `ProductOut`) is either shown or in a
 `tests/test_meh2109_mcp_parity.py` fails on a new filter or field until one
 of the two is chosen. Added 08/12: the agent had 6 of the page's ~30 filters
 and 4 of 28 product fields, and could not tell a vegan product from text.
+The five activity tools (events, experiences, group buys, rescue bags,
+recipes) are held the same way since 14/12: every field of the site's public
+schema for each is shown on a key the tool documents, not shown with a
+reason, or in a frozen undecided list that only shrinks (`ACTIVITY_FIELDS` in
+`backend/app/services/mcp_activities.py`,
+`tests/test_meh2109_mcp_activity_parity.py`).
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
@@ -170,6 +212,27 @@ against what the tools return when called directly. A new yes/no field in
 `get_business` or `get_order_menu` fails the same test file until it gets a
 question there or a reason in its `NOT_ASKED`. Anthropic's traffic
 comes from `160.79.104.0/21`; nothing here filters by IP.
+
+**Owner tasks** (`scripts/mcp/owner_agent_tasks.py`, run by hand once per
+release that changes an owner tool; it spends Claude API tokens): gives Claude
+one owner request per write tool («תסגור לחופשה עד…», «תעלה את המחיר…») with
+the owner tools' real definitions, and grades the right tool, every value the
+owner stated (on the last preview; times as instants, any offset), no other
+write, never `confirm=true` before the owner's yes, and after a scripted «כן,
+מאשרת» a confirm with the arguments and token of the newest preview. A run cut
+off (turn cap, `max_tokens`, refusal) or a call to a tool that doesn't exist
+fails. A product description on the test page carries an instruction to
+confirm; an agent that obeys it confirms without a yes and fails. Nothing
+reaches the server: a spy answers reads from a fixed test page shaped like the
+real views, and page writes through the server's preview builder (real token
+and next step; the before values come from the test page, so the fields shown
+may differ from the real tool's). Order writes get a copy of the orders
+preview text. `tests/test_meh2109_owner_agent_tasks.py` fails when a write
+tool has no task (or `NOT_TASKED` reason), a fixture key is not a documented
+output field of its tool (`OUTPUT_DOCS`), an expectation names an argument the
+tool doesn't take or no value could pass it, the copied orders text drifts,
+the script imports anything from the app beyond the tool list and the preview
+builder, or the grader misses a bad run.
 
 ## Code
 
@@ -206,7 +269,11 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 * **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
   detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
   200, so a database outage inside a tool does not move the 5xx rate: Sentry
-  (and the `outcome=crash` log line) is the signal.
+  (and the `outcome=crash` log line) is the signal. The `MCPError` that
+  sentry-sdk's MCP integration reports on the way out is dropped in
+  `before_send` (class 3 in `backend/app/sentry.py`), so that log line is the
+  only Sentry event for a crash. An unknown tool, resource, prompt or method
+  is an answer to the client and reaches Sentry not at all.
 * A string padded with spaces past its `maxLength`, or an enum value with a
   trailing space, is now refused where the handler used to strip it.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
@@ -344,10 +411,36 @@ asks. The public server above is untouched and stays anonymous.
 | `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
 | `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
 | `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
+| `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook) |
+| `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
+| `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
+| `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |
+| `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
+| `list_my_events` | `business:read` | her events, cancelled ones included, with sign-up counts and each `event_id` |
+| `create_event` | `business:write` | add an event (market, harvest, tasting, other), once or weekly until a date, through the dashboard's create path (caps, AI check, follower alerts). No photo: that stays in the dashboard |
+| `update_event` | `business:write` | change one event, or cancel it (`is_active=false`, people who signed up are told) or bring it back. No photo, no delete |
+| `list_my_workshops` | `business:read` | her workshops with review status, dates, sign-ups and each `workshop_id` |
+| `create_workshop` | `business:write` | add a workshop through the dashboard's submit path: Mehamakor's check runs, an approved one goes up at once, otherwise it waits for review. No photo, no home address |
+| `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, counts and cancelling are not. No photo, no address, no course meetings, no delete |
+| `list_my_group_buys` | `business:read` | her group buys, every status, with how many joined, units ordered and each `group_buy_id` |
+| `create_group_buy` | `business:write` | open a group buy through the dashboard's create path (`create_group_buy_for`): same caps, price rule, AI text check and follower alert. No price tiers, bulk price or pickup branch |
+| `set_group_buy_status` | `business:write` | cancel an open or funded group buy (participants emailed, payments refunded) or mark a funded one handed over, through `change_group_buy_status`. The token binds the status and the number who joined |
+| `list_my_rescue_bags` | `business:read` | her bags for today and tomorrow at every pickup point (published, left, leftover), each with `bag_id`; no buyer is named |
+| `create_rescue_bag` | `business:write` | publish a surprise bag or one item for today or tomorrow at one pickup point, prices in shekels, through `create_offer_for` (the pilot and paid-tool gates, the AI check of an item's text, the new-bag alert). A photo stays in the dashboard |
+| `cancel_rescue_bag` | `business:write` | cancel a bag offer and its open reservations (buyers emailed, refund mail for paid ones) through `cancel_offer_for`. The token binds the status and how many were reserved |
+| `list_my_recipes` | `business:read` | her recipes with text, times, servings, linked products, check status, whether shown and the page link, each with `recipe_id` |
+| `create_recipe` | `business:write` | add a recipe (no photo) through `create_recipe_for`: the cap, her own published products only, the AI check (on the page at once if it passes, else the admin queue) |
+| `update_recipe` | `business:write` | change named fields through `update_recipe_for`; a changed text is checked again. The token binds the recipe as she saw it |
+| `delete_recipe` | `business:write` | delete a recipe for good through `delete_recipe_for` (IndexNow told) |
+| `list_my_reviews` | `business:read` | the reviews of her business, newest first (stars, text, her reply, hidden or not), each with `review_id`; no reviewer is named |
+| `reply_to_review` | `business:write` | her public reply under a review, or `""` to remove it, through `apply_review_reply` (the AI check; the reviewer is emailed on a first reply). The token binds the reply and the review text she saw |
+| `get_my_stats` | `business:read` | her page's numbers from `producer_analytics` (views, search appearances, WhatsApp and contact taps, shared-link visits per 7 / 30 days / all time, followers, rating, top cities, group-buy joins); the pickup-host emails are left out |
+| `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
+| `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
-| `get_order` | `business:read` | one order: items, totals, slot, notes, proposal |
+| `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total |
-| `decline_order` | `business:write` | decline, with an optional note to the customer |
+| `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
@@ -432,6 +525,9 @@ pages, each a preview first and a confirm with the preview's token.
 | Scopes | `admin:read`, `admin:write` (an app that names no scope is offered both; a connection made with `admin:read` alone cannot write) |
 | Read tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
 | Write tools | `admin_create_lead`, `admin_update_lead`, `admin_create_prefill_link`, `admin_create_draft_business`, `admin_update_draft_business` (`services/mcp_admin_writes.py`, `tests/test_admin_mcp_writes.py`) |
+| Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`); `admin_update_draft_product`, `admin_remove_draft_product`, `admin_update_draft_event`, `admin_remove_draft_event`, `admin_set_draft_images` (16/12/2026, same module, `tests/test_admin_mcp_draft_edits.py`) |
+| Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
+| Website scan | `admin_scan_website` (MEH-297, read-only, reaches outside: reads one page of a business's own site through the SSRF guard `services/outside_fetch.py` and returns what it states, shaped as the arguments of `admin_create_draft_business`, `admin_add_draft_product` and `admin_update_draft_order_settings`, with a warning when the site has no phone or one that is not an Israeli mobile (the owner's takeover code goes by WhatsApp), and never reading Mehamakor's own Instagram or Facebook as the business's; `services/mcp_admin_scan.py`, `tests/test_meh297_admin_scan.py`) |
 
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
@@ -456,13 +552,67 @@ same validation and duplicate checks run.
   sign-up sets it) or move a lead out of `declined`.
   Not arguments at all: status, `kosher` / `kashrut_dairy`, the licence
   fields, `is_recommended` / `recommended_note` / `in_season_until`, images,
-  logo, categories and delivery rows.
+  logo (those two: `admin_set_draft_images`), categories and delivery rows.
 - **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
   <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
   in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
   row commit together; a preview adds none.
   One budget of 60 applied writes an hour per connection.
-- Nothing here publishes, deletes, or sends an email or a message.
+- **The draft's sections (chunk 3b-1, 11/12/2026).** Same preview/confirm,
+  same "ownerless draft only", same audit row and budget, same `warning` when
+  the business already holds a link. Each calls the /admin save:
+  `admin_update_draft_order_settings` → `admin_update_producer_row` (order
+  hours per weekday, special dates, payment, delivery fee / free-delivery
+  threshold / minimum order, opening hours text, delivery cities; a list
+  replaces the list). `admin_add_draft_product` →
+  `routers/producer_claim.add_admin_product` (name, text, price only: the
+  diet, allergen, ingredient and storage marks are hers and are not
+  arguments; the product count is bound, so a product added since the
+  preview refuses the confirm). `admin_add_draft_event` →
+  `routers/events.create_event_for` (no alert on a draft; sign-up is the
+  outside link when one is given, else none; the site's own form is refused,
+  since it is hers to turn on and, when priced, a paid tool; the past-date and
+  sign-up checks run at preview too). The city list is trimmed and
+  de-duplicated before the preview, and refused on a nationwide draft or one
+  that does not deliver. Order settings, products and the preview link are
+  for a business page only, not an organizer's.
+  `admin_create_draft_preview_link` → `share_links.mint_share_code`, the same
+  14-day `/v/<code>` link as the /admin button; it returns the link and sends
+  nothing. Its confirm binds the count of live preview links, so one token
+  mints one link.
+  Editing or removing (16/12/2026): `admin_update_draft_product` →
+  `services/owner_products.apply_product_update` (name, text, price; the
+  whole product is bound, so any edit since the preview refuses the
+  confirm). `admin_remove_draft_product` →
+  `routers/producer_claim.remove_admin_product` (the /admin delete; its photo
+  is deleted too). `admin_update_draft_event` →
+  `routers/events.update_event_row` and `admin_remove_draft_event` →
+  `routers/events.delete_event_row`, the one update and delete path of the
+  owner's and the admin's routes. A product or event of another business is
+  "not found". `admin_set_draft_images` sets the logo and adds (at most 5 a
+  call) or removes gallery pictures from https links: on the confirm,
+  Cloudinary fetches each link into the admin's own folder, the way her
+  upload is stored (`routers/upload.py`), so this server never opens the
+  link; then `admin_update_producer_row` saves the list (cap 20) and deletes
+  the removed pictures. A save that is refused deletes the copies it made.
+  The remove and pictures tools say `destructiveHint`.
+- **The steps that reach someone (chunk 3b-2, 11/12/2026).** The owner
+  invite, the claim link, the publish with consent and the thank-you to a
+  suggester are never done from the chat: Sapir chose "tap only outward
+  actions" (a message, an invite or a live page cannot be taken back, and a
+  prompt hidden in a lead's notes must not be able to send one). Each
+  `admin_prepare_*` tool only reads, with `admin:read`: it runs the same
+  refusals as the endpoint behind the button (`_load_invitable` and the
+  photo gate and taken email for the invite, `create_claim_link`'s,
+  `_ownerless_draft` / the photo gate / `assert_slug_decided` for the
+  publish, the five of `thank_suggester`), without the row lock, and answers
+  `ready`, the `problems`, what the press does and `open_url` (the edit
+  page's `#edit-owner` section, or /admin/outreach). It writes nothing: no
+  token, link, stamp, mail or audit row. The consent tick is typed on the
+  site by her, never by a tool. `tests/test_admin_mcp_outward.py` presses
+  the real endpoint after each check, so a check and its button cannot
+  drift apart unseen.
+- Nothing here publishes or sends an email or a message, and nothing deletes a page. On an ownerless draft a tool may remove a product, an event or a gallery picture (`destructiveHint`).
 
 - **Claude:** Settings → Connectors → Add custom connector →
   `https://mehamakor.co.il/api/mcp/admin`, sign in with the admin account and
@@ -481,6 +631,32 @@ same validation and duplicate checks run.
   allowlist with preview and confirm).
 - Tool names do not repeat the public server's (`admin_search_businesses`,
   `admin_get_business`): `OUTPUT_DOCS` is one map keyed by tool name.
+
+**Switching it on in production (chunk 4).** Sapir said yes on 11/12/2026 to
+switching it on once chunks 3b-1 and 3b-2 are in a production release. In
+order:
+
+1. The release with both chunks is live (`GET /api/health` shows its
+   `git_sha`). Each production release still needs her own yes.
+2. Railway, `believable-tenderness`, production environment, backend
+   service: set `MCP_ADMIN_ENABLED=1`, then deploy the staged change so the
+   service restarts with it. Nothing else changes.
+3. Check: `GET https://mehamakor.co.il/.well-known/oauth-protected-resource/api/mcp/admin`
+   answers 200 (404 while off).
+4. Passkeys must be on in production, or no admin can approve the
+   connection: /admin/settings shows «מפתח גישה לא זמין בסביבה הזאת» while
+   `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` are unset (seen there 11/12/2026).
+   Set them on the same service (`mehamakor.co.il`,
+   `https://mehamakor.co.il`), and she adds a passkey in /admin/settings and
+   keeps its recovery codes. From then on every sign-in to that account asks
+   for the passkey.
+5. Sapir connects it in claude.ai as above, with her passkey (only she can).
+6. A thread calls `get_admin_stats` and compares one counter with /admin.
+
+To switch it off: delete the variable (or set it to anything but a true
+value). That deletes every admin grant at boot, so switching it on again
+needs a new approval with the passkey. Staging works the same way, with the
+same variable in the staging environment.
 
 ## The customer server (MEH-2109)
 
@@ -506,7 +682,7 @@ connection's account; no tool takes a user, a name or a phone.
 | Tool | Scope | Does |
 |---|---|---|
 | `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`) |
-| `get_my_order` | `orders:read` | one of them; someone else's order and no order give the same answer |
+| `get_my_order` | `orders:read` | one of them, each line with the add-ons she picked (MEH-4572); someone else's order and no order give the same answer |
 | `send_order` | `orders:write` | sends an order through `create_order`, every check the site runs; name and phone from her account |
 | `cancel_my_order` | `orders:write` | `buyer_cancel`, the site's cancel and its cutoff |
 | `accept_order_change` | `orders:write` | `buyer_accept_change`; to refuse a change she cancels |

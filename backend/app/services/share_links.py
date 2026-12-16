@@ -8,14 +8,17 @@ Touches:  DB table share_links (INSERT on mint, SELECT on resolve, UPDATE
           expires_at on revoke).
 Does NOT: decide who may see or claim a draft — the routers still read the
           producer row and refuse anything that is not an ownerless draft;
-          commit (the caller does, with its own writes); or replace the JWT
-          links. A link already sent keeps working until its `exp`:
+          commit (the caller does, with its own writes); or replace the claim
+          JWT links. A claim link already sent keeps working until its `exp`:
           `link_producer_id` tries the short code first and falls back to the
-          JWT decoder the route already used.
+          JWT decoder in app/auth.py. The preview JWT fallback was removed in
+          MEH-4072 (every such link had expired), so the preview route calls
+          `resolve_share_code` alone.
 Related:  app/models/share_links.py · app/routers/producer_draft_preview.py ·
-          app/routers/producer_claim.py · app/services/draft_preview.py and
-          app/auth.py (the JWT decoders kept for old links).
-History:  MEH-3896 (creation); MEH-4106 (revoke_share_codes).
+          app/routers/producer_claim.py · app/auth.py (the claim JWT decoder
+          kept for old links).
+History:  MEH-3896 (creation); MEH-4106 (revoke_share_codes); MEH-4072 (the
+          preview JWT fallback removed).
 
 Why a stored random code and not a shorter signed token: industry practice
 for links that a person receives (password reset, invitations, Google Docs /
@@ -136,10 +139,11 @@ def link_producer_id(
     *,
     grace: timedelta = timedelta(0),
 ) -> UUID | None:
-    """One entry point for a link from either era. A 12-character code is
-    looked up; anything else goes to the JWT decoder the route used before
+    """One entry point for a claim link from either era. A 12-character code
+    is looked up; anything else goes to the JWT decoder the route used before
     MEH-3896, so the long links already sent keep working until they expire.
-    The two shapes cannot overlap: a JWT always contains dots."""
+    The two shapes cannot overlap: a JWT always contains dots. (The preview
+    route no longer has a JWT era, MEH-4072, and calls resolve_share_code.)"""
     if looks_like_share_code(token):
         return resolve_share_code(db, token, scope, grace=grace)
     return jwt_decoder(token)

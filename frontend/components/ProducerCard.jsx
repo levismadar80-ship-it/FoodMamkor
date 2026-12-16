@@ -13,7 +13,7 @@ import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { optimizeCloudinary, previewPhotoUrl, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { highlightMatch } from "@/lib/highlight-match";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
@@ -30,6 +30,7 @@ import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import { cardBadges, badgeCount } from "@/lib/badges";
+import { playSaveBloom } from "@/lib/save-bloom";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import { deriveAvailability } from "@/lib/availability";
@@ -46,7 +47,7 @@ import api from "@/lib/api";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { hasCardRating } from "@/lib/rating-gate";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { openExtraService } from "@/lib/extra-hours";
@@ -90,6 +91,7 @@ function CardHeart({ producer, onCountChange }) {
     if (!user) {
       if (guestSaved) return; // one-shot for guests per session
       setGuestSaved(true);
+      playSaveBloom(e.currentTarget);
       enqueueFavoriteOnLogin(producer.id);
       const nextPath =
         typeof window !== "undefined"
@@ -106,6 +108,8 @@ function CardHeart({ producer, onCountChange }) {
     }
 
     const next = !favorited;
+    // Seeds open from the heart on a save only; an unsave stays quiet.
+    if (next) playSaveBloom(e.currentTarget);
     setFavorited(next);
     setFavoritedLocal(producer.id, next);
     onCountChange?.(next ? 1 : -1);
@@ -243,8 +247,8 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
   const locale = useLocale();
@@ -321,9 +325,30 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-4467: the URL that failed, so a new imgSrc resets it by itself.
   const [failedImgSrc, setFailedImgSrc] = useState(/** @type {string | null} */ (null));
   const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
+  // A small blurred copy of the same photo under it while it loads, instead
+  // of an empty sand box (LQIP; lib/cloudinary.js previewPhotoUrl: our 320px
+  // R2 copy, no Cloudinary traffic). Lazy like the photo, so cards below the
+  // fold fetch nothing. Removed once the photo has loaded, so a photo with
+  // transparent parts never shows the blur through. Keyed by URL like
+  // failedImgSrc: a new photo gets its own preview without an effect.
+  const [loadedImgSrc, setLoadedImgSrc] = useState(/** @type {string | null} */ (null));
+  const imgPreview =
+    imgSrc && !imgError && loadedImgSrc !== imgSrc
+      ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.card })
+      : null;
+  // Same as the photo: eager on a first-screen card, else next/image's lazy.
+  // DO NOT scale the preview up to hide the blur's soft edge: a transform on
+  // it made Chromium report the photo above it as a layout shift (7 of 10
+  // phone loads of /producers, 0 of 10 without it, 15/12).
+  const previewLoading = imagePriority ? "eager" : undefined;
 
   const baseHref = producerPath(producer);
-  const producerHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
+  const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
+  // MEH-4613: the search that showed this card, read back by contact-tracking
+  // (searchTermTag) for the owner's «מה חיפשו כשמצאו אתכם».
+  const producerHref = searchTerm
+    ? `${taggedHref}${taggedHref.includes("?") ? "&" : "?"}st=${encodeURIComponent(searchTerm.trim().slice(0, 60))}`
+    : taggedHref;
 
   const firstCategory = producer.categories?.[0];
   const category = firstCategory?.name ? categoryLabel(t, firstCategory) : undefined;
@@ -345,6 +370,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const hasRating = hasCardRating(producer);
+  // MEH-3080: 1–2 reviews → the count alone, in the rating's slot.
+  const reviewCountOnly = cardReviewCountOnly(producer);
 
   const rawDescription =
     (producer.short_description || producer.top_product_name || "").trim();
@@ -474,6 +501,18 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
           <div className="relative w-full aspect-square lg:aspect-[4/3] overflow-hidden bg-background">
+            {imgPreview && (
+              <Image
+                src={imgPreview}
+                alt=""
+                aria-hidden="true"
+                fill
+                unoptimized
+                data-blur-preview=""
+                className="object-cover blur-md"
+                loading={previewLoading}
+              />
+            )}
             {imgSrc && !imgError ? (
               <Image
                 src={imgSrc}
@@ -494,6 +533,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 // later: every photo on screen blinked on Back (iOS Safari).
                 {...(imageDecoding ? { decoding: imageDecoding } : {})}
                 onError={() => setFailedImgSrc(imgSrc)}
+                onLoad={() => setLoadedImgSrc(imgSrc)}
               />
             ) : (
               // MEH-2440 (Sapir, 27/10): canonical no-photo state is a typographic
@@ -553,7 +593,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   />
                 )}
                 <span
-                  className="relative font-headline-lg font-black text-2xl sm:text-3xl leading-[1.05] text-text line-clamp-3 [word-break:keep-all] [overflow-wrap:anywhere]"
+                  className="relative font-headline-lg font-bold text-2xl sm:text-3xl leading-[1.05] text-text line-clamp-3 [word-break:keep-all] [overflow-wrap:anywhere]"
                   data-testid="card-name-plate"
                   aria-hidden="true"
                 >
@@ -785,13 +825,26 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               data-testid="card-rating"
             />
           )}
+          {/* MEH-3080 (home research 11/12): one or two reviews → how many,
+              in the rating's own slot and text size, so a card with it, a card
+              with stars and a card with neither stay one height. No star and
+              no average: the count is a fact, an average of two is not
+              (MEH-1243). Copy is the business page header's count. */}
+          {reviewCountOnly > 0 && (
+            <span
+              className="shrink-0 justify-self-start sm:justify-self-auto whitespace-nowrap text-sm text-fg-muted"
+              data-testid="card-review-count"
+            >
+              {t("producer.detail.header.review_count", { count: reviewCountOnly })}
+            </span>
+          )}
           {/* 11/12 (Sapir): no rating → the same row, invisible, below sm
               only (stacked under the name there; from sm it sits beside the
               name and takes no height). The category line then sits at one
               height across a phone grid row, as on the map card (MEH-1243),
               and a Google rating can fill the slot later without a shift. An empty
               line of the rating's text size: no star, no «0.0», even hidden. */}
-          {!hasRating && (
+          {!hasRating && reviewCountOnly === 0 && (
             <span
               aria-hidden="true"
               className="invisible sm:hidden text-sm"

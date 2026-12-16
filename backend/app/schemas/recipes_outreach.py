@@ -19,6 +19,11 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from app.services.request_photos import (
+    MAX_REQUEST_PHOTOS,
+    NOT_OURS_DETAIL as REQUEST_PHOTO_NOT_OURS,
+    is_request_photo,
+)
 from app.services.sanitization import sanitize_text
 from app.schemas.schemas import (
     PhoneNumberField,
@@ -339,6 +344,7 @@ _OUTREACH_PHONE_MAX_LEN = 20
 #: 422 text when a business asks for its own sample page without a number.
 EXTRA_LINKS_MAX = 10
 EXTRA_LINKS_TOO_MANY = "אפשר לשלוח עד 10 קישורים"
+CITY_MISSING = "צריך לכתוב באיזו עיר בית העסק"
 OWN_BUSINESS_PHONE_MISSING = "צריך מספר וואטסאפ כדי שנוכל לשלוח את הקישור"
 
 
@@ -352,7 +358,8 @@ class BusinessSuggestionCreate(BaseModel):
 
     Field rules worth stating, because each one is a decision:
 
-    - `city` is REQUIRED. REUSES `clean_display_city` (:259), so it gets the
+    - `city` is REQUIRED on a community suggestion; an own-business request
+      may leave it out (MEH-4399, `_require_one_contact`). REUSES `clean_display_city` (:259), so it gets the
       same bleach + >=1-letter floor as the registration form's city; "בת ים"
       and "לוד" clear a 1-letter floor where the >=3 used for names would not.
     - `instagram` / `phone` / `website`: at least ONE is required, enforced by
@@ -380,7 +387,9 @@ class BusinessSuggestionCreate(BaseModel):
     """
 
     name: SanitizedLabelField = Field(..., min_length=1, max_length=200)
-    city: str = Field(..., max_length=100)
+    # Required for a community suggestion; an own-business request may leave
+    # it out (Sapir 13/12, MEH-4399): the admin finds it from the links.
+    city: str | None = Field(None, max_length=100)
     phone: PhoneNumberField | None = None
     instagram: str | None = Field(None, max_length=100)
     website: SanitizedUrlField | None = None
@@ -403,6 +412,16 @@ class BusinessSuggestionCreate(BaseModel):
     # the lead's notes, since outreach_leads has no column for either.
     contact_email: EmailStr | None = None
     facebook: SanitizedUrlField | None = None
+    # Own-business only (Sapir 13/12, MEH-4399): up to 3 photos, each uploaded
+    # first through POST /upload/request-photo. Any other URL is refused.
+    photo_urls: list[str] = Field(default_factory=list, max_length=MAX_REQUEST_PHOTOS)
+
+    @field_validator("photo_urls")
+    @classmethod
+    def _only_request_uploads(cls, v: list[str]) -> list[str]:
+        if not all(is_request_photo(url) for url in v):
+            raise ValueError(REQUEST_PHOTO_NOT_OURS)
+        return list(dict.fromkeys(v))
 
     @field_validator("contact_email", mode="before")
     @classmethod
@@ -425,7 +444,10 @@ class BusinessSuggestionCreate(BaseModel):
 
     @field_validator("city")
     @classmethod
-    def _validate_city(cls, v: str) -> str:
+    def _validate_city(cls, v: str | None) -> str | None:
+        # A blank city is no city; the model check below says who needs one.
+        if v is None or not v.strip():
+            return None
         return clean_display_city(v)
 
     # REUSES: backend/app/schemas/schemas.py:406 — _normalize_instagram.
@@ -488,6 +510,8 @@ class BusinessSuggestionCreate(BaseModel):
         # Copy pending Sapir's word-for-word OK (demo-request thread, 7/12).
         if self.own_business and not self.phone:
             raise ValueError(OWN_BUSINESS_PHONE_MISSING)
+        if not self.own_business and self.city is None:
+            raise ValueError(CITY_MISSING)
         if not (self.instagram or self.phone or self.website):
             raise ValueError("צריך לפחות דרך אחת ליצור קשר עם בית העסק")
         return self

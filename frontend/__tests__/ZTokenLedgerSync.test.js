@@ -49,7 +49,7 @@ function usesOnLine(line) {
   return out;
 }
 
-/** Every token used in app/ + components/ (.js/.jsx/.css), with its owners. */
+/** Every token used in app/ + components/ + lib/ (.js/.jsx/.css), with its owners. */
 function tokensInCode() {
   const found = new Map();
   const walk = (dir) => {
@@ -65,7 +65,8 @@ function tokensInCode() {
       });
     }
   };
-  for (const d of ["app", "components"]) walk(path.join(FRONTEND, d));
+  // lib/ joined 07/12/2026: lib/save-bloom.js draws its own fixed layer.
+  for (const d of ["app", "components", "lib"]) walk(path.join(FRONTEND, d));
   return found;
 }
 

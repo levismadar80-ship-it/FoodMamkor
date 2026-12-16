@@ -28,7 +28,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next-intl", () => {
   const DICT = {
-    "nav.explore": "גלו",
     "nav.map": "מפה",
     "nav.about": "אודות",
     "nav.login": "כניסה",
@@ -72,7 +71,7 @@ vi.mock("next/image", () => ({
 // icon a row drew without depending on Phosphor's SVG paths.
 vi.mock("@phosphor-icons/react", () => {
   const names = ["MagnifyingGlass", "SealCheck", "Globe", "User", "ArrowUpLeft", "X",
-    "Basket", "Gauge", "Gear", "Heart", "Lock", "Receipt", "SignIn", "SignOut", "Storefront"];
+    "Basket", "ShoppingBag", "Gauge", "Gear", "Heart", "Lock", "Receipt", "SignIn", "SignOut", "Storefront"];
   return Object.fromEntries(
     names.map((n) => [n, ({ className }) => <svg data-phosphor={n} className={className} />]),
   );

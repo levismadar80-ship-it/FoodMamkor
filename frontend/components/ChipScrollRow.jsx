@@ -139,7 +139,7 @@ function chipPastEndEdge(chip) {
  * which is the bug class MEH-1545 hit on the arrow side; sharing the hook's
  * filler-discounted math fixes both at once.
  *
- * @param {{ chips: object[], variant?: string, activeKey?: string, activeKeys?: Set<string> | Record<string, boolean>, onChipClick?: (key: string) => void, className?: string, trailing?: import("react").ReactNode, trailingActive?: boolean }} props
+ * @param {{ chips: object[], variant?: string, activeKey?: string, activeKeys?: Set<string> | Record<string, boolean>, onChipClick?: (key: string) => void, className?: string, trailing?: import("react").ReactNode, trailingActive?: boolean, ariaLabel?: string }} props
  */
 export default function ChipScrollRow({
   chips,
@@ -157,6 +157,10 @@ export default function ChipScrollRow({
   // the inline-start would otherwise undo the caller's scroll to that control
   // (the pin re-runs one frame later, after the caller's effect).
   trailingActive = false,
+  // MEH-4605: the toolbar's name when the row holds more than its variant's
+  // kind (the /events row mixes date chips with the categories). Default: the
+  // variant's own name.
+  ariaLabel = undefined,
 }) {
   // MEH-2748: registry chips arrive without words; a chip that already has a
   // label (DB category, city, translated "all") passes through untouched.
@@ -417,7 +421,7 @@ export default function ChipScrollRow({
         // not a single-choice radiogroup — both variants use role="toolbar";
         // aria-pressed on each button carries the on/off state.
         role="toolbar"
-        aria-label={variant === "category" ? t("category_aria") : t("attribute_aria")}
+        aria-label={ariaLabel ?? (variant === "category" ? t("category_aria") : t("attribute_aria"))}
         // MEH-2199 chunk 1: the keyboard the role above has always declared.
         onKeyDown={onToolbarKeyDown}
       >

@@ -191,7 +191,8 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
           ),
         })}
       </p>
-      <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)} />
+      <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
+        state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />
       <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
       <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
         <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
@@ -202,6 +203,15 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         // MEH-4009: «עד 3» only when a cap is set — an empty field is no limit.
         label={namedCap(form.cap) ? t("auto_confirm", { count: namedCap(form.cap) }) : t("auto_confirm_any")}
         checked={form.auto_confirm}
+        // The on-line names the cap it applies, or says every order confirms
+        // itself when the field is empty (no limit).
+        state={
+          !form.auto_confirm
+            ? t("state_auto_off")
+            : namedCap(form.cap)
+              ? t("state_auto_on", { count: namedCap(form.cap) })
+              : t("state_auto_on_any")
+        }
         onChange={(on) =>
           setForm((old) =>
             on
@@ -215,7 +225,8 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       {/* MEH-4389: a custom request, answered with a price. In view: a business
           that takes event orders looks for it here, not under «מתקדמות». */}
       <SwitchRow id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}
-        onChange={(on) => set("custom_requests", on)} />
+        onChange={(on) => set("custom_requests", on)}
+        state={t(form.custom_requests ? "state_custom_on" : "state_custom_off")} />
       {form.custom_requests ? (
         <div className="space-y-2" data-testid="orders-custom-panel">
           <p className="text-xs text-fg-muted">{t("custom_hint")}</p>

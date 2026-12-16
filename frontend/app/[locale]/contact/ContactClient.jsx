@@ -21,6 +21,7 @@ import { useAccountPrefill } from "@/lib/use-account-prefill";
 import { useUrlSearch } from "@/lib/use-client-store";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
+import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
@@ -152,10 +153,10 @@ export default function ContactClient() {
               <span>{t("email_label")}</span>
               <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium break-all"
+                className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
                 dir="ltr"
               >
-                {CONTACT_EMAIL}
+                <EmailAddress email={CONTACT_EMAIL} />
               </ExternalLink>
             </p>
             <p className="flex items-center gap-2 mt-2">

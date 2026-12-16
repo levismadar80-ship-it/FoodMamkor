@@ -18,6 +18,7 @@ History:  MEH-3472 (creation). MEH-3942: the admin sets or clears a
           for it (services/product_source_match.py).
 """
 
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -69,7 +70,7 @@ def admin_list_product_groups(
     producer_id: UUID,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     return svc.groups_of(_producer(db, producer_id))
 
 
@@ -81,7 +82,7 @@ def admin_replace_product_groups(
     body: ProductGroupsIn,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     return svc.replace_groups(db, _producer(db, producer_id), body)
 
 

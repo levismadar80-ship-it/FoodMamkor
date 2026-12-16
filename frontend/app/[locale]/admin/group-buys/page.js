@@ -93,16 +93,16 @@ export default function AdminGroupBuysPage() {
 
       {/* Status filter */}
       <div className="flex gap-2 mb-6 flex-wrap">
-        <button
+        <Pressable
           onClick={() => setStatusFilter("")}
           className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
             !statusFilter ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
           }`}
         >
           {t("group_buys.all")}
-        </button>
+        </Pressable>
         {STATUS_OPTIONS.map((s) => (
-          <button
+          <Pressable
             key={s}
             onClick={() => setStatusFilter(s)}
             className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
@@ -110,7 +110,7 @@ export default function AdminGroupBuysPage() {
             }`}
           >
             {statusLabel(s)}
-          </button>
+          </Pressable>
         ))}
       </div>
 

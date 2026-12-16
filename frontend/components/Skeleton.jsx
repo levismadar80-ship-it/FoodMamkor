@@ -129,19 +129,29 @@ function SkeletonProducerCard() {
 /**
  * Grid of skeleton cards — matches the producer grid layout.
  *
- * @param {{ count?: number }} props
+ * @param {{ count?: number, slot?: import("react").ReactNode, slotAfter?: number }} props
+ *   slot — a full-width block drawn after the first `slotAfter` cards, where
+ *   the real grid draws it (the home trust band, MEH-3080), so it does not
+ *   move when the cards arrive.
  */
-export function SkeletonProducerGrid({ count = 8 }) {
+export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) {
   const t = useTranslations("common.skeleton");
+  const cards = Array.from({ length: count }).map((_, i) => <SkeletonProducerCard key={i} />);
   return (
     <div
       className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4"
       role="status"
       aria-label={t("loading_businesses")}
     >
-      {Array.from({ length: count }).map((_, i) => (
-        <SkeletonProducerCard key={i} />
-      ))}
+      {slot ? (
+        <>
+          {cards.slice(0, slotAfter)}
+          <div className="col-span-2 lg:col-span-4">{slot}</div>
+          {cards.slice(slotAfter)}
+        </>
+      ) : (
+        cards
+      )}
       {/* MEH-1054: rules extracted to SkeletonStyles (shared with MapBottomSheet) */}
       <SkeletonStyles />
     </div>

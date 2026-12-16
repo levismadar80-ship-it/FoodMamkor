@@ -6,7 +6,7 @@
 import { ensureFavoritesLoaded, isFavorited, subscribeFavorites } from "@/lib/favorites-cache";
 
 /**
- * @param {string} producerId
+ * @param {string | number} producerId
  * @param {(saved: boolean) => void} onChange
  * @returns {() => void} cleanup for a useEffect; no change is delivered after it
  */

@@ -81,6 +81,10 @@ beforeEach(() => {
   AUTH.user = { id: 1, name: "דנה", role: "producer" };
   ROUTER.push.mockClear();
   ROUTER.replace.mockClear();
+  // MEH-4431: picking a tab writes ?tab= into the address (history), and the
+  // share page opens on that tab, so the «פוסטים מוכנים» case left the next
+  // render on «ביקורות». Each case starts on a bare address.
+  globalThis.history.replaceState(null, "", "/");
 });
 
 describe("home — no second page link and no share surface (MEH-2880 · MEH-3767 · MEH-3783)", () => {
