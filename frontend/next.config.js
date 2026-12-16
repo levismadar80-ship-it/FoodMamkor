@@ -148,6 +148,12 @@ const PHOSPHOR_WEIGHTS = { keep: ["regular", "bold", "fill"], extra: { Leaf: ["t
 
 const nextConfig = {
   cacheComponents: true,
+  // MEH-4167: React Compiler memoizes components and hooks at build time. With
+  // cacheComponents a page hidden by <Activity> re-renders in full on Back;
+  // measured locally (home, 4x CPU, 8 Backs x2): popstate->frame median
+  // ~265ms -> ~183ms. A component that breaks the Rules of React is skipped
+  // by the compiler, not miscompiled (eslint react-hooks/* lists them).
+  reactCompiler: true,
   // MEH-3987: stated so the choice is explicit. `false` keeps what a <Link>
   // prefetches as it was before cacheComponents; moving to `true` is its own
   // change (it alters every `prefetch` on the site) and belongs with the
