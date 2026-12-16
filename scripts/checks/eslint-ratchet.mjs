@@ -84,6 +84,8 @@ const GATED = [
   // MEH-4133: ref= on a component that does not forwardRef (React 18 tests vs
   // React 19 site, MEH-4129).
   "react-runtime/",
+  // MEH-3531: greps over source text ported to the AST (structural.mjs). Born at 0.
+  "structural/",
 ];
 
 export function isGated(ruleId) {

@@ -9,6 +9,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
+import structural from "./eslint-rules/structural.mjs";
 
 export default [
   {
@@ -259,6 +260,15 @@ export default [
     files: ["**/*.{js,jsx}"],
     plugins: { "react-runtime": reactRuntime },
     rules: { "react-runtime/ref-needs-forward-ref": "warn" },
+  },
+
+  // ── MEH-3531: rules that were greps over source text, now read from the
+  // AST (eslint-rules/structural.mjs). "warn" here; the `structural/` total is
+  // gated by scripts/checks/eslint-ratchet.mjs at 0 and may only go down.
+  {
+    files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "lib/**/*.{js,jsx}"],
+    plugins: { structural },
+    rules: Object.fromEntries(Object.keys(structural.rules).map((r) => [`structural/${r}`, "warn"])),
   },
 
   // ── MEH-1618: i18n literal gate ──────────────────────────────────────
