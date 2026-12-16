@@ -101,6 +101,7 @@ import type { APIRequestContext, Page, Route } from "@playwright/test";
 
 import { authedContext } from "../auth-fixture";
 import { layoutSettled } from "./_layout-settled";
+import { ANSWERED_404_WAIT_MS, gotoAfterAnswered404 } from "./_answered-404";
 import { expect, test } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
 
@@ -464,7 +465,10 @@ test.describe("owner invite", () => {
     // on production 13/11), so the status said nothing about «hidden».
     const api = await page.request.get(`/api/producers/${business.id}`);
     expect(api.status(), "the public API must not return a hidden business").toBe(404);
-    const res = await page.goto(`/he/producer/${business.id}`);
+    // The 404 is minted from a backend lookup that fails open when
+    // unanswered (_answered-404.ts): wait for the answer, then open it.
+    test.setTimeout(test.info().timeout + ANSWERED_404_WAIT_MS);
+    const res = await gotoAfterAnswered404(page, `/he/producer/${business.id}`);
     expect(res?.status(), "a hidden business answers a real 404").toBe(404);
     await expect(page.locator("#main-content h1")).toHaveText(he.errors.not_found.heading, {
       timeout: 15_000,
