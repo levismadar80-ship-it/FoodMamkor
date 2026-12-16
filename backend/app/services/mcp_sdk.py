@@ -219,10 +219,11 @@ class _SdkResponse(Response):
         # the admin card «סוכני AI באתר». In memory only; never raises.
         user_agent = Headers(scope=scope).get("user-agent")
         family = agent_family(user_agent)
-        agent_usage.record(self._server.name, "client", family)
         # MEH-4610: the directory tools count the businesses they show for
-        # this family; the tasks the SDK starts below inherit it.
+        # this family; the tasks the SDK starts below inherit it. Set before
+        # record(), which skips IGNORED (our own monitor, MEH-4593).
         agent_usage.current_family.set(family)
+        agent_usage.record(self._server.name, "client", family)
         # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
         # When anything upstream already consumed it — on production that is
         # sentry-sdk's FastAPI integration, which reads the JSON body for its

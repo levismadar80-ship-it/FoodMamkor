@@ -65,6 +65,13 @@ _FAMILIES: tuple[tuple[str, str], ...] = (
     ("go-http", "Script"),
 )
 OTHER = "Other"
+
+# MEH-4593: requests that are our own uptime monitor or journey test, not an
+# assistant. Not counted at all (no client row, no tool row, no business row).
+# Better Stack's monitors send a User-Agent beginning "Better Stack Better
+# Uptime Bot" (https://betterstack.com/docs/uptime/frequently-asked-questions).
+_NOT_COUNTED = ("better stack", "betterstack", "better uptime", "betteruptime", "mehamakor-mcp-journey")
+IGNORED = "ignored"
 SUMMARY_DAYS = 30
 
 # MEH-4610: the families that are not an assistant showing a business to a
@@ -82,8 +89,11 @@ current_family: ContextVar[str | None] = ContextVar("agent_family", default=None
 
 
 def agent_family(user_agent: str | None) -> str:
-    """The assistant family a user-agent belongs to, from the fixed list."""
+    """The assistant family a user-agent belongs to, from the fixed list.
+    IGNORED for our own monitor and journey test (MEH-4593)."""
     ua = (user_agent or "").lower()
+    if any(needle in ua for needle in _NOT_COUNTED):
+        return IGNORED
     for needle, family in _FAMILIES:
         if needle in ua:
             return family
@@ -118,6 +128,8 @@ def _writer_engine() -> Engine:
 
 def record(server: str, kind: str, name: str) -> None:
     """Add one to today's count, in memory. No I/O; never raises."""
+    if current_family.get() == IGNORED:
+        return
     with _pending_lock:
         _pending[(server[:40], kind, name[:60])] += 1
 
@@ -127,7 +139,7 @@ def record_producers(kind: str, producer_ids: Iterable[UUID]) -> None:
     assistant behind the current MCP request. In memory, no I/O; never
     raises. Nothing outside an MCP request, nothing for NOT_A_PERSON."""
     family = current_family.get()
-    if family is None or family in NOT_A_PERSON:
+    if family is None or family == IGNORED or family in NOT_A_PERSON:
         return
     with _pending_lock:
         for producer_id in producer_ids:

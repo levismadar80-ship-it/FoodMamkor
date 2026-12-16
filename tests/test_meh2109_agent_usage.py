@@ -138,3 +138,25 @@ def test_no_calls_is_an_empty_summary(db):
     assert summary(db) == {
         "days": 30, "requests": 0, "active_days": 0, "clients": [], "tools": [],
     }
+
+
+# MEH-4593: our own monitor and journey test are not assistants.
+_BETTER_STACK_UA = (
+    "Better Stack Better Uptime Bot Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+)
+
+
+@pytest.mark.parametrize(
+    "user_agent",
+    [_BETTER_STACK_UA, "betterstack-monitor/1", "BetterUptime", "mehamakor-mcp-journey/1.0"],
+)
+def test_monitor_and_journey_user_agents_are_not_counted(client, db, user_agent):
+    _post(client, "tools/list", user_agent=user_agent)
+    assert _rows(db) == {}
+
+
+def test_a_normal_agent_user_agent_is_still_counted_beside_the_monitor(client, db):
+    _post(client, "tools/list", user_agent=_BETTER_STACK_UA)
+    _post(client, "tools/list", user_agent="Claude-User/1.0")
+    assert {k[1:]: v for k, v in _rows(db).items() if k[1] == "client"} == {("client", "Claude"): 1}
