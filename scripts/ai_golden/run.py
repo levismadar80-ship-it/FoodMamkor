@@ -52,11 +52,11 @@ class _Staging:
 
         self.http = requests.Session()
         self.http.headers["User-Agent"] = "mehamakor-ai-golden"
-        missing = [
-            k
-            for k in ("VERCEL_AUTOMATION_BYPASS_SECRET", "DEMO_OWNER_PASSWORD")
-            if not os.environ.get(k)
-        ]
+        missing = []
+        if not os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET"):
+            missing.append("VERCEL_AUTOMATION_BYPASS_SECRET")
+        if not os.environ.get("DEMO_OWNER_PASSWORD"):
+            missing.append("DEMO_OWNER_PASSWORD")
         if missing:
             raise NoAnswer(f"secret not set: {', '.join(missing)}")
         secret = os.environ["VERCEL_AUTOMATION_BYPASS_SECRET"]
