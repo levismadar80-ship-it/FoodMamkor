@@ -785,7 +785,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     No hook can block it here (project threads load no repo hooks,
     security.md «Runtime guardrails in threads»). The weekly maintenance run
     checks `recurring-checks.md` against `.github/workflows/` only
-    (`scripts/ops/recurring_checks_drift.py`); an Apps Script, a Worker or a
+    (its drift script); an Apps Script, a Worker or a
     server job is matched to its row by the rule-5a reviewer alone.
 
 ---
