@@ -33,7 +33,7 @@ vi.mock("next-intl", async () => {
     },
   };
 });
-vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }));
+vi.mock("next/image", () => ({ default: (props) => <span role="img" aria-label={props.alt} /> }));
 vi.mock("@/lib/contact-tracking", () => ({
   markWhatsAppClickedLocal: vi.fn(),
   pingWhatsAppBeacon: vi.fn(),

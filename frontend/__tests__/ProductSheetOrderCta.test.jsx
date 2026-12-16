@@ -13,7 +13,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
   useFormatter: () => ({ dateTime: () => "" }),
 }));
-vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }));
+vi.mock("next/image", () => ({ default: (props) => <span role="img" aria-label={props.alt} /> }));
 vi.mock("@phosphor-icons/react", () => {
   const Icon = () => null;
   return Object.fromEntries(
