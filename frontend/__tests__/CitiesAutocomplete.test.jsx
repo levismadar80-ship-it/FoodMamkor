@@ -8,8 +8,6 @@
  * the change event still drives the suggestion fetch. api is mocked —
  * GET /cities returns a fixed list.
  */
-import { OTHERS_DETAILS_AUTOCOMPLETE } from "@/lib/others-details-autocomplete";
-import { AutofillScope } from "@/components/ui/autofill-scope";
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -87,7 +85,6 @@ describe("CitiesAutocomplete (MEH-1254)", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const input = screen.getByRole("combobox");
-    // The person's own cities: "off" (MEH-4467 keeps it outside a scope).
     expect(input).toHaveAttribute("autocomplete", "off");
 
     // Browser autofill surfaces as a change event with the full value.
@@ -333,16 +330,5 @@ describe("CitiesAutocomplete — typed city then Save (MEH-4541)", () => {
     fireEvent.click(document.body);
 
     expect(onChange).not.toHaveBeenCalled();
-  });
-
-  // MEH-4467: inside a scope (someone else's cities, e.g. an admin form) the
-  // combobox takes the scope token, so Chrome stops offering her own city.
-  it("takes the AutofillScope token inside a scope", () => {
-    render(
-      <AutofillScope>
-        <Harness onChange={vi.fn()} />
-      </AutofillScope>
-    );
-    expect(screen.getByRole("combobox")).toHaveAttribute("autocomplete", OTHERS_DETAILS_AUTOCOMPLETE);
   });
 });

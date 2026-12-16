@@ -165,12 +165,11 @@ describe("ui/Input", () => {
     }
   });
   // AutofillScope (MEH-4467): inside it, a field holding someone else's details
-  // gets a non-standard autocomplete token so Chrome does not offer the
-  // signed-in person's own saved email/phone. What lands on the native element.
+  // sends the standard HTML hint to the native element. Browser UI is separate.
   describe("AutofillScope", () => {
     const tokenOf = (label) => screen.getByLabelText(label).getAttribute("autocomplete");
 
-    it("inside a scope every size branch gets one non-standard token (not on/off)", () => {
+    it("inside a scope every size branch gets the standard off hint", () => {
       render(
         <AutofillScope>
           <Input label="md" type="email" />
@@ -179,12 +178,7 @@ describe("ui/Input", () => {
           <Textarea label="ta" />
         </AutofillScope>,
       );
-      const tokens = ["md", "sm", "inl", "ta"].map(tokenOf);
-      for (const t of tokens) {
-        expect(t).toBeTruthy();
-        expect(["on", "off"]).not.toContain(t);
-      }
-      expect(new Set(tokens).size).toBe(1);
+      for (const label of ["md", "sm", "inl", "ta"]) expect(tokenOf(label)).toBe("off");
     });
 
     it("outside a scope no autocomplete attribute is rendered", () => {

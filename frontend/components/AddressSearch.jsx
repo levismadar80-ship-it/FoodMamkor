@@ -9,7 +9,6 @@ import {
   resolveSuggestion,
   newSessionToken,
 } from "@/lib/places";
-import { useScopedAutoComplete } from "@/components/ui/autofill-scope";
 
 /**
  * AddressSearch — Israeli address autocomplete (MEH-1234).
@@ -78,10 +77,6 @@ export default function AddressSearch({
   const t = useTranslations("search.address_search");
   const inputPlaceholder = placeholder ?? t("placeholder");
   const [suggestions, setSuggestions] = useState([]);
-  // MEH-4467: inside an <AutofillScope> (someone else's address) Chrome's
-  // guess is switched off with the scope token; elsewhere the person's own
-  // city/address keeps "off", which Chrome ignores, so her autofill works.
-  const scopedAutoComplete = useScopedAutoComplete();
   const [isOpen, setIsOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -286,9 +281,7 @@ export default function AddressSearch({
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 bg-transparent outline-none text-text placeholder:text-fg-muted"
-          // "off" for the person's own city/address; the scope token where the
-          // address is someone else's (see scopedAutoComplete above).
-          autoComplete={scopedAutoComplete ?? "off"}
+          autoComplete="off"
           role="combobox"
           aria-expanded={isOpen && suggestions.length > 0}
           aria-autocomplete="list"

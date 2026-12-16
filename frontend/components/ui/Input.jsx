@@ -34,10 +34,8 @@ import { useScopedAutoComplete } from "./autofill-scope";
  * invalid: mark the field red (+ aria-invalid) with no message of its own, for
  *          a caller that renders the error text itself; `error` does both.
  *
- * autoComplete: inside an <AutofillScope> (ui/autofill-scope.jsx) a field with
- *          no `autoComplete` of its own gets a non-standard token, so Chrome
- *          does not offer the signed-in person's own saved email/phone/name
- *          there. A caller's own `autoComplete` always wins.
+ * autoComplete: inside an <AutofillScope> a field without a caller value
+ *          gets the standard "off" hint. A caller's own value always wins.
  *
  * Types  : text | email | tel | search (any native type passes through)
  * States : default | focus | error | success | disabled
@@ -114,7 +112,7 @@ const Input = forwardRef(function Input({
   // MEH-3145: `invalid` marks the field (red border + aria-invalid) when the
   // caller renders the message itself and wires it with aria-describedby.
   const hasError = invalid || !!error;
-  // A caller's own autoComplete wins; the scope's token only fills the gap.
+  // A caller's own autoComplete wins; the scope's hint only fills the gap.
   const scopedAutoComplete = useScopedAutoComplete(type);
   const autoComplete = rest.autoComplete ?? scopedAutoComplete;
   // MEH-1128 D1: error wins over success (a field can't be valid and invalid).

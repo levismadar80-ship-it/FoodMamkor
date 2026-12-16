@@ -9,7 +9,6 @@ import { REGIONS } from "@/data/regions";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useCitiesPaste } from "@/components/cities-paste";
 import Pressable from "@/components/ui/Pressable";
-import { useScopedAutoComplete } from "@/components/ui/autofill-scope";
 
 /**
  * MEH-213: Multi-select city autocomplete backed by GET /cities?q=.
@@ -32,9 +31,8 @@ import { useScopedAutoComplete } from "@/components/ui/autofill-scope";
  * MEH-1254 — commit-on-type fix (Fluent/Clarity combobox pattern): a fully
  * typed city that exactly matches a suggestion commits on Enter (even with
  * activeIdx === -1 and multiple suggestions) and on blur; non-matching text
- * clears on blur so it's obvious it was NOT saved. autoComplete="off" (or,
- * inside an AutofillScope, the scope token: MEH-4467) asks the browser not to
- * bypass the suggestion flow, and a muted helper
+ * clears on blur so it's obvious it was NOT saved. autoComplete="off" keeps
+ * browser autofill from bypassing the suggestion flow, and a muted helper
  * line shows while typed text is still uncommitted.
  *
  * MEH-1256 — optional region quick-add chips (showRegionChips, default
@@ -92,10 +90,6 @@ export default function CitiesAutocomplete({
 }) {
   const t = useTranslations("search.cities_autocomplete");
   const [query, setQuery] = useState("");
-  // MEH-4467: inside an <AutofillScope> (someone else's address) Chrome's
-  // guess is switched off with the scope token; elsewhere the person's own
-  // city/address keeps "off", which Chrome ignores, so her autofill works.
-  const scopedAutoComplete = useScopedAutoComplete();
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -371,9 +365,7 @@ export default function CitiesAutocomplete({
           // The placeholder empties once a city is picked; the name must not.
           aria-label={t("placeholder")}
           className="flex-1 min-w-[120px] outline-none text-sm bg-transparent"
-          // "off" for the person's own city/address; the scope token where the
-          // address is someone else's (see scopedAutoComplete above).
-          autoComplete={scopedAutoComplete ?? "off"}
+          autoComplete="off"
           dir="rtl"
           role="combobox"
           aria-expanded={open}
