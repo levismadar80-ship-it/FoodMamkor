@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 
 /**
- * MEH-4001 follow-up. The product sheet on a business that takes orders on the site leads with
+ * MEH-4692. The product sheet on a business that takes orders on the site leads with
  * the order control, not with the contact button. Before the fix a plain
  * product (no sizes, no add-ons) opened a sheet whose only action was «שאלו
  * על המוצר בוואטסאפ», while its own row had «הוספה» (Sapir 16/12, staging).

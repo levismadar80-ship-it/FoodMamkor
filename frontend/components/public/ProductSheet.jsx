@@ -23,9 +23,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
-import RowOrderControl from "@/components/public/RowOrderControl"; // MEH-4001 follow-up: the row's own control
-import { needsChoice } from "@/lib/product-variants";
-import { hasOptions } from "@/lib/dish-choice";
+import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
 import {
   formatPriceRange,
   getWhatsAppHref,
@@ -406,7 +404,7 @@ export default function ProductSheet({
   // the chosen channel is not visually contested (MEH-1901 layout invariant).
   const showSecondaryWa = !waIsPrimary && Boolean(waHref);
 
-  // MEH-4001 follow-up: a product she can order on the site is ordered, not asked about.
+  // MEH-4692: a product she can order on the site is ordered, not asked about.
   // The sheet used to end on the contact button whatever the business offered,
   // so a plain product (no sizes, no add-ons) had no way into the cart from
   // here at all: ProductOrderBlock renders only for a product with a choice.
@@ -420,8 +418,7 @@ export default function ProductSheet({
   const footerOrder =
     orderHere &&
     order.orderable.in_stock &&
-    !needsChoice(order.orderable) &&
-    !hasOptions(order.orderable);
+    !addedInSheet(order.orderable);
 
   // MEH-2045: the POSITIONS mirror themselves (logical start-/end-), the
   // GLYPHS do not — a caret is a picture, so it has to be chosen per direction
