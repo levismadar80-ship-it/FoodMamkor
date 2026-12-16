@@ -19,7 +19,7 @@ import Pressable from "@/components/ui/Pressable";
  * Does NOT: open the review form or decide who may write — ReviewsSection
  *           owns the gate (any contact channel, or the owner's invite link;
  *           server half in reviews.py, MEH-2204) and consumes the kept star
- *           (takeDraftStars). Never shown to the owner.
+ *           (peekDraftStars, then clearDraftStars). Never shown to the owner.
  * Modes:
  *   "write"   — may write (contacted, or holds an invite link). The same row;
  *               a star opens the form with that rating, and inside the open
@@ -52,17 +52,21 @@ function saveDraftStars(producerId, value) {
   } catch {}
 }
 
-/** Read and clear the kept star; 0 when none (or storage is blocked). */
-export function takeDraftStars(producerId) {
+/** Read the kept star without clearing it; 0 when none (or storage is blocked). */
+export function peekDraftStars(producerId) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
     const n = Number(sessionStorage.getItem(DRAFT_KEY(producerId)));
-    if (n >= 1 && n <= STAR_COUNT) {
-      sessionStorage.removeItem(DRAFT_KEY(producerId));
-      return n;
-    }
+    if (n >= 1 && n <= STAR_COUNT) return n;
   } catch {}
   return 0;
+}
+
+/** Forget the kept star (after the form opened with it). */
+export function clearDraftStars(producerId) {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY(producerId));
+  } catch {}
 }
 
 /** The contact card renders twice (inline on phones, sidebar on desktop). */
