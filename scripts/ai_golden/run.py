@@ -67,6 +67,10 @@ class _Staging:
             },
         )
         login.raise_for_status()
+        # The API reads the JWT from the Authorization header, not a cookie
+        # (the SPA keeps it in localStorage, global-setup.ts does the same).
+        # The fingerprint cookie the login set stays in this session.
+        self.http.headers["Authorization"] = f"Bearer {login.json()['access_token']}"
 
     def ask(self, kind: str, case: dict[str, Any]) -> dict[str, Any] | None:
         path = (
