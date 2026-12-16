@@ -231,9 +231,9 @@ with `router.push(path, { scroll: false })` or `<Link>`. Writing another route
 with `history.pushState` leaves Next holding one URL with the other page's
 tree — on 20/11 that put half the hub on «אירועים» and half on «חוויות» in
 production. `pushState` is for a new **query on the same path** only, and each
-such call carries an `eslint-disable-next-line structural/no-route-push-state`
-with its reason; the rule (`frontend/eslint-rules/structural.mjs`) reds any
-other caller.
+such file is turned off for `structural/no-route-push-state` in
+`frontend/eslint.config.mjs` with its reason; the rule
+(`frontend/eslint-rules/structural.mjs`) reds any other caller.
 
 ---
 

@@ -270,6 +270,19 @@ export default [
     plugins: { structural },
     rules: Object.fromEntries(Object.keys(structural.rules).map((r) => [`structural/${r}`, "warn"])),
   },
+  // The two sanctioned exceptions, each with its reason (MEH-3531 moved them
+  // here from the old guards' allow lists, so the product files stay as they were).
+  {
+    // MEH-1084: a category pick is a same-path query push on /producers, so Back cancels it.
+    files: ["components/ProducersClient.jsx"],
+    rules: { "structural/no-route-push-state": "off" },
+  },
+  {
+    // A ClipboardItem write that must start inside the tap, before its text
+    // exists (lib/clipboard.js "Not for").
+    files: ["app/[[]locale]/admin/producers/AdminDraftClaimActions.jsx"],
+    rules: { "structural/clipboard-owner": "off" },
+  },
 
   // ── MEH-1618: i18n literal gate ──────────────────────────────────────
   // Catches the next hardcoded user-facing string mechanically, instead of
