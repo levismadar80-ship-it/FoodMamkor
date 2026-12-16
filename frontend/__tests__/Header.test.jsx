@@ -91,6 +91,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
   Basket: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,
@@ -152,13 +153,15 @@ describe("Header", () => {
   });
 
   describe("logo link name (MEH-3412)", () => {
-    it("names the logo link from the locale key, and the image is decorative", () => {
+    it("names the logo link from the locale key, and the lockup is decorative", () => {
       render(<Header />);
       const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
       expect(link).toHaveAttribute("href", "/");
-      const img = link.querySelector("img");
-      expect(img).not.toBeNull();
-      expect(img).toHaveAttribute("alt", "");
+      // MEH-3080: the lockup is live text now (no image); it stays hidden from
+      // the accessibility tree so the link's name is said once.
+      const lockup = link.querySelector('[data-logo-locale="he"]');
+      expect(lockup).not.toBeNull();
+      expect(lockup).toHaveAttribute("aria-hidden", "true");
     });
   });
 

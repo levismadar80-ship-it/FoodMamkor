@@ -229,7 +229,7 @@ export default function RescueTab() {
         // status cell holds (two buttons, a time, or one word).
         className="grid grid-cols-[3.5rem_4rem_1fr] items-center gap-2 border border-border rounded-md px-3 py-2"
       >
-        <span dir="ltr" className="font-headline-md font-black tracking-[0.2em]" data-testid="rescue-order-code">
+        <span dir="ltr" className="font-headline-md font-bold tracking-[0.2em]" data-testid="rescue-order-code">
           {o.pickup_code}
         </span>
         <span className="font-body-sm text-sm text-fg-muted">{t("qty", { qty: o.qty })}</span>
@@ -514,7 +514,7 @@ export default function RescueTab() {
       {/* MEH-2935: what is in the bag and its allergens come BEFORE the publish
           buttons — buyers see them before they reserve, so they are filled first. */}
       <section className="border border-border rounded-md px-4 py-4 space-y-2" data-notice-scope="items" data-testid="rescue-items-section">
-        <h3 className="font-headline-md text-base font-black text-text">{t("items_title")}</h3>
+        <h3 className="font-headline-md text-base font-bold text-text">{t("items_title")}</h3>
         <p className="font-body-sm text-sm text-fg-muted">{t("items_help")}</p>
         <Input inline size="sm"
           value={items}
@@ -570,7 +570,7 @@ export default function RescueTab() {
       {producerStatus === null ? null : gated ? (
         producerStatus === "pending" && (
           <section className="border border-border rounded-md px-4 py-4 space-y-2">
-            <h3 className="font-headline-md text-base font-black text-text">{t("publish_title")}</h3>
+            <h3 className="font-headline-md text-base font-bold text-text">{t("publish_title")}</h3>
             <p className="font-body-sm text-sm text-fg-muted">{t("pending_form_note")}</p>
           </section>
         )
@@ -596,12 +596,12 @@ export default function RescueTab() {
           className="border border-border rounded-md px-4 py-4 space-y-2"
           data-testid="rescue-not-in-pilot"
         >
-          <h3 className="font-headline-md text-base font-black text-text">{t("publish_title")}</h3>
+          <h3 className="font-headline-md text-base font-bold text-text">{t("publish_title")}</h3>
           <p className="font-body-sm text-sm text-text">{t("not_in_pilot", { city: exactLocation?.city || "" })}</p>
         </section>
       ) : (
         <section className="border border-border rounded-md px-4 py-4 space-y-3" data-notice-scope="publish">
-          <h3 className="font-headline-md text-base font-black text-text">{t("publish_title")}</h3>
+          <h3 className="font-headline-md text-base font-bold text-text">{t("publish_title")}</h3>
           {/* MEH-2918: say it before the fields — publish 403s without it (rescue.py:340). */}
           {(emailUnverified || unverifiedHits > 0) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
           {/* MEH-2921 (e): the numbers below are a suggestion, not a setting. */}
@@ -756,7 +756,7 @@ export default function RescueTab() {
       <div className="grid grid-cols-3 gap-3" data-testid="rescue-counters">
         {["reserved", "handed", "no_show"].map((k) => (
           <div key={k} className="border border-border rounded-md px-3 py-3 text-center">
-            <p className="font-headline-md text-2xl font-black text-text" data-testid={`rescue-counter-${k}`}>
+            <p className="font-headline-md text-2xl font-bold text-text" data-testid={`rescue-counter-${k}`}>
               {counters[k]}
             </p>
             <p className="font-body-sm text-sm text-fg-muted">{t(`counter.${k}`)}</p>
@@ -797,7 +797,7 @@ export default function RescueTab() {
       )}
 
       <section data-notice-scope="orders">
-        <h3 className="font-headline-md text-base font-black text-text mb-2">{t("orders_title")}</h3>
+        <h3 className="font-headline-md text-base font-bold text-text mb-2">{t("orders_title")}</h3>
         {orders === null && <p className="font-body-sm text-sm text-fg-muted">{t("loading")}</p>}
         {orders !== null && todayOrders.length === 0 && (
           <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-orders-empty">
@@ -813,7 +813,7 @@ export default function RescueTab() {
       {/* MEH-3702: tomorrow's reservations, once there is a bag for tomorrow. */}
       {(tomorrowOrders.length > 0 || tomorrowBags) && (
         <section data-testid="rescue-orders-tomorrow">
-          <h3 className="font-headline-md text-base font-black text-text mb-2">{t("orders_title_tomorrow")}</h3>
+          <h3 className="font-headline-md text-base font-bold text-text mb-2">{t("orders_title_tomorrow")}</h3>
           {tomorrowOrders.length === 0 && (
             <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-orders-tomorrow-empty">
               {t("orders_empty_tomorrow")}
@@ -927,7 +927,7 @@ export default function RescueTab() {
           data-testid="rescue-leftover"
           data-notice-scope="leftover"
         >
-          <h3 className="font-headline-md text-base font-black text-text" data-testid="rescue-leftover-count">
+          <h3 className="font-headline-md text-base font-bold text-text" data-testid="rescue-leftover-count">
             {t("leftover_title", { count: leftoverTotal })}
           </h3>
           <p className="font-body-sm text-sm text-fg-muted">{t("leftover_hint")}</p>

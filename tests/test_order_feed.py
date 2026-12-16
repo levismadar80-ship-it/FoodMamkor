@@ -259,3 +259,22 @@ def test_a_link_in_a_buyer_name_does_not_reach_the_calendar(client, db, flag_on)
     )
     body = client.get(f"/calendar/orders/{_make(client, shop)}.ics").text
     assert "evil.example.com" not in body
+
+
+def test_stopping_the_link_does_not_spend_the_budget_for_making_one(
+    client, db, flag_on
+):
+    """«make» and «stop» each keep their own 10/hour (spec 74's burn-in).
+
+    The limiter keys by path, so before per_method the two routes on
+    /producers/me/orders-calendar shared one counter: five makes and five
+    stops, and the sixth make was refused with 429.
+    """
+    shop = Shop(db)
+    for _ in range(5):
+        _make(client, shop)
+        assert client.delete(ME, headers=shop.headers).status_code == 204
+    statuses = [client.post(ME, headers=shop.headers).status_code for _ in range(6)]
+    assert statuses[:5] == [200] * 5
+    # Its own cap still holds: the 11th make within the hour is refused.
+    assert statuses[5] == 429
