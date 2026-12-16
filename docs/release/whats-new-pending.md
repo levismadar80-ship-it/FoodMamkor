@@ -9,3 +9,4 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
+- product_orders: מוצר שנגמר? «נגמר» ב«מה להכין» מוריד אותו מכל ההזמנות של אותו יום ומעדכן את הסכום.

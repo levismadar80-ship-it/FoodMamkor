@@ -512,6 +512,7 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "sold_out_past_day": "A product can be marked sold out only for today or a day still to come",
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
@@ -8089,6 +8090,20 @@
           "group_buy_open": "not at its goal yet",
           "bags_of": "reserved of {total}",
           "codes_link": "Pickup codes"
+        },
+        "sold_out": {
+          "button": "Sold out",
+          "button_label": "Sold out: {name}",
+          "confirm": "Remove {name} from every open order for {day}? Each order's total goes down. An order with only {name} in it is closed, and the customer gets a message.",
+          "yes": "Yes, remove it",
+          "none": "No open order has {name} on this day, so there is no one to tell.",
+          "changed": "{count, plural, one {Removed {name} from one order; its total went down.} other {Removed {name} from # orders; their totals went down.}}",
+          "closed": "{count, plural, one {One order was closed because it had only {name}. The customer was messaged automatically.} other {# orders were closed because they had only {name}. The customers were messaged automatically.}}",
+          "skipped": "{count, plural, one {One order was not changed: it waits for an answer to a change you proposed, or its final price is already set. You can update it on its card.} other {# orders were not changed: they wait for an answer to a change you proposed, or their final price is already set. You can update them on each order's card.}}",
+          "marked": "{name} is now marked «sold out» on the site. When it is back, turn it on again in the products list.",
+          "tell_title": "You already confirmed these orders, so let the customers know:",
+          "tell_link": "WhatsApp {name}",
+          "tell_text": "Hi {name}, sorry, {product} has sold out, so we removed it from the order. The new total to pay: {total} ₪. If you would like something else instead, write to us."
         },
         "day": {
           "title": "Orders for {day}",

@@ -16,7 +16,8 @@
  *           daily stock (27/11/2026: a week of days from the server, waiting
  *           requests apart, limits, sizes); MEH-4201 (a link to the day's
  *           whole sheet, orders/day); MEH-4462 (the day's group buys and
- *           surprise bags under the products, PrepToolLines.jsx)
+ *           surprise bags under the products, PrepToolLines.jsx); MEH-4296
+ *           («נגמר» on a product's first row, PrepSoldOut.jsx)
  */
 
 import { useEffect, useState } from "react";
@@ -32,9 +33,10 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import { Link } from "@/i18n/navigation";  // MEH-4201
 import PrepToolLines from "./PrepToolLines"; // MEH-4462
 import WhatsThis from "@/components/WhatsThis"; // MEH-4462
+import PrepSoldOut from "./PrepSoldOut"; // MEH-4296
 
-/** @param {{ line: any }} props */
-function PrepLine({ line }) {
+/** @param {{ line: any, soldOut?: import("react").ReactNode }} props */
+function PrepLine({ line, soldOut = null }) {
   const t = useTranslations("dashboard.producer.orders.prep");
   const weighed = useWeighedLine();
   const total = line.confirmed + line.waiting;
@@ -52,6 +54,7 @@ function PrepLine({ line }) {
         {line.waiting > 0 && typeof line.limit === "number" && " · "}
         {typeof line.limit === "number" && t("of_limit", { limit: line.limit })}
       </span>
+      {soldOut}
     </li>
   );
 }
@@ -69,8 +72,18 @@ function PrepFailed({ onRetry }) {
   );
 }
 
-/** @param {{ orders: any[] }} props  orders: the page's list, read again when it changes */
-export default function OrderPrepList({ orders }) {
+/** The rows that carry «נגמר»: a product's first row (sizes share one product). */
+function firstRows(/** @type {any[]} */ rows) {
+  const seen = new Set();
+  return new Set(rows.filter((line) => {
+    if (!line.product_id || line.all || seen.has(line.product_id)) return false;
+    seen.add(line.product_id);
+    return true;
+  }));
+}
+
+/** @param {{ orders: any[], onChanged?: (order: any) => void }} props  orders: the page's list, read again when it changes */
+export default function OrderPrepList({ orders, onChanged }) {
   const t = useTranslations("dashboard.producer.orders.prep");
   const tWhat = useTranslations("whats_this"); // MEH-4462
   const tOrders = useTranslations("dashboard.producer.orders");
@@ -96,6 +109,8 @@ export default function OrderPrepList({ orders }) {
   if (failed) return <PrepFailed onRetry={() => setAttempt((n) => n + 1)} />;
   if (!days || days.length === 0) return null;
   const day = days.find((d) => d.day === picked) ?? days[0];
+  const rows = prepRows(day.lines);
+  const first = firstRows(rows);
   return (
     <details open className="group rounded-lg border border-border bg-surface p-4 space-y-3" data-testid="orders-prep">
       <summary className="cursor-pointer list-none min-h-touch flex items-center focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
@@ -122,8 +137,14 @@ export default function OrderPrepList({ orders }) {
       )}
       {days.length === 1 && <p className="text-sm text-fg-muted">{prepDayName(day.day, locale, tOrders)}</p>}
       <ul className="max-w-xl text-sm space-y-1" aria-labelledby="orders-prep-title">
-        {prepRows(day.lines).map((/** @type {any} */ line) => (
-          <PrepLine key={`${line.product_id}-${line.variant_id}-${line.name}`} line={line} />
+        {rows.map((/** @type {any} */ line) => (
+          <PrepLine
+            key={`${line.product_id}-${line.variant_id}-${line.name}`}
+            line={line}
+            soldOut={first.has(line) && (
+              <PrepSoldOut key={day.day} productId={line.product_id} name={line.name} day={day.day} dayName={prepDayName(day.day, locale, tOrders)} onChanged={onChanged} />
+            )}
+          />
         ))}
         {/* MEH-4462: the day's group buys and surprise bags, under the products. */}
         <PrepToolLines day={day} />

@@ -18,7 +18,8 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history);
           MEH-4034 (GET /customer-messages); MEH-3962 (POST /{id}/paid,
           GET ?payment=unpaid); MEH-4518 (GET /board: the whole board in one
-          read instead of ~15, which a few reloads pushed past 120/minute)
+          read instead of ~15, which a few reloads pushed past 120/minute);
+          MEH-4296 (POST /sold-out: a product off every open order of a day)
 """
 
 from datetime import UTC, date, datetime, time, timedelta
@@ -55,6 +56,8 @@ from app.schemas.product_order_buy import (
 from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
 from app.services import product_options  # MEH-4572 chunk E
+from app.schemas.product_order_sold_out import SoldOutIn, SoldOutOut  # MEH-4296
+from app.services.product_order_sold_out import sold_out_for_day  # MEH-4296
 from app.services.product_order_customer_messages import customer_messages
 from app.services.product_order_customers import customer_order_counts, list_customers
 from app.services.product_order_history import order_history
@@ -530,3 +533,41 @@ def mark_order_paid(  # noqa: PLR0913
     record; the site moves no money."""
     own = _own_order_id(db, order_id, access)
     return _done(db, response, set_order_paid(db, own, body.paid), access)
+
+
+# MEH-4296: «נגמר» for a day, from «מה להכין». Every open order of that day
+# loses the product; one that held only it is closed with the usual message.
+@router.post("/sold-out", response_model=SoldOutOut)
+@limiter.limit(_ACTION_LIMIT)
+def sold_out_day(  # noqa: PLR0913
+    request: Request,
+    response: Response,
+    body: SoldOutIn,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    if body.day < datetime.now(ISRAEL_TZ).date():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=api_error_detail(
+                "sold_out_past_day",
+                "אפשר לסמן שמוצר נגמר רק להיום או ליום שעוד לא הגיע",
+            ),
+        )
+    result = sold_out_for_day(
+        db,
+        access.producer_id,
+        body.product_id,
+        body.day,
+        _actor(access),
+        mark_product=access.is_owner,
+    )
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    owner = access.is_owner
+    return {
+        "changed": [business_view(db, o, owner=owner) for o in result.changed],
+        "closed": [business_view(db, o, owner=owner) for o in result.closed],
+        "skipped": result.skipped,
+        "marked": owner,
+    }
