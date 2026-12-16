@@ -3,7 +3,7 @@
 // key, and the bar 0 / 1 / many.
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const push = vi.fn();
@@ -20,7 +20,7 @@ vi.mock("@/components/ui/ProductThumb", () => ({ default: () => <span data-testi
 const stash = vi.fn(() => true);
 vi.mock("@/lib/order-again", () => ({ stashOrderAgain: (...a) => stash(...a) }));
 
-import { HomeOrderAgainShelf, HomeActiveOrderBar, ORDER_AGAIN_PREPAINT_SCRIPT } from "@/app/[locale]/home/HomeOrderAgain";
+import { HomeOrderAgainShelf, HomeActiveOrderBar, ORDER_AGAIN_PREPAINT_SCRIPT, BAR_CLEARANCE_VAR } from "@/app/[locale]/home/HomeOrderAgain";
 import { ORDER_AGAIN_HINT_KEY } from "@/lib/use-home-orders";
 
 const order = (over = {}) => ({
@@ -122,5 +122,37 @@ describe("HomeActiveOrderBar", () => {
     expect(bar.getAttribute("href")).toBe("/my-orders");
     expect(bar.textContent).toContain('home.active_order.many:{"count":2}');
     expect(bar.textContent).toContain("home.active_order.all");
+  });
+  it("while shown it tells BackToTop its height; gone → the room is given back", () => {
+    const { rerender } = render(<HomeActiveOrderBar orders={[order({ status: "confirmed" })]} />);
+    expect(document.documentElement.style.getPropertyValue(BAR_CLEARANCE_VAR)).toMatch(/^\d+px$/);
+    rerender(<HomeActiveOrderBar orders={[]} />);
+    expect(document.documentElement.style.getPropertyValue(BAR_CLEARANCE_VAR)).toBe("");
+  });
+
+  it("steps aside while the site footer is on screen, so its links are never under the bar", () => {
+    /** @type {((entries: any[]) => void) | undefined} */
+    let fire;
+    const original = window.IntersectionObserver;
+    window.IntersectionObserver = /** @type {any} */ (class {
+      constructor(cb) { fire = cb; }
+      observe() {}
+      disconnect() {}
+    });
+    const footer = document.createElement("footer");
+    footer.dataset.siteFooter = "";
+    document.body.append(footer);
+    try {
+      render(<HomeActiveOrderBar orders={[order({ status: "confirmed" })]} />);
+      expect(screen.getByTestId("home-active-order-bar")).toBeTruthy();
+      act(() => fire?.([{ isIntersecting: true }]));
+      expect(screen.queryByTestId("home-active-order-bar")).toBeNull();
+      expect(document.documentElement.style.getPropertyValue(BAR_CLEARANCE_VAR)).toBe("");
+      act(() => fire?.([{ isIntersecting: false }]));
+      expect(screen.getByTestId("home-active-order-bar")).toBeTruthy();
+    } finally {
+      footer.remove();
+      window.IntersectionObserver = original;
+    }
   });
 });

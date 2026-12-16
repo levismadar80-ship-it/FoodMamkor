@@ -16,6 +16,7 @@
  * History:  MEH-4697 (creation)
  */
 
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
@@ -39,7 +40,8 @@ const LINK = "shrink-0 whitespace-nowrap text-sm font-medium text-primary underl
 /** «לחם כוסמין ועוד 2», as «ההזמנות שלי» prints it. @param {any[]} items @param {any} t */
 function whatLine(items, t) {
   const named = (items ?? []).filter((i) => i?.name?.trim());
-  if (!named.length) return "";
+  // A blank line still takes its row, so the card keeps the placeholder's height.
+  if (!named.length) return "\u00a0";
   const more = named.length - 1;
   return more > 0 ? t("my_orders.items_more", { name: named[0].name.trim(), count: more }) : named[0].name.trim();
 }
@@ -124,6 +126,9 @@ function whenLine(order, t, locale) {
   return t(key, { day, ...rangeEnds(h.start, h.end) });
 }
 
+/** Published on <html> while the bar is shown; BackToTop reads it. */
+export const BAR_CLEARANCE_VAR = "--active-order-bar-clearance";
+
 /**
  * The «הזמנה פעילה» bar: one running order → its page; more → «ההזמנות שלי».
  * Fixed above the phone's BottomNav and the chat launcher, bottom centre on
@@ -133,7 +138,37 @@ function whenLine(order, t, locale) {
 export function HomeActiveOrderBar({ orders }) {
   const t = useTranslations();
   const locale = useLocale();
-  if (!orders.length) return null;
+  const ref = useRef(/** @type {HTMLAnchorElement | null} */ (null));
+  // Out of the way at the end of the page, as BackToTop is (MEH-2417): the
+  // footer's links and the page's last lines are never under the bar.
+  const [footerInView, setFooterInView] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.IntersectionObserver === "undefined") return undefined;
+    const footer = document.querySelector("footer[data-site-footer]");
+    if (!footer) return undefined;
+    const io = new window.IntersectionObserver(([entry]) => setFooterInView(entry.isIntersecting));
+    io.observe(footer);
+    return () => io.disconnect();
+  }, []);
+  const shown = orders.length > 0 && !footerInView;
+  // While shown, publish the room it takes (its height + 12px) as
+  // --active-order-bar-clearance on <html>, the --chat-fab-clearance pattern:
+  // BackToTop adds it on a phone, so it stacks above the bar instead of
+  // covering «לפרטים». Hidden or gone → the var is removed (0).
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = ref.current;
+    if (!shown || !el) return undefined;
+    const write = () => root.style.setProperty(BAR_CLEARANCE_VAR, `${el.offsetHeight + 12}px`);
+    write();
+    const ro = typeof window.ResizeObserver === "undefined" ? null : new window.ResizeObserver(write);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      root.style.removeProperty(BAR_CLEARANCE_VAR);
+    };
+  }, [shown]);
+  if (!shown) return null;
   const one = orders.length === 1 ? orders[0] : null;
   const statusKey = one ? `my_orders.status.${one.status}` : null;
   const text = one
@@ -143,11 +178,12 @@ export function HomeActiveOrderBar({ orders }) {
     : t("home.active_order.many", { count: orders.length });
   return (
     <Link
+      ref={ref}
       href={one ? `/order/${one.id}` : "/my-orders"}
       data-testid="home-active-order-bar"
       // rtl-ok: left-1/2 -translate-x-1/2 is the horizontal-centre idiom.
       // eslint-disable-next-line no-restricted-syntax -- rtl-ok horizontal centre (rtl.md exceptions)
-      className="vv-pin fixed z-sticky-bar inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+16px+var(--cookie-banner-h,0px)+var(--chat-fab-clearance,0px))] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[680px] md:bottom-[calc(1.5rem+var(--cookie-banner-h,0px))] flex items-center gap-3 rounded-lg bg-primary text-white px-4 py-3 min-h-touch shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
+      className="vv-pin fixed z-sticky-bar inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+16px+var(--cookie-banner-h,0px)+var(--chat-fab-clearance,0px))] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[min(680px,calc(100vw-26rem))] md:bottom-[calc(1.5rem+var(--cookie-banner-h,0px))] flex items-center gap-3 rounded-lg bg-primary text-white px-4 py-3 min-h-touch shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
     >
       <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-green-200 shrink-0" />
       <span className="flex-1 min-w-0 text-sm font-medium line-clamp-2">{text}</span>
