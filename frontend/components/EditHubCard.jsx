@@ -3,12 +3,11 @@
 
 /**
  * Module:   EditHubCard
- * Purpose:  Hub-view group tile for the producer edit tab (MEH-1408). The edit
- *           tab moved from one flat accordion list to hub-and-spoke: a hub of 4
- *           group tiles, each entering a group that shows only its accordion
- *           cards. This is the presentational tile — title + aggregated status
- *           + a peek of the group's existing MEH-1158 previews + the MEH-1132
- *           next-step marker.
+ * Purpose:  One row of the edit tab's hub (MEH-1408; a row in one list card
+ *           since MEH-4467). Each row enters a group that shows only its
+ *           accordion cards. This is the presentational row: title +
+ *           aggregated status + a peek of the group's existing MEH-1158
+ *           previews + the MEH-1132 next-step marker.
  * Does NOT: own navigation, URL state, or any card logic — the page
  *           (producer/dashboard/edit/page.js) passes onClick (router.push into
  *           the group) and composes every prop. A styled <button>, or a <Link> when `href` is given (MEH-3723).
@@ -62,7 +61,7 @@ export default function EditHubCard({
           </span>
         )}
         {previews.length > 0 && (
-          <span className="flex items-center gap-2 mt-2 overflow-hidden">
+          <span className="flex items-center gap-2 mt-2 overflow-hidden" data-testid="hub-card-previews">
             {/* MEH-2605: the FIRST preview keeps its width and the rest give
                 way. With every slot min-w-0 the thumbnail row (fixed-size items)
                 shrank below its content and its "+N" chip painted over the

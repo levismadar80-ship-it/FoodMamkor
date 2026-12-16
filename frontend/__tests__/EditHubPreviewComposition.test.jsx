@@ -135,6 +135,7 @@ describe("hub tile preview composition (MEH-1920)", () => {
     const tile = screen.getByTestId("hub-card-profile");
 
     expect(within(tile).queryByTestId("preview-empty")).not.toBeInTheDocument();
+    expect(within(tile).queryByTestId("hub-card-previews")).not.toBeInTheDocument();
     expect(tile).not.toHaveTextContent(DESCRIPTION);
     expect(within(tile).queryByTestId("preview-chips")).not.toBeInTheDocument();
   });
