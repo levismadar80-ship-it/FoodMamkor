@@ -603,6 +603,45 @@ def test_get_business_returns_the_admin_fields(client, db, admin_on):
     assert out["admin_edit_url"].endswith(f"/admin/producers/{producer.id}/edit")
 
 
+def test_get_business_lists_the_draft_products_events_logo_and_images(
+    client, db, admin_on
+):
+    from app.models import Event, Product
+
+    draft = make_producer(db, status="draft", name="טיוטה")
+    draft.logo_url = "https://res.cloudinary.com/demo/image/upload/a/logo.jpg"
+    draft.images = ["https://res.cloudinary.com/demo/image/upload/a/1.jpg"]
+    product = Product(producer_id=draft.id, name="ריבה")
+    event = Event(
+        producer_id=draft.id,
+        title="סדנה",
+        event_date=utc_now().date() + timedelta(days=5),
+        city="חיפה",
+        category="טעימות",
+    )
+    db.add_all([product, event])
+    db.commit()
+    _, tokens = _connect_admin(client, _admin(db))
+    out = _payload(
+        _call(
+            client,
+            tokens["access_token"],
+            "admin_get_business",
+            {"business_id": str(draft.id)},
+        )
+    )
+    assert out["logo_url"] == draft.logo_url
+    assert out["images"] == draft.images
+    assert out["products"] == [{"id": str(product.id), "name": "ריבה"}]
+    assert out["events"] == [
+        {
+            "id": str(event.id),
+            "title": "סדנה",
+            "event_date": event.event_date.isoformat(),
+        }
+    ]
+
+
 def test_get_business_with_an_unknown_id_is_a_tool_error(client, db, admin_on):
     _, tokens = _connect_admin(client, _admin(db))
     result = _call(

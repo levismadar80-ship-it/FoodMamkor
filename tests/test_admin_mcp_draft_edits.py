@@ -309,6 +309,8 @@ def test_set_images_removes_a_picture_of_the_page(client, db, conn, store):
     db.refresh(draft)
     assert draft.images == [_stored(2)]
     assert store["calls"] == []
+    # the removed picture is deleted from storage, the kept one is not
+    assert store["destroyed"] == [_stored(1)]
 
 
 def test_set_images_removing_a_link_not_on_the_page_is_refused(client, db, conn, store):
@@ -357,6 +359,100 @@ def test_set_images_a_failing_store_leaves_the_pictures_and_says_why(
     db.refresh(draft)
     assert draft.images == [_stored(1)]
     assert draft.logo_url is None
+
+
+def test_a_save_refused_midway_destroys_the_copies_already_made(
+    client, db, conn, store, monkeypatch
+):
+    """The first link is copied, the second is refused: the first copy is
+    deleted from storage and the page keeps what it had."""
+    draft = _draft(db)
+    draft.images = [_stored(1)]
+    db.commit()
+    made: list[str] = []
+
+    def first_then_refuse(url, user):
+        if made:
+            raise HTTPException(422, "Could not copy the image: not a picture")
+        made.append("https://res.cloudinary.com/demo/image/upload/x/first.jpg")
+        return made[0]
+
+    monkeypatch.setattr(sections, "_store_remote_image", first_then_refuse)
+    args = {"business_id": str(draft.id), "add_image_urls": [_pic(1), _pic(2)]}
+    preview = _preview(client, conn["token"], IMAGES, args)
+    text = _err(_confirm(client, conn["token"], IMAGES, args, preview))
+    assert "Could not copy the image" in text
+    assert store["destroyed"] == made and len(made) == 1
+    db.refresh(draft)
+    assert draft.images == [_stored(1)]
+
+
+def test_a_save_failing_after_its_commit_keeps_the_copies_the_page_holds(
+    client, db, conn, store, monkeypatch
+):
+    """admin_update_producer_row commits, then fails in what it does after:
+    the page now holds the copies, so they are not deleted."""
+    draft = _draft(db)
+    draft.images = [_stored(1)]
+    db.commit()
+
+    def boom(*a, **k):
+        raise HTTPException(422, "late failure after the commit")
+
+    monkeypatch.setattr("app.services.admin_producer_writes.attach_badge_fields", boom)
+    args = {
+        "business_id": str(draft.id),
+        "logo_url": _pic(0),
+        "add_image_urls": [_pic(1)],
+    }
+    preview = _preview(client, conn["token"], IMAGES, args)
+    _err(_confirm(client, conn["token"], IMAGES, args, preview))
+    db.expire_all()
+    db.refresh(draft)
+    assert draft.logo_url == "https://res.cloudinary.com/demo/image/upload/x/1.jpg"
+    assert draft.images == [
+        _stored(1),
+        "https://res.cloudinary.com/demo/image/upload/x/2.jpg",
+    ]
+    assert store["destroyed"] == []
+
+
+def test_removing_a_product_destroys_its_photo(client, db, conn, store):
+    draft = _draft(db)
+    product = Product(producer_id=draft.id, name="ריבה", image_url=_stored(7))
+    db.add(product)
+    db.commit()
+    _apply(
+        client,
+        conn["token"],
+        REMOVE_PRODUCT,
+        {"business_id": str(draft.id), "product_id": str(product.id)},
+    )
+    assert store["destroyed"] == [_stored(7)]
+
+
+def test_destructive_hints_are_set_on_the_tools_that_delete():
+    hints = {
+        t["name"]: t["annotations"]["destructiveHint"] for t in sections.SECTION_TOOLS
+    }
+    for name in (REMOVE_PRODUCT, REMOVE_EVENT, IMAGES):
+        assert hints[name] is True, name
+    for name in (UPDATE_PRODUCT, UPDATE_EVENT):
+        assert hints[name] is False, name
+
+
+def test_a_store_that_raises_gives_a_fixed_message_without_its_text(monkeypatch):
+    monkeypatch.setattr(sections.settings, "cloudinary_cloud_name", "demo")
+
+    def boom(source, user):
+        raise RuntimeError("secret-api-key-detail-9431")
+
+    monkeypatch.setattr(sections, "store_in_own_folder", boom)
+    with pytest.raises(HTTPException) as caught:
+        sections._store_remote_image(_pic(1), object())
+    assert caught.value.status_code == 422
+    assert "Could not copy the image" in caught.value.detail
+    assert "secret-api-key-detail-9431" not in caught.value.detail
 
 
 # --- every tool -------------------------------------------------------------------

@@ -46,14 +46,13 @@ from app.routers.events import (
     update_event_row,
 )
 from app.routers.producer_claim import add_admin_product, remove_admin_product
+from app.routers.upload import store_in_own_folder
 from app.schemas.catalog import ProductCreate, ProductUpdate
 from app.schemas.events import EventCreate, EventUpdate
 from app.schemas.schemas import _image_url_validator
 from app.schemas.producer import ProducerAdminUpdate
 from app.services.admin_producer_writes import admin_update_producer_row
 from app.services.date_rules import past_date_problem
-from app.services.image_mirror import schedule_mirror
-from app.services.image_ownership import owner_key
 from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
 from app.services.mcp_admin_writes import (
     _admin_preview,
@@ -729,6 +728,8 @@ def admin_remove_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     db: Session = ctx.db
     producer = _draft_for_update(db, producer_id, lock=confirm)
     event = _draft_event(db, producer_id, arguments)
+    if confirm:
+        db.refresh(event, with_for_update=True)
     state = _event_view(event)
     bound = {"business_id": str(producer_id), "event_id": str(event.id)}
     if not confirm:
@@ -796,28 +797,13 @@ def _link_list(arguments: dict[str, Any], name: str, cap: int) -> list[str]:
 
 
 def _store_remote_image(url: str, user: Any) -> str:
-    """Copy the picture at `url` into the admin's own image folder, as an
-    upload from her computer would be stored (routers/upload.py
-    `_upload_to_own_folder`: same folder, random id, image only, 1200 px).
-    Cloudinary fetches the link, not this server."""
+    """Copy the picture at `url` into the admin's own image folder, the way
+    her upload is stored (routers/upload.store_in_own_folder). Cloudinary
+    fetches the link, not this server."""
     if not settings.cloudinary_cloud_name:
         raise HTTPException(422, "Image storage is not set up on this server")
-    import cloudinary
-    import cloudinary.uploader
-
-    cloudinary.config(
-        cloud_name=settings.cloudinary_cloud_name,
-        api_key=settings.cloudinary_api_key,
-        api_secret=settings.cloudinary_api_secret,
-    )
     try:
-        result = cloudinary.uploader.upload(
-            url,
-            folder=f"mehamakor/u/{owner_key(user.id)}",
-            public_id=uuid.uuid4().hex,
-            resource_type="image",
-            transformation=[{"width": 1200, "crop": "limit"}],
-        )
+        return store_in_own_folder(url, user)
     except Exception:  # noqa: BLE001 — the store's text stays in the log
         logger.warning("admin MCP image copy failed", exc_info=True)
         raise HTTPException(
@@ -825,15 +811,21 @@ def _store_remote_image(url: str, user: Any) -> str:
             f"Could not copy the image at {url}: check that the link opens a "
             "picture (not a page) and try again",
         ) from None
-    stored = str(result["secure_url"])
-    schedule_mirror(stored)  # MEH-4190
-    return stored
 
 
-def _drop_stored(urls: list[str], db: Session) -> None:
+def _drop_stored(urls: list[str], db: Session, producer_id: uuid.UUID) -> None:
+    """Delete the copies a refused save made. A save can fail after its own
+    commit (the work admin_update_producer_row does after it): a copy the
+    page now holds is kept."""
     from app.cloudinary_utils import destroy_image
+    from app.models import Producer
 
+    db.rollback()
+    row = db.query(Producer).filter(Producer.id == producer_id).first()
+    held = set(row.images or []) | {row.logo_url} if row else set()
     for url in urls:
+        if url in held:
+            continue
         destroy_image(url, context="admin MCP images (save refused)", db=db)
 
 
@@ -941,7 +933,7 @@ def admin_set_draft_images(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     try:
         saved = _apply_write(ctx, token, tool, ("producer", producer_id), save)
     except ToolInputError:
-        _drop_stored(stored, db)
+        _drop_stored(stored, db, producer_id)
         raise
     return {
         "applied": True,

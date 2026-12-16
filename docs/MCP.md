@@ -552,7 +552,7 @@ same validation and duplicate checks run.
   sign-up sets it) or move a lead out of `declined`.
   Not arguments at all: status, `kosher` / `kashrut_dairy`, the licence
   fields, `is_recommended` / `recommended_note` / `in_season_until`, images,
-  logo, categories and delivery rows.
+  logo (those two: `admin_set_draft_images`), categories and delivery rows.
 - **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
   <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
   in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
@@ -612,7 +612,7 @@ same validation and duplicate checks run.
   site by her, never by a tool. `tests/test_admin_mcp_outward.py` presses
   the real endpoint after each check, so a check and its button cannot
   drift apart unseen.
-- Nothing here publishes, deletes, or sends an email or a message.
+- Nothing here publishes or sends an email or a message, and nothing deletes a page. On an ownerless draft a tool may remove a product, an event or a gallery picture (`destructiveHint`).
 
 - **Claude:** Settings → Connectors → Add custom connector →
   `https://mehamakor.co.il/api/mcp/admin`, sign in with the admin account and
