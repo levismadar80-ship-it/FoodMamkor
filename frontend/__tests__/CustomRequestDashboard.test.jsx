@@ -126,6 +126,10 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
 });
 
 describe("buttonsFor: a pending custom request (MEH-4389)", () => {
+  // MEH-4431: «with a price and an hour» posts once; without this the refusal
+  // case after it counted that post as its own.
+  beforeEach(() => vi.clearAllMocks());
+
   it("offers «שליחת מחיר» and «לדחות», never «לאשר»", () => {
     expect(buttonsFor(order(), new Date()).map((b) => b.key)).toEqual(["price", "decline"]);
   });
