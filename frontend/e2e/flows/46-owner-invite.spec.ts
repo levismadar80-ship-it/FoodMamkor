@@ -18,17 +18,16 @@
  * skip the gate. So a browser cannot complete an acceptance, and the two
  * dishonest ways to make it look as if it could are both rejected:
  *
- *   * stubbing `POST …/email-code` and `POST …/accept` would leave a test that
- *     asserts nothing about the backend while reading like a full journey —
- *     a mock in a `flows/` spec, which is exactly the MEH-417 regression
- *     e2e/CLAUDE.md protects, and it meets none of the three MEH-1968
- *     conditions (no shared resource is burned);
+ *   * stubbing `POST …/accept` would leave a test that asserts nothing about
+ *     the backend while reading like a full journey — a mock in a `flows/`
+ *     spec, which is exactly the MEH-417 regression e2e/CLAUDE.md protects,
+ *     and it meets none of the three MEH-1968 conditions;
  *   * adding a test-only way to read the code would put a bypass of the
  *     feature's last gate into production for the convenience of a test.
  *
  * What the browser DOES own is tested here for real, against the real backend:
  * the preview renders, the address is editable, the submit stays refused until
- * a code is live, the send-code round trip answers, and a WRONG code is
+ * a code is live, the page moves on to the code step, and a WRONG code is
  * refused with the server's own message. The transaction on the far side —
  * the account, the consents, the publish, `/auth/me`, logging in with the
  * password she chose — is covered end to end by
@@ -52,6 +51,24 @@
  * e2e/CLAUDE.md names verbatim as a stub rather than a mock (flows/29
  * precedent): removing it would change nothing about what any assertion here
  * measures.
+ *
+ * **One call IS stubbed, under the MEH-1968 exception (e2e/CLAUDE.md,
+ * "Second, narrow exception").** `POST /auth/owner-invite/email-code` is
+ * limited to 5/hour per IP (`producer_owner_invite.py`,
+ * `@limiter.limit("5/hour")`), and every CI request comes from 127.0.0.1, so
+ * the 6th run of this test inside the hour (burn-in repeats, retries) got a
+ * 429 and never saw the code step. All three conditions hold: (1) the test
+ * asserts which screen the page shows next, not what the backend computed;
+ * (2) the route answers one literal ack, `{"detail": "אם הכתובת תקינה, הקוד
+ * בדרך"}`, whatever happened, and
+ * `tests/_test_producer_owner_invite__p02.py` pins that answer as
+ * byte-identical for a free and a taken address; (3) the unmocked
+ * call burns the shared IP rate limiter. The real round trip — a code is
+ * minted, stored as a hash and mailed — is covered by pytest
+ * (`tests/test_producer_owner_invite.py`, which collects the `_test_…__p0N.py`
+ * parts). Because the stub mints no code, the WRONG-code step below is
+ * refused by the real `/accept` with its "no live code" answer; still the
+ * server's own message.
  *
  * **This spec CREATES a real business and a real account, and cleans both up.**
  * Since MEH-2973 a PR run has its own throwaway backend, so the rows cost
@@ -349,9 +366,17 @@ test.describe("owner invite", () => {
     await expect(page.getByTestId("owner-invite-password")).toHaveCount(0);
     await expect(page.getByTestId("owner-invite-submit")).toHaveCount(0);
 
-    // The real round trip. Its answer is deliberately the same whatever
-    // happened on the far side, so the only thing to assert is that the page
-    // moved on to the code.
+    // The send-code call is STUBBED (MEH-1968 condition 3: the real route is
+    // 5/hour per shared CI IP, see the header). The stub returns exactly what
+    // the real route returns, the same ack whatever happened on the far side,
+    // so the only thing to assert is that the page moved on to the code.
+    await page.route("**/api/auth/owner-invite/email-code", (route: Route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "אם הכתובת תקינה, הקוד בדרך" }),
+      }),
+    );
     await page.getByTestId("owner-invite-email").fill(email);
     await page.getByTestId("owner-invite-send-code").click();
     await expect(page.getByTestId("owner-invite-code-sent")).toBeVisible({
