@@ -13277,6 +13277,11 @@
       },
       "OrderMenuOut": {
         "properties": {
+          "auto_confirm": {
+            "default": false,
+            "title": "Auto Confirm",
+            "type": "boolean"
+          },
           "business_id_number": {
             "title": "Business Id Number",
             "type": "string"
