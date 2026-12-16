@@ -6333,7 +6333,7 @@
       "preview": "Your Google business profile, your link to share, a card with a QR code, and a weekly look at views and clicks.",
       "body": {
         "s0": {
-          "i0": "Connect your Google profile: in the «Edit» tab, on the «Your Google profile» tile.",
+          "i0": "Connect your Google profile: in the «Edit» tab, on the «Google profile» row.",
           "i1": "Copy the short link to your page from the «Tools» tab, under «Share». Put it in your Instagram bio, your WhatsApp status and your email signature.",
           "i2": "From the same place, print the card with the QR code and put it at your stall, on the packaging or in deliveries.",
           "i3": "Once a week, open «Insights», choose «7 days», and check how many reached your page compared with the week before.",
@@ -11551,7 +11551,7 @@
     "admin_title": "{app} wants to connect to the Mehamakor admin account",
     "admin_login_body": "To approve, sign in to the admin account with its passkey.",
     "admin_scope_read": "Read admin data: the review queue, businesses, leads and the audit log",
-    "admin_scope_write": "Add and update leads and draft pages, after a preview. It cannot publish, delete or send messages"
+    "admin_scope_write": "Add and update leads and draft pages, and remove products, events and pictures from a draft page. Every change comes after a preview. It cannot publish or send messages"
   },
   "appearance": {
     "label": "Appearance",
