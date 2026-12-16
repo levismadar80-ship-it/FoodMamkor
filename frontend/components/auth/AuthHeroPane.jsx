@@ -46,7 +46,7 @@ export default function AuthHeroPane({
       />
       <div className="absolute inset-x-0 bottom-0 p-6 lg:p-10">
         <p
-          className={`font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50${
+          className={`font-headline-display font-bold text-2xl lg:text-4xl leading-tight text-green-50${
             mark ? " flex flex-wrap items-center gap-3" : ""
           }`}
         >
