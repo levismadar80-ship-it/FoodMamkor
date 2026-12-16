@@ -66,7 +66,13 @@ from app.services.product_order_buyer_scope import (
     own_orders_clause,
     visible_after_close,
 )
-from app.services.product_order_create import Created, create_order
+from app.services.product_order_create import (
+    Checked,
+    Created,
+    check_order,
+    create_order,
+)
+from app.services.product_order_outbox import item_line_text
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -103,6 +109,19 @@ _SEND_KEYS = frozenset(
     }
 )
 _CONFIRM_KEYS = frozenset({"confirm", "confirm_token"})
+# MEH-4620: her «ההזמנות שלי» words for each status (he.json
+# my_orders.status; tests/test_meh4620_customer_mcp.py keeps them equal).
+STATUS_HE = {
+    "pending": "מחכה לאישור",
+    "change_proposed": "בית העסק הציע שינוי",
+    "confirmed": "אושרה",
+    "ready": "מוכנה",
+    "handed": "נמסרה",
+    "declined": "לא אושרה",
+    "cancelled": "בוטלה",
+    "expired": "לא נענתה בזמן",
+    "no_show": "לא נאספה",
+}
 
 
 def _need(ctx: Any, scope: str) -> None:
@@ -133,9 +152,15 @@ def _order_out(
         "id": str(order.id),
         "business": view["producer_name"],
         "status": order.status,
+        "status_he": STATUS_HE.get(str(order.status), str(order.status)),
         "fulfilment": order.fulfilment,
         "slot_start": _iso_time(view["slot_start"]),
         "slot_end": _iso_time(view["slot_end"]),
+        # MEH-4620: a day order, and the hour agreed (or, on a proposal, the
+        # hour the business offers).
+        "time_coordinated": bool(view["time_coordinated"]),
+        "agreed_start": _iso_time(view["handover_start"]),
+        "agreed_end": _iso_time(view["handover_end"]),
         "pickup_address": view["pickup_address"],
         "items": [
             {
@@ -144,13 +169,19 @@ def _order_out(
                 "options": line_options(line.get("options")),
                 "qty": line["qty"],
                 "unit_price": _shekels(line["unit_price_agorot"]),
+                "unit_price_agorot": line["unit_price_agorot"],
                 "price_is_estimate": bool(line["price_is_estimate"]),
                 "note": line["note"],
             }
             for line in view["items"]
         ],
         "total": _shekels(total),
+        "total_agorot": total,
         "delivery_fee": _shekels(view["delivery_fee_agorot"]),
+        "delivery_fee_agorot": view["delivery_fee_agorot"],
+        # MEH-4620: the business's own pay-ahead link, as her orders page shows.
+        "prepay_link": view.get("prepay_link"),
+        "prepay_timing": view.get("prepay_timing"),
         "can_cancel": view["can_cancel"],
         "pickup_code": view["pickup_code"],
         "business_note": view["business_note"],
@@ -160,6 +191,7 @@ def _order_out(
             "slot_start": _iso_time(proposal["slot_start"]),
             "slot_end": _iso_time(proposal["slot_end"]),
             "total": _shekels(proposal["total_agorot"]),
+            "total_agorot": proposal["total_agorot"],
             "note": proposal["note"],
         },
         "orders_url": site_url(_MY_ORDERS),
@@ -356,6 +388,12 @@ def _create_body(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> OrderCreateI
         raise ToolInputError(f"{where}: {msg}" if where else msg) from None
 
 
+_NEEDS_CODE = (
+    "She sent several orders in the last hour, so this one needs a phone "
+    "code. Ask her to send it on the business page."
+)
+
+
 def _verified_phone(ctx: Any) -> None:
     if not ctx.session.user.phone_verified:
         raise ToolInputError(
@@ -388,18 +426,63 @@ def _send_subject(cart: dict[str, Any], quote: Any) -> list[Any]:
     return ["send", cart, quote.total_agorot, quote.has_estimate]
 
 
+def _checked(ctx: Any, cart: dict[str, Any]) -> Checked:
+    """MEH-4620: every check sending runs (slot, Shabbat, capacity, the
+    city's delivery days, weekday, lead time, daily stock, alcohol, the
+    phone's caps), before she is asked to say yes. Nothing is written."""
+    try:
+        return check_order(
+            ctx.db,
+            _create_body(ctx, cart, uuid.uuid4()),
+            ctx.session.user,
+            via_app=ctx.session.grant.client_name,
+        )
+    except HTTPException as exc:
+        if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
+            raise ToolInputError(_NEEDS_CODE) from None
+        raise ToolInputError(_hebrew(exc)) from None
+
+
+def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
+    return [
+        {
+            "text": item_line_text(
+                int(line.qty),
+                str(line.name),
+                str(line.price_unit) if line.price_unit else None,
+            ),
+            "name": line.name,
+            "variant": line.variant_name,
+            "qty": line.qty,
+            "price_unit": line.price_unit,
+            "unit_price": _shekels(line.unit_price_agorot),
+            "unit_price_agorot": int(line.unit_price_agorot),
+            "price_is_estimate": bool(line.price_is_estimate),
+        }
+        for line in checked.lines
+    ]
+
+
 def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
     quote = _quote(ctx, cart)
+    checked = _checked(ctx, cart)
     return {
         "preview": True,
         "applied": False,
         "business": cart["business"],
         "fulfilment": cart["fulfilment"],
-        "slot_start": cart["slot_start"],
+        "slot_start": _iso_time(checked.slot_start),
+        "slot_end": _iso_time(checked.slot_end),
+        "time_coordinated": checked.time_coordinated,
+        "place": checked.place_label,
+        "items": _preview_lines(checked),
         "customer_name": ctx.session.user.name,
         "goods_ils": quote.subtotal_agorot / 100,
+        "goods_agorot": quote.subtotal_agorot,
         "delivery_fee_ils": quote.delivery_fee_agorot / 100,
+        "delivery_fee_agorot": quote.delivery_fee_agorot,
         "total_ils": quote.total_agorot / 100,
+        "total_agorot": quote.total_agorot,
         "total_is_estimate": quote.has_estimate,
         "will_send": cart,
         "confirm_token": _customer_token(ctx, _send_subject(cart, quote)),
@@ -408,9 +491,11 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
             "the slot, the total, and who confirms it: what get_order_menu's "
             "approval says (some businesses confirm automatically on sending; "
             "the others approve or decline, and may call her on her account "
-            "phone). Payment is to "
-            "the business, not on Mehamakor. The slot, the minimum order and "
-            "stock are checked again when it is sent. Only if she says yes, "
+            "phone). When time_coordinated is true she picked a day only: the "
+            "business sets the hour when it confirms. Payment is to "
+            "the business, not on Mehamakor. Every check sending runs has "
+            "passed; only a change in the meantime (stock sold, the slot "
+            "filled) can still refuse it. Only if she says yes, "
             "call send_order again with the same arguments, confirm=true and "
             "this confirm_token."
         ),
@@ -432,10 +517,7 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
         if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
             # MEH-3680: from the 4th order to her phone within an hour the
             # site asks for a code again; the chat cannot take one.
-            raise ToolInputError(
-                "She sent several orders in the last hour, so this one needs "
-                "a phone code. Ask her to send it on the business page."
-            ) from None
+            raise ToolInputError(_NEEDS_CODE) from None
         raise ToolInputError(_hebrew(exc)) from None
     except ToolInputError:
         db.rollback()
@@ -464,14 +546,33 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # The same token gives the same key: a retried confirm replays the order
     # (product_order_create._replayed) instead of sending a second one.
     key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
+    # MEH-4620: the site replays a key for 10 minutes (REPLAY_WINDOW) and a
+    # token lives 15; a retry in between got a 409 and the assistant sent
+    # the order again. An order this key already made for her is the answer.
+    earlier = _sent_with(ctx, key)
+    if earlier is not None:
+        return _sent_answer(ctx, earlier, already_sent=True)
     # MEH-2109 (staging run 13/12): a repeated confirm used to answer exactly
     # like the first one, so the assistant told her «sent» twice. create_order
     # says whether it replayed, decided under its phone lock: a pre-check here
     # would let two concurrent retries both read «not sent yet».
     created = _create(ctx, cart, key)
-    already_sent = created.replayed
-    order = created.order
-    ctx.db.refresh(order)
+    ctx.db.refresh(created.order)
+    return _sent_answer(ctx, created.order, already_sent=created.replayed)
+
+
+def _sent_with(ctx: Any, key: uuid.UUID) -> ProductOrder | None:
+    return (  # type: ignore[no-any-return]
+        ctx.db.query(ProductOrder)
+        .filter(
+            ProductOrder.idempotency_key == str(key),
+            ProductOrder.user_id == ctx.session.user.id,
+        )
+        .first()
+    )
+
+
+def _sent_answer(ctx: Any, order: ProductOrder, already_sent: bool) -> dict[str, Any]:
     return {
         "preview": False,
         "applied": not already_sent,
@@ -512,6 +613,7 @@ def _order_move(  # noqa: PLR0913 — a write tool's whole shape
     move: str,
     describe: str,
     apply: Callable[[Session, ProductOrder, Actor], ProductOrder],
+    refusal: Callable[[ProductOrder, dict[str, Any]], str | None],
 ) -> dict[str, Any]:
     _known(arguments, {"order_id"} | _CONFIRM_KEYS)
     _need(ctx, "orders:write")
@@ -522,11 +624,17 @@ def _order_move(  # noqa: PLR0913 — a write tool's whole shape
         return [move, str(o.id), str(o.status), _iso_time(o.updated_at)]
 
     if not _confirming(arguments):
+        # MEH-4620: no token for a move that cannot happen; she is told why
+        # before she is asked to say yes.
+        view = buyer_view(db, order)
+        why = refusal(order, view)
+        if why is not None:
+            raise ToolInputError(why)
         return {
             "preview": True,
             "applied": False,
             "action": describe,
-            "order": _order_out(db, order),
+            "order": _order_out(db, order, view),
             "confirm_token": _customer_token(ctx, subject(order)),
             "next_step": (
                 "Show her the order and this action in her language. Only if "
@@ -576,6 +684,7 @@ def tool_cancel_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "cancel",
         "Cancel the order",
         lambda db, order, actor: actions.buyer_cancel(db, order.id, actor),
+        _cancel_refusal,
     )
 
 
@@ -586,7 +695,31 @@ def tool_accept_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         "accept",
         "Accept the change the business proposed",
         lambda db, order, actor: actions.buyer_accept_change(db, order, actor),
+        _accept_refusal,
     )
+
+
+def _cancel_refusal(order: ProductOrder, view: dict[str, Any]) -> str | None:
+    if view["can_cancel"]:
+        return None
+    return (
+        f"This order cannot be cancelled here now (its status: "
+        f"{STATUS_HE.get(str(order.status), order.status)}; or it is past the "
+        "business's cancellation time). Tell her to contact the business."
+    )
+
+
+def _accept_refusal(order: ProductOrder, view: dict[str, Any]) -> str | None:
+    if order.status != "change_proposed":
+        return "The business has not proposed a change to this order."
+    deadline = (
+        order.handover_start
+        if order.time_coordinated and order.handover_start is not None
+        else order.proposed_slot_start or order.slot_start
+    )
+    if utc_now() >= deadline:
+        return "The proposed time has already passed; tell her to contact the business."
+    return None
 
 
 # --- tool definitions ---------------------------------------------------------

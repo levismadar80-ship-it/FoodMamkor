@@ -124,6 +124,29 @@ CODE_USED_DETAIL = phone_codes.CODE_WRONG_DETAIL
 
 
 @dataclass(frozen=True)
+class Checked:
+    """MEH-4620: what an order would be, after every check create_order runs,
+    with nothing written (check_order). The customer MCP server shows it as
+    the preview she says yes to."""
+
+    slot_start: Any
+    slot_end: Any
+    time_coordinated: bool
+    place_label: str | None
+    lines: list[ProductOrderItem]
+    subtotal_agorot: int
+    delivery_fee_agorot: int
+
+
+class _AllChecksPassed(Exception):  # noqa: N818 — a result, not an error
+    """Raised by create_order(check_only=True) where it would start writing."""
+
+    def __init__(self, checked: Checked) -> None:
+        super().__init__("checked")
+        self.checked = checked
+
+
+@dataclass(frozen=True)
 class Created:
     order: ProductOrder
     status_token: str
@@ -580,8 +603,12 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     owner: Actor | None = None,
     via_app: str | None = None,
     free_items: Sequence[FreeLineIn] = (),
+    check_only: bool = False,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
+
+    MEH-4620: `check_only` runs every check below and stops where the order
+    would be written (use check_order, which also rolls back the locks).
 
     MEH-3933: `repeat_id` is the weekly-repeat job making this week's order.
     The phone was proved when the buyer asked for the repeat, so no code is
@@ -652,6 +679,21 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     if _below_minimum(row, subtotal, owner):
         raise _conflict(BELOW_MINIMUM_DETAIL)
     fee, city, address = _delivery_fee(db, producer, body, subtotal)
+    place = order_places.order_place(
+        db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
+    )
+    if check_only:
+        raise _AllChecksPassed(
+            Checked(
+                slot_start=slot.start,
+                slot_end=slot.end,
+                time_coordinated=bool(row.time_mode == "day"),
+                place_label=place.get("place_label"),
+                lines=lines,
+                subtotal_agorot=subtotal,
+                delivery_fee_agorot=fee,
+            )
+        )
 
     order = ProductOrder(
         producer_id=producer.id,
@@ -661,9 +703,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         fulfilment=body.fulfilment,
         delivery_city=city,
         delivery_address=address,
-        **order_places.order_place(
-            db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
-        ),
+        **place,
         slot_start=slot.start,
         slot_end=slot.end,
         # MEH-4012: a day order; the business agrees the hour on confirming.
@@ -704,3 +744,29 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token)
+
+
+def check_order(
+    db: Session, body: OrderCreateIn, user: User | None, via_app: str | None = None
+) -> Checked:
+    """MEH-4620: run every check create_order runs for this buyer (slot,
+    Shabbat, capacity, delivery city and day, weekday, lead time, serving
+    hours, daily stock, alcohol, minimum, the phone's standing and the
+    codeless cap) and write nothing. A refusal raises exactly as sending
+    would. Rolls back at the end: the checks take row locks.
+
+    DO NOT pass a body with a phone code: a wrong code is committed as a try
+    (product_order_phone.check_code), so a dry run would spend one."""
+    if body.code is not None:
+        raise ValueError("check_order takes no phone code")
+    try:
+        create_order(db, body, user, via_app=via_app, check_only=True)
+    except _AllChecksPassed as passed:
+        db.rollback()
+        return passed.checked
+    except Exception:
+        db.rollback()
+        raise
+    # create_order returned: the key replayed an order already sent.
+    db.rollback()
+    raise ValueError("check_order needs a fresh idempotency key")

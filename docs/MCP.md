@@ -694,11 +694,17 @@ connection's account; no tool takes a user, a name or a phone.
   arguments; for a send also the price she was shown (re-quoted at confirm,
   so a price changed since the preview makes it stale), for a cancel or an
   answer the order, its status and its last update. It lives 15 minutes.
-  The preview prices the cart; the slot, the minimum order and stock are
-  checked again when it is sent.
+  The preview prices the cart and runs every check sending runs
+  (`check_order` in `services/product_order_create.py`, MEH-4620: slot,
+  Shabbat, capacity, delivery city and day, weekday, lead time, daily stock,
+  alcohol, minimum, the phone's caps), writing nothing; it shows each line,
+  its price, the place and the slot in Israel time. A cancel or accept
+  preview is refused when the move cannot happen.
 - **One order per confirm.** The order's idempotency key is a UUIDv5 of the
   connection and the token, so a confirm retried after a lost answer replays
-  the same order (`_replayed`) instead of sending a second.
+  the same order (`_replayed`) instead of sending a second. Past the site's
+  10-minute replay window (the token lives 15), the tool finds the order
+  that key made for her and answers «already sent» (MEH-4620).
 - **Only a verified phone.** The chat cannot take a WhatsApp code, so only an
   account whose phone is verified can send (MEH-3680's codeless path); the
   others are sent to `/settings`. From the 4th order to her phone in an hour
