@@ -28,6 +28,10 @@ describe("DateField — the calendar is loaded on first press, not with the page
     wrap(<DateField label="תאריך" value="2026-12-17" onChange={() => {}} testId="df" />);
     expect(screen.queryByTestId("df-calendar")).toBeNull();
     fireEvent.click(screen.getByTestId("df"));
+    // Await the import the press started (the same memoised promise), not a
+    // 1 s wall clock: under a loaded runner the module itself can take longer
+    // (MEH-4431). The dialog then needs only a render.
+    await loadCalendar();
     const dialog = await screen.findByTestId("df-calendar");
     expect(within(dialog).getByRole("button", { name: /, 17 בדצמבר 2026/ })).toHaveFocus();
   });
