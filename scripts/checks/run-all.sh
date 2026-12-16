@@ -142,8 +142,12 @@ for path in "${guards[@]}"; do
   name="$(basename "$path" .sh)"
   rel="${path#"$REPO_ROOT"/}"
 
+  # Emit the start before running so a timeout still identifies the active guard.
+  guard_started=$SECONDS
+  printf '  START %s\n' "$name"
   bash "$path" >"$out_file" 2>&1
   status=$?
+  printf '  TIME  %s  %ss\n' "$name" "$(( SECONDS - guard_started ))"
 
   if [ "$status" -ne 0 ]; then
     failed=$(( failed + 1 ))
