@@ -16,6 +16,11 @@ line below is house policy and not Anthropic's recommendation, it says so.
 | A subagent that has to judge what it reads: the rule-5a reviewer, a multi-file audit | **Sonnet** (`sonnet`) | default |
 | The rule-5a reviewer on a RED-tier PR (ADR-016) | **Sonnet first**, in narrow passes (testing.md «RED-tier PRs»); **Fable** only when needed, as that section says | default |
 
+- **Sonnet whenever it does not hurt quality (Sapir 15/12/2026).** A thread
+  or subagent whose work Sonnet does as well (research, reading, drafts,
+  admin edits) runs on Sonnet; Opus where quality would drop. A thread that
+  commits stays on Opus (STANDING_RULES «Thread model»), and reviews start on
+  Sonnet (testing.md «RED-tier PRs»).
 - **Never `max`.** House policy. Anthropic's wording is "reserve for frontier
   problems"; nothing in this repo is one.
 - **Fable is an escalation, never a starting point**, the RED-tier reviewer

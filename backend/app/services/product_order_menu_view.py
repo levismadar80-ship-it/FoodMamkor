@@ -29,6 +29,7 @@ from app.services import (
     product_variants,
 )
 from app.services.product_order_menu import (
+    auto_confirms,
     menu_product_clause,
     open_and_full_slots,
     pickup_needs_place,
@@ -109,6 +110,8 @@ def menu_body(
         "cancel_cutoff_hours": row.cancel_cutoff_hours,
         "lead_time_hours": row.lead_time_hours,
         "time_mode": row.time_mode,  # MEH-4012
+        # Told to the buyer before she sends: the business confirms by itself.
+        "auto_confirm": auto_confirms(row),
         "business_id_number": row.business_id_number,
         "products": [menu_product(product, hours) for product in products],
         # Daily stock: units left per offered day of each limited line.

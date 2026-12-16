@@ -72,7 +72,8 @@
       "newsletter_success": "We sent you a confirmation email. Your signup is complete once you click the link in it.",
       "cookie_settings": "Cookie settings"
     },
-    "opportunities": "Finds"
+    "opportunities": "Finds",
+    "cart_aria": "{count, plural, =0 {My carts} one {My carts, 1 item} other {My carts, # items}}"
   },
   "auth": {
     "verify": {
@@ -1339,6 +1340,8 @@
         "delivery_free": "Free",
         "order_by": "To get it on {day}, send the request by {by}.",
         "after_send": "After you send it, the business confirms the order and we message you on WhatsApp.",
+        "auto_title": "Automatic confirmation",
+        "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
         "cancel_line": "You can cancel or change until {cutoff}.",
         "seller_not_a_party": "Mehamakor is not the seller and not a party to the sale.",
@@ -2529,7 +2532,7 @@
           "instagram": "Instagram",
           "instagram_placeholder": "your_business",
           "website": "Website",
-          "website_placeholder": "https://...",
+          "website_placeholder": "https://…",
           "whatsapp_group": "WhatsApp updates",
           "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
           "whatsapp_group_hint": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
@@ -2542,9 +2545,9 @@
           "primary_contact_facebook": "Facebook",
           "primary_contact_external_order": "Order form",
           "facebook": "Facebook (link)",
-          "facebook_placeholder": "https://facebook.com/...",
+          "facebook_placeholder": "https://facebook.com/…",
           "external_order_form": "Order form (link)",
-          "external_order_form_placeholder": "https://...",
+          "external_order_form_placeholder": "https://…",
           "contact_email": "Contact email",
           "contact_email_placeholder": "business@example.com",
           "city": "City / region",
@@ -4896,6 +4899,17 @@
       "label": "Suits you",
       "no_match": "We found no business that matches all your answers",
       "allergen_note": "Allergen information is as declared by the business. Check with them before ordering."
+    },
+    "product_results": {
+      "heading": "Products that match your search",
+      "business_in_city": "{business} · {city}",
+      "add": "Add to cart",
+      "add_sr": ", {product}",
+      "add_more_sr": ", add another {product}",
+      "in_cart": "In cart: {count}",
+      "added": "Added to {business}'s cart",
+      "to_cart": "Go to the business page",
+      "cart_full": "Your cart at {business} is full. You can change it on the business page."
     }
   },
   "reviews": {
@@ -6633,7 +6647,9 @@
             "i0": "A dish can now have add-ons to choose from (bread, sauces, «no onion»), each with its own price, and customers pick them when they order on the site.",
             "i1": "When you decline an order because something ran out, you can mark right then which dishes and add-ons are sold out, and they are not offered to the next customers.",
             "i2": "A menu group can have serving hours (for example breakfast until 12:00), and customers can only pick a time within those hours for its dishes.",
-            "i3": "Post short updates on your business page, for example about a new product or what is happening today."
+            "i3": "Post short updates on your business page, for example about a new product or what is happening today.",
+            "i4": "Import your product list from a Google Sheet or a CSV file, and update price and stock from it in one click.",
+            "i5": "Orders you confirmed now show in your calendar, in Google or on iPhone: the time, the first name and what was ordered."
           },
           "v1_5_44": {
             "i0": "You can now add «extra hours» for a service with hours of its own, such as a self-service fridge open 24/7. When the business is closed and the fridge is open, its card in search shows «the fridge is open now».",
@@ -8706,7 +8722,7 @@
         "upload_failed_fallback": "Upload error — please try again",
         "name_required": "Product name is required",
         "cost_invalid": "Enter an amount in shekels, e.g. 12.50",
-        "price_required": "Please enter a price",
+        "price_required": "When you fill «up to», fill «from» too",
         "price_min_too_low": "Price must be at least 1 ₪",
         "price_too_high": "Price can't exceed 10,000 ₪",
         "price_max_below_min": "Max price must be higher than min price",
@@ -8872,7 +8888,7 @@
         "select_aria": "Select {name}",
         "move_top": "To top of group",
         "move_bottom": "To end of group",
-        "moved_toast": "{count} products moved to {group}",
+        "moved_toast": "{count, plural, one {One product moved to {group}} other {# products moved to {group}}}",
         "suggest_cta": "Suggest groups",
         "suggest_hint": "We'll suggest a group for each product that has none yet. Nothing is saved until you approve.",
         "suggest_loading": "Preparing a suggestion…",
@@ -8880,7 +8896,7 @@
         "suggest_save": "Save groups",
         "suggest_cancel": "Cancel",
         "suggest_saved": "Groups saved",
-        "suggest_undo": "Undo",
+        "suggest_undo": "Restore the previous order",
         "suggest_failed": "We couldn't suggest groups this time. You can create groups above."
       },
       "duplicate_name_confirm": {
@@ -8893,10 +8909,10 @@
         "strip_title": "Have a menu or price list?",
         "strip_body": "Take a photo and we'll fill in the products. You just check and publish.",
         "reading": "Reading the menu…",
-        "found": "We found {count} products. Check them before publishing.",
+        "found": "{count, plural, one {We found one product} other {We found # products}}. Check them before publishing.",
         "check": "Worth checking",
         "no_price": "No price found. Add a price to publish.",
-        "publish": "Publish {count} products",
+        "publish": "{count, plural, one {Publish one product} other {Publish # products}}",
         "failed": "We couldn't read the menu. Try a straighter, sharper photo, or add products by hand.",
         "cap": "Up to 100 products per page. Choose which ones to publish.",
         "sections_hint": "Menu headings will be saved as groups."
@@ -10149,7 +10165,7 @@
     "facebook_placeholder": "https://facebook.com/hasade",
     "field_external_order": "Your online shop or order form (link)",
     "field_reservation": "Table booking (link)",
-    "reservation_placeholder": "https://ontopo.com/...",
+    "reservation_placeholder": "https://ontopo.com/…",
     "reservation_helper": "Your booking page on Ontopo, Tabit or another system"
   },
   "contact_cta": {
@@ -10174,7 +10190,7 @@
       "phone": "Phone",
       "external_url": "External sign-up link",
       "external_url_hint": "For example a Google form or a ticketing site.",
-      "external_url_placeholder": "https://...",
+      "external_url_placeholder": "https://…",
       "whatsapp_needs_mobile": "To choose WhatsApp, add a mobile number to the business details",
       "phone_needs_phone": "To choose phone, add a phone number to the business details",
       "external_needs_url": "Add a sign-up link",
@@ -11841,5 +11857,20 @@
       "accessible_parking": "Accessible parking",
       "accessible_restroom": "Accessible restroom"
     }
+  },
+  "cart": {
+    "title": "My carts",
+    "intro": "One cart per business. Each order goes straight to that business.",
+    "total": "Total {sum}",
+    "total_estimate": "Total about {sum}",
+    "min_short": "Add {sum} more to reach this business's minimum order.",
+    "some_gone": "Some products can no longer be ordered, so they are not shown here.",
+    "all_gone": "The products in this cart can no longer be ordered.",
+    "not_taking": "This business is not taking orders on the site right now.",
+    "continue": "Continue the order",
+    "clear": "Empty the cart",
+    "kept_note": "Carts are kept in this browser for 7 days.",
+    "empty_title": "No carts here",
+    "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here."
   }
 }
