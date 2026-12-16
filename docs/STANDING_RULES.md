@@ -329,6 +329,15 @@ These are the cross-cutting rules:
 
 ## Switching between accounts (Sapir, 09/12/2026)
 
+**Home account (Sapir 16/12/2026).** Account A (the one that runs the
+scheduled checks, «חשבון א׳» in `docs/ops/recurring-checks.md`) is the home:
+every scheduled task, the main project, its memory and its environment live
+there. Account B («מהמקור של ספיר») is overflow only, for plain threads when
+A's quota runs out: no recurring scheduled tasks, nothing kept only there.
+The move list is `docs/ops/scheduled-tasks-account-b.md` «Moving to the home
+account». Where to look: what runs on a schedule → `recurring-checks.md`;
+what is to do → Linear; rules → this file.
+
 Each account has its own project memory, project files, threads, scheduled
 tasks, environment and Claude docs. The other account sees none of them.
 Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
