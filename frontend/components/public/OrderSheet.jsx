@@ -363,8 +363,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
-            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby="order-delivery-city-only" />
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
+            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby="order-delivery-city-only" />
             <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>
             {canRememberAddress && (
               <Checkbox disabled={busy} checked={saveChoice === addressChoice} className="text-sm text-fg-muted"
