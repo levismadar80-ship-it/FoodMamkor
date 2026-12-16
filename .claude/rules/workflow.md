@@ -671,7 +671,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |
     | Errors, edge cases, empty states | `harden` |
-    | Speed | `optimize`, `vercel-react-best-practices` |
+    | Speed | `optimize`, `vercel-react-best-practices`; for a slow route, Back or navigation, or heavy client JS, `next-performance` first (it routes to `next-bundle-optimizer`) |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |
     | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the `rules/` file that matches the diff, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
