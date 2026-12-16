@@ -215,13 +215,15 @@ export default function HeroSearch({
   const activePlaceholder =
     rotateCount > 0 ? placeholders[phIdx % rotateCount] : placeholder;
 
+  // Under two characters there is no autocomplete: drop the last answer
+  // during render (MEH-4467), so typing back up to two characters never
+  // shows an older query's rows.
+  if (value.trim().length < 2 && results !== EMPTY_RESULT) setResults(EMPTY_RESULT);
+
   // Debounced autocomplete fetch.
   useEffect(() => {
     const q = value.trim();
-    if (q.length < 2) {
-      setResults(EMPTY_RESULT);
-      return;
-    }
+    if (q.length < 2) return;
     const handle = setTimeout(() => {
       abortRef.current?.abort?.();
       const controller = new AbortController();
@@ -302,10 +304,9 @@ export default function HeroSearch({
   // The single set of rows the arrow keys + activedescendant address.
   const navRows = showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
 
-  // Keep the highlighted index within the currently-shown row set.
-  useEffect(() => {
-    setHighlightIdx((i) => (i > navRows.length - 1 ? 0 : i));
-  }, [navRows.length]);
+  // Keep the highlighted index within the currently-shown row set — during
+  // render, not in an effect (MEH-4467).
+  if (highlightIdx > navRows.length - 1 && highlightIdx !== 0) setHighlightIdx(0);
 
   // Unified selection dispatch — autocomplete rows navigate, query rows search.
   const selectRow = (row) => {
@@ -422,6 +423,9 @@ export default function HeroSearch({
         // pill (logical prop: RTL start = right).
         className="flex-1 min-w-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base focus-visible:ring-2 focus-visible:ring-primary rounded-full"
         autoComplete="off"
+        name="q"
+        enterKeyHint="search"
+        spellCheck={false}
         role="combobox"
         aria-expanded={showAutocomplete || showEmpty}
         aria-autocomplete="list"

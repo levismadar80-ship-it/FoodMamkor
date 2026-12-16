@@ -143,6 +143,8 @@ export function CustomQuestionsCard({
       <ViewOnPageLink
         producerId={profile?.id}
         status={profile?.status}
+        kind={profile?.kind}
+        slug={profile?.slug}
         anchor="section-contact"
         testId="view-on-page-questions"
       />

@@ -91,3 +91,21 @@ describe("storeOpenStatus — past midnight, 24/7 and the tapped pin (review 12/
     expect(storeOpenStatus(p, at("10:00"), { kind: "branch" })).toEqual({ kind: "open", until: "19:00" });
   });
 });
+
+describe("weekly boundary, Jerusalem DST and missing pin hours", () => {
+  it("carries Saturday into Sunday in Jerusalem summer time, with a strict closing boundary", () => {
+    const p = shop("Sat 22:00-02:00, Sun 02:00-03:00");
+    // Saturday 22:30 UTC = Sunday 01:30 in Israel in July.
+    expect(storeOpenStatus(p, new Date("2026-07-11T22:30:00Z"))).toEqual({ kind: "open", until: "03:00" });
+    expect(storeOpenStatus(p, new Date("2026-07-11T23:00:00Z"))).toEqual({ kind: "closing_soon", until: "03:00" });
+    expect(storeOpenStatus(p, new Date("2026-07-12T00:00:00Z"))).toMatchObject({ kind: "closed" });
+  });
+
+  it("does not infer hours for pickup or market pins with missing or blank schedules", () => {
+    const p = shop(WEEK);
+    for (const pin of [{ kind: "pickup" }, { kind: "market_stand", opening_hours: " " }]) {
+      expect(storeOpenStatus(p, at("10:00"), pin)).toBeNull();
+    }
+    expect(storeOpenStatus(p, at("10:00"), null)).toEqual({ kind: "open", until: "19:00" });
+  });
+});

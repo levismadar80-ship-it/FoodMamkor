@@ -35,6 +35,7 @@ import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
+import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
@@ -429,6 +430,9 @@ export default function Header() {
             // MEH-3200: a phone bar gutter is 16px (px-4, the page's own
             // gutter) and the mark sits 12px from the search (gap-3); the
             // pill's gap-8 px-6 (MEH-1072/1103) went with the pill.
+            // MEH-4069 follow-up (14/12) had set gap-2 px-6 so the cart link
+            // and «חיפוש» both fit at 390 beside the 111px lockup; with the
+            // 32px mark (MEH-3200) the row has more room at gap-3 px-4.
             "gap-3 px-4 md:px-8 lg:px-12",
           ].join(" ")}
         >
@@ -443,8 +447,8 @@ export default function Header() {
               {/* MEH-3412: the link carries the localized name (he «מהמקור — דף הבית»,
                   en «Mehamakor — Home page», same key as the Footer), so the
                   lockup is decorative. MEH-4380: the lockup follows the site
-                  language — Hebrew images on /he (light + MEH-4353 dark),
-                  seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
+                  language — on /he the seeds + «מהמקור» in Rubik 800, live
+                  text since MEH-3080; seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
               {/* MEH-3200 (Sapir 12/12): on a phone the five-seed mark alone,
                   32px — the 111×42 lockup took a third of the bar beside the
                   search. The mark is the logo (never recoloured: the light
@@ -455,7 +459,7 @@ export default function Header() {
                 <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
               <span className="hidden md:inline-flex items-center" data-testid="header-logo-lockup">
-                <LogoLockup locale={locale} width={111} height={42} priority />
+                <LogoLockup locale={locale} width={111} height={42} />
               </span>
             </Link>
           </div>
@@ -479,7 +483,20 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1.5 md:gap-3">
+          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
+            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
+                phone header): a labelled pill, not a bare magnifier, opening the
+                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
+            <Pressable
+              onClick={(e) => openSearch(e.currentTarget)}
+              aria-label={t("home.search.sr_label")}
+              aria-haspopup={onProducers ? undefined : "dialog"}
+              className={`md:hidden flex flex-1 overflow-hidden ${SEARCH_PILL_CLASS}`}
+              data-testid="header-search-mobile"
+            >
+              <SearchPillContent label={t("nav.search_label")} />
+            </Pressable>
+            <HeaderCartLink />
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -517,18 +534,6 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
-            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
-                phone header): a labelled pill, not a bare magnifier, opening the
-                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            <Pressable
-              onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={t("home.search.sr_label")}
-              aria-haspopup={onProducers ? undefined : "dialog"}
-              className={`md:hidden flex flex-1 ${SEARCH_PILL_CLASS}`}
-              data-testid="header-search-mobile"
-            >
-              <SearchPillContent label={t("nav.search_label")} />
-            </Pressable>
           </div>
         </nav>
     </header>
@@ -620,6 +625,9 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       ({ item }) =>
         item.dataGate !== "producer-id-present" || Boolean(user.producer_id),
     )
+    // MEH-4503: an organizer has no /producer/<id> page (404); the dashboard
+    // tab bar hides this row for her too (MEH-2460).
+    .filter(({ item }) => item.id !== "producerPublicPage" || user.producer_kind !== "organizer")
     .filter(({ item }) => item.dataGate !== "orders-on" || ordersOn)
     .filter(({ item }) => item.dataGate !== "staff-of" || Boolean(user.staff_of))
     .map(({ item, surface }) => ({
@@ -772,7 +780,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         <div
           data-testid="user-menu-panel"
           className="absolute top-11 bg-surface-card border border-border rounded-xl shadow-lg p-2 z-user-menu"
-          style={{ minWidth: 240, insetInlineStart: 0 }}
+          // MEH-4503: the avatar sits at the inline END of the header (the left in
+          // Hebrew), so the panel hangs from that edge and opens into the page.
+          // insetInlineStart hung it from the avatar's right edge, so it opened
+          // to the left, 158–186px past the edge of the screen at 1280.
+          style={{ minWidth: 240, insetInlineEnd: 0 }}
         >
           <div className="flex items-center gap-3 px-2 pt-1 pb-3 mb-1 border-b border-border">
             <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary shrink-0">
@@ -877,13 +889,13 @@ const DESKTOP_SEARCH_CLASS =
 
 const SEARCH_PILL_CLASS =
   "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
-  "ps-1.5 pe-4 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
+  "ps-1.5 pe-3 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
 /** @param {{ label: string, labelClassName?: string, iconEnd?: boolean }} props */
 function SearchPillContent({ label, labelClassName = "", iconEnd = false }) {
   const icon = (
     <span
-      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
+      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "size-[32px]"}`}
       aria-hidden="true"
     >
       <MagnifyingGlass size={18} weight="bold" />

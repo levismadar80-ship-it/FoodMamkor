@@ -777,13 +777,16 @@ test.describe("manual › design leftovers (MEH-2487)", () => {
   }
 
   // Control: the upright rule is for Hebrew only — Latin text in a dir="ltr"
-  // island keeps its real Cormorant italic. Until MEH-2833 the step numerals
+  // island keeps its italic style (Cormorant then, Rubik since MEH-3080). Until MEH-2833 the step numerals
   // were that island; since #4199 they sit upright and bold on seeds, and the
   // page has no italic Latin left (measured 08/11: zero italic text elements on
   // /about/process and /about). So the control brings its own island — the
   // same classes the numerals used — instead of borrowing one the page can
   // drop again. It fails if the rtl rule ever straightens dir="ltr" text.
-  test("/about/process: a dir=\"ltr\" island keeps its real Cormorant italic", async ({ page }) => {
+  // MEH-3080 (15/12): the face is Rubik now, upright only, drawn without a
+  // faked slant (font-synthesis-style: none). The style itself must stay
+  // italic: this still fails if the rtl rule straightens dir="ltr" text.
+  test("/about/process: a dir=\"ltr\" island keeps its italic style", async ({ page }) => {
     await gotoProcess(page);
     const style = await page.evaluate(() => {
       const probe = document.createElement("span");

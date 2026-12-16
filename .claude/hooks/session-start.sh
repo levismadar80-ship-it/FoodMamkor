@@ -20,6 +20,16 @@ OUTPUT="## Auto-loaded session context
 ### HANDOFF.md — newest section (where we are now)
 "
 
+# 11/12/2026: on Windows without Developer Mode the .claude/skills links are text
+# files and no project skill loads. Put the warning first, so the 3000-char cut
+# below never hides it.
+if command -v node >/dev/null 2>&1 && [ -f "$ROOT/scripts/check-skill-links.mjs" ]; then
+  LINKS=$(node "$ROOT/scripts/check-skill-links.mjs" "$ROOT" 2>&1) || OUTPUT="## SKILLS NOT LOADED — tell Sapir before any work
+${LINKS}
+
+${OUTPUT}"
+fi
+
 HANDOFF="$ROOT/HANDOFF.md"
 if [ -f "$HANDOFF" ]; then
   # HANDOFF.md is newest-first (ADR-035): print from the first "## " header up to,

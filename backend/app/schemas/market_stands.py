@@ -15,9 +15,11 @@ History:  MEH-4423 (creation).
 """
 
 import re
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.limits import cap_list
 from app.services.sanitization import sanitize_text
 
 MAX_MARKET_STANDS = 5
@@ -55,3 +57,18 @@ class MarketStandIn(BaseModel):
     def _hours_optional(cls, v: str | None) -> str | None:
         cleaned = (sanitize_text(v, max_length=120) or "").strip()
         return cleaned or None
+
+
+def cap_market_stands(v: Any) -> Any:
+    """`mode="before"` validator body: the Hebrew cap before pydantic's
+    English max_length one (MEH-3022). Shared by registration and admin create."""
+    return cap_list(v, MAX_MARKET_STANDS, MAX_MARKET_STANDS_DETAIL)
+
+
+def stands_follow_flag(sells_at_markets: bool, stands: list[Any]) -> list[Any]:
+    """The flag and the stand rows are one fact (MEH-4423): the flag needs at
+    least one stand (ValueError, Hebrew), and stands sent without the flag are
+    dropped rather than written unasked. Returns the stands to keep."""
+    if sells_at_markets and not stands:
+        raise ValueError(MARKET_STAND_REQUIRED_DETAIL)
+    return stands if sells_at_markets else []

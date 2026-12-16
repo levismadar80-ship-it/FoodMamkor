@@ -70,8 +70,14 @@
  */
 import { appendFileSync } from "node:fs";
 import { test as base, expect, type Page, type Locator, type Route } from "@playwright/test";
-import { guardUnstubbedMe, stubEmailStatusForFakeToken, stubHolidayHoursForFakeToken } from "./_unstubbed-me-guard";
+import {
+  guardUnstubbedMe,
+  stubCatalogConnectionsForFakeToken,
+  stubEmailStatusForFakeToken,
+  stubHolidayHoursForFakeToken,
+} from "./_unstubbed-me-guard";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
+import { stateChecksInitScript } from "./_state-checks";
 // REUSES: lib/cloudinary.js — host match, not substring (CodeQL alert #32).
 import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
 
@@ -109,8 +115,47 @@ async function fulfillPlaceholder(route: Route): Promise<void> {
 // declaring a new one that shadows it.
 // MEH-3809: `loadGuard` is a new option fixture; `page` is still not declared
 // in the generic, so it still overrides the built-in one.
-export const test = base.extend<{ loadGuard: LoadGuardMode }>({
+export const test = base.extend<{
+  loadGuard: LoadGuardMode;
+  stateChecksMode: "off" | "warn" | "fail";
+  stateChecks: void;
+}>({
   loadGuard: ["on", { option: true }],
+  // Default from STATE_CHECKS; an option so the self-test can run the fixture in `fail` mode.
+  stateChecksMode: [((process.env.STATE_CHECKS as "off" | "warn" | "fail") || "warn"), { option: true }],
+  // Sapir 15/12 (MEH-3080): layout checks in the states a test reaches (a dialog
+  // just opened, a scroll at rest). See _state-checks.ts. WARN only by default;
+  // STATE_CHECKS=fail fails the test, STATE_CHECKS=off disables it. Problems come
+  // through a context binding, so a navigation or a closed page loses none.
+  stateChecks: [
+    async ({ context, stateChecksMode }, use, testInfo) => {
+      const mode = stateChecksMode;
+      if (mode === "off") {
+        await use();
+        return;
+      }
+      const found = new Set<string>();
+      await context.exposeBinding("__stateReport", (_src, problem: string) => {
+        found.add(String(problem));
+      });
+      await context.addInitScript({ content: stateChecksInitScript() });
+      await use();
+      // Check the state the test ended in; timers still pending are cancelled.
+      for (const p of context.pages()) {
+        if (p.isClosed()) continue;
+        await p
+          .evaluate(() => (window as { __stateChecksRunNow?: () => Promise<unknown> }).__stateChecksRunNow?.())
+          .catch(() => {});
+      }
+      if (!found.size) return;
+      const spec = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
+      const list = [...found];
+      await testInfo.attach("state-checks", { body: list.join("\n"), contentType: "text/plain" });
+      for (const p of list) console.log(`::warning::state-check ${spec} ${p}`);
+      if (mode === "fail") throw new Error(`state-checks found ${list.length} problem(s):\n${list.join("\n")}`);
+    },
+    { auto: true },
+  ],
   page: async ({ page, loadGuard, browserName }, use, testInfo) => {
     // MEH-3809: installed before any navigation, so the first document's
     // layout shifts and errors are seen. See _load-guard.ts.
@@ -122,6 +167,8 @@ export const test = base.extend<{ loadGuard: LoadGuardMode }>({
     await stubEmailStatusForFakeToken(page);
     // The dashboard's pre-holiday row (MEH-4568), «nothing to ask» for a fake token.
     await stubHolidayHoursForFakeToken(page);
+    // The products card's catalog-sync block (MEH-4425), «none connected» for a fake token.
+    await stubCatalogConnectionsForFakeToken(page);
     await page.route("**/res.cloudinary.com/**", async (route) => {
       record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
       if (STUB_ENABLED) await fulfillPlaceholder(route);

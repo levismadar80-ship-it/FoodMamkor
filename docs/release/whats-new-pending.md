@@ -9,4 +9,3 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
-- product_orders: הזמנות שאישרתם מופיעות עכשיו ביומן שלכם, ב-Google או באייפון: השעה, השם הפרטי ומה הוזמן.

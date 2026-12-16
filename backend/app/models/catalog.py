@@ -44,6 +44,7 @@ class Product(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     name = Column(String(200), nullable=False)
     description = Column(Text)
@@ -205,6 +206,7 @@ class Product(Base):
         UUID(as_uuid=True),
         ForeignKey("catalog_connections.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # The item's id in the source (a SKU, a row id); unique per connection.
     external_id = Column(String(200), nullable=True)
@@ -536,6 +538,7 @@ class DeliveryArea(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     city = Column(String(100), nullable=False)
     min_order = Column(Integer)
@@ -765,6 +768,7 @@ class ProducerOffer(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     offer_type = Column(Text, nullable=False)
     # NULL together with threshold_unit = "no threshold"; > 0 when stated.

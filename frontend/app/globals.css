@@ -413,8 +413,31 @@ h1, h2, h3 {
   font-family: var(--font-headline), var(--font-latin), 'Cormorant Garamond', serif;
 }
 
-/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Frank Ruhl Libre,
-   Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
+/* MEH-3080 (Sapir 15/12): Rubik is the site's type, for every text role.
+   The variables come from app/fonts.js (hebrew half, then the latin half that
+   carries the adjusted fallback, last). The rule below changes the family
+   only, never size, weight, tracking or line height, and it reaches the
+   shared text roles (portal sheets included). The logo lockups
+   ([data-logo-locale]) and code / order identifiers (.font-mono) keep their
+   own faces. `html` + `:is()` + `:not()` outrank the single-class Tailwind
+   font utilities, so a `font-headline-md` on an element still gets Rubik. */
+:root {
+  --font-ui: var(--font-rubik), var(--font-rubik-latin), "Rubik", system-ui, sans-serif;
+}
+html :is(
+  body, h1, h2, h3, h4, h5, h6,
+  .font-headline-display, .font-headline-lg, .font-headline-md,
+  .font-body-lg, .font-body-md, .font-body-sm, .font-label-md, .font-label-sm,
+  .font-english, .font-sans, .font-serif
+):not([data-logo-locale], [data-logo-locale] *, .font-mono) {
+  font-family: var(--font-ui);
+  /* Rubik ships upright only. An `italic` on a Latin island (.font-english)
+     must not make the browser fake a slant: it renders upright. */
+  font-synthesis-style: none;
+}
+
+/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Rubik, Frank Ruhl
+   Libre, Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
    slant. Emphasis on Hebrew is carried by colour or weight instead.
    Plain [dir] selectors on purpose, not :dir(rtl): the CSS minifier rewrites
    :dir() into :lang(he), which would also straighten the dir="ltr" islands.
