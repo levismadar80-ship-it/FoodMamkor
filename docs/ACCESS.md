@@ -90,37 +90,44 @@ someone last looked. This is the shape asset inventories use in big companies
 NIST SP 800-53 CM-8). Fill a row only from the owner's login in Meta Business
 settings, never from the API.
 
-**Seen 16/12/2026** in Sapir's Chrome (Business settings). Rows marked
-**unverified** have not been opened yet; do not rely on them. The 22/11
-version of this section guessed that every live asset sat in a portfolio on
-another person's login; the portfolios are under Sapir's Facebook account. Meta restricted `1814713552900594` on 22/11 (ads and
-audiences only; Instagram and WhatsApp kept working).
+**Verified 16/12/2026**, read on screen in Sapir's Chrome (Business settings).
+The 22/11 version of this section said Sapir was not a member of
+`1814713552900594` on her own login. That is no longer true: she is a member
+with full access. All three portfolios are under her Facebook account.
+Meta restricted `1814713552900594` on 22/11 (ads and audiences only; Instagram
+and WhatsApp kept working). No portfolio marks a single «owner»: people with
+full access are Sapir and one more person on `meha_makor` and `מהמקור`;
+Sapir alone on the empty one.
 
 **Portfolios (3)**
 
 | Portfolio | ID | Owns | Notes |
 |---|---|---|---|
 | **«meha_makor»** | `1814713552900594` | Facebook Page, Instagram account | **Restricted: ads + audiences** (Meta mail 22/11). Content publishing works |
-| **«מהמקור»** | `1422363846599298` | The 3 apps, system user «Mehamakor API», WhatsApp accounts | Partner access to the Page; since 16/12 also to the Instagram account (content only) |
-| «מהמקור \| אוכל מקומי» | `2686992615091560` | Nothing (0 assets) | Candidate for deletion; nothing depends on it |
+| **«מהמקור»** | `1422363846599298` | The 4 apps, system user «Mehamakor API», WhatsApp account (WABA) | Partner on the Page; since 16/12 also partner on the Instagram account (content only) |
+| «מהמקור \| אוכל מקומי» | `2686992615091560` | Nothing (0 assets) | Sapir alone. Candidate for deletion; nothing depends on it |
 
 **Assets**
 
 | Asset | ID | Owned by | Access | Secret (name only) |
 |---|---|---|---|---|
-| Facebook Page «מהמקור» | `1088677131001002` | `meha_makor` (**unverified**: the portfolio switcher suggests it) | `מהמקור` as partner (**unverified**); system user: partial (content, messages, community activity, data, ads, creator content and management) | none |
-| Instagram `meha_makor` | IG user `17841427777150370`, asset `1300734263133377` | `meha_makor` | Shared 16/12 to `מהמקור` as partner, **content only**; assigned to the system user (partial: content) | none |
-| App «Mehamakor Publishing» | `1157611323396208` | `מהמקור` (**unverified**) | System user: full access; used by the token | none |
-| Apps «Mehamakor», «Mehamakor Staging» | not recorded yet | `מהמקור` (**unverified**) | «Mehamakor»: system user has full access. WhatsApp webhook: §5, Meta row | webhook verify token: Railway |
-| System user «Mehamakor API» | `61589193733530` | `מהמקור` | Page + Instagram (content) | `META_PUBLISH_TOKEN` |
-| WhatsApp Business (WABA + number) | Railway `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID` | **unverified** (not checked which portfolio) | Sends from `backend/app/services/whatsapp.py` | see Railway |
+| Facebook Page «מהמקור» | `1088677131001002` | `meha_makor` | 1 partner (`מהמקור`); system user: partial (content, messages, community activity, data, ads, creator content and management) | none |
+| Instagram `meha_makor` | IG user `17841427777150370`, asset `1300734263133377` | `meha_makor` | Partner `מהמקור`, **content only**, since 16/12; system user: partial (content) | none |
+| App «Mehamakor Publishing» | `1157611323396208` | `מהמקור` | System user: full. The publish token is made from this app | none |
+| App «Mehamakor» | `1486385133267161` | `מהמקור` | System user: full | WhatsApp webhook verify token: Railway |
+| App «Mehamakor Staging» | `1494220749556011` | `מהמקור` | none seen | none |
+| App named after a person | `1519847949874203` | `מהמקור` | none seen | none. Purpose unknown; check before deleting |
+| System user «Mehamakor API» | `61589193733530` | `מהמקור` | Page, Instagram, the two apps above, WhatsApp accounts | `META_PUBLISH_TOKEN` |
+| WhatsApp Business account (WABA) | `2030655854463347` | `מהמקור` | Sends from `backend/app/services/whatsapp.py` | `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID`: Railway |
 
-**`META_PUBLISH_TOKEN`**: Railway service `api`, environment `production`. A
-system-user token with **no expiry**, so there is no rotation date; rotate it
-only if it leaks or the system user changes. Sapir generates and pastes it
-herself (Business settings › System users › «Mehamakor API» › generate token,
-app «Mehamakor Publishing»). Claude never sees or types it, and it never goes
-in the repo.
+**`META_PUBLISH_TOKEN`**: set in Railway **production** by Sapir on 16/12 (the
+service was reported as `FoodMamkor`; an earlier note said `api`, so check the
+service before relying on either). A system-user token from the app «Mehamakor
+Publishing», **no expiry**, 13 scopes. Meta locks the scopes of earlier tokens,
+so they cannot be narrowed: rotate only if it leaks or the system user changes.
+Sapir generates and pastes it herself (Business settings › System users ›
+«Mehamakor API» › generate token). Claude never sees or types it, and it never
+goes in the repo.
 
 **Traps**
 
@@ -134,6 +141,7 @@ in the repo.
 - Not done, on purpose: moving everything into one portfolio (the clean
   long-term shape). Moving the Page and Instagram needs the Instagram login and
   is the riskiest path.
+- Still unknown: what the fourth app and «Mehamakor Staging» are used for.
 
 **What reached Meta automatically** (scheduled tasks in the Claude project, not repo code):
 
