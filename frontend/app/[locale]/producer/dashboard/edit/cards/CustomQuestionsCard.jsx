@@ -22,6 +22,7 @@ import Input from "@/components/ui/Input";
 import { ViewOnPageLink } from "../cards";
 import { resolveProducerQuestions } from "@/lib/resolved-questions";
 import Button from "@/components/ui/Button";
+import SHARED from "@/lib/server-constants.json";
 
 // ============================================================
 // MEH-210 Phase 2: custom WhatsApp question chips
@@ -180,7 +181,7 @@ export function CustomQuestionsCard({
             key={i}
             type="text"
             value={q}
-            maxLength={80}
+            maxLength={SHARED.custom_question_max}
             onChange={(e) => {
               const updated = [...questions];
               updated[i] = e.target.value;

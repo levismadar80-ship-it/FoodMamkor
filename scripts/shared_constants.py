@@ -216,6 +216,12 @@ def build() -> dict[str, object]:
         # Digits in the one-time code SMS/email (order phone check).
         "one_time_code_digits": one_time_secret.CODE_DIGITS,
         "product_name_max": _column_length("products", "name"),
+        # MEH-4443: caps a validator enforces, so no JSON schema shows them.
+        "person_name_max": schemas.PERSON_NAME_MAX,
+        "description_max": schemas.DESCRIPTION_MAX,
+        "custom_question_max": schemas.CUSTOM_QUESTION_MAX_LEN,
+        "pickup_code_digits": constants.PICKUP_CODE_DIGITS,
+        "google_search_query_max": google_rating.SEARCH_QUERY_MAX,
     }
     body = dict(sorted(values.items()))
     return {
@@ -270,10 +276,11 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "ProducerRecipeBase": ("title",),
     },
     "app.schemas.page_fill": {"PageFillIn": ("text",)},
+    "app.schemas.site": {"BioGenerateIn": ("sells", "area", "special")},
     "app.schemas.form_fill": {"PricingFillIn": ("text",)},
     "app.schemas.community": {
-        "ReviewReportCreate": ("details",),
-        "ProducerInfoReportCreate": ("message",),
+        "ReviewReportCreate": ("details", "reporter_email"),
+        "ProducerInfoReportCreate": ("message", "reporter_email"),
         "ReportCreate": ("reason",),
     },
     "app.schemas.reviews": {

@@ -135,7 +135,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
         </IconButton>
       </div>
       <Input size="sm" label={label("description_label", "description")} value={row.description}
-        onChange={(e) => set({ description: e.target.value })} maxLength={500} />
+        onChange={(e) => set({ description: e.target.value })} maxLength={SHARED.description_max} />
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-28 max-w-40">
           <Input size="sm" type="number" inputMode="decimal" min="1"

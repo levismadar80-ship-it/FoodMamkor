@@ -117,7 +117,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           type="email"
           label={tInfo("email_label")}
           autoComplete="email"
-          maxLength={254}
+          maxLength={SHARED.field_max.ReviewReportCreate.reporter_email}
           value={email}
           onChange={(/** @type {any} */ e) => setEmail(e.target.value)}
           className="text-start"

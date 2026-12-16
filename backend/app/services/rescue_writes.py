@@ -32,6 +32,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.api_errors import api_error_detail
+from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
 from app.schemas.payment_link import reservation_timing  # MEH-3897
 from app.models.models import (
     RESCUE_MAX_QTY_PER_ORDER,
@@ -78,7 +79,7 @@ def new_pickup_code() -> str:
     """A 4-digit code, zero-padded. `secrets`, not `random`: the code is the
     only thing standing between a stranger and someone else's bag at the
     counter, so it must not be predictable from previous codes."""
-    return f"{secrets.randbelow(10000):04d}"
+    return f"{secrets.randbelow(10**PICKUP_CODE_DIGITS):0{PICKUP_CODE_DIGITS}d}"
 
 
 def active_no_shows(db: Session, user: User) -> int:

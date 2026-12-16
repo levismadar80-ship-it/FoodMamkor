@@ -14,6 +14,11 @@ History:  MEH-530 (creation, 2026-05-15) — producer license-required
           categories + license format regex.
 """
 
+# MEH-4443: digits in every pickup code a customer shows at the counter
+# (product orders, rescue bags, group buys). The dashboard's code box reads
+# it from server-constants.json, so a longer code changes one line here.
+PICKUP_CODE_DIGITS = 4
+
 # MEH-530: categories whose producers must declare a manufacturer license
 # (`producer_license_number`) when registering or being created. Stored as
 # Hebrew NAMES because category IDs are assigned by seed ordering — pinning

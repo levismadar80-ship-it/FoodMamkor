@@ -97,7 +97,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             type="email"
             label={t("email_label")}
             autoComplete="email"
-            maxLength={254}
+            maxLength={SHARED.field_max.ProducerInfoReportCreate.reporter_email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="text-start"

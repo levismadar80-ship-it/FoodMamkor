@@ -223,7 +223,7 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
           id={`${idPrefix}-ingredients`}
           data-testid="product-ingredients-input"
           rows={2}
-          maxLength={2000}
+          maxLength={SHARED.description_max}
           value={ingredients}
           placeholder={tForm("ingredients_placeholder")}
           onChange={(e) => onIngredients(e.target.value)}

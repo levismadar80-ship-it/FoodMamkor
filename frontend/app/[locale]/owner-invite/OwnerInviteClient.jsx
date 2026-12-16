@@ -33,6 +33,7 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * Module:   OwnerInviteClient
@@ -477,7 +478,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
               inputMode="numeric"
               autoComplete="one-time-code"
               // 6-digit code; the server (OwnerInviteAccept.code) takes up to 12 so a pasted spaced code still arrives.
-              maxLength={6}
+              maxLength={SHARED.one_time_code_digits}
               dir="ltr"
               value={code}
               onChange={(e) => setCode(e.target.value)}

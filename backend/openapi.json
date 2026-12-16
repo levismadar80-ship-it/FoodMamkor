@@ -21569,6 +21569,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 254,
                 "type": "string"
               },
               {
@@ -32091,6 +32092,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 254,
                 "type": "string"
               },
               {
