@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { getDeviceFix } from "@/lib/locate-city";
-import { STORAGE_KEY } from "@/lib/user-location";
+import { getUserLocation } from "@/lib/user-location";
 
 /** @param {(ok: Function, fail: Function, opts: any) => void} impl */
 function stubGeo(impl) {
@@ -26,8 +26,7 @@ describe("getDeviceFix", () => {
     const fix = await getDeviceFix({ timeout: 8000, enableHighAccuracy: true });
     expect(fix).toEqual({ lat: 32.18456, lng: 34.87123 });
     expect(call.mock.calls[0][2]).toEqual({ timeout: 8000, enableHighAccuracy: true });
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    expect([stored?.lat, stored?.lng]).toEqual([32.18, 34.87]);
+    expect(getUserLocation()).toEqual({ lat: 32.18, lng: 34.87 });
   });
 
   it.each([
@@ -39,7 +38,7 @@ describe("getDeviceFix", () => {
   ])("maps error code %s to %s and stores nothing", async (code, name) => {
     stubGeo((_ok, fail) => fail({ code, message: "English text never shown" }));
     expect(await getDeviceFix()).toEqual({ error: name });
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(getUserLocation()).toBeNull();
   });
 
   it("calls a fix with no numbers invalid", async () => {
@@ -55,6 +54,6 @@ describe("getDeviceFix", () => {
     stubGeo((ok) => ok({ coords: { latitude: 32.1, longitude: 34.8 } }));
     const fix = await getDeviceFix(undefined, { shouldKeep: () => false });
     expect(fix).toEqual({ lat: 32.1, lng: 34.8 });
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(getUserLocation()).toBeNull();
   });
 });
