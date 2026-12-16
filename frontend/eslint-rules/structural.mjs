@@ -13,7 +13,10 @@
  *           components/FadeInSection.jsx (the entry reveal on kept pages).
  * History:  MEH-3531 (creation; replaces the regex half of
  *           __tests__/ProducerPathGuard.test.js and
- *           scripts/checks/kept-page-motion-guard.sh).
+ *           scripts/checks/kept-page-motion-guard.sh). Second batch: the
+ *           regex/AST scans of DialogContractGuard, NoHandWrittenRouteChangeGuard,
+ *           DateFormatGuard, TelHrefOneOwnerGuard, ClipboardGuard and
+ *           scripts/checks/map-attribution-guard.sh.
  */
 
 /** True when the subtree names `slug` (an identifier or a `.slug` / `["slug"]` member). */
@@ -127,7 +130,234 @@ const keptPageMotion = {
   },
 };
 
+const fileOf = (context) => (context.filename ?? context.getFilename()).replace(/\\/g, "/");
+const attrName = (a) => (a.type === "JSXAttribute" && a.name.type === "JSXIdentifier" ? a.name.name : null);
+const isStr = (n, v) => n && n.type === "Literal" && n.value === v;
+/** `obj.prop`, `obj?.prop` or `obj["prop"]`. */
+const memberIs = (n, obj, prop) =>
+  n &&
+  n.type === "MemberExpression" &&
+  n.object.type === "Identifier" &&
+  n.object.name === obj &&
+  (n.computed ? isStr(n.property, prop) : n.property.name === prop);
+const unchain = (n) => (n && n.type === "ChainExpression" ? n.expression : n);
+
+/*
+ * dialog-contract (MEH-3093 / MEH-3096). An element with aria-modal true needs
+ * a name, and its file must trap focus (useDialogFocus, or its own Tab check)
+ * and close on Escape. A <Dialog> from components/ui carries the trap and the
+ * Escape itself, so it only has to be named. The trap and the Escape are asked
+ * of the file, not of a fixed AST spot: they sit in an effect or a handler.
+ */
+const dialogContract = {
+  meta: {
+    type: "problem",
+    docs: { description: "A modal dialog is named, traps focus and closes on Escape" },
+    schema: [],
+    messages: {
+      name: "A modal dialog needs a name: aria-label or aria-labelledby (on <Dialog>, labelledBy or label).",
+      focus: "This modal lets Tab walk out to the page behind. Use components/ui/Dialog.jsx, or hooks/useDialogFocus.",
+      escape: "This modal does not close on Escape. Use components/ui/Dialog.jsx, or handle the \"Escape\" key.",
+    },
+  },
+  create(context) {
+    let trap = false;
+    let esc = false;
+    const modals = [];
+    const callee = (n) => (n.callee.type === "Identifier" ? n.callee.name : null);
+    return {
+      CallExpression(n) {
+        if (callee(n) === "useDialogFocus") trap = true;
+        if (callee(n) === "useDialogEscape") esc = true;
+      },
+      BinaryExpression(n) {
+        if (/^[!=]==?$/.test(n.operator) && (isStr(n.left, "Tab") || isStr(n.right, "Tab"))) trap = true;
+      },
+      Literal(n) {
+        if (n.value === "Escape") esc = true;
+      },
+      JSXOpeningElement(n) {
+        const attrs = n.attributes;
+        const has = (...names) => attrs.some((a) => names.includes(attrName(a)));
+        if (n.name.type === "JSXIdentifier" && n.name.name === "Dialog") {
+          if (!has("labelledBy", "label")) context.report({ node: n, messageId: "name" });
+          return;
+        }
+        const modal = attrs.find((a) => attrName(a) === "aria-modal");
+        const v = modal && modal.value;
+        const on = v && (isStr(v, "true") || (v.type === "JSXExpressionContainer" && v.expression.value === true));
+        if (!on) return;
+        if (!has("aria-label", "aria-labelledby")) context.report({ node: n, messageId: "name" });
+        modals.push(n);
+      },
+      "Program:exit"() {
+        for (const n of modals) {
+          if (!trap) context.report({ node: n, messageId: "focus" });
+          if (!esc) context.report({ node: n, messageId: "escape" });
+        }
+      },
+    };
+  },
+};
+
+/*
+ * no-route-push-state (MEH-3463). history.pushState that writes another route
+ * leaves Next holding one URL with another page's tree. A route change goes
+ * through the router; a same-path query push is allowed only with an
+ * eslint-disable line that says why.
+ */
+const noRoutePushState = {
+  meta: {
+    type: "problem",
+    docs: { description: "Change route through the router, never history.pushState" },
+    schema: [],
+    messages: {
+      push: "history.pushState behind Next's back leaves one URL with another page's tree (MEH-3463). Use router.push or <Link>; a same-path query push needs an eslint-disable line with its reason.",
+    },
+  },
+  create(context) {
+    return {
+      CallExpression(n) {
+        const c = unchain(n.callee);
+        if (!c || c.type !== "MemberExpression" || (c.computed ? !isStr(c.property, "pushState") : c.property.name !== "pushState")) return;
+        const o = unchain(c.object);
+        if ((o.type === "Identifier" && o.name === "history") || memberIs(o, "window", "history")) {
+          context.report({ node: n, messageId: "push" });
+        }
+      },
+    };
+  },
+};
+
+/*
+ * date-format-owner (MEH-3060). Pages and components print dates through
+ * lib/format-date.js (Israel time, one locale map, an Invalid-Date guard).
+ * lib/ itself is the owner and is not checked here.
+ */
+const DATE_METHODS = new Set(["toLocaleDateString", "toLocaleTimeString"]);
+const dateFormatOwner = {
+  meta: {
+    type: "problem",
+    docs: { description: "Print a date through lib/format-date.js" },
+    schema: [],
+    messages: {
+      date: "{{what}} prints a date in the viewer's time zone and locale, and «Invalid Date» on a bad value. Use formatDate / formatEventDate from @/lib/format-date.",
+    },
+  },
+  create(context) {
+    if (/(^|\/)lib\//.test(fileOf(context))) return {};
+    return {
+      CallExpression(n) {
+        const c = unchain(n.callee);
+        if (!c || c.type !== "MemberExpression" || c.computed) return;
+        const name = c.property.name;
+        if (DATE_METHODS.has(name)) context.report({ node: n, messageId: "date", data: { what: name } });
+        // toLocaleString is also a number formatter: flag it on `new Date(value)` only.
+        const o = c.object;
+        if (name === "toLocaleString" && o.type === "NewExpression" && o.callee.name === "Date" && o.arguments.length) {
+          context.report({ node: n, messageId: "date", data: { what: name } });
+        }
+      },
+      NewExpression(n) {
+        if (memberIs(n.callee, "Intl", "DateTimeFormat")) context.report({ node: n, messageId: "date", data: { what: "Intl.DateTimeFormat" } });
+      },
+    };
+  },
+};
+
+/*
+ * tel-href-owner (MEH-3461). One `tel:` builder, telHref in lib/contact-method.js.
+ * A literal number (`"tel:+972…"`) is not a builder and is left alone.
+ */
+const startsTel = (n) =>
+  (n.type === "Literal" && typeof n.value === "string" && n.value.startsWith("tel:")) ||
+  (n.type === "TemplateLiteral" && n.quasis[0].value.cooked.startsWith("tel:"));
+const telHrefOwner = {
+  meta: {
+    type: "problem",
+    docs: { description: "Build a tel: link with telHref()" },
+    schema: [],
+    messages: { tel: "A hand-built tel: link dials the same number different ways. Use telHref from @/lib/contact-method." },
+  },
+  create(context) {
+    if (fileOf(context).endsWith("lib/contact-method.js")) return {};
+    return {
+      TemplateLiteral(n) {
+        if (n.expressions.length && startsTel(n)) context.report({ node: n, messageId: "tel" });
+      },
+      BinaryExpression(n) {
+        if (n.operator === "+" && startsTel(n.left)) context.report({ node: n, messageId: "tel" });
+      },
+    };
+  },
+};
+
+/*
+ * clipboard-owner (MEH-3064). lib/clipboard.js is the one place that writes to
+ * the clipboard (catch, fallback, an honest answer). Any read of
+ * navigator.clipboard, a `{ clipboard } = navigator`, or execCommand("copy")
+ * elsewhere is a second copy of it.
+ */
+const clipboardOwner = {
+  meta: {
+    type: "problem",
+    docs: { description: "Write to the clipboard through lib/clipboard.js" },
+    schema: [],
+    messages: { clip: "A hand-written clipboard write ends up silent on failure, or says «הועתק» when nothing was copied. Use copyText / copyOrThrow from @/lib/clipboard." },
+  },
+  create(context) {
+    if (fileOf(context).endsWith("lib/clipboard.js")) return {};
+    const report = (node) => context.report({ node, messageId: "clip" });
+    return {
+      MemberExpression(n) {
+        if (memberIs(n, "navigator", "clipboard")) report(n);
+      },
+      VariableDeclarator(n) {
+        const init = unchain(n.init);
+        const fromNavigator = init && ((init.type === "Identifier" && init.name === "navigator") || memberIs(init, "window", "navigator"));
+        if (fromNavigator && n.id.type === "ObjectPattern" && n.id.properties.some((p) => p.key && (p.key.name === "clipboard" || p.key.value === "clipboard"))) report(n);
+      },
+      CallExpression(n) {
+        const c = unchain(n.callee);
+        if (c && c.type === "MemberExpression" && c.property.name === "execCommand" && isStr(n.arguments[0], "copy")) report(n);
+      },
+    };
+  },
+};
+
+/*
+ * map-attribution (MEH-1633). attributionControl={false} on a Leaflet map
+ * deletes the control that TileLayer's `attribution` feeds: OSM tiles with no
+ * attribution breach the ODbL and risk the domain being blocked.
+ */
+const mapAttribution = {
+  meta: {
+    type: "problem",
+    docs: { description: "Never switch off the Leaflet attribution control" },
+    schema: [],
+    messages: { off: "attributionControl={false} removes the map's OSM attribution (ODbL). Delete the prop; react-leaflet defaults it to true." },
+  },
+  create(context) {
+    return {
+      JSXAttribute(n) {
+        if (attrName(n) !== "attributionControl" || !n.value || n.value.type !== "JSXExpressionContainer") return;
+        const e = n.value.expression;
+        if (e.type === "Literal" && !e.value) context.report({ node: n, messageId: "off" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "structural" },
-  rules: { "producer-path-owner": producerPathOwner, "kept-page-motion": keptPageMotion },
+  rules: {
+    "producer-path-owner": producerPathOwner,
+    "kept-page-motion": keptPageMotion,
+    "dialog-contract": dialogContract,
+    "no-route-push-state": noRoutePushState,
+    "date-format-owner": dateFormatOwner,
+    "tel-href-owner": telHrefOwner,
+    "clipboard-owner": clipboardOwner,
+    "map-attribution": mapAttribution,
+  },
 };

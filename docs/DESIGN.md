@@ -1278,7 +1278,7 @@ Every modal (`aria-modal="true"`) keeps one contract: an accessible name
 (`aria-label` / `aria-labelledby`), focus moves in, Tab stays inside and focus
 returns to what opened it (`hooks/useDialogFocus.js`; mark the safe button
 `data-autofocus`), and Escape closes it (each dialog owns its Escape rule, e.g.
-not mid-request). `DialogContractGuard.test.js` enforces it.
+not mid-request). The ESLint rule `structural/dialog-contract` enforces it.
 
 **One shell (MEH-3096).** A centred modal is `components/ui/Dialog.jsx`:
 `bg-black/40` scrim at `z-[9000]`, `rounded-xl` `bg-surface` panel (`sm` /
@@ -1467,14 +1467,14 @@ A date on screen is printed by `formatDate(value, locale, style)` or
 an empty string (never «Invalid Date») for a bad value. Styles: `numeric`
 (05.11.2026: tables, dashboards, expiry lines), `dayMonth` (5 בנובמבר), `long`
 (יום חמישי, 5 בנובמבר). «Today» comes from `lib/israel-date.js`.
-`DateFormatGuard.test.js` reds `toLocaleDateString` / `toLocaleTimeString` /
-`new Intl.DateTimeFormat` in a page or component.
+The ESLint rule `structural/date-format-owner` reds `toLocaleDateString` /
+`toLocaleTimeString` / `new Intl.DateTimeFormat` outside `lib/`.
 Inside `lib/`, a formatter comes from `lib/intl-cache.js` (`dateTimeFormat`,
 `numberFormat`, `listFormat`, `collator`), built once per locale and options:
 building one per call held Safari's first frame after Back (MEH-4167). The
 `no-restricted-syntax` selector in `frontend/eslint.config.mjs` reds a per-call
 `new Intl.X`, `toLocaleString(locale)` and `localeCompare(b, locale)` anywhere;
-`DateFormatGuard` keeps its narrower job (dates in pages and components go
+`structural/date-format-owner` keeps its narrower job (dates in pages and components go
 through `format-date.js`).
 
 ## Required-field marking (MEH-2015)

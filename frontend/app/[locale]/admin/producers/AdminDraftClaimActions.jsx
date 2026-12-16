@@ -95,6 +95,7 @@ function mintMessage(producerId, t, fallbackError) {
 // fine in browsers with a transient-activation window; if it is refused the
 // caller shows the text to copy by hand.
 function writeClipboard(textPromise) {
+  // eslint-disable-next-line structural/clipboard-owner -- a ClipboardItem write that must start inside the tap, before its text exists (lib/clipboard.js "Not for")
   const clip = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
   if (clip?.write && typeof ClipboardItem !== "undefined") {
     const blob = textPromise.then((s) => new Blob([s], { type: "text/plain" }));

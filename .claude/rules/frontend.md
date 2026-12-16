@@ -191,8 +191,8 @@ a grep for the string reports health. For any prop that supplies a value to a
 library, ask **what renders it, and is that thing still switched on?**
 (`*Control={false}`, `show*={false}`, `disable*`, `render*={null}`). Evidence:
 count the rendered element (`.leaflet-control-attribution` exactly `1`).
-`scripts/checks/map-attribution-guard.sh` (Repo guards) reds
-`attributionControl={false}` under `frontend/`.
+The ESLint rule `structural/map-attribution` (`frontend/eslint-rules/structural.mjs`,
+gated at 0 by `eslint-ratchet.mjs`) reds `attributionControl={false}`.
 
 ---
 
@@ -231,8 +231,8 @@ with `router.push(path, { scroll: false })` or `<Link>`. Writing another route
 with `history.pushState` leaves Next holding one URL with the other page's
 tree — on 20/11 that put half the hub on «אירועים» and half on «חוויות» in
 production. `pushState` is for a new **query on the same path** only, and each
-such file is listed with its reason in
-`frontend/__tests__/NoHandWrittenRouteChangeGuard.test.js`, which fails on any
+such call carries an `eslint-disable-next-line structural/no-route-push-state`
+with its reason; the rule (`frontend/eslint-rules/structural.mjs`) reds any
 other caller.
 
 ---
