@@ -111,9 +111,6 @@ frontend/components/ProducerOAuthButtons.jsx	no-restricted-syntax	1
 frontend/components/ProducerUpdatesButton.jsx	react-hooks/refs	1
 frontend/components/ProducerUpdatesButton.jsx	react-hooks/set-state-in-effect	2
 frontend/components/ProducersClient.jsx	design-system/no-html-heading	2
-frontend/components/ProducersClient.jsx	react-hooks/exhaustive-deps	1
-frontend/components/ProducersClient.jsx	react-hooks/refs	2
-frontend/components/ProducersClient.jsx	react-hooks/set-state-in-effect	3
 frontend/components/ProductOrganizer.jsx	design-system/no-html-heading	2
 frontend/components/ProductOrganizer.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProductsSection.jsx	design-system/no-html-heading	1
