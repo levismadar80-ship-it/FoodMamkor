@@ -12,10 +12,10 @@ Purpose:  Two businesses and a buyer for the persona days of MEH-3962 (Sapir
           (_codeless_orders_left), and a burn-in runs a spec 10 times.
 Touches:  DB tables producers / producer_locations / producer_categories /
           products / producer_order_settings / producer_order_windows / users.
-Does NOT: touch production or staging. On any DB host that is not localhost
-          it writes nothing and exits 0, like seed_order_journey_demo.py (it
-          is a step of the same seed chain: start-local-backend.sh and
-          reset_staging.SEED_CHAIN). Does NOT change any other business, and
+Does NOT: touch production or staging. It exits before connecting unless
+          the effective DSN is unambiguously local and the environment is
+          development or test. It is a step of start-local-backend.sh and
+          reset_staging.SEED_CHAIN. Does NOT change any other business, and
           adds no orders: each spec makes its own.
 Related:  backend/scripts/seed_order_journey_demo.py (the shape copied here) ·
           frontend/e2e/flows/75-persona-farm-by-weight.spec.ts ·
@@ -30,11 +30,17 @@ Idempotent: a second run creates nothing and only resets the passwords.
 
 import os
 import sys
+from dataclasses import dataclass
 from datetime import time
+from uuid import UUID
+
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.exc import ArgumentError
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.auth import hash_password  # noqa: E402  # after the sys.path shim
+from app.config import settings  # noqa: E402
 from app.database import SessionLocal, engine  # noqa: E402
 from app.models import Category, Product, Producer, ProducerCategory, User  # noqa: E402
 from app.models.product_orders import (  # noqa: E402
@@ -49,6 +55,7 @@ BUYER_PASSWORD_ENV = "DEMO_CONSUMER_PASSWORD"
 BUSINESS_ID_NUMBER = "000000018"
 OPEN, CLOSE = time(8, 0), time(20, 0)
 DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero"
+PERSONA_DEMO_MARKER = "MEH-3962: E2E persona demo (local runs only)."
 
 FARM_SLUG = "farm-by-weight-demo"
 FARM_OWNER = "farm-owner@example.com"
@@ -107,9 +114,58 @@ BUSINESSES = [
 ]
 
 
-def _db_host() -> str:
-    # The same read as _otp_test_mode_allowed (routers/producer_me_review.py).
-    return (engine.url.host or "").lower()
+def _local_seed_refusal(url: URL) -> str | None:
+    # reset_staging can intentionally address shared staging; this child cannot.
+    if (
+        settings.env.strip().lower() not in {"development", "test"}
+        or os.getenv("RAILWAY_ENVIRONMENT", "").strip()
+    ):
+        return "not a local development or test environment"
+    if (
+        url.drivername not in {"postgresql", "postgresql+psycopg2"}
+        or (url.host or "").lower() not in {"localhost", "127.0.0.1"}
+        or not url.port
+        or not url.database
+    ):
+        return "not an explicit local PostgreSQL address"
+    # SQLAlchemy's URL host is not the final destination when libpq
+    # connection parameters override it. The persona DSN requires none.
+    if url.query or any(
+        os.environ.get(key)
+        for key in (
+            "PGHOST",
+            "PGHOSTADDR",
+            "PGPORT",
+            "PGDATABASE",
+            "PGSERVICE",
+            "PGSERVICEFILE",
+        )
+    ):
+        return "ambiguous PostgreSQL connection parameters"
+
+    return _protected_address_refusal(url)
+
+
+def _protected_address_refusal(url: URL) -> str | None:
+    def address(value: URL) -> tuple[str, int, str | None]:
+        host = (value.host or "").lower()
+        return (
+            "loopback" if host in {"localhost", "127.0.0.1", "::1"} else host,
+            value.port or 5432,
+            value.database,
+        )
+
+    for configured in (settings.database_url_production, settings.database_url_staging):
+        if configured:
+            try:
+                other = make_url(configured)
+            except (ArgumentError, ValueError):
+                return "unreadable configured production or staging address"
+            if not other.host or not other.database or other.query:
+                return "ambiguous configured production or staging address"
+            if address(url) == address(other):
+                return "matches the configured production or staging database"
+    return None
 
 
 def _business(db, spec: dict) -> Producer:
@@ -117,6 +173,10 @@ def _business(db, spec: dict) -> Producer:
 
     producer = db.query(Producer).filter(Producer.slug == spec["slug"]).first()
     if producer is not None:
+        if producer.admin_notes != PERSONA_DEMO_MARKER:
+            raise ValueError(
+                f"Refusing to reuse a non-persona business: {spec['slug']}"
+            )
         return producer
     category = db.query(Category).filter(Category.name == spec["category"]).first()
     if category is None:
@@ -136,7 +196,7 @@ def _business(db, spec: dict) -> Producer:
         phone=spec["phone"],
         primary_contact_method="whatsapp",
         status="approved",
-        admin_notes="MEH-3962: E2E persona demo (local runs only).",
+        admin_notes=PERSONA_DEMO_MARKER,
         images=[DEMO_IMAGE],
         has_physical_location=True,
         offers_delivery=False,
@@ -173,12 +233,36 @@ def _business(db, spec: dict) -> Producer:
     return producer
 
 
-def _user(db, email: str, name: str, role: str, password_hash: str) -> User:
-    user = db.query(User).filter(User.email == email).first()
+@dataclass(frozen=True)
+class _PersonaIdentity:
+    email: str
+    name: str
+    role: str
+    producer_id: UUID | None = None
+    phone: str | None = None
+
+
+def _user(db, fixture: _PersonaIdentity, password_hash: str) -> User:
+    user = db.query(User).filter(User.email == fixture.email).first()
     if user is None:
-        user = User(email=email, name=name, role=role)
+        user = User(
+            email=fixture.email,
+            name=fixture.name,
+            role=fixture.role,
+            producer_id=fixture.producer_id,
+        )
         db.add(user)
-    user.role = role
+    elif (
+        user.name != fixture.name
+        or user.role != fixture.role
+        or user.producer_id != fixture.producer_id
+        or user.phone != fixture.phone
+        or user.google_id is not None
+        or user.apple_id is not None
+        or not user.email_verified
+        or (fixture.phone is not None and not user.phone_verified)
+    ):
+        raise ValueError(f"Refusing to reuse a non-persona account: {fixture.email}")
     user.password_hash = password_hash
     user.email_verified = True  # login refuses an unverified address
     return user
@@ -195,11 +279,25 @@ def seed_persona_demos(
     found = []
     for spec in BUSINESSES:
         producer = _business(db, spec)
-        owner = _user(db, spec["owner"], f"בעלת {spec['name']}", "producer", owner_hash)
-        owner.producer_id = producer.id
+        _user(
+            db,
+            _PersonaIdentity(
+                spec["owner"],
+                f"בעלת {spec['name']}",
+                "producer",
+                producer_id=producer.id,
+            ),
+            owner_hash,
+        )
         found.append(producer)
     for n in range(BUYERS):
-        buyer = _user(db, buyer_email(n), "רונית דמו", "consumer", buyer_hash)
+        buyer = _user(
+            db,
+            _PersonaIdentity(
+                buyer_email(n), "רונית דמו", "consumer", phone=buyer_phone(n)
+            ),
+            buyer_hash,
+        )
         if buyer.phone != buyer_phone(n) or buyer.phone_verified_at is None:
             buyer.phone = buyer_phone(n)
             buyer.phone_verified_at = utc_now()
@@ -208,11 +306,9 @@ def seed_persona_demos(
 
 
 def main() -> None:
-    host = _db_host()
-    if host not in ("localhost", "127.0.0.1"):
-        print(
-            f"Persona demos: skipped, DB host '{host}' is not local (PR E2E runs only)."
-        )
+    refusal = _local_seed_refusal(engine.url)
+    if refusal:
+        print(f"Persona demos: skipped ({refusal}; PR E2E runs only).")
         return
     owner_password = os.environ.get(OWNER_PASSWORD_ENV, "")
     buyer_password = os.environ.get(BUYER_PASSWORD_ENV, "")
