@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import ProducersClient from "@/components/ProducersClient";
+import ProducersResultsCount from "@/components/ProducersResultsCount";
 import { readCorrectedQuery } from "@/lib/corrected-query";
 import api from "@/lib/api";
 
@@ -97,7 +98,10 @@ vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="card" /> }));
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 vi.mock("@/components/LocationModal", () => ({ default: () => null }));
-vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div data-testid="skeleton-grid" /> }));
+vi.mock("@/components/Skeleton", async (orig) => ({
+  ...(await orig()),
+  SkeletonProducerGrid: () => <div data-testid="skeleton-grid" />,
+}));
 // MEH-819: the /en search-locale notice moved here from /search. The locale
 // gate (renders on /en, nothing on /he) is the component's own contract and
 // is pinned both ways in EnSearchNotice.test.jsx; this file pins only that
@@ -364,8 +368,23 @@ describe("search control line keeps the count's slot while loading (MEH-4709)", 
     expect(line().querySelector('[data-testid="producers-results-counter"]')).toBeNull();
   });
 
-  it("no active filter → no slot (the count comes with the server page)", () => {
+  it("regression pin (passes on the old code too): no active filter → no slot, the count comes with the server page", () => {
     render(<ProducersClient {...PROPS} initialItems={[ONE]} initialTotal={1} />);
     expect(screen.queryByTestId("producers-results-counter-slot")).toBeNull();
+  });
+});
+
+// MEH-4709: the slot's rule on its own, one case per cell of text × loading.
+describe("ProducersResultsCount slot rule (MEH-4709)", () => {
+  const cases = [
+    { text: null, loading: true, slot: true, count: false },
+    { text: null, loading: false, slot: false, count: false },
+    { text: "נמצאו 3 בתי עסק", loading: true, slot: false, count: true },
+    { text: "נמצאו 3 בתי עסק", loading: false, slot: false, count: true },
+  ];
+  it.each(cases)("text=$text loading=$loading → slot=$slot count=$count", ({ text, loading, slot, count }) => {
+    render(<ProducersResultsCount text={text} loading={loading} withDot={false} />);
+    expect(!!screen.queryByTestId("producers-results-counter-slot")).toBe(slot);
+    expect(!!screen.queryByTestId("producers-results-counter")).toBe(count);
   });
 });

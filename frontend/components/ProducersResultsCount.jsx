@@ -1,5 +1,7 @@
 // @ts-check
 
+import { SkeletonBlock } from "@/components/Skeleton";
+
 /**
  * ProducersResultsCount — the count at the head of /producers' control line,
  * with its `·` separator (MEH-4709).
@@ -16,8 +18,9 @@
  * 393px; with it, the sort wraps to a second one. So the count arriving, or
  * leaving on a refetch, moved the sort and the grid below by 34px (CLS 0.16,
  * producers.spec.ts:604, rule 44). The bar is about as wide as «נמצאו 6 בתי
- * עסק», so the line wraps the same way before and after. Static, in
- * SkeletonBlock's tone without its pulse: the grid skeleton below pulses.
+ * עסק», so the line wraps the same way before and after. It is a
+ * SkeletonBlock (the single owner of loading bars); its pulse changes no size.
+ * w-24 (96px) holds a one- or two-digit count.
  *
  * @param {{ text: string | null, loading: boolean, withDot: boolean }} props
  *   text: the count line, null when there is none to show;
@@ -30,9 +33,9 @@ export default function ProducersResultsCount({ text, loading, withDot }) {
     <>
       {text && <span className="text-fg-muted" data-testid="producers-results-counter">{text}</span>}
       {slot && (
-        <span
+        <SkeletonBlock
           aria-hidden="true"
-          className="inline-block h-4 w-24 rounded bg-border/60"
+          className="inline-block h-4 w-24 rounded"
           data-testid="producers-results-counter-slot"
         />
       )}
