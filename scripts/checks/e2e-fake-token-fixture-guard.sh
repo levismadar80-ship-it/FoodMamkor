@@ -37,7 +37,7 @@ cd "$REPO_ROOT" || exit 1
 # Two ways a spec fakes a session: it writes the token itself, or a stubbed
 # login answers with one (`JSON.stringify({ access_token: "…" })`, spec 30).
 SET_TOKEN_RE="setItem\\([[:space:]]*[\"']token[\"']|stringify\\(\\{[^}]*access_token"
-FIXTURE_IMPORT_RE="import[[:space:]]*\\{[^}]*\\btest\\b[^}]*\\}[[:space:]]*from[[:space:]]*[\"'][^\"']*_cloudinary-stub[\"']"
+FIXTURE_IMPORT_RE="import[[:space:]]*\\{[^}]*(^|[^[:alnum:]_])test([^[:alnum:]_]|$)[^}]*\\}[[:space:]]*from[[:space:]]*[\"'][^\"']*_cloudinary-stub[\"']"
 
 scan() {
   local dir="$1" f found=0

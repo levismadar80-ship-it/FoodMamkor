@@ -230,8 +230,9 @@ export async function guardFakeToken401(context: BrowserContext, specFile: strin
       try {
         response = await route.fetch();
       } catch {
-        // Backend unreachable or the page went away: behave as before.
-        await route.fallback();
+        // Backend unreachable or the page went away. Abort, never re-send:
+        // a fallback would send a POST a second time.
+        await route.abort().catch(() => {});
         return;
       }
       if (response.status() === 401) rejected.push(`${req.method()} ${pathname}${search}`);
