@@ -34,13 +34,13 @@ import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
 // The URLs the home page preloads and its hero CSS draws (MEH-4519).
 import { HERO_IMAGE, HERO_PHONE_SRCSET } from "../../lib/home-hero-image";
 
-export type ImageAnswer = { status: number; contentType: string; body: Buffer };
+type ImageAnswer = { status: number; contentType: string; body: Buffer };
 /** Request headers the browser sent (or the Chromium defaults when warming). */
-export type ImageHeaders = { accept: string; "user-agent"?: string };
+type ImageHeaders = { accept: string; "user-agent"?: string };
 /** One attempt at one URL; must give up when `signal` aborts. */
 export type ImageFetcher = (url: string, headers: ImageHeaders, signal: AbortSignal) => Promise<ImageAnswer>;
 
-export const ATTEMPT_MS = 10_000;
+const ATTEMPT_MS = 10_000;
 export const ATTEMPTS = 3;
 
 // Chromium's Accept for <img>/CSS images. A missing R2 copy is a 302 to
@@ -89,7 +89,7 @@ async function fetchWithRetries(url: string, headers: ImageHeaders, fetcher: Ima
   throw new Error(`[image-cache] ${url} did not answer in ${ATTEMPTS} attempts of ${ATTEMPT_MS} ms: ${errors.join("; ")}`);
 }
 
-export function getImage(url: string, headers: ImageHeaders, fetcher: ImageFetcher = defaultFetcher): Promise<ImageAnswer> {
+function getImage(url: string, headers: ImageHeaders, fetcher: ImageFetcher = defaultFetcher): Promise<ImageAnswer> {
   // An R2 copy is one stored WebP whatever the Accept, so the warmed entry and
   // the page's request share a key. Cloudinary's f_auto answers by Accept.
   const key = url.startsWith(`${R2_IMAGE_HOST}/`) ? url : `${headers.accept}\n${url}`;
