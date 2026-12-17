@@ -70,7 +70,7 @@ ALLOWED_WORDS = {
     "Excel", "URL", "SMS", "PayBox", "Bit", "Cloudinary",
 }
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
-ICU_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+ICU_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|[0-9]+")
 ICU_BRANCHING = {"plural", "select", "selectordinal"}
 
 
@@ -148,6 +148,8 @@ def icu_args(text: str) -> set[str]:
                 i += 1
             if i == start:
                 raise ValueError(f"case selector missing at {i}")
+            if not cases and re.fullmatch(r"offset:\d+", text[start:i]):
+                continue  # {n, plural, offset:1 =0 {…} other {…}} — ICU allows it
             i = ws(i)
             if i >= len(text) or text[i] != "{":
                 raise ValueError(f"case {text[start:i]!r} without a message")
@@ -406,6 +408,7 @@ def self_test() -> int:
     plural_en = {"slot": "{count, plural, one {One spot} other {# spots}} left for {name}"}
     expect("ICU args of a plural template", icu_args(plural_he["slot"]) == {"count", "name"})
     expect("geresh is text, not a quote", icu_args("צ'יפס {n} פעמים") == {"n"})
+    expect("plural with offset: parses", icu_args("{n, plural, offset:1 =0 {אף אחד} other {# ועוד {who}}}") == {"n", "who"})
     expect("plain fallback that differs from he.json passes",
            check_call("slot", "אין מספיק מקומות ל{name}", frozenset({"count", "name"}), plural_he, plural_en) == [])
     expect("he.json argument the call does not send fails",
