@@ -153,6 +153,11 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
     expect(phone).toHaveTextContent("התקשרו");
     // The circle row is a grid (four columns at 100% text, fewer at 200%: spec 71 E).
     expect(phone.parentElement.className.split(/\s+/)).toContain("grid");
+    // The tracks fill four columns but never shrink below a circle (spec 71 E:
+    // at 200% text they reflow to two, so 3 channels read 2+1, accepted).
+    expect(phone.parentElement.className).toContain(
+      "grid-cols-[repeat(auto-fill,minmax(max(3.25rem,calc(25%_-_0.25rem)),1fr))]",
+    );
     expect(screen.getByLabelText("אינסטגרם")).toBeInTheDocument();
   });
 
