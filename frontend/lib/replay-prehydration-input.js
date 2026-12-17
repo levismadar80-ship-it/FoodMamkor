@@ -55,6 +55,9 @@ if (globalScope) globalScope[PREHYDRATION_CAPTURE_KEY] = captured;
 // When a capture first matched React state, and how often it was replayed.
 const matchedAt = new WeakMap();
 const replays = new WeakMap();
+// MEH-4710: fields seen owned by React. React 19 deletes `__reactProps$` from
+// a node it removes, so a removed field no longer shows it was ever owned.
+const everOwned = new WeakSet();
 let capturing = false;
 
 /** A capture that has matched state this long is consumed (ms). */
@@ -62,14 +65,77 @@ export const SETTLE_MS = 1000;
 /** An onChange that rewrites the text never matches; stop after this many. */
 const MAX_REPLAYS = 3;
 
+/**
+ * MEH-4710: the captured fields by id, so a capture can follow its field when
+ * React replaces the element. A hydration error (a mismatch, or a browser
+ * extension editing the page) makes React 19 throw the server HTML of that
+ * boundary away and render it again on the client: the field she typed into
+ * is removed, a new empty one takes its place, and a capture keyed by the old
+ * element never reached it. Measured on WebKit, local production build with
+ * one changed text in the /producers HTML: 5 of 16 loads lost the term and
+ * Enter searched for nothing. Kept on the shared map, because the <head>
+ * script records into it too.
+ */
+function capturedIds() {
+  const shared = /** @type {any} */ (captured);
+  if (!shared.ids) shared.ids = new Map();
+  return /** @type {Map<string, Element>} */ (shared.ids);
+}
+
 function remember(el) {
-  if (el && isTextField(el)) captured.set(el, el.value);
+  if (!el || !isTextField(el)) return;
+  captured.set(el, el.value);
+  if (el.id) capturedIds().set(el.id, el);
 }
 
 function forget(el) {
   captured.delete(el);
   matchedAt.delete(el);
   replays.delete(el);
+}
+
+/** The one text field in the page with this id, or null (none, or two). */
+function onlyFieldWithId(doc, id) {
+  let found = null;
+  for (const el of doc.querySelectorAll("input, textarea")) {
+    if (el.id !== id) continue;
+    if (found) return null;
+    found = el;
+  }
+  return found && isTextField(found) ? found : null;
+}
+
+/**
+ * MEH-4710: moves the capture of a field React removed before it ever owned
+ * it to the field that took its place (same id, the only one in the page). A field she has typed into
+ * since then is not overwritten: her trusted keystroke there dropped the old
+ * capture (onEarlyInput).
+ */
+function carryToReplacements() {
+  if (typeof document === "undefined") return;
+  const ids = capturedIds();
+  for (const [id, old] of ids) {
+    if (!captured.has(old)) {
+      ids.delete(id);
+      continue;
+    }
+    if (old.isConnected) continue;
+    // Only a field React never owned was thrown away by a hydration error. A
+    // field React owned and then removed belongs to a view she left (a client
+    // navigation); its text must not land in the next page's field. The fast
+    // pass visits every captured field every 50 ms, so an owned one is marked
+    // long before she can navigate away.
+    if (everOwned.has(old) || reactProps(old)) {
+      forget(old);
+      ids.delete(id);
+      continue;
+    }
+    const next = onlyFieldWithId(document, id);
+    if (!next || captured.has(next)) continue;
+    captured.set(next, /** @type {string} */ (captured.get(old)));
+    forget(old);
+    ids.set(id, next);
+  }
 }
 
 /**
@@ -89,6 +155,7 @@ export function onEarlyInput(event) {
     remember(event.target);
     return;
   }
+  everOwned.add(event.target);
   // A field React owns. A trusted event is the visitor typing after
   // hydration — her new text wins over anything captured. An UNTRUSTED one is
   // React re-dispatching a held keystroke as a clone onto the field hydration
@@ -100,7 +167,17 @@ export function onEarlyInput(event) {
   // <head> script (or this listener, if it ran first) marked such an event
   // while the field was still unowned. Measured on WebKit, local production
   // build: 5 of 6 /producers loads lost the text this way.
-  if (event.isTrusted && !event[PREHYDRATION_EVENT_MARK]) forget(event.target);
+  if (event.isTrusted && !event[PREHYDRATION_EVENT_MARK]) {
+    forget(event.target);
+    // MEH-4710: she typed into the field that replaced a removed one; the
+    // removed field's capture must not be carried over her new text.
+    const id = event.target.id;
+    const old = id ? capturedIds().get(id) : null;
+    if (old && old !== event.target && !old.isConnected) {
+      forget(old);
+      capturedIds().delete(id);
+    }
+  }
 }
 
 /**
@@ -179,6 +256,7 @@ function writeThroughOnChange(el, rendered, typed) {
 function replayField(el, now) {
   if (!isTextField(el) || el.disabled || el.readOnly) return false;
   const props = reactProps(el);
+  if (props) everOwned.add(el);
   if (props?.value === null || props?.value === undefined || typeof props.onChange !== "function") return false;
   const hasCapture = captured.has(el);
   const typed = hasCapture ? /** @type {string} */ (captured.get(el)) : el.value;
@@ -222,6 +300,7 @@ export function replayPrehydrationInput(
   { now = Date.now(), capturedOnly = false } = {},
 ) {
   if (!root) return 0;
+  carryToReplacements();
   let replayed = 0;
   const fields = /** @type {NodeListOf<HTMLInputElement | HTMLTextAreaElement>} */ (
     root.querySelectorAll("input, textarea")

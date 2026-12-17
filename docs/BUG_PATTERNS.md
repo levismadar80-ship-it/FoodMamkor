@@ -364,3 +364,28 @@ word that cannot fit its line. `scripts/checks/text-wrap-guard.sh` (Repo
 guards) fails any `break-all` in the frontend and any file that names
 `CONTACT_EMAIL` outside its allow list. Browser check at 280 px:
 `frontend/e2e/flows/manual/legal.spec.ts`.
+
+## A hydration error throws away what she typed before the page woke up (MEH-4710)
+
+**Symptom:** on WebKit, spec 17 «typing a term + Enter sets ?q=» waited 20 s
+for `?q=` and the box was empty (PR #6748, retry green).
+
+**Cause:** when hydration fails (a server/client text mismatch, or a browser
+extension that edits the page), React 19 drops the server HTML of that
+boundary and renders it again on the client. The field she typed into is
+removed and an empty one with the same id takes its place. The pre-hydration
+capture (`frontend/lib/replay-prehydration-input.js`, MEH-3164) was keyed by
+the old element, so the text never reached the new field and Enter searched
+for nothing. Reproduced with one changed text in the /producers HTML: 5 of
+16 WebKit loads, 0 of 16 without the change.
+
+**Fix:** the capture records the field's id (`frontend/lib/prehydration-capture-inline.js`
+too) and moves to the only field with that id when the old one is gone and
+React never owned it. A field she typed into after that keeps her new text.
+
+**Still open:** an Enter pressed while React is hydrating can itself trigger
+the failed hydration; the form goes before the browser submits it, so no
+submit event fires (7 of 24 loads when Enter follows the typing at once). The
+replay module loads after React's root listener on that path, so only the
+`<head>` script could catch it. The load guard now prints its problems into
+the job log when a test already failed, so the next red names the mismatch.

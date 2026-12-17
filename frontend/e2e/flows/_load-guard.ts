@@ -506,8 +506,14 @@ export async function enforceLoadGuard(
     ),
     contentType: "application/json",
   });
-  // A test that already failed keeps its own error as the headline.
-  if (testInfo.status !== "passed") return;
+  // A test that already failed keeps its own error as the headline. The
+  // problems still go to the job log: the attachment cannot be read from a
+  // sandbox (artifact downloads are blocked), and a hydration error is often
+  // the cause of the headline (MEH-4710: spec 17's lost search).
+  if (testInfo.status !== "passed") {
+    console.log(`Load guard (MEH-3809), test already failed — ${failures.length} problem(s):\n- ${failures.join("\n- ")}`);
+    return;
+  }
   throw new Error(
     `Load guard (MEH-3809) — ${failures.length} problem(s) while this test's pages loaded:\n- ` +
       failures.join("\n- ") +

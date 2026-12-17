@@ -13,21 +13,21 @@
 import { describe, it, expect, vi } from "vitest";
 import * as React18 from "react";
 import { renderToString as render18 } from "react-dom/server";
-import { hydrateRoot as hydrate18 } from "react-dom/client";
+import { hydrateRoot as hydrate18, createRoot as create18 } from "react-dom/client";
 import * as React19 from "next/dist/compiled/react";
 import { renderToString as render19 } from "next/dist/compiled/react-dom/server.browser";
-import { hydrateRoot as hydrate19 } from "next/dist/compiled/react-dom/client";
+import { hydrateRoot as hydrate19, createRoot as create19 } from "next/dist/compiled/react-dom/client";
 import { replayPrehydrationInput, startPrehydrationCapture, stopPrehydrationCapture, onEarlyInput, SETTLE_MS } from "@/lib/replay-prehydration-input";
 import { PREHYDRATION_CAPTURE_KEY, PREHYDRATION_CAPTURE_SCRIPT, PREHYDRATION_EVENT_MARK } from "@/lib/prehydration-capture-inline";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const RUNTIMES = [
-  { name: "React 19 (App Router)", React: React19, renderToString: render19, hydrateRoot: hydrate19 },
-  { name: "React (installed)", React: React18, renderToString: render18, hydrateRoot: hydrate18 },
+  { name: "React 19 (App Router)", React: React19, renderToString: render19, hydrateRoot: hydrate19, createRoot: create19 },
+  { name: "React (installed)", React: React18, renderToString: render18, hydrateRoot: hydrate18, createRoot: create18 },
 ];
 
-describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToString, hydrateRoot }) => {
+describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToString, hydrateRoot, createRoot }) => {
   const h = React.createElement;
   let seen = {};
   let emailChanges = 0;
@@ -67,6 +67,7 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     document.body.append(container);
     emailChanges = 0;
     stopPrehydrationCapture();
+    window[PREHYDRATION_CAPTURE_KEY].ids?.clear(); // MEH-4710: each test is a page load
     startPrehydrationCapture(); // the page-load capture, re-armed per test
     // Real typing: the DOM value changes and an input event fires that React,
     // not yet attached, never hears.
@@ -321,6 +322,88 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     expect(seen.email).toBe("");
     React.act(() => root.unmount());
   });
+
+  // MEH-4710: a hydration error makes React throw the server HTML away and
+  // render the tree again on the client. The field she typed into is removed
+  // and an empty one with the same id takes its place; spec 17 then pressed
+  // Enter on «» and the URL never got ?q= (WebKit core, PR #6748).
+  async function typeThenRenderAgain(typed) {
+    const server = document.createElement("div");
+    server.innerHTML = renderToString(h(Form));
+    document.body.append(server);
+    stopPrehydrationCapture();
+    window[PREHYDRATION_CAPTURE_KEY].ids?.clear(); // each test is a page load
+    startPrehydrationCapture();
+    const field = server.querySelector("#email");
+    field.value = typed;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    server.remove(); // recovery: the server nodes are dropped unhydrated
+    const fresh = document.createElement("div");
+    document.body.append(fresh);
+    let next;
+    await React.act(async () => {
+      next = createRoot(fresh);
+      next.render(h(Form));
+    });
+    return { fresh, next };
+  }
+
+  it("carries the capture to the field rendered in place of the one she typed into (MEH-4710)", async () => {
+    const { fresh, next } = await typeThenRenderAgain("early@example.com");
+    expect(fresh.querySelector("#email").value).toBe(""); // the text is gone from the page
+    await React.act(async () => {
+      replayPrehydrationInput(fresh, { capturedOnly: true }); // the fast pass
+    });
+    expect(fresh.querySelector("#email").value).toBe("early@example.com");
+    expect(seen.email).toBe("early@example.com");
+    React.act(() => next.unmount());
+    fresh.remove();
+  });
+
+  it("does not carry the capture over text she typed into the new field (MEH-4710)", async () => {
+    const { fresh, next } = await typeThenRenderAgain("early@example.com");
+    const field = fresh.querySelector("#email");
+    await React.act(async () => {
+      field.value = "new@example.com";
+      field.dispatchEvent(new Event("input", { bubbles: true })); // React hears it
+      onEarlyInput({ target: field, isTrusted: true }); // jsdom cannot dispatch a trusted event
+    });
+    await React.act(async () => {
+      replayPrehydrationInput(fresh);
+    });
+    expect(seen.email).toBe("new@example.com");
+    expect(field.value).toBe("new@example.com");
+    React.act(() => next.unmount());
+    fresh.remove();
+  });
+
+  it("does not carry text from a field React owned and then removed (MEH-4710)", async () => {
+    // She typed, the page hydrated, then she left by a client navigation
+    // before the capture settled: the next page's field with the same id
+    // starts empty.
+    const { container, root } = await hydrateAfterTyping({ email: "early@example.com" });
+    await React.act(async () => {
+      replayPrehydrationInput(container, { capturedOnly: true }); // the fast pass runs every 50 ms
+    });
+    React.act(() => root.unmount());
+    container.remove();
+    const fresh = document.createElement("div");
+    document.body.append(fresh);
+    let next;
+    await React.act(async () => {
+      next = createRoot(fresh);
+      next.render(h(Form));
+    });
+    let count;
+    await React.act(async () => {
+      count = replayPrehydrationInput(fresh, { capturedOnly: true });
+    });
+    expect(count).toBe(0);
+    expect(fresh.querySelector("#email").value).toBe("");
+    expect(seen.email).toBe("");
+    React.act(() => next.unmount());
+    fresh.remove();
+  });
 });
 
 describe("prehydration <head> capture script (MEH-3164)", () => {
@@ -346,6 +429,22 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     input.value = "";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     expect(map.get(input)).toBe("לחם");
+    input.remove();
+    window[key] = saved;
+  });
+
+  it("records the field's id, so the module can follow a replaced field (MEH-4710)", () => {
+    const key = PREHYDRATION_CAPTURE_KEY;
+    const saved = window[key];
+    delete window[key];
+    new Function(PREHYDRATION_CAPTURE_SCRIPT)();
+    const map = window[key];
+    const input = document.createElement("input");
+    input.id = "producers-search-input";
+    document.body.append(input);
+    input.value = "לחם";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(map.ids.get("producers-search-input")).toBe(input);
     input.remove();
     window[key] = saved;
   });
