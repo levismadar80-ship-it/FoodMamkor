@@ -712,7 +712,14 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (2) web-search the behaviour or the need; (3) prefer, in this order, a
     documented API of something already installed, a maintained free
     package (license, size and RTL support named, rule 43), own code. An
-    undocumented API is named and declined unless nothing else fits. The PR
+    undocumented API is named and declined unless nothing else fits.
+    **The first places to look (Sapir 15/12):** for a new accessible
+    primitive (menu, combobox, dialog, date picker, listbox), React Aria
+    (Adobe, Apache-2.0, RTL-aware behaviour and he-IL strings; no styling, so the RTL look is ours) before any other library
+    or own code; for how a local-food discovery screen should work (a
+    producer list, a shop page, order cycles, pickup), the open-source Open
+    Food Network (github.com/openfoodfoundation/openfoodnetwork) — ideas
+    only, it is AGPL-3.0, so no code is copied. The PR
     body carries `Existing solution: <what was checked, what was used or
     declined and why>` or `Existing solution: n/a — <reason>`;
     `scripts/checks/existing-solution-guard.sh` (Repo guards, blocking for
