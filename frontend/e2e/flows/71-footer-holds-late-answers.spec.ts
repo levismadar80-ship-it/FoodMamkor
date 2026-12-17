@@ -100,6 +100,7 @@ test.describe("MEH-4624 — /owner-invite: the steps below the button", () => {
       await page.getByTestId("owner-invite-email").fill("owner@example.com");
       await page.getByTestId("owner-invite-send-code").click();
       await expect(page.getByTestId("owner-invite-code")).toHaveCount(0);
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- the elapsed time is the condition under test: a shift within 500 ms of input is excused by the browser (hadRecentInput), so the answer must land later, as a slow backend makes it
       await page.waitForTimeout(SLOW_MS);
       const start = await footerTop(page);
 
@@ -114,6 +115,7 @@ test.describe("MEH-4624 — /owner-invite: the steps below the button", () => {
       await page.getByTestId("owner-invite-password").fill("Passw0rd!xyz123");
       await page.getByTestId("owner-invite-consent").check();
       await page.getByTestId("owner-invite-submit").click();
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- the elapsed time is the condition under test: a shift within 500 ms of input is excused by the browser (hadRecentInput), so the answer must land later, as a slow backend makes it
       await page.waitForTimeout(SLOW_MS);
       acceptAnswer.release();
       await expect(page.getByTestId("owner-invite-error")).toBeVisible({ timeout: 15_000 });
