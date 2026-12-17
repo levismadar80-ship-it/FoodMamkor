@@ -541,14 +541,17 @@ export default function Header() {
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             {/* At 200% text (MEH-2522) rem widths double: the area button is
                 capped in vw and the filter icon keeps a 44px box in px, so
-                the cluster fits 375px and the page never scrolls sideways. */}
+                the cluster fits 375px and the page never scrolls sideways. The
+                search field's own padding doubles too, so the area button
+                gives way (shrink, down to the 44px touch box) instead of the
+                icons spilling over the cart link (spec 71, 200% on 390px). */}
             <div className="md:hidden flex min-w-0 flex-1 items-center h-11 rounded-full border border-border bg-surface"
               data-mobile-discovery-cluster="">
               {hasDiscoveryArea && (
                 <Pressable type="button" aria-haspopup="dialog" data-testid={fromHome ? "header-home-location" : "header-discovery-location"}
                   aria-label={`${t("home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
                   onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); requestDiscoveryLocation(pathname ?? "/"); }}
-                  className="focus-ring flex h-11 w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
+                  className="focus-ring flex h-11 w-[min(4.875rem,24vw)] min-w-touch shrink items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
                   <MapPin size={16} aria-hidden="true" className="shrink-0" />
                   <span className="min-w-0 truncate">{mobileToolbar?.locationLabel || t("home.location.compact_area")}</span>
                 </Pressable>
