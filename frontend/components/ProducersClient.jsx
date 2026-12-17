@@ -73,6 +73,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
+import { restoreTypedBeforeSubmit } from "@/lib/replay-prehydration-input"; // MEH-4710
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -785,9 +786,8 @@ export default function ProducersClient({
   // Empty term flows through the same clear-q path as the 🔍 chip ×.
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    // MEH-3153: read the field, not state. Text typed while the page hydrates
-    // can sit in the DOM before React's state hears it (PrehydrationInputReplay
-    // catches up later), and what the visitor sees in the box is what she means.
+    // MEH-4710: restore text React wiped hydrating here; MEH-3153: read the field, not state.
+    restoreTypedBeforeSubmit(e.currentTarget);
     const term = (searchInputRef.current?.value ?? searchInput).trim();
     asTypedRef.current = ""; // MEH-4562: a fresh submit is corrected again
     setSearchInput(term);
