@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.models.holiday_campaigns import HolidayCampaign
 from app.models.models import Category, Producer
+from app.models.utc_datetime import as_utc
 from app.services.hebrew_calendar import NISAN, SIVAN, TISHRI, hebrew_to_gregorian
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -115,7 +116,7 @@ def send_at_for(day: date) -> datetime:
     local = datetime.combine(
         day - timedelta(days=DAYS_AHEAD), SEND_TIME, tzinfo=ISRAEL_TZ
     )
-    return local.astimezone(timezone.utc).replace(tzinfo=None)
+    return local.astimezone(timezone.utc)
 
 
 def _page_has_businesses(db: Session, category: str) -> bool:
@@ -179,7 +180,7 @@ def ensure_auto_campaigns(db: Session, now: datetime | None = None) -> int:
                 cta_path=f"/he/producers/holiday/{holiday.slug}",
                 send_at=send_at_for(day),
                 status="approved",
-                approved_at=at.replace(tzinfo=None),
+                approved_at=as_utc(at),
                 approved_by=None,
             )
         )

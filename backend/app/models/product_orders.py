@@ -33,7 +33,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -46,6 +45,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -294,8 +294,8 @@ class ProducerOrderSettings(Base):
         nullable=False,
         server_default=text(str(CUSTOM_REQUEST_DEFAULT_LEAD_DAYS)),
     )
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     producer = relationship("Producer")
 
@@ -362,7 +362,7 @@ class ProducerOrderWindow(Base):
         nullable=True,
     )
     zone_name = Column(String(40), nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
 class OrderBuyerColumns:
@@ -502,8 +502,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     # MEH-4180: the place as it read when the order was made («label,
     # address, city», or the zone's name), kept when the point is removed.
     place_label = Column(String(255), nullable=True)
-    slot_start = Column(DateTime, nullable=False)
-    slot_end = Column(DateTime, nullable=False)
+    slot_start = Column(UtcDateTime, nullable=False)
+    slot_end = Column(UtcDateTime, nullable=False)
     # MEH-4012: a day order («השעה בתיאום»). slot_start/end stay the day's
     # span, so the per-day cap, stock and repeats keep matching on them; the
     # hour the business agreed when confirming lives in handover_start/end
@@ -511,8 +511,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     time_coordinated = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    handover_start = Column(DateTime, nullable=True)
-    handover_end = Column(DateTime, nullable=True)
+    handover_start = Column(UtcDateTime, nullable=True)
+    handover_end = Column(UtcDateTime, nullable=True)
     note = Column(Text, nullable=True)
     estimated_total_agorot = Column(Integer, nullable=False)
     final_total_agorot = Column(Integer, nullable=True)
@@ -532,10 +532,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     age_declared = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    expires_at = Column(DateTime, nullable=True)
-    confirmed_at = Column(DateTime, nullable=True)
-    handed_at = Column(DateTime, nullable=True)
-    closed_at = Column(DateTime, nullable=True)
+    expires_at = Column(UtcDateTime, nullable=True)
+    confirmed_at = Column(UtcDateTime, nullable=True)
+    handed_at = Column(UtcDateTime, nullable=True)
+    closed_at = Column(UtcDateTime, nullable=True)
     # MEH-3263. `status_token_hash` is sha256 of the token the buyer got once
     # at creation — a guest's only credential for her order, never stored in
     # the clear. `idempotency_key` is chosen by the client per attempt, so a
@@ -545,8 +545,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     delivery_city = Column(String(100), nullable=True)
     # What the business proposed while the order is `change_proposed`: a new
     # slot, a new total, or both, with a note. Cleared when the buyer accepts.
-    proposed_slot_start = Column(DateTime, nullable=True)
-    proposed_slot_end = Column(DateTime, nullable=True)
+    proposed_slot_start = Column(UtcDateTime, nullable=True)
+    proposed_slot_end = Column(UtcDateTime, nullable=True)
     proposed_total_agorot = Column(Integer, nullable=True)
     proposal_note = Column(Text, nullable=True)
     # MEH-4038: the business's private note on this order («אלרגיה לאגוזים»).
@@ -565,7 +565,7 @@ class ProductOrder(OrderBuyerColumns, Base):
     # marked. The business's own record, not a payment: the money goes from
     # the buyer to the business directly (`payment_status`, ADR-042 §5).
     # Written only by services/product_order_paid.py.
-    paid_at = Column(DateTime, nullable=True)
+    paid_at = Column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(
@@ -588,8 +588,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
     guests = Column(SmallInteger, nullable=True)
     inspiration_image_url = Column(String(500), nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     producer = relationship("Producer")
     user = relationship("User", foreign_keys="ProductOrder.user_id")
@@ -733,7 +733,7 @@ class ProductOrderEvent(Base):
         index=True,  # MEH-4443 step C: FK index
     )
     note = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     order = relationship("ProductOrder", back_populates="events")
 
@@ -758,10 +758,10 @@ class ProductOrderPhoneCode(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     phone = Column(String(20), nullable=False)
     code_hash = Column(CHAR(64), nullable=False)
-    expires_at = Column(DateTime, nullable=False)
+    expires_at = Column(UtcDateTime, nullable=False)
     attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
-    used_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    used_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
 class OutboxRowColumns:
@@ -775,13 +775,13 @@ class OutboxRowColumns:
     outcome = Column(
         String(10), default="pending", nullable=False, server_default=text("'pending'")
     )
-    send_after = Column(DateTime, nullable=False)
+    send_after = Column(UtcDateTime, nullable=False)
     attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
     # A short code, never a message body or an address: "unconfigured",
     # "provider", "no_address", "stale".
     last_error = Column(String(20), nullable=True)
-    sent_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    sent_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
 class ProductOrderNotification(OutboxRowColumns, Base):

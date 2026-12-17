@@ -56,6 +56,14 @@ const NO_VISUAL = new Set([
   // MEH-4271: the demo business has no approved praise screenshot to shoot,
   // and an invented customer message would be a fabricated testimonial.
   "testimonial_screenshots",
+  // MEH-4506: live tools added to the list by the 09/12 audit. Order-side and
+  // email tools with no demo surface on /join yet (like product_orders).
+  "prepay_deposit",
+  "staff_accounts",
+  "partner_stores",
+  "standing_orders",
+  "restock_alerts",
+  "weekly_summary",
   "draft_claim",
   "ai_writer",
   "guides",

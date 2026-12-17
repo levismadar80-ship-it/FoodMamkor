@@ -49,10 +49,11 @@ import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useUserCity } from "@/lib/use-user-city";
-import { useUserLocation, setUserLocation } from "@/lib/user-location";
+import { useUserLocation } from "@/lib/user-location";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
+import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
@@ -323,6 +324,7 @@ export default function ProducersClient({
       if (qs === current) return;
       const path = window.location.pathname;
       const url = qs ? `${path}?${qs}` : path;
+      // eslint-disable-next-line structural/no-route-push-state -- MEH-1084: same-path query push on /producers (path = location.pathname), so Back cancels the category
       if (method === "push") window.history.pushState(null, "", url);
       else window.history.replaceState(null, "", url);
     },
@@ -637,9 +639,9 @@ export default function ProducersClient({
     return () => { mountedRef.current = false; };
   }, []);
 
-  const requestDistanceSort = () => {
+  const requestDistanceSort = async () => {
     if (geoSortPending) return;
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (!canLocate()) {
       showToast.error(tGeo("no_gps"));
       return;
     }
@@ -651,36 +653,31 @@ export default function ProducersClient({
     const release = setTimeout(() => {
       if (mountedRef.current) setGeoSortPending(false);
     }, 15000);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        clearTimeout(release);
-        if (!mountedRef.current) return;
-        setGeoSortPending(false);
-        const { latitude: lat, longitude: lng } = pos.coords || {};
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-          showToast.error(tGeo("gps_unknown"));
-          return;
-        }
-        setUserLocation(lat, lng);
-        applySortRef.current(SORT_DISTANCE);
-      },
-      (err) => {
-        clearTimeout(release);
-        if (!mountedRef.current) return;
-        setGeoSortPending(false);
-        // Never surface GeolocationPositionError.message (English-only,
-        // developer-facing). These strings name no city picker — /producers
-        // has none that sets a sort origin, unlike /map's sort.geo_* copy.
-        const msgs = {
-          1: tGeo("permission_denied"),
-          2: tGeo("position_unavailable"),
-          3: tGeo("timeout"),
-        };
-        showToast.info(msgs[err?.code] ?? tGeo("gps_unknown"));
-        // sortOrder is untouched, so the controlled <select> snaps back.
-      },
+    const fix = await getDeviceFix(
       { timeout: 8000, enableHighAccuracy: true },
+      { shouldKeep: () => mountedRef.current },
     );
+    clearTimeout(release);
+    if (!mountedRef.current) return;
+    setGeoSortPending(false);
+    if ("error" in fix) {
+      if (fix.error === "invalid") {
+        showToast.error(tGeo("gps_unknown"));
+        return;
+      }
+      // Never surface GeolocationPositionError.message. These strings name no
+      // city picker — /producers has none that sets a sort origin, unlike
+      // /map's sort.geo_* copy.
+      const msgs = {
+        denied: tGeo("permission_denied"),
+        unavailable: tGeo("position_unavailable"),
+        timeout: tGeo("timeout"),
+      };
+      showToast.info(msgs[fix.error] ?? tGeo("gps_unknown"));
+      // sortOrder is untouched, so the controlled <select> snaps back.
+      return;
+    }
+    applySortRef.current(SORT_DISTANCE);
   };
 
   const handleChipClick = (key) => {

@@ -126,4 +126,116 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     const r = await screenChecks(page, "contrast");
     expect(r.problems.join("\n")).toContain("axe color-contrast");
   });
+  // Discovery-page checks (15/12/2026: the home page showed search twice).
+  test("two search fields on one screen are flagged", async ({ page }) => {
+    const box = `<input type="search" aria-label="חיפוש" style="width:200px;height:44px">`;
+    await load(page, doc(`${CLEAN}${box}${box}`));
+    const r = await screenChecks(page, "search-twice");
+    expect(r.problems.join("\n")).toContain("Search shown twice");
+    expect(r.discovery.metrics.searchFields).toBe(2);
+  });
+
+  test("the home search shape twice (text combobox, HeroSearch.jsx) is flagged", async ({ page }) => {
+    const hero = `<input type="text" role="combobox" aria-expanded="false" data-testid="hero-search" placeholder="ביצים, דבש, לחם" style="width:200px;height:44px">`;
+    await load(page, doc(`${CLEAN}<label>מה מחפשים?${hero}</label><label>מה מחפשים?${hero}</label>`));
+    const r = await screenChecks(page, "hero-twice");
+    expect(r.problems.join("\n")).toContain("Search shown twice");
+  });
+
+  test("a search field and a city picker are not two searches", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px"><input type="text" role="combobox" aria-label="עיר" style="width:200px;height:44px">`));
+    const r = await screenChecks(page, "search-and-city");
+    expect(r.discovery.metrics.searchFields).toBe(1);
+  });
+
+  test("a hidden second copy (aria-hidden) and a checkbox in the search form are not counted", async ({ page }) => {
+    const box = `<input type="search" aria-label="חיפוש" style="width:200px;height:44px">`;
+    await load(page, doc(`${CLEAN}<div role="search">${box}<label><input type="checkbox" style="width:44px;height:44px"> טבעוני</label></div><div aria-hidden="true">${box}</div>`));
+    const r = await screenChecks(page, "hidden-copy");
+    expect(r.discovery.metrics.searchFields).toBe(1);
+  });
+
+  test("the same name on two cards of a list is not a repeated heading", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<ul><li><h3>לחם מחמצת</h3></li><li><h3>לחם מחמצת</h3></li></ul>`));
+    const r = await screenChecks(page, "card-names");
+    expect(r.problems).toEqual([]);
+  });
+
+  test("one search field is not flagged", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px">`));
+    const r = await screenChecks(page, "search-once");
+    expect(r.problems).toEqual([]);
+    expect(r.discovery.metrics.searchFields).toBe(1);
+  });
+
+  test("the same label on two controls in main is flagged", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<button type="button">הצגה במפה</button><p>טקסט באמצע</p><button type="button">הצגה במפה</button>`));
+    const r = await screenChecks(page, "dup-label");
+    expect(r.problems.join("\n")).toContain('Same label on two controls: "הצגה במפה" ×2');
+  });
+
+  test("one button per card of a list is the list, not a duplicate", async ({ page }) => {
+    const card = `<li><h3>מאפייה</h3><button type="button">להזמנה</button></li>`;
+    await load(page, doc(`${CLEAN}<ul>${card.replace("מאפייה", "חלב")}${card}${card.replace("מאפייה", "דבש")}</ul>`));
+    const r = await screenChecks(page, "list-buttons");
+    expect(r.problems).toEqual([]);
+  });
+
+  test("a label on four controls is a list (cards as plain divs), not a duplicate", async ({ page }) => {
+    const card = (n: string) => `<div><h3>${n}</h3><button type="button">הוסיפו למועדפים</button></div>`;
+    await load(page, doc(`${CLEAN}${["חלב", "דבש", "לחם", "ביצים"].map(card).join("")}`));
+    const r = await screenChecks(page, "four-cards");
+    expect(r.problems).toEqual([]);
+  });
+
+  test("a call to action repeated a screen further down is not a duplicate", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, doc(`${CLEAN}<button type="button">מצטרפים</button><div style="height:1200px"></div><button type="button">מצטרפים</button>`));
+    const r = await screenChecks(page, "cta-bottom");
+    expect(r.problems).toEqual([]);
+  });
+
+  test("the same heading twice in main is flagged", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<h2>עסקים קרובים</h2><p>א</p><h2>עסקים קרובים</h2>`));
+    const r = await screenChecks(page, "dup-heading");
+    expect(r.problems.join("\n")).toContain('Same heading twice: "עסקים קרובים" ×2');
+  });
+
+  test("a still page measures CLS 0, not 'not measured'", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move: layout-shift entries are Chromium-only
+    test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
+    await load(page, doc(CLEAN));
+    const r = await screenChecks(page, "still");
+    expect(r.discovery.metrics.cls).toBe(0);
+  });
+
+  test("a first screen with no control at all is flagged", async ({ page }) => {
+    await load(page, doc(`<p>רק טקסט</p>`));
+    const r = await screenChecks(page, "no-controls");
+    expect(r.problems.join("\n")).toContain("Nothing to do in the first screen");
+  });
+});
+
+// The shift below is provoked on purpose, so the suite's own load guard
+// (MEH-3809, which fails any test page with CLS > 0.1) is off for this block.
+test.describe("screenChecks self-test: layout shift", () => {
+  test.use({ loadGuard: "off" });
+
+  test("a block that pushes the page down after load is flagged as layout shift", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move: layout-shift entries are Chromium-only
+    test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
+    // A real navigation, not setContent, and the shift only after the page is
+    // 700 ms old: Chromium marks shifts in the first 500 ms after setContent,
+    // and on an emulated phone after load, as hadRecentInput, which CLS (and
+    // this check) skips. The wait is on the page's own clock, not a budget.
+    await page.goto("data:text/html;charset=utf-8," + encodeURIComponent(doc(`${CLEAN}<div id="late"></div><p style="height:600px">תוכן</p>`)));
+    await page.evaluate(async () => {
+      while (performance.now() < 700) await new Promise((r) => requestAnimationFrame(() => r(null)));
+      (document.getElementById("late") as HTMLElement).style.height = "500px";
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+    });
+    const r = await screenChecks(page, "shift");
+    expect(r.discovery.metrics.cls).toBeGreaterThan(0.1);
+    expect(r.problems.join("\n")).toContain("Layout shift");
+  });
 });

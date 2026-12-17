@@ -49,9 +49,10 @@ _MIN_NOTE_LETTERS = 3
 def _naive_utc(value: datetime) -> datetime:
     """The repo stores naive UTC. An aware time is converted; a naive one is
     taken as UTC (what the order menu hands out, minus the zone)."""
-    if value.tzinfo is not None:
-        value = value.astimezone(UTC).replace(tzinfo=None)
-    return value.replace(microsecond=0)
+    # MEH-4443 C3: the result is aware UTC (the name is kept for callers).
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).replace(microsecond=0)
 
 
 def _clean(value: str | None) -> str | None:

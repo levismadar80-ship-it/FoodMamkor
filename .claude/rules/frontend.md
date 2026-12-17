@@ -48,6 +48,9 @@ export named here no longer exists. A WhatsApp URL built outside `utils.js` fail
 `scripts/checks/whatsapp-link-owner-guard.sh` (MEH-3603). A function name
 defined in more files than `duplicate-name-baseline.txt` allows fails
 `scripts/checks/duplicate-name-guard.sh` (MEH-3715).
+A second copy of a job that already has an owner (geolocation, city chips,
+combobox, favorite toggle…) fails `scripts/checks/one-owner-per-job.sh`; its
+registry `one-owner-per-job.json` lists each job and the copies frozen today.
 
 | Need | Owner (`frontend/lib/`) | Exports |
 |---|---|---|
@@ -64,6 +67,7 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | Phone call link (`tel:`) | `contact-method.js` | `telHref` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
 | Distance in km | `distance.js` | `haversineKm`, `approxKm` |
+| The device's location (one fix; denied / timeout / unsupported) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |
 | Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`, MEH-1943), `detailToMessage`, `showErrorToast` |
@@ -191,8 +195,8 @@ a grep for the string reports health. For any prop that supplies a value to a
 library, ask **what renders it, and is that thing still switched on?**
 (`*Control={false}`, `show*={false}`, `disable*`, `render*={null}`). Evidence:
 count the rendered element (`.leaflet-control-attribution` exactly `1`).
-`scripts/checks/map-attribution-guard.sh` (Repo guards) reds
-`attributionControl={false}` under `frontend/`.
+The ESLint rule `structural/map-attribution` (`frontend/eslint-rules/structural.mjs`,
+gated at 0 by `eslint-ratchet.mjs`) reds `attributionControl={false}`.
 
 ---
 
@@ -236,9 +240,9 @@ with `router.push(path, { scroll: false })` or `<Link>`. Writing another route
 with `history.pushState` leaves Next holding one URL with the other page's
 tree — on 20/11 that put half the hub on «אירועים» and half on «חוויות» in
 production. `pushState` is for a new **query on the same path** only, and each
-such file is listed with its reason in
-`frontend/__tests__/NoHandWrittenRouteChangeGuard.test.js`, which fails on any
-other caller.
+such file is turned off for `structural/no-route-push-state` in
+`frontend/eslint.config.mjs` with its reason; the rule
+(`frontend/eslint-rules/structural.mjs`) reds any other caller.
 
 ---
 
@@ -252,7 +256,8 @@ component under `app/[locale]/**/page` must be right on that second run:
 - **An entry reveal is `components/FadeInSection.jsx`** (two CSS classes),
   never a framer element with `initial={{…}}` or `whileInView`: framer puts
   the element back in its `initial` pose every time its effects run again.
-  `scripts/checks/kept-page-motion-guard.sh` fails those two.
+  The ESLint rule `structural/kept-page-motion` (`frontend/eslint-rules/structural.mjs`,
+  gated at 0 by the eslint ratchet, MEH-3531) fails those two, multi-line and spread forms included.
 - **A library that destroys its instance in an effect cleanup and keeps the
   handle in state** (react-leaflet's `MapContainer`) is wrapped in
   `components/RemountWhenShown.jsx`. Never wrap a form in it. A map inside it

@@ -90,6 +90,10 @@ const GATED = [
   // scanned under __tests__/.
   "testing-library/",
   "vitest/",
+  // MEH-4467: a second file doing a job one file owns (one-owner-per-job.json).
+  "one-owner/",
+  // MEH-3531: greps over source text ported to the AST (structural.mjs). Born at 0.
+  "structural/",
 ];
 
 export function isGated(ruleId) {

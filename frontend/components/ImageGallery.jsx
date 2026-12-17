@@ -2,6 +2,7 @@
 "use client";
 
 import SeedMark from "@/components/brand/SeedMark";
+import dynamic from "next/dynamic";
 import { useState, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
@@ -12,7 +13,12 @@ import FavoriteButton from "./FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import ShareButton from "./ShareButton";
 import VideoChip from "./VideoChip"; // MEH-339
-import Lightbox from "./Lightbox";
+// MEH-4467: opens only after a tap, so its code loads then. Plain dynamic(),
+// like the order sheet: a visitor who tapped a photo must see a failed load,
+// not a tap that does nothing.
+// REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
+// guard-ok: opened by a tap; a failed load must show
+const Lightbox = dynamic(() => import("./Lightbox"), { ssr: false });
 import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
 // BadgeRow's hero chip cannot drift apart on the same page.

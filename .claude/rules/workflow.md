@@ -660,6 +660,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
     | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
     | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22, except generic UI copy) |
+    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22); a string with a number in it also `hebrew-i18n` (ICU `one`/`two`/`other`, «שני ימים» not «2 יום»; `MessagesPluralForms.test.js` fails a count string that reads wrong with 1) |
     | A new or changed business guide (`/about/for-businesses/guides`) | read `docs/guides/WRITING_GUIDES.md` first (shape, no second guide on one topic); `hebrew-content-writer`, `clarify` |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
@@ -701,7 +702,14 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (2) web-search the behaviour or the need; (3) prefer, in this order, a
     documented API of something already installed, a maintained free
     package (license, size and RTL support named, rule 43), own code. An
-    undocumented API is named and declined unless nothing else fits. The PR
+    undocumented API is named and declined unless nothing else fits.
+    **The first places to look (Sapir 15/12):** for a new accessible
+    primitive (menu, combobox, dialog, date picker, listbox), React Aria
+    (Adobe, Apache-2.0, RTL-aware behaviour and he-IL strings; no styling, so the RTL look is ours) before any other library
+    or own code; for how a local-food discovery screen should work (a
+    producer list, a shop page, order cycles, pickup), the open-source Open
+    Food Network (github.com/openfoodfoundation/openfoodnetwork) — ideas
+    only, it is AGPL-3.0, so no code is copied. The PR
     body carries `Existing solution: <what was checked, what was used or
     declined and why>` or `Existing solution: n/a — <reason>`;
     `scripts/checks/existing-solution-guard.sh` (Repo guards, blocking for

@@ -21,9 +21,22 @@ vi.mock("next/image", () => ({
   default: (props) => <img data-testid="product-image" src={props.src} alt={props.alt} />,
 }));
 
-vi.mock("next/dynamic", () => ({
-  default: () => () => null,
-}));
+// next/dynamic → null for the map; MEH-4467: the two tap-only overlays the
+// page now loads lazily resolve to the real components, so the tests still see them.
+// The synchronous dynamic stub identifies the original import. OptionalChunk.test.jsx covers failed downloads.
+vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
+vi.mock("next/dynamic", async () => {
+  const { default: ProductSheet } = await import("@/components/public/ProductSheet");
+  const { default: ReportInfoModal } = await import("@/components/ReportInfoModal");
+  return {
+    default: (loader) => {
+      const src = String(loader);
+      if (src.includes("ProductSheet")) return ProductSheet;
+      if (src.includes("ReportInfoModal")) return ReportInfoModal;
+      return () => null;
+    },
+  };
+});
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => new Promise(() => {})) },

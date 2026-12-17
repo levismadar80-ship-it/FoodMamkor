@@ -14,7 +14,7 @@ History:  MEH-3962 (creation, 27/11/2026; idea taken from KAMA; review round 1:
           handed orders owed only from OWED_HANDED_SINCE, one is_owed)
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -23,6 +23,7 @@ from sqlalchemy.orm import Query, Session
 
 from app.api_errors import api_error_detail
 from app.models.product_orders import ProductOrder
+from app.models.utc_datetime import as_utc
 from app.utils.clock import utc_now
 
 # An order the business has taken on. Before that (pending, a proposed change)
@@ -33,9 +34,9 @@ PAYABLE_STATUSES = ("confirmed", "ready", "handed", "no_show")
 OPEN_OWED_STATUSES = ("confirmed", "ready")
 # DO NOT drop this cutoff — every order handed over before the mark existed has
 # paid_at NULL, and without it a business would open the tab to «לא שולמו» on
-# orders paid weeks ago (MEH-3962 review). 28/11/2026 00:00 Israel, naive UTC
+# orders paid weeks ago (MEH-3962 review). 28/11/2026 00:00 Israel, aware UTC
 # like handed_at.
-OWED_HANDED_SINCE = datetime(2026, 11, 27, 22, 0)
+OWED_HANDED_SINCE = datetime(2026, 11, 27, 22, 0, tzinfo=UTC)
 NOT_PAYABLE_DETAIL = api_error_detail(  # MEH-1943
     "order_paid_mark_not_payable", "אפשר לסמן «שולם» רק בהזמנה שאישרתם"
 )
@@ -51,7 +52,7 @@ def is_owed(order: ProductOrder) -> bool:
     return bool(
         order.status == "handed"
         and order.handed_at is not None
-        and order.handed_at >= OWED_HANDED_SINCE
+        and as_utc(order.handed_at) >= as_utc(OWED_HANDED_SINCE)
     )
 
 
