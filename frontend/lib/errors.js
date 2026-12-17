@@ -24,6 +24,7 @@
  *   }
  */
 
+import { guideHrefForCode } from "./api-error-help";
 import { showToast } from "./toast";
 
 // MEH-957: Pydantic v2 prefixes every custom-validator message raised via
@@ -259,13 +260,13 @@ export function defaultCodeResolver(t) {
  * object's `message`. `showErrorToast` gets the same default.
  *
  * @param {any} err
- * @param {(key: string) => string} t  translator scoped to the `error` namespace
+ * @param {(key: string, values?: Record<string, string>) => string} t  translator scoped to the `error` namespace
  * @param {(code: string, params: object) => (string | null | undefined)} [resolveCode]
  * @returns {string}
  */
 export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
-  // Offline / network unreachable — axios sets no `response`
-  if (!err?.response) {
+  const kind = errorKind(err);
+  if (kind === "connection") {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       return t("mapper.offline");
     }
@@ -278,15 +279,21 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
   const status = err.response.status;
   const detail = err.response.data?.detail;
 
-  // 4xx — the server had something to say
-  if (status === 400 || status === 409 || status === 422) {
-    // MEH-959: detailToMessage handles both the string (400/409) and the
-    // 422 array (RequestValidationError) shapes, so a validation error now
-    // surfaces its Hebrew message instead of collapsing to the generic copy.
-    return detailToMessage(detail, resolveCode) || t("mapper.bad_request");
+  if (kind === "auth") return t("mapper.unauthorized");
+  if (kind === "rate_limit") return t("mapper.rate_limited");
+  if (kind === "server") {
+    // MEH-1943: the incident reference lets support find the exact request
+    // in Sentry (tag `request_id`), the way Stripe shows a request id.
+    const ref = errorRef(err);
+    return ref ? t("mapper.server_ref", { ref }) : t("mapper.server");
   }
-  if (status === 401) {
-    return t("mapper.unauthorized");
+
+  // invalid_request — the server had something to say. MEH-959:
+  // detailToMessage handles both the string (400/409) and the 422 array
+  // (RequestValidationError) shapes. Other 4xx (405, 413…) keep the generic
+  // line: their detail may be the framework's English text.
+  if (status === 400 || status === 409 || status === 422) {
+    return detailToMessage(detail, resolveCode) || t("mapper.bad_request");
   }
   if (status === 403) {
     return detailToMessage(detail, resolveCode) || t("mapper.forbidden");
@@ -294,16 +301,72 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
   if (status === 404) {
     return detailToMessage(detail, resolveCode) || t("mapper.not_found");
   }
-  if (status === 429) {
-    return t("mapper.rate_limited");
-  }
-
-  // 5xx — our problem
-  if (status >= 500) {
-    return t("mapper.server");
-  }
-
   return t("generic");
+}
+
+/**
+ * MEH-1943 (Stripe's error `type`): what kind of failure this is, decided in
+ * one place. The kind says what the person can do about it:
+ *   connection    — the request never got an answer: check the network, retry
+ *   auth          — 401, the session ended: sign in again
+ *   rate_limit    — 429: wait a few minutes
+ *   server        — 5xx: our problem, retry later; carries an incident ref
+ *   invalid_request — any other 4xx: fix the input or the step
+ *
+ * @param {any} err
+ * @returns {"connection" | "auth" | "rate_limit" | "server" | "invalid_request"}
+ */
+export function errorKind(err) {
+  const status = err?.response?.status;
+  if (!status) return "connection";
+  if (status === 401) return "auth";
+  if (status === 429) return "rate_limit";
+  if (status >= 500) return "server";
+  return "invalid_request";
+}
+
+/** Characters of the request id shown to the person; Sentry finds it by prefix. */
+const REF_LENGTH = 8;
+
+/**
+ * MEH-1943: the short incident reference of a 5xx, from the `X-Request-ID`
+ * header the backend puts on every response (also on a 500,
+ * backend/app/middleware.py `server_error_with_headers`). Null for any other
+ * error, or when the header is missing (a proxy that answered for us).
+ *
+ * @param {any} err
+ * @returns {string | null}
+ */
+export function errorRef(err) {
+  if (errorKind(err) !== "server") return null;
+  const headers = err.response.headers;
+  const raw =
+    (typeof headers?.get === "function" && headers.get("x-request-id")) ||
+    headers?.["x-request-id"];
+  if (typeof raw !== "string") return null;
+  const ref = raw.replace(/[^0-9a-zA-Z]/g, "").slice(0, REF_LENGTH);
+  return ref.length === REF_LENGTH ? ref : null;
+}
+
+/**
+ * MEH-1943 (Stripe's `doc_url`): a link to the owner guide that explains how
+ * to fix this error, or null. Only a coded detail can have one.
+ *
+ * @param {any} err
+ * @param {(key: string) => string} t  translator scoped to the `error` namespace
+ * @returns {{ label: string, href: string } | null}
+ */
+export function errorHelpAction(err, t) {
+  const detail = err?.response?.data?.detail;
+  const code =
+    detail && typeof detail === "object" && !Array.isArray(detail)
+      ? detail.code
+      : null;
+  const href = guideHrefForCode(code);
+  if (!href) return null;
+  // The label names the guide (cold read: a bare «למדריך» does not say where).
+  const slug = href.split("/").pop() ?? "";
+  return { label: t(`mapper.guide.${slug.replace(/-/g, "_")}`), href };
 }
 
 /**
@@ -318,5 +381,8 @@ export function showErrorToast(err, t, type = "error") {
   // other than success/error/info) would be `undefined` post-shim and throw.
   // Fall back to `info` so a bad caller degrades gracefully instead of
   // crashing the catch branch it lives in.
-  (showToast[type] ?? showToast.info)(errorMessage(err, t));
+  const show = showToast[type] ?? showToast.info;
+  const action = errorHelpAction(err, t);
+  if (action) show(errorMessage(err, t), { action });
+  else show(errorMessage(err, t));
 }

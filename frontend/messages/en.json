@@ -509,7 +509,11 @@
       "forbidden": "You don't have permission for this action.",
       "not_found": "Item not found.",
       "rate_limited": "Too many attempts. Try again in a few minutes.",
-      "server": "The server is unavailable right now. Try again in a moment."
+      "server": "The server is unavailable right now. Try again in a moment.",
+      "server_ref": "The server is unavailable right now. Try again in a moment. If it keeps happening, send us the incident code: {ref}",
+      "guide": {
+        "getting_paid": "Guide: getting paid"
+      }
     },
     "api": {
       "group_buy_already_joined": "You have already joined this group buy",

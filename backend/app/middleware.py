@@ -111,10 +111,20 @@ async def server_error_with_headers(request: Request, exc: Exception) -> Respons
     a handler for `Exception` is how Starlette lets the app shape that
     response; the middleware still re-raises `exc` after sending it, so server
     logs and Sentry see the exception exactly as before. Body unchanged.
+
+    MEH-1943 (17/12): it also carries `X-Request-ID`, which
+    CorrelationIdMiddleware cannot add to this response either (it sits
+    inside ServerErrorMiddleware; asgi-correlation-id README, «Exception
+    handling»). Its contextvar is already reset here, so the id comes from
+    `request.state.request_id`, which SentryRequestScopeMiddleware sets. The
+    site shows its first characters as the incident reference, and Sentry
+    has the same id as the `request_id` tag.
     """
-    return apply_security_headers(
-        request, PlainTextResponse("Internal Server Error", status_code=500)
-    )
+    response = PlainTextResponse("Internal Server Error", status_code=500)
+    rid = getattr(request.state, "request_id", None)
+    if rid:
+        response.headers["X-Request-ID"] = rid
+    return apply_security_headers(request, response)
 
 
 async def record_request_metrics(
@@ -197,6 +207,11 @@ class SentryRequestScopeMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+
+        # MEH-1943: keep the id on the request itself. CorrelationIdMiddleware
+        # resets its contextvar on the way out, before ServerErrorMiddleware
+        # calls `server_error_with_headers`, so the 500 reads it from here.
+        scope.setdefault("state", {})["request_id"] = correlation_id.get()
 
         if _sentry_sdk is not None:
             request = Request(scope, receive=receive)

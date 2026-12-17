@@ -1816,6 +1816,21 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > rescue_paid_mark_needs_prepay, rescue_paid_mark_wrong_status,
 > role_producer_by_hand_refused. Each was a plain Hebrew string before.
 >
+> **MEH-1943 — Stripe-style help around the code (17/12).** Three parts, all
+> in `frontend/lib/errors.js`: `errorKind(err)` names the kind of failure in
+> one place (`connection` · `auth` · `rate_limit` · `server` ·
+> `invalid_request`, Stripe's error `type`); a 5xx shows an incident code,
+> the first 8 characters of the response's `X-Request-ID` (`errorRef`, copy
+> `error.mapper.server_ref`). The backend now puts that header on its own 500
+> too (`server_error_with_headers` in `backend/app/middleware.py`, which reads
+> it from `request.state.request_id`), and the browser's Sentry report of the
+> same failure carries it as the `request_id` tag, so Sentry search
+> `request_id:<code>*` finds both events. A code listed in
+> `frontend/lib/api-error-help.js` gets a link in the toast to the owner guide
+> that explains the fix (Stripe's `doc_url`), labelled
+> `error.mapper.guide.<slug>`; `__tests__/ApiErrorHelp.test.js` checks each
+> entry's code, label and guide page exist.
+>
 > **MEH-1164 sub-chunk B — structured 403 detail.** The unverified-email 403
 > `detail` is now an **object** `{"code": "email_unverified", "message": "יש
 > לאמת את כתובת המייל תחילה"}` (all four gated creates — the three above plus
