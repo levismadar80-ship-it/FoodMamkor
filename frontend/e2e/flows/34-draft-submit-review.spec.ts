@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { signInAs } from "./_real-session";
 import { MONTH_SUMMARY_ZERO } from "./_month-summary-stub";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
@@ -161,9 +162,7 @@ async function stubDashboard(
   profileRef: { current: Record<string, unknown> },
   statusRef: { current: string },
 ) {
-  await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
-  });
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (route) =>
     route.fulfill({
       status: 200,

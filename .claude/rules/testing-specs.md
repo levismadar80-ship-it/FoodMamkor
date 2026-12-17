@@ -98,6 +98,16 @@ run it locally: `npx playwright test <spec> --project=desktop
   wants the session to end stubs `**/api/auth/refresh` with 401 itself.
   `scripts/checks/e2e-fake-token-fixture-guard.sh` fails a spec that fakes a
   login without the fixture.
+- **A mocked dashboard or admin spec signs in for real (MEH-4707, Sapir 17/12).**
+  Playwright's auth guide: sign in once in setup, reuse the saved
+  storageState, one account per role. `signInAs(page, "producer" | "consumer"
+  | "admin")` (`flows/_real-session.ts`) puts the seeded demo session
+  global-setup saved (token and its fingerprint cookies) on the page, so an
+  unstubbed read returns demo data instead of ending the session. The spec's
+  own stubs still decide the screen. A write no stub answered fails the test
+  naming the path, because a real session would change the shared demo data.
+  The fake `"e2e-token"` stays only where the sign-in flow itself is the
+  subject (`FAKE_TOKEN_ALLOWED` in the guard, shrink-only).
 - **The whole CI suite comes from one IP.** Per-IP limits (120/min on events
   and group-buys) answer 429 to nav-gate reads; MEH-2947 is the durable fix.
   Don't add a per-page-load read without checking its limit.

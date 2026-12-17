@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Locator, Route } from "@playwright/test";
 import { expectTime, timeField } from "../_time-select";
 import { hydrated } from "../_hydrated";
@@ -79,7 +80,7 @@ type Row = Record<string, unknown> & { id: string };
 async function stubManage(page: Page, events: Row[], experiences: Row[], writes: Rec[] = []) {
   const json = (r: Route, s: number, b: unknown) =>
     r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   // MEH-3316: the dashboard layout asks whether on-site ordering is on (lib/use-orders-tab.js).

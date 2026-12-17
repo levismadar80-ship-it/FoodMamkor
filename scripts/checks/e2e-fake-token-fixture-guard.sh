@@ -20,6 +20,13 @@
 #   KNOWN LIMITS: a token written through a variable key, through
 #   storageState JSON, or a split call is not seen.
 #
+# SECOND RULE — the fake token only shrinks (MEH-4707, Sapir 17/12)
+#   Playwright's auth guide: sign in once in setup, reuse the saved
+#   storageState, one account per role. A mocked dashboard/admin spec signs in
+#   with signInAs() (flows/_real-session.ts) instead of the fake "e2e-token".
+#   A file that still writes `setItem("token", "e2e-token")` must be listed in
+#   FAKE_TOKEN_ALLOWED below, with its reason. The list only shrinks.
+#
 # ESCAPE HATCH
 #   `guard-ok: <reason>` anywhere in the file (e.g. a helper that only exports
 #   functions and is used by fixture-based specs).
@@ -38,6 +45,24 @@ cd "$REPO_ROOT" || exit 1
 # login answers with one (`JSON.stringify({ access_token: "…" })`, spec 30).
 SET_TOKEN_RE="setItem\\([[:space:]]*[\"']token[\"']|stringify\\(\\{[^}]*access_token"
 FIXTURE_IMPORT_RE="import[[:space:]]*\\{[^}]*(^|[^[:alnum:]_])test([^[:alnum:]_]|$)[^}]*\\}[[:space:]]*from[[:space:]]*[\"'][^\"']*_cloudinary-stub[\"']"
+
+# Files that may still fake a session, each with the reason.
+#   28-register-success-state: tests the register flow, whose answer IS the
+#   new session; there is no seeded account to reuse (Playwright's guide: a
+#   test of the sign-in flow itself starts without storageState).
+FAKE_TOKEN_ALLOWED="frontend/e2e/flows/28-register-success-state.spec.ts"
+FAKE_TOKEN_RE="setItem\\([[:space:]]*[\"']token[\"'][[:space:]]*,[[:space:]]*[\"']e2e-token[\"']"
+
+ratchet() {
+  local dir="$1" f found=0
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    case " $FAKE_TOKEN_ALLOWED " in *" $f "*) continue ;; esac
+    echo "::error file=$f::$f signs in with the fake \"e2e-token\" (MEH-4707): use signInAs(page, role) from flows/_real-session.ts, a real seeded session per Playwright's auth guide."
+    found=$((found + 1))
+  done < <(grep -rlE "$FAKE_TOKEN_RE" --include='*.ts' "$dir" 2>/dev/null | sort)
+  echo "$found"
+}
 
 scan() {
   local dir="$1" f found=0
@@ -100,7 +125,21 @@ FIXTURE
     echo "self-test FAILED: real file $real does not match the fixture import pattern"
     return 1
   fi
-  echo "self-test passed (6 synthetic files, 2 findings; real file $real matched)"
+  # Ratchet: a fake-token spec outside the list is a finding; the allowed one is not.
+  tmp="$(mktemp -d)"
+  printf '%s\n' 'await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));' > "$tmp/fake.spec.ts"
+  printf '%s\n' 'await signInAs(page, "producer");' > "$tmp/real.spec.ts"
+  got="$(ratchet "$tmp" | tail -1)"
+  rm -rf "$tmp"
+  if [ "$got" != "1" ]; then
+    echo "self-test FAILED: ratchet expected 1 finding (fake.spec.ts), got $got"
+    return 1
+  fi
+  if ! grep -qE "$FAKE_TOKEN_RE" frontend/e2e/flows/28-register-success-state.spec.ts; then
+    echo "self-test FAILED: the allowed real file no longer matches FAKE_TOKEN_RE (drop it from the list)"
+    return 1
+  fi
+  echo "self-test passed (6 synthetic files, 2 findings; real file $real matched; ratchet 1 of 2)"
 }
 
 if [ "${1:-}" = "--self-test" ]; then
@@ -116,4 +155,11 @@ if [ "$count" != "0" ]; then
   echo "e2e-fake-token-fixture-guard: $count file(s) of $checked that write a token skip the fixture"
   exit 1
 fi
-echo "e2e-fake-token-fixture-guard: OK ($checked files write a token, all use the fixture)"
+rout="$(ratchet "${1:-frontend/e2e}")"
+rcount="$(echo "$rout" | tail -1)"
+echo "$rout" | sed '$d'
+if [ "$rcount" != "0" ]; then
+  echo "e2e-fake-token-fixture-guard: $rcount file(s) fake a session outside FAKE_TOKEN_ALLOWED"
+  exit 1
+fi
+echo "e2e-fake-token-fixture-guard: OK ($checked files write a token, all use the fixture; fake token only in the allowed list)"

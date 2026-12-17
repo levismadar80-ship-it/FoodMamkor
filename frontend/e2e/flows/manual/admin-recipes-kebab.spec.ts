@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
+import { signInAs } from "../_real-session";
 import { openRowMenu } from "../_row-menu";
 
 /**
@@ -178,7 +179,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   const recipesAwaitingReview = () => opts.pendingModeration ?? recipes.filter((x) => x.moderation_status === "pending").length;
 
   logRecipeReads(page);
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "admin");
   await page.route("**/auth/me", (r) => json(r, ADMIN));
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
