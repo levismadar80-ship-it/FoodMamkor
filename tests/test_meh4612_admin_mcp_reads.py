@@ -209,3 +209,32 @@ def test_search_matches_instagram_website_email_and_counts_total(client, db, tok
     assert out["count"] == 2
     full = _out(client, token, "admin_search_businesses", {"query": "honey"})
     assert {r["name"] for r in full["businesses"]} == {"אחת", "שתיים", "שלוש"}
+
+
+def test_the_queue_reads_a_fixed_number_of_times_whatever_its_length(client, db, token):
+    """The per-row facts behind `missing` are read for the whole page in one
+    query each (admin_draft_missing.missing_items_for), not once per row."""
+    from sqlalchemy import event
+
+    from app.database import engine
+
+    def selects_for(n: int) -> int:
+        for i in range(n):
+            make_producer(db, status="pending", name=f"בית עסק בדיקה {i} {n}")
+        seen: list[str] = []
+
+        def cap(conn, cursor, statement, *a):
+            if statement.lstrip().upper().startswith("SELECT"):
+                seen.append(statement)
+
+        event.listen(engine, "before_cursor_execute", cap)
+        try:
+            _out(client, token, "list_pending_businesses")
+        finally:
+            event.remove(engine, "before_cursor_execute", cap)
+        return len(seen)
+
+    _out(client, token, "list_pending_businesses")  # first-call reads
+    few = selects_for(2)
+    many = selects_for(8)
+    assert many == few, (few, many)
