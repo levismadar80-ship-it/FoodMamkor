@@ -379,6 +379,13 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
   // render the tree again on the client. The field she typed into is removed
   // and an empty one with the same id takes its place; spec 17 then pressed
   // Enter on «» and the URL never got ?q= (WebKit core, PR #6748).
+  // The client render React does after a failed hydration: a new root.
+  function mountFresh(el) {
+    const root = createRoot(el);
+    root.render(h(Form));
+    return root;
+  }
+
   async function typeThenRenderAgain(typed, { claimedBeforeTheError = false } = {}) {
     const server = document.createElement("div");
     server.innerHTML = renderToString(h(Form));
@@ -397,8 +404,7 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     document.body.append(fresh);
     let next;
     await React.act(async () => {
-      next = createRoot(fresh);
-      next.render(h(Form));
+      next = mountFresh(fresh);
     });
     return { fresh, next };
   }
@@ -456,8 +462,7 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     document.body.append(fresh);
     let next;
     await React.act(async () => {
-      next = createRoot(fresh);
-      next.render(h(Form));
+      next = mountFresh(fresh);
     });
     let count;
     await React.act(async () => {
@@ -489,27 +494,21 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     input.value = "לחם";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     expect(map.get(input)).toBe("לחם");
+    // MEH-4710: no id, no entry; a field with an id is recorded by it, so the
+    // module can follow it when a failed hydration replaces it.
+    expect(map.ids).toBeUndefined();
+    const named = document.createElement("input");
+    named.id = "producers-search-input";
+    document.body.append(named);
+    named.value = "לחם";
+    named.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(map.ids.get("producers-search-input")).toBe(named);
+    named.remove();
     // Untrusted event on an owned field (React's clone) keeps the capture.
     input["__reactProps$test"] = { value: "" };
     input.value = "";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     expect(map.get(input)).toBe("לחם");
-    input.remove();
-    window[key] = saved;
-  });
-
-  it("records the field's id, so the module can follow a replaced field (MEH-4710)", () => {
-    const key = PREHYDRATION_CAPTURE_KEY;
-    const saved = window[key];
-    delete window[key];
-    new Function(PREHYDRATION_CAPTURE_SCRIPT)();
-    const map = window[key];
-    const input = document.createElement("input");
-    input.id = "producers-search-input";
-    document.body.append(input);
-    input.value = "לחם";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(map.ids.get("producers-search-input")).toBe(input);
     input.remove();
     window[key] = saved;
   });
