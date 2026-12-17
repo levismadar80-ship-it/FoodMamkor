@@ -171,7 +171,6 @@ frontend/__tests__/BackFirstFrameMetric.test.jsx	testing-library/no-manual-clean
 frontend/__tests__/BackLinkGuard.test.js	security/detect-unsafe-regex	1
 frontend/__tests__/BackToTop.test.jsx	testing-library/no-unnecessary-act	2
 frontend/__tests__/BackToTop.test.jsx	testing-library/prefer-presence-queries	2
-frontend/__tests__/BadgeCardLabelFit.test.js	vitest/no-conditional-expect	1
 frontend/__tests__/BadgeCategoryGlyph.test.jsx	sonarjs/no-dead-store	1
 frontend/__tests__/BadgeCategoryGlyph.test.jsx	sonarjs/no-unused-vars	1
 frontend/__tests__/BadgeCategoryGlyph.test.jsx	testing-library/no-node-access	1
@@ -237,7 +236,6 @@ frontend/__tests__/CategoryRequestModal.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/CategoryRequestModal.test.jsx	testing-library/no-node-access	8
 frontend/__tests__/CategoryRequestModal.test.jsx	testing-library/no-unnecessary-act	2
 frontend/__tests__/CategorySelector.test.jsx	testing-library/no-node-access	1
-frontend/__tests__/CategorySelector.test.jsx	vitest/no-conditional-expect	1
 frontend/__tests__/CategorySelectorCap.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/CategoryTag.test.jsx	testing-library/no-container	1
 frontend/__tests__/CategoryTag.test.jsx	testing-library/no-node-access	2
@@ -457,7 +455,6 @@ frontend/__tests__/DraftSubmitBanner.test.jsx	design-system/no-html-button	1
 frontend/__tests__/DraftSubmitBanner.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/DraftSubmitBanner.test.jsx	testing-library/render-result-naming-convention	1
 frontend/__tests__/DraftSubmitBanner.test.jsx	vitest/no-conditional-expect	3
-frontend/__tests__/DraftSubmitBanner.test.jsx	vitest/no-identical-title	1
 frontend/__tests__/E2eTokenFreshness.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/EditAccordionCard.test.jsx	testing-library/no-node-access	5
 frontend/__tests__/EditAccordionCardPreview.test.jsx	testing-library/no-node-access	6
@@ -1532,7 +1529,6 @@ frontend/__tests__/ProducersEmptyCategoryPick.test.jsx	design-system/no-html-anc
 frontend/__tests__/ProducersFilterSheet.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/ProducersFilterSheet.test.jsx	design-system/no-html-button	1
 frontend/__tests__/ProducersFilterSheet.test.jsx	testing-library/no-node-access	6
-frontend/__tests__/ProducersFilterSheet.test.jsx	vitest/no-conditional-expect	1
 frontend/__tests__/ProductDescriptionSuggest.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/ProductGroupHours.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/ProductLeadDays.test.jsx	testing-library/no-node-access	2
@@ -1702,7 +1698,6 @@ frontend/__tests__/RescueDashboardBackLink.test.jsx	design-system/no-html-anchor
 frontend/__tests__/RescueDashboardTab.test.jsx	no-restricted-syntax	1
 frontend/__tests__/RescueDashboardTab.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/RescueDashboardTab.test.jsx	testing-library/no-unnecessary-act	6
-frontend/__tests__/RescueDataLayer.test.js	vitest/no-conditional-expect	2
 frontend/__tests__/RescueDayHours.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/RescueDayHours.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/RescueDayHours.test.jsx	sonarjs/no-unused-vars	1
@@ -1904,7 +1899,6 @@ frontend/__tests__/ToolsGroups.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ToolsGroups.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/ToolsRowsMeh4467.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ToolsRowsMeh4467.test.jsx	testing-library/no-node-access	2
-frontend/__tests__/TrustCopyMeh2527.test.js	vitest/no-conditional-expect	2
 frontend/__tests__/TypeScaleCodemod.test.js	security/detect-unsafe-regex	1
 frontend/__tests__/UiDialog.test.jsx	design-system/no-html-button	1
 frontend/__tests__/UiDialog.test.jsx	design-system/no-html-textarea	1
@@ -1958,11 +1952,9 @@ frontend/__tests__/filterTaxonomy.test.js	vitest/no-conditional-expect	1
 frontend/__tests__/fonts-are-local.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/helpers/time-of-day.js	testing-library/no-node-access	2
 frontend/__tests__/leaflet-inline-writers.test.js	sonarjs/super-linear-regex	2
-frontend/__tests__/location-schema-hours-phone.test.js	vitest/no-identical-title	1
 frontend/__tests__/organization-jsonld.test.js	sonarjs/super-linear-regex	2
 frontend/__tests__/recentlyViewed.test.js	no-restricted-syntax	7
 frontend/__tests__/sentryEnvironment.test.js	sonarjs/super-linear-regex	1
-frontend/__tests__/ssr-metadata-validation.test.js	vitest/no-conditional-expect	1
 frontend/__tests__/surfaceParity.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/title-pattern.test.js	testing-library/render-result-naming-convention	1
 frontend/__tests__/title-pattern.test.js	vitest/no-conditional-expect	6
