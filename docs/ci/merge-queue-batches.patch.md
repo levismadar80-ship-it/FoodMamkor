@@ -1,6 +1,6 @@
 # merge-queue-batches — the workflow side of batched merge-queue tests (MEH-4440)
 
-State: **pending** 16/12, on branch `feature/meh-4440-merge-queue-batches-v2`; the Chrome keeper applies it in the GitHub web editor and the sha256 below is checked. `.github/**` is denied to agent sessions, as with golden-path and meh-4545.
+State: **applied** 17/12 by the Chrome keeper on branch `feature/meh-4440-merge-queue-batches-v2` (commits 919bb0ad, 8aea57ad, 1ab008f2), sha256 of all three files read back from git and equal to the sums below. `.github/**` is denied to agent sessions, as with golden-path and meh-4545.
 
 History: the same expressions were applied on 13/12 to `feature/meh-4440-batch-merge-queue` (#6464), which never merged. On 16/12 #6691 put the queue on `batch_size: 1` and #6690 (a batch draft PR) went red on the Branch name gate, which is exactly the case this patch covers. This is the 13/12 diff, re-based on today's staging: it applies cleanly, and every `pull_request.draft` and `run-e2e` expression in the three files is covered (checked with grep after applying).
 
