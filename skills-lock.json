@@ -435,6 +435,11 @@
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "computedHash": "9cd3854076ec93b691e59b4ff45a58088142f9d1e8e17cf17a235ed91aad38c2"
+    },
+    "steward": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "5def19c27c711fe14dffe574cb5bd69f171cfe335f812de7932fa7c2466e3c29"
     }
   }
 }
