@@ -304,9 +304,10 @@ together" → split.
 ### `Builder-Model:` trailer — required on every commit (MEH-1668)
 
 Last block of every commit message: `Builder-Model: <model the session actually
-ran as>`. `scripts/checks/builder-model-guard.sh` (Repo guards) fails when it is
-absent from the last authored (non-merge) commit, or equals the reviewer pin in
-`claude-review.yml`. Dependabot is exempt. Never write a model you did not run as.
+ran as>`. Never write a model you did not run as. It is a record, not a gate:
+Sapir removed `builder-model-guard.sh` on 16/12 (it blocked the v1.5.47 release
+on a squash message and checked only a self-declared line). The independent
+review is the fresh reviewer subagent of rule 5a.
 
 #### It conflicts with CC's harness instructions. That conflict is DECIDED: the repo wins (MEH-1718)
 
@@ -768,6 +769,25 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     ג׳, and no page said they exist until the 09/12 audit. A monthly
     features-vs-copy check (`docs/audits/announce-check.md`) catches what a
     PR line cannot: a tool whose line said «later».
+
+49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).**
+    A thread never creates a recurring scheduled task (`create_trigger` with a
+    cron, a «routine»), on any account. A need that repeats becomes, in this
+    order: (1) code that runs free on a clock (GitHub Actions `schedule`,
+    Apps Script, a Cloudflare Worker) and opens a GitHub issue only when
+    something is wrong; (2) if it needs judgement, a monthly or quarterly
+    reminder issue that the same code opens, and Sapir decides whether a
+    thread runs it. Either way the check gets its row in
+    `docs/ops/recurring-checks.md` in the same PR, and a check that is not
+    there does not exist. A one-shot reminder for a thread's own follow-up
+    (`send_later`) is allowed. Why: on 16/12 two accounts held about 20
+    scheduled tasks, most paused, and nobody could say what existed; each run
+    spent model quota on work a script does for free (Google SRE «toil»).
+    No hook can block it here (project threads load no repo hooks,
+    security.md «Runtime guardrails in threads»). The weekly maintenance run
+    checks `recurring-checks.md` against `.github/workflows/` only
+    (its drift script); an Apps Script, a Worker or a
+    server job is matched to its row by the rule-5a reviewer alone.
 
 ---
 
