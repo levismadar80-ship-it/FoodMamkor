@@ -10,14 +10,27 @@ async function install() {
   return handle;
 }
 
-function syntheticRoute(path: string, status: number, method = "GET", failure?: "fetch" | "fulfill", auth = "Bearer fixture-token") {
+function syntheticRoute(
+  path: string,
+  status: number,
+  method = "GET",
+  failure?: "fetch" | "fulfill",
+  auth = "Bearer fixture-token",
+  disposeFailure?: Error,
+) {
   const calls = { fetch: [] as unknown[], fulfilled: [] as Array<{ status?: number; response?: { status(): number } }>, disposed: 0, fallback: 0, aborted: 0 };
   const request = {
     headers: () => ({ authorization: auth }),
     url: () => new URL(path, "https://example.invalid").href,
     method: () => method,
   };
-  const response = { status: () => status, dispose: async () => { calls.disposed += 1; } };
+  const response = {
+    status: () => status,
+    dispose: async () => {
+      calls.disposed += 1;
+      if (disposeFailure) throw disposeFailure;
+    },
+  };
   const route = {
     request: () => request,
     fetch: async (options: unknown) => {
@@ -59,6 +72,35 @@ test("mock fulfillment failure still releases its response", async () => {
   const handle = await install();
   const { route, calls } = syntheticRoute("/api/read", 200, "GET", "fulfill");
   await expect(handle(route)).rejects.toThrow("synthetic fulfill failure");
+  expect(calls.disposed).toBe(1);
+});
+
+const DISPOSE_TARGET_CLOSED = "apiResponse.dispose: Target page, context or browser has been closed";
+
+test("context teardown during cleanup does not fail a fulfilled route", async () => {
+  const handle = await install();
+  const { route, calls } = syntheticRoute(
+    "/api/read", 200, "GET", undefined, "Bearer fixture-token", new Error(DISPOSE_TARGET_CLOSED),
+  );
+  await handle(route);
+  expect(calls.fulfilled.map((entry) => entry.response?.status())).toEqual([200]);
+  expect(calls.disposed).toBe(1);
+});
+
+test("context teardown during cleanup preserves the fulfillment error", async () => {
+  const handle = await install();
+  const { route, calls } = syntheticRoute(
+    "/api/read", 200, "GET", "fulfill", "Bearer fixture-token", new Error(DISPOSE_TARGET_CLOSED),
+  );
+  await expect(handle(route)).rejects.toThrow("synthetic fulfill failure");
+  expect(calls.disposed).toBe(1);
+});
+
+test("an unexpected response disposal error still fails the route", async () => {
+  const handle = await install();
+  const failure = new Error("apiResponse.dispose: synthetic unexpected failure");
+  const { route, calls } = syntheticRoute("/api/read", 200, "GET", undefined, "Bearer fixture-token", failure);
+  await expect(handle(route)).rejects.toThrow(failure);
   expect(calls.disposed).toBe(1);
 });
 

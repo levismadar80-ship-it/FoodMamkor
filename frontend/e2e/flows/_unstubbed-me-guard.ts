@@ -240,7 +240,14 @@ export async function guardFakeToken401(context: BrowserContext, specFile: strin
         if (response.status() === 401) rejected.push(`${req.method()} ${pathname}`);
         await route.fulfill({ response });
       } finally {
-        await response.dispose();
+        try {
+          await response.dispose();
+        } catch (error) {
+          // Context teardown already releases its API responses.
+          if (!(error instanceof Error) || error.message !== "apiResponse.dispose: Target page, context or browser has been closed") {
+            throw error;
+          }
+        }
       }
     },
   );
