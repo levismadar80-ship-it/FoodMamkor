@@ -55,7 +55,7 @@ function interceptorManager() {
  * is JSON.
  * @param {Record<string, any> | undefined} params
  */
-export function serializeParams(params) {
+function serializeParams(params) {
   if (!params) return "";
   if (typeof URLSearchParams !== "undefined" && params instanceof URLSearchParams) return params.toString();
   const out = new URLSearchParams();
@@ -129,7 +129,7 @@ function isRawBody(data) {
  * folded into one AbortController.
  * @param {RequestConfig} config
  */
-export async function fetchAdapter(config) {
+async function fetchAdapter(config) {
   const method = (config.method || "get").toUpperCase();
   const headers = new Headers();
   for (const [key, value] of Object.entries(config.headers || {})) {
