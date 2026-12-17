@@ -60,7 +60,8 @@ const REPO_ROOT = resolve(HERE, "..", "..");
 const FRONTEND_DIR = join(REPO_ROOT, "frontend");
 const BASELINE_PATH = join(HERE, "eslint-ratchet-baseline.tsv");
 // __tests__ joined on 15/12/2026 (MEH-4467) for the testing-library / vitest rules.
-const SCAN_DIRS = ["app", "components", "lib", "__tests__"];
+// hooks joined on 17/12/2026 (MEH-3531): the structural rules cover hooks/.
+const SCAN_DIRS = ["app", "components", "lib", "hooks", "__tests__"];
 const MAX_BUFFER = 512 * 1024 * 1024;
 
 /** Exact rule ids, or a `prefix/` that gates every rule of that plugin. */

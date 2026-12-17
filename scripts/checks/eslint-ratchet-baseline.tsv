@@ -315,8 +315,6 @@ frontend/__tests__/ClaimPage.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/ClaimPhoneCode.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ClaimTelemetryWiring.test.jsx	vitest/no-conditional-expect	1
 frontend/__tests__/ClarityCsp.test.js	sonarjs/super-linear-regex	1
-frontend/__tests__/ClipboardGuard.test.js	security/detect-unsafe-regex	1
-frontend/__tests__/ClipboardGuard.test.js	sonarjs/super-linear-regex	2
 frontend/__tests__/ClosingBandPages.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ClosingBandPages.test.jsx	testing-library/no-container	5
 frontend/__tests__/ClosingBandPages.test.jsx	testing-library/no-node-access	14
@@ -1166,7 +1164,6 @@ frontend/__tests__/LoginPromptModalGoogle.test.jsx	design-system/no-html-button	
 frontend/__tests__/LoginReasonFavorites.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/LoginRegisterKeepsRedirect.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/LoginSubmitAlwaysEnabled.test.jsx	design-system/no-html-anchor	1
-frontend/__tests__/LogoLockupLocale.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/LogoLockupLocale.test.jsx	testing-library/no-container	4
 frontend/__tests__/LogoLockupLocale.test.jsx	testing-library/no-node-access	10
 frontend/__tests__/MEH2863EventsReshow.test.jsx	design-system/no-html-anchor	2
@@ -1305,7 +1302,6 @@ frontend/__tests__/NextDeliveryLine.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/NextDeliveryLine.test.jsx	testing-library/render-result-naming-convention	1
 frontend/__tests__/NoBackdropBlurGuard.test.js	sonarjs/super-linear-regex	2
 frontend/__tests__/NoEmojiInMessages.test.js	vitest/valid-title	1
-frontend/__tests__/NoHandWrittenRouteChangeGuard.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/OAuthAuthorizePage.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/OfferBadge.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/OfferBadge.test.jsx	sonarjs/no-identical-functions	1
@@ -1979,7 +1975,6 @@ frontend/__tests__/TapArea44Layout.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/TapArea44Layout.test.jsx	security/detect-unsafe-regex	1
 frontend/__tests__/TapArea44Layout.test.jsx	testing-library/no-container	3
 frontend/__tests__/TapArea44Layout.test.jsx	testing-library/no-node-access	14
-frontend/__tests__/TelHrefOneOwnerGuard.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/TermsIpSection.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/TermsOrdersReviewsAi.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/TestimonialShots.test.jsx	design-system/no-html-button	1
@@ -2293,6 +2288,9 @@ frontend/components/rescue/RescueList.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ui/Popover.jsx	react-hooks/preserve-manual-memoization	1
 frontend/components/ui/Popover.jsx	react-hooks/refs	1
 frontend/components/ui/Tooltip.jsx	react-hooks/preserve-manual-memoization	1
+frontend/hooks/useDismissedHints.js	react-hooks/set-state-in-effect	1
+frontend/hooks/useFirstMoment.js	react-hooks/set-state-in-effect	1
+frontend/hooks/useScrollAffordance.js	design-system/no-html-button	2
 frontend/lib/buyer-order.js	no-restricted-syntax	1
 frontend/lib/map-view-state.js	sonarjs/no-unused-vars	2
 frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1

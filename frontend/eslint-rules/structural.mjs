@@ -65,8 +65,7 @@ const producerPathOwner = {
     },
   },
   create(context) {
-    const filename = (context.filename ?? context.getFilename()).replace(/\\/g, "/");
-    if (filename.endsWith("lib/producer-path.js")) return {};
+    if (frontendPath(context) === "lib/producer-path.js") return {};
     return {
       // `/producer/${…slug…}` anywhere in the template: `${SITE_URL}/producer/${p.slug}`
       // and `/${locale}/producer/${slug}` too. Only the expression right after
@@ -153,6 +152,20 @@ const keptPageMotion = {
 };
 
 const fileOf = (context) => (context.filename ?? context.getFilename()).replace(/\\/g, "/");
+/** The path inside frontend/ (`lib/x.js`), so a checkout under /var/lib/… or a
+ *  route folder named lib/ never reads as the frontend's own lib/. */
+const frontendPath = (context) => {
+  const f = fileOf(context);
+  const i = f.lastIndexOf("/frontend/");
+  return i >= 0 ? f.slice(i + "/frontend/".length) : f.replace(/^\.\//, "");
+};
+/** `name`, or `window.name` / `globalThis.name` / `self.name`. */
+const isGlobal = (n, name) => {
+  n = n && n.type === "ChainExpression" ? n.expression : n;
+  if (!n) return false;
+  if (n.type === "Identifier") return n.name === name;
+  return ["window", "globalThis", "self"].some((g) => memberIs(n, g, name));
+};
 const attrName = (a) => (a.type === "JSXAttribute" && a.name.type === "JSXIdentifier" ? a.name.name : null);
 const isStr = (n, v) => n && n.type === "Literal" && n.value === v;
 /** `obj.prop`, `obj?.prop` or `obj["prop"]`. */
@@ -243,7 +256,7 @@ const noRoutePushState = {
         const c = unchain(n.callee);
         if (!c || c.type !== "MemberExpression" || (c.computed ? !isStr(c.property, "pushState") : c.property.name !== "pushState")) return;
         const o = unchain(c.object);
-        if ((o.type === "Identifier" && o.name === "history") || memberIs(o, "window", "history")) {
+        if (isGlobal(o, "history")) {
           context.report({ node: n, messageId: "push" });
         }
       },
@@ -267,7 +280,7 @@ const dateFormatOwner = {
     },
   },
   create(context) {
-    if (/(^|\/)lib\//.test(fileOf(context))) return {};
+    if (frontendPath(context).startsWith("lib/")) return {};
     return {
       CallExpression(n) {
         const c = unchain(n.callee);
@@ -302,7 +315,7 @@ const telHrefOwner = {
     messages: { tel: "A hand-built tel: link dials the same number different ways. Use telHref from @/lib/contact-method." },
   },
   create(context) {
-    if (fileOf(context).endsWith("lib/contact-method.js")) return {};
+    if (frontendPath(context) === "lib/contact-method.js") return {};
     return {
       TemplateLiteral(n) {
         if (n.expressions.length && startsTel(n)) context.report({ node: n, messageId: "tel" });
@@ -320,6 +333,13 @@ const telHrefOwner = {
  * navigator.clipboard, a `{ clipboard } = navigator`, or execCommand("copy")
  * elsewhere is a second copy of it.
  */
+/** `{ clipboard } = navigator` (a declaration or an assignment). */
+const takesClipboard = (pattern, value) =>
+  pattern &&
+  pattern.type === "ObjectPattern" &&
+  isGlobal(value, "navigator") &&
+  pattern.properties.some((p) => p.key && (p.key.name === "clipboard" || p.key.value === "clipboard"));
+
 const clipboardOwner = {
   meta: {
     type: "problem",
@@ -328,16 +348,18 @@ const clipboardOwner = {
     messages: { clip: "A hand-written clipboard write ends up silent on failure, or says «הועתק» when nothing was copied. Use copyText / copyOrThrow from @/lib/clipboard." },
   },
   create(context) {
-    if (fileOf(context).endsWith("lib/clipboard.js")) return {};
+    if (frontendPath(context) === "lib/clipboard.js") return {};
     const report = (node) => context.report({ node, messageId: "clip" });
     return {
       MemberExpression(n) {
-        if (memberIs(n, "navigator", "clipboard")) report(n);
+        const prop = n.computed ? (isStr(n.property, "clipboard") ? "clipboard" : null) : n.property.name;
+        if (prop === "clipboard" && isGlobal(n.object, "navigator")) report(n);
       },
       VariableDeclarator(n) {
-        const init = unchain(n.init);
-        const fromNavigator = init && ((init.type === "Identifier" && init.name === "navigator") || memberIs(init, "window", "navigator"));
-        if (fromNavigator && n.id.type === "ObjectPattern" && n.id.properties.some((p) => p.key && (p.key.name === "clipboard" || p.key.value === "clipboard"))) report(n);
+        if (takesClipboard(n.id, n.init)) report(n);
+      },
+      AssignmentExpression(n) {
+        if (takesClipboard(n.left, n.right)) report(n);
       },
       CallExpression(n) {
         const c = unchain(n.callee);

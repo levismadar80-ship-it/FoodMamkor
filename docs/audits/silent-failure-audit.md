@@ -172,8 +172,9 @@ attribution control is DOM, not a tile, so the measurement is unaffected.
 unimplemented `alt`. B′ served OSM tiles with no visible attribution — an ODbL and OSM
 tile-usage-policy violation whose operational penalty is tile-blocking of the domain.
 
-**Mechanical guard, not just a note:** `scripts/checks/map-attribution-guard.sh`, picked
-up automatically by `scripts/checks/run-all.sh` under the required *Repo guards* job.
+**Mechanical guard, not just a note:** the ESLint rule `structural/map-attribution`
+(`frontend/eslint-rules/structural.mjs`, gated at 0 by the eslint ratchet). It
+replaced `scripts/checks/map-attribution-guard.sh` on 17/12/2026 (MEH-3531).
 Shown failing by construction: reintroducing the prop reds it with
 `VIOLATION frontend/components/MiniMap.jsx:257`.
 

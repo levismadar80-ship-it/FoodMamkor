@@ -12,6 +12,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { Linter, ESLint } from "eslint";
+import fs from "node:fs";
 import path from "node:path";
 import plugin from "../eslint-rules/structural.mjs";
 
@@ -124,6 +125,7 @@ describe("structural/no-route-push-state", () => {
     'history.pushState({}, "", url);',
     "window?.history?.pushState(null, '', u);",
     'window.history["pushState"](null, "", u);',
+    'globalThis.history.pushState(null, "", u);',
   ])("reports %s", (code) => {
     expect(ids(R, code)).toEqual(["push"]);
   });
@@ -154,6 +156,12 @@ describe("structural/date-format-owner", () => {
   });
   it("lib/ owns the formatter", () => {
     expect(ids(R, 'const f = new Intl.DateTimeFormat("he-IL");', "lib/format-date.js")).toEqual([]);
+    expect(ids(R, 'const f = new Intl.DateTimeFormat("he-IL");', "repo/frontend/lib/format-date.js")).toEqual([]);
+  });
+  it("only the frontend's own lib/: a route folder named lib/ or a checkout under /var/lib/ is checked", () => {
+    const code = 'const f = new Intl.DateTimeFormat("he-IL");';
+    expect(ids(R, code, "frontend/app/[locale]/producer/[id]/lib/producer-format.js")).toEqual(["date"]);
+    expect(ids(R, code, "var/lib/runner/repo/frontend/components/X.jsx")).toEqual(["date"]);
   });
 });
 
@@ -180,6 +188,9 @@ describe("structural/clipboard-owner", () => {
     "fn(navigator.clipboard, x)",
     "    navigator.clipboard\n      .writeText(url)",
     'ok = document.execCommand("copy");',
+    "window.navigator.clipboard.writeText(x);",
+    "globalThis.navigator.clipboard.writeText(x);",
+    "let clipboard; ({ clipboard } = navigator);",
   ])("reports %s", (code) => {
     expect(ids(R, code)).toEqual(["clip"]);
   });
@@ -188,6 +199,7 @@ describe("structural/clipboard-owner", () => {
   });
   it("the owner may write", () => {
     expect(ids(R, "await navigator.clipboard.writeText(x);", "lib/clipboard.js")).toEqual([]);
+    expect(ids(R, "await navigator.clipboard.writeText(x);", "frontend/app/lib/clipboard.js")).toEqual(["clip"]);
   });
 });
 
@@ -224,6 +236,20 @@ describe("wired through the repo's eslint.config.mjs", () => {
     const code = 'export function useX() { window.history.pushState(null, "", "/events"); }\n';
     const results = await eslint.lintText(code, { filePath: path.resolve(__dirname, "../hooks/__probe__.js") });
     expect(structural(results).map((m) => m.ruleId)).toEqual(["structural/no-route-push-state"]);
+  });
+
+  // eslint.config.mjs turns two rules off for one file each. The old guards
+  // capped each exception at its one known call; this keeps that cap: with the
+  // rule switched back on, the file has exactly one hit.
+  it.each([
+    ["components/ProducersClient.jsx", "no-route-push-state"],
+    ["app/[locale]/admin/producers/AdminDraftClaimActions.jsx", "clipboard-owner"],
+  ])("%s has exactly one %s call, the one its exception names", (rel, rule) => {
+    const src = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
+    // The file's own eslint-disable lines name rules this bare Linter has not
+    // loaded; only this rule's messages are counted.
+    const hits = ids(rule, src, rel).filter((id) => !id.startsWith("fatal:"));
+    expect(hits).toEqual([rule === "clipboard-owner" ? "clip" : "push"]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {
