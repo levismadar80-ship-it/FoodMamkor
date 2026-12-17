@@ -78,6 +78,7 @@ describe("isRingOn / setRingOn", () => {
     expect(isRingOn()).toBe(false);
     setRingOn(true);
     expect(isRingOn()).toBe(true);
+    // eslint-disable-next-line no-restricted-syntax -- a test reads the stored value it set
     expect(window.localStorage.getItem("mehamakor.orderRing")).toBe("1");
     setRingOn(false);
     expect(isRingOn()).toBe(false);

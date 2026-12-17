@@ -159,6 +159,7 @@ export default function OrdersPage() {
   const [ring, setRing] = useState(false);
   useEffect(() => {
     const on = isRingOn();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is unknown on the server; one sync after mount keeps hydration equal
     setRing(on);
     if (!on) return undefined;
     // After a reload the browser holds audio until her next tap on the page:

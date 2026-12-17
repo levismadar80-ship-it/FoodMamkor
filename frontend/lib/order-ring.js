@@ -19,6 +19,7 @@ let ctx = null;
 
 export function isRingOn() {
   try {
+    // eslint-disable-next-line no-restricted-syntax -- flips only a fixed-size switch's state on the orders page (behind login); nothing moves
     return window.localStorage.getItem(ORDER_RING_KEY) === "1";
   } catch {
     return false;
