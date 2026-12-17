@@ -90,7 +90,8 @@ card. What it does not cover is listed in the spec's header.
   reported (14/12, producer-detail.spec.ts:471 and :557). A chunk with any
   other answer (a 404, a 5xx) still fails;
   optional add-ons (the chat, the mini maps) no longer throw it at all: they
-  load through `frontend/lib/optional-chunk.js` and render nothing (MEH-3946),
+  load through `frontend/lib/optional-chunk.js`, which tries a failed download
+  once more after a second and then renders nothing (MEH-3946, retry 17/12),
   so a `ChunkLoadError` now points at a chunk the page needs. Its message also
   says what happened to that chunk's request: never made, answered with a
   status, or failed and why (13/12, after one on WebKit with no failed request
