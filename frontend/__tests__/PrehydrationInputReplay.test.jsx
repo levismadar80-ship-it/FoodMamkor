@@ -439,6 +439,21 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     fresh.remove();
   });
 
+  it("does not submit a lost Enter once she types again in the new field (MEH-4710)", async () => {
+    const { fresh, next, field } = await typeThenRenderAgain("early@example.com");
+    enterPressedOn(field);
+    const { submitted, done } = recordSubmits();
+    const replacement = fresh.querySelector("#email");
+    onEarlyInput({ target: replacement, isTrusted: true }); // a new keystroke: a new search
+    await React.act(async () => {
+      replayPrehydrationInput(document, { capturedOnly: true });
+    });
+    done();
+    expect(submitted).toEqual([]);
+    React.act(() => next.unmount());
+    fresh.remove();
+  });
+
   it("does not submit for an Enter whose form is still in the page (MEH-4710)", async () => {
     const { container, root } = await hydrateAfterTyping({ email: "early@example.com" });
     enterPressedOn(container.querySelector("#email"));
@@ -605,6 +620,7 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     const enter = (over = {}) => keydown({ target: input, key: "Enter", isTrusted: true, isComposing: false, ...over });
     enter({ isTrusted: false }); // a script's Enter submits nothing
     enter({ isComposing: true }); // confirms a word in the keyboard, not a search
+    enter({ keyCode: 229 }); // the same, on a Safari that leaves isComposing false
     enter({ key: "a" });
     expect(map.enter).toBeUndefined();
     enter();
