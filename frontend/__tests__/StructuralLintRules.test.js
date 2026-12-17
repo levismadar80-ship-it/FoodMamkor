@@ -1,7 +1,7 @@
 /**
  * MEH-3531 — the local `structural` ESLint rules (eslint-rules/structural.mjs).
  *
- * These replaced greps over single source lines (ProducerPathGuard's scans,
+ * These supplement the existing source scans (ProducerPathGuard's scans,
  * scripts/checks/kept-page-motion-guard.sh). Each rule runs through ESLint on
  * code it must report and code it must leave alone, including the shapes the
  * line greps could not see (split across lines). Then the repo's own config
@@ -9,7 +9,6 @@
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { Linter, ESLint } from "eslint";
-import fs from "node:fs";
 import path from "node:path";
 import plugin from "../eslint-rules/structural.mjs";
 
@@ -81,6 +80,7 @@ describe("structural/kept-page-motion", () => {
   it.each([
     'const { motion } = require("framer-motion");',
     'export { motion } from "framer-motion";',
+    'const M = await import(`framer-motion`);',
     'const M = dynamic(() => import("motion/react").then((m) => m.motion.div));',
   ])("a file that names the package another way counts too: %s", (head) => {
     expect(ids(R, `${head}\nconst A = () => <motion.div initial={{ opacity: 0 }} />;`)).toEqual(["pose"]);
@@ -103,6 +103,7 @@ describe("structural/kept-page-motion", () => {
 describe("wired through the repo's eslint.config.mjs", () => {
   const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
+
   // The first lint through the repo config loads every plugin (~5 s on a cold
   // CI runner), which is the config's cost, not the case's. Pay it once here,
   // so each case below runs inside the default per-test budget.
@@ -116,15 +117,21 @@ describe("wired through the repo's eslint.config.mjs", () => {
     expect(structural(results).map((m) => m.ruleId).sort()).toEqual(["structural/kept-page-motion", "structural/producer-path-owner"]);
   });
 
-  it("the lint glob covers every source file under the product folders", () => {
-    // The old greps also scanned .ts/.tsx; the structural glob is js/jsx/mjs.
-    // That is complete only while no TypeScript lives there. Reads the tree,
-    // because no code runs a file list.
-    const walk = (d) =>
-      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [e.name]));
-    const all = ["app", "components", "lib", "hooks"].flatMap((d) => walk(path.resolve(__dirname, "..", d)));
-    expect(all.length).toBeGreaterThan(200);
-    expect(all.filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".d.ts"))).toEqual([]);
+
+  it.each([
+    ["hooks/__probe__.tsx", 'export const url = (p: { slug: string }) => `/producer/${p.slug}`;', "producer-path-owner"],
+    ["lib/__probe__.mjs", 'export const url = (p) => `/producer/${p.slug}`;', "producer-path-owner"],
+    ["lib/__probe__.ts", 'export const url = (p: { slug: string }) => `/producer/${p.slug}`;', "producer-path-owner"],
+    ["components/__probe__.tsx", 'import { motion } from "framer-motion";\nconst n: number = 1;\nexport const A = <motion.div initial={{ x: n }} />;', "kept-page-motion"],
+    ["components/__probe__.jsx", 'const { motion } = await import("framer-motion");\nexport const A = <motion.div initial={{ opacity: 0 }} />;', "kept-page-motion"],
+    ["components/__probe__.jsx", 'const { motion } = await import(`framer-motion`);\nexport const A = <motion.div initial={{ opacity: 0 }} />;', "kept-page-motion"],
+    ["components/__probe__.jsx", 'const { motion } = require("framer-motion");\nexport const A = <motion.div whileInView={{ opacity: 1 }} />;', "kept-page-motion"],
+    ["components/__probe__.jsx", 'const { motion } = await import("framer-motion");\nexport const A = <motion.div initial={false} />;', null],
+  ])("%s uses the actual repository configuration (%s)", async (filePath, source, rule) => {
+    const results = await eslint.lintText(source, { filePath, warnIgnored: true });
+    expect(results).toHaveLength(1);
+    expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
+    expect(structural(results).map((m) => m.ruleId)).toEqual(rule ? [`structural/${rule}`] : []);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {

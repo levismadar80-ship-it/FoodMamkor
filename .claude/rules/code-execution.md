@@ -72,9 +72,6 @@ the test-quality plugins there: `vitest/*` (a test with no assert, a hollow
 cleanup, `waitFor` around a `getBy`). A helper that asserts is named
 `expect…` / `assert…` so `vitest/expect-expect` sees it
 (`assertFunctionNames` in `frontend/eslint.config.mjs`).
-Since MEH-3531 it also gates `structural/*` at 0 (local plugin
-`frontend/eslint-rules/structural.mjs`): rules that replaced name greps, such
-as a hand-built `/producer/${…slug…}` link or a framer entry pose on a kept page.
 
 ---
 

@@ -11,7 +11,7 @@
  *           \`/producer/${s}\``) or a spread of an identifier (`{...pose}`).
  * Related:  lib/producer-path.js (the one owner of a business link);
  *           components/FadeInSection.jsx (the entry reveal on kept pages).
- * History:  MEH-3531 (creation; replaces the regex half of
+ * History:  MEH-3531 (creation; supplements the existing guards in
  *           __tests__/ProducerPathGuard.test.js and
  *           scripts/checks/kept-page-motion-guard.sh).
  */
@@ -129,6 +129,9 @@ const keptPageMotion = {
       // require() and a dynamic import() alike (the old grep keyed on the text).
       Literal(node) {
         if (MOTION_SOURCES.has(node.value)) usesMotion = true;
+      },
+      TemplateLiteral(node) {
+        if (node.expressions.length === 0 && MOTION_SOURCES.has(node.quasis[0].value.cooked)) usesMotion = true;
       },
       JSXAttribute(node) {
         const name = node.name && node.name.type === "JSXIdentifier" ? node.name.name : null;
