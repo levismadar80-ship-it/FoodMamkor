@@ -433,7 +433,16 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Mergify ignore merge drivers, so this helps where the thread merges locally.
 26. **Verify PR scope before migration or close-without-merge.** List the files
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
-    change — surface every non-docs file before proceeding.
+    change — surface every non-docs file before proceeding. Before a
+    close-without-merge, run `python scripts/pr/landed-check.py <pr>` as a
+    diagnostic. REMAINING MATCH and REMAINING CARRIED cover only paths changed
+    since the current merge base; earlier PR work may have been reverted.
+    Independently verify the complete original reviewed scope (for example,
+    a preserved full diff or pinned original base and reviewed head) against
+    current staging. Record that evidence in the close comment. A carrier
+    may be a draft or other-base PR; verify on staging after it merges.
+    If the original scope cannot be verified or work is missing, leave the
+    PR open unless Sapir explicitly drops it (16/12: «אל תסגור pr סתם»).
 27. **Search Linear before opening any new issue.** `list_issues` on the title's
     nouns + synonyms; overlap in an active state → extend / ask fold-sibling-new,
     never open silently (unless told "skip duplicate-check").
