@@ -163,7 +163,8 @@ describe("chips point only at pages that pass", () => {
     });
     const ui = await CategoryLandingPage({ params: Promise.resolve(CAT_PARAMS) });
     expect(chipLinks(ui, "category-chips-regions").map((l) => l.href)).toEqual(["/producers/cakes-desserts/sharon"]);
-    expect(chipLinks(ui, "category-chips-categories").map((l) => l.href)).toEqual(["/producers/fruit"]);
+    // MEH-4615: the row ends with «כל הקטגוריות», a page that always answers 200.
+    expect(chipLinks(ui, "category-chips-categories").map((l) => l.href)).toEqual(["/producers/fruit", "/categories"]);
   });
 
   it("region page: its passing cells and the other passing regions; a sibling error drops the chip", async () => {

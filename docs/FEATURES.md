@@ -57,6 +57,7 @@ left in v1" vs "what's planned for v2".
 | `/group-buys/[id]` | Group buy page |
 | `/organizers/[slug]` | Public page of a markets / events organizer and their events |
 | `/recommend` | «המליצו על בית עסק» — suggest a business (goes to the outreach pipeline) |
+| `/categories` | All categories under their six department groups, tiles with a business count (MEH-4615) |
 
 ### Visitors — account
 

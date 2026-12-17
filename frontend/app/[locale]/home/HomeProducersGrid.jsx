@@ -13,6 +13,7 @@ import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
+import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page"; // MEH-4615
 import { categoryTiles } from "@/lib/home-categories";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
@@ -378,10 +379,21 @@ export function HomeProducersGrid({
           told her nothing the page did not already say, so the h2 stays for
           screen readers only (heading navigation); on screen the row holds
           the map link alone, at the end. */}
-      <div className="flex items-center justify-end gap-3 mb-3">
+      <div className="flex items-center justify-between gap-3 mb-3">
         <SectionHeading className="sr-only">
           {t("home.producers.heading")}
         </SectionHeading>
+        {/* MEH-4615: «כל הקטגוריות», the Wolt «see all» beside the one
+            category row below, and only with it (no row, no link; an empty
+            <span /> keeps the map link at the end). Server-rendered with the
+            row, so both are in the first frame. */}
+        {tiles.length > 0 ? (
+          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            {t("producers.filters.category_all")}
+          </Link>
+        ) : (
+          <span />
+        )}
         {/* MEH-2598: the active chips ride along (lib/filter-url), so the map
             opens on the same search the grid is showing.
             MEH-3748: prefetch={false} + prefetch on touch, like the site

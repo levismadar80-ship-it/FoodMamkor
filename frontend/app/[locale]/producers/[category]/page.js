@@ -18,6 +18,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import LandingListingPage from "@/components/landing/LandingListingPage";
 import { categoryLabel } from "@/lib/category-label";
+import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page";
 import { fetchLandingCategories, fetchListing, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
 import {
   REGION_KEYS,
@@ -126,11 +127,15 @@ export default async function CategoryLandingPage({ params }) {
     {
       heading: t("chips_categories"),
       testId: "category-chips-categories",
-      links: siblings.categories.map((c) => ({
-        key: c.slug,
-        href: categoryPagePath(c.slug),
-        label: t("h1", { category: categoryLabel(tRoot, c) }),
-      })),
+      links: [
+        ...siblings.categories.map((c) => ({
+          key: c.slug,
+          href: categoryPagePath(c.slug),
+          label: t("h1", { category: categoryLabel(tRoot, c) }),
+        })),
+        // MEH-4615: every category, grouped, including those under 5 businesses.
+        { key: "all-categories", href: CATEGORIES_PAGE_PATH, label: tRoot("producers.filters.category_all") },
+      ],
     },
   ];
 
