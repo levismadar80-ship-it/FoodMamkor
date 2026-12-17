@@ -43,9 +43,7 @@ def own_location(
     if found is None:
         raise HTTPException(
             status_code=404,
-            detail=api_error_detail(
-                "pickup_point_not_found", LOCATION_NOT_FOUND
-            ),
+            detail=api_error_detail("pickup_point_not_found", LOCATION_NOT_FOUND),
         )
     return location_id
 

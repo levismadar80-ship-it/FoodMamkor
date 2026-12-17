@@ -75,9 +75,7 @@ def owned_location(db: Session, user: User, location_id: UUID) -> ProducerLocati
     if location is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=api_error_detail(
-                "pickup_point_not_found", "נקודת האיסוף לא נמצאה"
-            ),
+            detail=api_error_detail("pickup_point_not_found", "נקודת האיסוף לא נמצאה"),
         )
     return location
 

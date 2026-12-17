@@ -275,9 +275,7 @@ def publish_offer(
     if not location or location.producer_id != producer.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=api_error_detail(
-                "pickup_point_not_found", "נקודת האיסוף לא נמצאה"
-            ),
+            detail=api_error_detail("pickup_point_not_found", "נקודת האיסוף לא נמצאה"),
         )
     # MEH-829: a bag reveals the full address, so only a point the business
     # marked as exact can host one. An approximate pin would publish a street
