@@ -1,7 +1,7 @@
 """meh4650_business_push
 
 Revision ID: a7c4e2f9b1d3
-Revises: 153934643da5
+Revises: b3e7d1a9c5f2
 Create Date: 2026-12-17 12:00:00.000000+00:00
 
 MEH-4650: a business's owner or order staff hears a new order as a Web Push
@@ -25,7 +25,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "a7c4e2f9b1d3"
-down_revision: Union[str, None] = "153934643da5"
+down_revision: Union[str, None] = "b3e7d1a9c5f2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
