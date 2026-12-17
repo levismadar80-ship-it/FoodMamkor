@@ -104,6 +104,10 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 
 // MEH-2835: the mobile launcher is `w-12 h-12` (48px); + the 16px gap it keeps
 // above the BottomNav pill.
+// MEH-4717: the server may take up to ~60 s on a slow model (the intent call,
+// then the reply with one retry). The API client's 15 s default gave up first,
+// showed an error and invited a re-send while the server kept working.
+const CHAT_TIMEOUT_MS = 60000;
 const CHAT_FAB_CLEARANCE_VAR = "--chat-fab-clearance";
 const CHAT_FAB_CLEARANCE = "64px";
 // MEH-4300: from md up the launcher (24px from the bottom, 48px tall) covered
@@ -394,7 +398,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
         .map(({ role, content }) => ({ role, content }));
       // MEH-3489: the page's business travels with the question.
       const payload = business ? { messages: apiMessages, producer_id: business.id } : { messages: apiMessages };
-      const res = await api.post("/chat", payload);
+      const res = await api.post("/chat", payload, { timeout: CHAT_TIMEOUT_MS });
       const reply = res.data?.reply || t("fallback_reply");
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch (e) {

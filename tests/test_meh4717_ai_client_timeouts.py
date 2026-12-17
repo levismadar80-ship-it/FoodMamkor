@@ -127,3 +127,58 @@ def test_chat_finished_reply_is_kept_whole(monkeypatch):
 
 def test_whole_sentences_without_a_sentence_end_keeps_the_text():
     assert chat._whole_sentences("מילה בלי סוף") == "מילה בלי סוף"
+
+
+def test_whole_sentences_does_not_end_inside_a_number_or_a_link():
+    assert chat._whole_sentences("זה עולה 3.5 שקלים. יש גם בגר") == (
+        "זה עולה 3.5 שקלים."
+    )
+    assert chat._whole_sentences("כנסו ל-mehamakor.co.il ושם תמצאו את הד") == (
+        "כנסו ל-mehamakor.co.il ושם תמצאו את הד"
+    )
+
+
+def _capture_anthropic(monkeypatch):
+    """A fake `anthropic` module that records the client's arguments."""
+    seen: dict = {}
+
+    class _Http:
+        def __init__(self, **kwargs):
+            seen["http"] = kwargs
+
+    def _anthropic(**kwargs):
+        seen["client"] = kwargs
+        return SimpleNamespace(messages=None)
+
+    fake = SimpleNamespace(Anthropic=_anthropic, DefaultHttpxClient=_Http)
+    monkeypatch.setitem(__import__("sys").modules, "anthropic", fake)
+    return seen
+
+
+def _build(monkeypatch, module):
+    seen = _capture_anthropic(monkeypatch)
+    monkeypatch.setattr(module, "_client", None)
+    monkeypatch.setattr(module.settings, "anthropic_api_key", "test-key")
+    assert module._get_client() is not None
+    return seen
+
+
+def test_chat_client_waits_25_seconds_with_one_retry(monkeypatch):
+    seen = _build(monkeypatch, chat)
+    assert seen["http"] == {"timeout": 25.0}
+    assert seen["client"]["max_retries"] == 1
+
+
+def test_bio_client_waits_20_seconds_with_one_retry(monkeypatch):
+    from app.services import bio_generator
+
+    seen = _build(monkeypatch, bio_generator)
+    assert seen["http"] == {"timeout": 20.0}
+    assert seen["client"]["max_retries"] == 1
+
+
+def test_approved_edit_client_never_retries_under_the_lock(monkeypatch):
+    from app.services import approved_edit_moderation
+
+    seen = _build(monkeypatch, approved_edit_moderation)
+    assert seen["client"]["max_retries"] == 0

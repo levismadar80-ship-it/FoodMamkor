@@ -9,7 +9,7 @@ Does NOT: Guess a price, allergens or diet flags (the owner types the price;
           allergens stay owner-declared, MEH-4013); upload the photo
           (routers/chat_owner_photo.py does, through upload.py); create the
           product (POST /producers/me/products, after she taps «הוספה»).
-Related:  services/menu_reader.py (the client, the same no-retry timeout) ·
+Related:  services/menu_reader.py (the client; the fast tier's 20 s and one retry, as_fast) ·
           config.ai_fast_request_kwargs · routers/chat_owner_photo.py
 History:  MEH-4013 (creation).
 
@@ -107,9 +107,9 @@ def read_product_photo(
     only after the site-wide ceiling allowed the call, so a spent site day
     never spends her count (review, MEH-4013). None = could not read (no key,
     API error, refusal, cut-off answer)."""
-    # REUSES: backend/app/services/menu_reader.py:_get_client — one client,
-    # DefaultHttpxClient with a 60 s timeout and no retry.
-    client = menu_reader.as_fast(menu_reader._get_client())  # MEH-4717
+    # REUSES: backend/app/services/menu_reader.py:_get_client — one client;
+    # as_fast gives this fast-tier call 20 s and one retry (MEH-4717).
+    client = menu_reader.as_fast(menu_reader._get_client())
     if client is None:
         return None
     # MEH-3498: the site-wide ceiling, then her own count.
