@@ -58,9 +58,20 @@ when the line has moved.
   to answer. `pending → confirmed` by the business is refused (409
   `CUSTOM_NEEDS_PRICE_DETAIL`); the only way to `confirmed` is
   `change_proposed` carrying a total (422 without one) that the buyer accepts.
+  MEH-4296: `POST /producers/me/product-orders/bulk` `{action: confirm|ready,
+  order_ids}` (owner and order staff, up to 50) makes pending → confirmed or
+  confirmed → ready for several orders, one by one through the same
+  `business_confirm` / `business_simple_move` as each card's button, each in
+  its own savepoint; an order the move is refused for stays as it was and is
+  counted as skipped. No new state or transition.
   MEH-4034: `confirmed → ready` exists for a pickup only. `apply_transition`
   refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
   asks; a delivery goes from `confirmed` straight to `handed`.
+  MEH-4296: `POST /producers/me/product-orders/sold-out` («נגמר» for a day)
+  is one more business way out: an order of that day that held only the
+  product moves pending → declined or confirmed / ready → cancelled through
+  `business_simple_move`, with the note «אזל המלאי של …». Orders that keep
+  other lines keep their status (a line and the total change, no event row).
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any
