@@ -60,8 +60,8 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
     const ids = boxes.map((b) => b.getAttribute("aria-labelledby"));
     expect(new Set(ids).size).toBe(2);
     for (const box of boxes) {
-      const id = box.getAttribute("aria-labelledby");
-      expect(box.querySelector(`[id="${id}"]`)?.tagName).toBe("H3");
+      const heading = within(box).getByRole("heading", { level: 3 });
+      expect(heading.id).toBe(box.getAttribute("aria-labelledby"));
     }
   });
 });
