@@ -10,8 +10,9 @@ import { readLongestGap, stallLine } from "./helpers/stall-report";
 const BLOCK_MS = 400;
 // One 50 ms tick of slack: the block may start just after a tick.
 const SLACK_MS = 100;
-const STALLED = { maxDelayMs: 5150, durationMs: 5259 };
-const NOT_STALLED = { maxDelayMs: 20, durationMs: 5027 };
+const DURATION_MS = 5000;
+const AT_THRESHOLD = { maxDelayMs: 1000, durationMs: DURATION_MS };
+const JUST_UNDER = { maxDelayMs: 999, durationMs: DURATION_MS };
 
 describe("stall-report", () => {
   it("sees a 400 ms block of the event loop", async () => {
@@ -22,8 +23,9 @@ describe("stall-report", () => {
     expect(await readLongestGap()).toBeGreaterThanOrEqual(BLOCK_MS - SLACK_MS);
   });
 
-  it("names a stall only from 1 s up", () => {
-    expect(stallLine("t", STALLED)).toContain("ran no JS for that long");
-    expect(stallLine("t", NOT_STALLED)).toContain("no worker stall");
+  // The wording, not the sampler: its boundary at 1000 ms.
+  it("names a stall from 1000 ms, not at 999 ms", () => {
+    expect(stallLine("t", AT_THRESHOLD)).toContain("ran no JS for that long");
+    expect(stallLine("t", JUST_UNDER)).toContain("no worker stall");
   });
 });

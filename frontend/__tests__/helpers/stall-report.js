@@ -35,6 +35,8 @@ const now = performance.now.bind(performance);
 // perf_hooks.monitorEventLoopDelay was tried first and recorded 0 for a 5.2 s
 // busy loop in a vitest worker (measured 17/12), so it is measured here.
 const TICK_MS = 50;
+// Per worker, not per test: a `test.concurrent` would share them (none in
+// the repo, 17/12).
 let lastTick = now();
 let longestGap = 0;
 const sampler = realSetInterval(() => {
@@ -76,8 +78,9 @@ export function installStallReport() {
     longestGap = 0;
     const start = now();
     onTestFailed(async () => {
+      const durationMs = now() - start;
       const gap = await readLongestGap();
-      console.warn(stallLine(ctx.task.name, { maxDelayMs: gap, durationMs: now() - start }));
+      console.warn(stallLine(ctx.task.name, { maxDelayMs: gap, durationMs }));
     });
   });
 }
