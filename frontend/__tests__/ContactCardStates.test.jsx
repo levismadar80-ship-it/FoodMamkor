@@ -151,7 +151,8 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
     expect(circle.className).toContain("w-11");
     expect(circle.className).toContain("rounded-full");
     expect(phone).toHaveTextContent("התקשרו");
-    expect(phone.parentElement.className).toContain("grid-cols-4");
+    // The circle row is a grid (four columns at 100% text, fewer at 200%: spec 71 E).
+    expect(phone.parentElement.className.split(/\s+/)).toContain("grid");
     expect(screen.getByLabelText("אינסטגרם")).toBeInTheDocument();
   });
 
@@ -216,7 +217,7 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
   it("(many x closed) the circle grid has no hairline above it either", () => {
     renderCard({ phone: "0501234567", instagram: "@shikma", website: "shikma.example.com" });
     const grid = screen.getByLabelText("אינסטגרם").parentElement.className.split(/\s+/);
-    expect(grid).toContain("grid-cols-4"); // control: this is the circle grid
+    expect(grid).toContain("grid"); // control: this is the circle grid
     expect(grid).not.toContain("border-t");
   });
 

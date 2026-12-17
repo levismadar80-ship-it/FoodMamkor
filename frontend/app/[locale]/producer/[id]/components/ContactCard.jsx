@@ -379,9 +379,15 @@ export default function ContactCard({ producer, isVacation }) {
               // MEH-3460 (Sapir 20/11, option ב): no hairline. It separated the
               // button from the questions block; with the questions gone from
               // the card, the button and the channels read as one unit.
+              // Four columns, but never narrower than 3.25rem: the circle is
+              // 2.75rem, so at 200% text a fixed four-column grid drew each
+              // 88px circle in a 51px column and the circles overlapped (spec
+              // 71 E, «phone over whatsapp»). The rem floor grows with the
+              // text and the row reflows to two; at 100% the 25% track wins
+              // and the row is the same four columns as before.
               single
                 ? "flex flex-col gap-1 mt-4"
-                : "grid grid-cols-4 gap-x-1 gap-y-3 mt-5"
+                : "grid grid-cols-[repeat(auto-fill,minmax(max(3.25rem,calc(25%_-_0.25rem)),1fr))] gap-x-1 gap-y-3 mt-5"
             }
             // MEH-3191: no list roles — a listitem role on an <a> replaces the
             // link role (axe aria-allowed-role), so a screen reader lost "link".
