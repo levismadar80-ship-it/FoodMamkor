@@ -616,6 +616,10 @@ function isCloudinaryUrl(value) {
  * for the first two). Each band is the sum of what is still to come:
  * 114 + 188 + 44 + 36, 188 + 44 + 36, 44 + 36, 36 (+ 61 with the grower line).
  * One class per case, written out in full so Tailwind sees each of them.
+ * The empty band is held on purpose: a fixed height, not the min-height that
+ * 72-no-empty-hold.spec.ts reads («the hold ends where the content ends»).
+ * The trade is a visible gap under a short card against a footer that jumps
+ * while the visitor types; the gap shrinks as each step arrives.
  */
 const RESERVE_BELOW_CARD = Object.freeze({
   address: "h-[23.9rem]",
