@@ -40,7 +40,12 @@ SET_TOKEN_RE="setItem\\([[:space:]]*[\"']token[\"']|stringify\\(\\{[^}]*access_t
 FIXTURE_IMPORT_RE="import[[:space:]]*\\{[^}]*(^|[^[:alnum:]_])test([^[:alnum:]_]|$)[^}]*\\}[[:space:]]*from[[:space:]]*[\"'][^\"']*_cloudinary-stub[\"']"
 
 scan() {
-  local dir="$1" f found=0
+  local dir="$1" f found=0 matches rc=0
+  matches="$(grep -rlE "$SET_TOKEN_RE" --include='*.ts' "$dir")" || rc=$?
+  if [ "$rc" -gt 1 ]; then
+    echo "e2e-fake-token-fixture-guard: scan failed" >&2
+    return 1
+  fi
   while IFS= read -r f; do
     [ -z "$f" ] && continue
     grep -qE 'guard-ok: *[^ ]' "$f" && continue
@@ -48,7 +53,7 @@ scan() {
       echo "::error file=$f::$f writes a session token but does not import test from _cloudinary-stub (MEH-4707): a fake session there ends in silence on a new signed-in call."
       found=$((found + 1))
     fi
-  done < <(grep -rlE "$SET_TOKEN_RE" --include='*.ts' "$dir" 2>/dev/null | sort)
+  done < <(printf '%s\n' "$matches" | sort)
   echo "$found"
 }
 
@@ -108,10 +113,16 @@ if [ "${1:-}" = "--self-test" ]; then
   exit $?
 fi
 
-out="$(scan "${1:-frontend/e2e}")"
+if [ ! -d "${1:-frontend/e2e}" ] || [ ! -r "${1:-frontend/e2e}" ]; then
+  echo "e2e-fake-token-fixture-guard: scan root missing or unreadable" >&2
+  exit 1
+fi
+
+out="$(scan "${1:-frontend/e2e}")" || exit 1
 count="$(echo "$out" | tail -1)"
 echo "$out" | sed '$d'
-checked="$(grep -rlE "$SET_TOKEN_RE" --include='*.ts' "${1:-frontend/e2e}" 2>/dev/null | wc -l | tr -d ' ')"
+checked_matches="$(grep -rlE "$SET_TOKEN_RE" --include='*.ts' "${1:-frontend/e2e}")" || { rc=$?; [ "$rc" -eq 1 ] || exit 1; }
+checked="$(printf '%s\n' "$checked_matches" | sed '/^$/d' | wc -l | tr -d ' ')"
 if [ "$count" != "0" ]; then
   echo "e2e-fake-token-fixture-guard: $count file(s) of $checked that write a token skip the fixture"
   exit 1

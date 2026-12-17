@@ -4,19 +4,19 @@
  *           `/api/producers/me` or `/api/producers/me/**` and no `page.route` of
  *           the spec answered it — instead of the call reaching the real backend,
  *           drawing a 401, failing the refresh and ending the session in silence.
- * Touches:  page.route() on the Playwright `page` fixture — no DOM, no app code.
+ * Touches:  page.route() for /me and context.route() for otherwise unstubbed
+ *           fake-token /api calls in the shared fixture; no DOM or app code.
  * Does NOT: touch a request that carries a REAL token (a JWT: storageState, the
  *           API login in flows/40, global-setup) — those calls are legitimate and
- *           pass through untouched. Does not touch any other /api path.
+ *           pass through untouched. Other paths are only observed for fake
+ *           tokens; a refresh is failed explicitly as documented below.
  * Related:  flows/_cloudinary-stub.ts (the shared `test` fixture that installs
  *           this, so every flows/** spec gets it by its existing import) ·
  *           frontend/lib/api.js:75-79 (the Bearer header this reads) ·
  *           flows/manual/dashboard-manage-events.spec.ts:91-104 (the two
  *           incidents this exists for, 08/11 and 11/11).
  * History:  MEH-2957 (creation); MEH-4259 follow-up (also answers the
- *           dashboard's email-status hint for a fake token, see below);
- *           MEH-4707 (guardFakeToken401: the same failure for EVERY /api path,
- *           on the whole browser context, see the end of this file).
+ *           dashboard's email-status hint for a fake token, see below).
  *
  * ── WHY THE ORDER WORKS ─────────────────────────────────────────────────────
  * Playwright runs route handlers in REVERSE registration order: the last one
@@ -164,6 +164,7 @@ export async function stubCatalogConnectionsForFakeToken(page: Page): Promise<vo
   );
 }
 
+
 const API_PATH = /\/api\//;
 const REFRESH_PATH = /\/api\/auth\/refresh$/;
 
@@ -216,7 +217,7 @@ export async function guardFakeToken401(context: BrowserContext, specFile: strin
         await route.fallback();
         return;
       }
-      const { pathname, search } = new URL(req.url());
+      const { pathname } = new URL(req.url());
       if (REFRESH_PATH.test(pathname)) {
         const msg = rejectedMessage(rejected, specFile);
         await route.fulfill({
@@ -228,15 +229,19 @@ export async function guardFakeToken401(context: BrowserContext, specFile: strin
       }
       let response;
       try {
-        response = await route.fetch();
+        response = await route.fetch({ maxRedirects: 0, maxRetries: 0 });
       } catch {
         // Backend unreachable or the page went away. Abort, never re-send:
         // a fallback would send a POST a second time.
         await route.abort().catch(() => {});
         return;
       }
-      if (response.status() === 401) rejected.push(`${req.method()} ${pathname}${search}`);
-      await route.fulfill({ response });
+      try {
+        if (response.status() === 401) rejected.push(`${req.method()} ${pathname}`);
+        await route.fulfill({ response });
+      } finally {
+        await response.dispose();
+      }
     },
   );
 }

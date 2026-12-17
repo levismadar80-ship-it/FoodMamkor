@@ -1,0 +1,80 @@
+import { expect, test, type BrowserContext, type Route } from "@playwright/test";
+import { guardFakeToken401 } from "./_unstubbed-me-guard";
+
+async function install() {
+  let handle: ((route: Route) => Promise<void>) | undefined;
+  await guardFakeToken401({
+    route: async (_match: unknown, callback: (route: Route) => Promise<void>) => { handle = callback; },
+  } as unknown as BrowserContext, "synthetic.spec.ts");
+  if (!handle) throw new Error("guard did not install a context route");
+  return handle;
+}
+
+function syntheticRoute(path: string, status: number, method = "GET", failure?: "fetch" | "fulfill", auth = "Bearer fixture-token") {
+  const calls = { fetch: [] as unknown[], fulfilled: [] as Array<{ status?: number; response?: { status(): number } }>, disposed: 0, fallback: 0, aborted: 0 };
+  const request = {
+    headers: () => ({ authorization: auth }),
+    url: () => new URL(path, "https://example.invalid").href,
+    method: () => method,
+  };
+  const response = { status: () => status, dispose: async () => { calls.disposed += 1; } };
+  const route = {
+    request: () => request,
+    fetch: async (options: unknown) => {
+      calls.fetch.push(options);
+      if (failure === "fetch") throw new Error("synthetic network failure");
+      return response;
+    },
+    fulfill: async (options: typeof calls.fulfilled[number]) => {
+      calls.fulfilled.push(options);
+      if (failure === "fulfill") throw new Error("synthetic fulfill failure");
+    },
+    fallback: async () => { calls.fallback += 1; },
+    abort: async () => { calls.aborted += 1; },
+  };
+  return { route: route as unknown as Route, calls };
+}
+
+test("mock POST redirect is forwarded without internal redirects or retries", async () => {
+  const handle = await install();
+  const { route, calls } = syntheticRoute("/api/redirect", 307, "POST");
+  await handle(route);
+  expect(calls.fetch).toEqual([{ maxRedirects: 0, maxRetries: 0 }]);
+  expect(calls.fulfilled.map((entry) => entry.response?.status())).toEqual([307]);
+  expect(calls.disposed).toBe(1);
+});
+
+test("mock 401 is forwarded, but a later fake refresh reports only its pathname", async () => {
+  const handle = await install();
+  const first = syntheticRoute("/api/missing-stub?marker=synthetic-test", 401);
+  const refresh = syntheticRoute("/api/auth/refresh", 0, "POST");
+  await handle(first.route);
+  expect(first.calls.fulfilled.map((entry) => entry.response?.status())).toEqual([401]);
+  await expect(handle(refresh.route)).rejects.toThrow(/^(?![\s\S]*synthetic-test)[\s\S]*GET \/api\/missing-stub/);
+  expect(refresh.calls.fulfilled.map((entry) => entry.status)).toEqual([599]);
+  expect(refresh.calls.fetch).toHaveLength(0);
+});
+
+test("mock fulfillment failure still releases its response", async () => {
+  const handle = await install();
+  const { route, calls } = syntheticRoute("/api/read", 200, "GET", "fulfill");
+  await expect(handle(route)).rejects.toThrow("synthetic fulfill failure");
+  expect(calls.disposed).toBe(1);
+});
+
+test("mock POST network failure never resends it or falls through", async () => {
+  const handle = await install();
+  const { route, calls } = syntheticRoute("/api/write", 0, "POST", "fetch");
+  await handle(route);
+  expect(calls.fetch).toHaveLength(1);
+  expect(calls.aborted).toBe(1);
+  expect(calls.fallback).toBe(0);
+});
+
+test("anonymous requests fall through untouched", async () => {
+  const handle = await install();
+  const { route, calls } = syntheticRoute("/api/read", 0, "GET", undefined, "");
+  await handle(route);
+  expect(calls.fetch).toHaveLength(0);
+  expect(calls.fallback).toBe(1);
+});
