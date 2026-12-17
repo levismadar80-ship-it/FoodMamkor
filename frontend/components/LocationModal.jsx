@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 /**
  * Module:   LocationModal
@@ -16,6 +17,7 @@ import { optionalChunk } from "@/lib/optional-chunk";
 
 const LocationModalDialog = dynamic(optionalChunk(() => import("@/components/LocationModalDialog"), "LocationModalDialog"), { ssr: false });
 
+/** @param {{ open: boolean, [prop: string]: any }} props */
 export default function LocationModal(props) {
   return props.open ? <LocationModalDialog {...props} /> : null;
 }
