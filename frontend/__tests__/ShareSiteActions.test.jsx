@@ -125,7 +125,7 @@ describe("/recommend carries «ספרו עלינו»", () => {
     fireEvent.change(document.getElementById("recommend-name"), { target: { value: "מאפייה" } });
     fireEvent.change(document.getElementById("recommend-instagram"), { target: { value: "bakery" } });
     fireEvent.submit(screen.getByTestId("recommend-form"));
-    await waitFor(() => expect(screen.getByTestId("recommend-success")).toBeInTheDocument());
+    expect(await screen.findByTestId("recommend-success")).toBeInTheDocument();
     expect(screen.queryByTestId("recommend-form")).toBeNull();
     expect(screen.getByTestId("recommend-share")).toBeInTheDocument();
   });
