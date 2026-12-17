@@ -16,9 +16,10 @@ import { layoutSettled } from "./_layout-settled";
  *           «Playwright E2E (WebKit core — blocking)»,
  *           28-register-success-state.spec.ts:226, iPhone 13), with the wait
  *           for quiet in place. So the cause below is not the whole story.
- *           90 local runs of that test in WebKit iPhone 13 (8 workers on 4
- *           cores for 40 of them) were all green, so the record makes the
- *           next occurrence on CI name it.
+ *           That one was not the helper's: the spec's fake session let the
+ *           identity check reach the backend, whose 401 sent the page to
+ *           /login during the tick (spec 28 answers it now). The record stays,
+ *           so the next lost tick names its cause from the first red run.
  *
  * WHY. The register wizard's DETAILS frame ticks «register-fulfilment-onsite»
  * right after `pickCity`. On the WebKit core run of 15/12 (job 152513997783,
