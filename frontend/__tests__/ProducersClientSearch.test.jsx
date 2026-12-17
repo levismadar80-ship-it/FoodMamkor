@@ -356,7 +356,6 @@ describe("search control line keeps the count's slot while loading (MEH-4709)", 
     await waitFor(() => expect(within(line()).getByTestId("producers-results-counter")).toBeInTheDocument());
     expect(within(line()).queryByTestId("producers-results-counter-slot")).toBeNull();
     // Same number of items on the line before and after: slot ↔ count.
-    // eslint-disable-next-line testing-library/no-node-access -- the order and number of the line's own items is the layout under test (MEH-4709); no query reads sibling order
     expect(line().children.length).toBe(kids.length);
   });
 
