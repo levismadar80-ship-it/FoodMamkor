@@ -219,37 +219,42 @@ class _SdkResponse(Response):
         # the admin card «סוכני AI באתר». In memory only; never raises.
         user_agent = Headers(scope=scope).get("user-agent")
         family = agent_family(user_agent)
-        # MEH-4610: the directory tools count the businesses they show for
-        # this family; the tasks the SDK starts below inherit it. Set before
-        # record(), which skips IGNORED (our own monitor, MEH-4593).
-        agent_usage.current_family.set(family)
-        agent_usage.record(self._server.name, "client", family)
-        # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
-        # When anything upstream already consumed it — on production that is
-        # sentry-sdk's FastAPI integration, which reads the JSON body for its
-        # event — the SDK's read waited for a message that never comes, until
-        # the client hung up, holding its bulkhead slot the whole time. The
-        # body is read once by the route (Starlette caches it on the Request)
-        # and replayed here; later reads fall through to the real `receive`
-        # (a disconnect). Starlette's documented pattern for a body that has
-        # to be read twice.
-        replayed = False
+        # Classify this request and its tool tasks for analytics only.
+        token = agent_usage.current_family.set(family)
+        try:
+            agent_usage.record(self._server.name, "client", family)
+            # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
+            # When anything upstream already consumed it — on production that is
+            # sentry-sdk's FastAPI integration, which reads the JSON body for its
+            # event — the SDK's read waited for a message that never comes, until
+            # the client hung up, holding its bulkhead slot the whole time. The
+            # body is read once by the route (Starlette caches it on the Request)
+            # and replayed here; later reads fall through to the real `receive`
+            # (a disconnect). Starlette's documented pattern for a body that has
+            # to be read twice.
+            replayed = False
 
-        async def replay() -> Message:
-            nonlocal replayed
-            if not replayed:
-                replayed = True
-                return {"type": "http.request", "body": self._body, "more_body": False}
-            return await receive()
+            async def replay() -> Message:
+                nonlocal replayed
+                if not replayed:
+                    replayed = True
+                    return {
+                        "type": "http.request",
+                        "body": self._body,
+                        "more_body": False,
+                    }
+                return await receive()
 
-        manager = StreamableHTTPSessionManager(
-            app=self._server,
-            json_response=True,
-            stateless=True,
-            max_request_body_size=MAX_BODY_BYTES,
-        )
-        async with manager.run():
-            await manager.handle_request(scope, replay, send)
+            manager = StreamableHTTPSessionManager(
+                app=self._server,
+                json_response=True,
+                stateless=True,
+                max_request_body_size=MAX_BODY_BYTES,
+            )
+            async with manager.run():
+                await manager.handle_request(scope, replay, send)
+        finally:
+            agent_usage.current_family.reset(token)
         # The answer is sent; write the buffered counts if a minute has passed.
         await anyio.to_thread.run_sync(agent_usage.flush_if_due)
         # Starlette's Response.__call__ runs the attached background tasks

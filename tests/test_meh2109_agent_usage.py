@@ -168,31 +168,46 @@ def test_no_calls_is_an_empty_summary(db):
     }
 
 
-# MEH-4593: our own monitor and journey test are not assistants.
-_BETTER_STACK_UA = (
-    "Better Stack Better Uptime Bot Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
-)
-
-
+# MEH-4593: exclude only observed monitor/script identifiers, not arbitrary substrings.
 @pytest.mark.parametrize(
     "user_agent",
     [
-        _BETTER_STACK_UA,
-        "betterstack-monitor/1",
-        "BetterUptime",
-        "mehamakor-mcp-journey/1.0",
+        "Better Stack Better Uptime Bot Mozilla/5.0",
+        "Better Uptime Bot Mozilla/5.0",
+        "mehamakor-mcp-journey/1.0 (+https://mehamakor.co.il)",
         "mehamakor-agent-questions",
     ],
 )
-def test_monitor_and_journey_user_agents_are_not_counted(client, db, user_agent):
+def test_known_probe_responses_are_unchanged_without_client_or_tool_counts(
+    client, db, user_agent
+):
     _post(client, "tools/list", user_agent=user_agent)
+    args = {"name": "list_categories", "arguments": {}}
+    ignored = _post(client, "tools/call", args, user_agent=user_agent)
+    assert ignored["result"]["isError"] is False
     assert _rows(db) == {}
-
-
-def test_a_normal_agent_user_agent_is_still_counted_beside_the_monitor(client, db):
-    _post(client, "tools/list", user_agent=_BETTER_STACK_UA)
-    _post(client, "tools/list", user_agent="Claude-User/1.0")
-    assert {k[1:]: v for k, v in _rows(db).items() if k[1] == "client"} == {
-        ("client", "Claude"): 1
+    ordinary = _post(
+        client, "tools/call", args, user_agent="Claude-User/1.0 (betterstack)"
+    )
+    assert ordinary == ignored
+    assert _rows(db) == {
+        ("mehamakor", "client", "Claude"): 1,
+        ("mehamakor", "tool", "list_categories"): 1,
     }
+
+
+@pytest.mark.parametrize(
+    ("user_agent", "family"),
+    [
+        ("betterstack-monitor/1", OTHER),
+        ("BetterUptime", OTHER),
+        ("mehamakor-mcp-journey/1.0", OTHER),
+        ("Claude-User/1.0 (mehamakor-mcp-journey)", "Claude"),
+        ("ChatGPT-User/1.0 Better Uptime", "ChatGPT"),
+    ],
+)
+def test_unverified_user_agent_substrings_remain_counted(
+    client, db, user_agent, family
+):
+    _post(client, "tools/list", user_agent=user_agent)
+    assert _rows(db) == {("mehamakor", "client", family): 1}
