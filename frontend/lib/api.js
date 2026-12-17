@@ -242,7 +242,9 @@ api.interceptors.response.use(
     if (status >= 500 || !error.response) {
       // MEH-1943: the backend's request id, so this report and the
       // backend's own event for the same request share one `request_id` tag
-      // (the toast shows its first 8 characters as the incident code).
+      // (the toast shows its first 8 characters as the incident code; the
+      // id is a uuid4 hex, so that code is a prefix of this tag — errorRef in
+      // lib/errors.js drops anything else, keep the two in step).
       const requestId = error.response?.headers?.["x-request-id"];
       Sentry.captureException(error, {
         ...(typeof requestId === "string"

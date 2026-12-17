@@ -51,3 +51,12 @@ def test_500_without_an_incoming_id_still_returns_one():
     r = _CLIENT.get("/meh1943/boom")
     assert r.status_code == 500
     assert len(r.headers.get("x-request-id") or "") >= 8
+
+
+def test_500_never_echoes_an_invalid_incoming_id():
+    """A forged header is replaced by a fresh id, not echoed."""
+    resp = _CLIENT.get("/meh1943/boom", headers={"X-Request-ID": "not-a-uuid"})
+    assert resp.status_code == 500
+    rid = resp.headers.get("X-Request-ID")
+    assert rid and rid != "not-a-uuid"
+    assert all(c in "0123456789abcdef" for c in rid.replace("-", ""))
