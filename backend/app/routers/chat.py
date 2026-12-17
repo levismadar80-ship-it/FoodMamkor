@@ -183,7 +183,7 @@ def _strip_markdown(text: str) -> str:
 
 
 # A sentence ends at . ! ? before a space or the end, or at a line break: a
-# period inside "3.5" or "mehamakor.co.il" is not an end.
+# period inside "3.5" or inside a web address is not an end.
 _SENTENCE_END = re.compile(r"[.!?](?=\s|$)|\n")
 
 
