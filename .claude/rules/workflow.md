@@ -304,9 +304,10 @@ together" → split.
 ### `Builder-Model:` trailer — required on every commit (MEH-1668)
 
 Last block of every commit message: `Builder-Model: <model the session actually
-ran as>`. `scripts/checks/builder-model-guard.sh` (Repo guards) fails when it is
-absent from the last authored (non-merge) commit, or equals the reviewer pin in
-`claude-review.yml`. Dependabot is exempt. Never write a model you did not run as.
+ran as>`. Never write a model you did not run as. It is a record, not a gate:
+Sapir removed `builder-model-guard.sh` on 16/12 (it blocked the v1.5.47 release
+on a squash message and checked only a self-declared line). The independent
+review is the fresh reviewer subagent of rule 5a.
 
 #### It conflicts with CC's harness instructions. That conflict is DECIDED: the repo wins (MEH-1718)
 
@@ -393,6 +394,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 22. **Copy approval gate before Linear issue creation (MEH-579 lesson, May 14 2026).**
     User-facing copy is approved verbatim by Smadar in conversation before it
     goes into an issue (draft → explicit approval per string → then the issue).
+    Exception (Sapir 09/12): generic UI copy in the wording big sites use
+    (labels, buttons, empty states, field names, errors) is approved without
+    her, after the Hebrew skills and a cold read (STANDING_RULES «Generic UI
+    copy does not wait for her»).
 23. **`/goal` merge gate for UI work (MEH-571 + MEH-579 lessons, May 14 2026).**
     A `/goal` must never race a human confirmation against a mechanical
     auto-close.
@@ -560,12 +565,14 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (quota, cancelled, unreachable), from CC's own local production build, and
     the PR says so; (3) every reviewer / CI-bot comment newer than the last push
     answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
-    answered; (5) every Hebrew string diffed against the card's approved table.
+    answered; (5) every Hebrew string diffed against the card's approved table
+    (generic UI copy excepted, rule 22).
     Then add the `merge-queue` label: Mergify squash-merges it when the
     required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
     «Merge queue»). The label goes on last, after all five and rules 39–40:
-    Mergify reads only `CI gate`, `Deploy gate` and `Staging health`, never
-    the reviewer, the E2E quote or the screenshots. `do-not-merge` keeps a
+    Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health` and
+    `Repo guards` on the PR, then `E2E gate` on its batch), never the
+    reviewer or the screenshots. `do-not-merge` keeps a
     PR out of the queue. Confirm the staging deploy is green, and report (card ·
     PR · what changed · screenshots · next item). "Changes what users see" = any
     rendered pixel or copy on any surface, `/admin` included; unsure → treat it
@@ -587,20 +594,21 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     quote that run. If any of the three is missing, don't merge.
     `--fail-on-flaky-tests` stays on; this never loosens the gate. A flake
     with no card gets one before the merge (#4316).
-40. **A PR that touches `frontend/` or `backend/app` carries the `run-e2e`
-    label before it merges, and the PR body quotes the E2E result (Sapir
-    11/11).** Quote it — each shard's `N passed` / `N failed` / `N flaky`, or
-    the `✘` lines — never "E2E gate: success". **A gate that aggregated a
-    SKIPPED run is not evidence**: `Playwright E2E` skips on a feature PR whose
-    paths it does not cover and that lacks the label (MEH-2956), and an
-    `E2E gate` run that predates MEH-2956 reports `success` either way. In
-    private CI mode (testing.md «Two CI modes», MEH-3453) the label is also
-    what starts the run at all; the shard count is 4 on a public PR, 2 else. Read per-JOB conclusions, not the run's (a cancelled shadow job makes
-    the run read `cancelled`). Rule 39 = when a red may be passed; this = there
-    must be a run at all. Exempt: a PR whose only `frontend/` files are unit tests
-    (`frontend/__tests__/**`, `*.test.*` outside `frontend/e2e/`) — the E2E
-    suite neither runs nor ships them (Sapir 22/11, MEH-3694;
-    `pr-evidence-guard.sh` holds it). It still needs the rule-5a reviewer.
+40. **A PR that touches `frontend/` or `backend/app` gets the full E2E
+    before it reaches staging, once per merge-queue batch (Sapir 13/12,
+    MEH-4440; was: a `run-e2e` label on every PR, Sapir 11/11).** It gets the
+    `merge-queue` label; Mergify tests up to 5 queued PRs together on a
+    `mergify/merge-queue/*` draft PR, and `E2E gate` is a merge condition there
+    (`.mergify.yml`), so nothing merges without a full run. A red batch is
+    split until the PR that broke it leaves the queue. `run-e2e` stays as an
+    optional early run for a risky PR; `pr-evidence-guard.sh` no longer
+    requires it. When a batch is red, quote it as before — each shard's
+    `N passed` / `N failed` / `N flaky`, or the `✘` lines — never
+    "E2E gate: success". **A gate that aggregated a SKIPPED run is not
+    evidence** (MEH-2956). Read per-JOB conclusions, not the run's (a cancelled
+    shadow job makes the run read `cancelled`). Rule 39 = when a red may be
+    passed; this = there must be a run at all. Unit-test-only PRs still need
+    the rule-5a reviewer.
 41. **Nothing merges to staging while staging is red — any session, any PR
     (Sapir 11/11).** The only PR that may merge into a red staging is the one
     that fixes the red, and its body says so.
@@ -649,11 +657,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
     | Task | Skills |
     |---|---|
-    | New / changed page, block, component | `critique`, `design-review:design-principles`; before PR `polish` |
+    | New / changed page, block, component | `critique`, `design-review:design-principles`, `web-design-guidelines` (Vercel's Web Interface Guidelines); before PR `polish` |
     | Any feature an owner fills or a customer sees on a business page, an email or a card (MEH-4423) | `business-type-check` — walk it through the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`, blocking) |
     | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
     | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
-    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22) |
+    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22, except generic UI copy) |
     | A new or changed business guide (`/about/for-businesses/guides`) | read `docs/guides/WRITING_GUIDES.md` first (shape, no second guide on one topic); `hebrew-content-writer`, `clarify` |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
@@ -665,10 +673,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |
     | Errors, edge cases, empty states | `harden` |
-    | Speed | `optimize` |
+    | Speed | `optimize`, `vercel-react-best-practices` |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |
-    | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits; `security-review` for auth / upload / routers |
+    | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the `rules/` file that matches the diff, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
 
 44. **Three first-frame questions before code that changes a public page
     (Sapir 30/11, MEH-4064).** For every part the card adds or changes on a
@@ -706,6 +714,16 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     in-view hook was half written for MEH-3987 before the search showed the
     installed framer-motion has a documented `useInView`, and that motion
     14.9 has an undocumented switch for the same case.
+    **The same holds for a check, a checklist, a review or a process (Sapir
+    15/12/2026).** Before building one, look for a ready-made skill first:
+    github.com/vercel-labs/agent-skills, github.com/anthropics/skills,
+    skills.sh, claude-plugins.dev. A fitting one is read and vetted under
+    [skills.md](./skills.md) and used or proposed to Sapir; the PR's
+    `Existing solution:` line names what was searched. Precedent: Vercel's
+    web-design-guidelines and react-best-practices skills were public
+    while the repo grew its own page checks, and nobody recommended them
+    (PR #6646). A monthly scan for new skills is in
+    `docs/ops/recurring-checks.md`.
 46. **A PR opens as a draft with its whole body and every label, and is
     marked ready once (Sapir 02/12, MEH-4173).** Every label, unlabel and body
     edit on a ready PR starts its own `PR Checks` run, and `run-e2e` added after
@@ -753,6 +771,25 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     ג׳, and no page said they exist until the 09/12 audit. A monthly
     features-vs-copy check (`docs/audits/announce-check.md`) catches what a
     PR line cannot: a tool whose line said «later».
+
+49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).**
+    A thread never creates a recurring scheduled task (`create_trigger` with a
+    cron, a «routine»), on any account. A need that repeats becomes, in this
+    order: (1) code that runs free on a clock (GitHub Actions `schedule`,
+    Apps Script, a Cloudflare Worker) and opens a GitHub issue only when
+    something is wrong; (2) if it needs judgement, a monthly or quarterly
+    reminder issue that the same code opens, and Sapir decides whether a
+    thread runs it. Either way the check gets its row in
+    `docs/ops/recurring-checks.md` in the same PR, and a check that is not
+    there does not exist. A one-shot reminder for a thread's own follow-up
+    (`send_later`) is allowed. Why: on 16/12 two accounts held about 20
+    scheduled tasks, most paused, and nobody could say what existed; each run
+    spent model quota on work a script does for free (Google SRE «toil»).
+    No hook can block it here (project threads load no repo hooks,
+    security.md «Runtime guardrails in threads»). The weekly maintenance run
+    checks `recurring-checks.md` against `.github/workflows/` only
+    (its drift script); an Apps Script, a Worker or a
+    server job is matched to its row by the rule-5a reviewer alone.
 
 ---
 

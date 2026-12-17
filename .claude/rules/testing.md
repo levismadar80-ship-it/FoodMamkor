@@ -276,11 +276,21 @@ second person who did not write it reads it; GOV.UK and 18F test words by asking
 reader what a sentence means. The persona pass chosen on 04/12 (MEH-4320) lived
 only in project memory and never ran again; this is that pass, written down.
 
-**RED-tier PRs: the fresh reviewer runs on Fable (Sapir 15/11, MEH-3271).** For a
-RED-tier PR (auth, schema/Alembic, security, central components, prod — ADR-016)
-the rule-5a reviewer subagent is started with `model: "fable"`. If Fable is
-refused or its usage is exhausted, run the same reviewer on Opus and say so in
-the PR body — never skip the review. YELLOW/GREEN keep the default reviewer.
+**RED-tier PRs: Sonnet first, Fable only when needed (Sapir 15/12/2026, card; replaces
+MEH-3271's Fable-always of 15/11).** For a RED-tier PR (auth, schema/Alembic, security,
+central components, prod — ADR-016) the rule-5a review runs as **narrow Sonnet passes**:
+each pass gets one question (e.g. «where can a naive datetime meet an aware one inside a
+broad except»), the files it covers, and writes its findings to a file, so a container
+reset loses one pass, not the review. Fable runs only when (a) a Sonnet finding is real
+but Sonnet cannot settle it, or (b) the diff is small (under ~300 changed lines) and
+touches `auth.py`, `upload.py`, permissions or an Alembic revision. Fable then gets only
+that question and those files, never the whole PR with an open brief. Why: on 15/12 a
+Fable review of a 90-file PR with a broad brief ran long and was stopped; three narrow
+Sonnet passes did the same job in 4 minutes and found five real spots. Cascade research:
+two tiers (cheap, then strong) capture nearly all the gain (arxiv 2605.06350). The PR body
+says which: `Reviewer: Sonnet ×N passes (…)` plus `Fable: <what it was asked and found>`
+or `Fable: not needed — <why>`. Never skip the review. YELLOW/GREEN keep the default
+reviewer.
 
 **Round cap (MEH-2334):** if a 3rd adversarial round on one PR still produces new
 findings, stop the fix loop and hand Sapir the remaining findings as one list,
@@ -357,6 +367,9 @@ ready.
 `CI_MODE=private`). Private runs on Sapir's `self-hosted` runner, with E2E only
 on a `run-e2e` PR, the nightly and a manual run: a PR without the label gets no
 E2E job and no `E2E gate` at all — that is the mode, not a broken trigger.
+A Mergify batch PR (`mergify/merge-queue/*`, MEH-4440) is treated as a ready
+`run-e2e` PR in both modes (`docs/ci/merge-queue-batches.patch.md`), so every
+batch runs the full E2E, WebKit core included.
 Shard counts and schedules: `.github/workflows/e2e.yml`.
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
 `frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging
