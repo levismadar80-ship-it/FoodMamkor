@@ -27,6 +27,8 @@
 
 set -uo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/lib/exact-pr-diff.sh"
+
 # The first pull request each line blocks. Older ones are warned.
 FIRST_PR_PRIVACY=6064
 FIRST_PR_OTHER=6065
@@ -60,6 +62,7 @@ pr_number() {
 changed_files() {
   if [ -n "${TEXT_MAP_CHANGED+x}" ]; then printf '%s\n' "$TEXT_MAP_CHANGED"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
+  exact_pr_diff --name-only && return 0
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
   git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null
