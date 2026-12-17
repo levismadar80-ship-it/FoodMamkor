@@ -1912,6 +1912,21 @@ survives across Railway builds. When only app code changes (not deps), the
 `uv sync` layer is a cache hit and the build skips re-downloading packages
 entirely.
 
+### The image runs without root, from a pinned uv (MEH-4270, 17/12/2026)
+
+- The API image (`Dockerfile`, used by the Railway service `FoodMamkor` in
+  staging and production) ends with `USER app` (uid 10001). The code under
+  `/app` stays owned by root: the server reads it but cannot rewrite it.
+  Bytecode is compiled at build time for the same reason.
+- Nothing writes to the image at runtime, and neither environment mounts a
+  volume on this service (checked 17/12/2026). Railway mounts a volume as
+  root, so a volume added later needs its path given to `app`, or
+  `RAILWAY_RUN_UID=0` on the service (Railway docs, «Volumes»).
+- `uv` is copied from `ghcr.io/astral-sh/uv:<version>@sha256:<digest>`, never
+  `:latest`. To move it, take the version from pypi.org/project/uv and the
+  index digest of that tag. `tests/test_meh4270_dockerfile_nonroot.py` holds
+  both rules.
+
 ## 10. MEH-408 Phase 2 — Backup Operations
 
 Daily off-Railway snapshot of the production DB to Cloudflare R2.
