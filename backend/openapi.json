@@ -53245,7 +53245,7 @@
         ]
       },
       "post": {
-        "description": "Turn on «התראה בטלפון על הזמנה חדשה» for this browser.",
+        "description": "Turn on «התראה על הזמנה חדשה, גם כשהאתר סגור» for this browser.",
         "operationId": "save_push_subscription_producers_me_push_subscription_post",
         "requestBody": {
           "content": {
