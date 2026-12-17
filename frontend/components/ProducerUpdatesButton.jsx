@@ -220,6 +220,7 @@ export default function ProducerUpdatesButton({
   useEffect(() => {
     if (!intentRef.current || prefs === null || loadFailed || busy) return;
     intentRef.current = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- runs the guest's saved post-login action once; was hidden behind a ref before MEH-4167
     if (!on) toggleForIntent();
   }, [prefs, on, busy, loadFailed]);
 

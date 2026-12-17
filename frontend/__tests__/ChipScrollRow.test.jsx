@@ -58,6 +58,10 @@ function setScrollGeometry(container, { scrollWidth, clientWidth, scrollLeft }) 
   return scroller;
 }
 
+function endSpacer(container) {
+  return container.querySelector("div.shrink-0.w-12");
+}
+
 function renderRow(props = {}) {
   return render(
     <ChipScrollRow
@@ -130,13 +134,13 @@ describe("ChipScrollRow — conditional end spacer + shared gutter (MEH-1572)", 
   it("non-overflowing row renders NO end spacer (zero trailing dead space)", () => {
     const { container } = renderRow();
     setScrollGeometry(container, { scrollWidth: 500, clientWidth: 500, scrollLeft: 0 });
-    expect(container.querySelector("div.shrink-0.w-12")).toBeNull();
+    expect(endSpacer(container)).toBeNull();
   });
 
   it("overflowing row still reserves the w-12 spacer", () => {
     const { container } = renderRow();
     setScrollGeometry(container, { scrollWidth: 1000, clientWidth: 500, scrollLeft: -100 });
-    expect(container.querySelector("div.shrink-0.w-12")).not.toBeNull();
+    expect(endSpacer(container)).not.toBeNull();
   });
 
   // MEH-4167: the spacer flag moved from a render-time ref to state. Walk the
@@ -145,7 +149,7 @@ describe("ChipScrollRow — conditional end spacer + shared gutter (MEH-1572)", 
   // that fits drops it and stays settled, real overflow brings it back.
   it("spacer cycle: mounts on overflow, drops and settles when content fits, comes back", () => {
     const { container } = renderRow();
-    const spacer = () => container.querySelector("div.shrink-0.w-12");
+    const spacer = () => endSpacer(container);
     const scroller = getScroller(container);
     let content = 1000;
     Object.defineProperty(scroller, "scrollWidth", {
@@ -602,7 +606,7 @@ describe("ChipScrollRow — re-pin to inline-start after overflow appears (MEH-2
   // Control for the two "no pin" cases: overflow detection really fired (the
   // end spacer only mounts on hasOverflow), so their silence is not vacuous.
   function expectOverflowDetected(container) {
-    expect(container.querySelector("div.shrink-0.w-12")).not.toBeNull();
+    expect(endSpacer(container)).not.toBeNull();
   }
 
   it("untouched row, no active filter → pins to the start once overflow appears", () => {
