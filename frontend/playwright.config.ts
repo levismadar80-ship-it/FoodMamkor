@@ -89,6 +89,9 @@ export default defineConfig({
   // runner-generated via .github/workflows/vrt-update.yml (workflow_dispatch).
   testMatch: ["e2e/flows/**/*.spec.ts", "e2e/visual/**/*.spec.ts"],
   fullyParallel: true,
+  // Playwright best practices (MEH-4707): a stray test.only must fail CI, not
+  // quietly run one test and skip the rest of the suite.
+  forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : undefined,
  reporter: process.env.CI

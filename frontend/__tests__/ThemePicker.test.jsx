@@ -3,8 +3,8 @@
  * (the <html data-theme> attribute the CSS reads) and is remembered
  * (localStorage, read by the pre-paint script on the next load).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import ThemePicker from "@/components/ThemePicker";
 import { THEME_KEY } from "@/lib/theme-choice";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
@@ -25,7 +25,6 @@ beforeEach(() => {
   html.removeAttribute("data-theme");
   html.setAttribute("dir", "rtl");
 });
-afterEach(cleanup);
 
 describe("ThemePicker", () => {
   it("offers the three choices under «מראה», light checked by default", () => {
