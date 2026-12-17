@@ -16,9 +16,8 @@
  *           MEH-4200 (right after the owner adds an order, the list that
  *           holds it is open); MEH-4518 (a search by name or phone above
  *           the lists; while it is on, its results replace them);
- *           MEH-4464 («היום» and «הסתיימו» also hold the
- *           business's group buys and surprise bags, with a type filter when
- *           a list has more than one kind)
+ *           MEH-4464 («היום» and «הסתיימו» also hold group buys and bags,
+ *           with a type filter); MEH-4296 («בחירת כמה הזמנות», OrdersBulkSelect)
  */
 
 import { useState } from "react";
@@ -37,6 +36,7 @@ import OrderCard from "./OrderCard";
 import { OrderSearchField, OrderSearchResults } from "./OrderSearch";
 import Pressable from "@/components/ui/Pressable";
 import ToolItemCard from "./ToolItemCard";  // MEH-4464
+import OrdersBulkSelect from "./OrdersBulkSelect";  // MEH-4296
 
 const Empty = /** @type {any} */ (EmptyState);
 const PANEL_ID = "orders-panel";
@@ -236,11 +236,13 @@ function BoardLists({ counted, owed, filtering, current, pick, shown, shownTools
           <ListTabs lists={counted} current={current} onPick={pick} />
           <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(current)} className="space-y-3">
             <KindFilter kinds={kinds} value={shownKind} onChange={setKind} />
-            {shown.length + shownTools.length === 0 ? (
-              <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
-            ) : (
-              <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} ended={current === "done"} handOver={handOver} />
-            )}
+            <OrdersBulkSelect key={current} list={current} orders={shown} onChanged={onChanged}>
+              {shown.length + shownTools.length === 0 ? (
+                <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
+              ) : (
+                <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} ended={current === "done"} handOver={handOver} />
+              )}
+            </OrdersBulkSelect>
           </div>
         </>
       )}
