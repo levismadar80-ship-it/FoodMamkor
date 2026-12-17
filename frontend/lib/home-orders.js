@@ -30,7 +30,7 @@ const ms = (iso) => {
  * @returns {T[]}
  */
 export function activeOrders(orders) {
-  return orders.filter((o) => !ORDER_CLOSED.has(o.status)).toSorted((first, second) => ms(first.slot_start) - ms(second.slot_start));
+  return orders.filter((o) => !ORDER_CLOSED.has(o.status)).sort((first, second) => ms(first.slot_start) - ms(second.slot_start));
 }
 
 /**
@@ -43,7 +43,7 @@ export function activeOrders(orders) {
 export function orderAgainList(orders) {
   const seen = new Set();
   const out = [];
-  const newestFirst = orders.toSorted((first, second) => ms(second.created_at) - ms(first.created_at));
+  const newestFirst = [...orders].sort((first, second) => ms(second.created_at) - ms(first.created_at));
   for (const o of newestFirst) {
     if (seen.has(o.producer_id) || !canOrderAgain(o)) continue;
     seen.add(o.producer_id);

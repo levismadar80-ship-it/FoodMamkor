@@ -236,6 +236,13 @@ async function stubSuccessfulLogin(page: Page) {
   await page.route("**/api/users/me/saved/ids", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
+  // MEH-4697: same trap, third call. The home page now reads
+  // GET /users/me/product-orders once signed in («להזמין שוב» shelf and the
+  // active-order bar): 401 → refresh 401 → token wiped, and C2's reopened tab
+  // found `token: null` on all three projects.
+  await page.route("**/api/users/me/product-orders", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: '{"orders":[]}' }),
+  );
   await page.route("**/api/auth/login", (route) =>
     route.fulfill({
       status: 200,
