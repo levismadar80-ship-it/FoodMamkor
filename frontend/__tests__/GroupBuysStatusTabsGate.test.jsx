@@ -4,8 +4,8 @@
  * Counts come from GET /group-buys/counts (same query as the list, backend
  * tests/test_meh3128_group_buy_counts.py).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -45,7 +45,6 @@ const tabs = () =>
   ["status_open", "status_funded", "status_fulfilled"].filter((k) => screen.queryByText(`${NS}.${k}`));
 
 beforeEach(() => api.get.mockClear());
-afterEach(cleanup);
 
 describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
   it("many with rows → those; a 0 tab is not drawn", async () => {

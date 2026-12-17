@@ -89,7 +89,6 @@ beforeEach(() => {
   api.get.mockReset();
   api.get.mockResolvedValue({ data: ROWS });
 });
-afterEach(cleanup);
 
 describe("approved copy (MEH-3118 rows 7–9)", () => {
   it("is word for word", () => {
@@ -200,7 +199,7 @@ describe("the chips on the list", () => {
     await screen.findByText("event today");
     fireEvent.click(chip("when:today"));
     fireEvent.click(chip("טעימות"));
-    await waitFor(() => expect(screen.getByText("events.list.no_results_cta")).toBeTruthy());
+    expect(await screen.findByText("events.list.no_results_cta")).toBeTruthy();
     expect(chip("when:today")).not.toBeNull(); // the way back is still there
     expect(chip("when:today").dataset.active).toBe("true");
   });

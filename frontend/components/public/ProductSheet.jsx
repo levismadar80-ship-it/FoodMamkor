@@ -24,6 +24,8 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
+import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
+import { pickedOf } from "@/lib/product-variants";
 import {
   formatPriceRange,
   getWhatsAppHref,
@@ -164,6 +166,9 @@ export default function ProductSheet({
   // when the business takes orders; null otherwise. Only read by the variants
   // block — a product with two or more variants is added from here.
   order = null,
+  // MEH-4692: true while a business that takes site orders is still loading
+  // its order menu; the footer then waits with the quiet contact link.
+  menuPending = false,
   // Stable frame while paging: true when ANY product in the list the
   // sheet pages through has a photo. Then every product, photo or not, gets the
   // same 4:3 frame, so paging never resizes the picture (Instagram crops every
@@ -402,6 +407,33 @@ export default function ProductSheet({
   // phone, WhatsApp stays reachable as a TEXT link — one loud CTA per sheet, so
   // the chosen channel is not visually contested (MEH-1901 layout invariant).
   const showSecondaryWa = !waIsPrimary && Boolean(waHref);
+
+  // MEH-4692: a product she can order on the site is ordered, not asked about.
+  // The sheet used to end on the contact button whatever the business offered,
+  // so a plain product (no sizes, no add-ons) had no way into the cart from
+  // here at all: ProductOrderBlock renders only for a product with a choice.
+  // Now the footer leads with the SAME control the product row carries
+  // (RowOrderControl — one rule for "how she acts on this product", so the
+  // row and the sheet cannot disagree again), and the contact drops to the
+  // quiet text link, as ContactCard and the sticky bar did in MEH-4001.
+  // A product with a choice keeps its «הוספה» per size in the body; a product
+  // the owner marked out keeps the wide «לעדכן אותי» in the body.
+  // A shared `?product=` link opens the sheet as soon as the page hydrates,
+  // before the order menu arrives. At a business that takes site orders the
+  // footer then waits quietly (contact as the text link) instead of flashing
+  // the loud contact button that «הוספה» replaces a moment later.
+  // `menuPending` is the order cart's own "still reading the menu" flag
+  // (use-order-cart.js `pending`): once the read ends with no menu (failed,
+  // paused, nothing orderable) the loud contact button comes back.
+  const canOrder = Boolean(order?.orderable && order.onChange);
+  const orderHere = canOrder || menuPending;
+  // Marked out by the owner: the body's wide «לעדכן אותי» stands in — unless
+  // she already has it in the cart, when the stepper stays for «−», as on the row.
+  const inCart = canOrder && pickedOf(order.picks ?? {}, String(order.orderable.id)) > 0;
+  const footerOrder =
+    canOrder &&
+    (order.orderable.in_stock || inCart) &&
+    !addedInSheet(order.orderable);
 
   // MEH-2045: the POSITIONS mirror themselves (logical start-/end-), the
   // GLYPHS do not — a caret is a picture, so it has to be chosen per direction
@@ -668,7 +700,7 @@ export default function ProductSheet({
             />
             {/* MEH-4000 follow-up (placement A): the wide «לעדכן אותי» for a
                 product the owner marked out. */}
-            {order?.orderable && !order.orderable.in_stock && (
+            {order?.orderable && !order.orderable.in_stock && !footerOrder && (
               <RestockControl
                 producerId={producer?.id}
                 productId={order.orderable.id}
@@ -681,7 +713,43 @@ export default function ProductSheet({
 
         {/* No footer at all only when BOTH the chosen channel's field and the
             phone are missing — the one state with genuinely nothing to offer. */}
-        {primaryHref && (
+        {orderHere && (footerOrder || primaryHref) && (
+          <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+            {footerOrder && (
+              <div className="flex justify-center" data-testid="product-sheet-order">
+                <RowOrderControl
+                  orderable={order.orderable}
+                  picks={order.picks ?? {}}
+                  onChange={order.onChange}
+                  onChoose={() => {}}
+                  producerId={producer?.id}
+                />
+              </div>
+            )}
+            {primaryHref && (
+              <ExternalLink
+                href={primaryFinalHref}
+                {...(waIsPrimary || primaryExternal
+                  ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }
+                  : {})}
+                data-testid="product-sheet-contact-secondary"
+                data-method={primaryMethod}
+                onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
+                className={`${footerOrder ? "mt-3 " : ""}flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
+              >
+                {waIsPrimary && <WhatsappLogo size={16} weight="fill" aria-hidden="true" />}
+                {/* «או …» only beside the add control it is the other option to. */}
+                {!waIsPrimary
+                  ? getPrimaryContactLabel(producer, t)
+                  : footerOrder
+                    ? t("producer.detail.sections.products.sheet_secondary_wa")
+                    : t("producer.detail.sections.products.sheet_cta")}
+              </ExternalLink>
+            )}
+          </div>
+        )}
+
+        {!orderHere && primaryHref && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
             <ExternalLink
               href={primaryFinalHref}

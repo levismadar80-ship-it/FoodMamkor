@@ -161,7 +161,7 @@ describe("HomeWhatsOn — fetches only near the viewport (MEH-2233)", () => {
     responses.current = { [EVENTS]: [event(1, "2026-08-15")] };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
     expect(get.mock.calls.map((c) => c[0]).sort()).toEqual([EVENTS, GROUP_BUYS, RESCUE, EXPERIENCES].sort());
     expect(get).toHaveBeenCalledTimes(4);
     expect(observers[0].disconnected).toBe(true);
@@ -172,7 +172,7 @@ describe("HomeWhatsOn — fetches only near the viewport (MEH-2233)", () => {
     responses.current = { [EVENTS]: [event(1, "2026-08-15")] };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     render(<HomeWhatsOn />);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
   });
 
   it("the pilot being off asks nothing of /rescue (lib/use-hub-nav-gate.js:81's rule)", async () => {
@@ -180,7 +180,7 @@ describe("HomeWhatsOn — fetches only near the viewport (MEH-2233)", () => {
     responses.current = { [EVENTS]: [event(1, "2026-08-15")] };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
     expect(get.mock.calls.map((c) => c[0])).not.toContain(RESCUE);
   });
 });
@@ -207,7 +207,7 @@ describe("HomeWhatsOn — nothing to show means no section at all", () => {
     responses.current = { [EVENTS]: { oops: true }, [GROUP_BUYS]: [groupBuy(9, "2026-08-10T12:00:00Z")] };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
     const types = screen.getAllByTestId("whats-on-row").map((r) => r.getAttribute("data-type"));
     expect(types).toEqual(["groupBuy"]);
   });
@@ -741,8 +741,9 @@ describe("HomeWhatsOn — what one row says", () => {
   it("does not add an eyebrow or a second navigation row", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
     expect(screen.queryByText("קרוב לבית")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "מה קורה אצל בתי העסק" })).toBeTruthy();
     const more = screen.getByRole("link", { name: "עוד: מה קורה אצל בתי העסק" });
     expect(screen.getAllByTestId("whats-on-group-header").some((header) => header.contains(more))).toBe(true);
   });

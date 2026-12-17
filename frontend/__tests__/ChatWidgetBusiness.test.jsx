@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within, fireEvent, act, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -60,7 +60,6 @@ beforeEach(() => {
   post.mockResolvedValue({ data: { reply: "תשובה" } });
   localStorage.setItem("chatWasOpened", "true");
 });
-afterEach(cleanup);
 
 describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", (_label, desktop) => {
   beforeEach(() => mockMatchMedia(desktop));
@@ -321,7 +320,7 @@ describe("MEH-3513: after an answer — follow-ups and «ask the business»", ()
     await act(async () => {
       fireEvent.click(within(screen.getByTestId("business-chat-prompt")).getByRole("button", { name: label }));
     });
-    await waitFor(() => expect(screen.getByText("תשובה")).toBeInTheDocument());
+    expect(await screen.findByText("תשובה")).toBeInTheDocument();
     return within(screen.getByRole("dialog"));
   }
 

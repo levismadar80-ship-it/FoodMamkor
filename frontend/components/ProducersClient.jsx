@@ -74,6 +74,7 @@ import { useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
+import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 
@@ -1273,8 +1274,9 @@ export default function ProducersClient({
       {(counterText || hasActiveChips) && (
         <div className="mb-3 text-sm max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1" data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
-            <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" data-testid="producers-results-counter" aria-live="polite">
-              {counterText}
+            {/* MEH-4709: holds the count's place while a filtered list loads. */}
+            <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" aria-live="polite">
+              <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
             <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
             <SortSelect

@@ -3,9 +3,9 @@
  * status «open» with no city (and its tab counts) at build/ISR time; the client
  * uses that once and fetches every later list as before. null = fetch, as before.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -57,7 +57,6 @@ beforeEach(() => {
     Promise.resolve({ data: url === "/group-buys/counts" ? COUNTS : [{ ...GB, id: "gb-from-client" }] }),
   );
 });
-afterEach(cleanup);
 
 describe("/group-buys server-first list (MEH-2233)", () => {
   it("the server HTML holds the cards, not the skeleton", () => {

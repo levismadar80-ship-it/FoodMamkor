@@ -66,7 +66,6 @@ beforeEach(() => {
   localStorage.clear();
   mockApi();
 });
-afterEach(cleanup);
 
 describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () => {
   it("a saved city leaves the field empty after the load and asks for no city", async () => {
