@@ -15,7 +15,7 @@
  *           One switch, on the server — no second env var to keep in step.
  * Related:  lib/generated/api.zod.js (response schemas, generated),
  *           backend/app/routers/product_order_business.py
- * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory) · MEH-4233 (open and closed lists in one request each)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory) · MEH-4233 (open and closed lists in one request each) · MEH-4296 (actMany)
  */
 
 import api from "@/lib/api";
@@ -371,6 +371,19 @@ export async function pendingCount() {
  */
 export async function act(orderId, action, body = {}) {
   const { data } = await api.post(`/producers/me/product-orders/${orderId}/${action}`, body);
+  return data;
+}
+
+/**
+ * MEH-4296: «לאשר» or «מוכנה לאיסוף» for several orders at once. Each moves
+ * as its own button would move it; one that cannot move is left as it was
+ * and counted in `skipped`.
+ * @param {"confirm"|"ready"} action
+ * @param {string[]} orderIds
+ * @returns {Promise<{ orders: any[], skipped: number }>}
+ */
+export async function actMany(action, orderIds) {
+  const { data } = await api.post("/producers/me/product-orders/bulk", { action, order_ids: orderIds });
   return data;
 }
 
