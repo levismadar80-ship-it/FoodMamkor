@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import ProducersClient from "@/components/ProducersClient";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
@@ -345,24 +345,26 @@ describe("search control line keeps the count's slot while loading (MEH-4709)", 
         : Promise.resolve({ data: [], headers: { "x-total-count": "0" } }),
     );
     render(<ProducersClient {...PROPS} />);
-    expect(line().querySelector('[data-testid="producers-results-counter-slot"]')).not.toBeNull();
-    expect(line().querySelector('[data-testid="producers-results-counter"]')).toBeNull();
+    expect(within(line()).getByTestId("producers-results-counter-slot")).toBeInTheDocument();
+    expect(within(line()).queryByTestId("producers-results-counter")).toBeNull();
     // The slot sits before the search chip, where the count will be.
+    // eslint-disable-next-line testing-library/no-node-access -- the order and number of the line's own items is the layout under test (MEH-4709); no query reads sibling order
     const kids = [...line().children].map((c) => c.dataset.testid ?? "");
     expect(kids.indexOf("producers-results-counter-slot")).toBeLessThan(kids.indexOf("active-search-chip"));
 
     answer({ data: [ONE], headers: { "x-total-count": "1" } });
-    await waitFor(() => expect(line().querySelector('[data-testid="producers-results-counter"]')).not.toBeNull());
-    expect(line().querySelector('[data-testid="producers-results-counter-slot"]')).toBeNull();
+    await waitFor(() => expect(within(line()).getByTestId("producers-results-counter")).toBeInTheDocument());
+    expect(within(line()).queryByTestId("producers-results-counter-slot")).toBeNull();
     // Same number of items on the line before and after: slot ↔ count.
+    // eslint-disable-next-line testing-library/no-node-access -- the order and number of the line's own items is the layout under test (MEH-4709); no query reads sibling order
     expect(line().children.length).toBe(kids.length);
   });
 
   it("loaded with 0 results → neither slot nor count (the empty state takes over)", async () => {
     params = { q: "גבינה" };
     render(<ProducersClient {...PROPS} />);
-    await waitFor(() => expect(line().querySelector('[data-testid="producers-results-counter-slot"]')).toBeNull());
-    expect(line().querySelector('[data-testid="producers-results-counter"]')).toBeNull();
+    await waitFor(() => expect(within(line()).queryByTestId("producers-results-counter-slot")).toBeNull());
+    expect(within(line()).queryByTestId("producers-results-counter")).toBeNull();
   });
 
   it("regression pin (passes on the old code too): no active filter → no slot, the count comes with the server page", () => {
