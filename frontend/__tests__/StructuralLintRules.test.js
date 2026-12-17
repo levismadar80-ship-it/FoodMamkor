@@ -82,6 +82,14 @@ describe("structural/kept-page-motion", () => {
   });
 
   it.each([
+    'const { motion } = require("framer-motion");',
+    'export { motion } from "framer-motion";',
+    'const M = dynamic(() => import("motion/react").then((m) => m.motion.div));',
+  ])("a file that names the package another way counts too: %s", (head) => {
+    expect(ids(R, `${head}\nconst A = () => <motion.div initial={{ opacity: 0 }} />;`)).toEqual(["pose"]);
+  });
+
+  it.each([
     "<motion.div initial={false} animate={{ opacity: 1 }} />",
     "<motion.div animate={{ opacity: 1 }} />",
     "<motion.div {...{ initial: false }} />",
@@ -126,10 +134,21 @@ describe("structural/no-route-push-state", () => {
     "window?.history?.pushState(null, '', u);",
     'window.history["pushState"](null, "", u);',
     'globalThis.history.pushState(null, "", u);',
+    "document.defaultView.history.pushState(null, '', '/events');",
+    // looks like a same-path push, but the path is not this page's
+    'const path = "/experiences";\nwindow.history.pushState(null, "", `${path}?${qs}`);',
+    'let path = window.location.pathname;\npath = "/x";\nwindow.history.pushState(null, "", path);',
   ])("reports %s", (code) => {
     expect(ids(R, code)).toEqual(["push"]);
   });
-  it.each(['router.push("/events");', 'window.history.replaceState(null, "", u);', "// history.pushState is banned"])("leaves alone %s", (code) => {
+  it.each([
+    'router.push("/events");',
+    'window.history.replaceState(null, "", u);',
+    "// history.pushState is banned",
+    // MEH-1084's same-path query push, verbatim from components/ProducersClient.jsx
+    'const path = window.location.pathname;\nconst url = qs ? `${path}?${qs}` : path;\nwindow.history.pushState(null, "", url);',
+    'window.history.pushState(null, "", window.location.pathname + "?" + qs);',
+  ])("leaves alone %s", (code) => {
     expect(ids(R, code)).toEqual([]);
   });
 });
@@ -190,6 +209,7 @@ describe("structural/clipboard-owner", () => {
     'ok = document.execCommand("copy");',
     "window.navigator.clipboard.writeText(x);",
     "globalThis.navigator.clipboard.writeText(x);",
+    "document.defaultView.navigator.clipboard.writeText(x);",
     "let clipboard; ({ clipboard } = navigator);",
   ])("reports %s", (code) => {
     expect(ids(R, code)).toEqual(["clip"]);
@@ -238,18 +258,37 @@ describe("wired through the repo's eslint.config.mjs", () => {
     expect(structural(results).map((m) => m.ruleId)).toEqual(["structural/no-route-push-state"]);
   });
 
-  // eslint.config.mjs turns two rules off for one file each. The old guards
-  // capped each exception at its one known call; this keeps that cap: with the
+  // eslint.config.mjs turns clipboard-owner off for one file. The old guard
+  // capped that exception at its one known call; this keeps the cap: with the
   // rule switched back on, the file has exactly one hit.
-  it.each([
-    ["components/ProducersClient.jsx", "no-route-push-state"],
-    ["app/[locale]/admin/producers/AdminDraftClaimActions.jsx", "clipboard-owner"],
-  ])("%s has exactly one %s call, the one its exception names", (rel, rule) => {
+  it("AdminDraftClaimActions.jsx has exactly one hand-written clipboard write", () => {
+    const rel = "app/[locale]/admin/producers/AdminDraftClaimActions.jsx";
     const src = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
     // The file's own eslint-disable lines name rules this bare Linter has not
     // loaded; only this rule's messages are counted.
-    const hits = ids(rule, src, rel).filter((id) => !id.startsWith("fatal:"));
-    expect(hits).toEqual([rule === "clipboard-owner" ? "clip" : "push"]);
+    expect(ids("clipboard-owner", src, rel).filter((id) => !id.startsWith("fatal:"))).toEqual(["clip"]);
+  });
+
+  // MEH-1084: ProducersClient's pushState is allowed by the rule itself, not by
+  // an exception, because its URL is built from location.pathname (the old
+  // guard's samePath line). The real file runs through the real config.
+  it("ProducersClient.jsx's same-path push passes, and pushState is still there", async () => {
+    const file = path.resolve(__dirname, "../components/ProducersClient.jsx");
+    const results = await eslint.lintFiles([file]);
+    expect(structural(results)).toEqual([]);
+    const src = fs.readFileSync(file, "utf8");
+    expect(src).toMatch(/history\.pushState\(/); // the control: the call this test is about exists
+  });
+
+  it("the lint glob covers every source file under the product folders", () => {
+    // The old greps also scanned .ts/.tsx; the structural glob is js/jsx/mjs.
+    // That is complete only while no TypeScript lives there. Reads the tree,
+    // because no code runs a file list.
+    const walk = (d) =>
+      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [e.name]));
+    const all = ["app", "components", "lib", "hooks"].flatMap((d) => walk(path.resolve(__dirname, "..", d)));
+    expect(all.length).toBeGreaterThan(200);
+    expect(all.filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".d.ts"))).toEqual([]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {

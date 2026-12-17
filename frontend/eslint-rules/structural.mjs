@@ -127,8 +127,10 @@ const keptPageMotion = {
     let usesMotion = false;
     const found = [];
     return {
-      ImportDeclaration(node) {
-        if (MOTION_SOURCES.has(node.source.value)) usesMotion = true;
+      // Any mention of the package as a string: import, export … from,
+      // require() and a dynamic import() alike (the old grep keyed on the text).
+      Literal(node) {
+        if (MOTION_SOURCES.has(node.value)) usesMotion = true;
       },
       JSXAttribute(node) {
         const name = node.name && node.name.type === "JSXIdentifier" ? node.name.name : null;
@@ -158,13 +160,6 @@ const frontendPath = (context) => {
   const f = fileOf(context);
   const i = f.lastIndexOf("/frontend/");
   return i >= 0 ? f.slice(i + "/frontend/".length) : f.replace(/^\.\//, "");
-};
-/** `name`, or `window.name` / `globalThis.name` / `self.name`. */
-const isGlobal = (n, name) => {
-  n = n && n.type === "ChainExpression" ? n.expression : n;
-  if (!n) return false;
-  if (n.type === "Identifier") return n.name === name;
-  return ["window", "globalThis", "self"].some((g) => memberIs(n, g, name));
 };
 const attrName = (a) => (a.type === "JSXAttribute" && a.name.type === "JSXIdentifier" ? a.name.name : null);
 const isStr = (n, v) => n && n.type === "Literal" && n.value === v;
@@ -241,24 +236,57 @@ const dialogContract = {
  * through the router; a same-path query push is allowed only with an
  * eslint-disable line that says why.
  */
+/** `history`, `window.history`, `document.defaultView.history`, …: any chain whose last name is `name`. */
+const endsIn = (n, name) => {
+  n = unchain(n);
+  if (!n) return false;
+  if (n.type === "Identifier") return n.name === name;
+  if (n.type === "MemberExpression") return n.computed ? isStr(n.property, name) : n.property.name === name;
+  return false;
+};
+
+/** A URL that stays on the current path: `location.pathname`, `${path}?${qs}`,
+ *  `cond ? a : b` with both such, or a const whose value is one of those. */
+function samePathUrl(n, scope, depth) {
+  n = unchain(n);
+  if (!n || depth > 4) return false;
+  if (n.type === "MemberExpression") return !n.computed && n.property.name === "pathname" && endsIn(n.object, "location");
+  if (n.type === "TemplateLiteral") return n.quasis[0].value.cooked === "" && n.expressions.length > 0 && samePathUrl(n.expressions[0], scope, depth + 1);
+  if (n.type === "BinaryExpression" && n.operator === "+") return samePathUrl(n.left, scope, depth + 1);
+  if (n.type === "ConditionalExpression") return samePathUrl(n.consequent, scope, depth + 1) && samePathUrl(n.alternate, scope, depth + 1);
+  if (n.type === "Identifier") {
+    let s = scope;
+    let v = null;
+    while (s && !v) {
+      v = s.set.get(n.name);
+      s = s.upper;
+    }
+    const def = v && v.defs.length === 1 ? v.defs[0] : null;
+    if (!def || def.type !== "Variable" || def.parent.kind !== "const" || def.node.id.type !== "Identifier") return false;
+    return samePathUrl(def.node.init, scope, depth + 1);
+  }
+  return false;
+}
+
 const noRoutePushState = {
   meta: {
     type: "problem",
     docs: { description: "Change route through the router, never history.pushState" },
     schema: [],
     messages: {
-      push: "history.pushState behind Next's back leaves one URL with another page's tree (MEH-3463). Use router.push or <Link>; a same-path query push needs an eslint-disable line with its reason.",
+      push: "history.pushState behind Next's back leaves one URL with another page's tree (MEH-3463). Use router.push or <Link>; a query push on the same path (a URL built from location.pathname) is allowed.",
     },
   },
   create(context) {
+    const sourceCode = context.sourceCode ?? context.getSourceCode();
     return {
       CallExpression(n) {
         const c = unchain(n.callee);
         if (!c || c.type !== "MemberExpression" || (c.computed ? !isStr(c.property, "pushState") : c.property.name !== "pushState")) return;
-        const o = unchain(c.object);
-        if (isGlobal(o, "history")) {
-          context.report({ node: n, messageId: "push" });
-        }
+        if (!endsIn(c.object, "history")) return;
+        const scope = sourceCode.getScope ? sourceCode.getScope(n) : context.getScope();
+        if (samePathUrl(n.arguments[2], scope, 0)) return;
+        context.report({ node: n, messageId: "push" });
       },
     };
   },
@@ -337,7 +365,7 @@ const telHrefOwner = {
 const takesClipboard = (pattern, value) =>
   pattern &&
   pattern.type === "ObjectPattern" &&
-  isGlobal(value, "navigator") &&
+  endsIn(value, "navigator") &&
   pattern.properties.some((p) => p.key && (p.key.name === "clipboard" || p.key.value === "clipboard"));
 
 const clipboardOwner = {
@@ -353,7 +381,7 @@ const clipboardOwner = {
     return {
       MemberExpression(n) {
         const prop = n.computed ? (isStr(n.property, "clipboard") ? "clipboard" : null) : n.property.name;
-        if (prop === "clipboard" && isGlobal(n.object, "navigator")) report(n);
+        if (prop === "clipboard" && endsIn(n.object, "navigator")) report(n);
       },
       VariableDeclarator(n) {
         if (takesClipboard(n.id, n.init)) report(n);

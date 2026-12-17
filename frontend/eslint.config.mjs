@@ -294,17 +294,14 @@ export default [
   // AST (eslint-rules/structural.mjs). "warn" here; the `structural/` total is
   // gated by scripts/checks/eslint-ratchet.mjs at 0 and may only go down.
   {
-    files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "lib/**/*.{js,jsx}", "hooks/**/*.{js,jsx}"],
+    files: ["app/**/*.{js,jsx,mjs}", "components/**/*.{js,jsx,mjs}", "lib/**/*.{js,jsx,mjs}", "hooks/**/*.{js,jsx,mjs}"],
     plugins: { structural },
     rules: Object.fromEntries(Object.keys(structural.rules).map((r) => [`structural/${r}`, "warn"])),
   },
-  // The two sanctioned exceptions, each with its reason (MEH-3531 moved them
-  // here from the old guards' allow lists, so the product files stay as they were).
-  {
-    // MEH-1084: a category pick is a same-path query push on /producers, so Back cancels it.
-    files: ["components/ProducersClient.jsx"],
-    rules: { "structural/no-route-push-state": "off" },
-  },
+  // The one sanctioned exception, with its reason (MEH-3531 moved it here from
+  // the old guard's allow list, so the product file stays as it was). A
+  // same-path query push (ProducersClient, MEH-1084) needs none: the rule
+  // itself lets a URL built from location.pathname through.
   {
     // A ClipboardItem write that must start inside the tap, before its text
     // exists (lib/clipboard.js "Not for").
