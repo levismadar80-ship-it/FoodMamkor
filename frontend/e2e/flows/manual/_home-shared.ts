@@ -851,6 +851,29 @@ export async function openSearch(page: Page): Promise<void> {
       { message: "the header search shows once the hero search has scrolled away", ...FIRST_PAINT },
     )
     .toBe(true);
+  // The home page publishes its location after hydration, and only then does
+  // the header wrap the search button in the pill that carries «איפה אתם?»
+  // (desktop: the button is re-parented, so it is a new element; phone: its
+  // label moves into PhoneSearchLines). A click that starts before that lands
+  // on a button that is replaced under the cursor, Playwright retries with a
+  // scroll, the hero comes back into view and the header search hides again
+  // (home-03:710, CI run 50171109292). Wait for the finished header first.
+  // When the page has no location chip of its own the header never gets one.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const pageHasChip = !!document.querySelector('[data-testid="home-hero"] [data-testid="home-location-chip"]');
+          if (!pageHasChip) return true;
+          const phone = document.querySelector('[data-testid="header-search-mobile"]');
+          const desktop = document.querySelector('[data-testid="header-search"]');
+          const isVisible = (el: Element | null) => !!el && (el as HTMLElement).offsetParent !== null && getComputedStyle(el).visibility !== "hidden";
+          if (isVisible(phone)) return !phone!.hasAttribute("aria-label");
+          return !!desktop?.parentElement?.querySelector('[data-testid="home-location-chip"]');
+        }),
+      { message: "the header search has its location chip (the page published its location)", ...FIRST_PAINT },
+    )
+    .toBe(true);
   await page
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true })

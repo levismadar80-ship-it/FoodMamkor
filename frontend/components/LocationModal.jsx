@@ -17,7 +17,7 @@ import { optionalChunk } from "@/lib/optional-chunk";
 
 const LocationModalDialog = dynamic(optionalChunk(() => import("@/components/LocationModalDialog"), "LocationModalDialog"), { ssr: false });
 
-/** @param {{ open: boolean, [prop: string]: any }} props */
+/** @param {import("react").ComponentProps<typeof LocationModalDialog>} props */
 export default function LocationModal(props) {
   return props.open ? <LocationModalDialog {...props} /> : null;
 }
