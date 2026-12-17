@@ -118,14 +118,16 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
   // Finish a guest's save after sign-in (one-shot; see FavoriteButton).
   // MEH-4167: an Effect Event reads the latest `toggle` without a ref written
   // during render (React Compiler skips a component that does that).
-  const finishPendingSave = useEffectEvent(() => {
+  const finishPendingSave = useEffectEvent((target) => {
+    // A deferred intent belongs to the account and item that consumed it.
+    if (!user || user.id !== target.userId || itemType !== target.itemType || itemId !== target.itemId) return;
     if (!isSaved(itemType, itemId)) toggle();
   });
   useEffect(() => {
     if (!user) return;
     const intent = consumePendingAction(pendingType, itemId);
     if (!intent) return;
-    ensureSavedLoaded().then(() => finishPendingSave());
+    ensureSavedLoaded().then(() => finishPendingSave({ userId: user.id, itemType, itemId }));
     window.scrollTo({ top: intent.scrollY });
   }, [user, pendingType, itemType, itemId]);
 

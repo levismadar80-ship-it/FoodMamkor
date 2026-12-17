@@ -7,7 +7,7 @@
  * plus the approved regression (none of them show; bars return at n>=3).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -66,7 +66,7 @@ describe("Insights zero-states (MEH-1101)", () => {
     mockApi({ id: 1, status: "pending", slug: null }, baseAnalytics);
     renderPage();
 
-    await waitFor(() => expect(screen.getByTestId("insights-zero-state")).toBeInTheDocument());
+    expect(await screen.findByTestId("insights-zero-state")).toBeInTheDocument();
     expect(screen.getByText(he.dashboard.producer.insights_zero_state.title)).toBeInTheDocument();
     expect(screen.getByTestId("followers-zero-cta")).toBeInTheDocument();
     expect(screen.getByTestId("top-cities-list")).toBeInTheDocument();
@@ -92,11 +92,9 @@ describe("Insights zero-states (MEH-1101)", () => {
     );
     renderPage();
 
-    await waitFor(() =>
-      expect(
-        screen.getByText(he.dashboard.producer.analytics.top_cities_title),
-      ).toBeInTheDocument(),
-    );
+    expect(
+        await screen.findByText(he.dashboard.producer.analytics.top_cities_title),
+      ).toBeInTheDocument();
     expect(screen.queryByTestId("insights-zero-state")).not.toBeInTheDocument();
     expect(screen.queryByTestId("followers-zero-cta")).not.toBeInTheDocument();
     expect(screen.queryByTestId("top-cities-list")).not.toBeInTheDocument();
