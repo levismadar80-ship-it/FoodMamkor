@@ -202,41 +202,45 @@ class SentryRequestScopeMiddleware:
             request = Request(scope, receive=receive)
             rid = correlation_id.get()
             try:
-                with _sentry_sdk.configure_scope() as sentry_scope:
-                    if rid:
-                        sentry_scope.set_tag("request_id", rid)
-                    # MEH-2974: REDACTED, both of them. Three routes carry a
-                    # bearer token in the path — /claim/<jwt>,
-                    # /owner-invite/<token>, /registration(s)/<token> — and
-                    # Sentry is a third-party processor. `before_send`
-                    # (sentry.py) drops and burst-limits but performs no URL
-                    # redaction, so until now any captured exception or sampled
-                    # trace on one of those routes shipped a live credential.
-                    # `producer_claim.py:76-81` is the written decision this
-                    # restores server-side; the client half has been in
-                    # frontend/lib/claim-token.js since MEH-2324.
-                    # Railway's own access log is NOT covered — it is not ours
-                    # to scrub, and it stays a recorded residual risk.
-                    sentry_scope.set_tag("route", redact_url_tokens(request.url.path))
-                    sentry_scope.set_tag("method", request.method)
-                    # MEH-493 — request_info structured context.
-                    sentry_scope.set_context(
-                        "request_info",
-                        {
-                            "url": redact_url_tokens(str(request.url)),
-                            "method": request.method,
-                            "client": request.client.host
-                            if request.client is not None
-                            else "unknown",
-                        },
-                    )
-                    # MEH-493 — best-effort user.id from JWT sub claim.
-                    # No DB lookup (perf + middleware-decoupling).
-                    # Lazy import keeps the auth module out of the
-                    # cold-import path for unauthenticated routes.
-                    user_id = _try_extract_user_id(request)
-                    if user_id is not None:
-                        sentry_scope.set_user({"id": user_id})
+                # MEH-4717: configure_scope() is deprecated in sentry-sdk 2.x.
+                # It handed back this same isolation scope, and also reset the
+                # scope's trace propagation context on every request, which
+                # this does not (sentry_sdk/api.py, configure_scope).
+                sentry_scope = _sentry_sdk.get_isolation_scope()
+                if rid:
+                    sentry_scope.set_tag("request_id", rid)
+                # MEH-2974: REDACTED, both of them. Three routes carry a
+                # bearer token in the path — /claim/<jwt>,
+                # /owner-invite/<token>, /registration(s)/<token> — and
+                # Sentry is a third-party processor. `before_send`
+                # (sentry.py) drops and burst-limits but performs no URL
+                # redaction, so until now any captured exception or sampled
+                # trace on one of those routes shipped a live credential.
+                # `producer_claim.py:76-81` is the written decision this
+                # restores server-side; the client half has been in
+                # frontend/lib/claim-token.js since MEH-2324.
+                # Railway's own access log is NOT covered — it is not ours
+                # to scrub, and it stays a recorded residual risk.
+                sentry_scope.set_tag("route", redact_url_tokens(request.url.path))
+                sentry_scope.set_tag("method", request.method)
+                # MEH-493 — request_info structured context.
+                sentry_scope.set_context(
+                    "request_info",
+                    {
+                        "url": redact_url_tokens(str(request.url)),
+                        "method": request.method,
+                        "client": request.client.host
+                        if request.client is not None
+                        else "unknown",
+                    },
+                )
+                # MEH-493 — best-effort user.id from JWT sub claim.
+                # No DB lookup (perf + middleware-decoupling).
+                # Lazy import keeps the auth module out of the
+                # cold-import path for unauthenticated routes.
+                user_id = _try_extract_user_id(request)
+                if user_id is not None:
+                    sentry_scope.set_user({"id": user_id})
             except Exception:  # pragma: no cover — defensive only
                 log.debug("[sentry] scope tag bind failed", exc_info=True)
 
