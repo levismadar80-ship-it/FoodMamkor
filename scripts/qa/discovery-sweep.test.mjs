@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { routesFromTable } from "./sweep-coverage.mjs";
-import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture } from "./discovery-sweep.mjs";
+import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture, sitemapPaths, installBoundedRoutes, coverageByWidth } from "./discovery-sweep.mjs";
 
 const routes = routesFromTable(readFileSync(new URL("../../docs/FEATURES.md", import.meta.url), "utf8"));
 
@@ -55,13 +55,14 @@ test("a file link is never a sample of /[slug]", () => {
 
 test("sitemap <loc> entries become paths, locale dropped", () => {
   const xml = `<urlset><url><loc>https://mehamakor.co.il/producers/region/sharon</loc></url><url><loc>https://mehamakor.co.il/en/stories/gindi-farm</loc></url><url><loc>https://mehamakor.co.il/</loc></url></urlset>`;
-  assert.deepEqual(locPaths(xml), ["/producers/region/sharon", "/stories/gindi-farm", "/"]);
+  assert.deepEqual(locPaths(xml, "https://mehamakor.co.il"), ["/producers/region/sharon", "/stories/gindi-farm", "/"]);
 });
 
 // End to end: the real script, a real browser, a fixture server. A clean page
 // is the control (measured, nothing flagged), so an empty flagged list from a
 // sweep that never ran cannot pass for a clean site.
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync as read } from "node:fs";
 import { tmpdir } from "node:os";
@@ -71,19 +72,21 @@ const page = (body) => `<!doctype html><html lang="he" dir="rtl"><head><meta cha
 <style>body{margin:0;font:16px sans-serif;color:#1c1a17;background:#f5f0e8}input,button{min-width:48px;min-height:48px}</style></head>
 <body><main><h1>בית</h1><button type="button" style="background:#2e6853;color:#fff;border:0">הזמנה</button>${body}</main></body></html>`;
 
-function sweepAgainst(html) {
+function sweepAgainst(html, { handle = () => false, args = [] } = {}) {
   return new Promise((resolve, reject) => {
-    const srv = createServer((_req, res) => {
+    const srv = createServer((req, res) => {
+      if (handle(req, res)) return;
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(html);
     }).listen(0, "127.0.0.1", () => {
       const out = mkdtempSync(join(tmpdir(), "discovery-sweep-"));
       const base = `http://127.0.0.1:${srv.address().port}`;
-      execFile(process.execPath, [new URL("./discovery-sweep.mjs", import.meta.url).pathname, "--base", base, "--only", "/", "--out", out, "--no-shots"],
+      execFile(process.execPath, [new URL("./discovery-sweep.mjs", import.meta.url).pathname, "--base", base, "--only", "/", "--out", out, "--no-shots", ...args],
         { timeout: 120_000 }, (err, stdout) => {
           srv.close();
           if (err) return reject(err);
-          resolve({ stdout, flagged: read(join(out, "flagged.md"), "utf8"), report: JSON.parse(read(join(out, "report.json"), "utf8")) });
+          resolve({ stdout, flagged: read(join(out, "flagged.md"), "utf8"), report: JSON.parse(read(join(out, "report.json"), "utf8")),
+            coverage: JSON.parse(read(join(out, "coverage.json"), "utf8")), list: read(join(out, "sweep-list.txt"), "utf8") });
         });
     });
   });
@@ -95,6 +98,8 @@ test("end to end: a clean page is measured at all four widths and not flagged (c
   // The same page at every width: no cross-width row.
   assert.deepEqual(r.report.filter((x) => x.viewport === "all"), []);
   assert.doesNotMatch(r.flagged, /Search shown twice/);
+  assert.deepEqual(r.coverage, { covered: ["/"], partial: [], measured: 4 });
+  assert.match(r.list, /^\/$/m);
 });
 
 test("end to end: a page with two search fields lands in flagged.md", async () => {
@@ -174,4 +179,145 @@ test("a malformed fixture cannot expose its contents or the private filename in 
   const sanitized = (e) => /valid staging-only/.test(e.message) && !/test-private/.test(e.message);
   assert.throws(() => readDemoFixture("test-private-file", () => "test-private-content"), sanitized);
   assert.throws(() => readDemoFixture("test-private-file", () => { throw Error("test-private-filename"); }), sanitized);
+});
+
+const pw = createRequire(new URL("../../frontend/package.json", import.meta.url))("playwright");
+
+async function listen(handler) {
+  const server = createServer(handler);
+  await new Promise((resolve, reject) => server.listen(0, "127.0.0.1", resolve).once("error", reject));
+  return { server, url: "http://127.0.0.1:" + server.address().port, close: () => new Promise((r) => server.close(r)) };
+}
+
+test("public sitemap is isolated: no demo cookie, no redirect, no external index entry", async () => {
+  let outsideHits = 0, firstCookie;
+  const outside = await listen((_req, res) => { outsideHits++; res.end("<urlset/>"); });
+  let base, redirectIndex;
+  const fixture = await listen((req, res) => {
+    res.setHeader("content-type", "application/xml");
+    if (req.url === "/sitemap.xml") {
+      firstCookie = req.headers.cookie;
+      res.setHeader("set-cookie", "sitemap-only=local; Path=/");
+      if (redirectIndex) {
+        res.writeHead(302, { location: outside.url + "/destination.xml" });
+        return res.end();
+      }
+      return res.end("<sitemapindex><sitemap><loc>" + outside.url + "/external.xml</loc></sitemap>" +
+        "<sitemap><loc>" + base + "/sub.xml</loc></sitemap></sitemapindex>");
+    }
+    res.end("<urlset><url><loc>" + base + "/he/events</loc></url><url><loc>" + outside.url + "/not-a-local-page</loc></url></urlset>");
+  });
+  base = fixture.url;
+  const browser = await pw.chromium.launch();
+  try {
+    const ctx = await browser.newContext();
+    await ctx.addCookies([{ name: "demo", value: "synthetic", url: base }]);
+    assert.deepEqual(await sitemapPaths(pw.request, base), { paths: ["/events"], problems: [] });
+    assert.equal(firstCookie, undefined);
+    assert.deepEqual((await ctx.cookies(base)).map((c) => c.name), ["demo"]);
+    redirectIndex = true;
+    const blocked = await sitemapPaths(pw.request, base);
+    assert.deepEqual(blocked.paths, []);
+    assert.match(blocked.problems.join(" "), /HTTP 302/);
+    assert.equal(outsideHits, 0, "neither the sitemap redirect nor out-of-origin index entry is fetched");
+  } finally {
+    await browser.close();
+    await fixture.close();
+    await outside.close();
+  }
+});
+
+test("Chromium never reaches either redirect target, another origin, a write or WebSocket", async () => {
+  let outsideHits = 0, sameOriginRedirectTarget = 0, writes = 0, sockets = 0, allowed = 0;
+  const readHeaders = [];
+  const outside = await listen((_req, res) => { outsideHits++; res.end("bad"); });
+  const fixture = await listen((req, res) => {
+    if (req.url === "/to-outside") {
+      res.writeHead(302, { location: outside.url + "/redirected" }); return res.end();
+    }
+    if (req.url === "/to-same-origin") {
+      res.writeHead(307, { location: "/same-origin-target" }); return res.end();
+    }
+    if (req.url === "/same-origin-target") sameOriginRedirectTarget++;
+    if (req.method === "POST") writes++;
+    if (req.url === "/ok") allowed++;
+    if (req.url === "/synthetic-profile") readHeaders.push([req.headers.cookie, req.headers.authorization]);
+    return res.end("control-page");
+  });
+  fixture.server.on("upgrade", (_req, socket) => { sockets++; socket.destroy(); });
+  const browser = await pw.chromium.launch();
+  try {
+    // Live synthetic negative control: continuation checks only the first hop.
+    const legacy = await browser.newContext({ serviceWorkers: "block" });
+    await legacy.route("**/*", (r) => new URL(r.request().url()).origin === fixture.url ? r.continue() : r.abort());
+    const oldTab = await legacy.newPage();
+    await oldTab.goto(fixture.url + "/to-outside");
+    assert.equal(outsideHits, 1, "the old first-hop guard followed the response to the other loopback server");
+    await legacy.close();
+    outsideHits = 0;
+    const ctx = await browser.newContext({ serviceWorkers: "block" });
+    await ctx.addCookies([{ name: "demo", value: "synthetic", url: fixture.url }]);
+    await installBoundedRoutes(ctx, fixture.url);
+    const tab = await ctx.newPage();
+    assert.equal((await tab.goto(fixture.url + "/to-outside")).status(), 403);
+    assert.equal((await tab.goto(fixture.url + "/to-same-origin")).status(), 403);
+    assert.equal((await tab.goto(outside.url + "/direct")).status(), 403);
+    const good = await tab.goto(fixture.url + "/ok");
+    assert.equal(good.status(), 200);
+    assert.match(await tab.locator("body").innerText(), /control-page/);
+    const controls = await tab.evaluate(async () => {
+      const read = await fetch("/synthetic-profile", { headers: { Authorization: "Bearer synthetic-only" } }).then((r) => r.ok);
+      const write = await fetch("/write", { method: "POST" }).then(() => false, () => true);
+      const websocket = await new Promise((resolve) => {
+        const socket = new WebSocket("ws://" + location.host + "/socket");
+        socket.addEventListener("close", () => resolve(true), { once: true });
+        socket.addEventListener("open", () => resolve(false), { once: true });
+        setTimeout(() => resolve(false), 2_000);
+      });
+      return { read, write, websocket };
+    });
+    assert.deepEqual(controls, { read: true, write: true, websocket: true });
+    assert.deepEqual(readHeaders, [["demo=synthetic", "Bearer synthetic-only"]], "same-origin authenticated reads still work");
+    assert.deepEqual({ outsideHits, sameOriginRedirectTarget, writes, sockets, allowed },
+      { outsideHits: 0, sameOriginRedirectTarget: 0, writes: 0, sockets: 0, allowed: 1 });
+  } finally {
+    await browser.close();
+    await fixture.close();
+    await outside.close();
+  }
+});
+
+test("coverage requires every requested width for the same route and path", () => {
+  const row = (route, path, viewport, problems = []) => ({ route, path, viewport, metrics: {}, problems });
+  const coverage = coverageByWidth([
+    row("/events", "/events", "390"),
+    row("/events", "/events", "1280", ["[NOT CHECKED] HTTP 500"]),
+    row("/events", "/events", "all"),
+    row("/events", "/events", "band"),
+    row("/other", "/events", "1280"),
+    row("/map", "/map", "390"), row("/map", "/map", "1280"),
+  ], ["390", "1280"]);
+  assert.deepEqual(coverage.covered, ["/map"]);
+  assert.deepEqual(coverage.partial.map(({ route, missing }) => [route, missing]),
+    [["/events", ["1280"]], ["/other", ["390"]]]);
+  assert.equal(coverage.measured, 4);
+});
+
+test("end to end: one withheld width makes a real sweep partial, not covered", async () => {
+  let redirects = 0, destinations = 0;
+  const html = page('<script>if (innerWidth < 500) { const img = new Image(); img.alt = "fixture"; img.src = "/blocked-visual"; document.body.append(img); }</script>')
+    .replace("<head>", '<head><meta name="viewport" content="width=device-width,initial-scale=1">');
+  const r = await sweepAgainst(html, { args: ["--widths", "390,1280", "--no-states", "--no-band"], handle(req, res) {
+    if (req.url === "/blocked-visual") {
+      redirects++;
+      res.writeHead(302, { location: "/must-not-fetch-visual" });
+      res.end(); return true;
+    }
+    if (req.url === "/must-not-fetch-visual") destinations++;
+    return false;
+  } });
+  assert.deepEqual({ redirects, destinations }, { redirects: 1, destinations: 0 });
+  assert.deepEqual(r.coverage, { covered: [], partial: [{ route: "/", path: "/", measured: ["1280"], missing: ["390"] }], measured: 1 });
+  assert.doesNotMatch(r.list, /^\/$/m);
+  assert.match(r.flagged, /Partial only: \/ missing widths 390/);
 });

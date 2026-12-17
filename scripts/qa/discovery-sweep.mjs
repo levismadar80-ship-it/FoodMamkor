@@ -235,29 +235,122 @@ async function settle(page) {
   });
 }
 
-/** `<loc>` paths of a sitemap XML text, locale prefix dropped. */
-export function locPaths(xml) {
-  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) =>
-    normalisePath(m[1].replace(/^https?:\/\/[^/]+/, "")),
-  );
+/** Read URL values without reinterpreting external hosts as local paths. */
+function sitemapLocations(xml, base) {
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].flatMap((m) => {
+    try {
+      const u = new URL(m[1], base);
+      return u.origin === base && !u.username && !u.password && !u.search && !u.hash ? [u] : [];
+    } catch { return []; }
+  });
 }
 
-/** Paths in /sitemap.xml, following one level of a sitemap index. */
-async function sitemapPaths(request, base) {
-  const get = async (url) => {
-    const r = await request.get(url).catch(() => null);
-    return r && r.ok() ? r.text() : "";
+export function locPaths(xml, base) {
+  return sitemapLocations(xml, base).map((u) => normalisePath(u.pathname));
+}
+
+/** Unauthenticated discovery cannot share or mutate the browser cookie jar. */
+export async function sitemapPaths(factory, base) {
+  const api = await factory.newContext({ storageState: { cookies: [], origins: [] } });
+  const problems = [];
+  const get = async (pathname) => {
+    let response;
+    try {
+      const url = new URL(pathname, base);
+      if (url.origin !== base || !url.pathname.endsWith(".xml")) throw new Error();
+      response = await api.get(url.href, { maxRedirects: 0, failOnStatusCode: false, timeout: 10_000 });
+      if (response.status() < 200 || response.status() >= 300) {
+        problems.push("[NOT CHECKED] public sitemap returned HTTP " + response.status());
+        return "";
+      }
+      const xml = await response.text();
+      if (!/<(?:urlset|sitemapindex)\b/i.test(xml)) {
+        problems.push("[NOT CHECKED] public sitemap response was not a sitemap");
+        return "";
+      }
+      return xml;
+    } catch {
+      problems.push("[NOT CHECKED] public sitemap request failed");
+      return "";
+    } finally {
+      await response?.dispose?.().catch(() => {});
+    }
   };
-  const top = await get(`${base}/sitemap.xml`);
-  if (!/<sitemapindex/.test(top)) return locPaths(top);
-  const nested = await Promise.all(locPaths(top).map((p) => get(`${base}${p}`)));
-  return nested.flatMap(locPaths);
+  try {
+    const top = await get("/sitemap.xml");
+    if (!/<sitemapindex\b/i.test(top)) return { paths: locPaths(top, base), problems };
+    const index = [...new Set(sitemapLocations(top, base).map((u) => u.pathname))];
+    const results = await Promise.all(index.filter((p) => p !== "/sitemap.xml" && p.endsWith(".xml")).map(get));
+    return { paths: results.flatMap((xml) => /<urlset\b/i.test(xml) ? locPaths(xml, base) : []), problems };
+  } finally {
+    await api.dispose();
+  }
+}
+
+const VISUAL_RESOURCES = new Set(["image", "stylesheet", "font", "script", "document"]);
+
+/** A redirect is never handed to the browser; route.continue only checks the first hop. */
+export async function installBoundedRoutes(ctx, base, denied = () => {}) {
+  await ctx.routeWebSocket("**/*", (ws) => ws.close({ code: 1008, reason: "QA does not open WebSockets" }));
+  await ctx.route("**/*", async (route) => {
+    const req = route.request();
+    const settled = async () => {
+      if (VISUAL_RESOURCES.has(req.resourceType())) denied();
+      if (req.isNavigationRequest()) {
+        // Commit a local error page without fetching a target. Chromium's
+        // deferred chrome-error navigation after abort can race the next visit.
+        await route.fulfill({ status: 403, contentType: "text/plain", body: "QA withheld this navigation" }).catch(() => {});
+      } else {
+        await route.abort().catch(() => {});
+      }
+    };
+    if (!["GET", "HEAD", "OPTIONS"].includes(req.method()) || new URL(req.url()).origin !== base) {
+      await settled();
+      return;
+    }
+    let response;
+    try {
+      response = await route.fetch({ maxRedirects: 0, maxRetries: 0, timeout: 15_000 });
+      if (response.status() >= 300 && response.status() < 400) {
+        await settled();
+        return;
+      }
+      await route.fulfill({ response });
+    } catch {
+      await settled();
+    } finally {
+      await response?.dispose?.().catch(() => {});
+    }
+  });
+}
+
+/** One path is covered only when that route and path were measured at every requested width. */
+export function coverageByWidth(report, requestedWidths) {
+  const widths = [...new Set(requestedWidths)];
+  const groups = new Map();
+  let measured = 0;
+  for (const r of report) {
+    if (!widths.includes(r.viewport)) continue;
+    const key = JSON.stringify([r.route, r.path]);
+    if (!groups.has(key)) groups.set(key, { route: r.route, path: r.path, seen: new Set() });
+    if (r.path && r.metrics && !r.problems.some((p) => p.startsWith("[NOT CHECKED]"))) {
+      groups.get(key).seen.add(r.viewport);
+      measured++;
+    }
+  }
+  const covered = new Set();
+  const partial = [];
+  for (const { route, path, seen } of groups.values()) {
+    if (path && widths.length && widths.every((w) => seen.has(w))) covered.add(path);
+    else if (seen.size) partial.push({ route, path, measured: widths.filter((w) => seen.has(w)), missing: widths.filter((w) => !seen.has(w)) });
+  }
+  return { covered: [...covered], partial, measured };
 }
 
 async function main() {
   const a = args(process.argv.slice(2));
   const req = createRequire(join(ROOT, "frontend/package.json"));
-  const { chromium } = req("playwright");
+  const { chromium, request } = req("playwright");
   const { screenChecks } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_screen-checks.mjs")).href);
   const { discoveryStates } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_discovery-states.mjs")).href);
   const { scopeBypassToOrigin } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_bypass-scope.mjs")).href);
@@ -301,20 +394,13 @@ async function main() {
     if (why) list.push(`skip ${r} -- ${why}`);
   }
 
-  // Both screens open at once: static pages first on both, so the links they
-  // carry are collected before any dynamic route looks for a sample.
+  // Static pages first at every requested width; their links seed dynamic samples.
   const screens = [];
   for (const [vpName, viewport, mobile] of WIDTHS.filter(([w]) => !a.widths || a.widths.includes(w))) {
     const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: "he-IL",
       storageState, serviceWorkers: "block", acceptDownloads: false });
-    if (remote) {
-      await ctx.route("**/*", (route) => {
-        const req = route.request();
-        if (!["GET", "HEAD", "OPTIONS"].includes(req.method()) ||
-            (req.isNavigationRequest() && new URL(req.url()).origin !== a.base)) return route.abort();
-        return route.continue();
-      });
-    }
+    const blocked = { visual: 0 };
+    await installBoundedRoutes(ctx, a.base, () => { blocked.visual++; });
     if (a.base === STAGING && process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {
       await scopeBypassToOrigin(exactStagingContext(ctx), STAGING, { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET });
     }
@@ -323,11 +409,12 @@ async function main() {
       if (location.origin === origin) localStorage.setItem("cookieConsent", "essential");
     }, a.base);
     const page = await ctx.newPage();
-    screens.push({ vpName, ctx, page });
+    screens.push({ vpName, ctx, page, blocked });
   }
 
   const layouts = new Map(); // path → { width: collectLayout() }
-  const visit = async ({ vpName, page }, route, path) => {
+  const visit = async ({ vpName, page, blocked }, route, path) => {
+    blocked.visual = 0;
     const shot = join(a.out, shotName(vpName, path));
     const row = { route, path, viewport: vpName, shot: null, status: null, problems: [], metrics: null };
     try {
@@ -356,6 +443,7 @@ async function main() {
         row.metrics = r.discovery.metrics;
         // Controls and layout at this width, compared across widths at the end.
         const lay = await collectLayout(page, { openSheet: a.local });
+        if (lay.error) row.problems.push("[NOT CHECKED] layout collection failed");
         if (!layouts.has(path)) layouts.set(path, { route });
         layouts.get(path)[vpName] = lay;
         // Small-range failures between the fixed widths: once per page, on
@@ -375,12 +463,15 @@ async function main() {
     } catch (e) {
       row.problems.push(`[NOT CHECKED] ${String(e.message).split("\n")[0]}`);
     }
+    if (blocked.visual) row.problems.push("[NOT CHECKED] visual resource or navigation withheld by the origin/redirect boundary");
     report.push(row);
   };
 
   // The sitemap names category, region, diet and story pages that no menu
   // links to; its paths seed the samples for dynamic routes.
-  for (const p of await sitemapPaths(screens[0].page.request, a.base)) hrefs.add(p);
+  const sitemap = await sitemapPaths(request, a.base);
+  for (const p of sitemap.paths) hrefs.add(p);
+  if (sitemap.problems.length) report.push({ route: "/sitemap.xml", path: null, viewport: "sitemap", problems: sitemap.problems });
 
   for (const r of statics) if (!skipReason(r)) for (const sc of screens) await visit(sc, r, r);
   // Rounds: a sample page carries links to other samples (a business page
@@ -408,30 +499,32 @@ async function main() {
     if (problems.length) report.push({ route, path, viewport: "all", shot: null, problems });
   }
 
-  const measured = report.filter((r) => r.path && r.viewport !== "all" && r.viewport !== "band" && !r.problems.some((p) => p.startsWith("[NOT CHECKED]")));
-  for (const p of new Set(measured.map((r) => r.path))) list.push(p);
+  const coverage = coverageByWidth(report, screens.map((s) => s.vpName));
+  list.push(...coverage.covered);
   writeFileSync(join(a.out, "report.json"), JSON.stringify(report, null, 1));
+  writeFileSync(join(a.out, "coverage.json"), JSON.stringify(coverage, null, 1));
   writeFileSync(join(a.out, "sweep-list.txt"), list.join("\n") + "\n");
 
   const flagged = report.filter((r) => r.problems.length);
   const md = [
     `# Discovery sweep · ${a.base} · role ${a.role}`,
     "",
-    `Screens measured: ${measured.length} · with a finding or not checked: ${flagged.length}.`,
+    `Screens measured: ${coverage.measured} · with a finding or not checked: ${flagged.length}.`,
     "Read every screen below against docs/qa/discovery-page-checklist.md, then the pages the PR changed.",
+    ...coverage.partial.map((p) => "Partial only: " + p.route + " missing widths " + p.missing.join(", ")),
     "",
     ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot ? `![](${r.shot})` : "", ...r.problems.map((p) => `- ${p}`), ""]),
   ];
   writeFileSync(join(a.out, "flagged.md"), md.join("\n"));
 
   const cov = uncovered(all.filter((r) => roleFor(r) === a.role), list.join("\n"));
-  console.log(`screens measured: ${measured.length} · flagged: ${flagged.length} · out: ${a.out}`);
+  console.log(`screens measured: ${coverage.measured} · flagged: ${flagged.length} · out: ${a.out}`);
   console.log(`routes for role ${a.role}: ${cov.covered + cov.skipped + cov.missing.length} · covered ${cov.covered} · skipped ${cov.skipped} · not covered ${cov.missing.length}`);
   // With --only / --changed the rest is not covered by design: name only what
   // was asked for and not reached.
   const asked = new Set(routes);
   for (const m of cov.missing) if (!(a.only || a.changed) || asked.has(m)) console.log("  not covered: " + m);
-  process.exit(measured.length ? 0 : 2);
+  process.exit(coverage.measured ? 0 : 2);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
