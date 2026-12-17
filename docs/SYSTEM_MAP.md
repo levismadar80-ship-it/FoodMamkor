@@ -134,6 +134,7 @@ This page links to those and does not repeat their numbers.
 | Draft of a registration form, recent searches, chosen city | browser storage | never on the server |
 | The owner's name, email and WhatsApp phone typed into the business sign-up wizard (MEH-2915 follow-up, 09/12) | browser `sessionStorage`, `producer_registration_contact`: those three fields only, never the password | kept out of the 7-day draft in `localStorage`; offered back with it after a reload in the same tab; cleared with the tab, on «לא», on sign-out and account deletion, and after a signed-in registration succeeds (`frontend/lib/register-draft.js`) |
 | The visitor's colour theme, light / dark / automatic (MEH-4353) | browser `localStorage`, `theme` (`frontend/lib/theme-choice.js`): `dark` or `system`; light, the default, is no value | never on the server; copied to `<html data-theme>` by the pre-paint inline script. Written by the appearance picker in the account menus (`frontend/components/ThemePicker.jsx`, the desktop menu in `Header.jsx`, MEH-4358) |
+| Whether an owner's open «הזמנות» tab plays a sound on a new order (MEH-4651) | browser `localStorage`, `mehamakor.orderRing` (`frontend/lib/order-ring.js`): `1` when on, no value when off | never on the server; set by the switch on the orders page; per browser, so a tablet and a computer each choose |
 | Which businesses this browser contacted and when (last 5), and which ones the home review card was closed for (MEH-4092) | browser `localStorage`, `contact_history` + `review_nudge_done` (`frontend/lib/contact-history.js`) | never on the server; written on any contact tap, read only by the home card «איך היה אצל X?», which asks 2–14 days after the contact and never again once closed |
 | The pages she just left (MEH-3987: Next `cacheComponents` keeps up to three routes mounted and hidden, React Activity) | browser tab memory | their DOM, scroll position and component state come back on Back; their effects are cleaned up while hidden and run again when shown; gone on reload |
 | Photos the «הוסף למהמקור» extension took from a profile, and its profile picture offered as the logo (MEH-3611), waiting for the admin form (MEH-4049) | the extension's `chrome.storage.local`, `photos:<one-time key>` | handed to the form once and deleted; anything never taken is deleted after 1 hour. Never on our server until the admin ticks it into the gallery |
@@ -172,7 +173,8 @@ inventory.
    it asks, and gives up after 8 s).
    An open «הזמנות» tab adds one light read a minute while it is visible
    (MEH-3964, `frontend/lib/use-orders-live.js`), and a full board reload only
-   when the pending set changed.
+   when the pending set changed. With the sound switch on (MEH-4651) it keeps
+   that read going while the tab is hidden, still one a minute.
    The public chat reads one business before its model calls and rolls the
    session back right after (MEH-3481), so a chat holds no connection while
    Claude answers.
