@@ -2,7 +2,8 @@
 # Node 20 reached end of life in April 2026 (MEH-4270).
 FROM node:22-alpine
 
-# MEH-4440: lib/generated/ is not committed; `npm install` makes it from
+# MEH-4440: lib/generated/ is not committed; the prebuild step of
+# `npm run build` makes it from
 # ../backend/openapi.json. The build context is frontend/, which has no spec,
 # so docker-compose passes backend/ as a second context named `spec`
 # (additional_contexts) and it is copied to /backend, which is ../backend

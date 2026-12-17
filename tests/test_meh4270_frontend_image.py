@@ -8,11 +8,13 @@ builds and `next start` answers."""
 import re
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[1]
 DOCKERFILE = (ROOT / "frontend" / "Dockerfile").read_text()
-COMPOSE = yaml.safe_load((ROOT / "docker-compose.yml").read_text())
+COMPOSE = (ROOT / "docker-compose.yml").read_text()
+# The frontend service block: from its key to the next top-level service.
+FRONTEND = re.search(
+    r"^  frontend:\n(.*?)(?=^  \S|^\S|\Z)", COMPOSE, re.M | re.S
+).group(1)
 
 
 def _ci_node_majors() -> set[str]:
@@ -29,14 +31,13 @@ def test_frontend_image_uses_the_node_version_ci_builds_with():
 
 def test_frontend_build_gets_the_openapi_spec():
     # MEH-4440: lib/generated/ is made from ../backend/openapi.json at build.
-    build = COMPOSE["services"]["frontend"]["build"]
-    assert build["additional_contexts"]["spec"] == "./backend"
+    assert re.search(r"additional_contexts:\s*\n\s+spec: \./backend\n", FRONTEND)
     assert "COPY --from=spec openapi.json /backend/openapi.json" in DOCKERFILE
     assert re.search(r"^WORKDIR /app$", DOCKERFILE, re.M)
 
 
 def test_frontend_build_has_the_required_api_url():
     # MEH-1754: NEXT_PUBLIC_API_URL has no fallback, so the build needs it.
-    args = COMPOSE["services"]["frontend"]["build"]["args"]
-    assert args["NEXT_PUBLIC_API_URL"]
+    # Once as a build arg, once in the runtime environment it already had.
+    assert FRONTEND.count("NEXT_PUBLIC_API_URL: http://backend:8000") == 2
     assert "ARG NEXT_PUBLIC_API_URL" in DOCKERFILE
