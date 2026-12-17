@@ -46,6 +46,7 @@ from app.services.rescue_schedule import (  # MEH-3703
     set_skip_range,
 )
 from app.services.rescue_schedule import stored as stored_routine
+from app.api_errors import api_error_detail
 
 
 @dataclass(frozen=True)
@@ -73,7 +74,10 @@ def owned_location(db: Session, user: User, location_id: UUID) -> ProducerLocati
     )
     if location is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="נקודת האיסוף לא נמצאה"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail(
+                "pickup_point_not_found", "נקודת האיסוף לא נמצאה"
+            ),
         )
     return location
 
@@ -116,12 +120,17 @@ def save_schedule(
     if location.location_precision != "exact":
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל",
+            detail=api_error_detail(
+                "rescue_pickup_point_needs_address",
+                "נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל",
+            ),
         )
     if not call.in_pilot(location.city):  # type: ignore[arg-type]
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="סלי הפתעה עדיין לא פתוחים ביישוב הזה",
+            detail=api_error_detail(
+                "rescue_city_not_open", "סלי הפתעה עדיין לא פתוחים ביישוב הזה"
+            ),
         )
     save_routine(location, body, call.today)
     db.commit()
@@ -186,7 +195,9 @@ def routine_bag_to_skip(
         if reserved is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="יש הזמנות לסל של היום הזה",
+                detail=api_error_detail(
+                    "rescue_routine_has_orders_today", "יש הזמנות לסל של היום הזה"
+                ),
             )
     return bag
 

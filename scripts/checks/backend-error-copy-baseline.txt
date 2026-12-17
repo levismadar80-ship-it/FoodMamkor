@@ -13,8 +13,6 @@
 2 backend/app/routers/favorites.py
 2 backend/app/routers/form_fill.py
 3 backend/app/routers/google_rating.py
-17 backend/app/routers/group_buy_capacity.py
-20 backend/app/routers/group_buys.py
 3 backend/app/routers/marketing.py
 7 backend/app/routers/menu_import.py
 1 backend/app/routers/organizers.py
@@ -46,8 +44,6 @@
 10 backend/app/routers/registrations.py
 3 backend/app/routers/report_info.py
 5 backend/app/routers/reports.py
-7 backend/app/routers/rescue.py
-1 backend/app/routers/rescue_pilot.py
 5 backend/app/routers/resend_webhook.py
 2 backend/app/routers/review_reply_suggest.py
 13 backend/app/routers/reviews.py
@@ -62,9 +58,6 @@
 3 backend/app/services/email_change_guard.py
 3 backend/app/services/experience_sessions.py
 1 backend/app/services/farmer_declaration.py
-5 backend/app/services/group_buy_capacity.py
-7 backend/app/services/group_buy_no_show.py
-1 backend/app/services/group_buy_pickup_place.py
 1 backend/app/services/image_ownership.py
 1 backend/app/services/invite_gate.py
 7 backend/app/services/kashrut_cert_proxy.py
@@ -86,7 +79,4 @@
 5 backend/app/services/product_order_repeat.py
 7 backend/app/services/product_organize.py
 1 backend/app/services/registrations.py
-1 backend/app/services/rescue_items.py
-4 backend/app/services/rescue_routine_writes.py
-37 backend/app/services/rescue_writes.py
 1 backend/app/services/resend_verify_cap.py

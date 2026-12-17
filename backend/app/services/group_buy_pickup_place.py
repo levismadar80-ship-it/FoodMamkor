@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import ProducerLocation
 from app.services.address_line import address_line  # MEH-3959
+from app.api_errors import api_error_detail
 
 LOCATION_NOT_FOUND = "נקודת האיסוף לא נמצאה"
 
@@ -40,7 +41,12 @@ def own_location(
         .first()
     )
     if found is None:
-        raise HTTPException(status_code=404, detail=LOCATION_NOT_FOUND)
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail(
+                "pickup_point_not_found", LOCATION_NOT_FOUND
+            ),
+        )
     return location_id
 
 
