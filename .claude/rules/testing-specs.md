@@ -92,6 +92,15 @@ run it locally: `npx playwright test <spec> --project=desktop
   `dashboard-manage-events` cancel/reactivate).
 - **A stubbed spec goes stale when the product adds a new `/api` read.** When a
   PR adds a fetch to a page, grep the specs that stub that page and stub it too.
+- **Playwright's own best practices are linted (MEH-4707, Sapir 17/12).**
+  `scripts/checks/e2e-playwright-lint-ratchet.mjs` runs eslint-plugin-playwright's
+  recommended set on all of `frontend/e2e`; the count only goes down. Wait for
+  the outcome with a web-first assertion (`await expect(locator).toHaveCount(n)`,
+  `toHaveAttribute`, `toBeHidden`), not `waitForTimeout` or a value read once
+  (`expect(await loc.count()).toBe(n)`). A wait whose subject is time itself (a
+  thing must NOT happen within a window, a stability check) stays, with
+  `// eslint-disable-next-line playwright/no-wait-for-timeout -- <why>`.
+  `forbidOnly` fails a CI run that carries a `test.only`.
 - **The whole CI suite comes from one IP.** Per-IP limits (120/min on events
   and group-buys) answer 429 to nav-gate reads; MEH-2947 is the durable fix.
   Don't add a per-page-load read without checking its limit.

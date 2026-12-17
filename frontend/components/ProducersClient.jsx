@@ -71,7 +71,9 @@ import { useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
+import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
+import { restoreTypedBeforeSubmit } from "@/lib/replay-prehydration-input"; // MEH-4710
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -784,9 +786,8 @@ export default function ProducersClient({
   // Empty term flows through the same clear-q path as the 🔍 chip ×.
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    // MEH-3153: read the field, not state. Text typed while the page hydrates
-    // can sit in the DOM before React's state hears it (PrehydrationInputReplay
-    // catches up later), and what the visitor sees in the box is what she means.
+    // MEH-4710: restore text React wiped hydrating here; MEH-3153: read the field, not state.
+    restoreTypedBeforeSubmit(e.currentTarget);
     const term = (searchInputRef.current?.value ?? searchInput).trim();
     asTypedRef.current = ""; // MEH-4562: a fresh submit is corrected again
     setSearchInput(term);
@@ -1218,10 +1219,8 @@ export default function ProducersClient({
           chips still render so the user can escape the empty state. */}
       {(counterText || hasActiveChips) && (
         <div className="flex flex-wrap items-center gap-2 mb-4 text-sm" aria-live="polite" data-testid="producers-control-line">
-          {counterText && <span className="text-fg-muted" data-testid="producers-results-counter">{counterText}</span>}
-          {counterText && hasActiveChips && (
-            <span aria-hidden="true" className="text-border">·</span>
-          )}
+          {/* MEH-4709: holds the count's place while a filtered list loads. */}
+          <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={hasActiveChips} />
           {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
               mirrored as a removable tag on /producers — its exit affordance is
               the "הכל" chip or re-tapping the coloured category chip. Only

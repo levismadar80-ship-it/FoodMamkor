@@ -338,7 +338,7 @@ async function openUsers(page: Page): Promise<void> {
 async function expectNoWrite(writes: Rec[], method: string, why: string, ms = 2_500): Promise<void> {
   const start = writes.filter((w) => w.method === method).length;
   await sleep(ms);
-  expect(writes.filter((w) => w.method === method).length, why).toBe(start);
+  expect(writes.filter((w) => w.method === method), why).toHaveLength(start);
 }
 
 /** A native confirm() must never fire — any browser dialog is recorded and dismissed. */
@@ -933,7 +933,7 @@ test.describe("/admin/content — categories", () => {
     await expect(d.getByRole("button", { name: "ביטול" })).toBeDisabled();
     await expect(d).toHaveCount(0, { timeout: 10_000 });
     expect(writes).toEqual([{ method: "DELETE", url: "/admin/categories/5", body: null }]);
-    expect(listCalls.length, "the list was re-read after the delete").toBe(before + 1);
+    expect(listCalls, "the list was re-read after the delete").toHaveLength(before + 1);
     await expect(categoryRow(page, "דבש ומרקחות")).toHaveCount(0);
     await expect(categoryList(page).getByRole("listitem")).toHaveCount(2);
   });
