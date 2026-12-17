@@ -24,6 +24,27 @@ describe("optionalChunk (MEH-3946)", () => {
     expect(String(warn.mock.calls[0][0])).toContain("Chat");
   });
 
+  // 17/12: a download that fails once (a phone network blip, a stalled proxy)
+  // is tried again after a second; measured in WebKit, two dropped requests for
+  // the chat chunk left the page with no launcher until a reload, and with the
+  // second try the launcher came back.
+  it("a download that fails once is tried again, and the second try wins", async () => {
+    vi.useFakeTimers();
+    try {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const mod = { default: () => <p>chat</p> };
+      const err = Object.assign(new Error("Failed to load chunk /_next/static/chunks/x.js"), { name: "ChunkLoadError" });
+      const load = vi.fn().mockRejectedValueOnce(err).mockResolvedValueOnce(mod);
+      const pending = optionalChunk(load, "Chat")();
+      await vi.advanceTimersByTimeAsync(1000);
+      await expect(pending).resolves.toBe(mod);
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("webpack's message form counts as a failed download too", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const mod = await optionalChunk(() => Promise.reject(new Error("Loading chunk 42 failed.")), "Map")();
