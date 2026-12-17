@@ -137,7 +137,6 @@ function renderSections(producer) {
 const pill = (id) => screen.queryByTestId(`section-nav-pill-${id}`);
 
 describe("SectionAnchorNav — data gating", () => {
-  afterEach(cleanup);
 
   // MEH-2634: `reviews` is the ONE id whose pill is deliberately narrower than
   // its anchor — the `#reviews` div is the lazy-load IO observation point and
@@ -416,7 +415,6 @@ describe("SectionAnchorNav — prefers-reduced-motion", () => {
 // Design pass 2 (10/12): the admin edit page sticks the row below its own
 // phone strip. The default must stay the site-header offset everywhere else.
 describe("SectionAnchorNav — stickyTop", () => {
-  afterEach(cleanup);
   const items = [{ id: "a", label: "A" }];
   it("sticks below the site header by default", () => {
     render(<SectionAnchorNav ariaLabel="nav" items={items} />);
