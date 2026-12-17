@@ -18,6 +18,7 @@ from uuid import uuid4
 from _test_group_buys_api__common import _contact_details_in  # noqa: F401
 from _test_group_buys_api__common import _make_group_buy  # noqa: F401
 from _test_group_buys_api__common import _producer_user  # noqa: F401
+from app.api_errors import detail_text
 JOIN_SUBJECT_PREFIX = "מהמקור — ההצטרפות לקבוצה"
 
 
@@ -469,7 +470,7 @@ class TestExpectedStatus:
                 client, gb, {"status": "cancelled", "expected_status": "open"}, owner
             )
         assert resp.status_code == 409, resp.json()
-        assert resp.json()["detail"] == "אי אפשר לשנות את קבוצת הרכישה למצב הזה"
+        assert detail_text(resp.json()["detail"]) == "אי אפשר לשנות את קבוצת הרכישה למצב הזה"
         assert self._status_in_db(db, gb) == "funded"
         send.assert_not_called()
 

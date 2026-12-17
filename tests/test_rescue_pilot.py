@@ -17,6 +17,7 @@ from conftest import auth_header, make_producer, make_user
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder
 from app.routers import rescue as rescue_module
 from app.utils.clock import israel_today, utc_now
+from app.api_errors import detail_text
 
 
 @pytest.fixture
@@ -106,7 +107,7 @@ class TestTownGate:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 403
-        assert "ביישוב" in r.json()["detail"]
+        assert "ביישוב" in detail_text(r.json()["detail"])
 
     def test_the_read_is_gated_too_so_a_removed_town_stops_serving(
         self, client, db, shop, monkeypatch, rescue_on

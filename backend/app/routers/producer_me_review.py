@@ -159,7 +159,10 @@ def send_phone_otp(
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     if not producer.phone:
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
@@ -198,7 +201,10 @@ def confirm_phone_otp(
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     if producer.phone_verified:
         return {"detail": "הטלפון כבר מאומת"}
 
@@ -308,7 +314,10 @@ def request_kashrut_badge(
         )
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     existing = (
         db.query(KashrutBadgeRequest)
@@ -438,7 +447,10 @@ def get_review_invite_link(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     if producer.status != "approved":
         raise HTTPException(
             status_code=403,
@@ -504,7 +516,10 @@ def request_producer_review(
         .first()
     )
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     # MEH-2210: `rejected` is the second admitted status — the resubmit loop.
     # Fail-closed (MEH-1587 pattern): explicit membership, every other status
     # (draft / approved / inactive / anything unknown) stays 409.
@@ -628,7 +643,10 @@ def submit_for_review(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     if producer.status != "draft":
         raise HTTPException(

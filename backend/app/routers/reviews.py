@@ -567,7 +567,10 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
     # pending) takes no new reviews — same 404 as a missing one, since its
     # public page is a 404 too.
     if not producer or producer.status != "approved":
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     # MEH-2465: a review is about a business; an organizer is not one (ADR-036).
     if producer.kind != "producer":
         raise HTTPException(status_code=409, detail="אי אפשר לכתוב ביקורת על מארגן")

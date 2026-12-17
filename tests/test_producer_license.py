@@ -21,6 +21,7 @@ from uuid import UUID
 
 from app.models.models import Producer
 from tests.conftest import auth_header, make_category, make_producer, make_user
+from app.api_errors import detail_text
 
 
 BAKERY = "לחמים ואפייה"
@@ -90,7 +91,7 @@ class TestRegisterProducerLicense:
             ),
         )
         assert resp.status_code == 422, resp.text
-        assert resp.json()["detail"] == LICENSE_REQUIRED_HE
+        assert detail_text(resp.json()["detail"]) == LICENSE_REQUIRED_HE
 
     def test_bakery_with_empty_string_license_422(self, client, db):
         """Test 4 — empty-string license treated as missing → 422."""
@@ -104,7 +105,7 @@ class TestRegisterProducerLicense:
             ),
         )
         assert resp.status_code == 422, resp.text
-        assert resp.json()["detail"] == LICENSE_REQUIRED_HE
+        assert detail_text(resp.json()["detail"]) == LICENSE_REQUIRED_HE
 
     def test_veggies_without_license_201(self, client, db):
         """Test 5 — veggies + no license → 200 (license optional)."""
@@ -136,7 +137,7 @@ class TestRegisterProducerLicense:
             ),
         )
         assert resp.status_code == 422, resp.text
-        assert resp.json()["detail"] == LICENSE_REQUIRED_HE
+        assert detail_text(resp.json()["detail"]) == LICENSE_REQUIRED_HE
 
 
 class TestAdminProducerLicense:
@@ -259,7 +260,7 @@ class TestRegisterProducerHoneyLicense:
             ),
         )
         assert resp.status_code == 422, resp.text
-        assert resp.json()["detail"] == LICENSE_REQUIRED_HE
+        assert detail_text(resp.json()["detail"]) == LICENSE_REQUIRED_HE
 
     def test_honey_with_license_200(self, client, db):
         honey = make_category(db, name=HONEY, emoji="🍯")
@@ -344,7 +345,7 @@ class TestRegisterProducerLicensePending:
             ),
         )
         assert resp.status_code == 422, resp.text
-        assert resp.json()["detail"] == LICENSE_REQUIRED_HE
+        assert detail_text(resp.json()["detail"]) == LICENSE_REQUIRED_HE
 
     def test_c_license_required_with_license_pending_true_200(self, client, db):
         """(c) license supplied + pending=True → accepted normally (no conflict)."""

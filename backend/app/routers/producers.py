@@ -19,6 +19,7 @@ from fastapi import (
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import (
     get_current_user_lenient,
     get_current_user_optional,
@@ -512,7 +513,10 @@ def record_producer_view(
     if not is_business_row(producer) and not is_internal_viewer(
         current_user, producer_id
     ):
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     record_analytics_event(
         db,

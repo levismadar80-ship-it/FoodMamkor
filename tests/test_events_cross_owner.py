@@ -15,6 +15,7 @@ from datetime import date
 
 from app.models.models import Event
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 # ---------- helpers ----------
@@ -59,7 +60,7 @@ class TestUpdateEventCrossOwner:
             headers=auth_header(user_b),
         )
         assert resp.status_code == 404
-        assert resp.json()["detail"] == "האירוע לא נמצא"
+        assert detail_text(resp.json()["detail"]) == "האירוע לא נמצא"
 
     def test_owner_put_gets_200(self, client, db):
         producer, user = _make_producer_user(db, email="owner@example.com")
@@ -88,7 +89,7 @@ class TestDeleteEventCrossOwner:
             headers=auth_header(user_b),
         )
         assert resp.status_code == 404
-        assert resp.json()["detail"] == "האירוע לא נמצא"
+        assert detail_text(resp.json()["detail"]) == "האירוע לא נמצא"
         # Existence preserved — the stranger's 404 must not have deleted it.
         assert db.query(Event).filter(Event.id == event.id).first() is not None
 

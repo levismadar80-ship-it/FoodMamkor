@@ -14,6 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.database import get_db
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -85,7 +86,10 @@ def producer_analytics(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     pid = cast(UUID, producer.id)
 

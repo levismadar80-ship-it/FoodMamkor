@@ -25,6 +25,7 @@ from app.config import settings
 from app.services import password_policy
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user, valid_producer_register_payload
+from app.api_errors import detail_text
 
 
 # 12-char value vetted in test_password_policy.py — not in deny_list_10k,
@@ -158,7 +159,7 @@ class TestResetPasswordPolicy:
         assert int(user.password_changed_at.timestamp()) > old_claims["iat"]
         me_after = client.get("/auth/me", headers={"Authorization": f"Bearer {old_token}"})
         assert me_after.status_code == 401
-        assert me_after.json()["detail"] == "הסיסמה שונתה, צריך להתחבר מחדש."
+        assert detail_text(me_after.json()["detail"]) == "הסיסמה שונתה, צריך להתחבר מחדש."
 
 
 # ---------- Change password ----------
@@ -276,7 +277,7 @@ class TestChangePasswordPolicy:
         # Token A — issued before the change — is now invalidated.
         me_a = client.get("/auth/me", headers={"Authorization": f"Bearer {token_a}"})
         assert me_a.status_code == 401
-        assert me_a.json()["detail"] == "הסיסמה שונתה, צריך להתחבר מחדש."
+        assert detail_text(me_a.json()["detail"]) == "הסיסמה שונתה, צריך להתחבר מחדש."
 
 
 # ---------- /auth/check-password ----------
