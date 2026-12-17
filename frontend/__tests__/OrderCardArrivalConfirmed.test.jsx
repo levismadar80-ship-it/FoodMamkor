@@ -62,38 +62,33 @@ describe("order card: the buyer confirmed she is coming", () => {
 describe("order card: what the buyer answered to the reminder", () => {
   const NOW = new Date().toISOString();
   const LINES = ["order-arrival-cant", "order-arrival-confirmed", "order-arrival-unanswered"];
-  /** @param {string | null} only */
-  const onlyLine = (only) => {
-    for (const id of LINES) {
-      if (id === only) expect(screen.getByTestId(id)).toBeTruthy();
-      else expect(screen.queryByTestId(id)).toBeNull();
-    }
-  };
+  /** The answer lines on screen now, in LINES order. */
+  const visibleLines = () => LINES.filter((id) => screen.queryByTestId(id) !== null);
 
   it("asks the business to call back after «לא מסתדר לי»", () => {
     show({ arrival_asked_at: NOW, arrival_cant_at: NOW });
-    onlyLine("order-arrival-cant");
+    expect(visibleLines()).toEqual(["order-arrival-cant"]);
     expect(screen.getByTestId("order-arrival-cant").textContent).toBe("לחצו בוואטסאפ «לא מסתדר לי». כדאי לחזור אליהם לתיאום.");
   });
 
   it("shows «לא מסתדר לי» over a confirm, if both came through", () => {
     show({ arrival_asked_at: NOW, arrival_cant_at: NOW, arrival_confirmed_at: NOW });
-    onlyLine("order-arrival-cant");
+    expect(visibleLines()).toEqual(["order-arrival-cant"]);
   });
 
   it("says no answer yet once a reminder with buttons went out", () => {
     show({ arrival_asked_at: NOW });
-    onlyLine("order-arrival-unanswered");
+    expect(visibleLines()).toEqual(["order-arrival-unanswered"]);
     expect(screen.getByTestId("order-arrival-unanswered").textContent).toBe("עוד לא ענו לתזכורת בוואטסאפ");
   });
 
   it("says nothing when no reminder with buttons went out", () => {
     show({});
-    onlyLine(null);
+    expect(visibleLines()).toEqual([]);
   });
 
   it.each(["cancelled", "no_show", "handed", "pending"])("says nothing of «לא מסתדר לי» once the order is %s", (status) => {
     show({ status, arrival_asked_at: NOW, arrival_cant_at: NOW });
-    onlyLine(null);
+    expect(visibleLines()).toEqual([]);
   });
 });
