@@ -91,7 +91,7 @@ def save_push_subscription(
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    """Turn on «התראה בטלפון על הזמנה חדשה» for this browser."""
+    """Turn on «התראה על הזמנה חדשה, גם כשהאתר סגור» for this browser."""
     _save(db, access, body)
     try:
         db.commit()

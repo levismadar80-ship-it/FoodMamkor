@@ -1,5 +1,5 @@
 /**
- * MEH-4650 — «התראה בטלפון על הזמנה חדשה» on the owner's orders page.
+ * MEH-4650 — «התראה על הזמנה חדשה, גם כשהאתר סגור» on the owner's orders page.
  *
  * States: supported + off → on (permission, subscribe, POST); on at load (GET
  * says subscribed) → off (DELETE, the browser keeps its subscription, which

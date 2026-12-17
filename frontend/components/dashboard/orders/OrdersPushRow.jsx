@@ -3,7 +3,7 @@
 
 /**
  * Module:   OrdersPushRow
- * Purpose:  MEH-4650 — «התראה בטלפון על הזמנה חדשה»: one switch that makes
+ * Purpose:  MEH-4650 — «התראה על הזמנה חדשה, גם כשהאתר סגור»: one switch that makes
  *           this browser (phone or computer) hear the business's new orders
  *           by Web Push, even when the site is closed.
  * Touches:  GET|POST|DELETE /producers/me/push-subscription · the browser's
@@ -112,10 +112,8 @@ export default function OrdersPushRow() {
 
   return (
     <div className="space-y-1" data-testid="orders-push-row">
-      <div className="flex items-center justify-between gap-3">
-        <span id="orders-push-label" className="text-sm font-medium text-text">
-          {t("push_toggle")}
-        </span>
+      {/* Same shape as the sound switch above it (MEH-4651): switch, then label. */}
+      <div className="flex items-center gap-3">
         <Switch
           checked={on}
           onClick={toggle}
@@ -123,6 +121,9 @@ export default function OrdersPushRow() {
           aria-labelledby="orders-push-label"
           data-testid="orders-push-switch"
         />
+        <span id="orders-push-label" className="text-sm text-text">
+          {t("push_toggle")}
+        </span>
       </div>
       {unavailable && (
         <p className="text-sm text-fg-muted" data-testid="orders-push-unavailable">
