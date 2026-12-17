@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463: «שאלות שכדאי לענות עליהן בעמוד». The server sends the missing
@@ -53,7 +53,6 @@ const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
 
 describe("CustomerQuestions", () => {
   beforeEach(() => put.mockReset());
-  afterEach(cleanup);
 
   it("renders nothing when every question is answered", () => {
     const { container } = render(<Card producer={producer([])} />);
@@ -137,6 +136,28 @@ describe("CustomerQuestions", () => {
     expect(he.owner_assistant.prompts.q_payment).toBeTruthy();
   });
 
+  it("keeps the remaining question actionable after closing the open one and hiding the other", async () => {
+    put.mockResolvedValueOnce({ data: { dismissed_hints: ["question:payment"], customer_questions_missing: ["kosher"] } });
+    render(<Card producer={producer(["kosher", "payment"])} />);
+    const toggle = screen.getByRole("button", { name: Q.items.kosher.q });
+    expect(toggle).toHaveAttribute("aria-controls", "customer-question-body-kosher");
+    expect(screen.getByRole("button", { name: Q.ask_assistant })).toBeVisible();
+    fireEvent.click(toggle);
+    expect(toggle).not.toHaveAttribute("aria-controls");
+    expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
+
+    notRelevant(1);
+    await screen.findByText(Q.hidden);
+    expect(screen.queryByRole("button", { name: Q.items.kosher.q })).toBeNull();
+    expect(screen.getByRole("button", { name: Q.ask_assistant })).toBeTruthy();
+    expect(screen.getByRole("link", { name: new RegExp(Q.answer) })).toBeTruthy();
+
+    put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["kosher", "payment"] } });
+    fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
+    expect(await screen.findByRole("button", { name: PAY })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
+  });
+
   it("an unknown id from a newer server is skipped, not shown as a key", () => {
     render(<Card producer={producer(["future_q", "payment"])} />);
     expect(screen.getAllByRole("link")).toHaveLength(1);
@@ -148,13 +169,13 @@ describe("CustomerQuestions", () => {
     expect(menus()).toHaveLength(2);
     expect(screen.queryByRole("button", { name: Q.not_relevant })).toBeNull();
     notRelevant(0);
-    await waitFor(() => expect(screen.getByText(Q.hidden)).toBeTruthy());
+    expect(await screen.findByText(Q.hidden)).toBeTruthy();
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:prices", dismissed: true });
     expect(screen.queryByText(Q.items.prices.q)).toBeNull();
 
     put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["prices", "payment"] } });
     fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
-    await waitFor(() => expect(screen.getByText(Q.items.prices.q)).toBeTruthy());
+    expect(await screen.findByText(Q.items.prices.q)).toBeTruthy();
     expect(put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "question:prices", dismissed: false });
   });
 
