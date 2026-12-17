@@ -254,6 +254,9 @@ component under `app/[locale]/**/page` must be right on that second run:
   the element back in its `initial` pose every time its effects run again.
   The ESLint rule `structural/kept-page-motion` (`frontend/eslint-rules/structural.mjs`,
   gated at 0 by the eslint ratchet, MEH-3531) fails those two, multi-line and spread forms included.
+  An element that really lives outside the kept page (in the layout) takes
+  `// eslint-disable-next-line structural/kept-page-motion -- <reason>` on the
+  line above, in place of the old guard's `guard-ok:`.
 - **A library that destroys its instance in an effect cleanup and keeps the
   handle in state** (react-leaflet's `MapContainer`) is wrapped in
   `components/RemountWhenShown.jsx`. Never wrap a form in it. A map inside it

@@ -37,6 +37,21 @@ function templateFrom(node, prefix) {
   return node && node.type === "TemplateLiteral" && node.expressions.length > 0 && node.quasis[0].value.cooked.startsWith(prefix);
 }
 
+/** The text a `+` chain ends with: `"a" + x + "/producer/"` → "/producer/". */
+function trailingText(node) {
+  if (!node) return "";
+  if (node.type === "Literal" && typeof node.value === "string") return node.value;
+  if (node.type === "TemplateLiteral") return node.quasis[node.quasis.length - 1].value.cooked ?? "";
+  if (node.type === "BinaryExpression" && node.operator === "+") return trailingText(node.right);
+  return "";
+}
+
+/** `/${…slug…}`, or `slug && `/${slug}``: the slug half of the slug-or-id rule. */
+function isSlugPath(n) {
+  if (n && n.type === "LogicalExpression" && n.operator === "&&") return isSlugPath(n.right);
+  return Boolean(n && n.type === "TemplateLiteral" && n.quasis[0].value.cooked === "/" && n.expressions.some(mentionsSlug));
+}
+
 const producerPathOwner = {
   meta: {
     type: "problem",
@@ -53,26 +68,33 @@ const producerPathOwner = {
     const filename = (context.filename ?? context.getFilename()).replace(/\\/g, "/");
     if (filename.endsWith("lib/producer-path.js")) return {};
     return {
+      // `/producer/${…slug…}` anywhere in the template: `${SITE_URL}/producer/${p.slug}`
+      // and `/${locale}/producer/${slug}` too. Only the expression right after
+      // `/producer/` counts, so `/producer/${p.id}?ref=${slug}` is fine.
       TemplateLiteral(node) {
-        if (templateFrom(node, "/producer/") && node.expressions.some(mentionsSlug)) {
-          context.report({ node, messageId: "slugUnderProducer" });
-        }
+        const hit = node.expressions.some(
+          (expr, i) => (node.quasis[i].value.cooked ?? "").endsWith("/producer/") && mentionsSlug(expr),
+        );
+        if (hit) context.report({ node, messageId: "slugUnderProducer" });
       },
+      // `"/producer/" + slug`, and `base + "/producer/" + p.slug`, which parses
+      // as `(base + "/producer/") + p.slug`.
       BinaryExpression(node) {
         if (node.operator !== "+") return;
-        const left = node.left;
-        const prefix =
-          (left.type === "Literal" && typeof left.value === "string" && left.value) ||
-          (left.type === "TemplateLiteral" && left.expressions.length === 0 && left.quasis[0].value.cooked) ||
-          "";
-        if (prefix.endsWith("/producer/") && mentionsSlug(node.right)) {
+        if (trailingText(node.left).endsWith("/producer/") && mentionsSlug(node.right)) {
           context.report({ node, messageId: "slugUnderProducer" });
         }
       },
       ConditionalExpression(node) {
-        const isSlugPath = (n) => n && n.type === "TemplateLiteral" && n.quasis[0].value.cooked === "/" && n.expressions.some(mentionsSlug);
         const { consequent: a, alternate: b } = node;
         if ((isSlugPath(a) && templateFrom(b, "/producer/")) || (isSlugPath(b) && templateFrom(a, "/producer/"))) {
+          context.report({ node, messageId: "handCopiedRule" });
+        }
+      },
+      // `(slug && `/${slug}`) || `/producer/${id}`` is the same rule.
+      LogicalExpression(node) {
+        if (node.operator !== "||" && node.operator !== "??") return;
+        if (isSlugPath(node.left) && templateFrom(node.right, "/producer/")) {
           context.report({ node, messageId: "handCopiedRule" });
         }
       },
