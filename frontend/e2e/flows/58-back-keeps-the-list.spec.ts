@@ -116,6 +116,7 @@ function framesAround(frames: BackFrame[], flashAt: number[]): string {
 
 test.describe("MEH-3987 Back to a list shows the list she left", () => {
   let slugs: string[] = [];
+
   test.beforeAll(async ({ request }) => {
     const res = await request.get("/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
