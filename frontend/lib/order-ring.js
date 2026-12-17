@@ -12,7 +12,7 @@
  * History:  MEH-4651 (creation).
  */
 
-export const ORDER_RING_KEY = "mehamakor.orderRing";
+const ORDER_RING_KEY = "mehamakor.orderRing";
 
 /** @type {any} */
 let ctx = null;
