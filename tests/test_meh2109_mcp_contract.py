@@ -12,9 +12,13 @@ schema cap may be tighter, never looser. Read by the MCP clients as data, so a s
 data here (rule MEH-3531: nothing runs it but the client).
 """
 
+import hashlib
 import importlib
+import json
+import os
 import pkgutil
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -180,3 +184,49 @@ def test_an_unknown_argument_is_a_tool_error_not_a_crash(db, server, tool):
     result = call_tool(server, db, tool["name"], {"not_a_field": 1})
     assert result["isError"] is True
     assert "not_a_field" in result["content"][0]["text"]
+
+
+# --- Tool fingerprints (Sapir 16/12/2026, recurring checks) -----------------
+# An MCP client reads a tool's name, description, schemas and hints as its
+# contract. A change to any of them should be on purpose: this test keeps one
+# sha256 per tool, exactly as tools/list sends it, in a file a PR has to
+# update. A change no one meant then fails here, in the PR, before a client
+# meets it. Regenerate after an intended change:
+#   UPDATE_MCP_FINGERPRINTS=1 pytest tests/test_meh2109_mcp_contract.py -k fingerprint
+FINGERPRINTS = (
+    Path(__file__).resolve().parents[1] / "docs" / "mcp-tool-fingerprints.json"
+)
+
+
+def _fingerprints() -> dict[str, str]:
+    from app.services.mcp_sdk import listed_tools
+
+    out: dict[str, str] = {}
+    for name, server in sorted(SERVERS.items()):
+        for tool in listed_tools(server):
+            body = json.dumps(
+                tool.model_dump(mode="json", by_alias=True, exclude_none=True),
+                sort_keys=True,
+                ensure_ascii=False,
+            )
+            out[f"{name}:{tool.name}"] = hashlib.sha256(body.encode()).hexdigest()
+    return out
+
+
+def test_tool_fingerprints_match_the_stored_file():
+    current = _fingerprints()
+    if os.environ.get("UPDATE_MCP_FINGERPRINTS") == "1":
+        FINGERPRINTS.write_text(
+            json.dumps(current, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    stored = json.loads(FINGERPRINTS.read_text(encoding="utf-8"))
+    changed = sorted(
+        k for k in current.keys() & stored.keys() if current[k] != stored[k]
+    )
+    added = sorted(current.keys() - stored.keys())
+    removed = sorted(stored.keys() - current.keys())
+    assert not (changed or added or removed), (
+        f"MCP tool definitions changed: changed={changed} added={added} "
+        f"removed={removed}. If on purpose, regenerate with "
+        "UPDATE_MCP_FINGERPRINTS=1 pytest tests/test_meh2109_mcp_contract.py -k fingerprint"
+    )

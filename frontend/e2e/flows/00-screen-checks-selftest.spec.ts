@@ -126,6 +126,7 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     const r = await screenChecks(page, "contrast");
     expect(r.problems.join("\n")).toContain("axe color-contrast");
   });
+
   // Discovery-page checks (15/12/2026: the home page showed search twice).
   test("two search fields on one screen are flagged", async ({ page }) => {
     const box = `<input type="search" aria-label="חיפוש" style="width:200px;height:44px">`;
@@ -133,6 +134,32 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     const r = await screenChecks(page, "search-twice");
     expect(r.problems.join("\n")).toContain("Search shown twice");
     expect(r.discovery.metrics.searchFields).toBe(2);
+  });
+
+  test("the home search shape twice (text combobox, HeroSearch.jsx) is flagged", async ({ page }) => {
+    const hero = `<input type="text" role="combobox" aria-expanded="false" data-testid="hero-search" placeholder="ביצים, דבש, לחם" style="width:200px;height:44px">`;
+    await load(page, doc(`${CLEAN}<label>מה מחפשים?${hero}</label><label>מה מחפשים?${hero}</label>`));
+    const r = await screenChecks(page, "hero-twice");
+    expect(r.problems.join("\n")).toContain("Search shown twice");
+  });
+
+  test("a search field and a city picker are not two searches", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px"><input type="text" role="combobox" aria-label="עיר" style="width:200px;height:44px">`));
+    const r = await screenChecks(page, "search-and-city");
+    expect(r.discovery.metrics.searchFields).toBe(1);
+  });
+
+  test("a hidden second copy (aria-hidden) and a checkbox in the search form are not counted", async ({ page }) => {
+    const box = `<input type="search" aria-label="חיפוש" style="width:200px;height:44px">`;
+    await load(page, doc(`${CLEAN}<div role="search">${box}<label><input type="checkbox" style="width:44px;height:44px"> טבעוני</label></div><div aria-hidden="true">${box}</div>`));
+    const r = await screenChecks(page, "hidden-copy");
+    expect(r.discovery.metrics.searchFields).toBe(1);
+  });
+
+  test("the same name on two cards of a list is not a repeated heading", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<ul><li><h3>לחם מחמצת</h3></li><li><h3>לחם מחמצת</h3></li></ul>`));
+    const r = await screenChecks(page, "card-names");
+    expect(r.problems).toEqual([]);
   });
 
   test("one search field is not flagged", async ({ page }) => {
@@ -175,7 +202,9 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).toContain('Same heading twice: "עסקים קרובים" ×2');
   });
 
-  test("a still page measures CLS 0, not 'not measured'", async ({ page }) => {
+  test("a still page measures CLS 0, not 'not measured'", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move: layout-shift entries are Chromium-only
+    test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
     await load(page, doc(CLEAN));
     const r = await screenChecks(page, "still");
     expect(r.discovery.metrics.cls).toBe(0);
@@ -264,6 +293,54 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).not.toContain("Main action below");
   });
 
+  test("shared-eligibility placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div><article><button data-testid="site-order-cta">להזמנה עכשיו</button></article><article><button>להרשמה עכשיו</button></article></div><nav><button data-testid="join-cta">מצטרפים</button></nav><div style="opacity:0"><button data-testid="registration-open">להרשמה</button></div><article><section data-testid="contact-card"><button data-testid="site-order-cta">להזמנה</button><button>להרשמה</button></section></article>`));
+    const { placement } = await screenChecks(page, "placement-shared-eligibility");
+    expect(placement.metrics.keyActions.map((a) => a.kind)).toEqual(["contact"]);
+  });
+
+  test("not-grid-flex placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="display:flow-root"><aside style="float:right;width:320px;height:480px">יצירת קשר</aside><div style="float:left;width:650px;height:1100px;padding-top:900px"><button data-testid="registration-open">להרשמה</button></div></div>`));
+    const { placement } = await screenChecks(page, "placement-not-grid-flex");
+    expect(placement.out).toHaveLength(0);
+  });
+
+  test("late-neighbor placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="display:grid;grid-template-columns:650px 320px;gap:32px"><div style="padding-top:1500px"><button data-testid="registration-open">להרשמה</button></div><aside style="align-self:start;margin-top:900px;height:50px">קשר</aside></div>`));
+    const { placement } = await screenChecks(page, "placement-late-neighbor");
+    expect(placement.out).toHaveLength(0);
+    expect(placement.metrics.keyActions[0]?.sideEmptyFrom).toBe(null);
+  });
+
+  test("empty-with-top placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="display:flex;gap:32px"><div style="width:650px;padding-top:1100px"><button data-testid="registration-open">להרשמה</button></div><aside style="align-self:start;width:320px;min-height:50px;margin-top:140px"></aside></div>`));
+    const { placement } = await screenChecks(page, "placement-empty-with-top");
+    expect(placement.out).toHaveLength(1);
+    expect(placement.metrics.keyActions[0]?.sideEmptyFrom).toBe(await page.locator("main aside").evaluate((el) => Math.round(el.getBoundingClientRect().top)));
+  });
+
+  test("scrolled-sticky placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="height:200px"></div><section style="position:sticky;top:0" data-testid="contact-card"><button>קשר</button></section><div style="height:1500px"></div>`));
+    await page.evaluate(() => window.scrollTo(0, 400));
+    expect(await page.evaluate(() => window.scrollY)).toBe(400);
+    const { placement } = await screenChecks(page, "placement-scrolled-sticky");
+    expect(placement.metrics.keyActions.map((a) => a.kind)).toEqual([]);
+    expect(placement.metrics.measured).toBe(false);
+  });
+
+  test("unscrolled-sticky placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="height:200px"></div><section style="position:sticky;top:0" data-testid="contact-card"><button>קשר</button></section><div style="height:1500px"></div>`));
+    const { placement } = await screenChecks(page, "placement-unscrolled-sticky");
+    expect(placement.metrics.keyActions.map((a) => a.kind)).toEqual(["contact"]);
+    expect(placement.metrics.measured).toBe(true);
+  });
+
   test("a first screen with no control at all is flagged", async ({ page }) => {
     await load(page, doc(`<p>רק טקסט</p>`));
     const r = await screenChecks(page, "no-controls");
@@ -276,7 +353,9 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
 test.describe("screenChecks self-test: layout shift", () => {
   test.use({ loadGuard: "off" });
 
-  test("a block that pushes the page down after load is flagged as layout shift", async ({ page }) => {
+  test("a block that pushes the page down after load is flagged as layout shift", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move: layout-shift entries are Chromium-only
+    test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
     // A real navigation, not setContent, and the shift only after the page is
     // 700 ms old: Chromium marks shifts in the first 500 ms after setContent,
     // and on an emulated phone after load, as hadRecentInput, which CLS (and

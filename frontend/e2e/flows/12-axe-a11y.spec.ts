@@ -134,7 +134,9 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     // Leaflet builds the map container in a useEffect; wait for it so axe scans
     // the rendered map, not an empty container. Graceful on slow init.
     await page
-      .waitForSelector(".leaflet-container", { timeout: 20_000 })
+      .locator(".leaflet-container")
+      .first()
+      .waitFor({ timeout: 20_000 })
       .catch(() => {});
     const results = await analyze(page);
     summarize("/map", results);
