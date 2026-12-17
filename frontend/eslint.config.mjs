@@ -294,7 +294,7 @@ export default [
   // AST (eslint-rules/structural.mjs). "warn" here; the `structural/` total is
   // gated by scripts/checks/eslint-ratchet.mjs at 0 and may only go down.
   {
-    files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "lib/**/*.{js,jsx}"],
+    files: ["app/**/*.{js,jsx,mjs}", "components/**/*.{js,jsx,mjs}", "lib/**/*.{js,jsx,mjs}"],
     plugins: { structural },
     rules: Object.fromEntries(Object.keys(structural.rules).map((r) => [`structural/${r}`, "warn"])),
   },

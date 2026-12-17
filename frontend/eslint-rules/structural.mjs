@@ -125,8 +125,10 @@ const keptPageMotion = {
     let usesMotion = false;
     const found = [];
     return {
-      ImportDeclaration(node) {
-        if (MOTION_SOURCES.has(node.source.value)) usesMotion = true;
+      // Any mention of the package as a string: import, export … from,
+      // require() and a dynamic import() alike (the old grep keyed on the text).
+      Literal(node) {
+        if (MOTION_SOURCES.has(node.value)) usesMotion = true;
       },
       JSXAttribute(node) {
         const name = node.name && node.name.type === "JSXIdentifier" ? node.name.name : null;

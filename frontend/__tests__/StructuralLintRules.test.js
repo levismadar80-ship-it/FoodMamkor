@@ -9,6 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { Linter, ESLint } from "eslint";
+import fs from "node:fs";
 import path from "node:path";
 import plugin from "../eslint-rules/structural.mjs";
 
@@ -78,6 +79,14 @@ describe("structural/kept-page-motion", () => {
   });
 
   it.each([
+    'const { motion } = require("framer-motion");',
+    'export { motion } from "framer-motion";',
+    'const M = dynamic(() => import("motion/react").then((m) => m.motion.div));',
+  ])("a file that names the package another way counts too: %s", (head) => {
+    expect(ids(R, `${head}\nconst A = () => <motion.div initial={{ opacity: 0 }} />;`)).toEqual(["pose"]);
+  });
+
+  it.each([
     "<motion.div initial={false} animate={{ opacity: 1 }} />",
     "<motion.div animate={{ opacity: 1 }} />",
     "<motion.div {...{ initial: false }} />",
@@ -99,6 +108,17 @@ describe("wired through the repo's eslint.config.mjs", () => {
     const code = 'import { motion } from "framer-motion";\nexport const A = ({ p }) => <motion.a initial={{ opacity: 0 }} href={`/producer/${p.slug}`} />;\n';
     const results = await eslint.lintText(code, { filePath: path.resolve(__dirname, "../components/__probe__.jsx") });
     expect(structural(results).map((m) => m.ruleId).sort()).toEqual(["structural/kept-page-motion", "structural/producer-path-owner"]);
+  });
+
+  it("the lint glob covers every source file under the product folders", () => {
+    // The old greps also scanned .ts/.tsx; the structural glob is js/jsx/mjs.
+    // That is complete only while no TypeScript lives there. Reads the tree,
+    // because no code runs a file list.
+    const walk = (d) =>
+      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [e.name]));
+    const all = ["app", "components", "lib", "hooks"].flatMap((d) => walk(path.resolve(__dirname, "..", d)));
+    expect(all.length).toBeGreaterThan(200);
+    expect(all.filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".d.ts"))).toEqual([]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {
