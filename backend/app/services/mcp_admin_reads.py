@@ -111,7 +111,7 @@ def date_of(e: Event) -> Any:
     return e.event_date
 
 
-def _event_row(e: Event) -> dict[str, Any]:
+def _admin_event_row(e: Event) -> dict[str, Any]:
     return {
         "id": str(e.id),
         "title": e.title,
@@ -121,7 +121,7 @@ def _event_row(e: Event) -> dict[str, Any]:
 
 
 def event_start_time(event: Event) -> str | None:
-    start: str | None = _event_row(event)["start_time"]
+    start: str | None = _admin_event_row(event)["start_time"]
     return start
 
 
@@ -161,7 +161,7 @@ def business_extras(db: Session, producer: Producer) -> dict[str, Any]:
         "status_he": status_he(producer.status),
         "category_names": [str(c.name) for c in categories][:MAX_LISTED],
         "product_rows": [_product_row(p) for p in products[:MAX_LISTED]],
-        "upcoming_events": [_event_row(e) for e in upcoming],
+        "upcoming_events": [_admin_event_row(e) for e in upcoming],
         "images_count": len(images),
         "orders_enabled": bool(settings and settings[0]),
         "missing": submission_missing_items(producer),
