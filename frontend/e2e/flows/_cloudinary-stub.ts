@@ -128,7 +128,7 @@ async function fulfillPlaceholder(route: Route): Promise<void> {
  * img.mehamakor.co.il, and a stalled answer held the `load` event past the
  * 30 s navigation timeout (69-viewport-parity, staging run 49671511906).
  */
-export async function stubImageHosts(on: Page | BrowserContext): Promise<void> {
+async function stubImageHosts(on: Page | BrowserContext): Promise<void> {
   await on.route("**/res.cloudinary.com/**", async (route) => {
     record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
     if (STUB_ENABLED) await fulfillPlaceholder(route);
