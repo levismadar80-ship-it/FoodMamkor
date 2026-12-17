@@ -243,11 +243,11 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
     // The calendar keeps her inside today … today + 59.
     fireEvent.click(field);
     const dialog = screen.getByRole("dialog");
-    expect(dialog.querySelector('[data-day="2026-12-01"] button')).not.toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /, 1 בדצמבר 2026$/ })).not.toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "עבור לחודש הקודם" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(within(dialog).getByRole("button", { name: "עבור לחודש הבא" }));
-    expect(dialog.querySelector('[data-day="2027-01-29"] button')).not.toBeDisabled();
-    expect(dialog.querySelector('[data-day="2027-01-30"] button')).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /, 29 בינואר 2027$/ })).not.toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /, 30 בינואר 2027$/ })).toBeDisabled();
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(sentDates()).toContain("2026-12-24");
   });

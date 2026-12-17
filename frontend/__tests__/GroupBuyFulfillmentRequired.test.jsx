@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { pickDate, dateValue } from "./helpers/pick-date";
+import { pickDate } from "./helpers/pick-date";
 
 // MEH-2453 (MEH-2435 chunk 5) — "מתי ואיך מקבלים" is required on the create
 // form. MEH-2651 split it into two boxes, pickup and delivery; at least one is

@@ -174,6 +174,7 @@ export default function DateField({
   const field = (
     <>
       <div className={`relative ${block ? "w-full" : ""} ${className}`}>
+        {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props -- aria-invalid on the button: screen readers announce it, and an e2e reads it */}
         <button
           type="button"
           id={id}

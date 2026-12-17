@@ -4,7 +4,7 @@
  * easy, and only where it is relevant); a saved future date shows the field.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { pickDate, dateValue } from "./helpers/pick-date";
 
 const put = vi.fn(() => Promise.resolve({ data: {} }));
@@ -39,9 +39,9 @@ describe("OpeningDateField", () => {
     const input = screen.getByLabelText(/opening_date_label/);
     // The calendar offers nothing before today (was the native field's min).
     fireEvent.click(input);
-    const day = (iso) => document.querySelector(`[data-day="${iso}"]:not([data-outside]) button`);
-    expect(day("2027-01-09")).toBeDisabled();
-    expect(day("2027-01-10")).not.toBeDisabled();
+    const day = (n) => within(screen.getByRole("dialog")).getAllByRole("button", { name: new RegExp(`, ${n} בינואר 2027$`) })[0];
+    expect(day(9)).toBeDisabled();
+    expect(day(10)).not.toBeDisabled();
     pickDate(input, "2027-02-01");
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me", { opening_date: "2027-02-01" }));

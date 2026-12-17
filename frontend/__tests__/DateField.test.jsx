@@ -68,7 +68,7 @@ describe("DateField", () => {
   it("opens with focus on the chosen day (APG date picker dialog)", () => {
     wrap(<DateField label="תאריך" value="2026-12-17" onChange={() => {}} testId="df" />);
     fireEvent.click(screen.getByTestId("df"));
-    expect(document.activeElement).toHaveAccessibleName(/, 17 בדצמבר 2026/);
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /, 17 בדצמבר 2026/ })).toHaveFocus();
   });
 
   it("disables days outside min and max", () => {
@@ -109,11 +109,13 @@ describe("DateField", () => {
   });
 
   it("a required field's hidden check hands focus to the button without reopening the calendar", () => {
-    const { container } = wrap(<DateField label="יום" required value="" onChange={() => {}} testId="df" />);
-    const hidden = container.querySelector("input[required]");
+    wrap(<DateField label="יום" required value="" onChange={() => {}} testId="df" />);
+    // The hidden «please fill» input is the only text input here.
+    const hidden = screen.getByDisplayValue("");
+    expect(hidden).toBeRequired();
     fireEvent.focus(hidden);
     expect(screen.queryByTestId("df-calendar")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByTestId("df"));
+    expect(screen.getByTestId("df")).toHaveFocus();
   });
 
   it("clearable={false} offers no clear and keeps the day when it is pressed again", () => {
