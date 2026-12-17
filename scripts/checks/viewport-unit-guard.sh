@@ -11,8 +11,11 @@
 #   Sources: web.dev/blog/viewport-units, ishadeed.com/article/new-viewport-units/.
 #
 # THE RULE
-#   Under frontend/app and frontend/components: no `min-h-screen`, `h-screen`,
-#   `max-h-screen` and no `100vh`. Use `min-h-svh` / `100svh` (or `dvh` where
+#   Under frontend/app and frontend/components: no `100vh` in hand-written
+#   CSS or inline styles. The Tailwind classes `h-screen` / `min-h-screen` /
+#   `max-h-screen` are no longer checked here: tailwind.config.js makes them
+#   100svh (MEH-3531, structural default), held by
+#   frontend/__tests__/TailwindStructuralDefaults.test.js. Use `100svh` (or `dvh` where
 #   a box must follow the toolbar on purpose). Lines that start a comment are
 #   skipped; the middle line of a wrapped comment is not, so reword it. A line
 #   marked `svh-fallback` is the @supports fallback for old browsers
@@ -30,7 +33,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 EXEMPT='^frontend/app/\[locale\]/map/MapClient\.jsx:'
-PATTERN='(^|[^a-z-])(min-h|max-h|h)-screen([^a-z-]|$)|100vh'
+PATTERN='100vh'
 
 hits=$(grep -rnE "$PATTERN" frontend/app frontend/components \
   --include='*.js' --include='*.jsx' --include='*.css' \
@@ -40,7 +43,7 @@ hits=$(grep -rnE "$PATTERN" frontend/app frontend/components \
 
 if [ -n "$hits" ]; then
   echo "viewport-unit-guard: a screen-tall height uses vh (taller than an iPhone screen while Safari's toolbar shows)."
-  echo "Use min-h-svh / 100svh instead (MEH-4059):"
+  echo "Use 100svh instead, or the class min-h-screen, which is 100svh here (MEH-4059):"
   echo "$hits"
   exit 1
 fi

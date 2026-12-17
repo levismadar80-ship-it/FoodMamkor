@@ -38,8 +38,9 @@ export default [
       GATED_RULES.map((rule) => {
         // A test that asserts through a helper (expectSeen, assertNoConsoleErrors…)
         // has an expect; the house naming makes that visible to the rule.
+        // openSettled (screenshots.spec.ts) soft-asserts the page status.
         if (rule === "playwright/expect-expect") {
-          return [rule, ["warn", { assertFunctionPatterns: ["^expect", "^assert", "^measureStrip$", "^toggles$", "^noHorizontalOverflow$"] }]];
+          return [rule, ["warn", { assertFunctionPatterns: ["^expect", "^assert", "^measureStrip$", "^toggles$", "^noHorizontalOverflow$", "^openSettled$"] }]];
         }
         const setting = recommended.rules[rule];
         return [rule, Array.isArray(setting) ? ["warn", ...setting.slice(1)] : "warn"];
