@@ -39,6 +39,14 @@ def send_push_notification(
         log.info("[push] NOT SENT outside production")
         return
 
+    # A stored subscription may predate the endpoint check on input: never
+    # POST to a host that is not a browser's push service (SSRF).
+    from app.services.push_endpoint import is_push_service
+
+    if not is_push_service((subscription or {}).get("endpoint")):
+        log.warning("[push] NOT SENT: endpoint is not a push service")
+        return
+
     try:
         from pywebpush import webpush, WebPushException  # noqa: F401
 
