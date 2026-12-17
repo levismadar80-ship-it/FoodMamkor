@@ -279,6 +279,7 @@ files = [
     "app/services/mcp_admin_tools.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_writes.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_reads.py",  # MEH-4612 admin MCP reads
+    "app/services/mcp_apps_admin.py",  # MEH-4612 admin queue card
     "app/services/mcp_admin_draft_sections.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_outward.py",  # MEH-2109 admin MCP
     "app/services/mcp_activities.py",  # MEH-2109
