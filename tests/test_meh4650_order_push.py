@@ -1,0 +1,331 @@
+"""MEH-4650: a business hears a new order as a Web Push on her own devices.
+
+What is held here, by behaviour:
+- the owner (or active order staff) saves, reads and removes a browser's
+  subscription; another business cannot remove it (IDOR); a 21st device is a
+  409 in Hebrew; a malformed subscription is a 422 next to a valid control;
+- a new order pushes once to every live device of that business, with the
+  orders URL and no customer phone; a 404/410 from the push service deletes
+  that device; a failing push never costs the email or the WhatsApp;
+- a revoked staff member's device hears nothing; a retry pushes no second time.
+
+The network is never called: send_push_notification is replaced, and the
+one test of push.py itself replaces pywebpush.webpush.
+"""
+
+import uuid
+
+import pytest
+
+from app.config import settings
+from app.limits import MAX_PUSH_DEVICES
+from app.models.business_push import BusinessPushSubscription
+from app.models.producer_staff import ProducerStaff
+from app.models.product_orders import ProductOrderItem
+from app.services import product_order_outbox as outbox
+from app.services import push
+from app.utils.clock import utc_now
+from tests.conftest import auth_header, make_user
+from tests import test_meh3263_order_route as route
+from tests.test_meh3263_order_route import PHONE_STORED, Shop
+from tests.test_meh3296_order_notifications import (
+    Wire,
+    due_order,
+    outcome_of,
+    owe_now,
+)
+
+flag_on = route.flag_on
+URL = "/producers/me/push-subscription"
+ORDERS_URL = "/he/producer/dashboard/orders"
+
+
+def sub_json(n: int | str = 1) -> dict:
+    return {
+        "endpoint": f"https://fcm.googleapis.com/fcm/send/device-{n}",
+        "keys": {"p256dh": "B" + "a" * 86, "auth": "c" * 22},
+    }
+
+
+def add_device(db, shop, user=None, n: int | str = 1):
+    sub = sub_json(n)
+    row = BusinessPushSubscription(
+        producer_id=shop.producer.id,
+        user_id=(user or shop.owner).id,
+        endpoint=sub["endpoint"],
+        subscription=sub,
+    )
+    db.add(row)
+    db.commit()
+    return row
+
+
+def devices(db, producer_id=None):
+    db.expire_all()
+    q = db.query(BusinessPushSubscription)
+    if producer_id is not None:
+        q = q.filter_by(producer_id=producer_id)
+    return q.all()
+
+
+def staff_member(db, shop, status="active"):
+    user = make_user(db, email=f"s{uuid.uuid4().hex[:8]}@example.com")
+    db.add(
+        ProducerStaff(
+            producer_id=shop.producer.id,
+            user_id=user.id,
+            invited_email=user.email,
+            expires_at=utc_now(),
+            status=status,
+        )
+    )
+    db.commit()
+    return user
+
+
+# --- routes --------------------------------------------------------------------
+
+
+def test_the_owner_saves_reads_and_removes_her_device(client, db, flag_on):
+    shop = Shop(db)
+    res = client.post(URL, json=sub_json(), headers=shop.headers)
+    assert res.status_code == 200, res.text
+    assert res.json() == {"subscribed": True}
+    [row] = devices(db)
+    assert (row.producer_id, row.user_id) == (shop.producer.id, shop.owner.id)
+    assert row.subscription["keys"]["auth"] == "c" * 22
+
+    # Saving the same browser again updates its keys, never a second row.
+    again = sub_json() | {"keys": {"p256dh": "B" + "z" * 86, "auth": "d" * 22}}
+    assert client.post(URL, json=again, headers=shop.headers).status_code == 200
+    [row] = devices(db)
+    assert row.subscription["keys"]["auth"] == "d" * 22
+
+    endpoint = sub_json()["endpoint"]
+    got = client.get(URL, params={"endpoint": endpoint}, headers=shop.headers)
+    assert got.json() == {"subscribed": True}
+    assert (
+        client.request(
+            "DELETE", URL, json={"endpoint": endpoint}, headers=shop.headers
+        ).status_code
+        == 204
+    )
+    assert devices(db) == []
+    got = client.get(URL, params={"endpoint": endpoint}, headers=shop.headers)
+    assert got.json() == {"subscribed": False}
+
+
+def test_active_order_staff_may_subscribe_and_a_consumer_may_not(client, db, flag_on):
+    shop = Shop(db)
+    member = staff_member(db, shop)
+    res = client.post(URL, json=sub_json(), headers=auth_header(member))
+    assert res.status_code == 200, res.text
+    assert [d.user_id for d in devices(db, shop.producer.id)] == [member.id]
+
+    stranger = make_user(db, email=f"c{uuid.uuid4().hex[:8]}@example.com")
+    res = client.post(URL, json=sub_json(2), headers=auth_header(stranger))
+    assert res.status_code == 403
+    assert len(devices(db)) == 1
+
+
+def test_another_business_cannot_remove_or_read_a_device(client, db, flag_on):
+    shop, other = Shop(db), Shop(db)
+    add_device(db, shop)
+    endpoint = sub_json()["endpoint"]
+    res = client.request(
+        "DELETE", URL, json={"endpoint": endpoint}, headers=other.headers
+    )
+    assert res.status_code == 204
+    assert len(devices(db, shop.producer.id)) == 1  # still hers
+    got = client.get(URL, params={"endpoint": endpoint}, headers=other.headers)
+    assert got.json() == {"subscribed": False}
+
+
+def test_the_device_cap_is_a_409_in_hebrew(client, db, flag_on):
+    shop = Shop(db)
+    for n in range(MAX_PUSH_DEVICES):
+        add_device(db, shop, n=n)
+    res = client.post(URL, json=sub_json("new"), headers=shop.headers)
+    assert res.status_code == 409
+    assert "מכשירים" in res.json()["detail"]
+    # A device she already has is an update, not a new row: allowed at the cap.
+    assert client.post(URL, json=sub_json(0), headers=shop.headers).status_code == 200
+    assert len(devices(db)) == MAX_PUSH_DEVICES
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"endpoint": "http://fcm.googleapis.com/x"},  # not https
+        {"keys": {"p256dh": "B" + "a" * 86}},  # no auth key
+        {"endpoint": "https://e.example/" + "x" * 2100},  # too long
+        {"keys": {"p256dh": "a b", "auth": "c" * 22}},  # not base64url
+    ],
+)
+def test_a_malformed_subscription_is_a_422(client, db, flag_on, bad):
+    shop = Shop(db)
+    good = client.post(URL, json=sub_json("ok"), headers=shop.headers)
+    assert good.status_code == 200  # the control: the same shape, valid
+    res = client.post(URL, json=sub_json("ok") | bad, headers=shop.headers)
+    assert res.status_code == 422
+    assert len(devices(db)) == 1
+
+
+# --- sending -------------------------------------------------------------------
+
+
+def order_of_two_challot(db, shop):
+    order = due_order(db, shop)
+    db.add(
+        ProductOrderItem(
+            order_id=order.id,
+            product_id=shop.bread.id,
+            name=shop.bread.name,
+            unit_price_agorot=2800,
+            price_unit="unit",
+            qty=2,
+        )
+    )
+    db.commit()
+    return order
+
+
+@pytest.fixture
+def pushes(monkeypatch):
+    calls: list[tuple[dict, dict]] = []
+    result = {"value": push.PUSH_SENT}
+
+    def fake(subscription, **kw):
+        calls.append((subscription, kw))
+        value = result["value"]
+        if isinstance(value, Exception):
+            raise value
+        return value(subscription) if callable(value) else value
+
+    monkeypatch.setattr("app.services.push.send_push_notification", fake)
+    calls_result = calls, result
+    return calls_result
+
+
+def test_a_new_order_pushes_to_every_device_of_the_business(db, monkeypatch, pushes):
+    calls, _ = pushes
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    other = Shop(db)
+    add_device(db, shop, n=1)
+    add_device(db, shop, staff_member(db, shop), n=2)
+    add_device(db, other, n=3)  # another business's device hears nothing
+    row = owe_now(db, order_of_two_challot(db, shop), "new_order", "email")
+    outbox.dispatch_due(db)
+    assert sorted(c[0]["endpoint"] for c in calls) == [
+        sub_json(1)["endpoint"],
+        sub_json(2)["endpoint"],
+    ]
+    for _sub, kw in calls:
+        assert kw["title"] == "הזמנה חדשה"
+        assert kw["url"] == ORDERS_URL
+        assert kw["body"] == "דנה · 2 פריטים"
+        assert PHONE_STORED[-7:] not in kw["body"]
+    assert outcome_of(db, row)[0] == "sent"
+    assert len(wire.mail) == 1
+
+
+def test_the_whatsapp_row_and_a_retry_push_nothing(db, monkeypatch, pushes):
+    calls, _ = pushes
+    Wire(monkeypatch)
+    shop = Shop(db)
+    add_device(db, shop)
+    order = due_order(db, shop)
+    owe_now(db, order, "new_order", "whatsapp")
+    outbox.dispatch_due(db)
+    assert calls == []
+    other = due_order(db, shop)
+    retry = owe_now(db, other, "new_order", "email")
+    retry.attempts = 1
+    db.commit()
+    outbox.dispatch_due(db)
+    assert calls == []
+
+
+def test_a_gone_device_is_deleted_and_the_live_one_kept(db, monkeypatch, pushes):
+    calls, result = pushes
+    Wire(monkeypatch)
+    shop = Shop(db)
+    add_device(db, shop, n="gone")
+    add_device(db, shop, n="live")
+    result["value"] = lambda sub: (
+        push.PUSH_GONE if sub["endpoint"].endswith("gone") else push.PUSH_SENT
+    )
+    owe_now(db, due_order(db, shop), "new_order", "email")
+    outbox.dispatch_due(db)
+    assert len(calls) == 2
+    assert [d.endpoint for d in devices(db)] == [sub_json("live")["endpoint"]]
+
+
+def test_a_failing_push_never_costs_the_email_or_the_whatsapp(db, monkeypatch, pushes):
+    _calls, result = pushes
+    result["value"] = RuntimeError("push service down")
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    shop.producer.phone = "0501234567"
+    db.commit()
+    add_device(db, shop)
+    order = due_order(db, shop)
+    mail = owe_now(db, order, "new_order", "email")
+    wa = owe_now(db, order, "new_order", "whatsapp")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, mail)[0] == "sent"
+    assert outcome_of(db, wa)[0] == "sent"
+    assert len(wire.mail) == 1 and len(wire.wa) == 1
+    assert len(devices(db)) == 1  # a failure is not a dead device
+
+
+def test_a_revoked_staff_members_device_hears_nothing(db, monkeypatch, pushes):
+    calls, _ = pushes
+    Wire(monkeypatch)
+    shop = Shop(db)
+    add_device(db, shop, staff_member(db, shop, status="revoked"))
+    owe_now(db, due_order(db, shop), "new_order", "email")
+    outbox.dispatch_due(db)
+    assert calls == []
+
+
+# --- push.py: the dead-subscription signal --------------------------------------
+
+
+class _Resp:
+    def __init__(self, status_code):
+        self.status_code = status_code
+        self.text = ""
+
+
+@pytest.mark.parametrize(
+    ("status", "want"),
+    [(410, push.PUSH_GONE), (404, push.PUSH_GONE), (500, push.PUSH_FAILED)],
+)
+def test_send_push_names_a_dead_subscription(monkeypatch, status, want):
+    import pywebpush
+
+    monkeypatch.setattr(settings, "vapid_private_key", "priv")
+    monkeypatch.setattr(settings, "vapid_public_key", "pub")
+    monkeypatch.setattr("app.services.outbound_guard.push_allowed", lambda: True)
+
+    def boom(**_kw):
+        raise pywebpush.WebPushException("x", response=_Resp(status))
+
+    monkeypatch.setattr(pywebpush, "webpush", boom)
+    assert push.send_push_notification(sub_json(), title="t", body="b") == want
+
+
+def test_send_push_reports_sent(monkeypatch):
+    import pywebpush
+
+    calls = []
+    monkeypatch.setattr(settings, "vapid_private_key", "priv")
+    monkeypatch.setattr(settings, "vapid_public_key", "pub")
+    monkeypatch.setattr("app.services.outbound_guard.push_allowed", lambda: True)
+    monkeypatch.setattr(pywebpush, "webpush", lambda **kw: calls.append(kw))
+    assert (
+        push.send_push_notification(sub_json(), title="t", body="b") == push.PUSH_SENT
+    )
+    assert len(calls) == 1

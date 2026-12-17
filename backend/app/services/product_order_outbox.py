@@ -22,7 +22,9 @@ History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-4424 (a new order and
           «closed» emails, and what she ordered in «נשלחה» and «אושרה»);
           MEH-4113 («מוכנה»: a WhatsApp to every buyer, an email to an
           account); MEH-4200 (an order the business added itself owes nothing,
-          except the business's email when the buyer cancels it)
+          except the business's email when the buyer cancels it); MEH-4650
+          (a new order is also pushed to the business's phones, through
+          business_push, on the first attempt of its email row)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends
@@ -51,6 +53,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.services import business_push  # MEH-4650
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import email as email_service
 from app.services import email_layout
@@ -1157,10 +1160,28 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
         return
     if held_for_rest(db, row, producer, now):
         return
+    _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)
     outcome = message if isinstance(message, str) else message.send()
     _finish(row, outcome, now)
     _fall_back_to_email(db, row, order, outcome, now)
+
+
+def _push_new_order_once(
+    db: Session, row: ProductOrderNotification, order: ProductOrder, producer: Producer
+) -> None:
+    """MEH-4650: a new order also goes to the business's phones by Web Push,
+    once. It rides on the first attempt of the order's «new_order» email row,
+    which every new order owes (_owe_born), after the relevance and Shabbat
+    checks above — so a closed order or a resting business pushes nothing.
+    Not a channel of its own: the old dispatcher of a deploy overlap would
+    read an unknown business channel as WhatsApp (_compose) and send twice."""
+    if row.kind != "new_order" or row.channel != "email" or int(row.attempts) > 0:
+        return
+    try:
+        business_push.push_new_order(db, order, producer)
+    except Exception:  # noqa: BLE001 — a push never costs the email
+        log.warning("[PRODUCT-ORDERS] new-order push failed (non-fatal)", exc_info=True)
 
 
 # MEH-4345 (Sapir 06/12): «מוכנה» and «בוטלה» go by WhatsApp only, one message
