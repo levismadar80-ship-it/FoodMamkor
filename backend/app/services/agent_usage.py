@@ -36,6 +36,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.database import engine
+from app.market import MARKET
 from app.models import AgentUsageDaily, Producer, ProducerAgentDaily
 from app.utils.clock import israel_today
 
@@ -71,7 +72,7 @@ IGNORED = "ignored"
 _MONITOR_PREFIXES = ("better stack better uptime bot ", "better uptime bot ")
 _SCRIPT_USER_AGENTS = frozenset(
     {
-        "mehamakor-mcp-journey/1.0 (+https://mehamakor.co.il)",
+        f"mehamakor-mcp-journey/1.0 (+https://{MARKET.site_domain})",
         "mehamakor-agent-questions",
     }
 )
