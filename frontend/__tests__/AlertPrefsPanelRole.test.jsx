@@ -13,8 +13,8 @@
  * screen reader actually walks (workflow.md ADR-032 §3.6 — assert behaviour,
  * never that the change was made).
  */
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 
 vi.mock("next-intl", () => ({
@@ -37,7 +37,6 @@ vi.mock("@phosphor-icons/react", () => {
   );
 });
 
-afterEach(cleanup);
 
 describe("AlertPrefsPanel — role correction (MEH-2199)", () => {
   it("exposes a labelled GROUP and no dialog", async () => {
