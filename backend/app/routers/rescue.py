@@ -244,7 +244,7 @@ def require_rescue_enabled() -> None:
     if not rescue_bags_enabled():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=api_error_detail("rescue_disabled", "לא נמצא"),
+            detail=api_error_detail("route_not_found", "לא נמצא"),
         )
 
 
