@@ -28,7 +28,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { homeLocationLabel, useHomeLocation } from "@/lib/home-location-store";
+import { useHomeLocation } from "@/lib/home-location-store";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
@@ -43,6 +43,11 @@ import { optionalChunk } from "@/lib/optional-chunk";
 // route and on the server), so the chip and its panel stay out of the header
 // bundle of every page.
 const HomeLocationChip = dynamic(optionalChunk(() => import("@/app/[locale]/home/HomeLocationChip"), "HomeLocationChip"), { ssr: false });
+// The phone pill's two lines on home; the plain label shows until it loads.
+const PhoneSearchLines = dynamic(optionalChunk(() => import("@/components/HeaderPhoneSearchLines"), "HeaderPhoneSearchLines"), {
+  ssr: false,
+  loading: () => <PhoneSearchLabelFallback />,
+});
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
@@ -261,8 +266,6 @@ export default function Header() {
   // Off home a location left from a kept-alive home page is not drawn.
   const publishedLocation = useHomeLocation();
   const homeLocation = pathname === "/" ? publishedLocation : null;
-  const whereLabel = homeLocation ? homeLocationLabel(homeLocation) : null;
-  const whereLine = whereLabel ? t(`home.location.${whereLabel.key}`, whereLabel.values) : "";
   const openSearch = (/** @type {HTMLElement | null} */ opener) => {
     if (onProducers) {
       router.push("/producers?focus=1");
@@ -522,7 +525,7 @@ export default function Header() {
               data-testid="header-search-mobile"
             >
               {homeLocation ? (
-                <PhoneSearchLines title={t("home.search.sr_label")} where={whereLine} />
+                <PhoneSearchLines title={t("home.search.sr_label")} location={homeLocation} />
               ) : (
                 <SearchPillContent label={t("nav.search_label")} />
               )}
@@ -926,17 +929,9 @@ const bare = (cls) => cls.replace("border border-border bg-surface shadow-sm ", 
 // The phone header's search on home (Sapir 14/12): one soft pill, two lines.
 const PHONE_PILL = "min-w-0 items-center gap-3 h-12 ps-4 pe-3 rounded-full bg-background-alt text-start focus-ring hover:bg-green-50 transition-colors duration-fast ease-quart";
 
-/** @param {{ title: string, where: string }} props */
-function PhoneSearchLines({ title, where }) {
-  return (
-    <>
-      <MagnifyingGlass size={20} weight="bold" aria-hidden="true" className="shrink-0 text-primary" />
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-sm font-semibold text-text">{title}</span>
-        <span className="truncate text-xs text-fg-muted">{where}</span>
-      </span>
-    </>
-  );
+function PhoneSearchLabelFallback() {
+  const t = useTranslations();
+  return <SearchPillContent label={t("nav.search_label")} />;
 }
 
 /**

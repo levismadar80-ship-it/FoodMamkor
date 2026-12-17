@@ -17,7 +17,7 @@ import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
 import { useHomePage } from "@/lib/use-home-page";
-import { usePublishHomeLocation } from "@/lib/home-location-store";
+import { usePublishHomeLocation } from "@/lib/home-location-publisher";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
 
 import RescueHomeModule from "@/components/rescue/RescueHomeModule";

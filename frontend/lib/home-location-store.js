@@ -8,10 +8,11 @@
  * Does NOT: keep the location (use-home-page and the saved city do) or know
  *           any page but home: HomeClient publishes while it is shown and
  *           clears on cleanup, and the Header draws it only on "/".
- * Related:  app/[locale]/home/HomeClient.jsx (publisher), components/Header.jsx,
+ * Related:  lib/home-location-publisher.js (the page's side: it is not in the
+ *           header, so /map's first load does not carry it), components/Header.jsx,
  *           app/[locale]/home/HomeLocationChip.jsx (what both draw).
  */
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 /**
  * @typedef {{
@@ -62,40 +63,4 @@ function subscribeHomeLocation(l) {
 /** The location the home page published, or null (and null on the server). */
 export function useHomeLocation() {
   return useSyncExternalStore(subscribeHomeLocation, () => current, () => null);
-}
-
-/**
- * The home page's side: one stable location object (it changes only when
- * what the chip shows changes), published while the page is shown and
- * cleared when it is hidden or left (a kept-alive page runs its cleanup).
- * The handlers are read at tap time, so the page's newest ones always run.
- * @param {HomeLocation} next
- * @returns {HomeLocation}
- */
-export function usePublishHomeLocation(next) {
-  const latest = useRef(next);
-  useEffect(() => {
-    latest.current = next;
-  });
-  const { geoLoading, geoActive, cityActive, userCity } = next;
-  const location = useMemo(
-    () => ({
-      geoLoading,
-      geoActive,
-      cityActive,
-      userCity,
-      /** @param {{ inPlace?: boolean }} [opts] */
-      onNearMe: (opts) => latest.current.onNearMe(opts),
-      onCity: () => latest.current.onCity(),
-      onPickCity: () => latest.current.onPickCity(),
-      /** @param {string} city */
-      onSelectCity: (city) => latest.current.onSelectCity(city),
-    }),
-    [geoLoading, geoActive, cityActive, userCity],
-  );
-  useEffect(() => {
-    publishHomeLocation(location);
-    return () => publishHomeLocation(null);
-  }, [location]);
-  return location;
 }

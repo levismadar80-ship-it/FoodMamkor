@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import Header from "@/components/Header";
 import { act } from "@testing-library/react";
 import { publishHomeLocation } from "@/lib/home-location-store";
@@ -194,8 +194,9 @@ describe("Header", () => {
       expect(chips[0].parentElement.contains(screen.getByTestId("header-search"))).toBe(true);
       expect(chips[0]).toHaveTextContent("חיפה");
       const phone = screen.getByTestId("header-search-mobile");
+      // The two lines are a lazy chunk too (MEH-4277 budget): the plain label shows until it arrives.
+      await waitFor(() => expect(phone).toHaveTextContent("home.location.city_set"));
       expect(phone).toHaveTextContent("חיפוש בתי עסק וערים");
-      expect(phone).toHaveTextContent("home.location.city_set");
       act(() => publishHomeLocation(null));
       expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
       expect(screen.getByTestId("header-search-mobile")).not.toHaveTextContent("home.location");
