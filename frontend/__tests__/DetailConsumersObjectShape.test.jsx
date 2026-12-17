@@ -49,11 +49,8 @@ vi.mock("@/lib/env", () => ({
 }));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => (
-    <a href={typeof href === "string" ? href : "#"} {...props}>
-      {children}
-    </a>
-  ),
+  // A span stands in for the locale Link: these tests read error text, not links.
+  Link: ({ children }) => <span>{children}</span>,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/",
 }));
