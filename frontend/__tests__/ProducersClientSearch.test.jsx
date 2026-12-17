@@ -98,10 +98,7 @@ vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="card" /> }));
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 vi.mock("@/components/LocationModal", () => ({ default: () => null }));
-vi.mock("@/components/Skeleton", async (orig) => ({
-  ...(await orig()),
-  SkeletonProducerGrid: () => <div data-testid="skeleton-grid" />,
-}));
+vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div data-testid="skeleton-grid" /> }));
 // MEH-819: the /en search-locale notice moved here from /search. The locale
 // gate (renders on /en, nothing on /he) is the component's own contract and
 // is pinned both ways in EnSearchNotice.test.jsx; this file pins only that
