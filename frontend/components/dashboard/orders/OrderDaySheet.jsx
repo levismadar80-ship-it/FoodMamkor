@@ -17,7 +17,6 @@
 import { useTranslations } from "next-intl";
 
 import Link from "@/components/ui/Link";
-
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { orderLineName } from "@/lib/product-variants";
@@ -48,7 +47,7 @@ function PackList({ lines, tools, failed }) {
       ) : (
         <ul className="text-sm print:text-base space-y-1.5">
           {rows.map((line) => (
-            <li key={`${line.product_id}-${line.variant_id}-${line.name}`} className="flex items-center gap-2" data-testid="order-day-pack-line">
+            <li key={line.packKey ?? `${line.product_id}-${line.variant_id}-${line.name}`} className="flex items-center gap-2" data-testid="order-day-pack-line">
               <PrintCheckbox />
               <span>
                 {weighed({ price_unit: line.price_unit, qty: line.confirmed, name: isolate(orderLineName(line)) }) ?? t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}

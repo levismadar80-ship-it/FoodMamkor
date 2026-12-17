@@ -159,7 +159,7 @@ describe("MEH-4375 — the orders page tabs", () => {
     // for the products card's own read and pushed the tabs down on arrival.
     expect(screen.getByTestId("order-setup-product")).toBeTruthy();
     const productReads = () => apiMock.get.mock.calls.filter(([url]) => url === "/producers/me/products/ordering").length;
-    await waitFor(() => expect(screen.getByTestId("orders-panel-products")).toBeTruthy());
+    expect(await screen.findByTestId("orders-panel-products")).toBeTruthy();
     expect(productReads()).toBe(1);
   });
 

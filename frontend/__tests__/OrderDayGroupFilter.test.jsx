@@ -1,16 +1,14 @@
 // MEH-4232 — the day sheet for ONE place only: a pickup-point host or a driver
 // gets her own group, never another place's buyers (data minimisation).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
+import { useRouter as getTestRouter } from "@/i18n/navigation";
 
 let search = "d=2026-12-04";
-vi.mock("@/i18n/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-  Link: ({ children, href, ...rest }) => <a href={String(href)} {...rest}>{children}</a>,
-}));
+// Reuse setup.js's shared locale-aware Link/router test stand-in.
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
 vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-03" }));
 const accepted = vi.fn();
@@ -18,7 +16,7 @@ const prep = vi.fn();
 vi.mock("@/lib/product-orders", async (orig) => ({ ...(await orig()), loadAcceptedOrders: () => accepted() }));
 vi.mock("@/lib/daily-stock-owner", async (orig) => ({ ...(await orig()), loadPrepList: () => prep() }));
 
-import { filterToGroup, groupDay, packLinesOf, placeCount } from "@/lib/order-day";
+import { dayPlace, filterToGroup, groupDay, packLinesOf, placeCount } from "@/lib/order-day";
 import DaySheetClient from "@/app/[locale]/producer/dashboard/orders/day/DaySheetClient";
 
 let n = 0;
@@ -58,23 +56,45 @@ beforeEach(() => {
 describe("filterToGroup / packLinesOf / placeCount", () => {
   const day = groupDay([A, B, B2, Z], "2026-12-04");
   it("no filter returns the whole day", () => {
-    expect(filterToGroup(day, {})).toBe(day);
+    expect(filterToGroup(day, dayPlace(new URLSearchParams()))).toBe(day);
     expect(placeCount(day)).toBe(3);
   });
   it("a point keeps only that pickup group and no delivery", () => {
-    const only = filterToGroup(day, { point: "נקודה ב" });
+    const only = filterToGroup(day, { kind: "point", label: "נקודה ב" });
     expect(only.count).toBe(2);
     expect(only.deliveries).toEqual([]);
     expect(JSON.stringify(only)).not.toContain("אורנה");
     expect(JSON.stringify(only)).not.toContain("972501111111");
   });
   it("a zone keeps only that delivery group", () => {
-    const only = filterToGroup(day, { zone: "אזור צפון" });
+    const only = filterToGroup(day, { kind: "zone", label: "אזור צפון" });
     expect(only.count).toBe(1);
     expect(only.pickups).toEqual([]);
   });
   it("an unknown place is an empty day", () => {
-    expect(filterToGroup(day, { point: "אין כזו" }).count).toBe(0);
+    expect(filterToGroup(day, { kind: "point", label: "אין כזו" }).count).toBe(0);
+  });
+  it("a pickup and delivery zone with the same label remain distinct in both directions", () => {
+    const same = groupDay([B, { ...Z, place_label: B.place_label }], "2026-12-04");
+    const point = filterToGroup(same, dayPlace(new URLSearchParams({ point: B.place_label })));
+    expect(point.pickups[0].orders).toEqual([B]);
+    expect(point.deliveries).toEqual([]);
+    const zone = filterToGroup(same, dayPlace(new URLSearchParams({ zone: B.place_label })));
+    expect(zone.pickups).toEqual([]);
+    expect(zone.deliveries[0].orders).toEqual([{ ...Z, place_label: B.place_label }]);
+  });
+  it("preserves separate variant, options and weight-unit pack rows and their keys", () => {
+    const line = { name: "דבש", qty: 2, variant_name: "קטן", price_unit: "unit" };
+    const only = groupDay([{ ...B, items: [
+      line, line, { ...line, variant_name: "גדול" },
+      { ...line, options: [{ name: "אריזה", qty: 2 }] },
+      { ...line, price_unit: "kg" },
+    ] }], "2026-12-04");
+    const lines = packLinesOf(only);
+    expect(lines.map((l) => l.confirmed)).toEqual([4, 2, 2, 2]);
+    expect(new Set(lines.map((l) => l.packKey)).size).toBe(4);
+    expect(lines[2].options).toEqual([{ name: "אריזה", qty: 2 }]);
+    expect(lines[3].price_unit).toBe("kg");
   });
   it("0 groups: no places, no pack lines", () => {
     const none = groupDay([], "2026-12-04");
@@ -82,7 +102,7 @@ describe("filterToGroup / packLinesOf / placeCount", () => {
     expect(packLinesOf(none)).toEqual([]);
   });
   it("packs from the shown orders only, summing a line", () => {
-    const lines = packLinesOf(filterToGroup(day, { point: "נקודה ב" }));
+    const lines = packLinesOf(filterToGroup(day, { kind: "point", label: "נקודה ב" }));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ name: "עוגת ב", confirmed: 3 });
   });
@@ -124,7 +144,13 @@ describe("DaySheetClient with ?point= / ?zone=", () => {
     expect(screen.getByTestId("order-day-filtered")).toHaveTextContent("נקודה ב");
     expect(screen.getByTestId("order-day-show-all").getAttribute("href")).toBe("/producer/dashboard/orders/day?d=2026-12-04");
     expect(screen.queryByTestId("order-day-only-link")).toBeNull();
-    expect(screen.getByTestId("order-day-print")).toBeInTheDocument();
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    try {
+      fireEvent.click(screen.getByTestId("order-day-print"));
+      expect(print).toHaveBeenCalledOnce();
+    } finally {
+      print.mockRestore();
+    }
   });
 
   it("filter on a zone shows only that zone's deliveries", async () => {
@@ -134,6 +160,21 @@ describe("DaySheetClient with ?point= / ?zone=", () => {
     expect(screen.queryByTestId("order-day-pickups")).toBeNull();
     expect(screen.getByTestId("order-day-page")).not.toHaveTextContent("אורנה אלפא");
     expect(screen.getByTestId("order-day-page")).toHaveTextContent("זהבה זטא");
+  });
+
+  it("keeps the point selected when changing the date and ignores whole-day prep failures", async () => {
+    const replace = getTestRouter().replace;
+    replace.mockClear();
+    accepted.mockResolvedValue([B, { ...A, slot_start: "2026-12-05T07:00:00Z" }]);
+    prep.mockRejectedValue(new Error("whole-day prep unavailable"));
+    show(`d=2026-12-04&point=${encodeURIComponent("נקודה ב")}`);
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.getByTestId("order-day-pack")).toHaveTextContent("עוגת ב");
+    fireEvent.click(screen.getAllByTestId("order-day-chip")[1]);
+    expect(replace).toHaveBeenCalledWith(
+      `/producer/dashboard/orders/day?d=2026-12-05&point=${encodeURIComponent("נקודה ב")}`,
+      { scroll: false },
+    );
   });
 
   it("1 group: no own-list link (nothing to split)", async () => {
@@ -152,11 +193,29 @@ describe("DaySheetClient with ?point= / ?zone=", () => {
     expect(screen.queryByTestId("order-day-print")).toBeNull();
   });
 
+  it.each([
+    ["mixed namespaces", "point=pointA&zone=zoneB"],
+    ["empty point", "point="],
+    ["blank zone", "zone=%20"],
+    ["duplicate point", "point=pointA&point=pointA"],
+    ["duplicate zone", "zone=zoneB&zone=zoneB"],
+  ])("a %s selector is empty with explicit recovery, never full day or printable", async (_case, query) => {
+    accepted.mockResolvedValue([{ ...A, place_label: "pointA" }, { ...Z, place_label: "zoneB" }]);
+    show(`d=2026-12-04&${query}`);
+    await screen.findByTestId("order-day-empty");
+    expect(screen.queryByTestId("order-day-row")).toBeNull();
+    expect(screen.queryByTestId("order-day-pack")).toBeNull();
+    expect(screen.queryByTestId("order-day-print")).toBeNull();
+    expect(screen.getByTestId("order-day-show-all")).toHaveAttribute("href", "/producer/dashboard/orders/day?d=2026-12-04");
+  });
+
   it("an unknown point shows the empty message and a way back to the whole day", async () => {
     accepted.mockResolvedValue([A, B]);
     show(`d=2026-12-04&point=${encodeURIComponent("אין כזו")}`);
     await screen.findByTestId("order-day-empty");
     expect(screen.getByTestId("order-day-show-all")).toBeInTheDocument();
     expect(screen.queryByTestId("order-day-row")).toBeNull();
+    expect(screen.queryByTestId("order-day-pack")).toBeNull();
+    expect(screen.queryByTestId("order-day-print")).toBeNull();
   });
 });

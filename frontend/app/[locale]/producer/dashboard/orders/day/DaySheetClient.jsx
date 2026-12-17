@@ -27,10 +27,11 @@ import { SkeletonList } from "@/components/Skeleton";
 import { isolate } from "@/lib/bidi";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
-import { Link, useRouter } from "@/i18n/navigation";
+import Link from "@/components/ui/Link";
+import { useRouter } from "@/i18n/navigation";
 import { loadAcceptedOrders } from "@/lib/product-orders";
 import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
-import { filterToGroup, groupDay, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
+import { dayPlace, filterToGroup, groupDay, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
 import useIsraelToday from "@/lib/use-israel-today";
 import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
 
@@ -67,8 +68,8 @@ function useDayData() {
   return { ...state, retry: () => setAttempt((n) => n + 1) };
 }
 
-/** @param {{ days: string[], day: string }} props */
-function DayChips({ days, day }) {
+/** @param {{ days: string[], day: string, placeQuery?: string }} props */
+function DayChips({ days, day, placeQuery = "" }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const router = useRouter();
@@ -81,7 +82,7 @@ function DayChips({ days, day }) {
           size="sm"
           variant={d === day ? "primary" : "outlined"}
           aria-pressed={d === day}
-          onClick={() => router.replace(`${ORDERS_PATH}/day?d=${d}`, { scroll: false })}
+          onClick={() => router.replace(`${ORDERS_PATH}/day?d=${d}${placeQuery}`, { scroll: false })}
           data-testid="order-day-chip"
         >
           {prepDayName(d, locale, t)}
@@ -97,17 +98,18 @@ export default function DaySheetClient() {
   const today = useIsraelToday();
   const search = useSearchParams();
   const asked = search.get("d") ?? "";
-  // MEH-4232: one place's own list (a pickup point or a delivery zone), by its name.
-  const point = search.get("point") ?? "";
-  const zone = search.get("zone") ?? "";
-  const filtered = Boolean(point || zone);
+  // MEH-4232: parse one named scope, and treat malformed scopes as empty.
+  const scope = dayPlace(search);
+  const filtered = scope.kind !== "all";
+  const validPlace = scope.kind === "point" || scope.kind === "zone";
+  const placeQuery = validPlace ? `&${scope.kind}=${encodeURIComponent(scope.label)}` : "";
   const { orders, prep, failed, prepFailed, retry } = useDayData();
   // MEH-4462: a day with only a group buy or bags is a working day too.
   const toolDays = (prep ?? []).filter((d) => hasToolLines({ day: d }) && d.day >= today).map((d) => d.day);
   const days = orders ? [...new Set([...orderDays(orders, today), ...toolDays])].sort() : [];
   const day = isDay(asked) ? asked : (days[0] ?? today);
   const whole = orders ? groupDay(orders, day) : null;
-  const groups = whole ? filterToGroup(whole, { point, zone }) : null;
+  const groups = whole ? filterToGroup(whole, scope) : null;
   // A place's own list packs from its own orders; the server's counts, group
   // buys and bags are the whole day's, so they stay out of it.
   const prepDay = prep && !filtered ? prep.find((d) => d.day === day) : null;
@@ -147,11 +149,11 @@ export default function DaySheetClient() {
           </Button>
         )}
       </div>
-      <DayChips days={days} day={day} />
+      {scope.kind !== "invalid" && <DayChips days={days} day={day} placeQuery={placeQuery} />}
       {filtered && (
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-text" data-testid="order-day-filtered">
-          <span className="font-semibold">{t("day.only_shown", { label: isolate(point || zone) })}</span>
-          <Link href={dayHref} className="inline-flex items-center min-h-touch font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm print:hidden" data-testid="order-day-show-all">
+          {validPlace && <span className="font-semibold">{t("day.only_shown", { label: isolate(scope.label) })}</span>}
+          <Link href={dayHref} className="inline-flex items-center min-h-touch font-semibold print:hidden" data-testid="order-day-show-all">
             {t("day.show_all")}
           </Link>
         </p>
@@ -164,7 +166,7 @@ export default function DaySheetClient() {
         </div>
       )}
       {groups && !hasWork && <p className="text-fg-muted" data-testid="order-day-empty">{t("day.empty")}</p>}
-      {hasWork && groups && <OrderDaySheet groups={groups} packLines={packLines} packFailed={prepFailed} packTools={prepDay} pointHref={pointHref} zoneHref={zoneHref} />}
+      {hasWork && groups && <OrderDaySheet groups={groups} packLines={packLines} packFailed={!filtered && prepFailed} packTools={prepDay} pointHref={pointHref} zoneHref={zoneHref} />}
     </div>
   );
 }

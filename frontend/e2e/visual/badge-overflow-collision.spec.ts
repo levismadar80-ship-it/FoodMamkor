@@ -147,8 +147,8 @@ for (const viewport of [
 
       const chips = page.locator('[data-testid="badge-overflow"]');
       await expect(chips.first()).toBeVisible();
-      const chipCount = await chips.count();
-      expect(chipCount).toBe(PRODUCERS.length);
+      await expect(chips).toHaveCount(PRODUCERS.length);
+      const chipCount = PRODUCERS.length;
 
       for (let i = 0; i < chipCount; i++) {
         const chip = chips.nth(i);

@@ -6,8 +6,8 @@
  *           delivery zones, the deliveries in driving order (city, then street).
  * Touches:  nothing — pure functions over the orders the page already read
  *           (lib/product-orders.js loadAcceptedOrders).
- * Does NOT: count what to pack (the server's prep list does,
- *           lib/daily-stock-owner.js) or build a navigation link
+ * Does NOT: count what to pack for the full day (the server's prep list
+ *           does, lib/daily-stock-owner.js) or build a navigation link
  *           (lib/nav-links.js addressNavLinks).
  * Related:  components/dashboard/orders/OrderDaySheet.jsx,
  *           app/[locale]/producer/dashboard/orders/day/page.js
@@ -94,18 +94,32 @@ export function groupDay(orders, day) {
   };
 }
 
-/**
- * MEH-4232: one place's list only (data minimisation: a pickup-point host or a
- * driver gets her own group, not the other places' buyers). `point` keeps that
- * pickup group and no delivery; `zone` the reverse. Neither: the whole day.
+/** @typedef {{kind: "all"} | {kind: "invalid"} | {kind: "point" | "zone", label: string}} DayPlace */
+
+/** Parse one explicit named scope. An empty, repeated or mixed selector is
+ * not an unfiltered request and must not display the full day's orders.
+ * @param {Pick<URLSearchParams, "getAll">} search
+ * @returns {DayPlace}
+ */
+export function dayPlace(search) {
+  const points = search.getAll("point");
+  const zones = search.getAll("zone");
+  const count = points.length + zones.length;
+  if (count === 0) return { kind: "all" };
+  const label = (points[0] ?? zones[0] ?? "").trim();
+  if (count !== 1 || !label) return { kind: "invalid" };
+  return { kind: points.length === 1 ? "point" : "zone", label };
+}
+
+/** Keep one group in its own pickup/delivery namespace, or no rows.
  * @param {ReturnType<typeof groupDay>} day
- * @param {{ point?: string, zone?: string }} pick the place_label to keep
+ * @param {DayPlace} scope
  * @returns {ReturnType<typeof groupDay>}
  */
-export function filterToGroup(day, { point = "", zone = "" } = {}) {
-  if (!point && !zone) return day;
-  const pickups = point ? day.pickups.filter((place) => place.label === point) : [];
-  const deliveries = zone ? day.deliveries.filter((place) => place.label === zone) : [];
+export function filterToGroup(day, scope) {
+  if (scope.kind === "all") return day;
+  const pickups = scope.kind === "point" ? day.pickups.filter((place) => place.label === scope.label) : [];
+  const deliveries = scope.kind === "zone" ? day.deliveries.filter((place) => place.label === scope.label) : [];
   const count = [...pickups, ...deliveries].reduce((sum, place) => sum + place.orders.length, 0);
   return { count, pickups, deliveries };
 }
@@ -128,7 +142,7 @@ export function packLinesOf(day) {
     for (const order of group.orders) {
       for (const item of order.items ?? []) {
         const key = JSON.stringify([item.name, item.variant_name ?? "", item.options ?? [], item.price_unit ?? ""]);
-        const line = lines.get(key) ?? { name: item.name, variant_name: item.variant_name, options: item.options, price_unit: item.price_unit, confirmed: 0 };
+        const line = lines.get(key) ?? { packKey: key, name: item.name, variant_name: item.variant_name, options: item.options, price_unit: item.price_unit, confirmed: 0 };
         line.confirmed += Number(item.qty) || 0;
         lines.set(key, line);
       }

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import he from "@/messages/he.json";
 
 // WCAG 2.5.3 Label in Name (axe `label-content-name-mismatch`, serious).
@@ -48,7 +48,6 @@ vi.mock("@phosphor-icons/react", () => {
 import FavoriteButton from "@/components/FavoriteButton";
 import ShareButton from "@/components/ShareButton";
 
-afterEach(cleanup);
 
 function expectLabelInName(btn) {
   const visible = btn.textContent.trim();

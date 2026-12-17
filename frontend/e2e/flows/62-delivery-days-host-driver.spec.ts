@@ -83,6 +83,11 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       }
       await expect(sheet.getByTestId("order-day-deliveries")).toHaveCount(0);
       await expect(sheet.getByTestId("order-day-show-all")).toBeVisible();
+
+      await sheet.emulateMedia({ media: "print" });
+      await expect(page2.getByTestId("order-day-row")).toHaveCount(1);
+      await expect(sheet.getByTestId("order-day-show-all")).toBeHidden();
+      await expect(sheet.getByTestId("order-day-print")).toBeHidden();
     } finally {
       await owner.close();
     }
