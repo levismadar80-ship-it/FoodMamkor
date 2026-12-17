@@ -641,7 +641,7 @@ test.describe("manual › /join (MEH-995)", () => {
       ).toEqual([]);
       expect(frames[frames.length - 1].sel).toBe("found");
       expect(Math.min(...frames.map((f) => f.minOp)), "the panel blanked during the swap").toBeGreaterThanOrEqual(0.5);
-      expect(frames.filter((f) => f.blank > 0).length, "a card showed an unloaded image").toBe(0);
+      expect(frames.filter((f) => f.blank > 0), "a card showed an unloaded image").toHaveLength(0);
     });
   });
 

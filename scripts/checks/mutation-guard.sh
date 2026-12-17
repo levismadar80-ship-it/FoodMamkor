@@ -23,6 +23,13 @@ cd "$REPO_ROOT" || exit 1
 # MEH-3176 follow-up (18/11): warn until BLOCK_FROM, block from that date — the
 # 15–18/11 audit found this line missing on most PRs while it only warned.
 BLOCK_FROM="2026-11-22"
+. "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
+# A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "mutation-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
+
 blocking_now() {
   local today="${GUARD_TODAY:-$(TZ=Asia/Jerusalem date +%F)}"
   [[ ! "$today" < "$BLOCK_FROM" ]]
