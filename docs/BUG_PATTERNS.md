@@ -385,9 +385,19 @@ away by the failed hydration, wherever the mismatch sits in the tree. A field
 React removed in a commit (she navigated away) is not carried, and a field
 she typed into after the replacement keeps her new text.
 
-**Still open:** an Enter pressed while React is hydrating can itself trigger
-the failed hydration; the form goes before the browser submits it, so no
-submit event fires (7 of 24 loads when Enter follows the typing at once). The
-replay module loads after React's root listener on that path, so only the
-`<head>` script could catch it. The load guard now prints its problems into
-the job log when a test already failed, so the next red names the mismatch.
+**Enter during hydration:** an Enter pressed while React is hydrating can
+itself set off the failed hydration. React throws the form away inside that
+keydown, before the browser submits it, so no submit event ever fires. The
+replay module's listener registers after React's, so the `<head>` script
+records a trusted Enter on a field React does not own yet, and any submit
+drops the record. When the record outlives the old field, the module submits
+the form that replaced it, once, after carrying the text. Measured on WebKit
+with one changed text in the /producers HTML, Enter right after typing: 24 of
+48 searches lost before, 0 of 48 after (47 of the 48 loads really failed
+hydration).
+
+**Real visitors:** Sentry has no hydration error (#418) from the site in 90
+days (17/12). Next reports one through `reportError`, which the browser SDK
+records, so the bug needs a mismatch that so far only the tests made. The
+load guard prints its problems into the job log when a test already failed,
+so the next red names the mismatch.

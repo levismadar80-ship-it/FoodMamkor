@@ -145,6 +145,38 @@ function carryToReplacements() {
   }
 }
 
+/** MEH-4710: how long after the keydown a lost Enter is still submitted. */
+const LOST_ENTER_MS = 5000;
+
+/**
+ * MEH-4710: submits the search an Enter asked for when a failed hydration
+ * threw its form away first. The <head> script records a trusted Enter on a
+ * field React does not own yet (`enter` on the shared map) and drops it on any
+ * submit. If the record is still there once the old field is gone and the
+ * field that took its place sits in a form React owns, the browser never
+ * submitted: submit that form, once. Its text was carried over earlier in the
+ * same pass. Measured on WebKit, one changed text in the /producers HTML,
+ * Enter right after typing: 9 of 24 loads searched for nothing.
+ */
+function submitLostEnter() {
+  if (typeof document === "undefined") return;
+  const shared = /** @type {any} */ (captured);
+  const pending = shared.enter;
+  if (!pending) return;
+  const old = pending.el;
+  // Too late to be what she meant, or a field a client navigation removed.
+  if (Date.now() - pending.at > LOST_ENTER_MS || (everOwned.has(old) && !reactProps(old))) {
+    delete shared.enter;
+    return;
+  }
+  // Still in the page: the browser submits it itself, or the Enter was cancelled.
+  if (old.isConnected) return;
+  const form = onlyFieldWithId(document, pending.id)?.form;
+  if (!form || !reactProps(form) || typeof form.requestSubmit !== "function") return;
+  delete shared.enter;
+  form.requestSubmit();
+}
+
 /**
  * The props React rendered this field with, or null for a field React does not
  * own (third-party widgets) or has not hydrated yet. `__reactProps$<random>` is
@@ -239,6 +271,7 @@ export function stopPrehydrationCapture() {
   document.removeEventListener("input", onEarlyInput, true);
   document.removeEventListener("submit", onSubmit, true);
   capturedIds().clear(); // MEH-4710: no carry after the last pass; drop the nodes
+  delete /** @type {any} */ (captured).enter;
 }
 
 startPrehydrationCapture();
@@ -330,5 +363,6 @@ export function replayPrehydrationInput(
     if (capturedOnly && !captured.has(el)) continue;
     if (replayField(el, now)) replayed += 1;
   }
+  submitLostEnter();
   return replayed;
 }

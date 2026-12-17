@@ -406,8 +406,52 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     await React.act(async () => {
       next = mountFresh(fresh);
     });
-    return { fresh, next };
+    return { fresh, next, field };
   }
+
+  // MEH-4710: what the <head> script records for an Enter on a field React
+  // does not own yet (jsdom cannot dispatch a trusted keydown).
+  function enterPressedOn(field) {
+    window[PREHYDRATION_CAPTURE_KEY].enter = { el: field, id: field.id, at: Date.now() };
+  }
+
+  function recordSubmits() {
+    const submitted = [];
+    const onSubmit = (event) => {
+      event.preventDefault(); // jsdom has no navigation
+      submitted.push(event.target.querySelector("#email").value);
+    };
+    document.addEventListener("submit", onSubmit);
+    return { submitted, done: () => document.removeEventListener("submit", onSubmit) };
+  }
+
+  it("submits, once and with her text, the form that replaced the one her Enter was meant for (MEH-4710)", async () => {
+    const { fresh, next, field } = await typeThenRenderAgain("early@example.com");
+    enterPressedOn(field);
+    const { submitted, done } = recordSubmits();
+    await React.act(async () => {
+      replayPrehydrationInput(document, { capturedOnly: true });
+      replayPrehydrationInput(document, { capturedOnly: true }); // the next 50 ms pass
+    });
+    done();
+    expect(submitted).toEqual(["early@example.com"]);
+    React.act(() => next.unmount());
+    fresh.remove();
+  });
+
+  it("does not submit for an Enter whose form is still in the page (MEH-4710)", async () => {
+    const { container, root } = await hydrateAfterTyping({ email: "early@example.com" });
+    enterPressedOn(container.querySelector("#email"));
+    const { submitted, done } = recordSubmits();
+    await React.act(async () => {
+      replayPrehydrationInput(document, { capturedOnly: true });
+    });
+    done();
+    expect(submitted).toEqual([]); // the browser submits it itself, or she cancelled
+    delete window[PREHYDRATION_CAPTURE_KEY].enter;
+    React.act(() => root.unmount());
+    container.remove();
+  });
 
   it("carries the capture to the field rendered in place of the one she typed into (MEH-4710)", async () => {
     const { fresh, next } = await typeThenRenderAgain("early@example.com");
@@ -513,20 +557,27 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     window[key] = saved;
   });
 
-  it("drops a capture on a trusted keystroke into a field React owns", () => {
-    const key = PREHYDRATION_CAPTURE_KEY;
-    const saved = window[key];
-    delete window[key];
+  // Runs the script on a fresh map and hands back its listeners by event type,
+  // so a test can feed them events jsdom cannot make (trusted ones).
+  function installHeadScript() {
     const real = document.addEventListener;
-    let listener;
+    const listeners = {};
     document.addEventListener = (type, fn) => {
-      listener = fn;
+      listeners[type] = fn;
     };
     try {
       new Function(PREHYDRATION_CAPTURE_SCRIPT)();
     } finally {
       document.addEventListener = real;
     }
+    return listeners;
+  }
+
+  it("drops a capture on a trusted keystroke into a field React owns", () => {
+    const key = PREHYDRATION_CAPTURE_KEY;
+    const saved = window[key];
+    delete window[key];
+    const { input: listener } = installHeadScript();
     const map = window[key];
     const input = document.createElement("input");
     input.value = "לחם";
@@ -537,6 +588,32 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     expect(map.get(input)).toBe("לחם");
     listener({ target: input, isTrusted: true });
     expect(map.has(input)).toBe(false);
+    window[key] = saved;
+  });
+
+  // MEH-4710: an Enter React may answer by throwing the form away.
+  it("records a trusted Enter on a field React does not own, and any submit drops it", () => {
+    const key = PREHYDRATION_CAPTURE_KEY;
+    const saved = window[key];
+    delete window[key];
+    const { keydown, submit } = installHeadScript();
+    const map = window[key];
+    const form = document.createElement("form");
+    const input = document.createElement("input");
+    input.id = "producers-search-input";
+    form.append(input);
+    const enter = (over = {}) => keydown({ target: input, key: "Enter", isTrusted: true, isComposing: false, ...over });
+    enter({ isTrusted: false }); // a script's Enter submits nothing
+    enter({ isComposing: true }); // confirms a word in the keyboard, not a search
+    enter({ key: "a" });
+    expect(map.enter).toBeUndefined();
+    enter();
+    expect(map.enter).toMatchObject({ el: input, id: "producers-search-input" });
+    submit({ target: form });
+    expect(map.enter).toBeUndefined();
+    input["__reactProps$test"] = { value: "" }; // React owns it: its own onSubmit answers
+    enter();
+    expect(map.enter).toBeUndefined();
     window[key] = saved;
   });
 
@@ -584,17 +661,8 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     expect(PREHYDRATION_CAPTURE_SCRIPT).toContain(PREHYDRATION_EVENT_MARK);
     const key = PREHYDRATION_CAPTURE_KEY;
     const saved = window[key];
-    const real = document.addEventListener;
-    let headListener;
     delete window[key];
-    document.addEventListener = (type, fn) => {
-      headListener = fn;
-    };
-    try {
-      new Function(PREHYDRATION_CAPTURE_SCRIPT)();
-    } finally {
-      document.addEventListener = real;
-    }
+    const { input: headListener } = installHeadScript();
     const map = window[key];
     const input = document.createElement("input");
     input.value = "לחם";
