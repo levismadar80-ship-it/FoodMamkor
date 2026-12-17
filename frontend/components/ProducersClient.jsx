@@ -71,6 +71,7 @@ import { useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
+import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
 
 const FILTER_LIMIT = 100;
@@ -1218,25 +1219,8 @@ export default function ProducersClient({
           chips still render so the user can escape the empty state. */}
       {(counterText || hasActiveChips) && (
         <div className="flex flex-wrap items-center gap-2 mb-4 text-sm" aria-live="polite" data-testid="producers-control-line">
-          {counterText && <span className="text-fg-muted" data-testid="producers-results-counter">{counterText}</span>}
-          {/* MEH-4467: the count is unknown until the filtered list lands, but
-              its slot is not. Without it the line held chip + sort on ONE line
-              while loading and counter + chip + sort on TWO once the count
-              arrived (and back on every refetch), and on a 393px phone the
-              sort and the grid below jumped 34px (CLS 0.16, rule 44). The bar
-              is about as wide as «נמצאו 6 בתי עסק», so the line wraps the
-              same way before and after. Static (SkeletonBlock's tone, no
-              pulse): the grid skeleton below already pulses. */}
-          {!counterText && hasActiveChips && listLoading && (
-            <span
-              aria-hidden="true"
-              className="inline-block h-4 w-24 rounded bg-border/60"
-              data-testid="producers-results-counter-slot"
-            />
-          )}
-          {(counterText || listLoading) && hasActiveChips && (
-            <span aria-hidden="true" className="text-border">·</span>
-          )}
+          {/* MEH-4709: holds the count's place while a filtered list loads. */}
+          <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={hasActiveChips} />
           {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
               mirrored as a removable tag on /producers — its exit affordance is
               the "הכל" chip or re-tapping the coloured category chip. Only
