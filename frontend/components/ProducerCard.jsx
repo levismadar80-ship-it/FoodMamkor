@@ -689,9 +689,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               trigger={
                 <Pressable
                   type="button"
-                  aria-label={t("producer.card.badges.overflow_aria", {
-                    count: hiddenBadges,
-                  })}
+                  aria-label={`+${hiddenBadges} · ${t("producer.card.badges.overflow_aria", { count: hiddenBadges })}`}
                   data-testid="badge-overflow"
                   dir="ltr"
                   className="group inline-flex shrink-0 items-center justify-center min-h-[24px] min-w-[24px] focus:outline-none"

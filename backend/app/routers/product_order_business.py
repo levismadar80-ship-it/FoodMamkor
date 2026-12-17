@@ -288,7 +288,7 @@ def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=api_error_detail(
                 "orders_range_too_long",
-                "אפשר להציג עד {days} ימים בבת אחת",
+                "מספר הימים המרבי לתצוגה: {days}. צריך לבחור טווח קצר יותר",
                 days=MAX_RANGE_DAYS,
             ),
         )

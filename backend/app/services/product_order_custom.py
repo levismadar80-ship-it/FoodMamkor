@@ -65,7 +65,7 @@ CUSTOM_MAX_DAYS_AHEAD = 180
 # frontend/messages/*.json under error.api.<code>, word for word.
 TOO_FAR_DETAIL = api_error_detail(
     "custom_request_too_far",
-    "אפשר לבקש עד {days} ימים קדימה",
+    "בקשה אישית: מספר הימים המרבי מראש הוא {days}. צריך לבחור תאריך מוקדם יותר",
     days=CUSTOM_MAX_DAYS_AHEAD,
 )
 CLOSED_DAY_DETAIL = api_error_detail(
@@ -82,7 +82,7 @@ IMAGE_DETAIL = api_error_detail(
 def custom_request_too_soon_detail(days: int) -> dict[str, Any]:
     return api_error_detail(
         "custom_request_too_soon",
-        "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
+        "בקשה אישית: מספר הימים המינימלי מראש הוא {days}. צריך לבחור תאריך מאוחר יותר",
         days=days,
     )
 
