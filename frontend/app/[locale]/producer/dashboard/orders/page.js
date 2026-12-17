@@ -28,6 +28,7 @@
  *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  *           · MEH-4375 (four tabs: הזמנות · מוצרים · הגדרות · הודעות ללקוחות;
  *           OrdersSections.jsx owns which is open)
+ *           · MEH-4651 (the ring toggle under the title)
  *           · MEH-4464 (the owner's group buys and bags join «היום» /
  *           «הסתיימו»: lib/owner-tool-items.js)
  */
@@ -61,6 +62,8 @@ import StaffLeave from "@/components/dashboard/orders/StaffLeave";
 import { OrdersSectionTabs, SectionPanel, useOrdersSection } from "@/components/dashboard/orders/OrdersSections"; // MEH-4375
 import api from "@/lib/api";
 import useOrdersLive from "@/lib/use-orders-live";
+import { isRingOn, playOrderRing, setRingOn, unlockOrderRing } from "@/lib/order-ring"; // MEH-4651
+import Switch from "@/components/ui/Switch";
 import { useAuth } from "@/lib/auth-context";
 import { Link } from "@/i18n/navigation";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
@@ -152,6 +155,16 @@ export default function OrdersPage() {
     window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
   }, []);
   useOrdersLive(data?.orders ?? null, fresh);
+  // MEH-4651: read after mount (localStorage), so the server render stays "off".
+  const [ring, setRing] = useState(false);
+  useEffect(() => setRing(isRingOn()), []);
+  const toggleRing = () => {
+    const next = !ring;
+    unlockOrderRing(); // this click is the gesture the browser wants
+    setRingOn(next);
+    setRing(next);
+    if (next) playOrderRing();
+  };
 
   if (data && data.settings === null) notFound();
   // Until ordering is set up the settings are the first thing to do, so they
@@ -217,6 +230,11 @@ export default function OrdersPage() {
           {tGuide("guide_link")}
         </Link>
         </div>}
+      </div>
+      {/* MEH-4651: under the title, where she looks first when she leaves the tab open. */}
+      <div className="flex items-center gap-3" data-testid="orders-ring-row">
+        <Switch checked={ring} onClick={toggleRing} aria-labelledby="orders-ring-label" data-testid="orders-ring-toggle" />
+        <span id="orders-ring-label" className="text-sm text-text">{t("ring_toggle")}</span>
       </div>
       {staffOf && (
         <div className="flex flex-wrap items-center gap-x-3">
