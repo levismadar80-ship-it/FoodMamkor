@@ -44,17 +44,17 @@
 
 ## 5. ספקים שמעבדים מידע בשבילנו (מחזיקים)
 
-| ספק | מה הוא עושה | הסכם עיבוד (DPA) | מצב (נבדק 10/12/2026) |
+| ספק | מה הוא עושה | הסכם עיבוד (DPA) | מצב (נבדק 16/12/2026) |
 |---|---|---|---|
 | Railway | שרת ו-Postgres | [railway.com/legal/dpa](https://railway.com/legal/dpa) | **נחתם בשני הצדדים 10/12/2026** (DocuSign; מצד Railway: Head of Operations). עותק חתום בארכיון |
 | Vercel | אתר (frontend) | [vercel.com/legal/dpa](https://vercel.com/legal/dpa) (17/03/2026) | בתוקף: חלק מהתנאים לחשבונות Pro ו-Enterprise. החשבון Pro מ-09/11 ([quota inventory](../audits/2026-11-quota-inventory.md)). Hobby לא מכוסה |
-| Cloudinary | תמונות | [cloudinary.com/gdpr/dpa](https://cloudinary.com/gdpr/dpa) (יוני 2026) | **לא חל אוטומטית**: נכנס לתוקף עם Order Form, ותנאי השימוש לחשבון עצמאי לא מפנים אליו. בקשה נשלחה ל-privacy@cloudinary.com ב-09/12/2026, ממתין לתשובה |
+| Cloudinary | תמונות | [cloudinary.com/gdpr/dpa](https://cloudinary.com/gdpr/dpa) (יוני 2026) | **פער ידוע**: ההסכם נכנס לתוקף רק עם Order Form. Cloudinary ענתה ב-09/12/2026 (בקשה 400607) שהוא חל רק על Enterprise, וחשבון עצמאי כפוף לתנאי השימוש ולמדיניות הפרטיות בלבד. התמונות הן בעיקר צילומי בתי עסק ומוצרים. דרך לסגור: להעביר את התמונות ל-Cloudflare R2 (שם ההסכם בתוקף), או Enterprise. **מתי חובה לסגור:** לפני שהאתר מעלה תמונות של אנשים (תמונת פרופיל, תמונה בביקורת של לקוחה). החלטה 16/12/2026 |
 | Cloudflare (R2) | עותקי תמונות | [cloudflare.com/dpa](https://www.cloudflare.com/dpa) | בתוקף: ההסכם לחשבון עצמאי (Self-Serve Subscription Agreement §6.1) משלב אותו |
 | Resend | שליחת מיילים | [resend.com/legal/dpa](https://resend.com/legal/dpa) (31/12/2025) | בתוקף: מחייב עם קבלת התנאים, החתימה «לעיון בלבד» |
 | Meta (WhatsApp Cloud API) | שליחת וקבלת הודעות WhatsApp | [WhatsApp Business Data Processing Terms](https://www.whatsapp.com/legal/business-data-processing-terms) | בתוקף דרך תנאי WhatsApp Business שהתקבלו בחשבון העסקי. אין מה לחתום |
 | Anthropic | צ'אט, בדיקת תוכן | [anthropic.com/legal/data-processing-addendum](https://www.anthropic.com/legal/data-processing-addendum) (24/02/2025) | בתוקף: Commercial Terms סעיף C משלבים אותו by reference. הודעה על אירוע תוך 48 שעות |
 | Sentry | ניטור שגיאות (טקסט מוסתר, `frontend/lib/sentry-browser.js`, נטען אחרי הדף) | [sentry.io/legal/dpa](https://sentry.io/legal/dpa/) | **אושר 10/12/2026** (Data Processing Amendment v5.1.0, בתוך Sentry: Settings → Legal & Compliance) |
-| PostHog | אנליטיקה, רק אחרי הסכמה לעוגיות | [posthog.com/dpa](https://posthog.com/dpa) | **פתוח**: מפיקים וחותמים בתוך PostHog (Settings → Legal; ‏PandaDoc שולח לחתימה). ניסיון 10/12/2026 לא הושלם. הדף הציבורי הוא תצוגה בלבד |
+| PostHog | אנליטיקה, רק אחרי הסכמה לעוגיות | [posthog.com/dpa](https://posthog.com/dpa) | **נחתם בשני הצדדים 16/12/2026** (PandaDoc; מצד PostHog: VP Operations), בחשבון האירופי שאליו האתר שולח (eu.posthog.com). עותק חתום בארכיון |
 | Microsoft Clarity | אנליטיקה, רק אחרי הסכמה לעוגיות | אין: Microsoft מגדירה את עצמה בעלת שליטה ב-Clarity ולא חותמת על הסכם עיבוד ([FAQ](https://claritystatic.blob.core.windows.net/images/Microsoft%20Clarity%20Security%20and%20Privacy%20FAQs.pdf)) | **כבוי בפרודקשן מ-09/12/2026** (משתנה Vercel). לא מדליקים שוב בלי החלטה חדשה, כי אין הסכם שאפשר לחתום. `/privacy` עדיין מזכיר אותו בכוונה, כך שהדף נשאר נכון אם יודלק |
 | Google: Gemini API | חיפוש לפי משמעות (מילות חיפוש בלבד, בלי פרט מזהה) | [Gemini API terms](https://ai.google.dev/gemini-api/terms) | בשירות בתשלום: Google מעבדת לפי Data Processing Addendum ולא משתמשת בטקסט. בשירות החינמי: Google רשאית להשתמש בו, וכך כתוב ב-`/privacy` |
 | Google: Maps / Places | חיפוש כתובות | [Controller-Controller Data Protection Terms](https://business.safety.google/mapscontrollerterms/) | Google בעלת שליטה עצמאית, לא מעבדת בשבילנו. אין הסכם עיבוד לחתום |
