@@ -1,7 +1,7 @@
 // The shared date field: Hebrew display, the native «YYYY-MM-DD» value in and
 // out, min/max honoured, required keeps its day, clear empties an optional one.
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Dialog from "../components/ui/Dialog";
@@ -27,12 +27,16 @@ describe("DateField — the calendar is loaded on first press, not with the page
   it("opens once the grid is in, with focus on the chosen day", async () => {
     wrap(<DateField label="תאריך" value="2026-12-17" onChange={() => {}} testId="df" />);
     expect(screen.queryByTestId("df-calendar")).toBeNull();
-    fireEvent.click(screen.getByTestId("df"));
-    // Await the import the press started (the same memoised promise), not a
-    // 1 s wall clock: under a loaded runner the module itself can take longer
-    // (MEH-4431). The dialog then needs only a render.
-    await loadCalendar();
-    const dialog = await screen.findByTestId("df-calendar");
+    // The press starts the import and opens the dialog from its .then, outside
+    // any render. Wrap press + the same memoised import promise in an async
+    // act: it flushes that state update AND the dialog's focus effect (a
+    // passive effect, which a findBy resolving on the DOM mutation can beat on
+    // a loaded runner). No wall clock involved (MEH-4431).
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("df"));
+      await loadCalendar();
+    });
+    const dialog = screen.getByTestId("df-calendar");
     expect(within(dialog).getByRole("button", { name: /, 17 בדצמבר 2026/ })).toHaveFocus();
   });
 });
