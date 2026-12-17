@@ -31,9 +31,8 @@ Reuse:
 ## Builder model
 
 Every commit carries a `Builder-Model:` trailer naming the model the session ran
-as. `scripts/checks/builder-model-guard.sh` reads it and fails when it equals the
-adversarial reviewer's pinned model — that collision means the review has no
-evidentiary value, because the model judging the diff is the model that wrote it.
+as. It is a record, not a gate: no check reads it since 16/12 (MEH-1668). The
+independent review is the fresh reviewer subagent of rule 5a.
 
 ```
 Builder-Model: claude-opus-5
