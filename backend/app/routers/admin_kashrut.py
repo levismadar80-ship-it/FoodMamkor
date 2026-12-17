@@ -9,6 +9,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.api_errors import api_error_detail
+from app.services.producer_queries import get_producer_or_404
 from app.auth import require_admin
 from app.database import get_db
 from app.models.models import KashrutBadgeRequest, Producer
@@ -224,12 +225,7 @@ def grant_kashrut_badge(
             status_code=400,
             detail=api_error_detail("kashrut_badge_code_invalid", "קוד תג לא תקין"),
         )
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+    producer = get_producer_or_404(db, producer_id)
     # ADR-036: the public cert proxy never serves an organizer's certificate,
     # so a badge here would be one with no certificate behind it.
     if producer.kind == "organizer":

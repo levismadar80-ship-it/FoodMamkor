@@ -73,6 +73,7 @@ from app.services.admin_user_writes import (  # MEH-3537
     change_user_role,
     read_block_impact,
     toggle_user_block,
+    user_or_404,
 )
 from app.services.email_failure_digest import undeliverable_addresses
 from app.utils.clock import utc_now
@@ -243,11 +244,7 @@ def admin_delete_user(
     Admins are refused: demote first, so removing an admin is always two
     deliberate steps and the protected super-admin can never be deleted.
     """
-    target = db.query(User).filter(User.id == user_id).first()
-    if not target:
-        raise HTTPException(
-            status_code=404, detail=api_error_detail("user_not_found", "משתמש לא נמצא")
-        )
+    target = user_or_404(db, user_id)
     if target.id == user.id:
         raise HTTPException(
             status_code=400,
