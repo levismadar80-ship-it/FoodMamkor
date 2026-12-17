@@ -570,8 +570,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Then add the `merge-queue` label: Mergify squash-merges it when the
     required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
     «Merge queue»). The label goes on last, after all five and rules 39–40:
-    Mergify reads only `CI gate`, `Deploy gate` and `Staging health`, never
-    the reviewer, the E2E quote or the screenshots. `do-not-merge` keeps a
+    Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health` and
+    `Repo guards` on the PR, then `E2E gate` on its batch), never the
+    reviewer or the screenshots. `do-not-merge` keeps a
     PR out of the queue. Confirm the staging deploy is green, and report (card ·
     PR · what changed · screenshots · next item). "Changes what users see" = any
     rendered pixel or copy on any surface, `/admin` included; unsure → treat it
@@ -593,20 +594,21 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     quote that run. If any of the three is missing, don't merge.
     `--fail-on-flaky-tests` stays on; this never loosens the gate. A flake
     with no card gets one before the merge (#4316).
-40. **A PR that touches `frontend/` or `backend/app` carries the `run-e2e`
-    label before it merges, and the PR body quotes the E2E result (Sapir
-    11/11).** Quote it — each shard's `N passed` / `N failed` / `N flaky`, or
-    the `✘` lines — never "E2E gate: success". **A gate that aggregated a
-    SKIPPED run is not evidence**: `Playwright E2E` skips on a feature PR whose
-    paths it does not cover and that lacks the label (MEH-2956), and an
-    `E2E gate` run that predates MEH-2956 reports `success` either way. In
-    private CI mode (testing.md «Two CI modes», MEH-3453) the label is also
-    what starts the run at all; the shard count is 4 on a public PR, 2 else. Read per-JOB conclusions, not the run's (a cancelled shadow job makes
-    the run read `cancelled`). Rule 39 = when a red may be passed; this = there
-    must be a run at all. Exempt: a PR whose only `frontend/` files are unit tests
-    (`frontend/__tests__/**`, `*.test.*` outside `frontend/e2e/`) — the E2E
-    suite neither runs nor ships them (Sapir 22/11, MEH-3694;
-    `pr-evidence-guard.sh` holds it). It still needs the rule-5a reviewer.
+40. **A PR that touches `frontend/` or `backend/app` gets the full E2E
+    before it reaches staging, once per merge-queue batch (Sapir 13/12,
+    MEH-4440; was: a `run-e2e` label on every PR, Sapir 11/11).** It gets the
+    `merge-queue` label; Mergify tests up to 5 queued PRs together on a
+    `mergify/merge-queue/*` draft PR, and `E2E gate` is a merge condition there
+    (`.mergify.yml`), so nothing merges without a full run. A red batch is
+    split until the PR that broke it leaves the queue. `run-e2e` stays as an
+    optional early run for a risky PR; `pr-evidence-guard.sh` no longer
+    requires it. When a batch is red, quote it as before — each shard's
+    `N passed` / `N failed` / `N flaky`, or the `✘` lines — never
+    "E2E gate: success". **A gate that aggregated a SKIPPED run is not
+    evidence** (MEH-2956). Read per-JOB conclusions, not the run's (a cancelled
+    shadow job makes the run read `cancelled`). Rule 39 = when a red may be
+    passed; this = there must be a run at all. Unit-test-only PRs still need
+    the rule-5a reviewer.
 41. **Nothing merges to staging while staging is red — any session, any PR
     (Sapir 11/11).** The only PR that may merge into a red staging is the one
     that fixes the red, and its body says so.
@@ -769,6 +771,25 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     ג׳, and no page said they exist until the 09/12 audit. A monthly
     features-vs-copy check (`docs/audits/announce-check.md`) catches what a
     PR line cannot: a tool whose line said «later».
+
+49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).**
+    A thread never creates a recurring scheduled task (`create_trigger` with a
+    cron, a «routine»), on any account. A need that repeats becomes, in this
+    order: (1) code that runs free on a clock (GitHub Actions `schedule`,
+    Apps Script, a Cloudflare Worker) and opens a GitHub issue only when
+    something is wrong; (2) if it needs judgement, a monthly or quarterly
+    reminder issue that the same code opens, and Sapir decides whether a
+    thread runs it. Either way the check gets its row in
+    `docs/ops/recurring-checks.md` in the same PR, and a check that is not
+    there does not exist. A one-shot reminder for a thread's own follow-up
+    (`send_later`) is allowed. Why: on 16/12 two accounts held about 20
+    scheduled tasks, most paused, and nobody could say what existed; each run
+    spent model quota on work a script does for free (Google SRE «toil»).
+    No hook can block it here (project threads load no repo hooks,
+    security.md «Runtime guardrails in threads»). The weekly maintenance run
+    checks `recurring-checks.md` against `.github/workflows/` only
+    (its drift script); an Apps Script, a Worker or a
+    server job is matched to its row by the rule-5a reviewer alone.
 
 ---
 
