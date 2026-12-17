@@ -5,7 +5,7 @@
  * (real he.json). "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -64,7 +64,7 @@ async function renderWith(extra = {}) {
       <ExperienceDetailClient />
     </NextIntlClientProvider>,
   );
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
+  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
 }
 
 beforeEach(() => vi.clearAllMocks());
