@@ -88,8 +88,10 @@ async function capture(tag) {
         break;
       }
     }
-    // Clicking a list card selects it on the map; shoot once its card is up.
-    await page.getByTestId("map-selected-card").first().waitFor({ timeout: 5_000 }).catch(() => {});
+    // Clicking a list card selects it on the map (a sheet that slides up on a
+    // phone, nothing new on desktop): wait for every running transition and
+    // animation to finish, whatever the viewport shows.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.screenshot({ path: path.join(OUT, `noop-map-${label}-${tag}.png`) });
 

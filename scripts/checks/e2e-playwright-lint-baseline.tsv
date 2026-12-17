@@ -1,3 +1,0 @@
-# e2e-playwright-lint-ratchet baseline (MEH-4707) — file<TAB>rule<TAB>count.
-# The gate is the per-rule TOTAL; these rows name where a rise happened.
-# Regenerate: node scripts/checks/e2e-playwright-lint-ratchet.mjs --update-baseline (refuses a higher total).

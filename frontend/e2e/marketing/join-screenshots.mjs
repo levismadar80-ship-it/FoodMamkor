@@ -96,6 +96,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { scopeBypassToOrigin } from "../_bypass-scope.mjs";
+import { dwell, settled, slowScroll } from "./_pacing.mjs";
 
 const run = promisify(execFile);
 
@@ -370,6 +371,8 @@ const SHOTS = [
       const input = page.locator('[data-testid="delivery-checker"] input').first();
       if (await input.count()) {
         await input.fill("בנימינה");
+        // fill() only types; the checker answers on submit (CitySearch onSubmit).
+        await input.press("Enter");
         await page.locator('[data-testid="delivery-checker-result"]').first().waitFor({ timeout: 10_000 });
       }
     },
@@ -471,7 +474,16 @@ const SHOTS = [
       await page.locator(".leaflet-tile-loaded:visible").first().waitFor({ timeout: 45_000 });
       // Every visible tile loaded, not just the first: a half-tiled map is the
       // same lie as a tile-less one.
-      await expect(page.locator(".leaflet-tile:not(.leaflet-tile-loaded):visible")).toHaveCount(0, { timeout: 45_000 });
+      // (`complete` is true for a tile that failed too, which never gets the
+      // loaded class: a failed tile must not hang the run.)
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll("img.leaflet-tile")]
+            .filter((img) => img.offsetParent !== null)
+            .every((img) => img.complete),
+        null,
+        { timeout: 45_000 },
+      );
       await settled(page);
     },
   },
@@ -607,6 +619,8 @@ const CLIPS = [
       if (await input.count()) {
         await input.scrollIntoViewIfNeeded();
         await input.fill("בנימינה");
+        // fill() only types; the checker answers on submit (CitySearch onSubmit).
+        await input.press("Enter");
         await page.locator('[data-testid="delivery-checker-result"]').first().waitFor({ timeout: 10_000 });
         await dwell(page, 1800);
       }
@@ -656,9 +670,12 @@ const CLIPS = [
       await dwell(page, 800);
       const more = page.getByRole("button", { name: /עוד ביקורות/ });
       if (await more.count()) {
-        const shown = await page.locator('[data-testid="review-excerpt"]').count();
+        // The button adds review rows (each carries review-date); the excerpt
+        // above them is a single pull-quote and never changes.
+        const rows = page.locator('[data-testid="review-date"]');
+        const shown = await rows.count();
         await more.first().click();
-        await expect(page.locator('[data-testid="review-excerpt"]')).not.toHaveCount(shown, { timeout: 10_000 });
+        await expect(rows).not.toHaveCount(shown, { timeout: 10_000 });
         await dwell(page, 1500);
       }
       await dwell(page, 1000);
@@ -673,6 +690,8 @@ const CLIPS = [
       const thirty = page.getByRole("button", { name: /30/ });
       if (await thirty.count()) {
         await thirty.first().click();
+        // Already pressed when 30 days is the default (insights/page.js); the
+        // wait matters when the default changes.
         await expect(thirty.first()).toHaveAttribute("aria-pressed", "true", { timeout: 10_000 });
         await settled(page);
         await dwell(page, 2200);
@@ -681,33 +700,6 @@ const CLIPS = [
     },
   },
 ];
-
-/**
- * Hold the frame for `ms`. Only for time that IS the subject: how long a clip
- * shows a frame to the viewer, or the gap between two samples of a recording.
- * Never for "until it is ready" — that waits on the condition (MEH-4707).
- */
-async function dwell(page, ms) {
-  // eslint-disable-next-line playwright/no-wait-for-timeout -- the one place a fixed duration is the deliverable (clip pacing, sample interval); see the doc comment.
-  await page.waitForTimeout(ms);
-}
-
-/** Fonts loaded and two frames painted: the frame a screenshot should take. */
-async function settled(page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  });
-}
-
-async function slowScroll(page, distance) {
-  // Readable, not instant: a jump-cut scroll looks like a glitch in a loop.
-  const steps = 24;
-  for (let i = 0; i < steps; i += 1) {
-    await page.mouse.wheel(0, distance / steps);
-    await dwell(page, 90);
-  }
-}
 
 // ───────────────────────────── browser plumbing ─────────────────────────────
 

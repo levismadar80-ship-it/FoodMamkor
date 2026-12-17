@@ -319,7 +319,7 @@ for (const vp of [
       await trust.hover();
       let bubble = page.locator("[role='tooltip']").first();
       if (!(await page.locator("[role='tooltip']").count())) {
-        // eslint-disable-next-line playwright/no-force-option -- touch fallback when hover opened no tooltip: the pill sits under the card's link overlay, so actionability would refuse a click the user's tap does land.
+        // eslint-disable-next-line playwright/no-force-option -- fallback when hover opened no tooltip (touch project): the test is about where the tooltip lands, not hit-testing, so actionability's overlay check is skipped on purpose.
         await trust.click({ force: true });
         bubble = page.locator("[role='tooltip']").first();
       }
