@@ -153,7 +153,7 @@
 |---|---|
 | `BACKEND_URL` | `next.config.js` |
 | `EDGE_PROXY_SECRET` | `middleware.js` |
-| `NEXT_PHASE` | `lib/map-ssr-producers.js` |
+| `NEXT_PHASE` | `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
 | `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` +1 |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `lib/env.client.js`, `lib/env.server.js` |
@@ -264,7 +264,7 @@
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml` |
 | `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `recurring-checks.yml` |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
@@ -275,7 +275,7 @@
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` |
-| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +3 |
+| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
 | `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +17 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
