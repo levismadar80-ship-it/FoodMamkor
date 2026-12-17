@@ -101,4 +101,16 @@ describe("http-client", () => {
     expect(seen).toHaveBeenCalledTimes(1);
     expect(order).toEqual(["second", "first", "second", "first"]);
   });
+
+  it("a request interceptor that rejects reaches the response rejected handler", async () => {
+    const adapter = vi.fn();
+    const api = createClient({ adapter });
+    api.interceptors.request.use(() => Promise.reject(Object.assign(new Error("too big"), { code: "X" })));
+    const onRejected = vi.fn((err) => Promise.reject(err));
+    api.interceptors.response.use((r) => r, onRejected);
+    const err = await api.get("/auth/me").catch((e) => e);
+    expect(err.code).toBe("X");
+    expect(onRejected).toHaveBeenCalledTimes(1);
+    expect(adapter).not.toHaveBeenCalled();
+  });
 });

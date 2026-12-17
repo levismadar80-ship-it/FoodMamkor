@@ -233,14 +233,19 @@ export function createClient(defaults = {}) {
       ...input,
       headers: { ...(clientDefaults.headers || {}), ...(input.headers || {}) },
     };
-    // axios order: request interceptors last-registered-first.
-    const reqHandlers = interceptors.request.handlers.filter(Boolean).reverse();
-    for (const h of reqHandlers) {
-      if (h?.fulfilled) config = await h.fulfilled(config);
-    }
-    const adapter = config.adapter || clientDefaults.adapter || fetchAdapter;
+    // axios order: request interceptors last-registered-first, and one promise
+    // chain from the first of them to the last response interceptor, so a
+    // request interceptor that rejects still reaches the response `rejected`
+    // handlers (lib/api.js reports such an error to Sentry).
+    const reqHandlers = interceptors.request.handlers.filter(Boolean).reverse(); // filter() made a copy; toReversed() needs Safari 16
     /** @type {Promise<any>} */
-    let chain = adapter(config);
+    let chain = (async () => {
+      for (const h of reqHandlers) {
+        if (h?.fulfilled) config = await h.fulfilled(config);
+      }
+      const adapter = config.adapter || clientDefaults.adapter || fetchAdapter;
+      return adapter(config);
+    })();
     for (const h of interceptors.response.handlers) {
       if (h) chain = chain.then(/** @type {any} */ (h.fulfilled), /** @type {any} */ (h.rejected));
     }
