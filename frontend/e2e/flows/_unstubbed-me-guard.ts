@@ -14,7 +14,9 @@
  *           flows/manual/dashboard-manage-events.spec.ts:91-104 (the two
  *           incidents this exists for, 08/11 and 11/11).
  * History:  MEH-2957 (creation); MEH-4259 follow-up (also answers the
- *           dashboard's email-status hint for a fake token, see below).
+ *           dashboard's email-status hint for a fake token, see below);
+ *           MEH-4707 (guardFakeToken401: the same failure for EVERY /api path,
+ *           on the whole browser context, see the end of this file).
  *
  * ── WHY THE ORDER WORKS ─────────────────────────────────────────────────────
  * Playwright runs route handlers in REVERSE registration order: the last one
@@ -41,7 +43,7 @@
  * measured, the test ended ~140 ms in, its pending locator logging "Test ended"
  * — so the report's FIRST error is this message, not a locator timeout.
  */
-import type { Page, Route } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 
 const ME_PATH = /\/api\/producers\/me(\/|$)/;
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -158,6 +160,82 @@ export async function stubCatalogConnectionsForFakeToken(page: Page): Promise<vo
         return;
       }
       await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    },
+  );
+}
+
+const API_PATH = /\/api\//;
+const REFRESH_PATH = /\/api\/auth\/refresh$/;
+
+function rejectedMessage(rejected: string[], specFile: string): string {
+  const list = rejected.length ? rejected.map((r) => `    ${r}`).join("\n") : "    (none recorded)";
+  return (
+    `A fake-token session was about to end: the app called /auth/refresh after ` +
+    `the backend rejected the fake token (401). Every 401 so far (a probe that opts out of refresh may be listed too):\n${list}\n` +
+    `  spec: ${specFile}\n` +
+    `  הוסיפו page.route (או context.route, אם הספק פותח לשונית נוספת) לנתיב הזה.\n` +
+    `  The app makes this signed-in call and no stub answers it. Let through, ` +
+    `the refresh fails and api.js ends the fake session, so the test would fail ` +
+    `later on an unrelated locator, or pass by luck (MEH-4707; spec 30 was ` +
+    `patched for this three times: MEH-2168, MEH-2600, MEH-4697).`
+  );
+}
+
+/**
+ * MEH-4707 — the root of the MEH-2957 class, for every path.
+ *
+ * The guard above knows one path. The session ends the same way on ANY call
+ * the backend makes with a token: `get_current_user_optional` (backend
+ * app/auth.py) answers a present-but-invalid Bearer with 401 even on routes
+ * where login is optional, api.js then calls /auth/refresh, the refresh 401s
+ * and `_expireSession()` wipes the token. So each new signed-in read the app
+ * adds (favorites, saved ids, product-orders on home…) silently logged the
+ * fake user out.
+ *
+ * What it reads: the refresh, not the 401. A probe that opts out of refresh
+ * (`skipAuthRefresh`, lib/use-my-orders-nav-gate.js) gets a 401 that ends
+ * nothing, and api.js calls /auth/refresh from one place only, its 401
+ * interceptor (lib/api.js). So: every fake-token /api call no stub claimed
+ * reaches the backend and its 401s are noted; a fake-token /auth/refresh that
+ * no stub claimed is answered 599 (not a verdict, so api.js keeps the token)
+ * and the handler throws, naming the paths that drew the 401.
+ *
+ * Why the context: it also covers a tab a spec opens with `context.newPage()`
+ * (spec 30's C2), and every `page.route` wins over it (Playwright: page routes
+ * take precedence over context routes), so it only sees what no spec stubbed.
+ * Why not «fail every unstubbed fake-token call»: public reads carry the
+ * header too and the backend ignores it there.
+ */
+export async function guardFakeToken401(context: BrowserContext, specFile: string): Promise<void> {
+  const rejected: string[] = [];
+  await context.route(
+    (url) => API_PATH.test(url.pathname),
+    async (route: Route) => {
+      const req = route.request();
+      if (!isFakeBearer(req.headers()["authorization"])) {
+        await route.fallback();
+        return;
+      }
+      const { pathname, search } = new URL(req.url());
+      if (REFRESH_PATH.test(pathname)) {
+        const msg = rejectedMessage(rejected, specFile);
+        await route.fulfill({
+          status: UNSTUBBED_STATUS,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: msg }),
+        });
+        throw new Error(msg);
+      }
+      let response;
+      try {
+        response = await route.fetch();
+      } catch {
+        // Backend unreachable or the page went away: behave as before.
+        await route.fallback();
+        return;
+      }
+      if (response.status() === 401) rejected.push(`${req.method()} ${pathname}${search}`);
+      await route.fulfill({ response });
     },
   );
 }

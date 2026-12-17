@@ -71,6 +71,7 @@
 import { appendFileSync } from "node:fs";
 import { test as base, expect, type Page, type Locator, type Route } from "@playwright/test";
 import {
+  guardFakeToken401,
   guardUnstubbedMe,
   stubCatalogConnectionsForFakeToken,
   stubEmailStatusForFakeToken,
@@ -160,9 +161,14 @@ export const test = base.extend<{
     // MEH-3809: installed before any navigation, so the first document's
     // layout shifts and errors are seen. See _load-guard.ts.
     const loadState = loadGuard === "off" ? null : await installLoadGuard(page);
+    // MEH-4707: on the context, so it is the last resort for every page of the
+    // test (page routes win): a fake-token call the backend answers 401 fails
+    // the test with the path, instead of ending the session in silence.
+    const specFile = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
+    await guardFakeToken401(page.context(), specFile);
     // MEH-2957: registered first, so every page.route a spec adds wins over it —
     // it only sees a /producers/me call nobody stubbed. See _unstubbed-me-guard.ts.
-    await guardUnstubbedMe(page, testInfo.file.replace(/^.*\/e2e\//, "e2e/"));
+    await guardUnstubbedMe(page, specFile);
     // The dashboard's email-status hint, answered for a fake token only.
     await stubEmailStatusForFakeToken(page);
     // The dashboard's pre-holiday row (MEH-4568), «nothing to ask» for a fake token.

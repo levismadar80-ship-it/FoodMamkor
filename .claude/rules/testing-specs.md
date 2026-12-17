@@ -92,6 +92,12 @@ run it locally: `npx playwright test <spec> --project=desktop
   `dashboard-manage-events` cancel/reactivate).
 - **A stubbed spec goes stale when the product adds a new `/api` read.** When a
   PR adds a fetch to a page, grep the specs that stub that page and stub it too.
+  For a fake-token spec this is held by the fixture since MEH-4707: a refresh
+  after the backend rejected the fake token fails the test at once, naming the
+  paths (`guardFakeToken401`, `flows/_unstubbed-me-guard.ts`); a test that
+  wants the session to end stubs `**/api/auth/refresh` with 401 itself.
+  `scripts/checks/e2e-fake-token-fixture-guard.sh` fails a spec that fakes a
+  login without the fixture.
 - **The whole CI suite comes from one IP.** Per-IP limits (120/min on events
   and group-buys) answer 429 to nav-gate reads; MEH-2947 is the durable fix.
   Don't add a per-page-load read without checking its limit.
