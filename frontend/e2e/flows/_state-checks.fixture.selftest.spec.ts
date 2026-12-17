@@ -24,6 +24,7 @@ test("a clean end state passes in fail mode", async ({ page }) => {
   await expect(page.locator("#rail")).toBeVisible();
 });
 
+// eslint-disable-next-line playwright/expect-expect -- the assertion is the fixture's teardown, and test.fail() expects it to fail; an expect here would test something else.
 test("an overlap the test ends in fails the test at teardown", async ({ page }) => {
   // The failure is thrown by the fixture's teardown, after this body ends.
   test.fail();
