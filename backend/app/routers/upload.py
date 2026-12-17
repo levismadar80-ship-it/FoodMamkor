@@ -292,7 +292,7 @@ async def upload_owner_photo(
     """
     if not user.producer_id:
         raise HTTPException(status_code=403, detail="אין בית עסק משויך לחשבון")
-    producer = await asyncio.to_thread(_producer_or_404, db, user.producer_id)
+    producer = await asyncio.to_thread(_upload_target_or_404, db, user.producer_id)
     return await _store_owner_photo(file, producer, db)
 
 
@@ -310,11 +310,11 @@ async def admin_upload_owner_photo(
     (`owner_{producer_id}`, overwrite) as the owner route — the business comes
     from the PATH, and only an admin reaches it (403 for anyone else, the owner
     included: she has her own route)."""
-    producer = await asyncio.to_thread(_producer_or_404, db, producer_id)
+    producer = await asyncio.to_thread(_upload_target_or_404, db, producer_id)
     return await _store_owner_photo(file, producer, db)
 
 
-def _producer_or_404(db: Session, producer_id: Any) -> Producer:
+def _upload_target_or_404(db: Session, producer_id: Any) -> Producer:
     """MEH-4715: called through `asyncio.to_thread`, so the read stays off
     the event loop of the async upload routes."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
