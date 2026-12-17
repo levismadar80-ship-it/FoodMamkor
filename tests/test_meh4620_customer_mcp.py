@@ -126,3 +126,22 @@ def test_the_menu_names_the_facts_sending_refuses_on(client, db, menu_flag_on):
     assert menu["day_orders"] is False
     assert menu["lead_time_hours"] == 0
     assert all(isinstance(s["alcohol_ok"], bool) for s in menu["slots"])
+
+
+def test_no_accept_token_for_a_custom_request_with_no_price(client, db, on):
+    """The confirm would refuse it (CUSTOM_NEEDS_PRICE_DETAIL), so the preview
+    refuses first (MEH-4620 review)."""
+    me = _buyer(db)
+    token = _connect(client, me)
+    order = stored_order(
+        db,
+        _shop(db),
+        status="change_proposed",
+        user_id=me.id,
+        is_custom=True,
+        guests=10,
+    )
+    text = _error(
+        _call(client, token, "accept_order_change", {"order_id": str(order.id)})
+    )
+    assert "not set a price" in text

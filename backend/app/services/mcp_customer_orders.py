@@ -48,6 +48,7 @@ from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQu
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
+from app.services import product_daily_stock
 from app.services.mcp_directory import ToolInputError, business_by_slug, site_url
 from app.services.mcp_orders import _hebrew
 
@@ -441,6 +442,15 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
         if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
             raise ToolInputError(_NEEDS_CODE) from None
         raise ToolInputError(_hebrew(exc)) from None
+    except ToolInputError:
+        raise
+    except Exception:
+        ctx.db.rollback()
+        logger.exception("customer MCP order check failed")
+        raise ToolInputError(
+            "The order could not be checked, and nothing was sent. Try again, "
+            "or send it on the business page."
+        ) from None
 
 
 def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
@@ -613,7 +623,7 @@ def _order_move(  # noqa: PLR0913 — a write tool's whole shape
     move: str,
     describe: str,
     apply: Callable[[Session, ProductOrder, Actor], ProductOrder],
-    refusal: Callable[[ProductOrder, dict[str, Any]], str | None],
+    refusal: Callable[[Session, ProductOrder, dict[str, Any]], str | None],
 ) -> dict[str, Any]:
     _known(arguments, {"order_id"} | _CONFIRM_KEYS)
     _need(ctx, "orders:write")
@@ -627,7 +637,7 @@ def _order_move(  # noqa: PLR0913 — a write tool's whole shape
         # MEH-4620: no token for a move that cannot happen; she is told why
         # before she is asked to say yes.
         view = buyer_view(db, order)
-        why = refusal(order, view)
+        why = refusal(db, order, view)
         if why is not None:
             raise ToolInputError(why)
         return {
@@ -699,7 +709,9 @@ def tool_accept_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     )
 
 
-def _cancel_refusal(order: ProductOrder, view: dict[str, Any]) -> str | None:
+def _cancel_refusal(
+    db: Session, order: ProductOrder, view: dict[str, Any]
+) -> str | None:
     if view["can_cancel"]:
         return None
     return (
@@ -709,7 +721,9 @@ def _cancel_refusal(order: ProductOrder, view: dict[str, Any]) -> str | None:
     )
 
 
-def _accept_refusal(order: ProductOrder, view: dict[str, Any]) -> str | None:
+def _accept_refusal(
+    db: Session, order: ProductOrder, view: dict[str, Any]
+) -> str | None:
     if order.status != "change_proposed":
         return "The business has not proposed a change to this order."
     deadline = (
@@ -719,6 +733,24 @@ def _accept_refusal(order: ProductOrder, view: dict[str, Any]) -> str | None:
     )
     if utc_now() >= deadline:
         return "The proposed time has already passed; tell her to contact the business."
+    # The same two walls buyer_accept_change raises (MEH-4620 review), so a
+    # yes she gives is never refused at the confirm.
+    if order.is_custom and not order.proposed_total_agorot:
+        return (
+            "The business has not set a price for this request yet; "
+            "tell her to wait for its price."
+        )
+    if order.proposed_slot_start is not None:
+        try:
+            product_daily_stock.refuse_over_limit(
+                db,
+                order.producer_id,
+                list(order.items),
+                order.proposed_slot_start,  # type: ignore[arg-type]
+                exclude_order=order.id,
+            )
+        except HTTPException as exc:
+            return _hebrew(exc)
     return None
 
 
