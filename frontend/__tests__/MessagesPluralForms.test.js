@@ -87,8 +87,11 @@ describe("he.json: a count of 1 never reads «1 ימים»", () => {
       const placeholder = path.endsWith("_mcp") ? "{count}" : "{days}";
       expect(valueAt(he, path)).toBe(heValue);
       expect(valueAt(en, path)).toBe(enValue);
-      expect(heValue.match(/\{[^}]+\}/g)).toEqual([placeholder]);
-      expect(enValue.match(/\{[^}]+\}/g)).toEqual([placeholder]);
+      for (const value of [heValue, enValue]) {
+        const parts = value.split(placeholder);
+        expect(parts).toHaveLength(2);
+        expect(parts.join("")).not.toMatch(/[{}]/u);
+      }
     }
     const unrelated = "{count} ביקורות";
     expect(readsWrongWithOne(unrelated)).toBe(true);
