@@ -25,6 +25,7 @@ from app.models.product_orders import ProducerOrderSettings
 from app.services import product_restock
 from _test_meh3263_order_route__common import Shop
 from tests.conftest import auth_header, make_user
+from app.api_errors import detail_text
 
 
 @pytest.fixture
@@ -261,4 +262,4 @@ def test_the_cap_holds_at_fifty_open_requests(client, db, flag_on):
     bread = _sold_out(db, shop)
     res = _ask(client, bread, buyer)
     assert res.status_code == 409
-    assert "50" in res.json()["detail"]
+    assert "50" in detail_text(res.json()["detail"])

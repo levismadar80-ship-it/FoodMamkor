@@ -17,6 +17,7 @@ from datetime import date
 
 from app.models.models import Event
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 MSG = "שעת הסיום צריכה להיות אחרי שעת ההתחלה"
 
@@ -114,7 +115,7 @@ class TestUpdate:
             f"/events/{event_id}", json={"end_time": "08:00"}, headers=auth_header(user)
         )
         assert bad.status_code == 422
-        assert bad.json()["detail"] == MSG
+        assert detail_text(bad.json()["detail"]) == MSG
         good = client.put(
             f"/events/{event_id}", json={"end_time": "15:00"}, headers=auth_header(user)
         )
@@ -128,7 +129,7 @@ class TestUpdate:
             f"/events/{event_id}", json={"event_time": None}, headers=auth_header(user)
         )
         assert resp.status_code == 422
-        assert resp.json()["detail"] == MSG
+        assert detail_text(resp.json()["detail"]) == MSG
         row = db.query(Event).filter(Event.id == event_id).one()
         db.refresh(row)
         assert str(row.event_time) == "09:30:00"  # nothing half-applied
@@ -172,7 +173,7 @@ class TestReviewRound1:
             headers=auth_header(user),
         )
         assert resp.status_code == 422
-        assert resp.json()["detail"] == MSG
+        assert detail_text(resp.json()["detail"]) == MSG
 
     def test_the_public_list_carries_end_time(self, client, db):
         user = _owner(db, "meh2469-k@example.com")

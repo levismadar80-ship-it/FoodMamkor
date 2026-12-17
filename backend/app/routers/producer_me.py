@@ -111,7 +111,10 @@ def get_my_producer(
         .first()
     )
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
     attach_customer_questions(producer)  # MEH-4463
@@ -218,7 +221,10 @@ def set_availability_state(
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
     return set_owner_availability(db, producer, data)
 
@@ -246,7 +252,10 @@ def confirm_availability(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     now = datetime.now(timezone.utc)
     producer.availability_confirmed_at = now  # type: ignore[assignment]
     producer.last_active_at = utc_now()  # type: ignore[assignment]
@@ -264,7 +273,10 @@ def dashboard(
     route. The richer analytics live at /producers/me/analytics."""
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     favorites_count = (
         db.query(func.count(Favorite.producer_id))

@@ -406,7 +406,7 @@ class TestOrganizerRefusedByExistenceOnlyGates:
             headers=auth_header(user),
         )
         assert resp.status_code == 409
-        assert resp.json()["detail"] == "אי אפשר לכתוב ביקורת על מארגן"
+        assert detail_text(resp.json()["detail"]) == "אי אפשר לכתוב ביקורת על מארגן"
         assert (
             db.query(ProducerReview)
             .filter(ProducerReview.producer_id == organizer.id)

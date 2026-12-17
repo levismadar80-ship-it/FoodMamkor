@@ -14,6 +14,7 @@ History:  MEH-2122 chunk B (creation, 14/11).
 from tests.conftest import auth_header, make_producer, make_user
 
 from app.routers import producer_me_review as producer_me
+from app.api_errors import detail_text
 
 PHONE = "0501234577"
 
@@ -38,13 +39,13 @@ def _send(client, monkeypatch, user, *, sent, configured=True):
 def test_a_failed_send_says_so(client, db, monkeypatch):
     r = _send(client, monkeypatch, _owner(db), sent=False)
     assert r.status_code == 503, r.text
-    assert "לא הצלחנו לשלוח" in r.json()["detail"]
+    assert "לא הצלחנו לשלוח" in detail_text(r.json()["detail"])
 
 
 def test_a_good_send_still_says_sent(client, db, monkeypatch):
     r = _send(client, monkeypatch, _owner(db), sent=True)
     assert r.status_code == 200, r.text
-    assert r.json()["detail"] == "קוד נשלח"
+    assert detail_text(r.json()["detail"]) == "קוד נשלח"
 
 
 def test_unconfigured_environment_stays_fail_open(client, db, monkeypatch):

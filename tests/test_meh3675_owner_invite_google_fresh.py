@@ -14,6 +14,7 @@ from app.models import User
 from app.services import owner_invite_google as oig
 from test_meh3256_owner_invite_existing import _arm, _invited
 from test_producer_owner_invite import _row
+from app.api_errors import detail_text
 
 ACCEPT_URL = "/auth/owner-invite/accept-existing"
 GOOGLE_SUB = "google-sub-3675"
@@ -80,7 +81,7 @@ def test_another_google_identity_is_refused_and_nothing_is_spent(client, db):
     with _with_claims(_claims(sub="someone-else")):
         r = _accept(client, token, user)
     assert r.status_code == 422
-    assert "קוד" in r.json()["detail"]
+    assert "קוד" in detail_text(r.json()["detail"])
     _not_accepted(db, producer, user)
 
 
@@ -166,7 +167,7 @@ def test_neither_a_code_nor_a_token_is_refused(client, db):
     user = _google_user(db)
     r = _accept(client, token, user, google_id_token=None)
     assert r.status_code == 422
-    assert "קוד" in r.json()["detail"]
+    assert "קוד" in detail_text(r.json()["detail"])
     _not_accepted(db, producer, user)
 
 

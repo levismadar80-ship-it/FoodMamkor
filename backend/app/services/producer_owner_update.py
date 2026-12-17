@@ -23,6 +23,7 @@ from typing import Any
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models import Producer, ProducerOffer, User
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
@@ -297,7 +298,10 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
 
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     # MEH-1351: snapshot approvability BEFORE mutation — the review-ready ping
     # fires only on the false→true transition of a pending producer (below).

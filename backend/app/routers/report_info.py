@@ -21,6 +21,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import get_current_user_optional
 from app.config import settings
 from app.database import get_db
@@ -61,7 +62,10 @@ def report_producer_info(
     """Email the admin about wrong info on a producer page. Returns 204."""
     producer = _resolve_producer(db, data.producer_slug)
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     # MEH-653 idiom: public-facing recipient falls back to admin_email.
     recipient = settings.contact_email or settings.admin_email
@@ -129,7 +133,10 @@ def report_review(
     from the same IP within 24 h answers 204 and sends nothing."""
     producer = _resolve_producer(db, data.producer_slug)
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     review = (
         db.query(ProducerReview)
         .filter(

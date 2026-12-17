@@ -56,7 +56,10 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     # Check if user already reported this producer
     existing = (

@@ -294,7 +294,10 @@ async def upload_owner_photo(
         raise HTTPException(status_code=403, detail="אין בית עסק משויך לחשבון")
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     return await _store_owner_photo(file, producer, db)
 
 
@@ -314,7 +317,10 @@ async def admin_upload_owner_photo(
     included: she has her own route)."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     return await _store_owner_photo(file, producer, db)
 
 
