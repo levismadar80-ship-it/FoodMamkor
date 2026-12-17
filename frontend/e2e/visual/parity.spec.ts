@@ -10,6 +10,9 @@ import { judgeFonts } from "./font-gate";
 // cannot drift apart.
 import { copyTarget, type Messages } from "./copy-gate";
 import { expectElementShot } from "./element-shot";
+// Images come from a per-worker cache, not from the page's own fetch: a
+// stalled image server held page.goto's `load` past 30 s (PR #6759).
+import { HERO_URLS, imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec
@@ -311,6 +314,11 @@ async function preparePage(page: Page): Promise<void> {
   await page.route(STATS_RE, async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: PINNED_STATS });
   });
+
+  // The real bytes, so the unmasked hero keeps its baseline pixels; fetched by
+  // Node with retries before the first navigation, never by the page itself.
+  await serveImagesFromCache(page);
+  await warmImages(HERO_URLS);
 
   await page.clock.setFixedTime(VRT_FIXED_TIME);
   await page.addInitScript(() => {
@@ -671,6 +679,14 @@ test.describe("Visual parity — MEH-991", () => {
     // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
     await expectCopy(page, "home.location.near_me");
+    // The hero photo reached the page through the cache (image-cache.ts), and
+    // no image the page asked for was left unanswered.
+    const images = imageRouteStats(page);
+    expect(images.failed, "[image-cache] images the page could not get").toEqual([]);
+    expect(
+      images.served.filter((url) => HERO_URLS.includes(url)),
+      "[image-cache] the hero photo did not come through the cache",
+    ).not.toEqual([]);
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
       // Live data: featured grid + events preview + homepage mini-map.
