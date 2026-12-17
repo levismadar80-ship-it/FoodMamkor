@@ -203,9 +203,9 @@ class SentryRequestScopeMiddleware:
             rid = correlation_id.get()
             try:
                 # MEH-4717: configure_scope() is deprecated in sentry-sdk 2.x.
-                # It handed back this same isolation scope, and also reset the
-                # scope's trace propagation context on every request, which
-                # this does not (sentry_sdk/api.py, configure_scope).
+                # It handed back this same isolation scope (and created a trace
+                # propagation context if the scope had none, which the SDK does
+                # by itself when one is needed; sentry_sdk/api.py).
                 sentry_scope = _sentry_sdk.get_isolation_scope()
                 if rid:
                     sentry_scope.set_tag("request_id", rid)
