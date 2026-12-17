@@ -88,10 +88,13 @@ test.describe("MEH-2923 grower declaration — 2 of 3 boxes on «ירקות»", 
       for (const [i, cb] of boxes.entries()) if (i !== skip) await cb.check();
       await page.getByTestId("register-category-submit").click();
       const alert = page.getByTestId("register-frame-category").getByRole("alert");
-      // Web-first: wait for the outcome itself, not a fixed 1.5 s.
       await expect(alert.first()).toBeVisible();
+      // The bug was a LATE advance to the confirm screen and a late POST, so
+      // the check needs a window after the alert, not just its first frame.
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- a late advance to confirm must NOT happen within the window
+      await page.waitForTimeout(1500);
       await expect(page.getByTestId("register-frame-confirm"), "reached the inbox-check screen").toBeHidden();
-      const confirm = false;
+      const confirm = false; // the line above held it hidden after the window
       const alertText = await alert.first().innerText();
       await page.screenshot({ path: `test-results/meh-2923-skip-${skip + 1}.png`, fullPage: false });
       console.log(`MEH-2923 skip#${skip + 1}: confirm=${confirm} posts=${posts.length} alert="${alertText}" body=${posts[0] || ""}`);
