@@ -33623,6 +33623,63 @@
         "title": "SocialPostOutcomeIn",
         "type": "object"
       },
+      "SoldOutIn": {
+        "additionalProperties": false,
+        "description": "The product that ran out and the Israel day it ran out for.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "day"
+        ],
+        "title": "SoldOutIn",
+        "type": "object"
+      },
+      "SoldOutOut": {
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). marked: the product is now «אזל כרגע» (owner only).",
+        "properties": {
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Closed",
+            "type": "array"
+          },
+          "marked": {
+            "title": "Marked",
+            "type": "boolean"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed",
+          "closed",
+          "skipped",
+          "marked"
+        ],
+        "title": "SoldOutOut",
+        "type": "object"
+      },
       "StaffAcceptIn": {
         "properties": {
           "token": {
@@ -52453,6 +52510,52 @@
           }
         ],
         "summary": "Get Orders Month",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/sold-out": {
+      "post": {
+        "operationId": "sold_out_day_producers_me_product_orders_sold_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoldOutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoldOutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Sold Out Day",
         "tags": [
           "product-orders"
         ]
