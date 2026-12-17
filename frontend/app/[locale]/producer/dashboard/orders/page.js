@@ -164,15 +164,26 @@ export default function OrdersPage() {
     if (!on) return undefined;
     // After a reload the browser holds audio until her next tap on the page:
     // the first tap anywhere unlocks it, so the chime is not silent.
-    window.addEventListener("pointerdown", unlockOrderRing, { once: true });
-    return () => window.removeEventListener("pointerdown", unlockOrderRing);
+    // Only these count as a gesture (pointerdown does not on a tablet), and
+    // the listener stays until the context really runs.
+    const UNLOCK_EVENTS = ["click", "touchend", "keydown"];
+    const stop = () => UNLOCK_EVENTS.forEach((e) => window.removeEventListener(e, unlock));
+    const unlock = () => {
+      unlockOrderRing().then((running) => {
+        if (running) stop();
+      });
+    };
+    UNLOCK_EVENTS.forEach((e) => window.addEventListener(e, unlock));
+    return stop;
   }, []);
   const toggleRing = () => {
     const next = !ring;
-    unlockOrderRing(); // this click is the gesture the browser wants
+    // This click is the gesture the browser wants; the sample chime plays
+    // once the context runs.
+    const unlocked = unlockOrderRing();
     setRingOn(next);
     setRing(next);
-    if (next) playOrderRing();
+    if (next) unlocked.then((running) => running && playOrderRing());
   };
 
   if (data && data.settings === null) notFound();

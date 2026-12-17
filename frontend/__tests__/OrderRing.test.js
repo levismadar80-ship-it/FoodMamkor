@@ -36,6 +36,10 @@ function Probe({ orders, onFresh }) {
 
 const oscillatorStart = vi.fn();
 let hidden = false;
+// lib/order-ring keeps one AudioContext for the page, so the fake reads its
+// state from here: each test sets where it starts and what resume() reaches.
+let audioState = "running";
+let resumeTo = "running";
 beforeEach(() => {
   vi.useFakeTimers();
   hidden = false;
@@ -44,11 +48,18 @@ beforeEach(() => {
   pendingPage.mockReset();
   loadOrders.mockReset();
   oscillatorStart.mockReset();
+  audioState = "running";
+  resumeTo = "running";
   class FakeAudioContext {
-    state = "running";
+    get state() {
+      return audioState;
+    }
     currentTime = 0;
     destination = {};
-    resume() {}
+    resume() {
+      audioState = resumeTo;
+      return Promise.resolve();
+    }
     createOscillator() {
       return { frequency: {}, connect() {}, start: oscillatorStart, stop() {} };
     }
@@ -153,10 +164,37 @@ describe("the toggle on the orders page", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(isRingOn()).toBe(true);
-    expect(oscillatorStart).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(oscillatorStart).toHaveBeenCalledTimes(2));
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
     expect(isRingOn()).toBe(false);
     expect(oscillatorStart).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("audio the browser has not unlocked yet", () => {
+  it("plays nothing while the context is suspended, so no late burst follows a tap", async () => {
+    audioState = "suspended";
+    resumeTo = "suspended"; // no gesture yet: resume() does not start it
+    await minuteCheck([], [{ id: "o1", status: "pending" }]);
+    expect(pendingPage).toHaveBeenCalled(); // control: the check ran and saw a new order
+    expect(oscillatorStart).not.toHaveBeenCalled();
+  });
+
+  it("a tap anywhere after a reload unlocks it (touchend counts, pointerdown does not)", async () => {
+    vi.useRealTimers();
+    audioState = "suspended";
+    resumeTo = "running";
+    setRingOn(true); // she turned it on before the reload
+    loadOrders.mockResolvedValue([]);
+    render(
+      React.createElement(NextIntlClientProvider, { locale: "he", messages: he, timeZone: "Asia/Jerusalem", onError: () => {} }, React.createElement(OrdersPage)),
+    );
+    await screen.findByRole("switch", { name: he.dashboard.producer.orders.ring_toggle });
+    fireEvent.pointerDown(window);
+    await Promise.resolve();
+    expect(audioState).toBe("suspended");
+    fireEvent.touchEnd(window);
+    await waitFor(() => expect(audioState).toBe("running"));
   });
 });

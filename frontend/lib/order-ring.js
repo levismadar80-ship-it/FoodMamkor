@@ -36,23 +36,40 @@ export function setRingOn(on) {
   }
 }
 
-/** Create or resume the shared AudioContext. Call from a click. */
+/**
+ * Create or resume the shared AudioContext. Call from a tap or key press: only
+ * click, touchend, pointerup and keydown count as the gesture a browser wants
+ * (pointerdown does not on a phone or tablet).
+ * @returns {Promise<boolean>} true once the context is running
+ */
 export function unlockOrderRing() {
   try {
     const Ctor = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
-    if (!Ctor) return;
+    if (!Ctor) return Promise.resolve(false);
     if (!ctx) ctx = new Ctor();
-    if (ctx.state === "suspended") ctx.resume();
+    if (ctx.state === "running") return Promise.resolve(true);
+    // iOS also has "interrupted" (a call, another app's audio).
+    return Promise.resolve(ctx.resume())
+      .then(() => ctx.state === "running")
+      .catch(() => false);
   } catch {
     // No Web Audio: the ring is silent.
+    return Promise.resolve(false);
   }
+}
+
+/** True when a chime would sound now (the context was unlocked by a tap). */
+export function isRingUnlocked() {
+  return Boolean(ctx) && ctx.state === "running";
 }
 
 /** Two soft tones (E5 then A5), about 0.8 s in all. */
 export function playOrderRing() {
   try {
-    unlockOrderRing();
-    if (!ctx) return;
+    unlockOrderRing(); // creates the context; resumes it only after a gesture
+    // A suspended context would queue the tones and play them as a late
+    // burst on her next tap: an order that came long ago. Silent instead.
+    if (!isRingUnlocked()) return;
     const start = ctx.currentTime;
     [[659.25, 0], [880, 0.28]].forEach(([freq, offset]) => {
       const osc = ctx.createOscillator();
