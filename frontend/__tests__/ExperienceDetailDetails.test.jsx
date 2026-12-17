@@ -5,7 +5,7 @@
  * Each field: shown when set, absent when not.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -54,7 +54,7 @@ async function renderWith(extra) {
       <ExperienceDetailClient />
     </NextIntlClientProvider>,
   );
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
+  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
 }
 
 // MEH-2909: the page decides past/upcoming from the Israel calendar

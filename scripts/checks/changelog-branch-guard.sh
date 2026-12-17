@@ -118,6 +118,13 @@ LOGS=("docs/CHANGELOG.md" "HANDOFF.md")
 # whose own header requires updating it in the same PR as a router change
 # (workflow rule 12). Classifying it as code made rules 12 and 31 contradict
 # each other and forced every router PR to split in two (PR #2225 + #2226).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
+# A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "changelog-branch-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
+
 is_docs_path() {
   case "$1" in
     docs/*|.claude/*|.ai/*|HANDOFF.md) return 0 ;;
