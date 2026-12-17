@@ -1,8 +1,8 @@
 // MEH-3734 — after joining, the member card says what happens next, how she
 // pays, and how to leave: the «לא יודעת למה נרשמתי, לא יודעת איך לבטל» report
 // (Sapir 23/11). Renders the panel the detail page uses.
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -16,7 +16,6 @@ vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "1 בינואר 209
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/api", () => ({ default: { patch: vi.fn() } }));
 
-afterEach(cleanup);
 
 const GB = {
   id: "gb-1", status: "open", deadline: "2099-01-01T00:00:00", unit: "ק\"ג",
