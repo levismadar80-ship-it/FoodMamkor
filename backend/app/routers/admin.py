@@ -587,7 +587,7 @@ def seed_cities(
             detail=api_error_detail(
                 "admin_cities_no_name_column",
                 "הרשומות התקבלו אך לא נמצאה בהן עמודת שם יישוב: {found_keys}",
-                found_keys=exc,
+                found_keys=str(exc),
             ),
         )
 
