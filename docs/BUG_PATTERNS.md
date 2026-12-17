@@ -380,8 +380,10 @@ for nothing. Reproduced with one changed text in the /producers HTML: 5 of
 16 WebKit loads, 0 of 16 without the change.
 
 **Fix:** the capture records the field's id (`frontend/lib/prehydration-capture-inline.js`
-too) and moves to the only field with that id when the old one is gone and
-React never owned it. A field she typed into after that keeps her new text.
+too) and moves to the only field with that id when the old one was thrown
+away by the failed hydration, wherever the mismatch sits in the tree. A field
+React removed in a commit (she navigated away) is not carried, and a field
+she typed into after the replacement keeps her new text.
 
 **Still open:** an Enter pressed while React is hydrating can itself trigger
 the failed hydration; the form goes before the browser submits it, so no

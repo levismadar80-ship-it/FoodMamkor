@@ -327,7 +327,7 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
   // render the tree again on the client. The field she typed into is removed
   // and an empty one with the same id takes its place; spec 17 then pressed
   // Enter on «» and the URL never got ?q= (WebKit core, PR #6748).
-  async function typeThenRenderAgain(typed) {
+  async function typeThenRenderAgain(typed, { claimedBeforeTheError = false } = {}) {
     const server = document.createElement("div");
     server.innerHTML = renderToString(h(Form));
     document.body.append(server);
@@ -337,7 +337,10 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     const field = server.querySelector("#email");
     field.value = typed;
     field.dispatchEvent(new Event("input", { bubbles: true }));
-    server.remove(); // recovery: the server nodes are dropped unhydrated
+    // A mismatch AFTER the field in the tree: React already set its props on
+    // the server node while hydrating it, then threw the boundary away.
+    if (claimedBeforeTheError) field["__reactProps$claimed"] = { value: "", onChange: () => {} };
+    server.remove(); // recovery: the server nodes are dropped, never committed
     const fresh = document.createElement("div");
     document.body.append(fresh);
     let next;
@@ -355,6 +358,16 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
       replayPrehydrationInput(fresh, { capturedOnly: true }); // the fast pass
     });
     expect(fresh.querySelector("#email").value).toBe("early@example.com");
+    expect(seen.email).toBe("early@example.com");
+    React.act(() => next.unmount());
+    fresh.remove();
+  });
+
+  it("carries the capture when the hydration error came after the field (MEH-4710)", async () => {
+    const { fresh, next } = await typeThenRenderAgain("early@example.com", { claimedBeforeTheError: true });
+    await React.act(async () => {
+      replayPrehydrationInput(fresh, { capturedOnly: true });
+    });
     expect(seen.email).toBe("early@example.com");
     React.act(() => next.unmount());
     fresh.remove();

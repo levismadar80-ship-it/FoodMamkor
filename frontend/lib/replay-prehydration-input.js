@@ -106,8 +106,8 @@ function onlyFieldWithId(doc, id) {
 }
 
 /**
- * MEH-4710: moves the capture of a field React removed before it ever owned
- * it to the field that took its place (same id, the only one in the page). A field she has typed into
+ * MEH-4710: moves the capture of a field a failed hydration threw away to the
+ * field that took its place (same id, the only one in the page). A field she has typed into
  * since then is not overwritten: her trusted keystroke there dropped the old
  * capture (onEarlyInput).
  */
@@ -120,18 +120,25 @@ function carryToReplacements() {
       continue;
     }
     if (old.isConnected) continue;
-    // Only a field React never owned was thrown away by a hydration error. A
-    // field React owned and then removed belongs to a view she left (a client
-    // navigation); its text must not land in the next page's field. The fast
-    // pass visits every captured field every 50 ms, so an owned one is marked
-    // long before she can navigate away.
-    if (everOwned.has(old) || reactProps(old)) {
+    // A field React removed in a commit (a client navigation: she left the
+    // view) has lost `__reactProps$` (React's detachDeletedInstance) and was
+    // seen owned by a pass; its text must not land in the next page's field.
+    // A field thrown away by a failed hydration never went through a commit:
+    // it either was never claimed or still carries the props React set while
+    // hydrating it (a mismatch AFTER the field in the tree). Both are carried.
+    // The fast pass visits every captured field every 50 ms, so an owned field
+    // is marked long before she can navigate away.
+    if (everOwned.has(old) && !reactProps(old)) {
       forget(old);
       ids.delete(id);
       continue;
     }
     const next = onlyFieldWithId(document, id);
     if (!next || captured.has(next)) continue;
+    // She already typed into the new field (before this module heard it):
+    // her newer text is not overwritten.
+    const props = reactProps(next);
+    if (props && props.value != null && next.value !== String(props.value)) continue;
     captured.set(next, /** @type {string} */ (captured.get(old)));
     forget(old);
     ids.set(id, next);
@@ -218,6 +225,7 @@ export function stopPrehydrationCapture() {
   capturing = false;
   document.removeEventListener("input", onEarlyInput, true);
   document.removeEventListener("submit", onSubmit, true);
+  capturedIds().clear(); // MEH-4710: no carry after the last pass; drop the nodes
 }
 
 startPrehydrationCapture();

@@ -123,8 +123,8 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
   // server HTML of /producers away and render it again; the box she typed into
   // is replaced by an empty one, and Enter searched for nothing. Reproduced
   // with one changed text in the page HTML (5 of 16 WebKit loads). This pins
-  // it without racing: the chunks are held so the text lands before React
-  // hydrates, and the HTML is changed so hydration must fail.
+  // it without racing: the scripts are held until the text is in, and the
+  // HTML is changed so hydration must fail.
   test("text typed before a failed hydration still searches", async ({ page }) => {
     const INJECTED = "מפה-שונה";
     await page.route(
@@ -140,11 +140,16 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
         await route.fulfill({ response, body: changed });
       },
     );
+    // Every script waits until she has typed: hydration cannot start first.
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await page.route("**/_next/static/chunks/**", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      if (route.request().resourceType() === "script") await gate;
       await route.fallback();
     });
-    await page.goto("/producers");
+    await page.goto("/producers", { waitUntil: "commit" });
     const input = page.locator("#producers-search-input:visible").first();
     await expect(input).toBeVisible({ timeout: 15_000 });
     const hydratedBeforeTyping = await input.evaluate((el) =>
@@ -152,6 +157,7 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
     );
     expect(hydratedBeforeTyping, "the text must land before React hydrates the box").toBe(false);
     await input.fill(TERM);
+    release();
 
     // Control: React rendered the page again (the injected text is gone).
     await expect(page.getByTestId("producers-map-link")).not.toContainText(INJECTED, { timeout: 15_000 });
