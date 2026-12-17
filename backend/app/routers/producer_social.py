@@ -40,7 +40,7 @@ def _business_or_404(
     if p is None:
         raise HTTPException(
             status_code=404,
-            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
         )
     return p
 

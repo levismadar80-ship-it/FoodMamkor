@@ -665,7 +665,6 @@
       "owner_photo_daily": "You've reached today's number of photos. You can continue tomorrow.",
       "video_link_unsupported": "This link doesn't look like a YouTube, Instagram or Facebook video. Paste a link to one video.",
       "video_nothing_pending": "There is no video waiting for approval.",
-      "video_business_not_found": "Business not found",
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners, and this account is not linked to any business.",
@@ -1724,8 +1723,7 @@
     "edit": {
       "back": "Back to recipes",
       "heading": "Edit recipe",
-      "loading": "Loading…",
-      "not_found": "Recipe not found"
+      "loading": "Loading…"
     }
   },
   "group_buys": {
@@ -2260,7 +2258,6 @@
       "title": "The business's experiences",
       "intro": "Add and update experiences here on the business's behalf, once it has agreed in writing. A new experience, and any change to an experience's content, goes to the approval queue and shows on the business page once approved.",
       "empty": "This business has no experiences yet. Add the first one.",
-      "no_owner": "This business has no owner account yet, so an experience can't be added. You can add an event.",
       "add": "Add an experience",
       "consent_label": "The business agreed in writing to this experience and its details",
       "updated": "Changes saved. The experience went back to the approval queue",
@@ -3575,8 +3572,6 @@
         "deleting": "Deleting…",
         "delete_error": "Failed to delete the category. Please try again.",
         "save_error": "Failed to save the category. Please try again.",
-        "license_rename_error": "This category carries a Ministry of Health licensing requirement that is matched by name. Renaming it would drop that requirement for the businesses in it, so the rename belongs in a migration rather than the admin screen. The symbol can still be updated.",
-        "name_taken_error": "A category with this name already exists",
         "system_badge": "System category",
         "system_hint": "A system category's name and removal are set in code and change in a migration, not in the admin screen.",
         "license_question": "Does this category need a Ministry of Health manufacturer licence?",

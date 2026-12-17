@@ -363,7 +363,7 @@ def set_kashrut_none(
         # route that added it first, the sentence is the same for any route.
         raise HTTPException(
             status_code=404,
-            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
         )
     certified = kashrut_current(
         producer.kashrut_verified_at,  # type: ignore[arg-type]

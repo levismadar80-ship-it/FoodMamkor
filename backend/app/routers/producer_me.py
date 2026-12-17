@@ -190,7 +190,7 @@ def set_dismissed_hint(
         # The existing code and words (he.json error.api), not new copy.
         raise HTTPException(
             status_code=404,
-            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
         )
     value = set_dismissed(producer, data.key, data.dismissed)
     db.commit()

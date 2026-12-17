@@ -82,7 +82,7 @@ def _locked_producer(db: Session, producer_id: object) -> Producer:
     if p is None:
         raise HTTPException(
             status_code=404,
-            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
         )
     return p
 
@@ -148,7 +148,7 @@ def get_my_video(
     if p is None:
         raise HTTPException(
             status_code=404,
-            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
         )
     return _owner_view(p)
 
