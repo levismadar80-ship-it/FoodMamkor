@@ -605,6 +605,7 @@ async function settle(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {
     /* long-polling/streaming must not fail the shot — fonts are the gate */
   });
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- element shots measure their box once (snapToWholePixel in element-shot.ts) before toHaveScreenshot; a late shift after this point would be baked into the clip, and the baselines were taken with this beat.
   await page.waitForTimeout(500);
 }
 
