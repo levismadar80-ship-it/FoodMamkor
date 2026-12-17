@@ -289,7 +289,7 @@ describe("HomepageMiniMap — MEH-604 deferral + mount (MEH-2281)", () => {
   it("no plottable coordinates → the pre-launch fallback, and no MapContainer", async () => {
     apiMock.state.producers = NOT_PLOTTABLE;
     renderMap();
-    expect(await screen.findByText(M.pre_launch_hint, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(M.pre_launch_hint, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(mapEl()).toBeNull();
     expect(leafletStubs.maps).toHaveLength(0);
     expect(screen.queryByText(M.loading)).toBeNull();
@@ -298,14 +298,14 @@ describe("HomepageMiniMap — MEH-604 deferral + mount (MEH-2281)", () => {
   it("GET /producers failure → the same fallback, not a stuck skeleton", async () => {
     apiMock.state.error = new Error("network");
     renderMap();
-    expect(await screen.findByText(M.pre_launch_hint, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(M.pre_launch_hint, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(mapEl()).toBeNull();
   });
 
   it("a non-array payload is treated as empty (rule 19 — never iterate an unknown shape)", async () => {
     apiMock.state.producers = { detail: "unexpected" };
     renderMap();
-    expect(await screen.findByText(M.pre_launch_hint, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(M.pre_launch_hint, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(mapEl()).toBeNull();
   });
 

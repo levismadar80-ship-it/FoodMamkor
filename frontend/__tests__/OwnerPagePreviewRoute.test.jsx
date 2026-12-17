@@ -119,7 +119,7 @@ describe("MEH-2916 · the owner preview route", () => {
     const { default: PreviewClient } = await import(/* @vite-ignore */ CLIENT_SPECIFIER);
     render(<PreviewClient />);
     expect(
-          await screen.findByTestId("producer-detail", { timeout: 2000 }),
+          await screen.findByTestId("producer-detail", undefined, { timeout: 2000 }),
           "the preview must render ProducerDetail — chunk 3",
         ).toBeTruthy();
     // The path carries her own producer id — not a route param, which this
