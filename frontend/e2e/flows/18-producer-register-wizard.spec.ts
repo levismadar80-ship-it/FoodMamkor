@@ -90,7 +90,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await expect(page.getByTestId("register-frame-confirm")).toBeVisible({ timeout: 10_000 });
     // MEH-960: …and hidden on CONFIRM, so it doesn't double up with the
     // success-screen heading (the bug this guard fixes).
-    await expect(page.getByTestId("register-hero-heading")).not.toBeVisible();
+    await expect(page.getByTestId("register-hero-heading")).toBeHidden();
   });
 
   // MEH-886: assert the MEH-883 error-state a11y wirings on the real DOM —
@@ -110,7 +110,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     // make a bare getByRole("alert") ambiguous (strict-mode).
     await expect(page.getByTestId("register-frame-account").getByRole("alert")).toBeVisible(); // stepError
     await expect(page.getByTestId("register-frame-account")).toBeVisible(); // gate blocked
-    await expect(page.getByTestId("register-frame-details")).not.toBeVisible(); // did NOT silently advance
+    await expect(page.getByTestId("register-frame-details")).toBeHidden(); // did NOT silently advance
 
     // fix the email → advance to DETAILS
     await page.getByTestId("register-account-email").fill(`wizard+${Date.now()}@mehamakor.online`);
@@ -137,7 +137,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await page.getByTestId("register-category-submit").click();
     await expect(page.getByTestId("register-frame-category").getByRole("alert")).toBeVisible(); // submit-gate error
     await expect(page.getByTestId("register-frame-category")).toBeVisible(); // still on CATEGORY (blocked)
-    await expect(page.getByTestId("register-frame-confirm")).not.toBeVisible(); // did NOT silently advance to CONFIRM
+    await expect(page.getByTestId("register-frame-confirm")).toBeHidden(); // did NOT silently advance to CONFIRM
   });
 
   // Sapir 22/11: signup asks no licence number — the dashboard does. A

@@ -58,9 +58,6 @@ import {
 } from "./_home-shared";
 
 
-// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
-test.beforeEach(({ page }) => pinWeekdayNoon(page));
-
 test.beforeAll(() => {
   // A schema change reds the spec HERE, loudly, instead of letting the fixture
   // drift away from what the app is actually given — BOTH contracts: the
@@ -100,6 +97,9 @@ test.beforeAll(() => {
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
 });
+
+// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
+test.beforeEach(({ page }) => pinWeekdayNoon(page));
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › cause-aware empty state (MEH-1085)", () => {

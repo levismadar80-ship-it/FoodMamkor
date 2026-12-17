@@ -76,6 +76,9 @@ card. What it does not cover is listed in the spec's header.
 
 `frontend/e2e/flows/_load-guard.ts`, installed by the shared `page` fixture in
 `_cloudinary-stub.ts`, fails a passing test when, during the test, a page:
+(A test that already failed keeps its own error as the headline; the guard
+then prints its problems into the job log, since a sandbox cannot download the
+attachment, MEH-4710.)
 
 - threw an uncaught error (`pageerror`) or logged a `console.error` that is not
   in `CONSOLE_ALLOW` (each entry carries a reason and a card);

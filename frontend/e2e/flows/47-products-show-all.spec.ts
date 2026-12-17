@@ -117,8 +117,8 @@ test.describe("MEH-3021 — long product list collapses", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     const rows = page.getByTestId("product-row");
-    const total = await rows.count(); // DOM rows while closed: 8 (2 hidden on phone)
-    expect(total, "closed list renders the desktop preview").toBe(DESKTOP_ROWS);
+    // DOM rows while closed: 8 (2 hidden on phone)
+    await expect(rows, "closed list renders the desktop preview").toHaveCount(DESKTOP_ROWS);
     const isMobile = (page.viewportSize()?.width ?? 1280) < 768;
     // MEH-3529 (staging push 20/11, mobile, passed on retry): 3 visible where 6
     // were expected, with all 8 rows in the DOM. Not reproduced locally (90/90,

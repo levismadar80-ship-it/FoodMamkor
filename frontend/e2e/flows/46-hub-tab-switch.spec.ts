@@ -116,7 +116,7 @@ for (const locale of ["he", "en"] as const) {
 
     await expect(page).toHaveURL(new RegExp(`${prefix}/events$`));
     await expect(hub.locator('[data-tab-value="events"]')).toHaveAttribute("aria-selected", "true");
-    expect(samples.length).toBe(FRAMES);
+    expect(samples).toHaveLength(FRAMES);
     expect(samples.filter((s) => !s.hub), "tab row vanished during the switch").toEqual([]);
     await expect(page.locator(`${HUB}[data-meh2980="kept"]`).filter({ visible: true }), "hub remounted on switch").toHaveCount(1);
     await expect.poll(() => listCalls.length).toBe(1);
@@ -134,7 +134,7 @@ for (const locale of ["he", "en"] as const) {
     await expect(page.locator(`${HUB}[data-meh2980="kept"]`).filter({ visible: true }), "hub remounted on Back").toHaveCount(1);
     // One more list request for the Back — read after the 90-frame window, so
     // a late duplicate would already be in the array.
-    expect(listCalls.length, "list fetched more than once on Back").toBe(2);
+    expect(listCalls, "list fetched more than once on Back").toHaveLength(2);
     expect(listCalls[1]).toMatch(/\/experiences\/?$/);
     // The title follows the tab both ways.
     await expect.poll(() => page.title()).not.toBe(eventsTitle);
@@ -190,6 +190,7 @@ for (const locale of ["he", "en"] as const) {
 const EVENTS_GROUP = /\/(events|experiences)$/;
 for (const locale of ["he", "en"] as const) {
   const prefix = locale === "en" ? "/en" : "";
+
   test(`${locale}: /group-buys → «אירועים» nav link lands in the events group`, async ({ page }) => {
     await page.goto(`${prefix}/group-buys`);
     // MEH-3076: with the rescue tab's supply read on the server, a lone
