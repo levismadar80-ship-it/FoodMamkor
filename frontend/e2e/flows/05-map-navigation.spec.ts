@@ -34,8 +34,8 @@ test.describe("Map", () => {
       () => (window as unknown as { __MAP_CENTER__?: [number, number] }).__MAP_CENTER__ !== undefined,
       { timeout: 45_000 }
     );
-    // Allow tile + marker loading
-    await page.waitForTimeout(2000);
+    // __MAP_CENTER__ is the initial camera, set before the line above returns;
+    // nothing below reads tiles or markers, so the old 2 s wait is gone.
 
     const center = await page.evaluate(
       () => (window as unknown as { __MAP_CENTER__?: [number, number] }).__MAP_CENTER__
@@ -223,6 +223,7 @@ test.describe("Map", () => {
     const held = await page.evaluate(() => (window as unknown as { __rvHeldH1: boolean }).__rvHeldH1);
     expect(held, "the business page's h1 sat in a hidden streamed copy: a Suspense fallback is above the page again (MEH-2109)").toBe(false);
   });
+
   // ── MEH-2170 — the five diet toggles are gated on /map from the mount
   // catalog (option ב׳). Data-independent: the expected set is derived from
   // the same API the app snapshots, so the test is right on today's staging
