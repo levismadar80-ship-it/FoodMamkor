@@ -43,6 +43,19 @@ describe("tailwind structural defaults (MEH-3531)", () => {
   ])("%s compiles to 100svh", async (cls, prop) => {
     const css = await compile(cls);
     expect(css).toContain(`${prop}: 100svh`);
-    expect(css).not.toContain("100vh");
+    // 100vh appears only inside the fallback for browsers without svh.
+    const outside = css.replace(/@supports not \(min-height: 1svh\)\s*\{[\s\S]*?\}\s*\}/, "");
+    expect(outside).not.toContain("100vh");
+  });
+
+  it.each([
+    ["h-screen", "height"],
+    ["min-h-screen", "min-height"],
+    ["max-h-screen", "max-height"],
+  ])("%s falls back to 100vh where svh is unsupported", async (cls, prop) => {
+    const css = await compile(cls);
+    const fallback = css.match(/@supports not \(min-height: 1svh\)\s*\{([\s\S]*?\})\s*\}/);
+    expect(fallback?.[1]).toContain(`.${cls}`);
+    expect(fallback?.[1]).toContain(`${prop}: 100vh`);
   });
 });

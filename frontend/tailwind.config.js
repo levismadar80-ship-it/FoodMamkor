@@ -194,5 +194,19 @@ module.exports = {
       zIndex: Z_INDEX,
     },
   },
-  plugins: [zIndexVariables, themeColorVariables],
+  plugins: [
+    zIndexVariables,
+    themeColorVariables,
+    // A browser older than Safari 15.4 / Chrome 108 drops a 100svh
+    // declaration whole, so the -screen heights above get 100vh there,
+    // the same fallback globals.css gives .min-h-svh (MEH-4059).
+    ({ addUtilities }) =>
+      addUtilities({
+        "@supports not (min-height: 1svh)": {
+          ".h-screen": { height: "100vh" },
+          ".min-h-screen": { minHeight: "100vh" },
+          ".max-h-screen": { maxHeight: "100vh" },
+        },
+      }),
+  ],
 };
