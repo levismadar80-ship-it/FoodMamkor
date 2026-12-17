@@ -41,7 +41,7 @@ router = APIRouter(
 _WRITE_LIMIT = "30/hour"
 
 
-def _row(db: Session, endpoint: str) -> BusinessPushSubscription | None:
+def _find_by_endpoint(db: Session, endpoint: str) -> BusinessPushSubscription | None:
     row: BusinessPushSubscription | None = (
         db.query(BusinessPushSubscription)
         .filter(BusinessPushSubscription.endpoint == endpoint)
@@ -51,9 +51,11 @@ def _row(db: Session, endpoint: str) -> BusinessPushSubscription | None:
     return row
 
 
-def _save(db: Session, access: OrderAccess, body: PushSubscriptionIn) -> None:
+def _save_subscription(
+    db: Session, access: OrderAccess, body: PushSubscriptionIn
+) -> None:
     subscription = {"endpoint": body.endpoint, "keys": body.keys.model_dump()}
-    row = _row(db, body.endpoint)
+    row = _find_by_endpoint(db, body.endpoint)
     if row is not None and row.producer_id == access.producer_id:
         row.subscription = subscription  # type: ignore[assignment]
         row.user_id = access.user.id
@@ -92,14 +94,14 @@ def save_push_subscription(
     db: Session = Depends(get_db),
 ) -> Any:
     """Turn on «התראה על הזמנה חדשה, גם כשהאתר סגור» for this browser."""
-    _save(db, access, body)
+    _save_subscription(db, access, body)
     try:
         db.commit()
     except IntegrityError:
         # Two first saves of one browser at once (a double tap): the other
         # one inserted it; this save updates it.
         db.rollback()
-        _save(db, access, body)
+        _save_subscription(db, access, body)
         db.commit()
     response.headers["Cache-Control"] = "no-store"
     return {"subscribed": True}

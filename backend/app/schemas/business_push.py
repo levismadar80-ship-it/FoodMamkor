@@ -21,6 +21,7 @@ ENDPOINT_MAX = 2048
 # base64url of a 65-byte P-256 key is 87 characters; auth is 16 bytes → 22.
 _B64URL = r"^[A-Za-z0-9_-]+={0,2}$"
 
+
 class PushKeys(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

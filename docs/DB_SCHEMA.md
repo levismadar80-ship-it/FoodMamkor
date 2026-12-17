@@ -279,9 +279,9 @@
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
+| `endpoint` | `TEXT` | NOT NULL |  | UNIQUE | technical |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
-| `endpoint` | `TEXT` | NOT NULL |  | UNIQUE | technical |
 | `subscription` | `JSONB` | NOT NULL |  |  | technical |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | technical |

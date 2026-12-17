@@ -30,6 +30,8 @@ class BusinessPushSubscription(Base):
     __tablename__ = "business_push_subscriptions"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # The push service URL of this browser (unique per browser).
+    endpoint = Column(Text, nullable=False, unique=True)
     producer_id = Column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
@@ -44,8 +46,6 @@ class BusinessPushSubscription(Base):
         nullable=False,
         index=True,
     )
-    # The push service URL of this browser (unique per browser).
-    endpoint = Column(Text, nullable=False, unique=True)
     # The browser's PushSubscription JSON: {endpoint, keys: {p256dh, auth}}.
     subscription = Column(JSONB, nullable=False)
     created_at = Column(DateTime, default=utc_now, nullable=False)
