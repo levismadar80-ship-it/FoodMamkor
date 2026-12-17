@@ -56,6 +56,7 @@ import SaveButton from "@/components/SaveButton";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { isSaved, resetSavedCache, setSavedLocal } from "@/lib/saved-cache";
+import { nextCall, untilCalled } from "./helpers/next-call";
 
 const RID = "11111111-1111-4111-8111-111111111111";
 
@@ -133,8 +134,13 @@ describe("SaveButton — signed in", () => {
       JSON.stringify({ type: "save:recipe", producerId: RID, scrollY: 0 }),
     );
     window.scrollTo = vi.fn();
+    // Awaits the POST itself, like the ProducerUpdatesButton resume test
+    // (helpers/next-call.js). Here the POST comes within microtasks of the
+    // render, so this is for one shape, not a measured fix.
+    const post = nextCall(api.post);
     render(<SaveButton itemType="recipe" itemId={RID} />);
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith(`/users/me/saved/recipe/${RID}`));
+    const [url] = await untilCalled(post);
+    expect(url).toBe(`/users/me/saved/recipe/${RID}`);
     expect(sessionStorage.getItem("pending_action")).toBeNull();
   });
 });

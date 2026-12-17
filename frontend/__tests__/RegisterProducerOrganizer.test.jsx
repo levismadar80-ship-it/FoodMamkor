@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
+import { registerPosts } from "./helpers/register-post";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
 // 5-frame nav (MEH-847), city/address payload (MEH-853), short_description
@@ -363,8 +364,8 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     });
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const body = api.post.mock.calls[0][1];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const body = registerPosts(api.post)[0][1];
     expect(body.kind).toBe("organizer");
     expect(body.category_ids).toEqual([]);
     // The organizer default shape, not the business's «delivery» answer.
@@ -415,8 +416,8 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     });
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const body = api.post.mock.calls[0][1];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const body = registerPosts(api.post)[0][1];
     expect(body.kind).toBe("organizer");
     expect(body.category_ids).toEqual([]);
   });
@@ -432,8 +433,8 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     expect(screen.queryByPlaceholderText(STORY_MARKER)).toBeNull();
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1].kind).toBe("producer");
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    expect(registerPosts(api.post)[0][1].kind).toBe("producer");
   });
 
   it("the organizer path never asks the fulfilment question", async () => {

@@ -11,6 +11,7 @@ every name is still importable from app.schemas.schemas.
 
 import re
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
@@ -187,6 +188,27 @@ class ProductHit(BaseModel):
     producer_id: UUID
     producer_name: str
     producer_slug: str | None = None
+
+
+class ProductCardOut(BaseModel):
+    """A product card on the search results page (GET /search/products).
+
+    `can_add`: one tap can put it in its business's cart (the business takes
+    site orders, the product needs no size, option or weight); otherwise the
+    card opens the business page. Prices are shekels, as on the product row.
+    """
+
+    id: UUID
+    name: str
+    image_url: str | None = None
+    price_min: Decimal | None = None
+    price_max: Decimal | None = None
+    price_unit: str | None = None
+    producer_id: UUID
+    producer_name: str
+    producer_slug: str | None = None
+    producer_city: str | None = None
+    can_add: bool = False
 
 
 class CategoryHit(BaseModel):

@@ -3,6 +3,7 @@
 import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
+import { forwardReal } from "../_forward-real";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
@@ -535,8 +536,10 @@ export async function mockApi(
     // 48362357901), and the load guard failed the test. A runner with no
     // backend still gets a valid answer; its server shell then had no count
     // either (it reads the same missing backend), so 10 matches it.
+    // forwardReal reads the body at once (a fetched response read later can
+    // be disposed by then: flows/_forward-real.ts).
     const real = await route.fetch().catch(() => null);
-    if (real?.ok()) return route.fulfill({ response: real });
+    if (real?.ok() && (await forwardReal(route, real))) return;
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
@@ -754,6 +757,7 @@ export async function activeCategoryFixture(page: Page): Promise<{ id: string; n
       break; // No backend at all — handled as the fixture case below.
     }
     if (seeded !== undefined || status < 500) break;
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- backoff before retrying a 5xx from the seed read
     await page.waitForTimeout(2_000);
   }
   if (Array.isArray(seeded)) {

@@ -18,7 +18,7 @@
  * that nothing here writes to the inputs.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -79,7 +79,7 @@ function mount(profile) {
 }
 
 async function openQuestionsCard() {
-  await waitFor(() => expect(screen.getByPlaceholderText(Q.placeholder_1)).toBeInTheDocument());
+  expect(await screen.findByPlaceholderText(Q.placeholder_1)).toBeInTheDocument();
   fireEvent.click(screen.getByTestId("accordion-questions"));
 }
 
@@ -166,7 +166,7 @@ describe("live list — what the page is actually showing", () => {
 describe("accordion summary", () => {
   it("counts the LIVE defaults when she has written no custom questions", async () => {
     mount(BASE);
-    await waitFor(() => expect(screen.getByTestId("accordion-questions")).toBeInTheDocument());
+    expect(await screen.findByTestId("accordion-questions")).toBeInTheDocument();
     const header = screen.getByTestId("accordion-questions").textContent;
 
     // The misleading empty-state string is gone from the header…
@@ -180,7 +180,7 @@ describe("accordion summary", () => {
 
   it("counts her custom questions once she has some", async () => {
     mount({ ...BASE, custom_questions: ["יש חלה לשבת?", "אפשר להזמין לאירוע?"] });
-    await waitFor(() => expect(screen.getByTestId("accordion-questions")).toBeInTheDocument());
+    expect(await screen.findByTestId("accordion-questions")).toBeInTheDocument();
     const header = screen.getByTestId("accordion-questions").textContent;
     expect(header).toContain("שתי שאלות מותאמות");
     expect(header).not.toContain("ברירת מחדל");

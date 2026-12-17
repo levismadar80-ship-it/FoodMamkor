@@ -1,14 +1,28 @@
-# Merge queue for staging (MEH-4440, Sapir 08/12/2026).
+# Staging merge queue (MEH-4440). Batches since 13/12/2026 (Sapir, «מאשרת.
+# הכל»; again 16/12, «אני רוצה פתרון שורשי»).
 #
 # A thread that finished a PR (gates green, rule-5a reviewer done, evidence
-# lines in the body) adds the label `merge-queue`. Mergify then merges it into
-# staging on its own, one PR at a time, in the order they were queued. This
-# replaces the manual merge train.
+# lines in the body) adds the label `merge-queue`, last. Mergify merges it
+# into staging on its own.
 #
-# Checks run IN PLACE: batch_size 1 + max_parallel_checks 1, so Mergify never
-# opens draft PRs or mergify/* branches. Both would be red here by design:
-# pr-checks.yml skips every leg on a draft (MEH-4226, MEH-4178), and the
-# Branch name gate allows feature/*, levismadar80/* and dependabot/* only.
+# TWO DOORS, TWO CHECK LISTS
+# - queue_conditions are read on the queued PR itself. Every required check
+#   must be green there, including the guard job itself: a cancelled Repo
+#   guards job once produced a green summary (#6691), and the body guards
+#   (evidence lines) can only be read on the PR that has the body.
+# - merge_conditions are read on the batch: up to 5 queued PRs tested
+#   together, once, on one draft PR from a mergify/merge-queue/* branch. The
+#   full E2E runs there (rule 40), so nothing reaches staging without it. A
+#   red batch is split until the PR that broke it is found; that PR leaves
+#   the queue and the rest merge. Staging health is read at both doors: a
+#   batch does not merge into a staging that went red after its PRs queued
+#   (rule 41).
+#
+# The batch PR needs docs/ci/merge-queue-batches.patch.md applied (the
+# workflows run their legs on mergify/merge-queue/* drafts and the Branch
+# name gate allows the branch). The body guards skip mergify/merge-queue/*,
+# as they skip release PRs: each member's body was checked at the first door.
+# Without the patch every batch is red (#6690 on 16/12: Branch name gate).
 #
 # What the queue does NOT do: resolve a text conflict. A conflicting PR leaves
 # the queue; its own thread merges staging into it and pushes once.
@@ -21,15 +35,23 @@ queue_rules:
       - -draft
       - label=merge-queue
       - label!=do-not-merge
-    merge_conditions:
-      # The three checks the protect-staging ruleset requires. «Staging health»
-      # is a commit status; Mergify's check-success matches statuses too.
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
       - check-success=Staging health
+      - check-success=@github-actions/Repo guards
+    merge_conditions:
+      - check-success=Staging health
+      - check-success=CI gate (required)
+      - check-success=Deploy gate (required)
+      - check-success=E2E gate
+      - check-success=@github-actions/Repo guards
     merge_method: squash
-    batch_size: 1
+    batch_size: 5
+    batch_max_wait_time: 5 min
+    max_checks_retries: 0
 
+## Label automation applies only if the Workflow Automation product is enabled.
+## Without it, keep the eligibility label and request queueing explicitly.
 pull_request_rules:
   - name: queue PRs labeled merge-queue
     conditions:
@@ -40,12 +62,11 @@ pull_request_rules:
         name: staging
 
 merge_queue:
-  # One PR at a time: one push to staging = one full E2E run, and the account
-  # has a 20-job cap (one self-hosted runner once the repo is private).
+  # One batch at a time: one batch = one full E2E run, and the account has a
+  # 20-job cap (one self-hosted runner once the repo is private).
+  mode: serial
   max_parallel_checks: 1
-  # No bot comments on PRs (Sapir 15/12: every comment wakes a thread that
-  # follows the PR, and costs tokens for nothing). The queue's state stays
-  # visible in the PR's checks. Keys: docs.mergify.com changelog 2025-12-24
-  # (queue_controls_comment) and 2026-01-07 (status_comments: none).
+  # Suppress queue-control and status-comment churn; queue checks and the
+  # dashboard still expose batch membership, checks and outcomes (MEH-4467).
   queue_controls_comment: false
   status_comments: none
