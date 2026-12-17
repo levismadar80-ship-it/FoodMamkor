@@ -97,7 +97,7 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
       if (opts.postDelayMs) await new Promise((res) => setTimeout(res, opts.postDelayMs));
       return json(r, 201, created);
     }
-    return r.continue();
+    return r.fallback();
   });
   await page.route("**/producers/me/products/*", (r: Route) => {
     const m = r.request().method();
@@ -109,7 +109,7 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
       rows[i] = { ...rows[i], ...body }; return json(r, 200, rows[i]);
     }
     if (m === "DELETE") { writes.push({ method: "DELETE", url: `/producers/me/products/${id}`, body: null }); rows.splice(i, 1); return r.fulfill({ status: 204, body: "" }); }
-    return r.continue();
+    return r.fallback();
   });
   // MEH-4281: the add-product form reads how many customers a new product reaches.
   await page.route("**/producers/me/alert-reach", (r: Route) => json(r, 200, { new_product: 0 }));

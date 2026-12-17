@@ -146,7 +146,7 @@ async function stubOverview(page: Page, profile: Record<string, unknown>, posts:
   // The three writers. Each records what left the browser; none reaches a server.
   for (const path of ["submit-for-review", "verify-phone", "verify-phone/confirm"]) {
     await page.route(`**/producers/me/${path}`, (r: Route) => {
-      if (r.request().method() !== "POST") return r.continue();
+      if (r.request().method() !== "POST") return r.fallback();
       posts.push({ url: path, body: r.request().postDataJSON() });
       return json(r, 200, path === "submit-for-review" ? { status: "pending" } : {});
     });

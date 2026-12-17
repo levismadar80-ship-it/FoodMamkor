@@ -109,6 +109,16 @@ export async function signInAs(page: Page, role: SessionRole): Promise<void> {
   await ensureFreshFixture(role);
   const { token, cookies } = readFixture(role);
   await context.addCookies(cookies);
+  // The token is bound to the __Secure-Fgp cookie (auth.py _check_fingerprint).
+  // A browser that drops a Secure cookie (WebKit on plain http) would leave a
+  // token the backend 401s: the old silent logout. Fail here instead.
+  const kept = await context.cookies();
+  if (cookies.some((c) => c.name === "__Secure-Fgp") && !kept.some((c) => c.name === "__Secure-Fgp")) {
+    throw new Error(
+      `[real-session] the browser dropped the __Secure-Fgp cookie for "${role}" ` +
+        `(a Secure cookie on a non-https origin?); the token would be rejected.`,
+    );
+  }
   await page.addInitScript((t) => window.localStorage.setItem("token", t), token);
   await blockUnstubbedWrites(context);
 }

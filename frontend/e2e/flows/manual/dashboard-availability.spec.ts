@@ -84,7 +84,7 @@ async function stubDashboard(page: Page, state: Avail, posts: Rec[] = []) {
   // The one favorites read the app makes (favorites-cache.js:47) — named exactly, not by substring.
   await page.route("**/users/me/favorites", (r) => json(r, 200, []));
   await page.route("**/producers/me/availability-state", (r: Route) => {
-    if (r.request().method() !== "POST") return r.continue();
+    if (r.request().method() !== "POST") return r.fallback();
     const body = r.request().postDataJSON() as Record<string, unknown>;
     posts.push({ body });
     state.availability_state = String(body.state);

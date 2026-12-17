@@ -140,7 +140,7 @@ async function stubManage(page: Page, events: Row[], experiences: Row[], writes:
         writes.push({ method: m, url: `/${kind}/${row.id}`, body });
         if (m === "PUT") { rows[i] = { ...rows[i], ...body }; return json(r, 200, rows[i]); }
         if (m === "DELETE") { rows.splice(i, 1); return r.fulfill({ status: 204, body: "" }); }
-        return r.continue();
+        return r.fallback();
       });
     }
   };

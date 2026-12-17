@@ -328,7 +328,7 @@ test.describe("MEH-2100 — draft → submit for review", () => {
 
     let submitCalls = 0;
     await page.route(SUBMIT_URL, (route) => {
-      if (route.request().method() !== "POST") return route.continue();
+      if (route.request().method() !== "POST") return route.fallback();
       submitCalls += 1;
       // What the server does on success — the row moves to pending. The page
       // must not need a reload to reflect it.
@@ -386,7 +386,7 @@ test.describe("MEH-2100 — draft → submit for review", () => {
     await stubDashboard(page, profileRef, statusRef);
 
     await page.route(SUBMIT_URL, (route) => {
-      if (route.request().method() !== "POST") return route.continue();
+      if (route.request().method() !== "POST") return route.fallback();
       return route.fulfill({
         status: 422,
         contentType: "application/json",
@@ -430,7 +430,7 @@ test.describe("MEH-2100 — draft → submit for review", () => {
     await stubDashboard(page, profileRef, statusRef);
 
     await page.route(SUBMIT_URL, (route) => {
-      if (route.request().method() !== "POST") return route.continue();
+      if (route.request().method() !== "POST") return route.fallback();
       return route.fulfill({
         status: 422,
         contentType: "application/json",

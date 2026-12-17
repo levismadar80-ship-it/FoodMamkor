@@ -60,7 +60,16 @@ ratchet() {
     case " $FAKE_TOKEN_ALLOWED " in *" $f "*) continue ;; esac
     echo "::error file=$f::$f signs in with the fake \"e2e-token\" (MEH-4707): use signInAs(page, role) from flows/_real-session.ts, a real seeded session per Playwright's auth guide."
     found=$((found + 1))
-  done < <(grep -rlE "$FAKE_TOKEN_RE" --include='*.ts' "$dir" 2>/dev/null | sort)
+  done < <(grep -rnE "$FAKE_TOKEN_RE" --include='*.ts' "$dir" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(//|\*)' | cut -d: -f1 | sort -u)
+  # A spec on a real session that passes a request on with route.continue()
+  # skips the write block (continue goes to the network, fallback chains to
+  # the context route), so a write would reach the shared demo account.
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    grep -qE '_real-session' "$f" || continue
+    echo "::error file=$f::$f calls signInAs and passes a request on with .continue(): use .fallback() so an unstubbed write still meets the block (MEH-4707)."
+    found=$((found + 1))
+  done < <(grep -rlE '\.continue\(\)' --include='*.ts' "$dir" 2>/dev/null | sort)
   echo "$found"
 }
 
@@ -129,17 +138,19 @@ FIXTURE
   tmp="$(mktemp -d)"
   printf '%s\n' 'await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));' > "$tmp/fake.spec.ts"
   printf '%s\n' 'await signInAs(page, "producer");' > "$tmp/real.spec.ts"
+  printf '%s\n' '// was: localStorage.setItem("token", "e2e-token")' 'await signInAs(page, "producer");' > "$tmp/comment.spec.ts"
+  printf '%s\n' 'import { signInAs } from "./_real-session";' 'await page.route("**/x", (r) => r.continue());' > "$tmp/cont.spec.ts"
   got="$(ratchet "$tmp" | tail -1)"
   rm -rf "$tmp"
-  if [ "$got" != "1" ]; then
-    echo "self-test FAILED: ratchet expected 1 finding (fake.spec.ts), got $got"
+  if [ "$got" != "2" ]; then
+    echo "self-test FAILED: ratchet expected 2 findings (fake.spec.ts, cont.spec.ts), got $got"
     return 1
   fi
   if ! grep -qE "$FAKE_TOKEN_RE" frontend/e2e/flows/28-register-success-state.spec.ts; then
     echo "self-test FAILED: the allowed real file no longer matches FAKE_TOKEN_RE (drop it from the list)"
     return 1
   fi
-  echo "self-test passed (6 synthetic files, 2 findings; real file $real matched; ratchet 1 of 2)"
+  echo "self-test passed (6 synthetic files, 2 findings; real file $real matched; ratchet 2 of 4)"
 }
 
 if [ "${1:-}" = "--self-test" ]; then
@@ -159,7 +170,7 @@ rout="$(ratchet "${1:-frontend/e2e}")"
 rcount="$(echo "$rout" | tail -1)"
 echo "$rout" | sed '$d'
 if [ "$rcount" != "0" ]; then
-  echo "e2e-fake-token-fixture-guard: $rcount file(s) fake a session outside FAKE_TOKEN_ALLOWED"
+  echo "e2e-fake-token-fixture-guard: $rcount finding(s): a fake session outside FAKE_TOKEN_ALLOWED, or .continue() on a real session"
   exit 1
 fi
 echo "e2e-fake-token-fixture-guard: OK ($checked files write a token, all use the fixture; fake token only in the allowed list)"

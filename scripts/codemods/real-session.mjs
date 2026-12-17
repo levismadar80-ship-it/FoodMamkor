@@ -76,11 +76,13 @@ for (const file of files) {
       continue;
     }
     // Block form: the token line inside `await page.addInitScript(() => {`.
+    // Only when the token line is the block's FIRST line: lines above it
+    // would be left outside the block after the rewrite.
     const open = out.length - 1;
     const opener = out[open] ?? "";
     const blockOpen = opener.match(/^(\s*)await page\.addInitScript\(\(\) => \{\s*$/);
     if (!blockOpen) {
-      console.log(`${file}:${i + 1}: skipped: token set in a form this codemod does not read`);
+      console.log(`${file}:${i + 1}: skipped: token set in a form this codemod does not read (or not the first line of its init script)`);
       failures++;
       out.push(line);
       continue;
