@@ -55,7 +55,7 @@ from app.services.producer_approval import (
     _persist_approval,
     assert_slug_decided,
 )
-from app.services.producer_queries import attach_badge_fields
+from app.services.producer_queries import attach_badge_fields, get_producer_or_404
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
@@ -106,12 +106,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+    producer = get_producer_or_404(db, producer_id)
     # MEH-2121: a draft never asked to be reviewed. Approving one publishes a
     # business that skipped the whole machine and leaves
     # `submitted_for_review_at` NULL, which is the column MEH-2110's SLA badge
@@ -282,12 +277,7 @@ def reject_producer(
             ),
         )
 
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+    producer = get_producer_or_404(db, producer_id)
     # MEH-2121: symmetric with approve. Rejecting a draft emails the owner that
     # her application was turned down for an application she never made — the
     # rejection mail and the `rejection_reason` banner both fire on a request
@@ -395,12 +385,7 @@ def request_producer_changes(
             detail=api_error_detail("admin_feedback_required", "יש לכתוב משוב"),
         )
 
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+    producer = get_producer_or_404(db, producer_id)
 
     # MEH-1011: request-changes is a pending-only operation — it deliberately
     # leaves status unchanged, so applying it to an already-decided producer
@@ -488,12 +473,7 @@ def grant_verified(
     correction path alongside revoke-verified).
     # REUSES: admin_kashrut.py:75 — admin stamps a verification timestamp.
     """
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+    producer = get_producer_or_404(db, producer_id)
     # MEH-2459: an organizer holds no license, exemption or cosmetics — there
     # is no qualifying document to verify, so the «מאומת» tier is never
     # grantable (ADR-036). 409, not 422: the request is well-formed, the row
@@ -528,12 +508,7 @@ def revoke_verified(
     clearing an already-unverified producer is a no-op success. (The legacy
     is_verified column was dropped in MEH-766 ch6.)
     """
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+    producer = get_producer_or_404(db, producer_id)
     producer.verified_at = None  # type: ignore[assignment]
     producer.verification_doc_type = None  # type: ignore[assignment]
     db.commit()

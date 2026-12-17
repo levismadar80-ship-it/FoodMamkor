@@ -145,14 +145,20 @@ def _business_left_ownerless(db: Session, target: User) -> Producer | None:
     return None if other_owner else producer
 
 
-def toggle_user_block(
-    db: Session, user: User, user_id: UUID, background_tasks: BackgroundTasks
-) -> dict[str, Any]:
+def user_or_404(db: Session, user_id: UUID) -> User:
+    """The user row, or the standard 404 (`user_not_found`)."""
     target = db.query(User).filter(User.id == user_id).first()
     if not target:
         raise HTTPException(
             status_code=404, detail=api_error_detail("user_not_found", "משתמש לא נמצא")
         )
+    return target
+
+
+def toggle_user_block(
+    db: Session, user: User, user_id: UUID, background_tasks: BackgroundTasks
+) -> dict[str, Any]:
+    target = user_or_404(db, user_id)
     if target.id == user.id:
         raise HTTPException(
             status_code=400,
@@ -190,11 +196,7 @@ def toggle_user_block(
 
 
 def read_block_impact(db: Session, user_id: UUID) -> BlockImpactOut:
-    target = db.query(User).filter(User.id == user_id).first()
-    if not target:
-        raise HTTPException(
-            status_code=404, detail=api_error_detail("user_not_found", "משתמש לא נמצא")
-        )
+    target = user_or_404(db, user_id)
     business = None if target.is_blocked else _business_left_ownerless(db, target)
     if business is None:
         return BlockImpactOut(business_name=None, open_bookings=0)
