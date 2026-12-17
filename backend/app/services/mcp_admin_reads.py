@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Event, Producer, Product
 from app.models.product_orders import ProducerOrderSettings
+from app.services.admin_draft_missing import missing_items_for
 from app.services.mcp_directory import site_url
 from app.services.producer_duplicates import name_key, phone_key
 from app.services.submission_gate import submission_missing_items
@@ -95,11 +96,12 @@ def duplicate_ids(db: Session, producers: list[Producer]) -> dict[Any, list[str]
 
 def queue_extras(db: Session, producers: list[Producer]) -> dict[Any, dict[str, Any]]:
     dups = duplicate_ids(db, producers)
+    missing = missing_items_for(db, producers)
     return {
         p.id: {
             "possible_duplicate": bool(dups[p.id]),
             "duplicate_ids": dups[p.id],
-            "missing": submission_missing_items(p),
+            "missing": missing[p.id],
             "risk_score": getattr(p, "risk_score", None),
             "resubmitted_at": israel_iso(getattr(p, "resubmitted_at", None)),
         }
