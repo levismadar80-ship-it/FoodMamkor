@@ -241,6 +241,21 @@ describe("Header", () => {
       }
     });
 
+    // Rule 44 / first-frame: the home page publishes its location in an effect,
+    // after the first frame. The phone pill's height must not wait for it, or
+    // the bar grows 4px and everything under the sticky header moves.
+    it("on home, the phone search pill has its final height before the location arrives", () => {
+      pathnameRef.current = "/";
+      render(<Header />);
+      const heightOf = () =>
+        screen.getByTestId("header-search-mobile").className.split(/\s+/).filter((c) => /^h-/.test(c));
+      const before = heightOf();
+      expect(before).toEqual(["h-12"]);
+      act(() => publishHomeLocation({ onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" }));
+      expect(heightOf()).toEqual(before);
+      act(() => publishHomeLocation(null));
+    });
+
     it("off home, the header search is visible from the start", () => {
       pathnameRef.current = "/about";
       render(<Header />);

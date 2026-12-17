@@ -431,8 +431,9 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            // MEH-3200: py-2 around the 44px search on a phone (the pill's
-            // py-1.5 + shadow-lg went with it); md:py-3 unchanged.
+            // MEH-3200: py-2 around the phone search (44px, 48px on home
+            // since Sapir 14/12; the pill's py-1.5 + shadow-lg went with
+            // it); md:py-3 unchanged.
             "bg-background border-border py-2 md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
@@ -509,12 +510,15 @@ export default function Header() {
             {/* Sapir 14/12 (Airbnb's collapsed search): on home the phone
                 header holds ONE pill, the search on the first line and where
                 the list is on the second; the location is chosen inside the
-                search sheet it opens. No segment squeezes «חיפוש». */}
+                search sheet it opens. No segment squeezes «חיפוש». The pill's
+                size follows the path, which the server knows, not the location,
+                which the page publishes after the first frame: the bar is the
+                same height from the first frame (rule 44). */}
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
               aria-label={homeLocation ? undefined : t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
-              className={homeLocation ? `md:hidden flex flex-1 overflow-hidden ${PHONE_PILL}${homeSearchGate}` : `md:hidden flex flex-1 overflow-hidden ${SEARCH_PILL_CLASS}${homeSearchGate}`}
+              className={`md:hidden flex flex-1 overflow-hidden ${pathname === "/" ? PHONE_PILL : SEARCH_PILL_CLASS}${homeSearchGate}`}
               data-testid="header-search-mobile"
             >
               {homeLocation ? (
