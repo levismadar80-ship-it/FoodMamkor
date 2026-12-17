@@ -366,7 +366,7 @@ def _detail_text(detail: Any) -> str:
     return str(detail)
 
 
-def _hhmm(arguments: dict[str, Any], name: str) -> time | None:
+def _handover_hhmm(arguments: dict[str, Any], name: str) -> time | None:
     """MEH-4611: an hour as HH:MM, Israel clock, like the dashboard sends."""
     value = arguments.get(name)
     if value is None:
@@ -380,7 +380,9 @@ def _hhmm(arguments: dict[str, Any], name: str) -> time | None:
 
 
 def _handover(arguments: dict[str, Any]) -> tuple[time | None, time | None]:
-    return _hhmm(arguments, "handover_from"), _hhmm(arguments, "handover_to")
+    return _handover_hhmm(arguments, "handover_from"), _handover_hhmm(
+        arguments, "handover_to"
+    )
 
 
 def _hhmm_text(value: time | None) -> str | None:
