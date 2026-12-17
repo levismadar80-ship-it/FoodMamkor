@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.api_errors import api_error_detail
+from app.services.producer_queries import business_not_found
 from app.auth import get_current_user
 from app.database import get_db
 from app.models import Favorite, FavoriteAlert, Producer, User
@@ -86,10 +86,7 @@ def add_favorite(
         db.query(Producer).filter(Producer.id == producer_id, is_business()).first()
     )
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
 
     existing = (
         db.query(Favorite)

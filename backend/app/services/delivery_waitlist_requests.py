@@ -29,7 +29,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api_errors import api_error_detail
+from app.services.producer_queries import business_not_found
 from app.models import DeliveryWaitlistEntry, Producer, User
 from app.schemas.schemas import (
     DeliveryWaitlistHostConfirmIn,
@@ -57,10 +57,7 @@ def add_to_delivery_waitlist(
         db.query(Producer).filter(Producer.id == producer_id, is_business()).first()
     )
     if producer is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     # MEH-2952: a test business or a signed-in test account → no mail.
     test_cause = bool(
         producer.is_test or (current_user is not None and current_user.is_test)

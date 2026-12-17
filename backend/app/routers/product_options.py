@@ -27,7 +27,7 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
-from app.api_errors import api_error_detail
+from app.services.producer_queries import business_not_found
 from app.auth import get_current_user, require_producer
 from app.database import get_db
 from app.models.catalog import ProductOptionGroup
@@ -50,10 +50,7 @@ router = APIRouter(tags=["product-options"])
 def _owner_business(user: User, db: Session) -> Producer:
     producer = db.get(Producer, user.producer_id) if user.producer_id else None
     if producer is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     return producer
 
 

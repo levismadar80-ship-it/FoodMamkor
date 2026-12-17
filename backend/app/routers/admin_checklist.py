@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.auth import require_admin
 from app.database import get_db
 from app.models import User
@@ -206,10 +207,7 @@ def get_review_checks(
     clean checklist for a producer that is gone.
     """
     if not db.query(Producer.id).filter(Producer.id == producer_id).first():
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
 
     rows = (
         db.query(ProducerReviewCheck)
@@ -284,10 +282,7 @@ def save_review_checks(
     review flow will stop OFFERING the item on the next load.
     """
     if not db.query(Producer.id).filter(Producer.id == producer_id).first():
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
 
     wanted = set(data.item_ids)
     if wanted:

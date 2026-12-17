@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.api_errors import api_error_detail
+from app.services.producer_queries import business_not_found
 from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
@@ -52,10 +52,7 @@ def _own_producer(user: User, db: Session) -> Producer:
         else None
     )
     if producer is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     return producer
 
 

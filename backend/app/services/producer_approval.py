@@ -18,7 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api_errors import api_error_detail
+from app.services.producer_queries import business_not_found
 from app.models import Producer
 from app.services import retired_slugs  # MEH-2528
 from app.services.license_validation import categories_require_license
@@ -472,10 +472,7 @@ def _persist_approval(  # noqa: PLR0913 — +before_commit (MEH-3535)
             raise
     producer = db.query(Producer).filter(Producer.id == producer_id).first()  # type: ignore[assignment]
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        ) from None
+        raise business_not_found() from None
     # MEH-2017: the gates run on BOTH paths. This row is fresh from the database
     # and is the one about to be committed, so it is re-validated rather than
     # trusted from the pre-collision fetch — if another transaction stripped the
