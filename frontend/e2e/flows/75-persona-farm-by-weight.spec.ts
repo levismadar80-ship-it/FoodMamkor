@@ -50,11 +50,14 @@ test.describe("a farm that sells by weight (MEH-3962)", () => {
       await expect(card).toHaveCount(1, { timeout: 20_000 });
       await expect(card).toHaveAttribute("data-status", "pending");
       const lines = card.getByTestId("order-lines");
-      await expect(lines).toContainText("300 גרם");
-      await expect(lines).toContainText("2 ק״ג");
+      const tomatoes = lines.getByRole("listitem").filter({ hasText: PRODUCTS.tomatoes });
+      const potatoes = lines.getByRole("listitem").filter({ hasText: PRODUCTS.potatoes });
+      await expect(tomatoes).toContainText("300 גרם");
+      await expect(potatoes).toContainText("2 ק״ג");
       await expect(lines).toContainText(PRODUCTS.eggs);
-      // A weighed line printed as a count read «3 × עגבניות» (the bug #6603 fixed).
-      await expect(lines).not.toContainText(`3 × ${PRODUCTS.tomatoes}`);
+      // A counted egg tray can legitimately show ×; a weighed item must not.
+      await expect(tomatoes).not.toContainText("×");
+      await expect(potatoes).not.toContainText("×");
 
       // «מה להכין» sums the week's orders: a weight, never a count, for the kilo line.
       const prep = board.getByTestId("orders-prep-line").filter({ hasText: PRODUCTS.potatoes }).first();

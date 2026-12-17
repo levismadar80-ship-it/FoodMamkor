@@ -70,7 +70,7 @@ test.describe("a cake maker that takes custom requests (MEH-3962)", () => {
       await card.getByTestId("order-payment-method").getByRole("radio", { name: "ביט" }).click();
       await card.getByTestId("order-payment-save").click();
       await expect(card.getByTestId("order-payments-progress")).toContainText("שולמו 175 ₪ מתוך 350 ₪", { timeout: 15_000 });
-      await expect(card.getByTestId("order-payments-left")).toContainText("יתרה לתשלום");
+      await expect(card.getByTestId("order-payments-left")).toContainText("יתרה לתשלום: 175 ₪");
     } finally {
       await owner.close();
       await buyer.context.close();

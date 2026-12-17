@@ -20,6 +20,7 @@ Mirror this shape for new flows; keep timeouts explicit, not implicit.
   spec root for cross-cutting checks (RTL, screenshots).
 - **One concern per spec**: each file owns one flow; failures isolate
   per file. Don't bundle unrelated checks into the same `describe` block.
+- **Playwright best practices are linted** (MEH-4707): eslint-plugin-playwright's recommended set runs on all of `e2e/` through `scripts/checks/e2e-playwright-lint-ratchet.mjs` (config `e2e/playwright-recommended.eslint.config.mjs`), and its count only goes down. Use web-first assertions, not `waitForTimeout`; a wait that is the subject says why in an `eslint-disable-next-line … -- <reason>`.
 - **Selectors**: prefer `data-testid` attributes over class/text
   selectors — Hebrew strings change; tests should not.
 - **Config**: `frontend/playwright.config.ts` sets `baseURL` from the
@@ -117,13 +118,22 @@ open it with `freshContext(browser, opts)` from `_cloudinary-stub`. Otherwise it
 come from the network, and `page.goto` waits for them (MEH-4708,
 `flows/75-fresh-context-stubs-images.spec.ts`).
 
+**`e2e/visual/**` gets the real bytes from a per-worker cache, not from the
+page.** `visual/image-cache.ts` routes the same two hosts; Node fetches each
+image once per worker with bounded attempts and retries, and `preparePage`
+warms the home hero before the first navigation, so a stalled image server
+never holds `page.goto`'s `load` (PR #6759: 31 s timeout on «home», 2.3 s on
+retry). The answers are the real images, so the baselines do not move. A new
+visual spec calls `preparePage` (or `serveImagesFromCache`); guard:
+`visual/image-cache.spec.ts`.
+
 ## Other `flows/_*` helpers
 
 - **Home specs run on a weekday noon (MEH-3905).** home-01/02/03 pin the browser clock to Wednesday 12:00 (`pinWeekdayNoon` in `flows/manual/_home-shared.ts`, file-level `beforeEach`), so Friday mode (Thu 18:00 → Fri 14:00) appears only where a test forces `friday_mode_override`. Without it the stubbed Friday strip arrives late and the load guard reds every home test in that window.
 - **The default `/stats` stub passes the backend's answer through (MEH-4427).** `mockApi` answers `/api/stats` with the real backend unless the test passes `stats`. The server shell reads `/stats` too, so a fixed default (it was 10) took away the count line the shell drew and collapsed the trust band 32px, which the load guard caught as CLS on home tests.
 - **Split specs (MEH-3540).** `flows/manual/home-NN.spec.ts` and `map-NN.spec.ts` share fixtures and helpers through `flows/manual/_home-shared.ts` / `_map-shared.ts` (not a spec — `testMatch` needs `.spec.ts`). A new home or map test goes in the part whose describes it sits beside; a new fixture goes in the shared file, exported. Each part repeats the top-level `beforeAll` fixture check.
 - `flows/_unstubbed-me-guard.ts` — installed by the `_cloudinary-stub` fixture, so every importing spec has it. A call to `/api/producers/me` or `/api/producers/me/**` that carries a fake (non-JWT) token and that no `page.route` of the spec answered fails the test at once, naming the method, URL and spec (MEH-2957). Before it, such a call reached the real backend, drew a 401, and api.js ended the session, so the test failed later on an unrelated locator. A real login (a JWT, storageState or API login) passes through untouched. A spec route registered later always wins, so adding the stub is the whole fix. Never call `page.unrouteAll()` to swap stubs mid-test: it also removes this guard and the fixture's email-status and Cloudinary stubs, and the 401 that follows ends the fake session at random (#6232, MEH-3880). Register the new stub instead; the newest matching route wins. `scripts/checks/e2e-unroute-all-guard.sh` fails a call.
-- `flows/_load-guard.ts` — installed by the `_cloudinary-stub` fixture, so every importing spec has it. Fails a passing test on a `pageerror`, an application `console.error` (allowlist `CONSOLE_ALLOW`, reason + card per entry), a hydration mismatch, or CLS > 0.1 on Chromium (MEH-3809). Opt out per spec with `test.use({ loadGuard: "off" })` and a reason. Details: `docs/TESTING.md` «Load guard».
+- `flows/_load-guard.ts` — installed by the `_cloudinary-stub` fixture, so every importing spec has it. Fails a passing test on a `pageerror`, an application `console.error` (allowlist `CONSOLE_ALLOW`, reason + card per entry), a hydration mismatch, or CLS > 0.1 on Chromium (MEH-3809). Opt out per spec with `test.use({ loadGuard: "off" })` and a reason. A test that already failed keeps its own error, and the guard prints its problems into the job log (MEH-4710: artifacts cannot be read from a sandbox). Details: `docs/TESTING.md` «Load guard».
 - `_verify-finding.mjs` (this root, not `flows/`) is for probes, not specs. `verifyFinding` gives a verdict from a bug control, a clean control and 3 runs with screenshots; `waitForStable` reads a value once per frame until it stops changing; `clickInView` refuses a click that would scroll the page first. A bug measured by a probe is reported only through it (testing.md, MEH-3814). The probe that imports it lives outside every test glob (rule 42); only this library and its unit test are in the tree.
 - `_screen-checks.mjs` — `screenChecks(page)` measures the screen a task just captured: MEH-233's seven layout checks (also used by `mobile-audit/mobile-audit.spec.ts`), broken images, missing alt, axe critical/serious. The `screenshot-review` skill runs it on every screenshot (MEH-3816). Self-test: `flows/00-screen-checks-selftest.spec.ts` (`page.setContent`, no server), one broken fixture per check and one clean page.
 - `flows/50-returning-visitor-no-shift.spec.ts` — the one spec that loads with a returning visitor's storage (recently viewed, saved city, dismissed banners, an ended session's favorites hint) and sums layout shift over the whole load (MEH-3858). A new storage read that can change what a page shows gets its key seeded there; the `no-restricted-syntax` lint rule on `localStorage.getItem` / `sessionStorage.getItem` asks for it.
