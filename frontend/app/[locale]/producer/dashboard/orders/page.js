@@ -30,6 +30,7 @@
  *           OrdersSections.jsx owns which is open)
  *           · MEH-4464 (the owner's group buys and bags join «היום» /
  *           «הסתיימו»: lib/owner-tool-items.js)
+ *           · MEH-4650 (the «new order» Web Push switch under the header)
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -58,6 +59,7 @@ import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustom
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import WhatsAppGreetingCard from "@/components/dashboard/orders/WhatsAppGreetingCard";
 import StaffLeave from "@/components/dashboard/orders/StaffLeave";
+import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow"; // MEH-4650
 import { OrdersSectionTabs, SectionPanel, useOrdersSection } from "@/components/dashboard/orders/OrdersSections"; // MEH-4375
 import api from "@/lib/api";
 import useOrdersLive from "@/lib/use-orders-live";
@@ -218,6 +220,8 @@ export default function OrdersPage() {
         </Link>
         </div>}
       </div>
+      {/* MEH-4650: this phone hears a new order by Web Push; owner and staff. */}
+      <OrdersPushRow />
       {staffOf && (
         <div className="flex flex-wrap items-center gap-x-3">
           <p data-testid="orders-staff-note" className="text-sm text-fg-muted">{t("staff_note", { name: staffOf.name })}</p>

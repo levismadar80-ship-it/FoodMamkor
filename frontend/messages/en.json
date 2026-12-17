@@ -8405,7 +8405,10 @@
           "step_paste": "Turn the greeting on, paste the message and save.",
           "step_away": "Want people who write while you are closed to get the link too? Paste it into «Away message» as well.",
           "when_sent": "WhatsApp sends the greeting to a customer who writes to you for the first time, or after a long break in the chat."
-        }
+        },
+        "push_toggle": "Notify my phone about a new order",
+        "push_unavailable": "This browser does not support notifications. On iPhone: add the site to your Home Screen and open it from there.",
+        "push_save_error": "Could not save the setting. Try again."
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",

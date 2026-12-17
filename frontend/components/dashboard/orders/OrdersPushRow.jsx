@@ -1,0 +1,135 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   OrdersPushRow
+ * Purpose:  MEH-4650 — «התראה בטלפון על הזמנה חדשה»: one switch that makes
+ *           this browser (phone or computer) hear the business's new orders
+ *           by Web Push, even when the site is closed.
+ * Touches:  GET|POST|DELETE /producers/me/push-subscription · the browser's
+ *           service worker /sw.js and its PushManager (lib/push.js).
+ * Does NOT: unsubscribe the browser from the push service when turned off.
+ *           The browser holds one subscription for the whole site, which the
+ *           favorite-business alerts (AlertPrefsPanel) share; turning orders
+ *           off only removes this business's row on the server.
+ *           Does NOT show the notification: public/sw.js does, and a tap
+ *           opens the orders page it names.
+ * Related:  backend/app/routers/business_push.py, lib/push.js,
+ *           components/AlertPrefsPanel.jsx (the consumer side of the same SW)
+ * History:  MEH-4650 (creation, 17/12/2026)
+ */
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+
+import InlineMessage from "@/components/ui/InlineMessage";
+import Switch from "@/components/ui/Switch";
+import api from "@/lib/api";
+import { useHydrated } from "@/lib/use-client-store";
+import { requestPushPermission, subscribeToPush } from "@/lib/push";
+
+/** Whether this browser can take a Web Push at all (iPhone: only from the
+ * home-screen app), and has not blocked notifications for the site. */
+function pushSupported() {
+  const win = /** @type {any} */ (globalThis);
+  return "serviceWorker" in navigator && "PushManager" in win && "Notification" in win && win.Notification.permission !== "denied";
+}
+
+/** The browser's current subscription, without registering anything. */
+async function currentSubscription() {
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+/** On when this browser is subscribed and the server has it for this business. */
+async function readState() {
+  if (!pushSupported() || globalThis.Notification.permission !== "granted") return false;
+  const sub = await currentSubscription();
+  if (!sub) return false;
+  const res = await api.get("/producers/me/push-subscription", { params: { endpoint: sub.endpoint } });
+  return Boolean(res?.data?.subscribed);
+}
+
+/** Turn on: permission → subscription → the server. False = cannot here. */
+async function turnOn() {
+  if (!(await requestPushPermission())) return false;
+  const sub = await subscribeToPush();
+  if (!sub?.endpoint) return false;
+  await api.post("/producers/me/push-subscription", sub);
+  return true;
+}
+
+async function turnOff() {
+  const sub = await currentSubscription();
+  if (sub) await api.delete("/producers/me/push-subscription", { data: { endpoint: sub.endpoint } });
+}
+
+/** The switch's state: on, busy, why it cannot be turned on, a failed save. */
+function usePushSwitch() {
+  const hydrated = useHydrated();
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // Read after hydration: the server cannot know this browser.
+  const unsupported = hydrated && !pushSupported();
+
+  useEffect(() => {
+    if (!hydrated || unsupported) return;
+    let live = true;
+    readState()
+      .then((state) => live && setOn(state))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [hydrated, unsupported]);
+
+  const toggle = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      if (on) {
+        await turnOff();
+        setOn(false);
+      } else if (await turnOn()) {
+        setOn(true);
+      } else {
+        setRefused(true);
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { on, busy, unavailable: unsupported || refused, failed, toggle };
+}
+
+export default function OrdersPushRow() {
+  const t = useTranslations("dashboard.producer.orders");
+  const { on, busy, unavailable, failed, toggle } = usePushSwitch();
+
+  return (
+    <div className="space-y-1" data-testid="orders-push-row">
+      <div className="flex items-center justify-between gap-3">
+        <span id="orders-push-label" className="text-sm font-medium text-text">
+          {t("push_toggle")}
+        </span>
+        <Switch
+          checked={on}
+          onClick={toggle}
+          disabled={busy || (unavailable && !on)}
+          aria-labelledby="orders-push-label"
+          data-testid="orders-push-switch"
+        />
+      </div>
+      {unavailable && (
+        <p className="text-sm text-fg-muted" data-testid="orders-push-unavailable">
+          {t("push_unavailable")}
+        </p>
+      )}
+      {failed && <InlineMessage tone="error">{t("push_save_error")}</InlineMessage>}
+    </div>
+  );
+}
