@@ -196,7 +196,7 @@ test.describe("Visual smoke", () => {
       issues.push({ page: "admin_login", project, kind: "fixture", detail: "DEMO_ADMIN_PASSWORD is not set" });
       return;
     }
-    await email.fill(process.env.DEMO_ADMIN_EMAIL ?? "demo-admin@example.com");
+    await email.fill("demo-admin@example.com");
     await pwd.fill(adminPassword);
     await page.locator("button[type='submit']").first().click();
     // A successful login leaves /login; a refused one stays, and the shot shows why.
