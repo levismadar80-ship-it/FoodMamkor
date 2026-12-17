@@ -157,7 +157,15 @@ export default function OrdersPage() {
   useOrdersLive(data?.orders ?? null, fresh);
   // MEH-4651: read after mount (localStorage), so the server render stays "off".
   const [ring, setRing] = useState(false);
-  useEffect(() => setRing(isRingOn()), []);
+  useEffect(() => {
+    const on = isRingOn();
+    setRing(on);
+    if (!on) return undefined;
+    // After a reload the browser holds audio until her next tap on the page:
+    // the first tap anywhere unlocks it, so the chime is not silent.
+    window.addEventListener("pointerdown", unlockOrderRing, { once: true });
+    return () => window.removeEventListener("pointerdown", unlockOrderRing);
+  }, []);
   const toggleRing = () => {
     const next = !ring;
     unlockOrderRing(); // this click is the gesture the browser wants
