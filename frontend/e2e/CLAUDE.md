@@ -112,6 +112,11 @@ bill overage — they disable the account, and it had already blocked once.
 **Adding a spec to `flows/`:** import from `./_cloudinary-stub`, not
 `@playwright/test`. A spec that imports directly still runs and still passes —
 it just silently opts out of the stub and bills real bandwidth.
+A spec that opens its own context (`browser.newContext`) gets no stub either:
+open it with `freshContext(browser, opts)`, or call `stubImageHosts(context)` on
+one you already have, both exported by `_cloudinary-stub`. Otherwise its images
+come from the network, and `page.goto` waits for them (MEH-4708,
+`flows/75-fresh-context-stubs-images.spec.ts`).
 
 ## Other `flows/_*` helpers
 

@@ -31,7 +31,14 @@ const STUBBED = {
   )}&w=1200&q=75`,
 };
 
+// E2E_CLOUDINARY_STUB=0 is the unstubbed baseline arm (flows/_cloudinary-stub.ts):
+// the stub is off on purpose there, so this spec has nothing to measure.
+const STUB_OFF = process.env.E2E_CLOUDINARY_STUB === "0";
+
 test.describe("freshContext stubs the image hosts", () => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the E2E_CLOUDINARY_STUB env var (the unstubbed baseline arm), which the product cannot move
+  test.skip(STUB_OFF, "E2E_CLOUDINARY_STUB=0 runs the unstubbed baseline arm; this spec asserts the stub");
+
   test.beforeEach(({ browserName: _ }, info) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
     test.skip(info.project.name !== "desktop", "opens its own context; one project is enough");
