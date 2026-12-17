@@ -28,6 +28,7 @@ changes or after CONFIRM_TTL.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, time
 from typing import Any, Callable
 from uuid import UUID
@@ -366,17 +367,20 @@ def _detail_text(detail: Any) -> str:
     return str(detail)
 
 
+_HHMM = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
+
+
 def _handover_hhmm(arguments: dict[str, Any], name: str) -> time | None:
     """MEH-4611: an hour as HH:MM, Israel clock, like the dashboard sends."""
     value = arguments.get(name)
     if value is None:
         return None
-    try:
-        if not isinstance(value, str) or len(value) != 5:
-            raise ValueError
-        return time.fromisoformat(value)
-    except ValueError:
-        raise ToolInputError(f"{name} must be an hour as HH:MM, e.g. 16:30") from None
+    # A strict pattern, not time.fromisoformat: that one reads "10.30" as
+    # 10:00:00.3 and "T1030" as 10:30, which would move the agreed hour.
+    match = _HHMM.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        raise ToolInputError(f"{name} must be an hour as HH:MM, e.g. 16:30")
+    return time(int(match[1]), int(match[2]))
 
 
 def _handover(arguments: dict[str, Any]) -> tuple[time | None, time | None]:

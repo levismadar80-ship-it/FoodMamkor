@@ -7,6 +7,7 @@ fields that were missing (custom request, paid, pickup code, agreed hour).
 """
 
 import json
+import pytest
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 
@@ -156,3 +157,16 @@ def test_get_my_page_sends_the_opening_hours_it_describes(client, db, flag_on):
     db.commit()
     body = _ok(_call(client, token, "get_my_page"))
     assert body["opening_hours"] == "א׳–ה׳ 8:00–16:00"
+
+
+@pytest.mark.parametrize("bad", ["10.30", "T1030", "24:00", "9:30", "10:3", 1030])
+def test_a_handover_hour_is_read_only_as_hh_mm(bad):
+    """«10.30» must not become 10:00:00.3 (MEH-4611 review)."""
+    from datetime import time
+
+    from app.services.mcp_directory import ToolInputError
+    from app.services.mcp_owner_orders import _handover_hhmm
+
+    assert _handover_hhmm({"x": "09:05"}, "x") == time(9, 5)
+    with pytest.raises(ToolInputError):
+        _handover_hhmm({"x": bad}, "x")
