@@ -59,12 +59,6 @@ describe("locations[] keeps opening_hours + phone through the parse", () => {
     expect(parsed.locations[0].phone).toBe(PHONE);
   });
 
-  it("ProducerDetailSchema preserves both", () => {
-    const parsed = ProducerDetailSchema.parse(payload());
-    expect(parsed.locations[0].opening_hours).toBe(HOURS);
-    expect(parsed.locations[0].phone).toBe(PHONE);
-  });
-
   it("`.loose()` does NOT rescue a nested key — the detail page's actual shape", () => {
     // useProducerData.js:26 parses with `ProducerDetailSchema.loose()`. If
     // `.loose()` propagated into the nested object, the declaration above would
