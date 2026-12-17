@@ -313,6 +313,22 @@ async def register(
     # discarded on the collision branch.
     pwd_hash = await asyncio.to_thread(hash_password, data.password)
 
+    # MEH-4715: the lookup, the insert and the commit run in a thread, off
+    # the event loop (this route is async only for HIBP and bcrypt above).
+    return await asyncio.to_thread(
+        _register_rows, db, data, pwd_hash, (response, background_tasks)
+    )
+
+
+def _register_rows(
+    db: Session,
+    data: UserRegister,
+    pwd_hash: str,
+    reply: tuple[Response, BackgroundTasks],
+) -> RegisterAck:
+    """POST /auth/register after the password checks: steps 3-5 above.
+    Sync, so the route runs it in a thread (MEH-4715)."""
+    response, background_tasks = reply
     existing_user = user_by_email(db, data.email)
     if existing_user is None:
         verify_token = secrets.token_urlsafe(32)
@@ -835,11 +851,9 @@ async def reset_password(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Consume a reset token and update the password. Token is single-use, expires 1 hour."""
-    user = (
-        db.query(User)
-        .filter(User.reset_token == one_time_secret.token_hash(data.token))
-        .first()
-    )
+    # MEH-4715: the token lookup and the commit run in a thread, off the
+    # event loop; HIBP and bcrypt are awaited between them.
+    user = await asyncio.to_thread(_user_by_reset_token, db, data.token)
     if not user:
         logger.warning("[RESET] token_not_found token_prefix=%s", data.token[:8])
         raise HTTPException(status_code=404, detail="הקישור לא תקין")
@@ -870,8 +884,9 @@ async def reset_password(
     user.password_changed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
     user.reset_token = None  # type: ignore[assignment]
     user.reset_token_expires_at = None  # type: ignore[assignment]
-    db.commit()
-    logger.info("[RESET] password_updated user_id=%s", user.id)
+    user_id = user.id  # read before the commit expires the row (MEH-4715)
+    await asyncio.to_thread(_commit_and_refresh, db, user)
+    logger.info("[RESET] password_updated user_id=%s", user_id)
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,
@@ -879,6 +894,21 @@ async def reset_password(
         test_cause=bool(user.is_test),
     )
     return {"detail": "הסיסמה עודכנה בהצלחה"}
+
+
+def _user_by_reset_token(db: Session, token: str) -> User | None:
+    return (
+        db.query(User)
+        .filter(User.reset_token == one_time_secret.token_hash(token))
+        .first()
+    )
+
+
+def _commit_and_refresh(db: Session, user: User) -> None:
+    """Commit, then reload the row in the same thread, so the attributes the
+    route reads next never reload on the event loop (MEH-4715)."""
+    db.commit()
+    db.refresh(user)
 
 
 @router.get("/verify-email", response_model=None)

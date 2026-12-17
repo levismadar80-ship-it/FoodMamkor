@@ -30,14 +30,6 @@ from sqlalchemy import event
 ALLOWED_ON_LOOP: dict[tuple[str, str], str] = {
     # App start-up: runs once, before any request is served.
     ("app.startup", "lifespan"): "start-up work, before the first request",
-    # MEH-4715 chunk B (RED, auth): these wait for Sapir's go.
-    ("app.routers.auth", "register"): "MEH-4715 chunk B",
-    ("app.routers.auth", "reset_password"): "MEH-4715 chunk B",
-    ("app.routers.auth_register_producer", "register_producer"): "MEH-4715 chunk B",
-    ("app.routers.producer_owner_invite", "accept_owner_invite"): "MEH-4715 chunk B",
-    ("app.routers.oauth", "oauth_token"): "MEH-4715 chunk B",
-    ("app.routers.oauth", "oauth_revoke"): "MEH-4715 chunk B",
-    ("app.routers.users_me", "change_password"): "MEH-4715 chunk B",
 }
 
 

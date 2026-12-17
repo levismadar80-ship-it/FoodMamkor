@@ -323,10 +323,16 @@ async def oauth_token(request: Request, db: Session = Depends(get_db)) -> Respon
     try:
         form = await _read_form(request)
         grant_type = form.get("grant_type")
+        # MEH-4715: the grant lookup and its commit run in the thread pool,
+        # off the event loop; only the body read above is awaited.
         if grant_type == "authorization_code":
-            return _oauth_json(oauth_server.exchange_code(db, form))
+            return _oauth_json(
+                await run_in_threadpool(oauth_server.exchange_code, db, form)
+            )
         if grant_type == "refresh_token":
-            return _oauth_json(oauth_server.refresh_tokens(db, form))
+            return _oauth_json(
+                await run_in_threadpool(oauth_server.refresh_tokens, db, form)
+            )
         raise OAuthError(
             "unsupported_grant_type", "authorization_code or refresh_token"
         )
@@ -341,7 +347,7 @@ async def oauth_revoke(request: Request, db: Session = Depends(get_db)) -> Respo
         form = await _read_form(request)
     except OAuthError as exc:
         return _oauth_json(exc.body(), exc.status)
-    oauth_server.revoke(db, form.get("token", ""))
+    await run_in_threadpool(oauth_server.revoke, db, form.get("token", ""))  # MEH-4715
     return Response(status_code=200, headers=_NO_STORE)
 
 
