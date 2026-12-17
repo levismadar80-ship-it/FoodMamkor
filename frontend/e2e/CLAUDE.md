@@ -117,6 +117,15 @@ open it with `freshContext(browser, opts)` from `_cloudinary-stub`. Otherwise it
 come from the network, and `page.goto` waits for them (MEH-4708,
 `flows/75-fresh-context-stubs-images.spec.ts`).
 
+**`e2e/visual/**` gets the real bytes from a per-worker cache, not from the
+page.** `visual/image-cache.ts` routes the same two hosts; Node fetches each
+image once per worker with bounded attempts and retries, and `preparePage`
+warms the home hero before the first navigation, so a stalled image server
+never holds `page.goto`'s `load` (PR #6759: 31 s timeout on «home», 2.3 s on
+retry). The answers are the real images, so the baselines do not move. A new
+visual spec calls `preparePage` (or `serveImagesFromCache`); guard:
+`visual/image-cache.spec.ts`.
+
 ## Other `flows/_*` helpers
 
 - **Home specs run on a weekday noon (MEH-3905).** home-01/02/03 pin the browser clock to Wednesday 12:00 (`pinWeekdayNoon` in `flows/manual/_home-shared.ts`, file-level `beforeEach`), so Friday mode (Thu 18:00 → Fri 14:00) appears only where a test forces `friday_mode_override`. Without it the stubbed Friday strip arrives late and the load guard reds every home test in that window.
