@@ -126,6 +126,7 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     const r = await screenChecks(page, "contrast");
     expect(r.problems.join("\n")).toContain("axe color-contrast");
   });
+
   // Discovery-page checks (15/12/2026: the home page showed search twice).
   test("two search fields on one screen are flagged", async ({ page }) => {
     const box = `<input type="search" aria-label="חיפוש" style="width:200px;height:44px">`;

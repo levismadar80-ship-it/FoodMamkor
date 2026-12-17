@@ -234,9 +234,7 @@ describe("DraftSubmitBanner — the PhoneVerifyCard mount (MEH-2100 blocking def
     fireEvent.click(screen.getByTestId("draft-submit-confirm-yes"));
 
     // Rejected: the server's code is now displayed and the CTA is blocked.
-    await waitFor(() =>
-      expect(screen.getByTestId("draft-missing-phone_verified")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("draft-missing-phone_verified")).toBeTruthy();
     expect(screen.getByTestId("draft-submit-cta")).toBeDisabled();
 
     // The OTP card is reachable precisely because the server flagged it.
@@ -312,9 +310,7 @@ describe("DraftSubmitBanner — submitting", () => {
     fireEvent.click(screen.getByTestId("draft-submit-cta"));
     fireEvent.click(screen.getByTestId("draft-submit-confirm-yes"));
 
-    await waitFor(() =>
-      expect(screen.getByTestId("draft-missing-product")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("draft-missing-product")).toBeTruthy();
     expect(screen.getByTestId("draft-submit-cta")).toBeDisabled();
     expect(toastError).toHaveBeenCalled();
   });

@@ -168,7 +168,7 @@ describe("OrdersIntroCard", () => {
   it("ordering off on the server (404): the fallback", async () => {
     api.get.mockRejectedValue({ response: { status: 404 } });
     render(wrap(<OrdersIntroCard fallback={fallback} />));
-    await waitFor(() => expect(screen.getByTestId("fallback")).toBeTruthy());
+    expect(await screen.findByTestId("fallback")).toBeTruthy();
   });
 });
 

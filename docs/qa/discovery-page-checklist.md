@@ -25,20 +25,20 @@ machine measures.
 ## How it runs
 
 1. **Script, every page, no model.** `node scripts/qa/discovery-sweep.mjs
-   --base <preview or staging>` opens every route of the `docs/FEATURES.md`
+   --base <loopback or canonical deployment>` opens every route of the `docs/FEATURES.md`
    table at four widths (390×844, 768×1024, 1024×768, 1280×800; `--widths`
    picks some), takes a full-page screenshot and runs
    `screenChecks` (`frontend/e2e/_screen-checks.mjs`). `--role owner|consumer|admin`
-   sweeps the signed-in pages with the demo accounts; `--changed` only the page
+   sweeps staging signed-in pages with an existing demo account fixture; `--changed` only the page
    files the branch changed; `--only /a,/b` named routes. It writes
    `flagged.md` (screens with a finding, with their PNGs), `report.json` and
    `sweep-list.txt`, and prints the coverage line of
    `scripts/qa/sweep-coverage.mjs`. Then, on the same screen, it measures
    the three states below the first screen never shows
-   (`frontend/e2e/_discovery-states.mjs`; `--no-states` skips them).
+   (`frontend/e2e/_discovery-states.mjs`; `--no-states` skips them, and deployed sweeps do not open overlays or follow Back links).
    Last, across the four widths (`frontend/e2e/_responsive-checks.mjs`, one
    `all` row per page): every control label in the header, in main and in
-   the opened «סינון» sheet, flagged when it shows at one width only, on the
+   the opened «סינון» sheet on fixture sweeps, flagged when it shows at one width only, on the
    phone and not on desktop or the reverse, or both on the row and in the
    sheet; and ReDeCheck's five responsive layout failures (Walsh et al.,
    ISSTA 2017): overlap, past the screen edge, past its container, a flex row
@@ -194,3 +194,7 @@ Hendrickson's test heuristics (the `edge-case-sweep` skill).
   `frontend/e2e/flows/_load-guard.ts` (MEH-3809).
 - **Real-user CLS per route**: Sentry.
 - **Pixel diffs of key pages**: `frontend/e2e/visual/` (VRT).
+
+### Target and interaction boundary
+
+The CLI accepts loopback fixtures or canonical FoodMamkor deployments. Deployed sweeps block mutation requests and do not click overlays or Back links. Overlay and Back probes run on loopback fixtures only; the deployed report records that they were not run. Signed-in roles require a fresh local staging-only demo Playwright --storage-state file provisioned by the existing fixture workflow. The sweep verifies the requested seeded email and role once using the canonical staging read-only /api/auth/me endpoint. A mismatch or unavailable endpoint stops before opening any signed-in page. It does not collect demo passwords, log in, refresh the session, copy auth state to output, or create screenshots in signed-in mode. The signed-in text report is written into a new mode-0700 output directory (use a new --out on reruns); review the private report before sharing it. HTTP failures and alternate destinations are not counted as measured.

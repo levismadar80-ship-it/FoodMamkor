@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { routesFromTable } from "./sweep-coverage.mjs";
-import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths } from "./discovery-sweep.mjs";
+import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture } from "./discovery-sweep.mjs";
 
 const routes = routesFromTable(readFileSync(new URL("../../docs/FEATURES.md", import.meta.url), "utf8"));
 
@@ -102,4 +102,76 @@ test("end to end: a page with two search fields lands in flagged.md", async () =
   const r = await sweepAgainst(page(box + box));
   assert.match(r.flagged, /## 390 \/\n[\s\S]*Search shown twice/);
   assert.match(r.flagged, /## 1280 \/\n[\s\S]*Search shown twice/);
+});
+
+test("only canonical staging can use a demo fixture; canonicalizes known alias offline", () => {
+  assert.deepEqual(sweepTarget("https://staging.mehamakor.online", "admin", true), { base: "https://staging.mehamakor.co.il", local: false });
+  assert.throws(() => sweepTarget("https://mehamakor.co.il", "admin", true), /canonical staging/);
+  assert.throws(() => sweepTarget("http://127.0.0.1:3000", "owner", true), /canonical staging/);
+  assert.throws(() => sweepTarget("https://staging.mehamakor.co.il", "consumer", false), /--storage-state/);
+  assert.throws(() => sweepTarget("https://qa.invalid", "anon", false), /canonical/);
+  assert.throws(() => sweepTarget("https://staging.mehamakor.co.il/he", "anon", false), /origin/);
+  assert.throws(() => sweepTarget("https://mehamakor.co.il", "anon", true), /anonymous/);
+});
+test("fixture auth scoped beyond exact staging is rejected", () => {
+  const good = { origins: [{ origin: "https://staging.mehamakor.co.il", localStorage: [{ name: "token", value: "synthetic" }] }],
+    cookies: [{ domain: "staging.mehamakor.co.il" }] };
+  assert.equal(checkedDemoState(good), good);
+  assert.throws(() => checkedDemoState({ ...good, cookies: [{ domain: ".mehamakor.co.il" }] }), /staging-only/);
+  assert.throws(() => checkedDemoState({ ...good, origins: [...good.origins, { origin: "https://qa.invalid" }] }), /staging-only/);
+  assert.throws(() => checkedDemoState({ ...good, origins: [{
+    ...good.origins[0], localStorage: [...good.origins[0].localStorage, { name: "token", value: "different-synthetic-session" }],
+  }] }), /staging-only/);
+});
+test("HTTP errors and protection or alternate pages cannot count as reached", () => {
+  const base = "https://staging.mehamakor.co.il";
+  assert.equal(navigationProblem(200, base + "/he/producers", base, "/producers"), null);
+  assert.equal(navigationProblem(200, base + "/he/%D7%93%D7%91%D7%A9", base, "/דבש"), null);
+  assert.match(navigationProblem(500, base + "/he/producers", base, "/producers"), /500/);
+  assert.match(navigationProblem(200, "https://vercel.com/login", base, "/producers"), /outside/);
+  assert.match(navigationProblem(200, base + "/he/login", base, "/producers"), /login/);
+});
+
+test("the staging context refuses a request on an unexpected redirect origin before forwarding", () => {
+  const calls = [];
+  const ctx = { on() {}, request: { get(url) { calls.push(url); }, storageState() {} } };
+  const request = exactStagingContext(ctx).request;
+  request.get("https://staging.mehamakor.co.il/");
+  assert.throws(() => request.get("https://qa.invalid/"), /canonical origin/);
+  assert.deepEqual(calls, ["https://staging.mehamakor.co.il/"]);
+});
+
+test("staging checks the server identity once, never the fixture's self-asserted role", async () => {
+  const state = {
+    origins: [{ origin: "https://staging.mehamakor.co.il", localStorage: [
+      { name: "token", value: "synthetic-test-token" },
+      { name: "email", value: "demo-admin@example.com" },
+    ] }],
+    cookies: [{ domain: "staging.mehamakor.co.il" }],
+  };
+  let disposed = 0, json = 0;
+  const api = (body, status = 200) => ({
+    async get(url, opts) {
+      assert.equal(url, "https://staging.mehamakor.co.il/api/auth/me");
+      assert.equal(opts.maxRedirects, 0);
+      assert.equal(opts.headers.Authorization, "Bearer synthetic-test-token");
+      return { status: () => status, json: async () => { json++; return body; }, dispose: async () => { disposed++; } };
+    },
+  });
+  const demoAdmin = { email: "demo-admin@example.com", role: "admin" };
+  await verifyStagingDemoRole(api(demoAdmin), "admin", state);
+  await assert.rejects(verifyStagingDemoRole(api({ ...demoAdmin, role: "consumer" }), "admin", state), /did not verify/);
+  await assert.rejects(verifyStagingDemoRole(api({ ...demoAdmin, email: "person@example.invalid" }), "admin", state), /did not verify/);
+  await assert.rejects(verifyStagingDemoRole(api(demoAdmin, 307), "admin", state), /did not verify/);
+  await assert.rejects(verifyStagingDemoRole(api(demoAdmin, 401), "admin", state), /did not verify/);
+  await assert.rejects(verifyStagingDemoRole({ get: async () => { throw Error("synthetic-test-token"); } }, "admin", state),
+    (e) => /did not verify/.test(e.message) && !e.message.includes("synthetic-test-token"));
+  assert.equal(json, 3, "never parses redirect or unauthorized bodies");
+  assert.equal(disposed, 5, "no response body retained");
+});
+
+test("a malformed fixture cannot expose its contents or the private filename in errors", () => {
+  const sanitized = (e) => /valid staging-only/.test(e.message) && !/test-private/.test(e.message);
+  assert.throws(() => readDemoFixture("test-private-file", () => "test-private-content"), sanitized);
+  assert.throws(() => readDemoFixture("test-private-file", () => { throw Error("test-private-filename"); }), sanitized);
 });

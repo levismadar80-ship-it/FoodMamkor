@@ -53,7 +53,7 @@ function intl(ui) {
 async function page(extra) {
   api.get.mockResolvedValue({ data: { ...BASE, ...extra } });
   intl(<ExperienceDetailClient />);
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
+  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -118,7 +118,7 @@ describe("experience form — minimum field", () => {
     renderEdit();
     fireEvent.change(screen.getByLabelText(T.field_min_participants), { target: { value: "9" } });
     save();
-    await waitFor(() => expect(screen.getByText("המינימום לא יכול להיות גדול מהמקסימום")).toBeInTheDocument());
+    expect(await screen.findByText("המינימום לא יכול להיות גדול מהמקסימום")).toBeInTheDocument();
     expect(api.put).not.toHaveBeenCalled();
   });
 

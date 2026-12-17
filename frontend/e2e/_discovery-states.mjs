@@ -174,12 +174,12 @@ export async function backKeepsPlace(page) {
 }
 
 /** All three, in an order that leaves the page usable: overlays, scroll, Back last. */
-export async function discoveryStates(page) {
-  const overlays = await overlayDuplicates(page);
+export async function discoveryStates(page, { interactive = true } = {}) {
+  const overlays = interactive ? await overlayDuplicates(page) : { opened: [], out: [] };
   const sticky = await stickyOverlap(page);
-  const back = await backKeepsPlace(page).catch((e) => ({ ran: false, out: [], error: String(e.message).split("\n")[0] }));
+  const back = interactive ? await backKeepsPlace(page).catch((e) => ({ ran: false, out: [], error: String(e.message).split("\n")[0] })) : { ran: false, out: [] };
   const problems = [...overlays.out, ...sticky.out, ...back.out].map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`);
   if (back.error) problems.push(`[NOT CHECKED] Back: ${back.error}`);
-  const ran = { overlays: overlays.opened, sticky: sticky.ran, back: back.ran };
+  const ran = { overlays: overlays.opened, sticky: sticky.ran, back: back.ran, ...(!interactive ? { interactiveSkipped: "deployed read-only sweep" } : {}) };
   return { problems, ran };
 }

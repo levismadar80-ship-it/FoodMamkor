@@ -258,7 +258,7 @@ function layoutFailures() {
  * opened sheet) and layout failures. Opens «סינון» from the header on the
  * phone, from the row on desktop (whichever opener is visible), and closes it.
  */
-export async function collectLayout(page) {
+export async function collectLayout(page, { openSheet = true } = {}) {
   // No catch here: a check that fails to read must not report "no labels".
   const header = await page.evaluate(labelsIn, { rootSel: "header", controlSel: CONTROL_SEL });
   const main = await page.evaluate(labelsIn, { rootSel: "main", controlSel: CONTROL_SEL });
@@ -268,7 +268,7 @@ export async function collectLayout(page) {
     .locator('[data-testid=header-discovery-filters], button[aria-controls="filter-sheet-panel"]')
     .filter({ visible: true })
     .first();
-  if (await opener.count().catch(() => 0)) {
+  if (openSheet && await opener.count().catch(() => 0)) {
     const panel = page.locator("#filter-sheet-panel").filter({ visible: true });
     await opener.click({ timeout: 5_000 }).catch(() => {});
     if (await panel.waitFor({ timeout: 5_000 }).then(() => true, () => false)) {

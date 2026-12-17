@@ -21,7 +21,10 @@
 //                      VERCEL_AUTOMATION_BYPASS_SECRET is set)
 //           --role     which routes: anon = public pages (default); owner =
 //                      /producer/dashboard/*; consumer = the signed-in customer
-//                      pages; admin = /admin/*. Logs in with the DEMO_* account.
+//                      pages; admin = /admin/*. Signed-in roles require a fresh
+//                      staging-only demo --storage-state PATH; no logins are submitted.
+//                     Account identity is verified by read-only /api/auth/me;
+//                     signed-in sweeps never write screenshots.
 //           --only     these routes or paths only (comma separated)
 //           --no-states  skip the three states of _discovery-states.mjs
 //           --no-band    skip the 320–1440 band (40px steps) on the widest screen
@@ -47,6 +50,91 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { routesFromTable, routeRegExp, uncovered, normalisePath } from "./sweep-coverage.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const STAGING = "https://staging.mehamakor.co.il";
+const PUBLIC = new Set(["https://mehamakor.co.il", "https://www.mehamakor.co.il"]);
+const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
+// Mirrors the seeded roles in frontend/e2e/global-setup.ts and testing.md.
+const DEMO = Object.freeze({
+  owner: { email: "demo-owner@example.com", role: "producer" },
+  consumer: { email: "demo-consumer@example.com", role: "consumer" },
+  admin: { email: "demo-admin@example.com", role: "admin" },
+});
+const ROLES = new Set(["anon", ...Object.keys(DEMO)]);
+
+export function sweepTarget(raw, role, hasState) {
+  const u = new URL(raw);
+  if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || u.pathname !== "/" || u.search || u.hash) {
+    throw new Error("--base must be an HTTP(S) origin");
+  }
+  const base = u.origin === "https://staging.mehamakor.online" ? STAGING : u.origin;
+  const local = LOCAL.has(u.hostname);
+  if (!local && base !== STAGING && !PUBLIC.has(base)) throw new Error("--base must be loopback or a canonical FoodMamkor deployment");
+  if (role !== "anon" && (base !== STAGING || !hasState)) throw new Error("signed-in sweeps require canonical staging and a fresh local demo --storage-state fixture");
+  if (role === "anon" && hasState) throw new Error("anonymous sweeps do not load storage state");
+  return { base, local };
+}
+
+export function checkedDemoState(s) {
+  const data = s?.origins?.[0]?.localStorage;
+  const tokens = Array.isArray(data) ? data.filter((x) => x?.name === "token") : [];
+  // The Playwright browser and the preflight must use the same single token.
+  if (!Array.isArray(s?.origins) || !Array.isArray(s?.cookies) || s.origins.length !== 1 ||
+      s.origins[0]?.origin !== STAGING || tokens.length !== 1 || typeof tokens[0].value !== "string" || !tokens[0].value ||
+      s.cookies.some((x) => x?.domain !== new URL(STAGING).hostname)) {
+    throw new Error("--storage-state must be a fresh staging-only demo fixture");
+  }
+  return s;
+}
+
+/** Check the server's authenticated identity, never caller-supplied fixture claims. */
+export async function verifyStagingDemoRole(api, role, state) {
+  const expected = Object.hasOwn(DEMO, role) ? DEMO[role] : null;
+  if (!expected) throw new Error("a signed-in staging demo role is required");
+  const data = checkedDemoState(state).origins[0].localStorage;
+  const token = data.find(({ name }) => name === "token").value;
+  let response, actual;
+  try {
+    response = await api.get(STAGING + "/api/auth/me", {
+      headers: { Authorization: "Bearer " + token },
+      maxRedirects: 0, failOnStatusCode: false, timeout: 10_000,
+    });
+    if (response.status() === 200) actual = await response.json();
+  } catch {
+    // Never surface HTTP diagnostics containing a bearer token or response body.
+  } finally {
+    await response?.dispose?.().catch(() => {});
+  }
+  if (actual?.email !== expected.email || actual?.role !== expected.role) {
+    throw new Error("staging did not verify the requested seeded demo account; no signed-in pages were opened");
+  }
+}
+
+export function exactStagingContext(ctx) {
+  return { on: ctx.on.bind(ctx), request: {
+    get(url, options) {
+      if (new URL(url).origin !== STAGING) throw new Error("the staging bypass cannot leave its canonical origin");
+      return ctx.request.get(url, options);
+    },
+    storageState: ctx.request.storageState.bind(ctx.request),
+  } };
+}
+
+export function readDemoFixture(file, read = readFileSync) {
+  try {
+    return checkedDemoState(JSON.parse(read(file, "utf8")));
+  } catch {
+    // JSON parse and filesystem errors may contain private file text or paths.
+    throw new Error("could not read a valid staging-only demo storage-state fixture");
+  }
+}
+
+export function navigationProblem(status, finalUrl, base, path) {
+  if (status === null || status < 200 || status >= 300) return "[NOT CHECKED] HTTP " + (status ?? "no response");
+  const final = new URL(finalUrl);
+  if (final.origin !== base) return "[NOT CHECKED] redirected outside the sweep origin";
+  if (normalisePath(final.pathname) !== normalisePath(new URL(path, base).pathname)) return "[NOT CHECKED] redirected to " + normalisePath(final.pathname);
+  return null;
+}
 
 /** Routes no sweep can open by itself: a one-time link from an email or a message. */
 export const SKIP = [
@@ -103,11 +191,12 @@ export function sampleFor(route, hrefs, allRoutes = []) {
 }
 
 function args(argv) {
-  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, band: true, widths: null };
+  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, band: true, widths: null, stateFile: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i].replace(/\/$/, "");
     else if (k === "--role") a.role = argv[++i];
+    else if (k === "--storage-state") a.stateFile = argv[++i];
     else if (k === "--only") a.only = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
     else if (k === "--changed") a.changed = true;
     else if (k === "--out") a.out = argv[++i];
@@ -116,10 +205,12 @@ function args(argv) {
     else if (k === "--no-band") a.band = false;
     else if (k === "--widths") a.widths = argv[++i].split(",").map((s) => s.trim());
   }
-  if (!["anon", ...Object.keys(CREDS)].includes(a.role)) {
-    console.error(`--role must be anon, ${Object.keys(CREDS).join(", ")}; got "${a.role}"`);
-    process.exit(2);
-  }
+  if (!ROLES.has(a.role)) throw new Error("--role must be anon, owner, consumer or admin");
+  Object.assign(a, sweepTarget(a.base, a.role, Boolean(a.stateFile)));
+  // Signed-in pages can include private information even on a demo account.
+  // Never create screenshot files for this mode.
+  if (a.role !== "anon") a.shots = false;
+  if (a.widths?.some((w) => !["390", "768", "1024", "1280"].includes(w))) throw new Error("invalid --widths subset");
   a.out ??= join(ROOT, "qa-artifacts/discovery-sweep", `${new Date().toISOString().slice(0, 10)}-${a.role}`);
   return a;
 }
@@ -163,23 +254,6 @@ async function sitemapPaths(request, base) {
   return nested.flatMap(locPaths);
 }
 
-const CREDS = {
-  owner: ["demo-owner@example.com", "DEMO_OWNER_PASSWORD"],
-  consumer: ["demo-consumer@example.com", "DEMO_CONSUMER_PASSWORD"],
-  admin: ["demo-admin@example.com", "DEMO_ADMIN_PASSWORD"],
-};
-
-async function login(page, base, role) {
-  const [email, envName] = CREDS[role];
-  if (!process.env[envName]) throw new Error(`${envName} is not set: cannot sweep the ${role} pages`);
-  await page.goto(`${base}/he/login`, { waitUntil: "domcontentloaded" });
-  const form = page.locator("form").filter({ has: page.getByTestId("login-email") });
-  await page.getByTestId("login-email").fill(email);
-  await form.locator("input[type=password]").fill(process.env[envName]);
-  await form.locator("button[type=submit]").click();
-  await page.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 30_000 });
-}
-
 async function main() {
   const a = args(process.argv.slice(2));
   const req = createRequire(join(ROOT, "frontend/package.json"));
@@ -202,8 +276,19 @@ async function main() {
   }
   if (a.only) routes = routes.filter((r) => a.only.some((o) => o === r || routeRegExp(r).test(o)));
 
-  mkdirSync(a.out, { recursive: true });
-  const remote = !/localhost|127\.0\.0\.1/.test(a.base);
+  const remote = !a.local;
+  const storageState = a.stateFile ? readDemoFixture(a.stateFile) : undefined;
+  if (storageState) {
+    // A fresh private output folder avoids overwriting existing shared files.
+    mkdirSync(dirname(resolve(a.out)), { recursive: true, mode: 0o700 });
+    try {
+      mkdirSync(a.out, { mode: 0o700 });
+    } catch {
+      throw new Error("signed-in sweeps require a new private --out directory");
+    }
+  } else {
+    mkdirSync(a.out, { recursive: true });
+  }
   const browser = await chromium.launch(remote ? { args: ["--ssl-version-max=tls1.2"] } : {});
   const list = [];
   const report = [];
@@ -220,17 +305,24 @@ async function main() {
   // carry are collected before any dynamic route looks for a sample.
   const screens = [];
   for (const [vpName, viewport, mobile] of WIDTHS.filter(([w]) => !a.widths || a.widths.includes(w))) {
-    const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: "he-IL" });
-    // Production has no Vercel protection, so it sets no bypass cookie.
-    const protectedHost = remote && !/^https:\/\/(www\.)?mehamakor\.co\.il$/.test(a.base);
-    if (protectedHost && process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {
-      await scopeBypassToOrigin(ctx, a.base, { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET });
+    const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: "he-IL",
+      storageState, serviceWorkers: "block", acceptDownloads: false });
+    if (remote) {
+      await ctx.route("**/*", (route) => {
+        const req = route.request();
+        if (!["GET", "HEAD", "OPTIONS"].includes(req.method()) ||
+            (req.isNavigationRequest() && new URL(req.url()).origin !== a.base)) return route.abort();
+        return route.continue();
+      });
     }
+    if (a.base === STAGING && process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {
+      await scopeBypassToOrigin(exactStagingContext(ctx), STAGING, { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET });
+    }
+    if (storageState && !screens.length) await verifyStagingDemoRole(ctx.request, a.role, storageState);
+    await ctx.addInitScript((origin) => {
+      if (location.origin === origin) localStorage.setItem("cookieConsent", "essential");
+    }, a.base);
     const page = await ctx.newPage();
-    if (a.role !== "anon") await login(page, a.base, a.role);
-    // Accept cookies once, so the banner is not measured on every screen.
-    await page.goto(`${a.base}/he`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "קבלו הכל" }).click({ timeout: 5_000 }).catch(() => {});
     screens.push({ vpName, ctx, page });
   }
 
@@ -242,9 +334,10 @@ async function main() {
       const res = await page.goto(`${a.base}/he${path === "/" ? "" : path}`, { waitUntil: "load", timeout: 45_000 });
       row.status = res?.status() ?? null;
       await settle(page);
-      row.finalPath = new URL(page.url()).pathname.replace(/^\/(he|en)/, "") || "/";
-      if (row.status === 404 || (row.finalPath.startsWith("/login") && route !== "/login")) {
-        row.problems.push(row.status === 404 ? "[NOT CHECKED] 404" : "[NOT CHECKED] sent to /login");
+      row.finalPath = normalisePath(new URL(page.url()).pathname);
+      const problem = navigationProblem(row.status, page.url(), a.base, path);
+      if (problem) {
+        row.problems.push(problem);
       } else {
         for (const h of await page.$$eval("a[href]", (as) => as.map((x) => x.getAttribute("href")))) {
           const p = (h || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/(he|en)(?=\/|$)/, "").replace(/[?#].*$/, "");
@@ -262,7 +355,7 @@ async function main() {
         row.problems.push(...r.problems);
         row.metrics = r.discovery.metrics;
         // Controls and layout at this width, compared across widths at the end.
-        const lay = await collectLayout(page);
+        const lay = await collectLayout(page, { openSheet: a.local });
         if (!layouts.has(path)) layouts.set(path, { route });
         layouts.get(path)[vpName] = lay;
         // Small-range failures between the fixed widths: once per page, on
@@ -274,7 +367,7 @@ async function main() {
         // Then the states the first screen never shows: scrolled, an overlay
         // open, and Back. Last, because Back navigates.
         if (a.states) {
-          const st = await discoveryStates(page);
+          const st = await discoveryStates(page, { interactive: a.local });
           row.problems.push(...st.problems);
           row.states = st.ran;
         }
