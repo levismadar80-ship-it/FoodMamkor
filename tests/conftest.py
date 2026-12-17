@@ -156,6 +156,12 @@ from app.models.models import (  # noqa: E402
 )
 from app.utils.clock import ISRAEL_TZ, israel_now  # noqa: E402
 
+# MEH-4715: fail any DB statement run on the event loop's thread (an
+# `async def` route doing sync DB work). Bare import, like ci_shard below.
+import _db_loop_guard  # noqa: E402
+
+_db_loop_guard.install(engine)
+
 
 def pytest_configure(config):
     # MEH-214: register the `fuzz` marker so `pytest -m fuzz` / `-m "not fuzz"`

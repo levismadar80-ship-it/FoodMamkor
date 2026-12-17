@@ -28,6 +28,7 @@ from typing import Any
 
 import resend
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -39,7 +40,11 @@ from app.models.email_events import EMAIL_EVENT_TYPES, EmailEvent
 from app.models.models import User
 from app.rate_limit import limiter
 from app.services.email import DEFAULT_KIND, KIND_RE
-from app.services.email_failure_digest import note_failure, tell_owner
+from app.services.email_failure_digest import (
+    OwnerToTell,
+    note_failure,
+    tell_owner,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -153,34 +158,14 @@ def _fields(svix_id: str, payload: dict[str, Any], db: Session) -> dict[str, Any
     }
 
 
-@router.post("/resend")
-# Same reasoning as /webhook/whatsapp: the caller is Resend (via Svix), which
-# retries on non-2xx, so the real gate is the signature, not the counter.
-@limiter.limit("300/minute")
-async def resend_events(
-    request: Request,
-    background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
-) -> Response:
-    if not settings.resend_webhook_secret:
-        # Off until the secret is set. 503, not 200: Resend keeps retrying,
-        # so events sent before the secret lands are not lost.
-        raise HTTPException(status_code=503, detail="קליטת האירועים כבויה")
-
-    declared = request.headers.get("content-length")
-    if declared and declared.isdigit() and int(declared) > _MAX_BODY_BYTES:
-        raise HTTPException(status_code=413, detail="הבקשה גדולה מדי")
-    raw = await request.body()
-    if len(raw) > _MAX_BODY_BYTES:
-        raise HTTPException(status_code=413, detail="הבקשה גדולה מדי")
-
-    payload = _verify(raw, request)
-    if payload.get("type") not in EMAIL_EVENT_TYPES:
-        return Response(status_code=200)
-
+def _store_event(
+    svix_id: str, payload: dict[str, Any], db: Session
+) -> OwnerToTell | None:
+    """Log one email event; return the owner to tell, or None (MEH-4715:
+    runs in the thread pool)."""
     # DO NOT log the payload or the exception text here — both can hold the
     # recipient's address (MEH-3839).
-    fields = _fields(request.headers.get("svix-id", ""), payload, db)
+    fields = _fields(svix_id, payload, db)
     # The same delivery again (Svix retries with the same id) inserts nothing.
     # Only that conflict is skipped: any other database error is a 500, so
     # Svix retries and the event is not lost.
@@ -209,6 +194,39 @@ async def resend_events(
             logger.error("[RESEND-WEBHOOK] digest line for a failed email FAILED")
             owner = None
     db.commit()
+    return owner
+
+
+@router.post("/resend")
+# Same reasoning as /webhook/whatsapp: the caller is Resend (via Svix), which
+# retries on non-2xx, so the real gate is the signature, not the counter.
+@limiter.limit("300/minute")
+async def resend_events(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> Response:
+    if not settings.resend_webhook_secret:
+        # Off until the secret is set. 503, not 200: Resend keeps retrying,
+        # so events sent before the secret lands are not lost.
+        raise HTTPException(status_code=503, detail="קליטת האירועים כבויה")
+
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > _MAX_BODY_BYTES:
+        raise HTTPException(status_code=413, detail="הבקשה גדולה מדי")
+    raw = await request.body()
+    if len(raw) > _MAX_BODY_BYTES:
+        raise HTTPException(status_code=413, detail="הבקשה גדולה מדי")
+
+    payload = _verify(raw, request)
+    if payload.get("type") not in EMAIL_EVENT_TYPES:
+        return Response(status_code=200)
+
+    # MEH-4715: the lookup, insert and commit run in the thread pool, off the
+    # event loop; only the body read is awaited.
+    owner = await run_in_threadpool(
+        _store_event, request.headers.get("svix-id", ""), payload, db
+    )
     # Refs MEH-4259: the owner hears it herself, once per business per 24 h
     # (the digest line's own dedupe), after the commit.
     if owner is not None:

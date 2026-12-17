@@ -28,6 +28,7 @@ from collections.abc import Callable
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
@@ -99,13 +100,15 @@ def _unavailable() -> NoReturn:
     raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
 
 
-async def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
+# MEH-4715: the two text routes are plain `def`. The choice lists are DB
+# reads and the SDK is sync, and FastAPI runs a `def` route in its thread
+# pool, off the event loop.
+def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
     """Both routes' read: 404 on an unknown form, 503 when the AI is off."""
     if form not in form_filler.forms():
         _unknown_form()
     choices = {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
-    # The SDK is sync: off the event loop, as page_fill.py does.
-    draft = await asyncio.to_thread(form_filler.fill, form, text, choices)
+    draft = form_filler.fill(form, text, choices)
     if draft is None:
         _unavailable()
     return FormFillOut(form=form, draft=draft)
@@ -114,14 +117,14 @@ async def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
 @router.post("/producers/me/ai-fill/{form}", response_model=FormFillOut)
 @limiter.limit("10/hour")
 @limiter.limit(DAILY_CAP, key_func=_business_key)
-async def fill_my_form(
+def fill_my_form(
     request: Request,
     form: str,
     body: FormFillIn,
     user: User = Depends(_mark_owner),
     db: Session = Depends(get_db),
 ) -> FormFillOut:
-    return await _draft(db, user, form, body.text)
+    return _draft(db, user, form, body.text)
 
 
 # DO NOT add a form whose choices read `user` (the owner's products): here
@@ -130,7 +133,7 @@ async def fill_my_form(
     "/admin/producers/{producer_id}/ai-fill/{form}", response_model=FormFillOut
 )
 @limiter.limit("60/hour")
-async def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-injected
+def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-injected
     request: Request,  # required by slowapi
     producer_id: UUID,
     form: str,
@@ -143,7 +146,7 @@ async def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-in
     if form not in ADMIN_FORMS:
         _unknown_form()
     _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the admin's save
-    return await _draft(db, admin, form, body.text)
+    return _draft(db, admin, form, body.text)
 
 
 # MEH-3751 follow-up (04/12): «או העלו צילום של המודעה». A photo (or PDF) of
@@ -180,7 +183,9 @@ async def admin_read_post_image(
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> FormFillImageOut:
-    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the text route
+    # 404 «בית העסק לא נמצא», as the text route. MEH-4715: the read runs
+    # in the thread pool; this route stays async to await the upload.
+    await run_in_threadpool(_business, db, producer_id)
     return await _transcribe(file)
 
 

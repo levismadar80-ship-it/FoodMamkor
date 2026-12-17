@@ -19,6 +19,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -62,17 +63,26 @@ async def upload_my_testimonial(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = _my_producer(user, db)
-    svc.check_room(producer)  # before Cloudinary, so a full list orphans nothing
+    # MEH-4715: every DB step runs in the thread pool, off the event loop;
+    # the route stays async to await the upload.
+    producer = await run_in_threadpool(_room_for_one_more, user, db)
     contents = await read_validated_image(file)
     url = await _upload_to_own_folder(contents, user)
     try:
-        return svc.add(db, producer, url)
+        return await run_in_threadpool(svc.add, db, producer, url)
     except HTTPException:
         # Lost the race for the last slot (add re-checks under the row lock):
         # the asset just uploaded is nobody's.
-        destroy_image(url, context="testimonials.upload lost race", db=db)
+        await run_in_threadpool(
+            destroy_image, url, context="testimonials.upload lost race", db=db
+        )
         raise
+
+
+def _room_for_one_more(user: User, db: Session) -> Producer:
+    producer = _my_producer(user, db)
+    svc.check_room(producer)  # before Cloudinary, so a full list orphans nothing
+    return producer
 
 
 @router.delete("/testimonials/{testimonial_id}", status_code=204)

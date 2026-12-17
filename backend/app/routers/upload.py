@@ -226,7 +226,7 @@ async def upload_avatar(
     if not settings.cloudinary_cloud_name:
         url = f"/placeholder-image.png?avatar={uuid.uuid4().hex[:8]}"
         user.avatar_url = url  # type: ignore[assignment]
-        db.commit()
+        await asyncio.to_thread(db.commit)  # MEH-4715: off the event loop
         return {"url": url}
 
     try:
@@ -257,7 +257,7 @@ async def upload_avatar(
         )
         url = result["secure_url"]
         user.avatar_url = url
-        db.commit()
+        await asyncio.to_thread(db.commit)  # MEH-4715: off the event loop
         schedule_mirror(url)  # MEH-4190
         return {"url": url}
     except HTTPException:
@@ -292,9 +292,7 @@ async def upload_owner_photo(
     """
     if not user.producer_id:
         raise HTTPException(status_code=403, detail="אין בית עסק משויך לחשבון")
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+    producer = await asyncio.to_thread(_producer_or_404, db, user.producer_id)
     return await _store_owner_photo(file, producer, db)
 
 
@@ -312,10 +310,17 @@ async def admin_upload_owner_photo(
     (`owner_{producer_id}`, overwrite) as the owner route — the business comes
     from the PATH, and only an admin reaches it (403 for anyone else, the owner
     included: she has her own route)."""
+    producer = await asyncio.to_thread(_producer_or_404, db, producer_id)
+    return await _store_owner_photo(file, producer, db)
+
+
+def _producer_or_404(db: Session, producer_id: Any) -> Producer:
+    """MEH-4715: called through `asyncio.to_thread`, so the read stays off
+    the event loop of the async upload routes."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
         raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
-    return await _store_owner_photo(file, producer, db)
+    return producer
 
 
 async def _store_owner_photo(
@@ -332,7 +337,7 @@ async def _store_owner_photo(
     if not settings.cloudinary_cloud_name:
         url = f"/placeholder-image.png?owner={uuid.uuid4().hex[:8]}"
         producer.owner_photo_url = url  # type: ignore[assignment]
-        db.commit()
+        await asyncio.to_thread(db.commit)  # MEH-4715: off the event loop
         return {"url": url}
 
     try:
@@ -358,7 +363,7 @@ async def _store_owner_photo(
         )
         url = result["secure_url"]
         producer.owner_photo_url = url
-        db.commit()
+        await asyncio.to_thread(db.commit)  # MEH-4715: off the event loop
         schedule_mirror(url)  # MEH-4190
         return {"url": url}
     except HTTPException:
@@ -454,7 +459,10 @@ async def admin_upload_product_image(
     by image_ownership) but cannot reuse that URL on another product or in her
     gallery (403, MEH-3247) — she uploads her own copy for that.
     """
-    product = db.query(Product).filter(Product.id == product_id).first()
+    # MEH-4715: every DB step of this async route runs in a thread.
+    product = await asyncio.to_thread(
+        lambda: db.query(Product).filter(Product.id == product_id).first()
+    )
     if product is None:
         raise HTTPException(status_code=404, detail="מוצר לא נמצא")
     contents = await read_validated_image(file)
@@ -462,8 +470,11 @@ async def admin_upload_product_image(
     # Same external-cleanup order as producer_me.delete_my_product (MEH-375):
     # capture the old image, commit the new one, destroy the old after commit.
     old_image_url = product.image_url
+    # Read before the commit: after it the row is expired, and reading an
+    # attribute would reload it on the event loop (MEH-4715).
+    ids = (product.id, product.producer_id, user.id)
     product.image_url = url  # type: ignore[assignment]
-    db.commit()
+    await asyncio.to_thread(db.commit)
     if old_image_url and old_image_url != url:
         from app.cloudinary_utils import destroy_image
 
@@ -477,9 +488,7 @@ async def admin_upload_product_image(
         )
     log.info(
         "admin product image set: product=%s producer=%s admin=%s",
-        product.id,
-        product.producer_id,
-        user.id,
+        *ids,
     )
     return {"url": url}
 

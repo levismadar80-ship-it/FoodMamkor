@@ -11,10 +11,9 @@ Does NOT: save — the screen sends the fields the owner approved to
           photos go to /producers/me/menu-import/read (routers/menu_import.py).
 Related:  routers/product_describe.py (same limits shape, REUSES its
           per-business key) · schemas/page_fill.py
-History:  MEH-3483 (creation)
+History:  MEH-3483 (creation); MEH-4715 (plain def routes, off the event loop)
 """
 
-import asyncio
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -40,10 +39,11 @@ def _categories(db: Session) -> list[tuple[int, str]]:
     return [(int(cid), str(name)) for cid, name in rows]
 
 
-async def _answer(body: PageFillIn, db: Session) -> PageFillOut:
+# MEH-4715: plain `def` routes. Both the category read and the sync SDK call
+# block, and FastAPI runs a `def` route in its thread pool, off the event loop.
+def _answer(body: PageFillIn, db: Session) -> PageFillOut:
     categories = _categories(db)
-    # The SDK is sync: off the event loop, as menu_import.py does.
-    draft = await asyncio.to_thread(read_page, body.text, categories)
+    draft = read_page(body.text, categories)
     if draft is None:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
     return PageFillOut(draft=draft)
@@ -52,13 +52,13 @@ async def _answer(body: PageFillIn, db: Session) -> PageFillOut:
 @router.post("/producers/me/page-fill/read", response_model=PageFillOut)
 @limiter.limit("10/hour")
 @limiter.limit(DAILY_CAP, key_func=_business_key)
-async def read_my_page_text(
+def read_my_page_text(
     request: Request,
     body: PageFillIn,
     user: User = Depends(_mark_owner),
     db: Session = Depends(get_db),
 ) -> PageFillOut:
-    return await _answer(body, db)
+    return _answer(body, db)
 
 
 @router.post(
@@ -66,7 +66,7 @@ async def read_my_page_text(
 )
 # Admin: hourly per-IP only, like the admin description suggest.
 @limiter.limit("60/hour")
-async def admin_read_page_text(
+def admin_read_page_text(
     request: Request,
     producer_id: UUID,
     body: PageFillIn,
@@ -75,4 +75,4 @@ async def admin_read_page_text(
 ) -> PageFillOut:
     if not db.query(Producer.id).filter(Producer.id == producer_id).first():
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
-    return await _answer(body, db)
+    return _answer(body, db)

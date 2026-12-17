@@ -14,6 +14,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -292,13 +293,22 @@ async def upload_catalog_csv(  # noqa: PLR0913 — FastAPI params: two form fiel
     raw = await file.read(MAX_SOURCE_BYTES + 1)
     if len(raw) > MAX_SOURCE_BYTES:
         raise HTTPException(status_code=400, detail=CATALOG_TOO_BIG)
+    name = (file.filename or "catalog.csv")[:300]
+    # MEH-4715: parsing up to 5 MB and writing up to 2000 rows runs in the
+    # thread pool, off the event loop; only the upload read is awaited.
+    return await run_in_threadpool(_ingest_csv, db, user, (raw, name), confirm_shrink)
+
+
+def _ingest_csv(
+    db: Session, user: User, upload: tuple[bytes, str], confirm_shrink: bool
+) -> CatalogRunOut:
+    raw, name = upload
     try:
         parsed = parse_csv(raw)
     except SourceError as exc:
         raise _source_error(exc, sheet=False)
     _require_items(parsed)
     now = utc_now()
-    name = (file.filename or "catalog.csv")[:300]
     conn = _connect(db, user, ("csv", name, CSV_SOURCE_KEY), now)
     return _ingest(db, conn, parsed, now, confirm_shrink)
 
