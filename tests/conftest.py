@@ -163,6 +163,21 @@ import _db_loop_guard  # noqa: E402
 _db_loop_guard.install(engine)
 
 
+@pytest.fixture(autouse=True)
+def _no_db_on_event_loop():
+    """Fail a test whose route ran SQL on the event loop, even when the route
+    caught the guard's error in a broad except (MEH-4715)."""
+    _db_loop_guard.take_violations()
+    yield
+    seen = _db_loop_guard.take_violations()
+    if seen:
+        pytest.fail(
+            "Database statements ran on the event loop's thread: "
+            + ", ".join(sorted(set(seen)))
+            + " (tests/_db_loop_guard.py)"
+        )
+
+
 def pytest_configure(config):
     # MEH-214: register the `fuzz` marker so `pytest -m fuzz` / `-m "not fuzz"`
     # work and unregistered-marker warnings stay clean. The schemathesis

@@ -29,6 +29,16 @@ async def _on_loop(db: Session = Depends(get_db)) -> dict[str, int]:
     return {"one": db.execute(text("select 1")).scalar_one()}
 
 
+@_probe.get("/swallowed")
+async def _swallowed(db: Session = Depends(get_db)) -> dict[str, str]:
+    # The shape of an upload route that turns any failure into a 500.
+    try:
+        db.execute(text("select 1"))
+    except Exception:
+        return {"status": "error"}
+    return {"status": "ok"}
+
+
 @_probe.get("/in-thread")
 def _in_thread(db: Session = Depends(get_db)) -> dict[str, int]:
     return {"one": db.execute(text("select 1")).scalar_one()}
@@ -43,6 +53,15 @@ async def _offloaded(db: Session = Depends(get_db)) -> dict[str, int]:
 def test_a_query_on_the_event_loop_fails():
     with pytest.raises(_db_loop_guard.DbOnEventLoop, match="event loop"):
         TestClient(_probe).get("/on-loop")
+    assert len(_db_loop_guard.take_violations()) == 1, "a raise is also recorded"
+
+
+def test_a_query_on_the_event_loop_is_recorded_even_when_caught():
+    # The route swallows the error, so only the record can catch it; the
+    # autouse fixture in conftest fails such a test at teardown.
+    assert TestClient(_probe).get("/swallowed").json() == {"status": "error"}
+    seen = _db_loop_guard.take_violations()
+    assert len(seen) == 1, seen
 
 
 def test_a_def_route_and_an_offloaded_query_pass():

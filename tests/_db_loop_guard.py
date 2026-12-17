@@ -16,6 +16,11 @@ existing route test now exercises the rule for the routes it reaches.
 
 ``ALLOWED_ON_LOOP`` lists the functions that still do it, each with its
 reason. The list only shrinks.
+
+A route may catch the error in a broad ``except Exception`` (an upload that
+turns any failure into a 500), so raising alone could pass in silence. Each
+violation is also recorded in ``VIOLATIONS``, and an autouse fixture in
+``tests/conftest.py`` fails the test at teardown when the list is not empty.
 """
 
 from __future__ import annotations
@@ -35,6 +40,16 @@ ALLOWED_ON_LOOP: dict[tuple[str, str], str] = {
 
 class DbOnEventLoop(AssertionError):
     pass
+
+
+# Every violation seen since the last ``take_violations()``.
+VIOLATIONS: list[str] = []
+
+
+def take_violations() -> list[str]:
+    seen = list(VIOLATIONS)
+    VIOLATIONS.clear()
+    return seen
 
 
 def _on_loop_thread() -> bool:
@@ -69,9 +84,11 @@ def _caller() -> str:
 def check_statement(*_args) -> None:
     if not _on_loop_thread() or _allowed_frame():
         return
+    where = _caller()
+    VIOLATIONS.append(where)
     raise DbOnEventLoop(
         "A database statement ran on the event loop's thread "
-        f"(from {_caller()}). In an `async def` route, run the database "
+        f"(from {where}). In an `async def` route, run the database "
         "work through `await run_in_threadpool(...)`, or make the route a "
         "plain `def` (MEH-4715, tests/_db_loop_guard.py)."
     )
