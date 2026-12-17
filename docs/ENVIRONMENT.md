@@ -153,7 +153,7 @@
 |---|---|
 | `BACKEND_URL` | `next.config.js` |
 | `EDGE_PROXY_SECRET` | `middleware.js` |
-| `NEXT_PHASE` | `lib/map-ssr-producers.js` |
+| `NEXT_PHASE` | `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
 | `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` +1 |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `lib/env.client.js`, `lib/env.server.js` |
