@@ -157,7 +157,7 @@ describe("OwnBusinessRequestClient", () => {
     render(<OwnBusinessRequestClient />);
     fill();
     fireEvent.click(screen.getByTestId("own-request-submit"));
-    await waitFor(() => expect(screen.getByTestId("own-request-error")).toBeInTheDocument());
+    expect(await screen.findByTestId("own-request-error")).toBeInTheDocument();
     expect(screen.getByTestId("own-request-form")).toBeInTheDocument();
     expect(trackEvent).not.toHaveBeenCalledWith("own_page_requested");
   });

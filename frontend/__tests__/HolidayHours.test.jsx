@@ -84,7 +84,7 @@ describe("email landing page", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: t.confirm }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.done_as_usual })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.done_as_usual })).toBeTruthy();
     expect(post).toHaveBeenCalledWith("/holiday-hours/confirm", { token: "tok", choice: "as_usual" });
   });
 
@@ -93,14 +93,14 @@ describe("email landing page", () => {
     wrap(<ConfirmClient token="old" choice="stop" />);
     expect(screen.getByRole("heading", { name: t.ask_stop })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: t.confirm }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: he.error.api.holiday_hours_dead_link })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: he.error.api.holiday_hours_dead_link })).toBeTruthy();
   });
 
   it("nothing written says the days were already set, never «עודכן»", async () => {
     post.mockResolvedValue({ data: { written: 0 } });
     wrap(<ConfirmClient token="tok" choice="as_usual" />);
     fireEvent.click(screen.getByRole("button", { name: t.confirm }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.already_set })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.already_set })).toBeTruthy();
     expect(screen.queryByText(t.done_as_usual)).toBeNull();
   });
 
@@ -108,9 +108,7 @@ describe("email landing page", () => {
     post.mockRejectedValue({ response: { status: 409 } });
     wrap(<ConfirmClient token="tok" choice="closed" />);
     fireEvent.click(screen.getByRole("button", { name: t.confirm }));
-    await waitFor(() =>
-      expect(screen.getByRole("heading", { name: he.error.api.holiday_hours_cannot_save })).toBeTruthy(),
-    );
+    expect(await screen.findByRole("heading", { name: he.error.api.holiday_hours_cannot_save })).toBeTruthy();
     expect(screen.getByRole("link", { name: t.other_hours })).toBeTruthy();
   });
 

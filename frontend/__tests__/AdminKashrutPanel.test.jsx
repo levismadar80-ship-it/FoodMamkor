@@ -125,7 +125,7 @@ describe("AdminKashrutPanel", () => {
     mount({ badges: [] });
     await fill();
     fireEvent.click(screen.getByTestId("kashrut-grant-submit"));
-    await waitFor(() => expect(screen.getByTestId("kashrut-grant-done")).toBeInTheDocument());
+    expect(await screen.findByTestId("kashrut-grant-done")).toBeInTheDocument();
     expect(screen.queryByTestId("kashrut-grant-error")).toBeNull();
     expect(screen.getByTestId("kashrut-grant-panel")).toHaveTextContent(rabanut);
   });

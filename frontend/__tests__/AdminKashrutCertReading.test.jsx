@@ -144,7 +144,7 @@ const dateInput = () => document.getElementById("kashrut-expires-on");
 describe("Approval dialog reads the certificate (MEH-4238)", () => {
   it("asks the reader once with the request's business and certificate", async () => {
     await openApprove();
-    await waitFor(() => expect(screen.getByTestId("cert-reading-result")).toBeInTheDocument());
+    expect(await screen.findByTestId("cert-reading-result")).toBeInTheDocument();
     const calls = apiMock.post.mock.calls.filter(([u]) => u === "/admin/kashrut/read-cert");
     expect(calls).toEqual([["/admin/kashrut/read-cert", { producer_id: "p1", cert_url: REQUEST.cert_url }]]);
   });
@@ -199,7 +199,7 @@ describe("Approval dialog reads the certificate (MEH-4238)", () => {
     const panel = await openApprove();
     pickDate(dateInput(), "2027-03-01");
     resolve({ data: READING });
-    await waitFor(() => expect(screen.getByTestId("cert-reading-result")).toBeInTheDocument());
+    expect(await screen.findByTestId("cert-reading-result")).toBeInTheDocument();
     expect(dateValue(dateInput())).toBe("2027-03-01");
     expect(within(panel).queryByText(CR.filled)).toBeNull();
   });
@@ -260,7 +260,7 @@ describe("Edit-page attach form reads each photo (MEH-4238)", () => {
     mountPanel();
     pickDate(expires(), "2027-04-04");
     upload("a.png");
-    await waitFor(() => expect(screen.getByTestId("cert-reading-result")).toBeInTheDocument());
+    expect(await screen.findByTestId("cert-reading-result")).toBeInTheDocument();
     expect(dateValue(expires())).toBe("2027-04-04");
     expect(screen.queryByText(CR.filled)).toBeNull();
   });
