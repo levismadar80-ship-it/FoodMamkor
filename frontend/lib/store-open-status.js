@@ -65,7 +65,7 @@ function weekSpans(map) {
     for (const r of ranges || []) {
       const open = clockToMinutes(r.open);
       let close = clockToMinutes(r.close);
-      if (close <= open) close += DAY_MIN;
+      if (close < open) close += DAY_MIN;
       const base = Number(day) * DAY_MIN;
       raw.push([base + open, base + close]);
     }
@@ -78,12 +78,13 @@ function weekSpans(map) {
     if (last && a <= last[1]) last[1] = Math.max(last[1], b);
     else merged.push([a, b]);
   }
-  // Saturday night into Sunday morning: the last span joins the first.
-  const first = merged[0];
+  // A Saturday-night range can join several Sunday ranges, extending the
+  // same opening each time. Keep merging until the next gap.
   const last = merged.at(-1);
-  if (merged.length > 1 && first && last && last[1] >= WEEK_MIN + first[0]) {
+  while (last && merged.length > 1 && last[1] >= WEEK_MIN + merged[0][0]) {
+    const first = merged.shift();
+    if (!first) break;
     last[1] = Math.max(last[1], WEEK_MIN + first[1]);
-    merged.shift();
   }
   return merged;
 }
@@ -103,7 +104,7 @@ function clock(m) {
 export function storeOpenStatus(producer, now = new Date(), location = null) {
   if (!producer || isOnVacation(producer) || isOpeningSoon(producer, israelToday(now))) return null;
   const raw = hoursFor(producer, location);
-  const map = raw ? parseHours(raw) : null;
+  const map = raw ? parseHours(raw, { allowOvernight: true }) : null;
   if (!map || Object.keys(map).length === 0) return null;
   const spans = weekSpans(map);
   if (spans.length === 0) return null;

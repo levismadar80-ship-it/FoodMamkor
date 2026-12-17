@@ -4,6 +4,7 @@
  * (Israel is UTC+2 in December).
  */
 import { describe, it, expect } from "vitest";
+import { parseHours } from "@/lib/hours";
 import { storeOpenStatus } from "@/lib/store-open-status";
 
 // Thursday 10 Dec 2026.
@@ -107,5 +108,24 @@ describe("weekly boundary, Jerusalem DST and missing pin hours", () => {
       expect(storeOpenStatus(p, at("10:00"), pin)).toBeNull();
     }
     expect(storeOpenStatus(p, at("10:00"), null)).toEqual({ kind: "open", until: "19:00" });
+  });
+});
+
+describe("overnight owner text and malformed clock ranges", () => {
+  it("reads a Hebrew overnight schedule without changing the legacy parser mode", () => {
+    const hours = "ה׳ 18:00-02:00";
+    expect(parseHours(hours)).toBeNull();
+    expect(storeOpenStatus(shop(hours), at("23:30"))).toEqual({ kind: "open", until: "02:00" });
+  });
+
+  it("does not treat equal or invalid clock times as confirmed opening hours", () => {
+    for (const hours of ["Thu 18:00-18:00", "Thu 99:30-02:00", "Thu 18:60-02:00", "Thu 24:00-02:00"]) {
+      expect(storeOpenStatus(shop(hours), at("23:30"))).toBeNull();
+    }
+  });
+
+  it("joins every overlapping interval after the Saturday/Sunday boundary", () => {
+    const p = shop("Sat 22:00-04:00, Sun 00:00-01:00 02:00-05:00");
+    expect(storeOpenStatus(p, new Date("2026-12-13T01:30:00+02:00"))).toEqual({ kind: "open", until: "05:00" });
   });
 });
