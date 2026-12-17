@@ -10,7 +10,10 @@ Related:  services/push.py (checked before every send), schemas/site.py
 History:  MEH-4650 follow-up (creation, 17/12/2026)
 """
 
+import re
 from urllib.parse import urlsplit
+
+from urllib3.util import parse_url
 
 # Chrome, Edge-on-Chromium, Opera and Samsung use FCM; Firefox Mozilla's
 # autopush; Safari Apple's; old Edge WNS.
@@ -21,6 +24,12 @@ PUSH_HOSTS = (
 )
 PUSH_HOST_SUFFIXES = (".push.apple.com", ".notify.windows.com")
 
+# A plain DNS name: letters, digits and hyphens in dot-separated labels.
+_HOSTNAME = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
+# Characters that two URL parsers read differently, so a check with one and a
+# send with the other could disagree on the host (e.g. a backslash).
+_UNSAFE = re.compile(r"[\\\s\x00-\x1f\x7f%]")
+
 
 def is_push_service(url: object) -> bool:
     """True only for https://<a known push service host>/… with no user part
@@ -30,11 +39,29 @@ def is_push_service(url: object) -> bool:
     try:
         parts = urlsplit(url)
         port = parts.port
+        netloc = url.split("://", 1)[-1].split("/", 1)[0].split("?", 1)[0]
+        sent_host = (parse_url(url).host or "").lower()
     except ValueError:
         return False
     host = (parts.hostname or "").lower()
-    if parts.scheme != "https" or parts.username or parts.password:
+    # https on 443 with no user part; the host part itself must be plain (no
+    # backslash, space, control character or percent-escape), and both
+    # parsers must agree on it (the sender, pywebpush via requests, parses
+    # with urllib3).
+    if (
+        parts.scheme != "https"
+        or parts.username
+        or parts.password
+        or port not in (None, 443)
+        or _UNSAFE.search(netloc)
+        or not _HOSTNAME.fullmatch(host)
+        or sent_host != host
+    ):
         return False
-    if port not in (None, 443):
-        return False
-    return host in PUSH_HOSTS or host.endswith(PUSH_HOST_SUFFIXES)
+    if host in PUSH_HOSTS:
+        return True
+    # A suffix needs a real label in front of it («.push.apple.com» is not one).
+    return any(
+        host.endswith(suffix) and len(host) > len(suffix)
+        for suffix in PUSH_HOST_SUFFIXES
+    )

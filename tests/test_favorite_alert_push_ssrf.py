@@ -39,6 +39,11 @@ def _put(client, db, endpoint, email):
         "https://fcm.googleapis.com.evil.example/x",
         "https://user@fcm.googleapis.com/fcm/send/x",
         "https://fcm.googleapis.com:8443/fcm/send/x",
+        # urlsplit reads the host as «169.254.169.254\.push.apple.com»,
+        # urllib3 (the sender) as 169.254.169.254: found in review.
+        "https://169.254.169.254\\.push.apple.com/x",
+        "https://.push.apple.com/x",
+        "https://a%2eb.notify.windows.com/x",
     ],
 )
 def test_a_subscription_to_a_host_that_is_not_a_push_service_is_422(
@@ -82,3 +87,6 @@ def test_the_sender_skips_a_stored_endpoint_that_is_not_a_push_service(
     good = {"endpoint": "https://fcm.googleapis.com/fcm/send/x", "keys": KEYS}
     push.send_push_notification(good, title="t", body="b")
     assert len(calls) == 1
+    # A push service host could answer 3xx to an internal address: the
+    # sender's session follows no redirect.
+    assert calls[0]["requests_session"].max_redirects == 0
