@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import ProducersClient from "@/components/ProducersClient";
+import ProducersResultsCount from "@/components/ProducersResultsCount";
 import { readCorrectedQuery } from "@/lib/corrected-query";
 import api from "@/lib/api";
 
@@ -323,5 +324,65 @@ describe("readCorrectedQuery (MEH-4562)", () => {
     expect(readCorrectedQuery({})).toBeNull();
     expect(readCorrectedQuery(undefined)).toBeNull();
     expect(readCorrectedQuery({ "x-corrected-query": "%E0%A4%A" })).toBeNull();
+  });
+});
+
+// MEH-4709: the control line (count · search chip · «נקו הכל» · sort) is a
+// flex-wrap row. With no count while the list loaded, chip + sort fit on one
+// line at 393px; when the count arrived the sort wrapped to a second line and
+// the grid jumped 34px (CLS 0.16, producers.spec.ts:604). The count's slot is
+// held from the first frame, so the row holds the same items before and after.
+describe("search control line keeps the count's slot while loading (MEH-4709)", () => {
+  const ONE = { id: "00000000-0000-4000-8000-000000000001", slug: "a", name: "א", city: "ת", categories: [], images: [] };
+  const line = () => screen.getByTestId("producers-control-line");
+
+  it("loading → a slot where the count goes; loaded with results → the count in its place, slot gone", async () => {
+    params = { q: "גבינה" };
+    let answer;
+    api.get.mockImplementation((url) =>
+      url === "/producers"
+        ? new Promise((r) => { answer = r; })
+        : Promise.resolve({ data: [], headers: { "x-total-count": "0" } }),
+    );
+    render(<ProducersClient {...PROPS} />);
+    expect(within(line()).getByTestId("producers-results-counter-slot")).toBeInTheDocument();
+    expect(within(line()).queryByTestId("producers-results-counter")).toBeNull();
+    // The slot sits before the search chip, where the count will be.
+    // eslint-disable-next-line testing-library/no-node-access -- the order and number of the line's own items is the layout under test (MEH-4709); no query reads sibling order
+    const kids = [...line().children].map((c) => c.dataset.testid ?? "");
+    expect(kids.indexOf("producers-results-counter-slot")).toBeLessThan(kids.indexOf("active-search-chip"));
+
+    answer({ data: [ONE], headers: { "x-total-count": "1" } });
+    await waitFor(() => expect(within(line()).getByTestId("producers-results-counter")).toBeInTheDocument());
+    expect(within(line()).queryByTestId("producers-results-counter-slot")).toBeNull();
+    // Same number of items on the line before and after: slot ↔ count.
+    expect(line().children.length).toBe(kids.length);
+  });
+
+  it("loaded with 0 results → neither slot nor count (the empty state takes over)", async () => {
+    params = { q: "גבינה" };
+    render(<ProducersClient {...PROPS} />);
+    await waitFor(() => expect(within(line()).queryByTestId("producers-results-counter-slot")).toBeNull());
+    expect(within(line()).queryByTestId("producers-results-counter")).toBeNull();
+  });
+
+  it("regression pin (passes on the old code too): no active filter → no slot, the count comes with the server page", () => {
+    render(<ProducersClient {...PROPS} initialItems={[ONE]} initialTotal={1} />);
+    expect(screen.queryByTestId("producers-results-counter-slot")).toBeNull();
+  });
+});
+
+// MEH-4709: the slot's rule on its own, one case per cell of text × loading.
+describe("ProducersResultsCount slot rule (MEH-4709)", () => {
+  const cases = [
+    { text: null, loading: true, slot: true, count: false },
+    { text: null, loading: false, slot: false, count: false },
+    { text: "נמצאו 3 בתי עסק", loading: true, slot: false, count: true },
+    { text: "נמצאו 3 בתי עסק", loading: false, slot: false, count: true },
+  ];
+  it.each(cases)("text=$text loading=$loading → slot=$slot count=$count", ({ text, loading, slot, count }) => {
+    render(<ProducersResultsCount text={text} loading={loading} withDot={false} />);
+    expect(!!screen.queryByTestId("producers-results-counter-slot")).toBe(slot);
+    expect(!!screen.queryByTestId("producers-results-counter")).toBe(count);
   });
 });
