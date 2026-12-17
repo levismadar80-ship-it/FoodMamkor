@@ -543,6 +543,159 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
         vi.useRealTimers();
       }
     });
+
+    it("module: a post-hydration onChange that rejects a character is not re-captured", () => {
+      vi.useFakeTimers();
+      try {
+        const input = mount();
+        input.value = "ab";
+        owned(input, "ab"); // state already moved off the server-rendered ""
+        input.value = "abx";
+        onEarlyInput({ target: input, isTrusted: true });
+        input.value = "ab"; // the numeric filter / maxLength rejected "x"
+        vi.runAllTimers();
+        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
+        input.remove();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("module: a field detached by a hydration-error replacement is not captured", () => {
+      vi.useFakeTimers();
+      try {
+        const input = mount();
+        owned(input, "");
+        input.value = "לחם";
+        onEarlyInput({ target: input, isTrusted: true });
+        input.value = "";
+        input.remove();
+        vi.runAllTimers();
+        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("module: a keystroke marker is cleared once its timer has run", () => {
+      vi.useFakeTimers();
+      try {
+        const input = mount();
+        owned(input, "");
+        input.value = "לחם";
+        onEarlyInput({ target: input, isTrusted: true });
+        vi.runAllTimers();
+        expect(input.__mehLastKeystroke).toBeNull();
+        input.remove();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    describe("head script", () => {
+      /** Runs the real inline script with a capturable listener; `run` gets it. */
+      const withHeadScript = (run) => {
+        vi.useFakeTimers();
+        const key = PREHYDRATION_CAPTURE_KEY;
+        const saved = window[key];
+        const real = document.addEventListener;
+        let listener;
+        delete window[key];
+        document.addEventListener = (type, fn) => {
+          listener = fn;
+        };
+        try {
+          new Function(PREHYDRATION_CAPTURE_SCRIPT)();
+          document.addEventListener = real;
+          run(listener, window[key]);
+        } finally {
+          document.addEventListener = real;
+          window[key] = saved;
+          vi.useRealTimers();
+        }
+      };
+
+      it("control: React took the keystroke, so nothing is captured", () => {
+        withHeadScript((listener, map) => {
+          const input = mount();
+          owned(input, "");
+          input.value = "לחם";
+          listener({ target: input, isTrusted: true });
+          owned(input, "לחם");
+          vi.runAllTimers();
+          expect(map.has(input)).toBe(false);
+          input.remove();
+        });
+      });
+
+      it("control: a later keystroke supersedes the check", () => {
+        withHeadScript((listener, map) => {
+          const input = mount();
+          owned(input, "");
+          input.value = "ל";
+          listener({ target: input, isTrusted: true });
+          input.value = "לח";
+          owned(input, "לח");
+          listener({ target: input, isTrusted: true });
+          vi.runAllTimers();
+          expect(map.has(input)).toBe(false);
+          input.remove();
+        });
+      });
+
+      it("a field detached by a hydration-error replacement is not captured", () => {
+        withHeadScript((listener, map) => {
+          const input = mount();
+          owned(input, "");
+          input.value = "לחם";
+          listener({ target: input, isTrusted: true });
+          input.value = "";
+          input.remove();
+          vi.runAllTimers();
+          expect(map.has(input)).toBe(false);
+        });
+      });
+
+      it("a post-hydration onChange that rejects a character is not re-captured", () => {
+        withHeadScript((listener, map) => {
+          const input = mount();
+          input.value = "ab";
+          owned(input, "ab");
+          input.value = "abx";
+          listener({ target: input, isTrusted: true });
+          input.value = "ab";
+          vi.runAllTimers();
+          expect(map.has(input)).toBe(false);
+          input.remove();
+        });
+      });
+
+      it("a keystroke marker is cleared once its timer has run", () => {
+        withHeadScript((listener) => {
+          const input = mount();
+          owned(input, "");
+          input.value = "לחם";
+          listener({ target: input, isTrusted: true });
+          vi.runAllTimers();
+          expect(input.__mehLastKeystroke).toBeNull();
+          input.remove();
+        });
+      });
+
+      it("a number field is left alone, as in the module", () => {
+        withHeadScript((listener, map) => {
+          const input = mount();
+          input.type = "number";
+          owned(input, "");
+          input.value = "5";
+          listener({ target: input, isTrusted: true });
+          input.value = "";
+          vi.runAllTimers();
+          expect(map.has(input)).toBe(false);
+          input.remove();
+        });
+      });
+    });
   });
 
   it("the module drops a capture only for an unmarked trusted event on an owned field", () => {

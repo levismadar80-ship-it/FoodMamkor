@@ -120,13 +120,19 @@ export function onEarlyInput(event) {
  */
 function keepIfReactLostIt(event) {
   const el = event.target;
-  if (!isTextField(el)) return;
+  if (!isTextField(el) || !el.isConnected) return;
   const typed = el.value;
   el.__mehLastKeystroke = event;
   setTimeout(() => {
-    if (el.__mehLastKeystroke !== event || captured.has(el)) return;
+    if (el.__mehLastKeystroke !== event) return;
+    el.__mehLastKeystroke = null;
+    if (captured.has(el) || !el.isConnected) return;
     const props = reactProps(el);
     if (!props || props.value == null || typeof props.onChange !== "function") return;
+    // Only a field the app has not committed yet: its rendered value is still
+    // the server-rendered one. A field whose state already moved off it, and
+    // an onChange that rejects or rewrites a character later, are not this window.
+    if (String(props.value) !== el.defaultValue) return;
     if (el.value === String(props.value) && typed !== el.value) captured.set(el, typed);
   }, 0);
 }
