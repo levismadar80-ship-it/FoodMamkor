@@ -33,7 +33,7 @@
 7. **שינוי שם תמיד בשלושה צעדים (expand, migrate, contract):** (א) כל קורא של השם (קוד, סקריפטים, runbook) קורא את החדש ונופל לישן, ומדפיס איזה **שם** נמצא; פריסה. (ב) מוסיפים את החדש בפלטפורמה עם אותו ערך ומאמתים מהלוג שהשם החדש הוא זה שנקרא. (ג) רק אחרי שהקוד בלי fallback רץ פעם אחת וחלון ה-rollback עבר: מוחקים את הישן. מחיקה ב-production רק באישור ספיר.
 8. **שירות חדש לא מעתיק את כל המשתנים.** מוסיפים רק את מה שהשירות קורא לפי המרשם, וכל ערך משותף נכתב כהפניה (`${{FoodMamkor.NAME}}`) ולא כעותק, כך שהחלפת מפתח מגיעה לכולם ומחיקה בשירות אחד לא נשכחת בשני. כך נוצרו ממצאים 2, 3 ו-5.
 
-**שינוי השם של R2 לגיבוי, בפירוט** (ממצא 1): (א) **נעשה ב-MEH-4234, PR שני:** PR אחד משנה את `scripts/backup_production_db.py`, ‏`scripts/restore_from_backup.py` ואת ה-runbook ב-`docs/DEPLOYMENT.md` ביחד. ה-fallback יושב בתוך בדיקת `REQUIRED_ENV_VARS` (שיוצאת עם קוד 3 כשחסר משתנה), והסקריפט רושם בלוג `R2_BACKUP_ACCESS_KEY_ID` או `R2_BACKUP_ACCESS_KEY_ID read from R2_ACCESS_KEY_ID (legacy name)`. (ב) מוסיפים `R2_BACKUP_ACCESS_KEY_ID`, ‏`R2_BACKUP_SECRET_ACCESS_KEY`, ‏`R2_BACKUP_BUCKET` ב-backup-cron production, מוודאים שהשירות נפרס מחדש, ומחכים לריצה מתוזמנת אחת: check-in ירוק ב-Sentry, אובייקט חדש בדלי, ובלוג השם החדש. (ג) PR שמסיר את ה-fallback, ריצה מתוזמנת נוספת, ורק אז מחיקת השמות הישנים.
+**שינוי השם של R2 לגיבוי, בפירוט** (ממצא 1): (א) **נעשה ב-MEH-4234, PR שני:** PR אחד משנה את `scripts/backup_production_db.py`, ‏`scripts/restore_from_backup.py` ואת ה-runbook ב-`docs/DEPLOYMENT.md` ביחד. ה-fallback יושב בתוך בדיקת `REQUIRED_ENV_VARS` (שיוצאת עם קוד 3 כשחסר משתנה), והסקריפט רושם בלוג `Env R2_BACKUP_ACCESS_KEY_ID read from R2_BACKUP_ACCESS_KEY_ID` או `Env R2_BACKUP_ACCESS_KEY_ID read from R2_ACCESS_KEY_ID (legacy name)`. (ב) מוסיפים `R2_BACKUP_ACCESS_KEY_ID`, ‏`R2_BACKUP_SECRET_ACCESS_KEY`, ‏`R2_BACKUP_BUCKET` ב-backup-cron production, מוודאים שהשירות נפרס מחדש, ומחכים לריצה מתוזמנת אחת: check-in ירוק ב-Sentry, אובייקט חדש בדלי, ובלוג השם החדש. (ג) PR שמסיר את ה-fallback, ריצה מתוזמנת נוספת, ורק אז מחיקת השמות הישנים.
 
 ## ממצאים, 03/12/2026 (מהמלאי של Railway, Vercel ו-workflows)
 
@@ -153,7 +153,7 @@
 |---|---|
 | `BACKEND_URL` | `next.config.js` |
 | `EDGE_PROXY_SECRET` | `middleware.js` |
-| `NEXT_PHASE` | `lib/map-ssr-producers.js` |
+| `NEXT_PHASE` | `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
 | `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` +1 |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `lib/env.client.js`, `lib/env.server.js` |
@@ -188,7 +188,7 @@
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +2 |
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
-| `E2E_CLOUDINARY_STUB` | `e2e/flows/_cloudinary-stub.ts` |
+| `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
