@@ -341,8 +341,9 @@ nearest error boundary (`frontend/app/[locale]/error.js`) replaces the page for
 a widget the visitor never opened.
 
 **Held by:** an optional add-on loads through `optionalChunk()`
-(`frontend/lib/optional-chunk.js`), which renders nothing on a failed download
-and rethrows any other error. `scripts/checks/optional-chunk-guard.sh` (Repo
+(`frontend/lib/optional-chunk.js`), which tries a failed download once more
+after a second (17/12), renders nothing if that fails too, and rethrows any
+other error. `scripts/checks/optional-chunk-guard.sh` (Repo
 guards) fails a plain `dynamic(() => import(…))` outside its list of chunks the
 page needs (the /map map, the order sheet). Browser test:
 `frontend/e2e/flows/55-optional-chunk-failure.spec.ts`.
