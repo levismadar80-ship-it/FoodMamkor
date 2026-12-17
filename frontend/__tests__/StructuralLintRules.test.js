@@ -32,6 +32,12 @@ describe("structural/producer-path-owner", () => {
     ["const baseHref = producer.slug ? `/${producer.slug}` : `/producer/${producer.id}`;", "handCopiedRule"],
     ["router.push(slug ? `/${slug}` : `/producer/${id}`);", "handCopiedRule"],
     ["const h = p.slug\n  ? `/${p.slug}`\n  : `/producer/${p.id}`;", "handCopiedRule"],
+    ["const h = (slug && `/${slug}`) || `/producer/${id}`;", "handCopiedRule"],
+    // /producer/ after a prefix: the old line grep caught these anywhere on a line.
+    ["const h = `${SITE_URL}/producer/${p.slug}`;", "slugUnderProducer"],
+    ["const h = `https://mehamakor.co.il/producer/${p.slug}`;", "slugUnderProducer"],
+    ["const h = `/${locale}/producer/${p.slug}`;", "slugUnderProducer"],
+    ['const h = base + "/producer/" + p.slug;', "slugUnderProducer"],
   ])("reports %s", (code, id) => {
     expect(ids(R, code)).toEqual([id]);
   });
@@ -39,6 +45,9 @@ describe("structural/producer-path-owner", () => {
   it.each([
     "<a href={`/producer/${event.producer_id}`} />",
     '"/producer/" + p.id',
+    "const h = `${SITE_URL}/producer/${p.id}`;",
+    // slug elsewhere in the link is not the id slot.
+    "const h = `/producer/${p.id}?ref=${slug}`;",
     "<a href={`/${producer.slug}`} />",
     "const href = producerPath(p);",
     "// `/producer/${producer.slug}` in a comment is prose",

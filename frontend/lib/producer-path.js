@@ -11,7 +11,8 @@
  * So `/producer/${slug}` is always a dead link. That is exactly what the
  * surprise-bag row shipped with (`/producer/${producer.slug || producer.id}`)
  * — every bag on staging opened the not-found page. Build the path here and
- * nowhere else; `__tests__/ProducerPathGuard.test.js` fails on a hand-written
+ * nowhere else; the ESLint rule `structural/producer-path-owner`
+ * (eslint-rules/structural.mjs, MEH-3531) fails a hand-written
  * `/producer/${…slug…}`.
  *
  * A market organizer (`kind: "organizer"`) has no business page: both routes
