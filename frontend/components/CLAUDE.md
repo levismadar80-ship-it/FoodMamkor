@@ -130,6 +130,10 @@ copies, but check the look against the page you are matching.
 Copying 8+ lines from another file fails `scripts/checks/clone-ratchet.sh` (MEH-3464). A
 genuinely new primitive goes in `ui/` with the `Module / Purpose / Does NOT`
 header, a row here, and a guard when a hand-written copy would be easy to write.
+Before writing an accessible primitive by hand (menu, combobox, dialog, date
+picker, listbox), check React Aria first (Apache-2.0, RTL-aware, he-IL strings, unstyled);
+for how a discovery screen should behave, Open Food Network is the first
+open-source reference, ideas only (AGPL-3.0, no code copied). Workflow rule 45.
 
 **Rule of two (MEH-3612).** When a second feature needs to show a concept another
 feature already shows (allergens, a pickup time, a price with the regular price
