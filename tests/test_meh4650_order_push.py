@@ -158,8 +158,14 @@ def test_the_device_cap_is_a_409_in_hebrew(client, db, flag_on):
     [
         {"endpoint": "http://fcm.googleapis.com/x"},  # not https
         {"keys": {"p256dh": "B" + "a" * 86}},  # no auth key
-        {"endpoint": "https://e.example/" + "x" * 2100},  # too long
+        {"endpoint": "https://fcm.googleapis.com/" + "x" * 2100},  # too long
         {"keys": {"p256dh": "a b", "auth": "c" * 22}},  # not base64url
+        # MEH-4650 SSRF: the server POSTs to the endpoint, so only the
+        # browsers' push services are accepted, never an internal host.
+        {"endpoint": "https://169.254.169.254/latest/meta-data"},
+        {"endpoint": "https://backend.railway.internal/x"},
+        {"endpoint": "https://fcm.googleapis.com.evil.example/x"},
+        {"endpoint": "https://user@fcm.googleapis.com/x"},
     ],
 )
 def test_a_malformed_subscription_is_a_422(client, db, flag_on, bad):
