@@ -59,7 +59,7 @@ export function unlockOrderRing() {
 }
 
 /** True when a chime would sound now (the context was unlocked by a tap). */
-export function isRingUnlocked() {
+function isRingUnlocked() {
   return Boolean(ctx) && ctx.state === "running";
 }
 
