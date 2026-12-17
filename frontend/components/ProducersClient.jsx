@@ -72,6 +72,7 @@ import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
 import Pressable from "@/components/ui/Pressable";
+import { restoreTypedBeforeSubmit } from "@/lib/replay-prehydration-input"; // spec 17, WebKit
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -784,6 +785,9 @@ export default function ProducersClient({
   // Empty term flows through the same clear-q path as the 🔍 chip ×.
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    // An Enter before hydration can make React hydrate inside this very
+    // submit and write "" over the text first (WebKit, spec 17): restore it.
+    restoreTypedBeforeSubmit(e.currentTarget);
     // MEH-3153: read the field, not state. Text typed while the page hydrates
     // can sit in the DOM before React's state hears it (PrehydrationInputReplay
     // catches up later), and what the visitor sees in the box is what she means.

@@ -112,6 +112,19 @@ export function onEarlyInput(event) {
 function onSubmit(event) {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
+  restoreTypedBeforeSubmit(form);
+}
+
+/**
+ * Call first in a submit handler that reads its fields (ProducersClient).
+ * WebKit, 17/12 (spec 17): an Enter on a field React does not own yet reaches
+ * onSubmit above while the field is unowned, so its capture is kept; React then
+ * hydrates synchronously inside the same dispatch, the commit writes the
+ * rendered "" over the text, and the handler read "". Restoring here, where the
+ * field is owned, puts the typed text back before the read.
+ * @param {HTMLFormElement} form
+ */
+export function restoreTypedBeforeSubmit(form) {
   replayPrehydrationInput(form);
   // A field React does not own yet keeps its capture: a submit before
   // hydration is held and re-dispatched by React, and the field it reads may

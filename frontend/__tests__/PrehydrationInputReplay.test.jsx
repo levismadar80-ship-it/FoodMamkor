@@ -17,7 +17,7 @@ import { hydrateRoot as hydrate18 } from "react-dom/client";
 import * as React19 from "next/dist/compiled/react";
 import { renderToString as render19 } from "next/dist/compiled/react-dom/server.browser";
 import { hydrateRoot as hydrate19 } from "next/dist/compiled/react-dom/client";
-import { replayPrehydrationInput, startPrehydrationCapture, stopPrehydrationCapture, onEarlyInput, SETTLE_MS } from "@/lib/replay-prehydration-input";
+import { replayPrehydrationInput, restoreTypedBeforeSubmit, startPrehydrationCapture, stopPrehydrationCapture, onEarlyInput, SETTLE_MS } from "@/lib/replay-prehydration-input";
 import { PREHYDRATION_CAPTURE_KEY, PREHYDRATION_CAPTURE_SCRIPT, PREHYDRATION_EVENT_MARK } from "@/lib/prehydration-capture-inline";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -243,6 +243,58 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     expect(count).toBe(0);
     expect(seen.email).toBe("");
     React.act(() => root.unmount());
+  });
+
+  it("a submit that makes React hydrate inside its own dispatch still sends the typed text", async () => {
+    // WebKit, spec 17 (17/12): Enter on a field React does not own yet. The
+    // document's capture listener runs first, sees the field unowned and keeps
+    // the capture; React then hydrates synchronously inside the same submit,
+    // the commit writes the rendered "" over the text, and the form's handler
+    // read "" (no ?q=). The handler must restore before it reads.
+    let submitted = null;
+    function SearchForm() {
+      const [q, setQ] = React.useState("");
+      const ref = React.useRef(null);
+      return h(
+        "form",
+        {
+          onSubmit: (event) => {
+            event.preventDefault();
+            restoreTypedBeforeSubmit(event.currentTarget);
+            submitted = ref.current.value;
+          },
+        },
+        h("input", { id: "q", ref, type: "search", value: q, onChange: (event) => setQ(event.target.value) }),
+      );
+    }
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(h(SearchForm));
+    document.body.append(container);
+    stopPrehydrationCapture();
+    startPrehydrationCapture();
+    const el = container.querySelector("#q");
+    el.value = "לחם";
+    el.dispatchEvent(new Event("input", { bubbles: true })); // unowned: captured
+    const form = container.querySelector("form");
+    // The submit reaches the document's capture listener while the field is
+    // still unowned (the capture is kept), and only then does React own it:
+    // the order inside one dispatch, written out.
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    let root;
+    await React.act(async () => {
+      root = hydrateRoot(container, h(SearchForm));
+    });
+    const setNative = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    setNative.call(el, ""); // the hydration commit wrote the rendered "" over it
+    // React's own dispatch reaches the handler without a second native pass
+    // through the document listener: call the handler it rendered.
+    const props = form[Object.keys(form).find((k) => k.startsWith("__reactProps$"))];
+    await React.act(async () => {
+      props.onSubmit({ preventDefault() {}, currentTarget: form });
+    });
+    expect(submitted).toBe("לחם");
+    React.act(() => root.unmount());
+    container.remove();
   });
 
   it("a submit restores a wiped field before the form's own handler reads it, then lets go", async () => {
