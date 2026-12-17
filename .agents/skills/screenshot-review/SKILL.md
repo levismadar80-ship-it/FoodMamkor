@@ -77,6 +77,13 @@ is "not captured" (say which screenshot is missing).
 7. **New Hebrew text.** Any copy that appears for the first time went through
    `hebrew-content-writer` and `clarify`, and matches the card's approved
    table word for word.
+8. **Icons at their real size.** For every icon next to a word, cover the
+   word and name what the icon shows at the size it is drawn (often 14–16px).
+   If it reads as something else, that is a finding. On 15/12 the
+   «הזמנה במהמקור» bag drew as a square box at 14px; every test passed and
+   no reviewer was asked, because the question was not on this list. The same
+   icon for two different words, or two icons for one word across screens, is
+   a finding too.
 
 ## 3. Report
 

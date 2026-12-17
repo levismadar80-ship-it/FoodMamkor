@@ -10,109 +10,64 @@ Why (Sapir 16/12/2026, «אל תסגור pr סתם תבדוק לעומק לפנ�
 "superseded" was not superseded (#6464). A title or a comment that says
 "replaced by #N" is a claim; this checks it against the code.
 
-How, for each PR (diff = merge-base with origin/staging .. PR head):
-  0. If an open PR's head holds every non-merge commit of this PR (a train
-     merged the branch), that PR carries it, even where the train edited a
-     line later. A conflict resolved inside the PR's own merge commit is not
-     checked by this step.
-  1. Commits: each commit is on origin/staging, or inside the head of an open
-     PR (every open PR's head is fetched, so a train that carries it counts).
-  2. Added lines: each added non-blank line is in the same file on staging,
-     or in that file at the head of one open PR.
-  3. Removed lines (20+ characters): each is gone from that file on staging.
-     A removed line that is still there means the removal did not land.
-Verdict per PR, by the weakest part:
-  LANDED      every added line is on staging and no removed line is left
-  CARRIED #N  what is not on staging is in open PR #N (one PR that holds all
-              of it when there is one, else every PR that holds a part)
-  NOT FOUND   some added lines are on neither; the first ones are printed
-Exit: 0 all LANDED, 2 some CARRIED (close only after #N merges), 1 any NOT
-FOUND or an error. A line found elsewhere in the file is counted as present,
-so a moved line passes; this errs toward «present», so read the examples of
-a CARRIED or NOT FOUND verdict yourself. The PR's own comments are not read.
-Needs git and gh (gh api, REST only), run from the repo root.
+For each PR, compare the exact postimage of all paths changed since its
+merge base with staging. A deletion, mode change, binary, symlink or gitlink
+is part of that comparison. Only a single open PR can be an exact carrier.
+An ancestor with a later overlapping edit or revert is not proof.
+
+LANDED: exact postimages are on the pinned staging commit.
+CARRIED: exact postimages are all in one open PR, not necessarily staged.
+REVIEW NEEDED: exact comparison is inconclusive; inspect the semantic diff.
+An empty change is inconclusive, even if staging contains the head: an
+ancestor may have been reverted and the current merge base hides that diff.
+No verdict automatically closes a PR. Exit: 0 all LANDED, 2 any CARRIED only,
+1 any REVIEW NEEDED or Git error. Needs git and gh (REST only).
 """
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import uuid
 
 REPO = os.environ.get("LANDED_REPO", "levismadar80-ship-it/foodmamkor")
 BASE = os.environ.get("LANDED_BASE", "origin/staging")
 
 
 def git(*a, check=True):
-    r = subprocess.run(["git", *a], capture_output=True, text=True)
+    r = subprocess.run(["git", "--no-replace-objects", *a], capture_output=True, text=True)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(a)}: {r.stderr.strip()}")
     return r.stdout
 
 
-def show(ref, path):
-    r = subprocess.run(["git", "show", f"{ref}:{path}"], capture_output=True, text=True)
-    return r.stdout if r.returncode == 0 else ""
+def changed_paths(a, b):
+    args = ["git", "--no-replace-objects", "diff", "--no-relative", "--no-ext-diff", "--no-textconv", "--name-only", "-z",
+            "--no-renames", "--ignore-submodules=none", a, b, "--"]
+    result = subprocess.run(args, capture_output=True)
+    if result.returncode:
+        raise RuntimeError(result.stderr.decode(errors="replace").strip())
+    return set(result.stdout.split(b"\0")) - {b""}
 
 
-def changes(base, head):
-    """{path: (added_lines, removed_lines)} for base..head, text files only."""
-    out = {}
-    cur = None
-    for l in git("diff", "-U0", "--no-renames", base, head).splitlines():
-        if l.startswith("+++ "):
-            cur = None if l.endswith("/dev/null") else l[6:]
-            if cur is not None:
-                out.setdefault(cur, ([], []))
-        elif l.startswith("--- "):
-            pass
-        elif cur is not None and l.startswith("+") and l[1:].strip():
-            out[cur][0].append(l[1:].strip())
-        elif l.startswith("-") and l[1:].strip() and len(l[1:].strip()) >= 20:
-            # a removed line of a file that still exists on the head
-            if cur is not None:
-                out[cur][1].append(l[1:].strip())
-    return out
+def judge(base, head, stage, others):
+    touched = changed_paths(base, head)
+    if not touched:
+        return "REVIEW NEEDED", None, set()
+    differs = touched & changed_paths(head, stage)
+    if not differs:
+        return "LANDED", None, set()
+    for label, ref in sorted(others.items(), key=lambda item: int(item[0][1:])):
+        if not (touched & changed_paths(head, ref)):
+            return "CARRIED", label, differs
+    return "REVIEW NEEDED", None, differs
 
 
-def judge(base, head, base_ref, others):
-    """others: {label: ref}. Returns (verdict, carriers, missing, left).
-
-    carriers: one open PR that holds everything not on staging when there is
-    one, else every PR that holds a part of it."""
-    missing, left, needs = [], [], []
-    cache = {}
-    def at(ref, path):
-        if (ref, path) not in cache:
-            cache[(ref, path)] = show(ref, path)
-        return cache[(ref, path)]
-    def has_line(text, line):
-        return any(line == x.strip() for x in text.splitlines())
-    for path, (added, removed) in changes(base, head).items():
-        on_base = at(base_ref, path)
-        for a in added:
-            if a in on_base:
-                continue
-            hits = {lab for lab, ref in others.items() if a in at(ref, path)}
-            if hits:
-                needs.append(hits)
-            else:
-                missing.append(f"{path}: {a[:100]}")
-        for r in removed:
-            if not has_line(on_base, r):
-                continue
-            # a carrier still has the file but no longer this line
-            hits = {lab for lab, ref in others.items()
-                    if (t := at(ref, path)) and not has_line(t, r)}
-            if hits:
-                needs.append(hits)
-            else:
-                left.append(f"{path}: still has «{r[:90]}»")
-    if missing or left:
-        return "NOT FOUND", set().union(*needs) if needs else set(), missing, left
-    if needs:
-        whole = set.intersection(*needs)
-        return "CARRIED", ({sorted(whole)[0]} if whole else set().union(*needs)), missing, left
-    return "LANDED", set(), missing, left
+def classify(head, stage, others):
+    bases = git("merge-base", "--all", stage, head, check=False).splitlines()
+    if len(bases) != 1:
+        return "REVIEW NEEDED", None, set()
+    return judge(bases[0], head, stage, others)
 
 
 def open_prs(skip):
@@ -129,79 +84,119 @@ def open_prs(skip):
         page += 1
 
 
-def fetch(n):
-    git("fetch", "-q", "origin", f"+pull/{n}/head:refs/landed/pr{n}")
-    return f"refs/landed/pr{n}"
-
-
 def main(nums):
-    git("fetch", "-q", "origin", BASE.split("/", 1)[1])
-    others = {f"#{n}": fetch(n) for n in open_prs(set(nums))}
+    if not BASE.startswith("origin/"):
+        raise RuntimeError("LANDED_BASE must name origin/<branch>")
+    branch = "refs/heads/" + BASE.removeprefix("origin/")
+    git("check-ref-format", branch)
+    namespace = "refs/landed/check-" + uuid.uuid4().hex
+    refs = []
+
+    def pin(source, key):
+        target = f"{namespace}/{key}"
+        refs.append(target)
+        git("fetch", "-q", "--no-tags", "--no-prune", "--no-prune-tags",
+            "--no-write-fetch-head", "--refmap=", "origin", f"{source}:{target}")
+        return git("rev-parse", "--verify", target + "^{commit}").strip()
+
     worst = 0
-    for n in nums:
-        head = fetch(n)
-        base = git("merge-base", BASE, head).strip()
-        commits = git("rev-list", f"{base}..{head}").split()
-        # merge commits are left out of step 0: a train re-merges the members
-        # itself, so the PR's own merge commit is never in it.
-        own = git("rev-list", "--no-merges", f"{base}..{head}").split()
-        on_base = sum(1 for c in commits
-                      if subprocess.run(["git", "merge-base", "--is-ancestor", c, BASE]).returncode == 0)
-        verdict, carriers, missing, left = judge(base, head, BASE, others)
-        if verdict != "LANDED":
-            # Stronger than lines: an open PR whose head holds every commit
-            # (a train that merged this branch, even if it edited a line later).
-            whole = [lab for lab, ref in others.items()
-                     if own and all(subprocess.run(["git", "merge-base", "--is-ancestor", c, ref]).returncode == 0
-                                    for c in own)]
-            if whole:
-                verdict, carriers, missing, left = "CARRIED", {sorted(whole, key=lambda x: int(x[1:]))[-1]}, [], []
-        label = verdict + (" " + " ".join(sorted(carriers)) if verdict == "CARRIED" else "")
-        print(f"#{n}: {label} — {len(commits)} commits, {on_base} on staging")
-        for m in (missing + left)[:6]:
-            print(f"    {m}")
-        if verdict == "CARRIED":
-            print(f"    close only after {', '.join(sorted(carriers))} merges")
-        worst = max(worst, {"LANDED": 0, "CARRIED": 2, "NOT FOUND": 3}[verdict])
-    return {0: 0, 2: 2, 3: 1}[worst]
+    try:
+        nums = list(dict.fromkeys(nums))
+        stage = pin(branch, "stage")
+        print(f"Compared with {BASE} at {stage}")
+        others = {f"#{n}": pin(f"refs/pull/{n}/head", f"pr{n}")
+                  for n in open_prs(set(nums))}
+        for n in nums:
+            head = pin(f"refs/pull/{n}/head", f"pr{n}")
+            verdict, carrier, differs = classify(head, stage, others)
+            print(f"#{n}: {verdict}" + (f" {carrier}" if carrier else ""))
+            for path in sorted(differs)[:6]:
+                print(f"    staging postimage differs: {os.fsdecode(path)!r}")
+            if verdict == "CARRIED":
+                print(f"    recheck staging after {carrier} lands")
+            worst = max(worst, {"LANDED": 0, "CARRIED": 2, "REVIEW NEEDED": 3}[verdict])
+        return {0: 0, 2: 2, 3: 1}[worst]
+    finally:
+        for target in refs:
+            git("update-ref", "-d", target, check=False)
 
 
 def self_test():
-    """Builds a small repo with one case per verdict and runs judge() on it."""
-    d = tempfile.mkdtemp()
-    def g(*a):
-        subprocess.run(["git", "-C", d, *a], check=True, capture_output=True,
-                       env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
-                            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
-    def write(name, text):
-        with open(os.path.join(d, name), "w") as f:
-            f.write(text)
-    def commit(msg):
-        g("add", "-A"); g("commit", "-qm", msg)
-        return subprocess.run(["git", "-C", d, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    g("init", "-q", "-b", "staging")
-    write("a.txt", "one\nan old line that is long enough to count\n")
-    root = commit("root")
-    g("checkout", "-q", "-b", "pr"); write("a.txt", "one\ntwo\n"); pr = commit("pr: add two, drop old")
-    g("checkout", "-q", "-b", "train", root); write("a.txt", "one\ntwo\n"); train = commit("train carries it")
-    g("checkout", "-q", "-b", "landed", root); write("a.txt", "zero\none\ntwo\n"); landed = commit("staging got it")
-    cwd = os.getcwd(); os.chdir(d)
-    cases = [
-        ("content on staging → LANDED", landed, {}, "LANDED"),
-        ("content only in an open PR → CARRIED", root, {"#9": train}, "CARRIED"),
-        ("content nowhere → NOT FOUND", root, {}, "NOT FOUND"),
-    ]
-    bad = 0
-    try:
-        for name, base_ref, others, want in cases:
-            got = judge(root, pr, base_ref, others)[0]
-            ok = got == want
-            bad += not ok
-            print(f"  {'ok  ' if ok else 'FAIL'} {name} (got {got})")
-    finally:
-        os.chdir(cwd)
-    print("landed-check self-test:", "OK" if not bad else "FAIL")
-    return 1 if bad else 0
+    cwd = os.getcwd()
+    env = {**os.environ, "GIT_AUTHOR_NAME": "test", "GIT_AUTHOR_EMAIL": "test@example.com",
+           "GIT_COMMITTER_NAME": "test", "GIT_COMMITTER_EMAIL": "test@example.com"}
+
+    def g(*args):
+        return subprocess.run(["git", *args], check=True, capture_output=True,
+                              env=env, text=True).stdout.strip()
+
+    def write(name, data):
+        with open(name, "wb") as f:
+            f.write(data)
+
+    def commit(label):
+        g("add", "-A")
+        g("commit", "--allow-empty", "-qm", label)
+        return g("rev-parse", "HEAD")
+
+    with tempfile.TemporaryDirectory() as d:
+        os.chdir(d)
+        try:
+            g("init", "-q", "-b", "staging")
+            g("config", "core.filemode", "true")
+            write("a.txt", b"x\n")
+            write("b.txt", b"b\n")
+            root = commit("root")
+
+            def branch(label, change):
+                g("checkout", "--detach", "-q", root)
+                change()
+                return commit(label)
+
+            remove = branch("delete", lambda: os.remove("a.txt"))
+            exact_remove = branch("squash delete", lambda: os.remove("a.txt"))
+            binary = branch("binary", lambda: write("binary.raw", b"\0bytes"))
+            mode = branch("mode only", lambda: os.chmod("a.txt", 0o755))
+            target = branch("exact added", lambda: write("a.txt", b"target\n"))
+            exact_target = branch("squash added", lambda: write("a.txt", b"target\n"))
+            substring = branch("substring", lambda: write("a.txt", b"longer-target-suffix\n"))
+            same_file = branch("same-file edit", lambda: write("a.txt", b"target\nextra\n"))
+            odd = branch("newline path", lambda: write("line\nbreak.txt", b"added\n"))
+
+            def both_changes():
+                write("a.txt", b"target\n")
+                write("b.txt", b"changed\n")
+
+            both = branch("two paths", both_changes)
+            right = branch("second path", lambda: write("b.txt", b"changed\n"))
+            g("checkout", "--detach", "-q", target)
+            write("a.txt", b"x\n")
+            reverted = commit("revert")
+
+            cases = [
+                ("whole-file deletion not staged", remove, root, {}, "REVIEW NEEDED"),
+                ("whole-file deletion staged", remove, exact_remove, {}, "LANDED"),
+                ("binary diff", binary, root, {}, "REVIEW NEEDED"),
+                ("mode diff", mode, root, {}, "REVIEW NEEDED"),
+                ("substring is no proof", target, substring, {}, "REVIEW NEEDED"),
+                ("same-file follow-up needs review", target, same_file, {}, "REVIEW NEEDED"),
+                ("newlines in a path", odd, root, {}, "REVIEW NEEDED"),
+                ("exact squash", target, exact_target, {}, "LANDED"),
+                ("true ancestor then reverted", target, reverted, {}, "REVIEW NEEDED"),
+                ("ancestor with empty current diff", target, target, {}, "REVIEW NEEDED"),
+                ("single full carrier", both, root, {"#8": both}, "CARRIED"),
+                ("split carriers are no proof", both, root, {"#8": target, "#9": right},
+                 "REVIEW NEEDED"),
+            ]
+            failures = []
+            for name, head, stage, others, want in cases:
+                got = classify(head, stage, others)[0]
+                print(f"{'ok' if got == want else 'FAIL'}: {name} ({got})")
+                if got != want:
+                    failures.append(name)
+            return bool(failures)
+        finally:
+            os.chdir(cwd)
 
 
 if __name__ == "__main__":

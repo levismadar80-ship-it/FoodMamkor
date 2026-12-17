@@ -435,9 +435,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
     change — surface every non-docs file before proceeding. Before a
     close-without-merge, run `python scripts/pr/landed-check.py <pr>`: close
-    only on LANDED, or on CARRIED once that PR merged, and quote its line in
-    the close comment; NOT FOUND stays open until the missing lines are
-    placed or Sapir drops them (Sapir 16/12: «אל תסגור pr סתם»).
+    only after verifying the complete diff and a current LANDED result, and
+    quote its line in the close comment. CARRIED can name a draft or other-base
+    PR and must be checked again on staging after the carrier merges. REVIEW
+    NEEDED stays open until the work is preserved
+    or Sapir drops it (Sapir 16/12: «אל תסגור pr סתם»).
 27. **Search Linear before opening any new issue.** `list_issues` on the title's
     nouns + synonyms; overlap in an active state → extend / ask fold-sibling-new,
     never open silently (unless told "skip duplicate-check").
