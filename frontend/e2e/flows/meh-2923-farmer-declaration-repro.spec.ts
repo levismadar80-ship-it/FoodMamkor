@@ -87,15 +87,15 @@ test.describe("MEH-2923 grower declaration — 2 of 3 boxes on «ירקות»", 
       const boxes = await page.getByTestId("register-frame-category").locator(DECLARATIONS).all();
       for (const [i, cb] of boxes.entries()) if (i !== skip) await cb.check();
       await page.getByTestId("register-category-submit").click();
-      await page.waitForTimeout(1500);
-      const confirm = await page.getByTestId("register-frame-confirm").isVisible();
       const alert = page.getByTestId("register-frame-category").getByRole("alert");
-      const alertText = (await alert.count()) ? await alert.first().innerText() : "";
+      // Web-first: wait for the outcome itself, not a fixed 1.5 s.
+      await expect(alert.first()).toBeVisible();
+      await expect(page.getByTestId("register-frame-confirm"), "reached the inbox-check screen").toBeHidden();
+      const confirm = false;
+      const alertText = await alert.first().innerText();
       await page.screenshot({ path: `test-results/meh-2923-skip-${skip + 1}.png`, fullPage: false });
       console.log(`MEH-2923 skip#${skip + 1}: confirm=${confirm} posts=${posts.length} alert="${alertText}" body=${posts[0] || ""}`);
-      expect(confirm, "reached the inbox-check screen").toBe(false);
       expect(posts, "POST /auth/register/producer fired").toHaveLength(0);
-      await expect(alert.first()).toBeVisible();
     });
   }
 
