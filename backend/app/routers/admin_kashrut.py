@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404
 from app.auth import require_admin
@@ -160,10 +161,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
 
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
 
     now = utc_now()
     is_cert = str(req.badge_code) in CERT_BADGE_CODES
@@ -341,10 +339,7 @@ def revoke_kashrut_badge(
 
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
 
     for sibling in (
         db.query(KashrutBadgeRequest)

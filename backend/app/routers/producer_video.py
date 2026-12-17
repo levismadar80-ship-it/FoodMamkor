@@ -20,6 +20,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.auth import require_admin, require_producer
 from app.database import get_db
@@ -80,10 +81,7 @@ def _parse_or_422(raw: str) -> ParsedVideo:
 def _locked_producer(db: Session, producer_id: object) -> Producer:
     p = db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
     if p is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     return p
 
 
@@ -146,10 +144,7 @@ def get_my_video(
 ) -> OwnerVideoOut:
     p = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if p is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     return _owner_view(p)
 
 

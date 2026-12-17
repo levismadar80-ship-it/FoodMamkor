@@ -2,12 +2,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.producer_queries import business_not_found
 from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
-from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
@@ -111,10 +111,7 @@ def get_my_producer(
         .first()
     )
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
     attach_customer_questions(producer)  # MEH-4463
@@ -191,10 +188,7 @@ def set_dismissed_hint(
     )
     if not producer:
         # The existing code and words (he.json error.api), not new copy.
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     value = set_dismissed(producer, data.key, data.dismissed)
     db.commit()
     return DismissHintOut(
@@ -221,10 +215,7 @@ def set_availability_state(
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
     return set_owner_availability(db, producer, data)
 
@@ -252,10 +243,7 @@ def confirm_availability(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     now = datetime.now(timezone.utc)
     producer.availability_confirmed_at = now  # type: ignore[assignment]
     producer.last_active_at = utc_now()  # type: ignore[assignment]
@@ -273,10 +261,7 @@ def dashboard(
     route. The richer analytics live at /producers/me/analytics."""
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
 
     favorites_count = (
         db.query(func.count(Favorite.producer_id))

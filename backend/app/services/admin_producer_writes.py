@@ -21,6 +21,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.data.cities import canonical_city  # MEH-3475
 from app.models import DeliveryArea, Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
@@ -355,10 +356,7 @@ def admin_update_producer_row(
 ) -> Producer:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
 
     payload = data.model_dump(exclude_unset=True)
     # MEH-2502: status moves only through approve / reject / toggle-status —

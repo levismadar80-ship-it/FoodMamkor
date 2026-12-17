@@ -427,6 +427,19 @@ def attach_favorites_count(producer: Any, db: Session) -> Any:
     return producer
 
 
+def business_not_found() -> HTTPException:
+    """The one 404 for a business that is missing or hidden from this caller.
+
+    Every route answers it with the same body, so a stranger cannot tell a
+    pending business from one that does not exist (test_analytics' oracle
+    test). Raise it: ``raise business_not_found()``.
+    """
+    return HTTPException(
+        status_code=404,
+        detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+    )
+
+
 def get_producer_or_404(db: Session, producer_id: UUID) -> Producer:
     """Fetch a single producer by id or raise the project-standard 404.
 
@@ -437,10 +450,7 @@ def get_producer_or_404(db: Session, producer_id: UUID) -> Producer:
     """
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     return producer
 
 
