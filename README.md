@@ -69,6 +69,8 @@ cp .env.example .env       # then fill in JWT_SECRET_KEY + ANTHROPIC_API_KEY
 docker-compose up --build  # frontend on :3000, backend on :8000
 ```
 
+The frontend build reads `backend/openapi.json` through a second build context, so it needs Docker Compose 2.17 or newer (`docker compose version`).
+
 ## Pre-commit hooks (MEH-496)
 
 Install once per clone — runs `ruff` + `ruff-format` on backend changes and
