@@ -43,7 +43,8 @@ describe("HomeLocationChip (Sapir 13/12)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(chip());
     expect(chip()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("location-modal-near-me"));
+    // The window is a lazy chunk (LocationModal.jsx): it appears once loaded.
+    expect(await screen.findByRole("dialog")).toContainElement(screen.getByTestId("location-modal-near-me"));
     expect(screen.getByText("modals.location.title")).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByTestId("location-modal-near-me")));
     expect(onNearMe).toHaveBeenCalledWith({ inPlace: true });
@@ -55,18 +56,19 @@ describe("HomeLocationChip (Sapir 13/12)", () => {
     const onSelectCity = vi.fn();
     render(<HomeLocationChip {...base} onNearMe={onNearMe} onSelectCity={onSelectCity} userCity="חיפה" />);
     fireEvent.click(chip());
-    await act(async () => fireEvent.click(screen.getByTestId("location-modal-near-me")));
+    await act(async () => fireEvent.click(await screen.findByTestId("location-modal-near-me")));
     expect(screen.getByRole("dialog")).toHaveTextContent("modals.location.geo_denied");
     fireEvent.click(screen.getByTestId("location-modal-saved-city"));
     expect(onSelectCity).toHaveBeenCalledWith("חיפה");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("Esc closes the window and does not reach a sheet listening on window under it", () => {
+  it("Esc closes the window and does not reach a sheet listening on window under it", async () => {
     const below = vi.fn();
     window.addEventListener("keydown", below);
     render(<HomeLocationChip {...base} />);
     fireEvent.click(chip());
+    await screen.findByRole("dialog");
     fireEvent.keyDown(document, { key: "Escape" });
     window.removeEventListener("keydown", below);
     expect(screen.queryByRole("dialog")).toBeNull();

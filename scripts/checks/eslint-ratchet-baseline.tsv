@@ -2106,7 +2106,7 @@ frontend/components/HeroSearch.jsx	@next/next/no-img-element	1
 frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
 frontend/components/InstallPrompt.jsx	react-hooks/refs	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
-frontend/components/LocationModal.jsx	design-system/no-html-heading	1
+frontend/components/LocationModalDialog.jsx	design-system/no-html-heading	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
 frontend/components/MapProducerCard.jsx	design-system/no-html-heading	1
 frontend/components/OrderDateRow.jsx	no-restricted-syntax	1

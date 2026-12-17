@@ -765,15 +765,9 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
       vi.useFakeTimers();
       const key = PREHYDRATION_CAPTURE_KEY;
       const saved = window[key];
-      const real = document.addEventListener;
-      let listener;
       delete window[key];
-      document.addEventListener = (type, fn) => {
-        if (type === "input") listener = fn;
-      };
       try {
-        new Function(PREHYDRATION_CAPTURE_SCRIPT)();
-        document.addEventListener = real;
+        const { input: listener } = installHeadScript();
         const map = window[key];
         const input = mount();
         owned(input, "");
@@ -785,7 +779,6 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
         expect(map.get(input)).toBe("לחם");
         input.remove();
       } finally {
-        document.addEventListener = real;
         window[key] = saved;
         vi.useRealTimers();
       }
@@ -876,18 +869,10 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
         vi.useFakeTimers();
         const key = PREHYDRATION_CAPTURE_KEY;
         const saved = window[key];
-        const real = document.addEventListener;
-        let listener;
         delete window[key];
-        document.addEventListener = (type, fn) => {
-          if (type === "input") listener = fn;
-        };
         try {
-          new Function(PREHYDRATION_CAPTURE_SCRIPT)();
-          document.addEventListener = real;
-          run(listener, window[key]);
+          run(installHeadScript().input, window[key]);
         } finally {
-          document.addEventListener = real;
           window[key] = saved;
           vi.useRealTimers();
         }
