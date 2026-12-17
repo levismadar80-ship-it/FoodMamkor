@@ -74,7 +74,9 @@ def test_an_unknown_tool_is_not_stored_as_a_name(client, db):
     assert rows == {("mehamakor", "client", "Claude"): 1}
 
 
-def test_a_broken_writer_never_breaks_the_call_and_keeps_the_counts(client, db, monkeypatch):
+def test_a_broken_writer_never_breaks_the_call_and_keeps_the_counts(
+    client, db, monkeypatch
+):
     def broken():
         raise RuntimeError("db down")
 
@@ -96,7 +98,9 @@ def test_a_broken_writer_never_breaks_the_call_and_keeps_the_counts(client, db, 
 def test_a_call_writes_nothing_until_the_flush_is_due(client, db, monkeypatch):
     # The fix for the rule-5a finding: no second DB connection inside a call.
     monkeypatch.setattr(agent_usage_module, "FLUSH_SECONDS", 3600.0)
-    monkeypatch.setattr(agent_usage_module, "_last_flush", agent_usage_module.time.monotonic())
+    monkeypatch.setattr(
+        agent_usage_module, "_last_flush", agent_usage_module.time.monotonic()
+    )
     _post(client, "tools/call", {"name": "list_categories", "arguments": {}})
     db.expire_all()
     assert db.query(AgentUsageDaily).count() == 0
@@ -115,10 +119,30 @@ def test_admin_analytics_shows_the_last_30_days_only(client, db):
     today = israel_today()
     db.add_all(
         [
-            AgentUsageDaily(day=today, server="mehamakor", kind="client", name="Claude", calls=5),
-            AgentUsageDaily(day=today - timedelta(days=29), server="mehamakor", kind="client", name="ChatGPT", calls=2),
-            AgentUsageDaily(day=today - timedelta(days=30), server="mehamakor", kind="client", name="Gemini", calls=9),
-            AgentUsageDaily(day=today, server="mehamakor", kind="tool", name="search_businesses", calls=4),
+            AgentUsageDaily(
+                day=today, server="mehamakor", kind="client", name="Claude", calls=5
+            ),
+            AgentUsageDaily(
+                day=today - timedelta(days=29),
+                server="mehamakor",
+                kind="client",
+                name="ChatGPT",
+                calls=2,
+            ),
+            AgentUsageDaily(
+                day=today - timedelta(days=30),
+                server="mehamakor",
+                kind="client",
+                name="Gemini",
+                calls=9,
+            ),
+            AgentUsageDaily(
+                day=today,
+                server="mehamakor",
+                kind="tool",
+                name="search_businesses",
+                calls=4,
+            ),
         ]
     )
     db.commit()
@@ -136,7 +160,11 @@ def test_admin_analytics_shows_the_last_30_days_only(client, db):
 
 def test_no_calls_is_an_empty_summary(db):
     assert summary(db) == {
-        "days": 30, "requests": 0, "active_days": 0, "clients": [], "tools": [],
+        "days": 30,
+        "requests": 0,
+        "active_days": 0,
+        "clients": [],
+        "tools": [],
     }
 
 
@@ -149,7 +177,13 @@ _BETTER_STACK_UA = (
 
 @pytest.mark.parametrize(
     "user_agent",
-    [_BETTER_STACK_UA, "betterstack-monitor/1", "BetterUptime", "mehamakor-mcp-journey/1.0"],
+    [
+        _BETTER_STACK_UA,
+        "betterstack-monitor/1",
+        "BetterUptime",
+        "mehamakor-mcp-journey/1.0",
+        "mehamakor-agent-questions",
+    ],
 )
 def test_monitor_and_journey_user_agents_are_not_counted(client, db, user_agent):
     _post(client, "tools/list", user_agent=user_agent)
@@ -159,4 +193,6 @@ def test_monitor_and_journey_user_agents_are_not_counted(client, db, user_agent)
 def test_a_normal_agent_user_agent_is_still_counted_beside_the_monitor(client, db):
     _post(client, "tools/list", user_agent=_BETTER_STACK_UA)
     _post(client, "tools/list", user_agent="Claude-User/1.0")
-    assert {k[1:]: v for k, v in _rows(db).items() if k[1] == "client"} == {("client", "Claude"): 1}
+    assert {k[1:]: v for k, v in _rows(db).items() if k[1] == "client"} == {
+        ("client", "Claude"): 1
+    }

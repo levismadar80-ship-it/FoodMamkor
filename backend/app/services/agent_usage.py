@@ -66,7 +66,7 @@ _FAMILIES: tuple[tuple[str, str], ...] = (
 )
 OTHER = "Other"
 
-# MEH-4593: requests that are our own uptime monitor or journey test, not an
+# MEH-4593: requests that are our own uptime monitor, journey test or agent-questions script, not an
 # assistant. Not counted at all (no client row, no tool row, no business row).
 # Better Stack's monitors send a User-Agent beginning "Better Stack Better
 # Uptime Bot" (https://betterstack.com/docs/uptime/frequently-asked-questions).
@@ -76,6 +76,7 @@ _NOT_COUNTED = (
     "better uptime",
     "betteruptime",
     "mehamakor-mcp-journey",
+    "mehamakor-agent-questions",
 )
 IGNORED = "ignored"
 SUMMARY_DAYS = 30
