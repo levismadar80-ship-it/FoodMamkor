@@ -28,6 +28,12 @@
  *     listener sees the field as owned and already emptied; the mark tells it
  *     this is the keystroke that was captured, not a new one.
  *
+ * MEH-3080: a trusted keystroke on an owned field drops the capture, but React
+ * attaches props to a node while rendering, BEFORE it commits, so a keystroke
+ * in that window is owned yet reaches no state (React restores the rendered
+ * value). One tick later, if the field is back at the rendered value and no newer
+ * keystroke came, the text is captured again (`keep`; the module does the same).
+ *
  * Its listener stays for the life of the page (an anonymous listener in an
  * inline script cannot be removed); after hydration it only drops captures on
  * trusted keystrokes, which costs one Object.keys per input event.
@@ -41,4 +47,4 @@ export { PREHYDRATION_CAPTURE_KEY, PREHYDRATION_EVENT_MARK };
 
 // The key is written out, not interpolated: no value is spliced into code.
 // PrehydrationInputReplay.test.jsx pins it to PREHYDRATION_CAPTURE_KEY.
-export const PREHYDRATION_CAPTURE_SCRIPT = `(function(){var w=window,k="__mehPrehydrationCapture";if(w[k]||typeof WeakMap==="undefined")return;var m=new WeakMap();w[k]=m;function owned(el){var ks=Object.keys(el);for(var i=0;i<ks.length;i++){if(ks[i].indexOf("__reactProps$")===0)return true}return false}document.addEventListener("input",function(e){var t=e.target;if(!t||(t.tagName!=="INPUT"&&t.tagName!=="TEXTAREA"))return;if(owned(t)){if(e.isTrusted&&!e.__mehPrehydrationEvent)m.delete(t);return}e.__mehPrehydrationEvent=1;m.set(t,t.value)},true)})();`;
+export const PREHYDRATION_CAPTURE_SCRIPT = `(function(){var w=window,k="__mehPrehydrationCapture";if(w[k]||typeof WeakMap==="undefined")return;var m=new WeakMap();w[k]=m;function props(el){var ks=Object.keys(el);for(var i=0;i<ks.length;i++){if(ks[i].indexOf("__reactProps$")===0)return el[ks[i]]}return null}function keep(t,e){var v=t.value;t.__mehLastKeystroke=e;setTimeout(function(){if(t.__mehLastKeystroke!==e||m.has(t))return;var p=props(t);if(p&&p.value!=null&&typeof p.onChange==="function"&&t.value===String(p.value)&&v!==t.value)m.set(t,v)},0)}function owned(el){var ks=Object.keys(el);for(var i=0;i<ks.length;i++){if(ks[i].indexOf("__reactProps$")===0)return true}return false}document.addEventListener("input",function(e){var t=e.target;if(!t||(t.tagName!=="INPUT"&&t.tagName!=="TEXTAREA"))return;if(owned(t)){if(e.isTrusted&&!e.__mehPrehydrationEvent){m.delete(t);keep(t,e)}return}e.__mehPrehydrationEvent=1;m.set(t,t.value)},true)})();`;

@@ -447,6 +447,104 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     window[key] = saved;
   });
 
+  // MEH-3080: the window between "React attached its props to the node" and
+  // "React committed the tree". A keystroke there reaches no state: React
+  // restores the rendered "" over it, and the owned-field rule (above) had
+  // already dropped the capture, so nothing could put the text back. Measured
+  // on WebKit under load: the home hero search lost "חלב" in 12 of 12 loads.
+  describe("a keystroke in the props-attached, not-yet-committed window (MEH-3080)", () => {
+    const owned = (input, value) => {
+      input["__reactProps$test"] = { value, onChange: () => {} };
+    };
+    const mount = () => {
+      const input = document.createElement("input");
+      input.type = "text";
+      document.body.append(input);
+      return input;
+    };
+
+    it("module: keeps the text when React restored the rendered value over it", () => {
+      vi.useFakeTimers();
+      try {
+        const input = mount();
+        owned(input, "");
+        input.value = "לחם";
+        onEarlyInput({ target: input, isTrusted: true });
+        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false); // sync: dropped, as before
+        input.value = ""; // React's controlled-input restore, end of the dispatch
+        vi.runAllTimers();
+        expect(window[PREHYDRATION_CAPTURE_KEY].get(input)).toBe("לחם");
+        input.remove();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("module: control, React took the keystroke, so nothing is captured", () => {
+      vi.useFakeTimers();
+      try {
+        const input = mount();
+        owned(input, "");
+        input.value = "לחם";
+        onEarlyInput({ target: input, isTrusted: true });
+        owned(input, "לחם"); // React re-rendered with the new state; the DOM keeps the text
+        vi.runAllTimers();
+        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
+        input.remove();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("module: control, a later keystroke supersedes the check", () => {
+      vi.useFakeTimers();
+      try {
+        const input = mount();
+        owned(input, "");
+        input.value = "ל";
+        onEarlyInput({ target: input, isTrusted: true });
+        input.value = "לח";
+        owned(input, "לח");
+        onEarlyInput({ target: input, isTrusted: true });
+        vi.runAllTimers();
+        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
+        input.remove();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("head script: keeps the text when React restored the rendered value over it", () => {
+      vi.useFakeTimers();
+      const key = PREHYDRATION_CAPTURE_KEY;
+      const saved = window[key];
+      const real = document.addEventListener;
+      let listener;
+      delete window[key];
+      document.addEventListener = (type, fn) => {
+        listener = fn;
+      };
+      try {
+        new Function(PREHYDRATION_CAPTURE_SCRIPT)();
+        document.addEventListener = real;
+        const map = window[key];
+        const input = mount();
+        owned(input, "");
+        input.value = "לחם";
+        listener({ target: input, isTrusted: true });
+        expect(map.has(input)).toBe(false);
+        input.value = "";
+        vi.runAllTimers();
+        expect(map.get(input)).toBe("לחם");
+        input.remove();
+      } finally {
+        document.addEventListener = real;
+        window[key] = saved;
+        vi.useRealTimers();
+      }
+    });
+  });
+
   it("the module drops a capture only for an unmarked trusted event on an owned field", () => {
     const input = document.createElement("input");
     input.type = "text";

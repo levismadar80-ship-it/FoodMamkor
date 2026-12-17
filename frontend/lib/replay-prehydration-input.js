@@ -100,7 +100,35 @@ export function onEarlyInput(event) {
   // <head> script (or this listener, if it ran first) marked such an event
   // while the field was still unowned. Measured on WebKit, local production
   // build: 5 of 6 /producers loads lost the text this way.
-  if (event.isTrusted && !event[PREHYDRATION_EVENT_MARK]) forget(event.target);
+  if (event.isTrusted && !event[PREHYDRATION_EVENT_MARK]) {
+    forget(event.target);
+    keepIfReactLostIt(event);
+  }
+}
+
+/**
+ * MEH-3080: React attaches its props to a server-rendered node while it
+ * renders the tree, BEFORE it commits. A keystroke in that window finds the
+ * node "owned", but its onChange sets state on a tree not mounted yet, and
+ * React then restores the rendered value over the text. The drop above must not
+ * be the end of it: one tick later, if the field is back at the rendered value
+ * and no newer keystroke has arrived, the text was lost, so it is captured again
+ * for the replay passes that start once hydration commits. If React took the
+ * keystroke, the field keeps the text and nothing is captured.
+ * Mirrored in lib/prehydration-capture-inline.js.
+ * @param {any} event
+ */
+function keepIfReactLostIt(event) {
+  const el = event.target;
+  if (!isTextField(el)) return;
+  const typed = el.value;
+  el.__mehLastKeystroke = event;
+  setTimeout(() => {
+    if (el.__mehLastKeystroke !== event || captured.has(el)) return;
+    const props = reactProps(el);
+    if (!props || props.value == null || typeof props.onChange !== "function") return;
+    if (el.value === String(props.value) && typed !== el.value) captured.set(el, typed);
+  }, 0);
 }
 
 /**
