@@ -70,7 +70,6 @@
 4 backend/app/services/producer_detail.py
 4 backend/app/services/producer_me_writes.py
 1 backend/app/services/producer_owner_update.py
-1 backend/app/services/producer_queries.py
 1 backend/app/services/product_import.py
 7 backend/app/services/product_order_actions.py
 3 backend/app/services/product_order_create.py
