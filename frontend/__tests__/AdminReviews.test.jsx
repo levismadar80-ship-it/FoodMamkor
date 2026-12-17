@@ -109,7 +109,7 @@ describe("AdminReviewsPage", () => {
 
   it("loads reviews and renders rows", async () => {
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
+    expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
     expect(screen.getByText("מאפיית אביב")).toBeInTheDocument();
     expect(screen.getByText("דנה כהן")).toBeInTheDocument();
     expect(screen.getByText("רוני לוי")).toBeInTheDocument();
@@ -135,20 +135,18 @@ describe("AdminReviewsPage", () => {
 
   it("shows count badge", async () => {
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getByText("2 מתוך 2")).toBeInTheDocument());
+    expect(await screen.findByText("2 מתוך 2")).toBeInTheDocument();
   });
 
   it("renders empty state when no reviews", async () => {
     mockResponse.current = { data: [] };
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
-    await waitFor(() =>
-      expect(screen.getByText("אין ביקורות להצגה")).toBeInTheDocument(),
-    );
+    expect(await screen.findByText("אין ביקורות להצגה")).toBeInTheDocument();
   });
 
   it("filters by free-text search across producer, user, title, body", async () => {
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
+    expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
 
     const searchInput = screen.getByPlaceholderText(
       "חיפוש לפי עסק, משתמש, כותרת או טקסט…",
@@ -163,7 +161,7 @@ describe("AdminReviewsPage", () => {
 
   it("filters by star rating", async () => {
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
+    expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
 
     const select = screen.getByLabelText("סינון לפי דירוג");
     fireEvent.change(select, { target: { value: "5" } });
@@ -182,7 +180,7 @@ describe("AdminReviewsPage", () => {
     api.delete.mockClear();
 
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
+    expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
 
     // Delete button for the first row (דנה כהן) opens the dialog — no DELETE yet.
     fireEvent.click(screen.getByLabelText("מחקי ביקורת של דנה כהן"));
@@ -204,7 +202,7 @@ describe("AdminReviewsPage", () => {
     api.delete.mockClear();
 
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
+    expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("מחקי ביקורת של דנה כהן"));
     fireEvent.click(within(screen.getByRole("dialog")).getByText("ביטול"));
@@ -227,7 +225,7 @@ describe("AdminReviewsPage", () => {
       ],
     };
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
+    expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
     // 3 emdashes: producer_email-is-present row shows only the content em-dash
     const emdashes = screen.getAllByText("—");
     expect(emdashes.length).toBeGreaterThan(0);

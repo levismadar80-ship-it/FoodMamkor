@@ -88,7 +88,7 @@ test.describe("Visual smoke", () => {
     await page.goto("/map", { waitUntil: "commit" });
     // Wait for Leaflet to mount
     try {
-      await page.waitForSelector(".leaflet-container", { timeout: 15_000 });
+      await page.locator(".leaflet-container").first().waitFor({ timeout: 15_000 });
     } catch {
       issues.push({ page: "map", project, kind: "missing_element", detail: ".leaflet-container did not mount within 15s" });
     }
