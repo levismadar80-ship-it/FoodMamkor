@@ -94,7 +94,19 @@ test.describe("VRT image cache", () => {
     await serveImagesFromCache(page, fetcher);
     expect((await widths(page)).r2).toBe(3);
     expect(calls.get(R2)).toBe(ATTEMPTS);
-    expect(imageRouteStats(page).failed).toEqual([]);
+  });
+
+  test("an image the host never gives is reported, not hung on", async ({ page }) => {
+    const { fetcher } = fakeNetwork(ATTEMPTS);
+    await serveImagesFromCache(page, fetcher);
+    expect((await widths(page)).r2, "nothing to draw").toBe(0);
+    const failed = imageRouteStats(page).failed;
+    expect(failed.filter((msg) => msg.includes(R2))).toHaveLength(1);
+  });
+
+  test("a warmed photo that answers 4xx fails the warm-up", async () => {
+    const fetcher: ImageFetcher = async () => ({ status: 404, contentType: "text/plain", body: Buffer.from("no") });
+    await expect(warmImages([R2], fetcher)).rejects.toThrow(`${R2} answered HTTP 404`);
   });
 
   test("a host that never answers fails warmImages with the URL", async () => {

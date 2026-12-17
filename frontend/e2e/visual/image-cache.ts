@@ -35,8 +35,10 @@ import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
 import { HERO_IMAGE, HERO_PHONE_SRCSET } from "../../lib/home-hero-image";
 
 export type ImageAnswer = { status: number; contentType: string; body: Buffer };
+/** Request headers the browser sent (or the Chromium defaults when warming). */
+export type ImageHeaders = { accept: string; "user-agent"?: string };
 /** One attempt at one URL; must give up when `signal` aborts. */
-export type ImageFetcher = (url: string, accept: string, signal: AbortSignal) => Promise<ImageAnswer>;
+export type ImageFetcher = (url: string, headers: ImageHeaders, signal: AbortSignal) => Promise<ImageAnswer>;
 
 export const ATTEMPT_MS = 10_000;
 export const ATTEMPTS = 3;
@@ -50,8 +52,13 @@ export const HERO_URLS: string[] = [
   ...new Set([HERO_IMAGE, ...(HERO_PHONE_SRCSET as string).split(",").map((part: string) => part.trim().split(/\s+/)[0])]),
 ];
 
-const defaultFetcher: ImageFetcher = async (url, accept, signal) => {
-  const res = await fetch(url, { headers: { accept }, signal, redirect: "follow" });
+// Answers worth another attempt: a server error, a timeout, a rate limit, or a
+// refusal a CDN can give a burst of requests from one runner.
+const RETRY_STATUSES = new Set([403, 408, 425, 429]);
+
+const defaultFetcher: ImageFetcher = async (url, headers, signal) => {
+  // Node's fetch does not use HTTPS_PROXY: behind a proxy it fails here, with the URL.
+  const res = await fetch(url, { headers, signal, redirect: "follow" });
   return {
     status: res.status,
     contentType: res.headers.get("content-type") || "application/octet-stream",
@@ -67,13 +74,13 @@ export function clearImageCache(): void {
   cache.clear();
 }
 
-async function fetchWithRetries(url: string, accept: string, fetcher: ImageFetcher): Promise<ImageAnswer> {
+async function fetchWithRetries(url: string, headers: ImageHeaders, fetcher: ImageFetcher): Promise<ImageAnswer> {
   const errors: string[] = [];
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     try {
-      const answer = await fetcher(url, accept, AbortSignal.timeout(ATTEMPT_MS));
-      // A 4xx is the server's answer (the page would get it too): keep it.
-      if (answer.status < 500) return answer;
+      const answer = await fetcher(url, headers, AbortSignal.timeout(ATTEMPT_MS));
+      // Any other 4xx is the server's answer (the page would get it too): keep it.
+      if (answer.status < 500 && !RETRY_STATUSES.has(answer.status)) return answer;
       errors.push(`attempt ${attempt}: HTTP ${answer.status}`);
     } catch (err) {
       errors.push(`attempt ${attempt}: ${err instanceof Error ? err.message : String(err)}`);
@@ -82,21 +89,36 @@ async function fetchWithRetries(url: string, accept: string, fetcher: ImageFetch
   throw new Error(`[image-cache] ${url} did not answer in ${ATTEMPTS} attempts of ${ATTEMPT_MS} ms: ${errors.join("; ")}`);
 }
 
-export function getImage(url: string, accept: string, fetcher: ImageFetcher = defaultFetcher): Promise<ImageAnswer> {
-  const key = `${accept}\n${url}`;
+export function getImage(url: string, headers: ImageHeaders, fetcher: ImageFetcher = defaultFetcher): Promise<ImageAnswer> {
+  // An R2 copy is one stored WebP whatever the Accept, so the warmed entry and
+  // the page's request share a key. Cloudinary's f_auto answers by Accept.
+  const key = url.startsWith(`${R2_IMAGE_HOST}/`) ? url : `${headers.accept}\n${url}`;
   let pending = cache.get(key);
   if (!pending) {
-    pending = fetchWithRetries(url, accept, fetcher);
+    const mine = fetchWithRetries(url, headers, fetcher);
     // A failure is not cached: the next test asks again.
-    pending.catch(() => cache.delete(key));
-    cache.set(key, pending);
+    mine.catch(() => {
+      if (cache.get(key) === mine) cache.delete(key);
+    });
+    cache.set(key, mine);
+    pending = mine;
   }
   return pending;
 }
 
-/** Fetch `urls` before the first navigation. Throws, naming the URL, when one never answers. */
+/**
+ * Fetch `urls` before the first navigation. Throws, naming the URL, when one
+ * never answers or answers with anything but a 2xx (a warmed photo must be a photo).
+ */
 export async function warmImages(urls: string[], fetcher: ImageFetcher = defaultFetcher): Promise<void> {
-  await Promise.all(urls.map((url) => getImage(url, CHROMIUM_IMAGE_ACCEPT, fetcher)));
+  await Promise.all(
+    urls.map(async (url) => {
+      const answer = await getImage(url, { accept: CHROMIUM_IMAGE_ACCEPT }, fetcher);
+      if (answer.status < 200 || answer.status > 299) {
+        throw new Error(`[image-cache] ${url} answered HTTP ${answer.status} when warmed`);
+      }
+    }),
+  );
 }
 
 /** What the routes did on one page: answered from memory, or could not. */
@@ -119,7 +141,10 @@ export async function serveImagesFromCache(page: Page, fetcher: ImageFetcher = d
       return;
     }
     try {
-      const answer = await getImage(url, request.headers()["accept"] || CHROMIUM_IMAGE_ACCEPT, fetcher);
+      const sent = request.headers();
+      const headers: ImageHeaders = { accept: sent["accept"] || CHROMIUM_IMAGE_ACCEPT };
+      if (sent["user-agent"]) headers["user-agent"] = sent["user-agent"];
+      const answer = await getImage(url, headers, fetcher);
       await route.fulfill({ status: answer.status, contentType: answer.contentType, body: answer.body });
       mine.served.push(url);
     } catch (err) {

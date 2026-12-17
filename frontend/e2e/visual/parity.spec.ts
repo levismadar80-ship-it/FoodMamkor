@@ -316,9 +316,13 @@ async function preparePage(page: Page): Promise<void> {
   });
 
   // The real bytes, so the unmasked hero keeps its baseline pixels; fetched by
-  // Node with retries before the first navigation, never by the page itself.
+  // Node with retries, never by the page itself. The warm-up is best effort:
+  // a page that never shows the hero must not go red on it, and the route
+  // fetches again (and settle() names the URL) where one does.
   await serveImagesFromCache(page);
-  await warmImages(HERO_URLS);
+  await warmImages(HERO_URLS).catch(() => {
+    /* the route handler retries and reports; see settle() */
+  });
 
   await page.clock.setFixedTime(VRT_FIXED_TIME);
   await page.addInitScript(() => {
@@ -595,6 +599,9 @@ async function settle(page: Page): Promise<void> {
   // shot. The `.catch()` below keeps that non-fatal but does NOT make it cheap.
   // 5s is far above a normal settle, so a healthy run behaves exactly as before
   // and no baseline moves; it only caps the pathological case.
+  // An image the cache could not get is named here, not left as a pixel diff.
+  expect(imageRouteStats(page).failed, "[image-cache] images the page could not get").toEqual([]);
+
   await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {
     /* long-polling/streaming must not fail the shot — fonts are the gate */
   });
@@ -679,10 +686,8 @@ test.describe("Visual parity — MEH-991", () => {
     // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
     await expectCopy(page, "home.location.near_me");
-    // The hero photo reached the page through the cache (image-cache.ts), and
-    // no image the page asked for was left unanswered.
+    // The hero photo reached the page through the cache (image-cache.ts).
     const images = imageRouteStats(page);
-    expect(images.failed, "[image-cache] images the page could not get").toEqual([]);
     expect(
       images.served.filter((url) => HERO_URLS.includes(url)),
       "[image-cache] the hero photo did not come through the cache",
