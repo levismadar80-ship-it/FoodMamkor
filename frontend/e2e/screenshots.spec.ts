@@ -61,6 +61,26 @@ async function attachWatchers(page: Page, label: string, project: string) {
   });
 }
 
+/**
+ * Open a page and wait until it has settled: the load event, the web fonts,
+ * and two animation frames so the first layout after hydration is painted.
+ * The status check is soft, so one broken page is reported without stopping
+ * the sweep of the others.
+ */
+async function openSettled(page: Page, url: string) {
+  const resp = await page.goto(url, { waitUntil: "load" });
+  expect.soft(resp?.status() ?? 0, `${url} answers below 400`).toBeLessThan(400);
+  await settle(page);
+}
+
+async function settle(page: Page) {
+  await page.waitForLoadState("load");
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
+}
+
 async function shoot(page: Page, label: string, project: string) {
   const name = `${project}__${label.replace(/[^\w-]+/g, "_")}.png`;
   await page.screenshot({ path: path.join(SHOT_DIR, name), fullPage: true });
@@ -70,8 +90,7 @@ test.describe("Visual smoke", () => {
   test("home page", async ({ page }, info) => {
     const project = info.project.name;
     await attachWatchers(page, "home", project);
-    await page.goto("/", { waitUntil: "commit" });
-    await page.waitForTimeout(2500);
+    await openSettled(page, "/");
     await shoot(page, "home", project);
 
     // Hard checks
@@ -85,14 +104,17 @@ test.describe("Visual smoke", () => {
   test("map page", async ({ page }, info) => {
     const project = info.project.name;
     await attachWatchers(page, "map", project);
-    await page.goto("/map", { waitUntil: "commit" });
+    const mapResp = await page.goto("/map", { waitUntil: "load" });
+    expect.soft(mapResp?.status() ?? 0, "/map answers below 400").toBeLessThan(400);
     // Wait for Leaflet to mount
     try {
       await page.locator(".leaflet-container").first().waitFor({ timeout: 15_000 });
     } catch {
       issues.push({ page: "map", project, kind: "missing_element", detail: ".leaflet-container did not mount within 15s" });
     }
-    await page.waitForTimeout(2500); // tiles + markers
+    // Tiles and markers: wait for the first marker, then for the page to settle.
+    await page.locator(".leaflet-marker-icon").first().waitFor({ timeout: 15_000 }).catch(() => {});
+    await settle(page);
     await shoot(page, "map", project);
 
     const markers = await page.locator(".leaflet-marker-icon").count();
@@ -115,8 +137,7 @@ test.describe("Visual smoke", () => {
     }
     const target = list.find((p: any) => p.slug) || list[0];
     const url = target.slug ? `/${target.slug}` : `/producer/${target.id}`;
-    await page.goto(url, { waitUntil: "commit" });
-    await page.waitForTimeout(2500);
+    await openSettled(page, url);
     await shoot(page, "producer", project);
 
     const heading = await page.locator("h1").first().textContent().catch(() => null);
@@ -132,16 +153,14 @@ test.describe("Visual smoke", () => {
   test("about page", async ({ page }, info) => {
     const project = info.project.name;
     await attachWatchers(page, "about", project);
-    await page.goto("/about", { waitUntil: "commit" });
-    await page.waitForTimeout(2500);
+    await openSettled(page, "/about");
     await shoot(page, "about", project);
   });
 
   test("login page renders", async ({ page }, info) => {
     const project = info.project.name;
     await attachWatchers(page, "login", project);
-    await page.goto("/login", { waitUntil: "commit" });
-    await page.waitForTimeout(2500);
+    await openSettled(page, "/login");
     await shoot(page, "login", project);
 
     const email = page.locator("input[type='email']").first();
@@ -159,32 +178,34 @@ test.describe("Visual smoke", () => {
     await attachWatchers(page, "admin", project);
 
     // Step 1: try /admin while unauthenticated — should redirect to /login
-    await page.goto("/admin", { waitUntil: "commit" });
-    await page.waitForTimeout(2500);
+    await openSettled(page, "/admin");
     await shoot(page, "admin_unauth", project);
 
     // Step 2: log in via the form
-    await page.goto("/login", { waitUntil: "commit" });
-    await page.waitForTimeout(2500);
+    await openSettled(page, "/login");
     const email = page.locator("input[type='email']").first();
     const pwd = page.locator("input[type='password']").first();
     if (!(await email.isVisible().catch(() => false))) {
       issues.push({ page: "admin_login", project, kind: "missing_element", detail: "login form not found" });
       return;
     }
-    await email.fill("sapir000s@gmail.com");
-    await pwd.fill("Zaq123edcv");
-    await Promise.all([
-      page.waitForLoadState("networkidle"),
-      page.locator("button[type='submit']").first().click(),
-    ]);
-    await page.waitForTimeout(1500);
+    // The seeded staging admin (testing.md «Log in as a seeded demo account»).
+    // Never a real account's password in this file: one sat here until MEH-4707.
+    const adminPassword = process.env.DEMO_ADMIN_PASSWORD;
+    if (!adminPassword) {
+      issues.push({ page: "admin_login", project, kind: "fixture", detail: "DEMO_ADMIN_PASSWORD is not set" });
+      return;
+    }
+    await email.fill(process.env.DEMO_ADMIN_EMAIL ?? "demo-admin@example.com");
+    await pwd.fill(adminPassword);
+    await page.locator("button[type='submit']").first().click();
+    // A successful login leaves /login; a refused one stays, and the shot shows why.
+    await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 15_000 }).catch(() => {});
+    await settle(page);
     await shoot(page, "after_login", project);
 
     // Step 3: navigate to /admin
-    await page.goto("/admin", { waitUntil: "commit" });
-    await page.waitForTimeout(2500);
-    await page.waitForTimeout(1500);
+    await openSettled(page, "/admin");
     await shoot(page, "admin_dashboard", project);
 
     const url = page.url();
@@ -203,9 +224,7 @@ test.describe("Visual smoke", () => {
 
     // Visit each admin sub-page
     for (const sub of ["producers", "users", "content", "reports", "analytics", "settings"]) {
-      await page.goto(`/admin/${sub}`, { waitUntil: "commit" });
-      await page.waitForTimeout(2500);
-      await page.waitForTimeout(800);
+      await openSettled(page, `/admin/${sub}`);
       await shoot(page, `admin_${sub}`, project);
     }
   });

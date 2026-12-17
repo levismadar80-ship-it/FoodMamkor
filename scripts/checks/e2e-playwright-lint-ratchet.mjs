@@ -30,9 +30,10 @@
  *
  * A NULL RESULT IS NOT A PASS
  * ---------------------------
- * Each run first lints baseline files that carry a finding and requires ESLint
- * to report one (the control): a dead ESLint prints the same zero as a clean
- * tree.
+ * Each run first lints a snippet that breaks a gated rule on purpose and
+ * requires ESLint to report it (the control): a dead ESLint prints the same
+ * zero as a clean tree. Since MEH-4707 fixed the last finding the baseline is
+ * empty, so any finding at all fails.
  *
  * USAGE
  *   node scripts/checks/e2e-playwright-lint-ratchet.mjs                    # compare
@@ -54,7 +55,6 @@ const BASELINE_PATH = join(HERE, "e2e-playwright-lint-baseline.tsv");
 const CONFIG = "e2e/playwright-recommended.eslint.config.mjs";
 const MAX_BUFFER = 256 * 1024 * 1024;
 const NO_REASON = "disable-without-reason";
-const CONTROL_ANCHORS = 5;
 const NAME = "e2e-playwright-lint-ratchet";
 
 async function gatedRules() {
@@ -124,21 +124,36 @@ function runEslint(targets) {
   return results;
 }
 
-function control(baseline, rules) {
-  const anchors = [];
-  for (const [key] of baseline) {
-    const [file, rule] = key.split("\t");
-    if (rule === NO_REASON || anchors.some((a) => a.file === file) || !existsSync(join(REPO_ROOT, file))) continue;
-    anchors.push({ file, rule });
-    if (anchors.length === CONTROL_ANCHORS) break;
+/**
+ * The control lints a snippet that breaks the rule on purpose, under a path
+ * inside e2e/ that exists only on stdin, and requires ESLint to report it.
+ * Not a baseline row: the baseline is empty since every finding was fixed
+ * (MEH-4707), and an empty baseline cannot point at anything.
+ */
+export const CONTROL_FILE = "e2e/__lint-ratchet-control__.spec.ts";
+export const CONTROL_SOURCE = [
+  'import { test } from "@playwright/test";',
+  'test("control", async ({ page }) => {',
+  "  await page.waitForTimeout(1);",
+  "});",
+  "",
+].join("\n");
+
+function control(rules) {
+  const args = ["eslint", "--no-config-lookup", "-c", CONFIG, "--stdin", "--stdin-filename", CONTROL_FILE, "-f", "json"];
+  let stdout;
+  try {
+    stdout = execFileSync("npx", args, { cwd: FRONTEND_DIR, input: CONTROL_SOURCE, maxBuffer: MAX_BUFFER, stdio: ["pipe", "pipe", "inherit"] });
+  } catch (error) {
+    if (!error.stdout || !error.stdout.length) fail(`control: ESLint did not run on the control snippet (${error.message.split("\n")[0]}); every zero in this run is void.`);
+    stdout = error.stdout;
   }
-  if (!anchors.length) fail("control: no baseline row points at a file that exists; every zero in this run is void.");
-  const seen = aggregate(runEslint(anchors.map((a) => relative(FRONTEND_DIR, join(REPO_ROOT, a.file)))), rules);
-  const hit = anchors.find((a) => seen.get(`${a.file}\t${a.rule}`));
+  const [result] = JSON.parse(stdout.toString("utf8"));
+  const hit = (result?.messages || []).some((m) => m.ruleId === "playwright/no-wait-for-timeout" && rules.includes(m.ruleId));
   if (!hit) {
-    fail(`control: ESLint reported none of the ${anchors.length} baseline findings it was pointed at (first: '${anchors[0].rule}' in ${anchors[0].file}); every zero in this run is void.`);
+    fail(`control: ESLint did not report 'playwright/no-wait-for-timeout' in a snippet that breaks it (${CONTROL_FILE}); every zero in this run is void.`);
   }
-  console.log(`${NAME} control OK — ESLint still reports '${hit.rule}' in ${hit.file}.`);
+  console.log(`${NAME} control OK — ESLint reports 'playwright/no-wait-for-timeout' in the control snippet.`);
 }
 
 async function selfTest() {
@@ -159,7 +174,7 @@ async function selfTest() {
   check("a new hard wait in a new file is a rise", risen === 1);
   if (bad) fail(`${bad} of ${ran} self-test case(s) failed.`);
   console.log(`${NAME} self-test PASS — ${ran} case(s).`);
-  control(parseBaseline(readFileSync(BASELINE_PATH, "utf8")), rules);
+  control(rules);
 }
 
 async function main() {
@@ -170,7 +185,7 @@ async function main() {
 
   const baselineExists = existsSync(BASELINE_PATH);
   const baseline = baselineExists ? parseBaseline(readFileSync(BASELINE_PATH, "utf8")) : new Map();
-  if (baselineExists && !flag("--update-baseline")) control(baseline, rules);
+  if (!flag("--update-baseline")) control(rules);
 
   const results = runEslint(["e2e"]);
   if (results.length === 0) fail("ESLint returned 0 files under e2e/ — nothing was linted, so nothing was checked.");

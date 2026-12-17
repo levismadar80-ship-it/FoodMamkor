@@ -1,17 +1,3 @@
 # e2e-playwright-lint-ratchet baseline (MEH-4707) — file<TAB>rule<TAB>count.
 # The gate is the per-rule TOTAL; these rows name where a rise happened.
 # Regenerate: node scripts/checks/e2e-playwright-lint-ratchet.mjs --update-baseline (refuses a higher total).
-frontend/e2e/flows/35-archetype-channel-smoke.spec.ts	playwright/expect-expect	1
-frontend/e2e/flows/_state-checks.fixture.selftest.spec.ts	playwright/expect-expect	1
-frontend/e2e/flows/manual/admin-recipes-kebab.spec.ts	playwright/no-force-option	1
-frontend/e2e/marketing/join-screenshots.mjs	playwright/no-wait-for-timeout	28
-frontend/e2e/marketing/join-screenshots.mjs	playwright/prefer-locator	7
-frontend/e2e/mobile-audit/mobile-audit.spec.ts	playwright/no-wait-for-timeout	1
-frontend/e2e/qa-meh1619-visual-noop.mjs	playwright/no-wait-for-selector	2
-frontend/e2e/qa-meh1619-visual-noop.mjs	playwright/no-wait-for-timeout	4
-frontend/e2e/qa-meh1853-cls.mjs	playwright/no-wait-for-timeout	2
-frontend/e2e/screenshots.spec.ts	playwright/expect-expect	6
-frontend/e2e/screenshots.spec.ts	playwright/no-wait-for-timeout	12
-frontend/e2e/visual/badge-overflow-collision.spec.ts	playwright/no-force-option	1
-frontend/e2e/visual/badge-tooltip-collision.spec.ts	playwright/no-force-option	1
-frontend/e2e/visual/parity.spec.ts	playwright/no-wait-for-timeout	1

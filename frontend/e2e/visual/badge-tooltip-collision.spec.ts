@@ -319,6 +319,7 @@ for (const vp of [
       await trust.hover();
       let bubble = page.locator("[role='tooltip']").first();
       if (!(await page.locator("[role='tooltip']").count())) {
+        // eslint-disable-next-line playwright/no-force-option -- touch fallback when hover opened no tooltip: the pill sits under the card's link overlay, so actionability would refuse a click the user's tap does land.
         await trust.click({ force: true });
         bubble = page.locator("[role='tooltip']").first();
       }

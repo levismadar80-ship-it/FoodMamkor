@@ -81,6 +81,7 @@
  * on a schedule or per-PR trigger without taking that budget decision first.
  */
 import { chromium } from "playwright";
+import { expect } from "@playwright/test";
 // `sharp` IS NOT DECLARED IN package.json — it resolves transitively.
 // Measured 2026-11-08: `node_modules/sharp` is 0.35.3, pulled in by Next.js
 // (package-lock.json), and `frontend/scripts/compress-qa-screenshots.mjs`
@@ -369,7 +370,7 @@ const SHOTS = [
       const input = page.locator('[data-testid="delivery-checker"] input').first();
       if (await input.count()) {
         await input.fill("בנימינה");
-        await page.waitForTimeout(900);
+        await page.locator('[data-testid="delivery-checker-result"]').first().waitFor({ timeout: 10_000 });
       }
     },
   },
@@ -468,7 +469,10 @@ const SHOTS = [
       // host is on the environment's allowlist (done 21/11).
       // Two Leaflet containers mount; the first is 0×0, so wait on a VISIBLE tile.
       await page.locator(".leaflet-tile-loaded:visible").first().waitFor({ timeout: 45_000 });
-      await page.waitForTimeout(1200);
+      // Every visible tile loaded, not just the first: a half-tiled map is the
+      // same lie as a tile-less one.
+      await expect(page.locator(".leaflet-tile:not(.leaflet-tile-loaded):visible")).toHaveCount(0, { timeout: 45_000 });
+      await settled(page);
     },
   },
   {
@@ -572,37 +576,39 @@ const CLIPS = [
     name: "clip-page",
     route: `/${SLUG}`,
     steps: async (page) => {
-      await page.waitForTimeout(1000);
+      await dwell(page, 1000);
       await slowScroll(page, 1600);
-      await page.waitForTimeout(1000);
+      await dwell(page, 1000);
     },
   },
   {
     name: "clip-found",
     route: "/map",
     steps: async (page) => {
-      await page.waitForTimeout(1000);
+      await dwell(page, 1000);
       const box = page.locator('[data-testid="city-search"] input').first();
       if (await box.count()) {
         await box.fill("זכרון");
-        await page.waitForTimeout(1200);
+        await page.getByRole("option").first().waitFor({ timeout: 10_000 });
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("Enter");
-        await page.waitForTimeout(2500);
+        await settled(page);
+        await dwell(page, 2500);
       }
-      await page.waitForTimeout(1000);
+      await dwell(page, 1000);
     },
   },
   {
     name: "clip-contact",
     route: `/${SLUG}`,
     steps: async (page) => {
-      await page.waitForTimeout(1000);
+      await dwell(page, 1000);
       const input = page.locator('[data-testid="delivery-checker"] input').first();
       if (await input.count()) {
         await input.scrollIntoViewIfNeeded();
         await input.fill("בנימינה");
-        await page.waitForTimeout(1800);
+        await page.locator('[data-testid="delivery-checker-result"]').first().waitFor({ timeout: 10_000 });
+        await dwell(page, 1800);
       }
       // Scroll to the WhatsApp button and focus it — deliberately NOT clicked:
       // a click leaves the page for the WhatsApp app and ends the recording.
@@ -613,7 +619,7 @@ const CLIPS = [
         await wa.scrollIntoViewIfNeeded();
         await wa.focus();
       }
-      await page.waitForTimeout(1200);
+      await dwell(page, 1200);
     },
   },
   {
@@ -629,30 +635,33 @@ const CLIPS = [
         await page.getByRole("button", { name: "הגיעו ליעד", exact: true }).click();
         await demo.first().waitFor({ state: "visible", timeout: 10_000 });
       }
-      await page.waitForTimeout(1500);
+      await dwell(page, 1500);
       // To the card, not a fixed 700px, which ran into the footer (21/11).
       const box = await demo.first().boundingBox();
       await slowScroll(page, Math.max(0, Math.min(700, Math.round((box?.y ?? 0) - 140))));
-      await page.goto(`${BASE}/he/experiences`, { waitUntil: "domcontentloaded" });
-      await page.waitForTimeout(2000);
+      await page.goto(`${BASE}/he/experiences`, { waitUntil: "load" });
+      await settled(page);
+      await dwell(page, 2000);
     },
   },
   {
     name: "clip-trust",
     route: `/${SLUG}`,
     steps: async (page) => {
-      await page.waitForTimeout(800);
+      await dwell(page, 800);
       // `reviews-section` is absent — measured 2026-11-08, same finding as
       // reviews.webp above. `review-excerpt` is the rendered review.
       const reviews = page.locator('[data-testid="review-excerpt"]').first();
       if (await reviews.count()) await reviews.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(800);
+      await dwell(page, 800);
       const more = page.getByRole("button", { name: /עוד ביקורות/ });
       if (await more.count()) {
+        const shown = await page.locator('[data-testid="review-excerpt"]').count();
         await more.first().click();
-        await page.waitForTimeout(1500);
+        await expect(page.locator('[data-testid="review-excerpt"]')).not.toHaveCount(shown, { timeout: 10_000 });
+        await dwell(page, 1500);
       }
-      await page.waitForTimeout(1000);
+      await dwell(page, 1000);
     },
   },
   {
@@ -660,23 +669,43 @@ const CLIPS = [
     route: "/producer/dashboard/insights",
     auth: true,
     steps: async (page) => {
-      await page.waitForTimeout(1200);
+      await dwell(page, 1200);
       const thirty = page.getByRole("button", { name: /30/ });
       if (await thirty.count()) {
         await thirty.first().click();
-        await page.waitForTimeout(2200);
+        await expect(thirty.first()).toHaveAttribute("aria-pressed", "true", { timeout: 10_000 });
+        await settled(page);
+        await dwell(page, 2200);
       }
-      await page.waitForTimeout(1200);
+      await dwell(page, 1200);
     },
   },
 ];
+
+/**
+ * Hold the frame for `ms`. Only for time that IS the subject: how long a clip
+ * shows a frame to the viewer, or the gap between two samples of a recording.
+ * Never for "until it is ready" — that waits on the condition (MEH-4707).
+ */
+async function dwell(page, ms) {
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- the one place a fixed duration is the deliverable (clip pacing, sample interval); see the doc comment.
+  await page.waitForTimeout(ms);
+}
+
+/** Fonts loaded and two frames painted: the frame a screenshot should take. */
+async function settled(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
+}
 
 async function slowScroll(page, distance) {
   // Readable, not instant: a jump-cut scroll looks like a glitch in a loop.
   const steps = 24;
   for (let i = 0; i < steps; i += 1) {
     await page.mouse.wheel(0, distance / steps);
-    await page.waitForTimeout(90);
+    await dwell(page, 90);
   }
 }
 
@@ -861,31 +890,34 @@ async function login(page) {
   // Gate on the field's own value, not on a duration.
   const EMAIL_SEL = 'input[type="email"], #email';
   const PW_SEL = 'input[type="password"], #password';
+  const emailField = page.locator(EMAIL_SEL);
+  const pwField = page.locator(PW_SEL);
   const fillBoth = async () => {
-    await page.fill(EMAIL_SEL, OWNER_EMAIL);
-    await page.fill(PW_SEL, OWNER_PASSWORD);
+    await emailField.fill(OWNER_EMAIL);
+    await pwField.fill(OWNER_PASSWORD);
     // BOTH fields, not just the email. Hydration happened to blank the email
     // in the run that was measured, but nothing guarantees it is always that
     // one — checking a single field would let the other slip through with
     // `stuck` still true (reviewer on #4145).
     return (
-      (await page.inputValue(EMAIL_SEL)) === OWNER_EMAIL &&
-      (await page.inputValue(PW_SEL)) === OWNER_PASSWORD
+      (await emailField.inputValue()) === OWNER_EMAIL &&
+      (await pwField.inputValue()) === OWNER_PASSWORD
     );
   };
-  let stuck = false;
-  for (let attempt = 0; attempt < 6 && !stuck; attempt += 1) {
-    stuck = await fillBoth();
-    if (!stuck) await page.waitForTimeout(500);
-  }
+  // Refill until both values hold (the old loop: 6 tries, 500 ms apart).
+  let stuck = await expect(async () => {
+    expect(await fillBoth(), "both login fields keep their value").toBe(true);
+  })
+    .toPass({ intervals: [500], timeout: 3_000 })
+    .then(() => true, () => false);
   // A late re-render can blank the field AFTER the loop passed, so re-read
   // both immediately before clicking and refill once if either slipped.
   // A late re-render can blank a field AFTER the loop passed, so re-verify
   // both immediately before clicking and refill once if either slipped.
   if (
     stuck &&
-    ((await page.inputValue(EMAIL_SEL)) !== OWNER_EMAIL ||
-      (await page.inputValue(PW_SEL)) !== OWNER_PASSWORD)
+    ((await emailField.inputValue()) !== OWNER_EMAIL ||
+      (await pwField.inputValue()) !== OWNER_PASSWORD)
   ) {
     stuck = await fillBoth();
   }
@@ -1002,7 +1034,7 @@ async function preflight(browser) {
             "below this point was measured against a rendered page",
         );
       });
-    const domText = await page.innerText("body").catch(() => "");
+    const domText = await page.locator("body").innerText().catch(() => "");
     if (!domText || domText.length < 500)
       problems.push("the business page rendered almost no text");
     const body = domText + apiText;
@@ -1126,7 +1158,7 @@ async function captureStills(browser) {
       if (await page.locator('[data-testid="status-page"]').count()) {
         throw new Error(`${route} rendered a status page (404 or error), not the feature`);
       }
-      await page.waitForTimeout(400); // let fonts/images settle
+      await settled(page); // fonts loaded, the frame painted
       // IN-FRAME CLEANLINESS — the subject is the element being clipped, so
       // this asks exactly what the file will show. Checked BEFORE the write,
       // because a contaminated .webp on disk is a picture that passes review.
@@ -1134,20 +1166,13 @@ async function captureStills(browser) {
       // `main` immediately and fills it a second or two later, so the first
       // look is the wrong moment to judge. Poll until the frame stops being a
       // loading state; only then is a still-loading frame a real miss.
-      const loadedBy = Date.now() + (shot.timeout ?? 20_000);
-      for (;;) {
-        try {
-          await assertNotLoading(
-            el,
-            `${shot.file} gates on \`${shot.selector}\`, which can be visible ` +
-              "while its data is still in flight.",
-          );
-          break;
-        } catch (err) {
-          if (Date.now() > loadedBy) throw err;
-          await page.waitForTimeout(500);
-        }
-      }
+      await expect(async () => {
+        await assertNotLoading(
+          el,
+          `${shot.file} gates on \`${shot.selector}\`, which can be visible ` +
+            "while its data is still in flight.",
+        );
+      }).toPass({ intervals: [500], timeout: shot.timeout ?? 20_000 });
       const framed = await el.innerText().catch(() => "");
       const line = testMarkLine(framed);
       if (line) {
@@ -1173,20 +1198,13 @@ async function captureStills(browser) {
             new Promise((r) => setTimeout(r, 15_000)),
           ]);
         });
-        const settledBy = Date.now() + 15_000;
-        for (;;) {
-          try {
-            await assertNotLoading(el, `${shot.file}, checked again right before the write`);
-            const unloaded = await el.evaluate((node) =>
-              [...node.querySelectorAll("img")].filter((i) => !i.complete || i.naturalWidth === 0).length,
-            );
-            if (unloaded) throw new Error(`${unloaded} image(s) in the frame never loaded — ${shot.file}`);
-            break;
-          } catch (err) {
-            if (Date.now() > settledBy) throw err;
-            await page.waitForTimeout(500);
-          }
-        }
+        await expect(async () => {
+          await assertNotLoading(el, `${shot.file}, checked again right before the write`);
+          const unloaded = await el.evaluate((node) =>
+            [...node.querySelectorAll("img")].filter((i) => !i.complete || i.naturalWidth === 0).length,
+          );
+          if (unloaded) throw new Error(`${unloaded} image(s) in the frame never loaded — ${shot.file}`);
+        }).toPass({ intervals: [500], timeout: 15_000 });
         await el.screenshot({ path: outFile, type: "webp", quality: 80 });
       } finally {
         await unpin();
@@ -1272,17 +1290,13 @@ async function captureClips(browser) {
       // («טעינת סטטיסטיקות...» opened clip-insights, 21/11). Wait until the
       // frame stops being a loading state, then cut everything before that
       // moment out of the mp4 (`trim_start_s`, used by toMp4).
-      const loadedBy = Date.now() + 20_000;
-      for (;;) {
-        try {
-          await assertNotLoading(main, `${clip.name} opened on a loading state`);
-          break;
-        } catch (err) {
-          if (Date.now() > loadedBy) throw err;
-          await page.waitForTimeout(300);
-        }
-      }
-      await page.waitForTimeout(300);
+      await expect(async () => {
+        await assertNotLoading(main, `${clip.name} opened on a loading state`);
+      }).toPass({ intervals: [300], timeout: 20_000 });
+      // The loaded frame painted, plus a beat of it on screen, before the
+      // point the mp4 is trimmed to.
+      await settled(page);
+      await dwell(page, 300);
       entry.trim_start_s = Math.max(0, Math.round((Date.now() - recordingFrom) / 100) / 10);
       // A clip's deliverable is the scrolling viewport, not the document, so
       // the cleanliness question is asked over what is on screen — sampled at
@@ -1298,7 +1312,7 @@ async function captureClips(browser) {
       let polling = true;
       const poll = (async () => {
         while (polling) {
-          await page.waitForTimeout(400);
+          await dwell(page, 400); // the sample interval
           if (!polling) break;
           seen.push(await viewportText(page).catch(() => ""));
         }

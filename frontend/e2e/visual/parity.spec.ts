@@ -590,7 +590,9 @@ async function settle(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {
     /* long-polling/streaming must not fail the shot — fonts are the gate */
   });
-  await page.waitForTimeout(500);
+  // No fixed sleep after this: toHaveScreenshot itself waits until two
+  // consecutive captures match (animations disabled in playwright.config.ts),
+  // which is the settle the old 500 ms guessed at (MEH-4707).
 }
 
 test.describe("Visual parity — MEH-991", () => {
