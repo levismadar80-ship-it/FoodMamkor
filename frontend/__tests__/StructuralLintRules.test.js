@@ -10,7 +10,7 @@
  * line greps could not see (split across lines). Then the repo's own config
  * lints a real file and a probe file, so the wiring is checked too.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { Linter, ESLint } from "eslint";
 import fs from "node:fs";
 import path from "node:path";
@@ -239,6 +239,12 @@ describe("structural/map-attribution", () => {
 describe("wired through the repo's eslint.config.mjs", () => {
   const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
+  // The first lint through the repo config loads every plugin (~5 s on a cold
+  // CI runner), which is the config's cost, not the case's. Pay it once here,
+  // so each case below runs inside the default per-test budget.
+  beforeAll(async () => {
+    await eslint.lintText("export const x = 1;\n", { filePath: path.resolve(__dirname, "../components/__warm__.js") });
+  }, 60_000);
 
   it("a probe under components/ is reported by the rules it breaks", async () => {
     const code =
