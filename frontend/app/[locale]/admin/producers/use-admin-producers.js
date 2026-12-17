@@ -32,7 +32,11 @@ const DEFAULT_PER_PAGE = 25;
 // backend's own instruction instead of composing a mail.
 // MEH-1943: the gate codes once producer_approval.py sends
 // `{code, message, params}`. An object with another code is not a gate (null).
-const GATE_CODES = { approval_phone_unverified: "phone", approval_photo_missing: "photo" };
+const GATE_CODES = {
+  approval_phone_unverified: "phone",
+  approval_photo_missing: "photo",
+  approval_license_missing: "license",
+};
 
 export function approveGateReason(detail) {
   if (detail && typeof detail === "object" && !Array.isArray(detail)) {
@@ -200,6 +204,12 @@ function useProducerActions(loadAllProducers, deps) {
         }
         if (err?.response?.status === 422) {
           const reason = approveGateReason(err.response.data?.detail);
+          if (!reason) {
+            // A 422 that is neither a known gate nor has text (e.g. {code} with
+            // no message): no preset chip exists for it, so a plain toast.
+            showToast.error(errorMessage(err, tError));
+            return;
+          }
           if (reason === "phone") {
             // MEH-2299: the backend detail already says what to do (ask the
             // owner to verify, or override). No preset fits, so no modal.
