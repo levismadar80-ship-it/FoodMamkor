@@ -14,6 +14,7 @@ one test of push.py itself replaces pywebpush.webpush.
 """
 
 import uuid
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -335,3 +336,80 @@ def test_send_push_reports_sent(monkeypatch):
         push.send_push_notification(sub_json(), title="t", body="b") == push.PUSH_SENT
     )
     assert len(calls) == 1
+
+
+# --- review follow-ups ----------------------------------------------------------
+
+
+def test_a_browser_saved_by_another_business_moves_to_it(client, db, flag_on):
+    shop, other = Shop(db), Shop(db)
+    assert client.post(URL, json=sub_json(7), headers=shop.headers).status_code == 200
+    assert client.post(URL, json=sub_json(7), headers=other.headers).status_code == 200
+    assert devices(db, shop.producer.id) == []
+    assert [d.endpoint for d in devices(db, other.producer.id)] == [
+        sub_json(7)["endpoint"]
+    ]
+
+
+def test_an_observant_business_hears_no_push_during_shabbat(db, monkeypatch, pushes):
+    calls, _ = pushes
+    Wire(monkeypatch)
+    shop = Shop(db, shabbat_observant=True)
+    add_device(db, shop)
+    row = owe_now(db, due_order(db, shop), "new_order", "email")
+    shabbat = datetime(2026, 11, 21, 10)  # Saturday noon, Israel
+    row.send_after = shabbat - timedelta(minutes=1)
+    db.commit()
+    outbox.dispatch_due(db, now=shabbat)
+    assert calls == []
+
+
+def test_a_test_business_and_a_former_owner_hear_nothing(db, monkeypatch, pushes):
+    calls, _ = pushes
+    Wire(monkeypatch)
+    test_shop = Shop(db)
+    test_shop.producer.is_test = True
+    db.commit()
+    add_device(db, test_shop, n="test")
+    owe_now(db, due_order(db, test_shop), "new_order", "email")
+
+    left = Shop(db)
+    add_device(db, left, n="left")
+    left.owner.producer_id = None  # she no longer owns the business
+    db.commit()
+    owe_now(db, due_order(db, left), "new_order", "email")
+    outbox.dispatch_due(db)
+    assert calls == []
+
+
+def test_an_orders_pushes_stop_when_the_time_budget_is_spent(db, monkeypatch, pushes):
+    from app.services import business_push
+
+    calls, _ = pushes
+    Wire(monkeypatch)
+    shop = Shop(db)
+    for n in range(3):
+        add_device(db, shop, n=n)
+    clock = iter([0.0, 0.0, business_push.PUSH_BUDGET_SECONDS, 99.0, 99.0])
+    monkeypatch.setattr(business_push.time, "monotonic", lambda: next(clock))
+    row = owe_now(db, due_order(db, shop), "new_order", "email")
+    outbox.dispatch_due(db)
+    assert len(calls) == 1
+    assert outcome_of(db, row)[0] == "sent"  # the email still goes
+
+
+def test_send_push_refuses_a_host_that_is_not_a_push_service(monkeypatch):
+    import pywebpush
+
+    calls = []
+    monkeypatch.setattr(settings, "vapid_private_key", "priv")
+    monkeypatch.setattr(settings, "vapid_public_key", "pub")
+    monkeypatch.setattr("app.services.outbound_guard.push_allowed", lambda: True)
+    monkeypatch.setattr(pywebpush, "webpush", lambda **kw: calls.append(kw))
+    bad = {**sub_json(), "endpoint": "https://169.254.169.254\\.push.apple.com/x"}
+    assert push.send_push_notification(bad, title="t", body="b") == push.PUSH_FAILED
+    assert calls == []
+    assert (
+        push.send_push_notification(sub_json(), title="t", body="b") == push.PUSH_SENT
+    )
+    assert calls[0]["requests_session"].max_redirects == 0

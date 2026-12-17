@@ -20,6 +20,7 @@ History:  MEH-4650 (creation, 17/12/2026)
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from sqlalchemy import and_, or_
@@ -33,12 +34,17 @@ from app.models.product_orders import ProductOrder
 log = logging.getLogger(__name__)
 
 NEW_ORDER_TITLE = "הזמנה חדשה"
+# The owner dashboard is Hebrew only, so the link names the Hebrew locale.
 ORDERS_URL = "/he/producer/dashboard/orders"
 # An order waits hours for an answer; a phone that is off for a while still
 # hears about it when it comes back, but not about yesterday's order.
 NEW_ORDER_TTL_SECONDS = 12 * 60 * 60
-# The outbox sends one row at a time: a slow push service must not hold it.
-PUSH_TIMEOUT_SECONDS = 10
+# The outbox sends one row at a time, inside the row's lock: a slow push
+# service must not hold it. Each push waits at most PUSH_TIMEOUT_SECONDS, and
+# all of an order's pushes together stop starting after PUSH_BUDGET_SECONDS
+# (20 browsers x 5 s would otherwise hold the row for 100 s).
+PUSH_TIMEOUT_SECONDS = 5
+PUSH_BUDGET_SECONDS = 15
 _NAME_MAX = 40
 
 
@@ -78,7 +84,8 @@ def new_order_body(order: ProductOrder) -> str:
 
 def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     """Push «הזמנה חדשה» to every live browser of the order's business.
-    Returns how many pushes were attempted. A browser the push service calls
+    Returns how many pushes were attempted (all, unless PUSH_BUDGET_SECONDS ran
+    out first). A browser the push service calls
     gone is deleted (in the caller's transaction). Never raises."""
     # Call-time import, as routers/alerts.py does: tests replace the sender.
     from app.services.push import PUSH_GONE, send_push_notification
@@ -89,7 +96,17 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     if not rows:
         return 0
     body = new_order_body(order)
+    started = time.monotonic()
+    attempted = 0
     for row in rows:
+        if time.monotonic() - started >= PUSH_BUDGET_SECONDS:
+            log.warning(
+                "[push] new-order push budget spent: %d of %d browsers",
+                attempted,
+                len(rows),
+            )
+            break
+        attempted += 1
         try:
             outcome = send_push_notification(
                 dict(row.subscription),
@@ -104,4 +121,4 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
             continue
         if outcome == PUSH_GONE:
             db.delete(row)
-    return len(rows)
+    return attempted

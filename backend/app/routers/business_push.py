@@ -8,7 +8,7 @@ Does NOT: take a business id from the request: every route works on the
           services/order_access.require_order_access decides). Does NOT send
           (services/business_push.py does, from the order outbox).
 Related:  app/services/order_access.py:83 (require_order_access),
-          app/limits.py (MAX_PUSH_DEVICES), frontend/components/dashboard/OrdersPushRow.jsx
+          app/limits.py (MAX_PUSH_DEVICES), frontend/components/dashboard/orders/OrdersPushRow.jsx
 History:  MEH-4650 (creation, 17/12/2026)
 """
 

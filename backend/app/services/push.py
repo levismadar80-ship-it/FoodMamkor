@@ -6,9 +6,12 @@ This follows the same pattern as the AI fail-open rule in CLAUDE.md.
 
 from __future__ import annotations
 
-from typing import Any
 import json
 import logging
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import requests
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +23,16 @@ PUSH_GONE = "gone"  # the push service says the subscription no longer exists
 PUSH_FAILED = "failed"
 # RFC 8030 §6.2 / the push services: 404 and 410 mean unsubscribed or expired.
 _GONE_STATUSES = (404, 410)
+
+
+def _no_redirect_session() -> requests.Session:
+    """A requests session that refuses to follow a redirect, so a push
+    service host can never bounce the POST to another address (SSRF)."""
+    import requests
+
+    session = requests.Session()
+    session.max_redirects = 0
+    return session
 
 
 def send_push_notification(  # noqa: PLR0913 — keyword-only options
@@ -60,6 +73,14 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
         log.info("[push] NOT SENT outside production")
         return PUSH_SKIPPED
 
+    # A stored subscription may predate the endpoint check on input: never
+    # POST to a host that is not a browser's push service (SSRF).
+    from app.services.push_endpoint import is_push_service
+
+    if not is_push_service((subscription or {}).get("endpoint")):
+        log.warning("[push] NOT SENT: endpoint is not a push service")
+        return PUSH_FAILED
+
     try:
         from pywebpush import webpush, WebPushException  # noqa: F401
 
@@ -70,6 +91,7 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
             vapid_claims={"sub": settings.vapid_subject},
             ttl=ttl,
             timeout=timeout,
+            requests_session=_no_redirect_session(),
         )
     except Exception as exc:
         status = getattr(getattr(exc, "response", None), "status_code", None)
