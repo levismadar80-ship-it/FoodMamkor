@@ -78,7 +78,9 @@ describe("fetchOffers — three different answers, never one", () => {
     const err = await fetchOffers().then(() => null, (e) => e);
     expect(err, "fetchOffers must reject on this payload").not.toBeNull();
     expect(Array.isArray(err.issues)).toBe(true);
-    expect(JSON.stringify(err.issues)).toContain("qty_left");
+    expect(err.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: [0, "qty_left"] })]),
+    );
   });
 
   it("rethrows a 500 rather than swallowing it", async () => {

@@ -308,8 +308,11 @@ describe("MEH-1862 — the /map surface is not disturbed", () => {
     // that pays for that choice: the two copies cannot disagree silently.
     const mapGroup = Object.fromEntries(TOGGLE_CHIPS.map((c) => [c.key, c.group]));
     const shared = withChipGroups(PRODUCERS_CHIPS_CONFIG).filter((chip) => mapGroup[chip.key]);
-    // Control: with no shared axis the loop below would compare nothing.
-    expect(shared.length, "no axis is shared between /producers and /map").toBeGreaterThan(0);
+    // These established axes must exist on both surfaces. An intersection
+    // alone hides the loss of one shared axis even when others remain.
+    expect(shared.map((chip) => chip.key)).toEqual(
+      expect.arrayContaining(["vegan", "vegetarian", "gluten_free", "lactose_free", "no_added_sugar", "verified", "has_delivery"]),
+    );
     for (const chip of shared) {
       expect(`${chip.key}:${chip.group}`).toBe(`${chip.key}:${mapGroup[chip.key]}`);
     }

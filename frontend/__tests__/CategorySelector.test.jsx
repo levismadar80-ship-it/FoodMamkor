@@ -114,11 +114,13 @@ describe("CategorySelector (MEH-830 characterization)", () => {
   });
 
   it("deselect-all (selectedIds=[]) → no card is pressed", () => {
-    setup({ selectedIds: [] });
-    const pressable = screen.getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"));
-    // Control: with no aria-pressed button the loop below would check nothing.
-    expect(pressable.length).toBeGreaterThan(0);
-    pressable.forEach((b) => expect(b).toHaveAttribute("aria-pressed", "false"));
+    const { cardFor } = setup({ selectedIds: [] });
+    // Every visible fixture card must expose its unselected state; filtering
+    // on the attribute under test would hide a card missing the attribute.
+    const popularCount = 6;
+    for (const { name } of CATEGORIES.slice(0, popularCount)) {
+      expect(cardFor(name), name).toHaveAttribute("aria-pressed", "false");
+    }
   });
 
   it("search filters: matched category surfaces; non-matches stay rendered but dimmed", () => {
