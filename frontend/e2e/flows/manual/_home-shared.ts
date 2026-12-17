@@ -758,6 +758,7 @@ export async function activeCategoryFixture(page: Page): Promise<{ id: string; n
       break; // No backend at all — handled as the fixture case below.
     }
     if (seeded !== undefined || status < 500) break;
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- backoff before retrying a 5xx from the seed read
     await page.waitForTimeout(2_000);
   }
   if (Array.isArray(seeded)) {

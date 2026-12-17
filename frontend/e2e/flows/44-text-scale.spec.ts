@@ -186,6 +186,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
         // off-screen list, so a control that never comes back is named.
         await expect(async () => {
           const first = await probe(page);
+          // eslint-disable-next-line playwright/no-wait-for-timeout -- two reads STABLE_MS apart inside a retrying expect: the stability check itself
           await page.waitForTimeout(STABLE_MS);
           const second = await probe(page);
           expect(second.rootPx, `control (${tag}): the root font size stayed scaled`).toBe(wantPx);
@@ -220,6 +221,7 @@ const PLAIN_WEDNESDAY = new Date("2026-11-11T12:00:00+02:00");
 test.describe("text scale: the home location chip stays readable (MEH-3986, MEH-3080)", () => {
   // Same reason as above (MEH-3809): the root font changes after load by design.
   test.use({ loadGuard: "errors" });
+
   // Sapir 13/12: «איפה אתם?» is a chip at the start of the hero's search, so
   // the chip, the field and the submit share one row at 375px.
   test("/ hero search: at 200% text the location chip, the field and the submit stay in the screen and apart", async ({ page }, info) => {

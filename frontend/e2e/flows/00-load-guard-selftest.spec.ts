@@ -40,6 +40,7 @@ async function settle(page: import("@playwright/test").Page) {
   // Two animation frames after the late block's timer: the shift is reported.
   // A fixed wait on purpose: the page's own 1 s timer is the subject, and
   // "no shift happened" has nothing in the DOM to await.
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- the page's own 1 s timer is the subject (see above)
   await page.waitForTimeout(1500);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }

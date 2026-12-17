@@ -320,6 +320,7 @@ test.describe("MEH-2189 — archetype x channel primary-CTA matrix", () => {
     await mailCta.click({ noWaitAfter: true });
     // Give any stray beacon a bounded window to arrive (inverted wait — the
     // spec asserts something did NOT happen, so it must not depend on quiet).
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- inverted wait: a stray beacon must NOT arrive (see above)
     await page.waitForTimeout(1_500);
     expect(
       beacons,
