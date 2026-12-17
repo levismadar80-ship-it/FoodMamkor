@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """landed-check.py — before a PR is closed without merging, show where its
-content is: already on staging, carried by another open PR, or nowhere.
+remaining diff matches staging, another open PR, or neither.
 
 Usage:
     python scripts/pr/landed-check.py <pr> [<pr> ...]
@@ -12,16 +12,17 @@ Why (Sapir 16/12/2026, «אל תסגור pr סתם תבדוק לעומק לפנ�
 
 For each PR, compare the exact postimage of all paths changed since its
 merge base with staging. A deletion, mode change, binary, symlink or gitlink
-is part of that comparison. Only a single open PR can be an exact carrier.
-An ancestor with a later overlapping edit or revert is not proof.
+is part of that comparison. Only one open PR can match the remaining scope.
+The current merge base can omit earlier PR changes, even reverted changes.
 
-LANDED: exact postimages are on the pinned staging commit.
-CARRIED: exact postimages are all in one open PR, not necessarily staged.
+REMAINING MATCH: current merge-base-relative postimages match pinned staging.
+REMAINING CARRIED: those postimages match one open PR, not necessarily staged.
+Neither proves that the complete original reviewed scope is preserved.
 REVIEW NEEDED: exact comparison is inconclusive; inspect the semantic diff.
 An empty change is inconclusive, even if staging contains the head: an
 ancestor may have been reverted and the current merge base hides that diff.
-No verdict automatically closes a PR. Exit: 0 all LANDED, 2 any CARRIED only,
-1 any REVIEW NEEDED or Git error. Needs git and gh (REST only).
+No verdict authorizes closure. Exit: 2 for matches requiring review,
+1 if any result is inconclusive or on Git error. Needs git and gh (REST only).
 """
 import json
 import os
@@ -56,10 +57,10 @@ def judge(base, head, stage, others):
         return "REVIEW NEEDED", None, set()
     differs = touched & changed_paths(head, stage)
     if not differs:
-        return "LANDED", None, set()
+        return "REMAINING MATCH", None, set()
     for label, ref in sorted(others.items(), key=lambda item: int(item[0][1:])):
         if not (touched & changed_paths(head, ref)):
-            return "CARRIED", label, differs
+            return "REMAINING CARRIED", label, differs
     return "REVIEW NEEDED", None, differs
 
 
@@ -112,10 +113,12 @@ def main(nums):
             print(f"#{n}: {verdict}" + (f" {carrier}" if carrier else ""))
             for path in sorted(differs)[:6]:
                 print(f"    staging postimage differs: {os.fsdecode(path)!r}")
-            if verdict == "CARRIED":
-                print(f"    recheck staging after {carrier} lands")
-            worst = max(worst, {"LANDED": 0, "CARRIED": 2, "REVIEW NEEDED": 3}[verdict])
-        return {0: 0, 2: 2, 3: 1}[worst]
+            if verdict == "REMAINING CARRIED":
+                print(f"    recheck staging after {carrier} lands; verify complete original scope separately")
+            if verdict == "REMAINING MATCH":
+                print("    verify complete original scope before closure; merge base can hide changes")
+            worst = max(worst, {"REMAINING MATCH": 2, "REMAINING CARRIED": 2, "REVIEW NEEDED": 3}[verdict])
+        return {0: 1, 2: 2, 3: 1}[worst]
     finally:
         for target in refs:
             git("update-ref", "-d", target, check=False)
@@ -173,18 +176,31 @@ def self_test():
             write("a.txt", b"x\n")
             reverted = commit("revert")
 
+            g("checkout", "--detach", "-q", target)
+            write("b.txt", b"later\n")
+            partial_head = commit("PR second change")
+            g("checkout", "--detach", "-q", target)
+            write("a.txt", b"x\n")
+            write("b.txt", b"later\n")
+            partial_staging = commit("revert first PR change, independently add second")
+
+            assert changed_paths(target, partial_head) == {b"b.txt"}
+            assert changed_paths(partial_head, partial_staging) == {b"a.txt"}
+
             cases = [
                 ("whole-file deletion not staged", remove, root, {}, "REVIEW NEEDED"),
-                ("whole-file deletion staged", remove, exact_remove, {}, "LANDED"),
+                ("whole-file deletion staged", remove, exact_remove, {}, "REMAINING MATCH"),
                 ("binary diff", binary, root, {}, "REVIEW NEEDED"),
                 ("mode diff", mode, root, {}, "REVIEW NEEDED"),
                 ("substring is no proof", target, substring, {}, "REVIEW NEEDED"),
                 ("same-file follow-up needs review", target, same_file, {}, "REVIEW NEEDED"),
                 ("newlines in a path", odd, root, {}, "REVIEW NEEDED"),
-                ("exact squash", target, exact_target, {}, "LANDED"),
+                ("exact squash", target, exact_target, {}, "REMAINING MATCH"),
+                ("partial ancestor then reverted is only a remaining match", partial_head, partial_staging, {},
+                 "REMAINING MATCH"),
                 ("true ancestor then reverted", target, reverted, {}, "REVIEW NEEDED"),
                 ("ancestor with empty current diff", target, target, {}, "REVIEW NEEDED"),
-                ("single full carrier", both, root, {"#8": both}, "CARRIED"),
+                ("single full carrier", both, root, {"#8": both}, "REMAINING CARRIED"),
                 ("split carriers are no proof", both, root, {"#8": target, "#9": right},
                  "REVIEW NEEDED"),
             ]
