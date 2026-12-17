@@ -366,7 +366,20 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   }
 
   return (
-    <Shell testid="owner-invite-ready">
+    <Shell
+      testid="owner-invite-ready"
+      reserve={
+        user
+          ? null
+          : reserveBelowCard({
+              codeIsLive,
+              codeComplete,
+              hasPassword: password.length > 0,
+              farmerRequired,
+              hasMessage: Boolean(validation || submitError),
+            })
+      }
+    >
       <PageTitle kind="page" data-testid="owner-invite-title">
         {t("title", { business: invite.producer_name })}
       </PageTitle>
@@ -588,11 +601,48 @@ function isCloudinaryUrl(value) {
   }
 }
 
-/** @param {{ children: import("react").ReactNode, testid?: string }} props */
-function Shell({ children, testid }) {
+/**
+ * MEH-4624: the room the steps still to come will take, held empty below the
+ * card. The form opens in three steps (address → code → password and consent)
+ * and each one arrives only after something the visitor waits for: the answer
+ * to the send, or the render that follows the last digit. On a slow runner or
+ * a bad connection that is well past the 500 ms the browser excuses after
+ * input, so the footer jumped by the step's height (CLS 0.130 on CI, the
+ * footer leaving the screen). The band is as tall as what is still to come, so
+ * the card grows into it and the footer stays; each step removes the part it
+ * fills. Measured 16/12 at 393 px with the real copy: the code step adds
+ * 114 px, password + consent + button 188 px (+61 px with the grower line),
+ * the password's checklist 44 px, an error line 36 px (at 320 px: 114 / 254
+ * for the first two). Each band is the sum of what is still to come:
+ * 114 + 188 + 44 + 36, 188 + 44 + 36, 44 + 36, 36 (+ 61 with the grower line).
+ * One class per case, written out in full so Tailwind sees each of them.
+ */
+const RESERVE_BELOW_CARD = Object.freeze({
+  address: "h-[23.9rem]",
+  addressFarmer: "h-[27.7rem]",
+  code: "h-[16.75rem]",
+  codeFarmer: "h-[20.6rem]",
+  checklist: "h-20",
+  answer: "h-9",
+});
+
+/**
+ * @param {{ codeIsLive: boolean, codeComplete: boolean, hasPassword: boolean, farmerRequired: boolean, hasMessage: boolean }} stage
+ * @returns {string | null} the band's class, or null when nothing is left to come
+ */
+function reserveBelowCard({ codeIsLive, codeComplete, hasPassword, farmerRequired, hasMessage }) {
+  if (!codeIsLive) return farmerRequired ? RESERVE_BELOW_CARD.addressFarmer : RESERVE_BELOW_CARD.address;
+  if (!codeComplete) return farmerRequired ? RESERVE_BELOW_CARD.codeFarmer : RESERVE_BELOW_CARD.code;
+  if (hasMessage) return null;
+  return hasPassword ? RESERVE_BELOW_CARD.answer : RESERVE_BELOW_CARD.checklist;
+}
+
+/** @param {{ children: import("react").ReactNode, testid?: string, reserve?: string | null }} props */
+function Shell({ children, testid, reserve = null }) {
   return (
     <div className="max-w-xl mx-auto px-4 py-10" data-testid={testid}>
       <div className="bg-surface rounded-md border border-border p-6">{children}</div>
+      {reserve && <div aria-hidden="true" className={reserve} data-testid="owner-invite-reserve" />}
     </div>
   );
 }
