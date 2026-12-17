@@ -18,9 +18,8 @@
  * producers.spec.ts:604, rule 44). The bar is about as wide as «נמצאו 6 בתי
  * עסק», so the line wraps the same way before and after. Static, in
  * SkeletonBlock's tone without its pulse: SkeletonBlock always pulses
- * (Skeleton.jsx, motion-safe:animate-pulse) and has no still option, and
- * LoadingGuard bars animate-pulse outside Skeleton.jsx, so a bar that must
- * stay still beside a count is hand-written here. w-24 (96px) holds a one- or
+ * (Skeleton.jsx) and has no still option, so a bar that must stay still
+ * beside a count is hand-written here. w-24 (96px) holds a one- or
  * two-digit count.
  *
  * @param {{ text: string | null, loading: boolean, withDot: boolean }} props
