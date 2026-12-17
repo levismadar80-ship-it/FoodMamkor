@@ -36,7 +36,7 @@ export default function CategoryGroups({ groups }) {
           <SectionHeading id={`categories-group-${group.key}`}>{group.heading}</SectionHeading>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {group.tiles.map((tile) => {
-              const { glyph: Glyph, isFallback } = resolveCategoryGlyph(tile.glyphSource);
+              const { glyph: Glyph } = resolveCategoryGlyph(tile.glyphSource);
               const style = tile.glyphSource?.slug ? CATEGORY_STYLES[tile.glyphSource.slug] : undefined;
               const tint = style ? (style.textColor ?? style.color) : undefined;
               return (
@@ -51,11 +51,9 @@ export default function CategoryGroups({ groups }) {
                     className="group flex h-full min-h-[88px] flex-col gap-2 rounded-lg border border-border bg-surface p-3 transition-colors hover:border-primary focus-ring"
                   >
                     <span className="grid h-10 w-10 place-items-center rounded-full bg-background text-primary" style={tint ? { color: tint } : undefined}>
-                      {isFallback ? (
-                        <Glyph weight="thin" className="h-6 w-6" aria-hidden="true" />
-                      ) : (
-                        <Glyph className="h-6 w-6" aria-hidden="true" />
-                      )}
+                      {/* The fallback Leaf too at the default weight: only the
+                          home grid draws it thin (MEH-3089, PhosphorWeights). */}
+                      <Glyph className="h-6 w-6" aria-hidden="true" />
                     </span>
                     <span className="font-bold leading-tight text-fg [overflow-wrap:anywhere] group-hover:text-primary" data-testid="categories-tile-name">
                       {tile.label}

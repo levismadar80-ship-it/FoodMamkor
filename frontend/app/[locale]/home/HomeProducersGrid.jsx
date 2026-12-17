@@ -379,7 +379,9 @@ export function HomeProducersGrid({
           told her nothing the page did not already say, so the h2 stays for
           screen readers only (heading navigation); on screen the row holds
           the map link alone, at the end. */}
-      <div className="flex items-center justify-between gap-3 mb-3">
+      {/* MEH-4615: flex-wrap — at 200% text the two links do not fit one
+          375px line (spec 44); the map link wraps and keeps its end place. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
         <SectionHeading className="sr-only">
           {t("home.producers.heading")}
         </SectionHeading>
@@ -400,7 +402,7 @@ export function HomeProducersGrid({
             chrome (MEH-2850). /map is static, so a viewport prefetch fetched
             its whole RSC payload (~76 KB) on every home load — the largest
             single item over the Lighthouse byte budget. */}
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area ms-auto shrink-0 whitespace-nowrap text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} className="text-current" />
           {t("home.producers.map_link")}
         </Link>
