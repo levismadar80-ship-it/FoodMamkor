@@ -70,7 +70,13 @@ OTHER = "Other"
 # assistant. Not counted at all (no client row, no tool row, no business row).
 # Better Stack's monitors send a User-Agent beginning "Better Stack Better
 # Uptime Bot" (https://betterstack.com/docs/uptime/frequently-asked-questions).
-_NOT_COUNTED = ("better stack", "betterstack", "better uptime", "betteruptime", "mehamakor-mcp-journey")
+_NOT_COUNTED = (
+    "better stack",
+    "betterstack",
+    "better uptime",
+    "betteruptime",
+    "mehamakor-mcp-journey",
+)
 IGNORED = "ignored"
 SUMMARY_DAYS = 30
 
