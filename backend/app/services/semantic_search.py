@@ -194,6 +194,22 @@ def _unit_vector(values: Iterable[float]) -> tuple[float, ...]:
     return tuple(v / norm for v in vec)
 
 
+_http: httpx.Client | None = None
+_http_lock = threading.Lock()
+
+
+def _http_client() -> httpx.Client:
+    """One connection pool for every embed call (MEH-4717). A visitor's search
+    used to open a new TLS connection to Google on each query; httpx.Client
+    is thread-safe and keeps the connection alive between calls."""
+    global _http
+    if _http is None:
+        with _http_lock:
+            if _http is None:
+                _http = httpx.Client()
+    return _http
+
+
 def embed_texts(
     texts: list[str], task_type: str, timeout: float = _QUERY_TIMEOUT_SECONDS
 ) -> list[tuple[float, ...]] | None:
@@ -213,7 +229,7 @@ def embed_texts(
         ]
     }
     try:
-        resp = httpx.post(
+        resp = _http_client().post(
             _URL,
             json=body,
             headers={"x-goog-api-key": settings.gemini_api_key},
