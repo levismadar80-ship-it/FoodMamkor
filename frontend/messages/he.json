@@ -525,7 +525,7 @@
       "group_buy_join_not_found": "לא נמצאה הצטרפות",
       "group_buy_joining_paused": "בית העסק עצר את ההצטרפות לקבוצה הזאת",
       "group_buy_last_call_cancel_refused": "ב-24 השעות האחרונות אי אפשר לבטל אם הקבוצה תרד מתחת ליעד",
-      "group_buy_max_below_joined": "{joined_people, plural, one {כבר הצטרף משתתף אחד} other {כבר הצטרפו # משתתפים}}, אז אי אפשר להגביל לפחות מזה",
+      "group_buy_max_below_joined": "{joined_people, plural, one {כבר הצטרף משתתף אחד} two {כבר הצטרפו שני משתתפים} other {כבר הצטרפו # משתתפים}}, אז אי אפשר להגביל לפחות מזה",
       "group_buy_max_below_target": "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
       "group_buy_max_units_below_ordered": "כבר הוזמנו {ordered_units} יחידות, אי אפשר להגביל לפחות מזה",
       "group_buy_no_show_already_marked": "ההזמנה הזאת כבר סומנה כ«לא הגיע»",
