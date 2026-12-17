@@ -426,7 +426,7 @@ def _send_subject(cart: dict[str, Any], quote: Any) -> list[Any]:
     return ["send", cart, quote.total_agorot, quote.has_estimate]
 
 
-def _checked(ctx: Any, cart: dict[str, Any]) -> Checked:
+def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
     """MEH-4620: every check sending runs (slot, Shabbat, capacity, the
     city's delivery days, weekday, lead time, daily stock, alcohol, the
     phone's caps), before she is asked to say yes. Nothing is written."""
@@ -465,7 +465,7 @@ def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
 
 def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
     quote = _quote(ctx, cart)
-    checked = _checked(ctx, cart)
+    checked = _checked_cart(ctx, cart)
     return {
         "preview": True,
         "applied": False,
