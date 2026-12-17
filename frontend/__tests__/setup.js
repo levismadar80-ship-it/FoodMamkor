@@ -4,7 +4,7 @@ import { _resetExistenceLookup } from "../lib/existence-lookup";
 import "./helpers/waitfor-last-check";
 import { installStallReport } from "./helpers/stall-report";
 
-// A failed test says whether its worker stalled while it ran (stall-report.js).
+// A failed test reports sampled timer lateness (stall-report.js).
 installStallReport();
 
 // MEH-4605: the middleware's existence-lookup cache and timeout breaker live

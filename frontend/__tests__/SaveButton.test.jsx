@@ -136,10 +136,9 @@ describe("SaveButton — signed in", () => {
     window.scrollTo = vi.fn();
     // Awaits the POST itself, like the ProducerUpdatesButton resume test
     // (helpers/next-call.js). Measured 17/12: the POST comes 6 microtask
-    // turns after render, with no timer or render between, so no await shape
-    // can miss it. Its one CI red (5000 ms timeout, run 50132688526) needs the
-    // worker to run no JS for ~5 s; a red here prints a [stall-report] line
-    // that says which (helpers/stall-report.js).
+    // turns after render, with no timer or render between, in the local
+    // reproduction. The CI timeout (run 50132688526) remains unexplained;
+    // [stall-report] measures real timer lateness, not its cause.
     const post = nextCall(api.post);
     render(<SaveButton itemType="recipe" itemId={RID} />);
     const [url] = await untilCalled(post);
