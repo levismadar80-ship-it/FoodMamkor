@@ -144,6 +144,24 @@ def _get_client() -> Any:
     return _client
 
 
+# MEH-4717: the fast tier (Haiku, thinking off) answers in a few seconds, so
+# one retry on a 429/529 fits the browser's 120 s budget: 2 × 20 s = 40 s. The
+# Opus reads keep `_get_client()` (60 s, no retry): a second try could not fit.
+FAST_TIMEOUT_S = 20.0
+FAST_MAX_RETRIES = 1
+
+
+def as_fast(client: Any) -> Any:
+    """`client` with the fast tier's 20 s and one retry, for this call site.
+
+    `with_options` returns a copy that shares the connection pool. A client
+    without it (None, or a test's stand-in) is returned as it is."""
+    with_options = getattr(client, "with_options", None)
+    if with_options is None:
+        return client
+    return with_options(timeout=FAST_TIMEOUT_S, max_retries=FAST_MAX_RETRIES)
+
+
 def _block(media_type: str, data: bytes) -> dict[str, Any]:
     encoded = base64.b64encode(data).decode("ascii")
     kind = "document" if media_type == "application/pdf" else "image"

@@ -109,7 +109,7 @@ def read_product_photo(
     API error, refusal, cut-off answer)."""
     # REUSES: backend/app/services/menu_reader.py:_get_client — one client,
     # DefaultHttpxClient with a 60 s timeout and no retry.
-    client = menu_reader._get_client()
+    client = menu_reader.as_fast(menu_reader._get_client())  # MEH-4717
     if client is None:
         return None
     # MEH-3498: the site-wide ceiling, then her own count.
