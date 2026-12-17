@@ -586,6 +586,7 @@ unused	events.detail.all_events
 unused	events.detail.contact_producer
 unused	events.list.tab_experiences
 unused	experiences.detail.all_experiences
+unused	experiences.detail.duration_minutes_mcp
 unused	experiences.detail.spots_count
 unused	experiences.detail.whatsapp_cta
 unused	gallery.thumb_aria

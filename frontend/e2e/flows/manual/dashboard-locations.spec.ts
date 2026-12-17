@@ -308,6 +308,6 @@ test.describe("locations editor — the same-town label rule", () => {
     await page.getByTestId("location-lng").fill("34.5");
     await saveBtn(page).click();
     await expect(formError(page)).toHaveText("קו רוחב לא תקין");
-    expect(writes.filter((w) => w.method === "POST").length, "an invalid latitude must not reach the wire").toBe(0);
+    expect(writes.filter((w) => w.method === "POST"), "an invalid latitude must not reach the wire").toHaveLength(0);
   });
 });

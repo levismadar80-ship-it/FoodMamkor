@@ -7,7 +7,7 @@
  *
  * This reads every he.json value that takes a count-like value without a
  * plural form, puts 1 in it, and fails when the result reads «1 <plural noun>»
- * («1 ימים», «1 ביקורות»). The 63 that did so on 15/12 were rewritten as
+ * («1 ימים», «1 ביקורות»). The 15/12 website strings were rewritten as
  * ICU plurals (skill hebrew-i18n: one «יום אחד», two «יומיים», other); a
  * «many» variant whose caller never passes 1 gets the plural form too, since
  * the caller can change and the form costs nothing.
@@ -19,6 +19,7 @@
  */
 import { describe, it, expect } from "vitest";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 
 const NUM = /\{(count|n|num|total|loaded|shown|remaining|left|days|hours|minutes|weeks|months|items|people|seats|units|qty|quantity)\}/g;
 const READS_WRONG = [/(?<![\d.,])1 [א-ת]{2,}(?:ים|ות)(?![א-ת])/u, /(?<![\d.,])1 [א-ת]+ [א-ת]{2,}(?:ים|ות)(?![א-ת])/u];
@@ -34,16 +35,40 @@ function readsWrongWithOne(value) {
   return READS_WRONG.some((re) => re.test(one));
 }
 
-function offenders() {
+// These four plain placeholders are emitted by Python or the lightweight MCP
+// HTML client; they cannot be replaced with ICU. Every exception is bound to
+// a known caller, exact existing copy, and locale.
+const PLAIN_CONTRACTS = {
+  "error.api.orders_range_too_long": [
+    "אפשר להציג עד {days} ימים בבת אחת",
+    "Up to {days} days can be shown at once"
+  ],
+  "error.api.custom_request_too_far": [
+    "אפשר לבקש עד {days} ימים קדימה",
+    "You can ask up to {days} days ahead"
+  ],
+  "error.api.custom_request_too_soon": [
+    "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
+    "This business takes custom requests at least {days} days ahead. Please pick a later day"
+  ],
+  "experiences.detail.duration_minutes_mcp": [
+    "{count} דקות",
+    "{count} min"
+  ]
+};
+const plainContract = (path, value) => Object.hasOwn(PLAIN_CONTRACTS, path) && PLAIN_CONTRACTS[path][0] === value;
+const valueAt = (messages, path) => path.split(".").reduce((node, key) => node[key], messages);
+
+function offenders(messages = he) {
   const out = [];
   const walk = (node, path) => {
     for (const [key, value] of Object.entries(node)) {
       const at = path ? `${path}.${key}` : key;
       if (value && typeof value === "object") walk(value, at);
-      else if (typeof value === "string" && readsWrongWithOne(value)) out.push(at);
+      else if (typeof value === "string" && readsWrongWithOne(value) && !plainContract(at, value)) out.push(at);
     }
   };
-  walk(he, "");
+  walk(messages, "");
   return out.sort();
 }
 
@@ -57,7 +82,22 @@ describe("he.json: a count of 1 never reads «1 ימים»", () => {
     expect(readsWrongWithOne(he.home.producers.counter)).toBe(false);
   });
 
-  it("no string reads wrong with 1", () => {
+  it("keeps exact plain server and MCP messages and rejects accidental/widened exclusions", () => {
+    for (const [path, [heValue, enValue]] of Object.entries(PLAIN_CONTRACTS)) {
+      const placeholder = path.endsWith("_mcp") ? "{count}" : "{days}";
+      expect(valueAt(he, path)).toBe(heValue);
+      expect(valueAt(en, path)).toBe(enValue);
+      expect(heValue.match(/\{[^}]+\}/g)).toEqual([placeholder]);
+      expect(enValue.match(/\{[^}]+\}/g)).toEqual([placeholder]);
+    }
+    const unrelated = "{count} ביקורות";
+    expect(readsWrongWithOne(unrelated)).toBe(true);
+    const synthetic = { home: { producers: { counter: unrelated } } };
+    expect(offenders(synthetic)).toEqual(["home.producers.counter"]);
+    expect(plainContract("error.api.custom_request_too_soon", unrelated)).toBe(false);
+  });
+
+  it("no website string reads wrong with 1", () => {
     // The probe ran over the real file: count the strings it looked at.
     let scanned = 0;
     const walk = (node) => Object.values(node).forEach((v) => {
