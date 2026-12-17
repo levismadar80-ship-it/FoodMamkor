@@ -69,8 +69,17 @@ const MINUTES_PER_HOUR = 60;
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
+/** Strict clock validation for map status. Midnight is allowed as a close only. */
+function validMapRange(open, close) {
+  const validClock = (value, allowEndOfDay) => {
+    const [hour, minute] = value.split(":").map(Number);
+    return minute < 60 && (hour < 24 || (allowEndOfDay && hour === 24 && minute === 0));
+  };
+  return validClock(open, false) && validClock(close, true) && open !== close;
+}
+
 /** One Hebrew group → { indices, ranges }, or null when it is not readable. */
-function parseHebrewEntry(entry) {
+function parseHebrewEntry(entry, allowOvernight) {
   const match = entry.match(HE_ENTRY_RE);
   if (!match) return null;
   const [, startLetter, endLetter, rangesPart] = match;
@@ -84,8 +93,10 @@ function parseHebrewEntry(entry) {
     // Closing at or before opening (an overnight «22:00-02:00») is not a range
     // this map can hold — shown as typed rather than as a wrong range.
     const backwards = Number(ch) * MINUTES_PER_HOUR + Number(cm) <= Number(oh) * MINUTES_PER_HOUR + Number(om);
-    if (bad || backwards) return null;
-    ranges.push({ open: `${pad2(oh)}:${om}`, close: `${pad2(ch)}:${cm}` });
+    const open = `${pad2(oh)}:${om}`;
+    const close = `${pad2(ch)}:${cm}`;
+    if (allowOvernight ? !validMapRange(open, close) : bad || backwards) return null;
+    ranges.push({ open, close });
   }
   // A reversed span («ו'-א'») wraps the week; reading it as its start day only
   // (the English branch's guard) would show confident, wrong hours. Strict: raw.
@@ -100,10 +111,10 @@ function parseHebrewEntry(entry) {
  * closed. One unreadable group → null → the whole string renders as typed
  * (OpeningHours' MEH-2604 raw fallback).
  */
-function parseHebrewHours(entries) {
+function parseHebrewHours(entries, allowOvernight) {
   const map = {};
   for (const entry of entries) {
-    const parsed = parseHebrewEntry(entry);
+    const parsed = parseHebrewEntry(entry, allowOvernight);
     if (!parsed) return null;
     for (const i of parsed.indices) map[i] = parsed.ranges.map((r) => ({ ...r }));
   }
@@ -119,12 +130,12 @@ function parseHebrewHours(entries) {
  * MEH-1870: values are LISTS. A legacy single-range day yields a one-element
  * list, so flattening this output reproduces the pre-1870 map exactly.
  */
-export function parseHours(raw) {
+export function parseHours(raw, { allowOvernight = false } = {}) {
   if (!raw) return null;
   const map = {};
   const entries = raw.split(",").map((s) => s.trim()).filter(Boolean);
   // MEH-2803: a string with Hebrew letters in it is read by the Hebrew grammar.
-  if (HEBREW_LETTER_RE.test(raw)) return parseHebrewHours(entries);
+  if (HEBREW_LETTER_RE.test(raw)) return parseHebrewHours(entries, allowOvernight);
 
   for (const entry of entries) {
     const match = entry.match(ENTRY_RE);
@@ -140,6 +151,7 @@ export function parseHours(raw) {
       const [open, close] = r.split("-");
       return { open, close };
     });
+    if (allowOvernight && ranges.some(({ open, close }) => !validMapRange(open, close))) return null;
     // Handle week wrap (e.g. Thu-Sun would be odd but guard it)
     const indices = endIdx >= startIdx
       ? Array.from({ length: endIdx - startIdx + 1 }, (_, i) => startIdx + i)
