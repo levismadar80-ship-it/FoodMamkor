@@ -1423,7 +1423,7 @@ jobs:
     # (__tests__/WebkitCoreImage.test.js fails otherwise). An empty value runs
     # the job on the host (actions/runner#266), which private mode keeps: the
     # self-hosted runner is not assumed to have Docker.
-    container: ${{ !(vars.CI_MODE == 'private' || github.event.repository.private) && 'mcr.microsoft.com/playwright:v1.65.2-noble' || '' }}
+    container: ${{ !(vars.CI_MODE == 'private' || github.event.repository.private) && 'mcr.microsoft.com/playwright:v1.66.0-noble' || '' }}
     # Same shape as the Chromium shards: a PR run gets its own group (the
     # workflow-level group already cancels a PR's older run); a push or manual
     # run joins the staging-backend queue the shadow WebKit job uses, so it
