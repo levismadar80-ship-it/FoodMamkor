@@ -213,10 +213,17 @@ export default function DateField({
             required={required}
             value={value || ""}
             onChange={() => {}}
-            // The browser focuses this input on an empty submit; hand focus
-            // to the visible button (opening here would reopen the calendar
-            // each time it closes and returns focus).
-            onFocus={() => document.getElementById(id)?.focus()}
+            onInvalid={(event) => {
+              const proxy = event.currentTarget;
+              const doc = proxy.ownerDocument;
+              // Wait until native validation has chosen which invalid field
+              // to focus. Do not take focus from another field or open a picker.
+              doc.defaultView?.requestAnimationFrame(() => {
+                if (!proxy.isConnected || doc.activeElement !== proxy) return;
+                const button = doc.getElementById(id);
+                if (button?.getAttribute("aria-expanded") === "false") button.focus();
+              });
+            }}
           />
         )}
       </div>

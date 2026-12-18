@@ -130,7 +130,7 @@ def _check_image(body: CustomRequestIn, user: User | None) -> str | None:
         return None
     if user is None or not image_ownership.is_own_upload(user, body.image_url):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=IMAGE_DETAIL
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=IMAGE_DETAIL
         )
     return body.image_url
 

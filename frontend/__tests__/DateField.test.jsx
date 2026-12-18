@@ -151,14 +151,34 @@ describe("DateField", () => {
     expect(screen.getByTestId("df")).toHaveFocus();
   });
 
-  it("a required field's hidden check hands focus to the button without reopening the calendar", () => {
-    wrap(<DateField label="יום" required value="" onChange={() => {}} testId="df" />);
-    // The native validation proxy is the only input here.
-    const hidden = screen.getByDisplayValue("");
-    expect(hidden).toBeRequired();
-    fireEvent.focus(hidden);
-    expect(screen.queryByTestId("df-calendar")).toBeNull();
-    expect(screen.getByTestId("df")).toHaveFocus();
+  it("moves focus after native validation settles, without opening the calendar or taking focus from another field", () => {
+    const frames = [];
+    const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
+    try {
+      wrap(
+        <form>
+          <input aria-label="שדה אחר" required />
+          <DateField label="יום" required value="" onChange={() => {}} testId="df" />
+        </form>,
+      );
+      const hidden = screen.getByDisplayValue("", { selector: 'input[type="date"]' });
+      const other = screen.getByRole("textbox", { name: "שדה אחר" });
+      const button = screen.getByTestId("df");
+      expect(hidden).toBeRequired();
+      fireEvent.invalid(hidden);
+      hidden.focus();
+      expect(hidden).toHaveFocus();
+      frames.shift()(0);
+      expect(button).toHaveFocus();
+      expect(screen.queryByTestId("df-calendar")).toBeNull();
+
+      fireEvent.invalid(hidden);
+      other.focus();
+      frames.shift()(0);
+      expect(other).toHaveFocus();
+    } finally {
+      requestFrame.mockRestore();
+    }
   });
 
   it("clearable={false} offers no clear and keeps the day when it is pressed again", () => {
