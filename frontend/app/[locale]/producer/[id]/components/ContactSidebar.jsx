@@ -29,10 +29,24 @@ export default function ContactSidebar({ producer, isVacation }) {
     };
     const observer = new ResizeObserver(updateStickyFit);
     observer.observe(stack);
+    // The header and section tabs publish live offsets on the root. Their
+    // height can change without resizing either this stack or the viewport.
+    const root = document.documentElement;
+    const chromeOffsets = () =>
+      [root.style.getPropertyValue("--chrome-top"), root.style.getPropertyValue("--section-nav-h")].join("|");
+    let chrome = chromeOffsets();
+    const chromeObserver = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
+      const next = chromeOffsets();
+      if (next === chrome) return;
+      chrome = next;
+      updateStickyFit();
+    });
+    chromeObserver?.observe(root, { attributes: true, attributeFilter: ["style"] });
     updateStickyFit();
     window.addEventListener("resize", updateStickyFit);
     return () => {
       observer.disconnect();
+      chromeObserver?.disconnect();
       window.removeEventListener("resize", updateStickyFit);
       stack.removeAttribute("data-sticky-fit");
     };

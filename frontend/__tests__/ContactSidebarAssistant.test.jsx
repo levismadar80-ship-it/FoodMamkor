@@ -5,7 +5,7 @@
  * differ and each section must be named by its own heading.
  */
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import ContactSidebar from "@/app/[locale]/producer/[id]/components/ContactSidebar";
@@ -118,6 +118,38 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
     } finally {
       unmount();
       if (originalHeight) Object.defineProperty(window, "innerHeight", originalHeight);
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("rechecks fit when only the live section tab offset changes", async () => {
+    const realComputedStyle = window.getComputedStyle.bind(window);
+    const root = document.documentElement;
+    const previousOffset = root.style.getPropertyValue("--section-nav-h");
+    vi.stubGlobal("ResizeObserver", class {
+      observe() {}
+      disconnect() {}
+    });
+    const { unmount } = wrap(<ContactSidebar producer={PRODUCER} isVacation={false} />);
+    try {
+      const stack = screen.getByTestId("contact-sidebar").firstElementChild;
+      vi.spyOn(stack, "getBoundingClientRect").mockImplementation(() => ({ height: 390 }));
+      vi.spyOn(window, "getComputedStyle").mockImplementation((node, ...options) =>
+        node === stack
+          ? { top: `${100 + Number.parseInt(root.style.getPropertyValue("--section-nav-h") || "68", 10)}px` }
+          : realComputedStyle(node, ...options),
+      );
+
+      root.style.setProperty("--section-nav-h", "68px");
+      await waitFor(() => expect(stack).toHaveAttribute("data-sticky-fit"));
+      // No window resize or stack ResizeObserver callback occurs here.
+      root.style.setProperty("--section-nav-h", `${window.innerHeight - 390 - 100 + 10}px`);
+      await waitFor(() => expect(stack).not.toHaveAttribute("data-sticky-fit"));
+    } finally {
+      unmount();
+      if (previousOffset) root.style.setProperty("--section-nav-h", previousOffset);
+      else root.style.removeProperty("--section-nav-h");
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
     }
