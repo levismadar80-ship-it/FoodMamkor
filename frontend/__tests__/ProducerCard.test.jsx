@@ -925,7 +925,7 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     const view = render(at(7));
     expect(screen.getByText("7 שמרו")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("card-heart"));
-    await waitFor(() => expect(screen.getByText("8 שמרו")).toBeInTheDocument());
+    expect(await screen.findByText("8 שמרו")).toBeInTheDocument();
     view.rerender(at(8));
     expect(screen.getByText("8 שמרו")).toBeInTheDocument();
     view.rerender(at(7));
