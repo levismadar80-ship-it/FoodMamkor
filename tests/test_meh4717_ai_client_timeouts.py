@@ -1,5 +1,5 @@
-"""MEH-4717 — bounded waits on the fast-tier AI calls, and a chat reply that
-never ends mid-sentence or after an assistant turn.
+"""MEH-4717 — shorter fast-tier transport waits, capped reply handling,
+and chat history that does not end with an assistant turn.
 
 The shared menu_reader client is built for the Opus photo reads (60 s, no
 retry). A fast-tier call a person waits on gets 20 s and one retry instead,
@@ -7,6 +7,8 @@ through `menu_reader.as_fast`; the chat client gets 25 s and one retry."""
 
 import inspect
 from types import SimpleNamespace
+
+import pytest
 
 from starlette.requests import Request
 
@@ -125,17 +127,28 @@ def test_chat_finished_reply_is_kept_whole(monkeypatch):
     assert reply == "יש שתי מאפיות בחיפה. שתיהן פתוחות היום"
 
 
-def test_whole_sentences_without_a_sentence_end_keeps_the_text():
-    assert chat._whole_sentences("מילה בלי סוף") == "מילה בלי סוף"
+@pytest.mark.parametrize(
+    "fragment",
+    [
+        "מילה בלי סוף",
+        "כותרת בלי נקודה\nועוד שורה לא גמו",
+        "כנסו ל-mehamakor.co.il ושם תמצאו את הד",
+        "זה עולה 3.5 שקלים ומגיע ביו",
+    ],
+)
+def test_chat_capped_without_a_complete_sentence_reuses_completion_fallback(
+    monkeypatch, fragment
+):
+    client = _OptionsClient(text=fragment, stop_reason="max_tokens")
+    reply = _chat(monkeypatch, client, [{"role": "user", "content": "מאפייה?"}])
+    assert reply == "משהו השתבש בצד שלי. נסו שוב בעוד רגע. אם זה נמשך — דווחו לנו דרך טופס יצירת הקשר."
 
 
 def test_whole_sentences_does_not_end_inside_a_number_or_a_link():
     assert chat._whole_sentences("זה עולה 3.5 שקלים. יש גם בגר") == (
         "זה עולה 3.5 שקלים."
     )
-    assert chat._whole_sentences("כנסו ל-mehamakor.co.il ושם תמצאו את הד") == (
-        "כנסו ל-mehamakor.co.il ושם תמצאו את הד"
-    )
+    assert chat._whole_sentences("כנסו ל-mehamakor.co.il ושם תמצאו את הד") == ""
 
 
 def _capture_anthropic(monkeypatch):

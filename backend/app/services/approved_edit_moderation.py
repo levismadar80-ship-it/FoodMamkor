@@ -185,8 +185,8 @@ def _get_client() -> Any:
             api_key=settings.anthropic_api_key,
             http_client=anthropic.DefaultHttpxClient(),
             # The call runs inside the owner's save, under the business's
-            # advisory lock (MEH-3261): no retry, so the 10 s timeout below is
-            # the whole wait, not 10 s twice plus backoff (MEH-4717).
+            # advisory lock (MEH-3261): remove extra retry/backoff (MEH-4717).
+            # The 10 s transport phase timeout is not a total deadline.
             max_retries=0,
         )
         return _client

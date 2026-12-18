@@ -144,9 +144,9 @@ def _get_client() -> Any:
     return _client
 
 
-# MEH-4717: the fast tier (Haiku, thinking off) answers in a few seconds, so
-# one retry on a 429/529 fits the browser's 120 s budget: 2 × 20 s = 40 s. The
-# Opus reads keep `_get_client()` (60 s, no retry): a second try could not fit.
+# MEH-4717: shorten the fast tier's per-phase transport timeouts and allow
+# one retry on transient failures. Retries, backoff and other hops still
+# affect total elapsed time. Opus reads keep their existing client options.
 FAST_TIMEOUT_S = 20.0
 FAST_MAX_RETRIES = 1
 

@@ -71,7 +71,8 @@ MAX_HISTORY_TURNS = 10
 # tokens (MEH-2335), so this keeps the same answer length.
 MAX_OUTPUT_TOKENS = 520
 
-# MEH-4717: the visitor's wait is bounded (see _get_client).
+# MEH-4717: shorten transport phase timeouts and limit retries. This is not
+# an end-to-end request deadline (the optional intent call is separate).
 CHAT_TIMEOUT_S = 25.0
 CHAT_MAX_RETRIES = 1
 
@@ -182,16 +183,15 @@ def _strip_markdown(text: str) -> str:
     )
 
 
-# A sentence ends at . ! ? before a space or the end, or at a line break: a
-# period inside "3.5" or inside a web address is not an end.
-_SENTENCE_END = re.compile(r"[.!?](?=\s|$)|\n")
+# A conservative punctuation boundary, not a language parser. A bare
+# newline is not enough, and a period inside "3.5" or a hostname is not an end.
+_SENTENCE_END = re.compile(r"[.!?](?=\s|$)")
 
 
 def _whole_sentences(text: str) -> str:
-    """Text up to its last full sentence. MEH-4717: a reply the token cap cut
-    must not end mid-word. With no sentence end, the text is kept as it is."""
+    """Retain the prefix through the last recognized sentence boundary."""
     ends = [m.end() for m in _SENTENCE_END.finditer(text)]
-    return text[: ends[-1]].rstrip() if ends else text
+    return text[: ends[-1]].rstrip() if ends else ""
 
 
 def _api_messages(history: list[Any]) -> list[dict[str, str]]:
@@ -239,8 +239,8 @@ def _get_client() -> Any:
         # anthropic 1.0+ runs on httpx2 and raises TypeError at construction
         # on a plain httpx.Client — the fail-open path would hide that as a
         # silent "offline" chat. DefaultHttpxClient is the SDK's re-export.
-        # MEH-4717: a visitor waits on this reply. The SDK's default is 600 s
-        # and two retries (up to ~30 min); 25 s and one retry bound it at ~50 s.
+        # MEH-4717: a visitor waits on this reply. Shorten the SDK transport
+        # timeouts and allow one retry; this does not bound total elapsed time.
         _client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
             http_client=anthropic.DefaultHttpxClient(timeout=CHAT_TIMEOUT_S),
@@ -489,6 +489,9 @@ def _global_chat_allowed() -> bool:
 OFFLINE_REPLY = "העוזרת לא זמינה כרגע. נסו שוב בעוד כמה רגעים, או פנו אלינו דרך טופס יצירת הקשר באודות."
 
 
+COMPLETION_FAILURE_REPLY = "משהו השתבש בצד שלי. נסו שוב בעוד רגע. אם זה נמשך — דווחו לנו דרך טופס יצירת הקשר."
+
+
 # ---------- endpoint ----------
 
 
@@ -549,9 +552,7 @@ def chat(
         )
     except Exception as e:  # pragma: no cover — network/quota
         logger.warning("chat completion failed: %s", e)
-        return ChatResponse(
-            reply="משהו השתבש בצד שלי. נסו שוב בעוד רגע. אם זה נמשך — דווחו לנו דרך טופס יצירת הקשר.",
-        )
+        return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
     log_cache_usage("chat", response)
 
     reply = _reply_text(response)
@@ -560,6 +561,12 @@ def chat(
     # parse it) doesn't render literal asterisks / underscores.
     # MEH-3668: no emoji on the site (Sapir 22/11). The prompt asks; this enforces.
     reply = ai_text.strip_emoji(_strip_markdown(reply))
+    if getattr(response, "stop_reason", None) == "max_tokens" and not re.search(
+        r"[^\W_]", reply
+    ):
+        # A clipped answer without a usable complete prefix is a temporary
+        # generation failure, not evidence the visitor's question was unclear.
+        return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
     if not reply:
         # Empty response (or one made only of emoji) is not expected but
         # handle it gracefully. Checked after stripping, so it can't be "".
