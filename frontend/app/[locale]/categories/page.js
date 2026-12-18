@@ -47,14 +47,15 @@ export default async function CategoriesPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   // A failed category list throws (the error page), never an empty page that
-  // reads as "no categories" (MEH-1754). A failed count drops that one tile.
+  // reads as "no categories" (MEH-1754). Partial results omit unknown tiles;
+  // if no positive count remains, an unknown count also uses the error page.
   const categories = await fetchLandingCategories();
   const [t, tRoot, tCell, tPages, totals] = await Promise.all([
     getTranslations({ locale, namespace: "categories_page" }),
     getTranslations({ locale }),
     getTranslations({ locale, namespace: "region_pages" }),
     getTranslations({ locale, namespace: "category_pages" }),
-    categoryTotals(categories),
+    categoryTotals(categories, { directory: true }),
   ]);
   const groups = buildCategoryGroups(categories, totals).map((g) => ({
     key: g.key,

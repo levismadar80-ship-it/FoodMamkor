@@ -89,9 +89,11 @@ export function siblingTotal(query, label) {
  * which keeps that link on the always-200 /producers?category=<id>.
  *
  * @param {Array<{ id?: number | string | null, slug?: string | null } | null | undefined>} categories
+ * @param {{ directory?: boolean }} [options] When true, unknown counts are omitted,
+ * and a directory with no confirmed positive count cannot present an outage as empty.
  * @returns {Promise<Record<string, number>>}
  */
-export async function categoryTotals(categories) {
+export async function categoryTotals(categories, { directory = false } = {}) {
   const rows = (categories || []).filter((c) => c?.id != null && c.slug);
   // The link must not outlive the page: the category page itself reads its
   // count with the same cache and the same producers tag (MEH-4637), so a
@@ -101,12 +103,19 @@ export async function categoryTotals(categories) {
       fetchListing(`category=${encodeURIComponent(String(c?.id))}`, 1, CATEGORY_LINK_REVALIDATE_S)
         .then((r) => r.total)
         .catch((error) => {
-          console.warn(`[landing] category count failed for ${c?.slug} — link falls back to the list:`, error);
-          return 0;
+          console.warn(`[landing] category count failed for ${c?.slug} — ${directory ? "tile omitted" : "link falls back to the list"}:`, error);
+          return null;
         }),
     ),
   );
-  return Object.fromEntries(rows.map((c, i) => [String(c?.id), totals[i]]));
+  if (directory && totals.includes(null) && !totals.some((total) => total !== null && total > 0)) {
+    // A partial result with only known zeros would also look falsely empty.
+    throw new Error("Category directory counts unavailable");
+  }
+  return Object.fromEntries(rows.flatMap((c, i) => {
+    const total = totals[i];
+    return directory && total === null ? [] : [[String(c?.id), total ?? 0]];
+  }));
 }
 
 /** The category list. Throws on failure: the category and cell pages cannot resolve without it (the region page catches it, chips only). */

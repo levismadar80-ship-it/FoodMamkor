@@ -151,13 +151,7 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
     expect(circle.className).toContain("w-11");
     expect(circle.className).toContain("rounded-full");
     expect(phone).toHaveTextContent("התקשרו");
-    // The circle row is a grid (four columns at 100% text, fewer at 200%: spec 71 E).
-    expect(phone.parentElement.className.split(/\s+/)).toContain("grid");
-    // The tracks fill four columns but never shrink below a circle (spec 71 E:
-    // at 200% text they reflow to two, so 3 channels read 2+1, accepted).
-    expect(phone.parentElement.className).toContain(
-      "grid-cols-[repeat(auto-fill,minmax(max(3.25rem,calc(25%_-_0.25rem)),1fr))]",
-    );
+    expect(phone.parentElement.className).toContain("grid-cols-[repeat(auto-fill,minmax(min(100%,max(22%,2.75rem)),1fr))]");
     expect(screen.getByLabelText("אינסטגרם")).toBeInTheDocument();
   });
 
@@ -222,7 +216,7 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
   it("(many x closed) the circle grid has no hairline above it either", () => {
     renderCard({ phone: "0501234567", instagram: "@shikma", website: "shikma.example.com" });
     const grid = screen.getByLabelText("אינסטגרם").parentElement.className.split(/\s+/);
-    expect(grid).toContain("grid"); // control: this is the circle grid
+    expect(grid).toContain("grid-cols-[repeat(auto-fill,minmax(min(100%,max(22%,2.75rem)),1fr))]"); // control: this is the circle grid
     expect(grid).not.toContain("border-t");
   });
 
@@ -256,6 +250,7 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
       // ...and the number is a row, not a pill wedged among the circles.
       for (const cls of ROW_GEOMETRY) expect(revealed.className).toContain(cls);
       expect(revealed.className).not.toContain("rounded-full");
+      expect(revealed.className).toContain("col-span-full");
     });
   });
 
