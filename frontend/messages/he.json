@@ -8396,6 +8396,7 @@
         "manual_link_text": "שלום {name}, רשמנו את ההזמנה שלכם. כל הפרטים כאן:\n{link}",
         "manual_badge": "נוספה ידנית",
         "via_app_badge": "הוזמנה דרך עוזר AI ‏({app})",
+        "arrival_confirmed": "אישרו בוואטסאפ שיגיעו לאסוף",
         "calendar": {
           "mode_label": "איך להציג את ההזמנות",
           "mode_status": "לפי מצב ההזמנה",

@@ -3361,6 +3361,18 @@
             "title": "Age Declared",
             "type": "boolean"
           },
+          "arrival_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Confirmed At"
+          },
           "can_mark_sold_out": {
             "default": false,
             "title": "Can Mark Sold Out",
@@ -15934,6 +15946,18 @@
           "age_declared": {
             "title": "Age Declared",
             "type": "boolean"
+          },
+          "arrival_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Confirmed At"
           },
           "can_mark_sold_out": {
             "default": false,
