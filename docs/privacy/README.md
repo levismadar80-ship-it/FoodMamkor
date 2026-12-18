@@ -13,9 +13,10 @@ remember:
 | Clauses the industry carries and we never wrote | quarterly scheduled comparison with Wolt, Etsy, Airbnb and the Privacy Protection Authority's guidance, which opens a PR with proposals | every 3 months |
 
 
-**When pytest runs (as of 18/12/2026).** The two pytest checks run on a PR only
-when its paths match the `backend` filter in `.github/workflows/pr-checks.yml`
-(`backend/**`, `tests/**`, `.github/**`, …). Until the patch in
+**When pytest runs (as of 18/12/2026).** On an ordinary non-draft code PR, the full pytest suite runs when the
+`backend` or `workflows` filter in `.github/workflows/pr-checks.yml` matches
+(`backend/**`, `tests/**`, `.github/**`, …). On eligible label or body
+updates, CI may reuse results for the same commit and base instead. Until the patch in
 [`docs/ci/backend-filter-inputs.patch.md`](../ci/backend-filter-inputs.patch.md)
 is applied, a PR that changes only `frontend/package.json`, `frontend/messages/*.json`
 or `docs/privacy/*.tsv` skips them, and the break shows first on the next run that
@@ -25,7 +26,9 @@ frontend source (a new outside host or environment variable in `frontend/app`,
 `components`, `lib` or `hooks`) runs `tests/test_privacy_recipients.py` in the
 no-database leg `Frontend-reading tests (pytest, no DB)`, which `CI gate` requires
 on such a PR. `tests/test_privacy_column_ledger.py` reads only named files, which
-the filter lists.
+the filter lists. If the separate [full-batch proposal](../ci/backend-filter-readers.patch.md)
+is applied and its override is enabled, Mergify batches run the full
+suite regardless of those filters.
 
 ## The three questions behind a `Privacy:` line
 

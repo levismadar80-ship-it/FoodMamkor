@@ -25,9 +25,11 @@ outside the filter, with the test file that caused it. Child Python processes
 load the same hook (`PYTHONPATH`). Result: 3,940 passed, 7 skipped, 60 errors
 (DB fixtures in two `_test_*__p01.py` files, which read only `backend/alembic`).
 A grep over the remaining files for repo-anchored paths (`ROOT /`,
-`parents[1] /`, `"frontend/…"`, `"docs/…"`) found no other reader.
+`parents[1] /`, `"frontend/…"`, `"docs/…"`) found no other reader. This is measured coverage, not proof of every
+possible read: some tests errored, whole-tree walks are handled separately,
+and the exclusions below remain.
 
-### Tests that read single files outside the filter (all covered by this patch)
+### Single-file readers identified in this audit
 
 | Test | Reads | Realistic break |
 |---|---|---|
@@ -47,6 +49,25 @@ Left out on purpose: `frontend/package-lock.json` (no test reads it; only
 `package.json`'s `dependencies` are read), and `test_meh2890_super_admin_env.py`
 reading one vitest file and one e2e spec for «@gmail.com» (no realistic edit
 adds a real address there).
+
+## Coordinate with the pending batch patch
+
+[#6813's staged proposal](backend-filter-readers.patch.md) and this proposal
+are documentation only; neither has changed the live workflow. They
+overlap on `frontend/package.json`, `docs/privacy/**`, and
+`docs/DB_SCHEMA.md`. Apply each selector once. Preserve #6813's independent
+full frontend/backend checks for Mergify batches, including
+`BATCH_FULL_TESTS=off` and the matching effective `FE`/`BE` values for
+same-commit reuse. Preserve this proposal's additional selectors and
+frontend-only no-DB leg. When applying both, reconcile on the latest staging
+workflow rather than pasting either prepared file over the other. The
+single-proposal hashes below do not validate the combined workflow.
+
+Check the filter and gate/reuse together: frontend-only PRs need the no-DB
+leg; named backend-reader paths use the full backend legs; a Mergify batch
+with the override enabled uses the full legs instead of the no-DB leg.
+With the override off, the batch follows the ordinary path filter.
+Mark each register row applied only after its workflow behavior lands.
 
 ## The change
 
@@ -310,7 +331,7 @@ The job hunks (the filter hunk is above):
 ## How to apply (Chrome keeper)
 
 1. Open `.github/workflows/pr-checks.yml` on a `feature/meh-3694-*` branch in the GitHub web editor.
-2. Paste the prepared file whole if staging's blob is still `75900a748040`; otherwise apply every hunk above by hand, byte for byte (spaces, no tabs).
+2. For a standalone application only, paste the prepared file if staging's blob is still `75900a748040`; otherwise reconcile the hunks against the latest workflow. For a combined application, follow the coordination note above.
 3. Commit with `ci(pr-checks): backend filter lists the files pytest reads outside backend/, plus a no-DB pytest leg for the frontend-reading tests (MEH-3694)`.
 4. The thread checks the committed blob's sha256 against the "after" value, then moves the register row to `applied` and this banner to APPLIED, and updates the «When pytest runs» note in `docs/privacy/README.md`.
 
