@@ -26,7 +26,6 @@ from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -47,6 +46,7 @@ from app.services import admin_passkey, oauth_connections, oauth_refusals, oauth
 from app.services.auth_emails import send_admin_connection_notice
 from app.services.oauth_clients import ClientError, register_client, return_host
 from app.services.oauth_server import OAuthError, RedirectableError
+from app.utils.db_worker import run_db_worker_anyio
 
 router = APIRouter(tags=["oauth"])
 
@@ -144,7 +144,7 @@ async def oauth_register(
         if exc.error == "invalid_redirect_uri":
             # MEH-2109: an assistant we have not allowed yet — tell Sapir.
             # Sync DB work off the event loop (public route, rule-5a review).
-            await run_in_threadpool(oauth_refusals.note_refused, db, body)
+            await run_db_worker_anyio(oauth_refusals.note_refused, db, body)
         return _oauth_json(
             {"error": exc.error, "error_description": exc.description}, 400
         )
@@ -323,10 +323,16 @@ async def oauth_token(request: Request, db: Session = Depends(get_db)) -> Respon
     try:
         form = await _read_form(request)
         grant_type = form.get("grant_type")
+        # MEH-4715: the grant lookup and its commit run in the thread pool,
+        # off the event loop; only the body read above is awaited.
         if grant_type == "authorization_code":
-            return _oauth_json(oauth_server.exchange_code(db, form))
+            return _oauth_json(
+                await run_db_worker_anyio(oauth_server.exchange_code, db, form)
+            )
         if grant_type == "refresh_token":
-            return _oauth_json(oauth_server.refresh_tokens(db, form))
+            return _oauth_json(
+                await run_db_worker_anyio(oauth_server.refresh_tokens, db, form)
+            )
         raise OAuthError(
             "unsupported_grant_type", "authorization_code or refresh_token"
         )
@@ -341,7 +347,9 @@ async def oauth_revoke(request: Request, db: Session = Depends(get_db)) -> Respo
         form = await _read_form(request)
     except OAuthError as exc:
         return _oauth_json(exc.body(), exc.status)
-    oauth_server.revoke(db, form.get("token", ""))
+    await run_db_worker_anyio(
+        oauth_server.revoke, db, form.get("token", "")
+    )  # MEH-4715
     return Response(status_code=200, headers=_NO_STORE)
 
 
