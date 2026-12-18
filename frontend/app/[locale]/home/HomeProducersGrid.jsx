@@ -368,6 +368,20 @@ export function HomeProducersGrid({
   // A» while B loads). It gives way to the skeleton, as before.
   const showSkeleton = producersLoading && (!paintedOnce || producers.length === 0);
   const showResultCount = !showSkeleton && !producersLoading && !unfiltered && producers.length > 0;
+  // MEH-3080: the counter's row is held (its text hidden) while a filtered set
+  // loads over the dimmed results. Drawing the row only when the set arrived
+  // pushed every card below it down by one row under a reader who had already
+  // scrolled to them (CLS 0.43 at 320px, spec 58's fulfillment-picker test).
+  const holdResultCount = !showSkeleton && !unfiltered && producers.length > 0;
+  // MEH-3080: a new result set is new cards, not the old cards moved. Keyed by
+  // the filters the shown set answers (updated when its load ends, so the
+  // dimmed old set keeps its nodes meanwhile, and «load more» keeps them
+  // too), the grid mounts the new set in place. Reused nodes made every card
+  // that changed position a layout shift under a reader scrolled into the
+  // list (CLS 0.45 at 320px when 12 results became 5, spec 58).
+  const resultSetKey = JSON.stringify([filters.category, cityActive || "", Boolean(geoActive), chips || {}]);
+  const [shownSetKey, setShownSetKey] = useState(resultSetKey);
+  if (!producersLoading && shownSetKey !== resultSetKey) setShownSetKey(resultSetKey);
   // MEH-3080: the band sits inside the grid once there is a first row to
   // follow, and in the same slot of the skeleton before that, so it does not
   // jump from under the list into the grid when the cards arrive.
@@ -554,11 +568,11 @@ export function HomeProducersGrid({
 
       {/* Mobile keeps the map beside the category heading. Use the toolbar
           as a fallback if category tiles are unavailable. */}
-      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 md:min-h-11 ${showResultCount || !categoryMapAction ? "flex" : "hidden md:flex"}`}
+      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 md:min-h-11 ${holdResultCount || !categoryMapAction ? "flex" : "hidden md:flex"}`}
         data-testid="home-results-toolbar">
         <div>
-          {showResultCount && (
-            <p className="text-sm text-fg-muted" data-home-filter-hide data-testid="producers-counter" aria-live="polite">
+          {holdResultCount && (
+            <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-home-filter-hide data-testid="producers-counter" aria-live="polite">
               {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
             </p>
           )}
@@ -614,7 +628,7 @@ export function HomeProducersGrid({
               Appending a tall row must not move cards the reader already saw.
               Result cards are visible immediately; only decorative sections
               may replay a reveal when an observer or the route remounts. */}
-          <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
+          <div key={shownSetKey} className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
                 <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />

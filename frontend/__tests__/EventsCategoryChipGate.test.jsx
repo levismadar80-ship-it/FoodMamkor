@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import api from "@/lib/api";
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
@@ -138,7 +138,6 @@ beforeEach(() => {
   db = [];
   setUrl("/events");
 });
-afterEach(cleanup);
 
 describe("category chips show only categories with results (MEH-3124)", () => {
   it("/experiences — the screenshot case: «טעימות» with no row is not drawn", async () => {
@@ -188,7 +187,7 @@ describe("category chips show only categories with results (MEH-3124)", () => {
     fireEvent.click(screen.getByRole("button", { name: (_, el) => el.dataset.key === HARVEST }));
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "עכו" } });
     await settle();
-    await waitFor(() => expect(screen.getByTestId("events-no-results")).toBeInTheDocument());
+    expect(await screen.findByTestId("events-no-results")).toBeInTheDocument();
     // the way back is still on screen: the picked chip, so it can be untapped
     expect(drawn()).toEqual(["all", ...EVENT_CATEGORIES.map((c) => c.key)]);
   });

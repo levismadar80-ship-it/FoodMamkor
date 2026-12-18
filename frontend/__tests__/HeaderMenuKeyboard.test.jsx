@@ -20,8 +20,8 @@
  *
  * Scaffolding mirrors __tests__/Header.test.jsx.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import Header from "@/components/Header";
 
 const mockLogout = vi.fn();
@@ -118,7 +118,6 @@ beforeEach(() => {
   pathnameRef.current = "/about";
   mockLogout.mockClear();
 });
-afterEach(cleanup);
 
 describe("Header account menu — keyboard (MEH-2199)", () => {
   it("ArrowDown on the CLOSED trigger opens the menu and focuses the first item", () => {

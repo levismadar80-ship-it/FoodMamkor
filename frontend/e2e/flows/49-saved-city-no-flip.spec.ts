@@ -71,7 +71,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(late, "no read for the saved city may leave on its own").toBeInstanceOf(Error);
     expect(requests.filter(isCityRead).map((r) => r.url()), "no read for the saved city may have left during the load").toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem("user_city")), "the saved city must be in storage").toBe(city);
-    expect(await chips.count()).toBe(chipsAtLoad);
+    await expect(chips).toHaveCount(chipsAtLoad);
     if (mobile) {
       await page.keyboard.press("Escape");
       await expect(trigger).toBeFocused();

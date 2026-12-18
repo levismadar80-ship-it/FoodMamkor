@@ -25,26 +25,33 @@ export const POPULAR_CITIES = [
 ];
 
 /**
- * @param {{ onPick: (city: string) => void, className?: string, grid?: boolean }} props
+ * @param {{ onPick: (city: string) => void, className?: string, grid?: boolean,
+ *   cities?: { key: string | null, canonical: string }[], wrap?: boolean, testId?: string }} props
  *   grid: keep the 2×2 grid at every width. For a dialog too narrow for one
  *   row of four (the /map picker, 336px inside), where a row wraps 3+1.
+ *   cities: another list (a feed's own cities, a saved city first); a city
+ *   with no key shows its canonical name. wrap: one wrapping row.
  */
-export default function PopularCityChips({ onPick, className = "mb-5", grid = false }) {
+export default function PopularCityChips({ onPick, className = "mb-5", grid = false, cities = undefined, wrap = false, testId = undefined }) {
   const t = useTranslations("modals.location");
+  const list = cities ?? POPULAR_CITIES;
+  if (!list.length) return null;
   // MEH-910: 2×2 grid on mobile balances the 4 chips; sm:flex is one row.
-  const layout = grid ? "grid grid-cols-2" : "grid grid-cols-2 sm:flex sm:flex-wrap";
+  const layout = wrap ? "flex flex-wrap" : grid ? "grid grid-cols-2" : "grid grid-cols-2 sm:flex sm:flex-wrap";
   return (
-    <div className={`${layout} gap-2 ${className}`}>
-      {POPULAR_CITIES.map(({ key, canonical }) => (
+    <div className={`${layout} gap-2 ${className}`} data-testid={testId}>
+      {list.map(({ key, canonical }) => (
         <Pressable
-          key={key}
+          key={canonical}
           type="button"
           onClick={() => onPick(canonical)}
-          className="px-4 py-3 rounded-lg bg-background-alt border border-accent/40 text-gold-deep hover:bg-primary hover:border-primary hover:text-white transition-colors min-h-touch text-sm font-medium"
+          // 15/12 (Sapir: one look across the site): drawn like every other
+          // choice chip in the sheets (PillChoice off), not in the gold accent.
+          className="min-h-touch min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-text hover:border-primary/40 focus-ring [overflow-wrap:anywhere]"
         >
           {/* MEH-1430: label wrapped so a future «· N» count can append inside. */}
           <span className="inline-flex items-center gap-1">
-            <span>{t(`popular_cities.${key}`)}</span>
+            <span>{key ? t(`popular_cities.${key}`) : canonical}</span>
           </span>
         </Pressable>
       ))}

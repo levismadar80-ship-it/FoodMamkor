@@ -649,7 +649,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
 
     await cityChip.click();
     await expect.poll(() => query(page).has("city")).toBe(false);
-    await expect(query(page).get("vegetarian")).toBe("1");
+    expect(query(page).get("vegetarian")).toBe("1");
   });
 });
 
@@ -1023,7 +1023,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
     await gotoFiltered(page);
     const target = detailPath({ id: P_BADGES.id, slug: P_BADGES.slug as string });
     await cardOf(page, P_BADGES).getByRole("heading", { level: 3 }).click();
-    await page.waitForURL((u) => new URL(u).pathname === target, FIRST_PAINT);
+    await expect(page).toHaveURL((u) => u.pathname === target, FIRST_PAINT);
   });
 });
 

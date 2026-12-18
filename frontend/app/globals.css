@@ -574,6 +574,13 @@ body:has([data-meets-footer]) footer[data-site-footer] {
      site footer but no launcher keep it too, as green inside the footer. */
   footer[data-site-footer] {
     padding-bottom: calc(var(--bottom-inset) - var(--chat-fab-clearance, 0px) + 64px);
+    /* MEH-3080: the reserve is a layout, never an animation. The reduced-motion
+       rule above gives every element a 0.01ms transition on `all`, which holds
+       the OLD padding for one frame whenever --bottom-inset changes with the
+       route (a business page has no pill and falls back to 72px, the list's
+       flat nav is 56px): Back from a business page showed the list 16px too
+       tall for a frame (spec 58, burn-in). */
+    transition-property: none;
   }
   /* MEH-4300: from md up the site footer also keeps a fixed 72px for the chat
      launcher (24px from the bottom + its 48px pill), which covered the

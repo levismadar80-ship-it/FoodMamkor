@@ -77,12 +77,15 @@ vi.mock("next/link", () => ({
 }));
 
 // MEH-3080: the search sheet itself is tested in HomeHeroSearchZone.test.jsx («the header's search sheet»).
-vi.mock("@/components/HeaderSearchSheet", () => ({
-  default: ({ initialQuery, onSearch }) => <div data-testid="mock-search-sheet">
-    {initialQuery && <span>{initialQuery}</span>}
-    {onSearch && <button type="button" onClick={() => onSearch("שמן זית")}>בדיקת חיפוש מקומי</button>}
-  </div>,
-}));
+vi.mock("@/components/HeaderSearchSheet", async () => {
+  const { default: Pressable } = await import("@/components/ui/Pressable");
+  return {
+    default: ({ initialQuery, onSearch }) => <div data-testid="mock-search-sheet">
+      {initialQuery && <span>{initialQuery}</span>}
+      {onSearch && <Pressable onClick={() => onSearch("שמן זית")}>בדיקת חיפוש מקומי</Pressable>}
+    </div>,
+  };
+});
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ src, alt, ...props }) => <img src={src} alt={alt} {...props} />,

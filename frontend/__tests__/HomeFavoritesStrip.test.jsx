@@ -78,14 +78,16 @@ describe("HomeFavoritesStrip", () => {
     const withPhoto = { ...producer(1), images: ["https://example.com/photo.jpg"] };
     const blank = producer(2);
     render(<Strip items={[withPhoto, blank]} />);
-    const [photoCard, blankCard] = screen.getAllByTestId(cardId);
-    const photoHeart = within(photoCard.parentElement).getByTestId("card-heart");
-    const blankHeart = within(blankCard.parentElement).getByTestId("card-heart");
-    expect(photoHeart.closest("[data-card-action-surface]")).toContainElement(within(photoCard).getByTestId(imageId));
-    expect(photoHeart.closest("[data-card-action-surface]")).toHaveAttribute("data-card-photo");
-    expect(blankHeart.closest("[data-card-action-surface]")).not.toHaveAttribute("data-card-photo");
+    const [photoCard] = screen.getAllByTestId(cardId);
+    const [photoSurface, blankSurface] = screen.getAllByTestId("card-action-surface");
+    expect(photoSurface).toContainElement(photoCard);
+    expect(within(photoSurface).getAllByTestId("card-heart")).toHaveLength(1);
+    expect(within(blankSurface).getAllByTestId("card-heart")).toHaveLength(1);
+    expect(photoSurface).toContainElement(within(photoCard).getByTestId(imageId));
+    expect(photoSurface).toHaveAttribute("data-card-photo");
+    expect(blankSurface).not.toHaveAttribute("data-card-photo");
     fireEvent.error(within(photoCard).getByRole("img"));
-    expect(photoHeart.closest("[data-card-action-surface]")).not.toHaveAttribute("data-card-photo");
+    expect(photoSurface).not.toHaveAttribute("data-card-photo");
     expect(within(photoCard).getByTestId(imageId)).toHaveAttribute("data-business-card-media");
   });
 
@@ -99,8 +101,12 @@ describe("HomeFavoritesStrip", () => {
     try {
       render(<><HomeFavoritesStrip items={[p]} /><HomeRecentlyViewed items={[p]} /></>);
       const link = screen.getByTestId("home-recent-card");
-      const recentHeart = within(link.parentElement).getByTestId("card-heart");
-      const savedHeart = within(screen.getByTestId("home-favorites-card").parentElement).getByTestId("card-heart");
+      // Favorites renders first, then the recent rail: one surface each.
+      const [savedSurface, recentSurface] = screen.getAllByTestId("card-action-surface");
+      expect(savedSurface).toContainElement(screen.getByTestId("home-favorites-card"));
+      expect(recentSurface).toContainElement(link);
+      const recentHeart = within(recentSurface).getByTestId("card-heart");
+      const savedHeart = within(savedSurface).getByTestId("card-heart");
       expect(link).not.toContainElement(recentHeart);
       expect(link).toHaveAttribute("href", "/biz-1");
       await waitFor(() => expect(recentHeart).toHaveAttribute("aria-pressed", "true"));
@@ -110,10 +116,10 @@ describe("HomeFavoritesStrip", () => {
       expect(apiDelete).toHaveBeenCalledWith(`/users/me/favorites/${p.id}`);
       expect(savedHeart).toHaveAttribute("aria-pressed", "false");
       expect(recentHeart).toHaveAttribute("aria-pressed", "false");
-      if (fails) {
-        await waitFor(() => expect(recentHeart).toHaveAttribute("aria-pressed", "true"));
-        expect(savedHeart).toHaveAttribute("aria-pressed", "true");
-      }
+      // A failed delete rolls both hearts back; a kept one leaves them off.
+      const settled = fails ? "true" : "false";
+      await waitFor(() => expect(recentHeart).toHaveAttribute("aria-pressed", settled));
+      expect(savedHeart).toHaveAttribute("aria-pressed", settled);
     } finally {
       auth.user = null;
       resetFavoritesCache();

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
@@ -189,7 +189,6 @@ beforeEach(() => {
   setUrl("/events");
 });
 
-afterEach(cleanup);
 
 describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
   describe("empty dataset (0 rows, no filters)", () => {
