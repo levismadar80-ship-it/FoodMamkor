@@ -14,7 +14,9 @@
  *           lib/product-orders.js (dayLabel, israelDay, rangeEnds)
  * History:  MEH-4010 (creation; replaced one long list of «day, from–until»
  *           buttons and «מועדים נוספים»); MEH-4012 (`dayOnly`: a day, the hour
- *           agreed with the business)
+ *           agreed with the business); MEH-4600 (the days as one row of
+ *           compact tiles, weekday above the date, so the times stay in view
+ *           on a phone; seven days over four rows of pills before)
  */
 
 import { useState } from "react";
@@ -22,7 +24,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import PillChoice from "@/components/ui/PillChoice";
 import Button from "@/components/ui/Button";
-import { dayLabel, israelDay, rangeEnds } from "@/lib/product-orders";
+import { dayLabel, dayTile, israelDay, rangeEnds } from "@/lib/product-orders";
 
 // A week of days in view; more behind «ימים נוספים».
 const DAYS_SHOWN = 7;
@@ -53,6 +55,7 @@ function slotDays(slots) {
  */
 export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const tDay = useTranslations("opening_hours"); // the same «היום» / «מחר» (messages-hygiene)
   const locale = useLocale();
   const days = slotDays(slots);
   const valueDay = value ? israelDay(value) : null;
@@ -71,6 +74,11 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
     if (key !== valueDay) onChange(next?.slots.length === 1 ? next.slots[0].start : "");
   };
   const name = (/** @type {Slot} */ slot) => dayLabel(slot.start, locale);
+  // MEH-4600: «היום» / «מחר» / «ג׳» above «16.12»; the full day is the tile's name.
+  const tile = (/** @type {Slot} */ slot) => {
+    const { weekday, date, rel } = dayTile(slot.start, { locale });
+    return { top: rel ? tDay(rel) : weekday, label: date, ariaLabel: name(slot) };
+  };
   const one = days.length === 1 && !dayOnly;
   const timesShown = !dayOnly || day.slots.length > 1;
   return (
@@ -81,8 +89,9 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
             label={t("day")}
             // MEH-4012: with no time row a day reads as chosen only once it is.
             value={dayOnly ? (valueDay ?? picked ?? "") : day.key}
-            options={shownDays.map((d) => ({ value: d.key, label: name(d.slots[0]) }))}
+            options={shownDays.map((d) => ({ value: d.key, ...tile(d.slots[0]) }))}
             onChange={pickDay}
+            layout="strip"
             testId="order-sheet-day"
             focusAt={allDays && at < DAYS_SHOWN ? DAYS_SHOWN : -1}
             required
@@ -107,6 +116,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         })}
         onChange={onChange}
         testId="order-sheet-slot"
+        layout="grid"
         required
       />}
       {!dayOnly && (
