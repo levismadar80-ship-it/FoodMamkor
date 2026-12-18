@@ -71,19 +71,21 @@ def agreed_end(order: ProductOrder) -> datetime:
     return order.handover_end or order.slot_end  # type: ignore[return-value]
 
 
-def set_handover(  # noqa: PLR0913 — the hour, its day, and the business's rule
+def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's rule
     order: ProductOrder,
     starts: time | None,
     ends: time | None,
     shabbat_observant: bool,
     on_slot: datetime | None = None,
-) -> None:
-    """Store the agreed hour on the order's own Israel day (or, for a
+) -> tuple[datetime, datetime] | None:
+    """Validate and calculate the agreed hour without changing the order.
+
+    Use the order's own Israel day (or, for a
     proposal, on the day of the proposed slot `on_slot`). Required for a day
     order the business confirms or proposes a change to; ignored for an hour
     order, whose slot already is the hour."""
     if not order.time_coordinated:
-        return
+        return None
     if starts is None:
         raise _handover_refusal(HANDOVER_NEEDED_DETAIL)
     slot = on_slot or order.slot_start
@@ -108,5 +110,20 @@ def set_handover(  # noqa: PLR0913 — the hour, its day, and the business's rul
     )
     if has_alcohol and night:
         raise _handover_refusal(HANDOVER_NIGHT_DETAIL)
+    return start_utc, end_utc
+
+
+def set_handover(  # noqa: PLR0913 — same arguments as the shared calculation
+    order: ProductOrder,
+    starts: time | None,
+    ends: time | None,
+    shabbat_observant: bool,
+    on_slot: datetime | None = None,
+) -> None:
+    """Store the same validated window shown in a read-only preview."""
+    window = handover_window(order, starts, ends, shabbat_observant, on_slot)
+    if window is None:
+        return
+    start_utc, end_utc = window
     order.handover_start = start_utc  # type: ignore[assignment]
     order.handover_end = end_utc  # type: ignore[assignment]

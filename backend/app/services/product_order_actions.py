@@ -40,6 +40,7 @@ from app.services.product_order_handover import (
     agreed_end,
     agreed_start,
     answer_by,
+    handover_window,
     set_handover,
 )
 from app.services.product_order_menu import offered_slots
@@ -316,6 +317,18 @@ def _observant(db: Session, producer_id: Any) -> bool:
         .scalar()
     )
     return bool(found)
+
+
+def preview_business_handover(
+    db: Session,
+    order: ProductOrder,
+    handover: tuple[time | None, time | None],
+    on_slot: datetime | None = None,
+) -> tuple[datetime, datetime] | None:
+    """Calculate the same handover as the write, without mutating the order."""
+    return handover_window(
+        order, *handover, _observant(db, order.producer_id), on_slot=on_slot
+    )
 
 
 def business_propose_change(  # noqa: PLR0913 — one argument per proposal field

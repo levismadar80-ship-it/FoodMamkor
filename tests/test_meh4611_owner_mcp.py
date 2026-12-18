@@ -52,9 +52,56 @@ def _confirm(client, token, order, **extra):
 def test_a_day_order_without_an_hour_is_refused_in_words(client, db, flag_on):
     shop, token = _shop_and_token(client, db)
     order = _day_order(db, shop)
-    text = _error(_confirm(client, token, order))
+    args = {"order_id": str(order.id), "handover_to": "19:00"}
+    text = _error(_call(client, token, "confirm_order", args))
     assert "שעת מסירה" in text
     assert "'code'" not in text and "order_handover_needed" not in text
+    db.expire_all()
+    assert db.get(ProductOrder, order.id).handover_start is None
+
+
+def test_reversed_day_order_proposal_fails_before_a_preview_token(client, db, flag_on):
+    shop, token = _shop_and_token(client, db)
+    order = _day_order(db, shop)
+    args = {
+        "order_id": str(order.id),
+        "note": "האם השעה נוחה לך?",
+        "total_agorot": 6500,
+        "handover_from": "14:00",
+        "handover_to": "13:00",
+    }
+    assert "שעת סיום" in _error(_call(client, token, "propose_order_change", args))
+    db.expire_all()
+    reloaded = db.get(ProductOrder, order.id)
+    assert reloaded.status == "pending"
+    assert reloaded.handover_start is None
+
+
+def test_day_preview_and_commit_agree_on_default_end_across_midnight(
+    client, db, flag_on
+):
+    shop, token = _shop_and_token(client, db)
+    order = _day_order(db, shop)
+    args = {"order_id": str(order.id), "handover_from": "23:30"}
+    preview = _ok(_call(client, token, "confirm_order", args))
+    will = preview["will_apply"]
+    start = datetime.fromisoformat(will["effective_handover_start"])
+    end = datetime.fromisoformat(will["effective_handover_end"])
+    assert start.time() == time(23, 30)
+    assert end.time() == time(0, 30)
+    assert end.date() == start.date() + timedelta(days=1)
+    assert "handover_to" not in will
+
+    db.expire_all()
+    assert db.get(ProductOrder, order.id).handover_start is None
+    confirm = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
+    # A caller must repeat the original arguments, not the effective default.
+    assert "preview" in _error(
+        _call(client, token, "confirm_order", {**confirm, "handover_to": "00:30"})
+    )
+    done = _ok(_call(client, token, "confirm_order", confirm))["order"]
+    assert done["agreed_start"] == will["effective_handover_start"]
+    assert done["agreed_end"] == will["effective_handover_end"]
 
 
 def test_a_day_order_is_confirmed_with_the_agreed_hour(client, db, flag_on):

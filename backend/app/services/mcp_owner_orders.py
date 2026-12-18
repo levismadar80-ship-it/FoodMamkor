@@ -302,6 +302,11 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
     args: dict[str, Any],
     describe: str,
     apply: Callable[[Session, Any, Actor], ProductOrder],
+    *,
+    preview_handover: Callable[
+        [Session, ProductOrder], tuple[datetime, datetime] | None
+    ]
+    | None = None,
 ) -> dict[str, Any]:
     access = _access(ctx, "business:write")
     db: Session = ctx.db
@@ -313,7 +318,18 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         # Hour orders already have a slot; the write ignores these fields.
         # Only the displayed preview omits them. The token binds all args.
         will_apply = args
-        if not order.time_coordinated:
+        if order.time_coordinated and preview_handover is not None:
+            try:
+                window = preview_handover(db, order)
+            except HTTPException as exc:
+                raise ToolInputError(_detail_text(exc.detail)) from None
+            if window is not None:
+                will_apply = {
+                    **args,
+                    "effective_handover_start": _iso_time(window[0]),
+                    "effective_handover_end": _iso_time(window[1]),
+                }
+        elif not order.time_coordinated:
             will_apply = {
                 key: value
                 for key, value in args.items()
@@ -480,6 +496,9 @@ def tool_confirm_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             body.final_total_agorot,
             (body.handover_from, body.handover_to),
         ),
+        preview_handover=lambda db, order: actions.preview_business_handover(
+            db, order, (body.handover_from, body.handover_to)
+        ),
     )
 
 
@@ -535,6 +554,12 @@ def tool_propose_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
             body.total_agorot,
             body.note,
             (body.handover_from, body.handover_to),
+        ),
+        preview_handover=lambda db, order: actions.preview_business_handover(
+            db,
+            order,
+            (body.handover_from, body.handover_to),
+            body.slot_start or order.proposed_slot_start or order.slot_start,
         ),
     )
 
