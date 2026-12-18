@@ -21,7 +21,7 @@ from conftest import auth_header, make_producer, make_user
 
 from app.models import Favorite, FavoriteAlert, ProducerRecipe
 
-_SUB = {"endpoint": "https://push.example/r", "keys": {"p256dh": "x", "auth": "y"}}
+_SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/r", "keys": {"p256dh": "x", "auth": "y"}}
 
 
 def _make_recipe(db, producer, **overrides):

@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
-import { clamp } from "@/lib/panel-position";
+import { boundaryRect, clamp } from "@/lib/panel-position";
 
 /**
  * Module:   Popover
@@ -135,6 +135,8 @@ export default function Popover({
   const overlayActive = open && overlay && !sheetActive;
   const portalled = overlayActive || (open && sheetActive);
 
+  // MEH-4467: the boundary is read through boundaryRect(), so the compiler
+  // sees the ref object as the dependency, which is what [avoidRef] says.
   const reposition = useCallback(() => {
     const triggerEl = triggerRef.current;
     const panelEl = panelRef.current;
@@ -144,7 +146,7 @@ export default function Popover({
     // The box the panel must clear. Defaults to the trigger; ProducerCard
     // passes the whole badge strip so WRAPPED siblings are cleared too —
     // clearing only the trigger leaves a second-line pill in the panel's path.
-    const boundary = avoidRef?.current?.getBoundingClientRect() ?? t;
+    const boundary = boundaryRect(avoidRef, t);
     const panelRect = panelEl.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -293,6 +295,11 @@ export default function Popover({
     if (open && sheetActive) panelRef.current?.focus?.();
   }, [open, sheetActive]);
 
+  // Deliberate exception (MEH-4467): react-hooks/refs reads any ref handed to
+  // a function as a render-time read, and cloneElement only attaches it. A
+  // callback ref is flagged the same way; state instead of the ref would add a
+  // render per mount on every card that carries a badge popover.
+  // eslint-disable-next-line react-hooks/refs -- cloneElement attaches the ref, it never reads .current
   const triggerEl = cloneElement(trigger, {
     ref: triggerRef,
     id: triggerId,
