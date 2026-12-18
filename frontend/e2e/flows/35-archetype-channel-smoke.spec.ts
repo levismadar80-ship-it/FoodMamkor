@@ -370,7 +370,8 @@ test.describe("MEH-2189 — archetype x channel primary-CTA matrix", () => {
     ] as const) {
       test(`contact sheet :: ${method} :: ${slug} @ ${label}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
-        await page.goto(url(slug), { waitUntil: "domcontentloaded" });
+        const resp = await page.goto(url(slug), { waitUntil: "domcontentloaded" });
+        expect(resp?.status() ?? 0, `${url(slug)} answers below 400`).toBeLessThan(400);
         await page.waitForLoadState("load");
         await page.screenshot({
           path: `${ARTIFACT_DIR}/${method}-${slug}-${label}.png`,

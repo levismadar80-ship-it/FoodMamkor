@@ -66,15 +66,15 @@ and the whole `jsx-a11y` recommended set. Their totals may only go down.
 It also holds `react-runtime/ref-needs-forward-ref` (MEH-4133, local plugin
 `frontend/eslint-rules/react-runtime.mjs`): `ref=` on a repo component whose
 module never calls `forwardRef`, the shape of the MEH-4129 blank «אודות». Total 0.
+The MEH-3531 `structural/*` rules (local plugin `frontend/eslint-rules/structural.mjs`)
+supplement the existing source guards. Their ratchet starts at zero; these
+checks do not retire the legacy guards or authorize new baseline findings.
 Since MEH-4467 (15/12) the ratchet also scans `frontend/__tests__/` and gates
 the test-quality plugins there: `vitest/*` (a test with no assert, a hollow
 `expect`, a conditional `expect`) and `testing-library/*` (node access, manual
 cleanup, `waitFor` around a `getBy`). A helper that asserts is named
 `expect…` / `assert…` so `vitest/expect-expect` sees it
 (`assertFunctionNames` in `frontend/eslint.config.mjs`).
-Since MEH-3531 it also gates `structural/*` at 0 (local plugin
-`frontend/eslint-rules/structural.mjs`): rules that replaced name greps, such
-as a hand-built `/producer/${…slug…}` link or a framer entry pose on a kept page.
 
 ---
 

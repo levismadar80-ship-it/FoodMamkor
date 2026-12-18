@@ -11,12 +11,10 @@
  *           \`/producer/${s}\``) or a spread of an identifier (`{...pose}`).
  * Related:  lib/producer-path.js (the one owner of a business link);
  *           components/FadeInSection.jsx (the entry reveal on kept pages).
- * History:  MEH-3531 (creation; replaces the regex half of
+ * History:  MEH-3531 (creation; supplements the existing guards in
  *           __tests__/ProducerPathGuard.test.js and
- *           scripts/checks/kept-page-motion-guard.sh). Second batch: the
- *           regex/AST scans of DialogContractGuard, NoHandWrittenRouteChangeGuard,
- *           DateFormatGuard, TelHrefOneOwnerGuard, ClipboardGuard and
- *           scripts/checks/map-attribution-guard.sh.
+ *           scripts/checks/kept-page-motion-guard.sh). The six follow-up
+ *           AST checks also supplement, not replace, the legacy scans.
  */
 
 /** True when the subtree names `slug` (an identifier or a `.slug` / `["slug"]` member). */
@@ -65,7 +63,8 @@ const producerPathOwner = {
     },
   },
   create(context) {
-    if (frontendPath(context) === "lib/producer-path.js") return {};
+    const filename = (context.filename ?? context.getFilename()).replace(/\\/g, "/");
+    if (filename.endsWith("lib/producer-path.js")) return {};
     return {
       // `/producer/${…slug…}` anywhere in the template: `${SITE_URL}/producer/${p.slug}`
       // and `/${locale}/producer/${slug}` too. Only the expression right after
@@ -131,6 +130,9 @@ const keptPageMotion = {
       // require() and a dynamic import() alike (the old grep keyed on the text).
       Literal(node) {
         if (MOTION_SOURCES.has(node.value)) usesMotion = true;
+      },
+      TemplateLiteral(node) {
+        if (node.expressions.length === 0 && MOTION_SOURCES.has(node.quasis[0].value.cooked)) usesMotion = true;
       },
       JSXAttribute(node) {
         const name = node.name && node.name.type === "JSXIdentifier" ? node.name.name : null;
@@ -234,36 +236,54 @@ const dialogContract = {
  * no-route-push-state (MEH-3463). history.pushState that writes another route
  * leaves Next holding one URL with another page's tree. A route change goes
  * through the router; a same-path query push is allowed only with an
- * eslint-disable line that says why.
+ * narrow AST exception in ProducersClient for its existing query-only push.
  */
 /** `history`, `window.history`, `document.defaultView.history`, …: any chain whose last name is `name`. */
+const memberName = (n) =>
+  n.computed ? (n.property.type === "Literal" ? n.property.value : null) : n.property.name;
 const endsIn = (n, name) => {
   n = unchain(n);
   if (!n) return false;
-  if (n.type === "Identifier") return n.name === name;
-  if (n.type === "MemberExpression") return n.computed ? isStr(n.property, name) : n.property.name === name;
-  return false;
+  return n.type === "Identifier" ? n.name === name : n.type === "MemberExpression" && memberName(n) === name;
 };
+const QUERY_PUSH_OWNER = "components/ProducersClient.jsx";
 
-/** A URL that stays on the current path: `location.pathname`, `${path}?${qs}`,
- *  `cond ? a : b` with both such, or a const whose value is one of those. */
-function samePathUrl(n, scope, depth) {
+function bindingOf(sourceCode, node) {
+  let scope = sourceCode.getScope(node);
+  while (scope) {
+    const variable = scope.set.get(node.name);
+    if (variable) return variable;
+    scope = scope.upper;
+  }
+  return null;
+}
+
+// A bounded const/conditional derivation of the browser's own pathname.
+// Any appended text must start with the query delimiter, not a route suffix.
+function samePathUrl(n, sourceCode, depth) {
   n = unchain(n);
-  if (!n || depth > 4) return false;
-  if (n.type === "MemberExpression") return !n.computed && n.property.name === "pathname" && endsIn(n.object, "location");
-  if (n.type === "TemplateLiteral") return n.quasis[0].value.cooked === "" && n.expressions.length > 0 && samePathUrl(n.expressions[0], scope, depth + 1);
-  if (n.type === "BinaryExpression" && n.operator === "+") return samePathUrl(n.left, scope, depth + 1);
-  if (n.type === "ConditionalExpression") return samePathUrl(n.consequent, scope, depth + 1) && samePathUrl(n.alternate, scope, depth + 1);
+  if (!n || depth > 5) return false;
+  if (n.type === "MemberExpression") {
+    const loc = unchain(n.object);
+    return memberName(n) === "pathname" && memberIs(loc, "window", "location")
+      && !bindingOf(sourceCode, loc.object)?.defs.length;
+  }
+  if (n.type === "TemplateLiteral") {
+    return n.quasis[0].value.cooked === "" && n.expressions.length > 0
+      && n.quasis[1].value.cooked?.startsWith("?") && samePathUrl(n.expressions[0], sourceCode, depth + 1);
+  }
+  if (n.type === "BinaryExpression" && n.operator === "+") {
+    return n.right.type === "Literal" && typeof n.right.value === "string" && n.right.value.startsWith("?")
+      && samePathUrl(n.left, sourceCode, depth + 1);
+  }
+  if (n.type === "ConditionalExpression") {
+    return samePathUrl(n.consequent, sourceCode, depth + 1) && samePathUrl(n.alternate, sourceCode, depth + 1);
+  }
   if (n.type === "Identifier") {
-    let s = scope;
-    let v = null;
-    while (s && !v) {
-      v = s.set.get(n.name);
-      s = s.upper;
-    }
-    const def = v && v.defs.length === 1 ? v.defs[0] : null;
+    const variable = bindingOf(sourceCode, n);
+    const def = variable?.defs.length === 1 ? variable.defs[0] : null;
     if (!def || def.type !== "Variable" || def.parent.kind !== "const" || def.node.id.type !== "Identifier") return false;
-    return samePathUrl(def.node.init, scope, depth + 1);
+    return samePathUrl(def.node.init, sourceCode, depth + 1);
   }
   return false;
 }
@@ -274,18 +294,20 @@ const noRoutePushState = {
     docs: { description: "Change route through the router, never history.pushState" },
     schema: [],
     messages: {
-      push: "history.pushState behind Next's back leaves one URL with another page's tree (MEH-3463). Use router.push or <Link>; a query push on the same path (a URL built from location.pathname) is allowed.",
+      push: "Use router.push or <Link> (MEH-3463); only the one existing same-path query push in ProducersClient is allowed.",
     },
   },
   create(context) {
     const sourceCode = context.sourceCode ?? context.getSourceCode();
+    let usedException = false;
     return {
       CallExpression(n) {
         const c = unchain(n.callee);
-        if (!c || c.type !== "MemberExpression" || (c.computed ? !isStr(c.property, "pushState") : c.property.name !== "pushState")) return;
-        if (!endsIn(c.object, "history")) return;
-        const scope = sourceCode.getScope ? sourceCode.getScope(n) : context.getScope();
-        if (samePathUrl(n.arguments[2], scope, 0)) return;
+        if (!c || c.type !== "MemberExpression" || memberName(c) !== "pushState" || !endsIn(c.object, "history")) return;
+        if (frontendPath(context) === QUERY_PUSH_OWNER && !usedException && samePathUrl(n.arguments[2], sourceCode, 0)) {
+          usedException = true;
+          return;
+        }
         context.report({ node: n, messageId: "push" });
       },
     };
@@ -312,8 +334,11 @@ const dateFormatOwner = {
     return {
       CallExpression(n) {
         const c = unchain(n.callee);
-        if (!c || c.type !== "MemberExpression" || c.computed) return;
-        const name = c.property.name;
+        if (!c || c.type !== "MemberExpression") return;
+        const name = memberName(c);
+        if (memberIs(c, "Intl", "DateTimeFormat")) {
+          context.report({ node: n, messageId: "date", data: { what: "Intl.DateTimeFormat" } });
+        }
         if (DATE_METHODS.has(name)) context.report({ node: n, messageId: "date", data: { what: name } });
         // toLocaleString is also a number formatter: flag it on `new Date(value)` only.
         const o = c.object;
@@ -322,7 +347,7 @@ const dateFormatOwner = {
         }
       },
       NewExpression(n) {
-        if (memberIs(n.callee, "Intl", "DateTimeFormat")) context.report({ node: n, messageId: "date", data: { what: "Intl.DateTimeFormat" } });
+        if (memberIs(unchain(n.callee), "Intl", "DateTimeFormat")) context.report({ node: n, messageId: "date", data: { what: "Intl.DateTimeFormat" } });
       },
     };
   },
@@ -334,7 +359,7 @@ const dateFormatOwner = {
  */
 const startsTel = (n) =>
   (n.type === "Literal" && typeof n.value === "string" && n.value.startsWith("tel:")) ||
-  (n.type === "TemplateLiteral" && n.quasis[0].value.cooked.startsWith("tel:"));
+  (n.type === "TemplateLiteral" && n.quasis[0].value.cooked?.startsWith("tel:"));
 const telHrefOwner = {
   meta: {
     type: "problem",
@@ -349,7 +374,7 @@ const telHrefOwner = {
         if (n.expressions.length && startsTel(n)) context.report({ node: n, messageId: "tel" });
       },
       BinaryExpression(n) {
-        if (n.operator === "+" && startsTel(n.left)) context.report({ node: n, messageId: "tel" });
+        if (n.operator === "+" && (startsTel(n.left) || trailingText(n.left).endsWith("tel:"))) context.report({ node: n, messageId: "tel" });
       },
     };
   },
@@ -378,10 +403,27 @@ const clipboardOwner = {
   create(context) {
     if (frontendPath(context) === "lib/clipboard.js") return {};
     const report = (node) => context.report({ node, messageId: "clip" });
+    let usedException = false;
     return {
       MemberExpression(n) {
         const prop = n.computed ? (isStr(n.property, "clipboard") ? "clipboard" : null) : n.property.name;
-        if (prop === "clipboard" && endsIn(n.object, "navigator")) report(n);
+        if (prop !== "clipboard" || !endsIn(n.object, "navigator")) return;
+        // The single synchronous ClipboardItem claim-flow probe is still
+        // covered by ClipboardGuard's exact source count. Never exempt the file.
+        const p = n.parent;
+        const probe = p.type === "ConditionalExpression" && p.consequent === n
+          && p.parent.type === "VariableDeclarator" && p.parent.init === p
+          && p.test.type === "BinaryExpression" && p.test.operator === "!=="
+          && p.test.left.type === "UnaryExpression" && p.test.left.operator === "typeof"
+          && p.test.left.argument.type === "Identifier" && p.test.left.argument.name === "navigator"
+          && isStr(p.test.right, "undefined")
+          && p.alternate.type === "Identifier" && p.alternate.name === "undefined"
+          && n.object.type === "Identifier" && n.object.name === "navigator";
+        if (frontendPath(context) === "app/[locale]/admin/producers/AdminDraftClaimActions.jsx" && !usedException && probe) {
+          usedException = true;
+          return;
+        }
+        report(n);
       },
       VariableDeclarator(n) {
         if (takesClipboard(n.id, n.init)) report(n);
@@ -391,7 +433,7 @@ const clipboardOwner = {
       },
       CallExpression(n) {
         const c = unchain(n.callee);
-        if (c && c.type === "MemberExpression" && c.property.name === "execCommand" && isStr(n.arguments[0], "copy")) report(n);
+        if (c && c.type === "MemberExpression" && memberName(c) === "execCommand" && isStr(n.arguments[0], "copy")) report(n);
       },
     };
   },
@@ -414,7 +456,7 @@ const mapAttribution = {
       JSXAttribute(n) {
         if (attrName(n) !== "attributionControl" || !n.value || n.value.type !== "JSXExpressionContainer") return;
         const e = n.value.expression;
-        if (e.type === "Literal" && !e.value) context.report({ node: n, messageId: "off" });
+        if (e.type === "Literal" && e.value === false) context.report({ node: n, messageId: "off" });
       },
     };
   },

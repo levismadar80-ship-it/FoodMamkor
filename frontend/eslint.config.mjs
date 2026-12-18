@@ -10,6 +10,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
 import structural from "./eslint-rules/structural.mjs";
+import tsParser from "@typescript-eslint/parser";
 import testingLibrary from "eslint-plugin-testing-library";
 import vitestPlugin from "@vitest/eslint-plugin";
 
@@ -290,23 +291,32 @@ export default [
     rules: { "react-runtime/ref-needs-forward-ref": "warn" },
   },
 
-  // ── MEH-3531: rules that were greps over source text, now read from the
-  // AST (eslint-rules/structural.mjs). "warn" here; the `structural/` total is
-  // gated by scripts/checks/eslint-ratchet.mjs at 0 and may only go down.
+  // AST coverage supplements the legacy guards until coverage/exception parity is proven.
   {
-    files: ["app/**/*.{js,jsx,mjs}", "components/**/*.{js,jsx,mjs}", "lib/**/*.{js,jsx,mjs}", "hooks/**/*.{js,jsx,mjs}"],
-    plugins: { structural },
-    rules: Object.fromEntries(Object.keys(structural.rules).map((r) => [`structural/${r}`, "warn"])),
+    files: ["{app,components,lib,hooks}/**/*.{ts,tsx}"],
+    languageOptions: { parser: tsParser },
   },
-  // The one sanctioned exception, with its reason (MEH-3531 moved it here from
-  // the old guard's allow list, so the product file stays as it was). A
-  // same-path query push (ProducersClient, MEH-1084) needs none: the rule
-  // itself lets a URL built from location.pathname through.
   {
-    // A ClipboardItem write that must start inside the tap, before its text
-    // exists (lib/clipboard.js "Not for").
-    files: ["app/[[]locale]/admin/producers/AdminDraftClaimActions.jsx"],
-    rules: { "structural/clipboard-owner": "off" },
+    files: ["{app,components,lib,hooks}/**/*.{js,jsx,mjs,ts,tsx}"],
+    plugins: { structural },
+    rules: {
+      "structural/producer-path-owner": "warn",
+      "structural/kept-page-motion": "warn",
+      "structural/no-route-push-state": "warn",
+      "structural/clipboard-owner": "warn",
+      "structural/map-attribution": "warn",
+    },
+  },
+
+  // Preserve the page/component-only domains of the old scans. The
+  // centered overlay, tab routing and full frontend map scans remain active.
+  {
+    files: ["{app,components}/**/*.{js,jsx,mjs,ts,tsx}"],
+    rules: {
+      "structural/dialog-contract": "warn",
+      "structural/date-format-owner": "warn",
+      "structural/tel-href-owner": "warn",
+    },
   },
 
   // ── MEH-1618: i18n literal gate ──────────────────────────────────────

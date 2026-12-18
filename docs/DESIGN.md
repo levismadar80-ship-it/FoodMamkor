@@ -666,11 +666,14 @@ Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.
 
-A box that must be at least one screen tall uses **`min-h-svh`** (`100svh`),
-never `min-h-screen` / `100vh`: on an iPhone 100vh is the height with Safari's
-toolbar hidden, so while the toolbar shows the box runs under it, and `dvh`
-resizes the box during a scroll. `scripts/checks/viewport-unit-guard.sh` fails
-a new one (MEH-4059).
+A box that must be at least one screen tall uses `100svh`, never `100vh`: on
+an iPhone 100vh is the height with Safari's toolbar hidden, so while the
+toolbar shows the box runs under it, and `dvh` resizes the box during a scroll.
+Since MEH-3531 `tailwind.config.js` maps `screen` heights to `100svh`, so
+`min-h-svh` and `min-h-screen` (also `h-screen`, `max-h-screen`) are the same,
+each with a `100vh` fallback for browsers without svh (`globals.css` for
+`min-h-svh`, a plugin in `tailwind.config.js` for the `-screen` classes).
+`scripts/checks/viewport-unit-guard.sh` fails a new `100vh` (MEH-4059).
 
 ## Elevation & Depth
 
@@ -1289,7 +1292,7 @@ Every modal (`aria-modal="true"`) keeps one contract: an accessible name
 (`aria-label` / `aria-labelledby`), focus moves in, Tab stays inside and focus
 returns to what opened it (`hooks/useDialogFocus.js`; mark the safe button
 `data-autofocus`), and Escape closes it (each dialog owns its Escape rule, e.g.
-not mid-request). The ESLint rule `structural/dialog-contract` enforces it.
+not mid-request). `DialogContractGuard.test.js` enforces it.
 
 **One shell (MEH-3096).** A centred modal is `components/ui/Dialog.jsx`:
 `bg-black/40` scrim at `z-[9000]`, `rounded-xl` `bg-surface` panel (`sm` /
@@ -1478,14 +1481,14 @@ A date on screen is printed by `formatDate(value, locale, style)` or
 an empty string (never «Invalid Date») for a bad value. Styles: `numeric`
 (05.11.2026: tables, dashboards, expiry lines), `dayMonth` (5 בנובמבר), `long`
 (יום חמישי, 5 בנובמבר). «Today» comes from `lib/israel-date.js`.
-The ESLint rule `structural/date-format-owner` reds `toLocaleDateString` /
-`toLocaleTimeString` / `new Intl.DateTimeFormat` outside `lib/`.
+`DateFormatGuard.test.js` reds `toLocaleDateString` / `toLocaleTimeString` /
+`new Intl.DateTimeFormat` in a page or component.
 Inside `lib/`, a formatter comes from `lib/intl-cache.js` (`dateTimeFormat`,
 `numberFormat`, `listFormat`, `collator`), built once per locale and options:
 building one per call held Safari's first frame after Back (MEH-4167). The
 `no-restricted-syntax` selector in `frontend/eslint.config.mjs` reds a per-call
 `new Intl.X`, `toLocaleString(locale)` and `localeCompare(b, locale)` anywhere;
-`structural/date-format-owner` keeps its narrower job (dates in pages and components go
+`DateFormatGuard` keeps its narrower job (dates in pages and components go
 through `format-date.js`).
 
 ## Required-field marking (MEH-2015)

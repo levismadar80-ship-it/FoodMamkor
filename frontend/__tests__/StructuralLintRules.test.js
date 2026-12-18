@@ -1,10 +1,7 @@
 /**
  * MEH-3531 — the local `structural` ESLint rules (eslint-rules/structural.mjs).
- * Second batch: dialog-contract, no-route-push-state, date-format-owner,
- * tel-href-owner, clipboard-owner, map-attribution (each case below is one the
- * old regex or AST scan caught, plus the split-across-lines shapes it missed).
  *
- * These replaced greps over single source lines (ProducerPathGuard's scans,
+ * These supplement the existing source scans (ProducerPathGuard's scans,
  * scripts/checks/kept-page-motion-guard.sh). Each rule runs through ESLint on
  * code it must report and code it must leave alone, including the shapes the
  * line greps could not see (split across lines). Then the repo's own config
@@ -12,8 +9,9 @@
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { Linter, ESLint } from "eslint";
-import fs from "node:fs";
 import path from "node:path";
+import { readFileSync } from "node:fs";
+import tsParser from "@typescript-eslint/parser";
 import plugin from "../eslint-rules/structural.mjs";
 
 const linter = new Linter();
@@ -84,6 +82,7 @@ describe("structural/kept-page-motion", () => {
   it.each([
     'const { motion } = require("framer-motion");',
     'export { motion } from "framer-motion";',
+    'const M = await import(`framer-motion`);',
     'const M = dynamic(() => import("motion/react").then((m) => m.motion.div));',
   ])("a file that names the package another way counts too: %s", (head) => {
     expect(ids(R, `${head}\nconst A = () => <motion.div initial={{ opacity: 0 }} />;`)).toEqual(["pose"]);
@@ -103,6 +102,8 @@ describe("structural/kept-page-motion", () => {
   });
 });
 
+
+// Keep the original rule fixtures as well as the narrower-exception/parity tests.
 describe("structural/dialog-contract", () => {
   const R = "dialog-contract";
   it.each([
@@ -145,11 +146,15 @@ describe("structural/no-route-push-state", () => {
     'router.push("/events");',
     'window.history.replaceState(null, "", u);',
     "// history.pushState is banned",
-    // MEH-1084's same-path query push, verbatim from components/ProducersClient.jsx
-    'const path = window.location.pathname;\nconst url = qs ? `${path}?${qs}` : path;\nwindow.history.pushState(null, "", url);',
-    'window.history.pushState(null, "", window.location.pathname + "?" + qs);',
+
   ])("leaves alone %s", (code) => {
     expect(ids(R, code)).toEqual([]);
+  });
+  it("accepts only the proven existing query shape at its owner", () => {
+    const queryPush = 'const path = window.location.pathname; const url = qs ? `${path}?${qs}` : path; window.history.pushState(null, "", url);';
+    expect(ids(R, queryPush, "components/ProducersClient.jsx")).toEqual([]);
+    expect(ids(R, queryPush)).toEqual(["push"]);
+    expect(ids(R, 'window.history.pushState(null, "", window.location.pathname + "?" + qs);')).toEqual(["push"]);
   });
 });
 
@@ -236,9 +241,59 @@ describe("structural/map-attribution", () => {
   });
 });
 
+describe("additive structural coverage for existing source guards", () => {
+  const check = (rule, file, code) =>
+    linter.verify(code, [{
+      files: ["**/*.{js,jsx,ts,tsx,mjs}"],
+      languageOptions: { ...LANG, parser: tsParser },
+      plugins: { s: plugin },
+      rules: { [`s/${rule}`]: "error" },
+    }], { filename: file }).filter((m) => m.fatal || m.ruleId === `s/${rule}`)
+      .map((m) => m.messageId || `fatal: ${m.message}`);
+
+  it.each([
+    ["no-route-push-state","components/ProducersClient.jsx","const path = window.location.pathname;const url = qs ? `${path}?${qs}` : path;window.history.pushState(null, \"\", url);",[]],
+    ["no-route-push-state","components/ProducersClient.jsx","const path = window.location.pathname;const url = qs ? `${path}?${qs}` : path;window.history.pushState(null, \"\", url);window.history.pushState(null,'','/events');",["push"]],
+    ["no-route-push-state","components/ProducersClient.jsx","const path = window.location.pathname;const url = qs ? `${path}/experiences` : path;window.history.pushState(null, \"\", url);",["push"]],
+    ["no-route-push-state","components/ProducersClient.jsx","const p=window.location.pathname;history.pushState(null,\"\",p + \"/events\");",["push"]],
+    ["no-route-push-state","components/ProducersClient.jsx","function f(window) { history.pushState(null,\"\",window.location.pathname); }",["push"]],
+    ["no-route-push-state","components/ProducersClient.jsx","const path = window.location.pathname;const url = qs ? `${path}?${qs}` : path;window.history.pushState(null, \"\", url);history.pushState(null,\"\",url);",["push"]],
+    ["no-route-push-state","hooks/X.ts","const path = window.location.pathname;const url = qs ? `${path}?${qs}` : path;window.history.pushState(null, \"\", url);",["push"]],
+    ["no-route-push-state","hooks/X.ts","const name: string = \"x\"; window?.history?.[\"pushState\"](null,\"\",\"/events\");",["push"]],
+    ["clipboard-owner","app/[locale]/admin/producers/AdminDraftClaimActions.jsx","const clip = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;",[]],
+    ["clipboard-owner","app/[locale]/admin/producers/AdminDraftClaimActions.jsx","const clip = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;window.navigator['clipboard'].writeText('d');",["clip"]],
+    ["clipboard-owner","app/[locale]/admin/producers/AdminDraftClaimActions.jsx","const clip = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;const again = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;",["clip"]],
+    ["clipboard-owner","components/X.jsx","const clip = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;",["clip"]],
+    ["clipboard-owner","components/X.jsx","document[\"execCommand\"](\"copy\")",["clip"]],
+    ["clipboard-owner","hooks/X.ts","const { [\"clipboard\"]: clip } = globalThis.navigator;",["clip"]],
+    ["clipboard-owner","lib/clipboard.js","navigator.clipboard.writeText(x)",[]],
+    ["date-format-owner","components/X.jsx","let x=date?.[\"toLocaleDateString\"](); Intl[\"DateTimeFormat\"]();",["date","date"]],
+    ["date-format-owner","components/X.jsx","let x=price.toLocaleString(); new Date().toLocaleString();",[]],
+    ["date-format-owner","components/X.jsx","new Date(x).toLocaleString(); new Intl.DateTimeFormat(\"he\");",["date","date"]],
+    ["tel-href-owner","components/X.tsx","const s: string = `tel:${p}`; <a href={\"tel:\" + n}/>;",["tel","tel"]],
+    ["tel-href-owner","components/X.jsx","<a href=\"tel:+972123\"/>;",[]],
+    ["dialog-contract","components/X.jsx","<div aria-modal=\"true\"/>;",["name","focus","escape"]],
+    ["dialog-contract","components/X.jsx","useDialogFocus(ref);useDialogEscape(cb); <div aria-modal={true} aria-label=\"X\"/>;",[]],
+    ["dialog-contract","components/X.jsx","<Dialog>{children}</Dialog>;",["name"]],
+    ["map-attribution","components/X.tsx","<MapContainer attributionControl={\n false\n}/>;",["off"]],
+    ["map-attribution","components/X.jsx","<MapContainer attributionControl={0}/>;<MapContainer attributionControl={null}/>;",[]],
+    ["map-attribution","components/X.jsx","<MapContainer/>;<MapContainer attributionControl={true}/>;",[]],
+  ])("%s %s — %s", (rule, file, code, expected) => {
+    expect(check(rule, file, code)).toEqual(expected);
+  });
+
+  it.each([
+    ["no-route-push-state", "components/ProducersClient.jsx"],
+    ["clipboard-owner", "app/[locale]/admin/producers/AdminDraftClaimActions.jsx"],
+  ])("%s permits its one existing owner site in %s", (rule, file) => {
+    expect(check(rule, file, readFileSync(path.resolve(__dirname, "..", file), "utf8"))).toEqual([]);
+  });
+});
+
 describe("wired through the repo's eslint.config.mjs", () => {
   const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
+
   // The first lint through the repo config loads every plugin (~5 s on a cold
   // CI runner), which is the config's cost, not the case's. Pay it once here,
   // so each case below runs inside the default per-test budget.
@@ -246,55 +301,44 @@ describe("wired through the repo's eslint.config.mjs", () => {
     await eslint.lintText("export const x = 1;\n", { filePath: path.resolve(__dirname, "../components/__warm__.js") });
   }, 60_000);
 
-  it("a probe under components/ is reported by the rules it breaks", async () => {
-    const code =
-      'import { motion } from "framer-motion";\nexport const A = ({ p }) => <motion.a initial={{ opacity: 0 }} href={`/producer/${p.slug}`} onClick={() => navigator.clipboard.writeText(`tel:${p.phone}`)} />;\n';
+  it("a probe under components/ is reported by both rules", async () => {
+    const code = 'import { motion } from "framer-motion";\nexport const A = ({ p }) => <motion.a initial={{ opacity: 0 }} href={`/producer/${p.slug}`} />;\n';
     const results = await eslint.lintText(code, { filePath: path.resolve(__dirname, "../components/__probe__.jsx") });
-    expect(structural(results).map((m) => m.ruleId).sort()).toEqual([
-      "structural/clipboard-owner",
-      "structural/kept-page-motion",
-      "structural/producer-path-owner",
-      "structural/tel-href-owner",
-    ]);
+    expect(structural(results).map((m) => m.ruleId).sort()).toEqual(["structural/kept-page-motion", "structural/producer-path-owner"]);
   });
 
-  it("hooks/ is in scope too (a probe there is reported)", async () => {
-    const code = 'export function useX() { window.history.pushState(null, "", "/events"); }\n';
-    const results = await eslint.lintText(code, { filePath: path.resolve(__dirname, "../hooks/__probe__.js") });
-    expect(structural(results).map((m) => m.ruleId)).toEqual(["structural/no-route-push-state"]);
+
+  it.each([
+    ["hooks/__probe__.tsx", 'export const url = (p: { slug: string }) => `/producer/${p.slug}`;', "producer-path-owner"],
+    ["lib/__probe__.mjs", 'export const url = (p) => `/producer/${p.slug}`;', "producer-path-owner"],
+    ["lib/__probe__.ts", 'export const url = (p: { slug: string }) => `/producer/${p.slug}`;', "producer-path-owner"],
+    ["components/__probe__.tsx", 'import { motion } from "framer-motion";\nconst n: number = 1;\nexport const A = <motion.div initial={{ x: n }} />;', "kept-page-motion"],
+    ["components/__probe__.jsx", 'const { motion } = await import("framer-motion");\nexport const A = <motion.div initial={{ opacity: 0 }} />;', "kept-page-motion"],
+    ["components/__probe__.jsx", 'const { motion } = await import(`framer-motion`);\nexport const A = <motion.div initial={{ opacity: 0 }} />;', "kept-page-motion"],
+    ["components/__probe__.jsx", 'const { motion } = require("framer-motion");\nexport const A = <motion.div whileInView={{ opacity: 1 }} />;', "kept-page-motion"],
+    ["components/__probe__.jsx", 'const { motion } = await import("framer-motion");\nexport const A = <motion.div initial={false} />;', null],
+  ])("%s uses the actual repository configuration (%s)", async (filePath, source, rule) => {
+    const results = await eslint.lintText(source, { filePath, warnIgnored: true });
+    expect(results).toHaveLength(1);
+    expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
+    expect(structural(results).map((m) => m.ruleId)).toEqual(rule ? [`structural/${rule}`] : []);
   });
 
-  // eslint.config.mjs turns clipboard-owner off for one file. The old guard
-  // capped that exception at its one known call; this keeps the cap: with the
-  // rule switched back on, the file has exactly one hit.
-  it("AdminDraftClaimActions.jsx has exactly one hand-written clipboard write", () => {
-    const rel = "app/[locale]/admin/producers/AdminDraftClaimActions.jsx";
-    const src = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
-    // The file's own eslint-disable lines name rules this bare Linter has not
-    // loaded; only this rule's messages are counted.
-    expect(ids("clipboard-owner", src, rel).filter((id) => !id.startsWith("fatal:"))).toEqual(["clip"]);
-  });
 
-  // MEH-1084: ProducersClient's pushState is allowed by the rule itself, not by
-  // an exception, because its URL is built from location.pathname (the old
-  // guard's samePath line). The real file runs through the real config.
-  it("ProducersClient.jsx's same-path push passes, and pushState is still there", async () => {
-    const file = path.resolve(__dirname, "../components/ProducersClient.jsx");
-    const results = await eslint.lintFiles([file]);
-    expect(structural(results)).toEqual([]);
-    const src = fs.readFileSync(file, "utf8");
-    expect(src).toMatch(/history\.pushState\(/); // the control: the call this test is about exists
-  });
-
-  it("the lint glob covers every source file under the product folders", () => {
-    // The old greps also scanned .ts/.tsx; the structural glob is js/jsx/mjs.
-    // That is complete only while no TypeScript lives there. Reads the tree,
-    // because no code runs a file list.
-    const walk = (d) =>
-      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [e.name]));
-    const all = ["app", "components", "lib", "hooks"].flatMap((d) => walk(path.resolve(__dirname, "..", d)));
-    expect(all.length).toBeGreaterThan(200);
-    expect(all.filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".d.ts"))).toEqual([]);
+  it.each([
+    ["hooks/__structural_probe__.ts", 'const url: string = "/events"; history["pushState"](null, "", url);', "no-route-push-state"],
+    ["hooks/__structural_probe__.ts", 'const x: unknown = navigator["clipboard"];', "clipboard-owner"],
+    ["components/__structural_probe__.tsx", '<div aria-modal="true" />;', "dialog-contract"],
+    ["components/__structural_probe__.tsx", '<MapContainer attributionControl={false} />;', "map-attribution"],
+    ["app/__structural_probe__.tsx", 'const date = new Date(); date.toLocaleDateString();', "date-format-owner"],
+    ["components/__structural_probe__.tsx", 'const n: string = "1"; <a href={"tel:" + n} />;', "tel-href-owner"],
+  ])("wires %s into the real configuration (%s)", async (filePath, source, rule) => {
+    const results = await eslint.lintText(source, { filePath, warnIgnored: true });
+    expect(results).toHaveLength(1);
+    expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
+    expect(structural(results).map((m) => m.ruleId)).toEqual(rule === "dialog-contract"
+      ? Array(3).fill("structural/" + rule)
+      : ["structural/" + rule]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {

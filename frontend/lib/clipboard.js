@@ -10,7 +10,7 @@
  *           fallback). The caller owns the feedback (label flip or toast).
  * Not for:  AdminDraftClaimActions' ClipboardItem write, which has to start
  *           before its text exists (a promise inside the user gesture). It is
- *           the one file where structural/clipboard-owner is off (eslint.config.mjs).
+ *           the one listed exception in __tests__/ClipboardGuard.test.js.
  * Rule:     call it straight from the tap handler, with no await before it.
  *           Safari counts the write as part of the gesture only in that tick.
  * History:  MEH-1223 (honest copy toasts, the execCommand fallback in
