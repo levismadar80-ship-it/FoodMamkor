@@ -680,7 +680,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 key={`${g.name}:${rev}`}
                 data-testid="product-group-name"
                 defaultValue={g.name}
-                {...serverTextLimit(SHARED.field_max.ProductDescribeIn.group)}
+                {...serverTextLimit(SHARED.product_group_name_max)}
                 aria-label={t("group_rename_aria", { name: g.name })}
                 onBlur={(e) => rename(g.id, e.target.value)}
                 className="flex-1 min-w-0 min-h-touch"
@@ -727,7 +727,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
             id="new-product-group"
             data-testid="product-group-new"
             value={draft}
-            {...serverTextLimit(SHARED.field_max.ProductDescribeIn.group)}
+            {...serverTextLimit(SHARED.product_group_name_max)}
             placeholder={t("group_add_placeholder")}
             onChange={(e) => setDraft(e.target.value)}
             className="w-full min-h-touch"

@@ -376,8 +376,9 @@ class BusinessSuggestionCreate(BaseModel):
       back in — a typed address is unverified (MEH-2642). It is still
       normalised through `_normalize_contact_email` (:342) and never echoed.
 
-    `Field(max_length=…)` sits at field level on `instagram` / `suggester_name`
-    / `reason`, whose separate `@field_validator`s may return None. That is
+    `Field(max_length=…)` sits at field level on `suggester_name`
+    / `reason` (`instagram` is capped after normalising, in its validator),
+    whose separate `@field_validator`s may return None. That is
     safe, and deliberately NOT the Annotated form: an `AfterValidator` inside
     the annotation would have the cap applied to the validator's OUTPUT and
     blow up with "Unable to apply constraint 'max_length' to supplied value

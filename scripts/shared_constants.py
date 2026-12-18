@@ -54,6 +54,7 @@ def build() -> dict[str, object]:
         product_order_buy,
         product_order_owner_add,
         product_options,
+        product_organize,
         recipes_outreach,
         site,
     )
@@ -202,9 +203,6 @@ def build() -> dict[str, object]:
         "claim_code_length": share_links.CODE_LENGTH,
         "latin_slug_max": LATIN_SLUG_MAX,
         "google_min_reviews": google_rating.MIN_REVIEWS,
-        # MEH-4443: the server's own limit for each contact field, read from
-        # the schema that enforces it (which a test ties to its column), so
-        # the form never allows more than the save accepts.
         # MEH-4443: the maxLength the server enforces on each request field
         # the forms cap, {"<Schema>": {"<field>": n}}, read from the schema's
         # JSON schema (FIELD_MAX_SPEC below). A form reads
@@ -222,6 +220,9 @@ def build() -> dict[str, object]:
         "custom_question_max": schemas.CUSTOM_QUESTION_MAX_LEN,
         "pickup_code_digits": constants.PICKUP_CODE_DIGITS,
         "google_search_query_max": google_rating.SEARCH_QUERY_MAX,
+        # The product-group name check (ProductGroupIn._clean_name), which the
+        # group forms save through; its Field cap (200) is looser.
+        "product_group_name_max": product_organize.MAX_GROUP_NAME,
     }
     body = dict(sorted(values.items()))
     return {
@@ -262,7 +263,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "app.schemas.group_buys_requests": {
         "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
-        "GroupBuyCreate": ("pickup_note",),
+        "GroupBuyCreate": ("pickup_note", "delivery_note"),
         "CategoryRequestCreate": ("requested_name", "examples"),
     },
     "app.schemas.recipes_outreach": {
@@ -293,12 +294,14 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "RescueOfferCreate": ("item_name", "item_description"),
     },
     "app.schemas.product_describe": {"ProductDescribeIn": ("group",)},
-    "app.schemas.catalog": {"ProductCreate": (
+    "app.schemas.catalog": {
+        "ProductCreate": (
             "packaging_supervisor",
             "storage_info",
             "gluten_detail",
             "nuts_detail",
-        )},
+        )
+    },
     "app.schemas.admin_on_behalf": {"AdminOrdersOnBehalfIn": ("business_id_number",)},
 }
 

@@ -368,7 +368,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                     set(`${kind}_note`)(e);
                   }}
                   placeholder={t(`${kind}_placeholder`)}
-                  {...serverTextLimit(SHARED.field_max.GroupBuyCreate.pickup_note)}
+                  {...serverTextLimit(SHARED.field_max.GroupBuyCreate[`${kind}_note`])}
                   aria-invalid={invalid || undefined}
                   aria-describedby={
                     invalid ? "gb-fulfillment-helper gb-fulfillment-error" : "gb-fulfillment-helper"

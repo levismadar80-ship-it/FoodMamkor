@@ -96,7 +96,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
               ) : (
                 <Input inline size="xs"
                   value={g.name}
-                  {...serverTextLimit(SHARED.field_max.ProductDescribeIn.group)}
+                  {...serverTextLimit(SHARED.product_group_name_max)}
                   aria-label={t("group_rename_aria", { name: g.original })}
                   onChange={(e) => setGroups((gs) => gs.map((x) => (x.key === g.key ? { ...x, name: e.target.value } : x)))}
                   className="flex-1 min-w-0 min-h-touch"
