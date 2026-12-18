@@ -30,6 +30,8 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from app.validation_messages import in_hebrew
+
 PROBLEM_JSON = "application/problem+json"
 # Headers of the original answer that describe its body, not the error.
 _BODY_HEADERS = ("content-length", "content-type")
@@ -118,7 +120,11 @@ async def http_error(request: Request, exc: Exception) -> Response:
 
 async def validation_error(request: Request, exc: Exception) -> Response:
     assert isinstance(exc, RequestValidationError)
-    return as_problem(request, await request_validation_exception_handler(request, exc))
+    # MEH-4443: Pydantic's own checks answer in English; the site prints `msg`.
+    hebrew = RequestValidationError(in_hebrew(exc.errors()), body=exc.body)
+    return as_problem(
+        request, await request_validation_exception_handler(request, hebrew)
+    )
 
 
 def rate_limited(request: Request, exc: Exception) -> Response:

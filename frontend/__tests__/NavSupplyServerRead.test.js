@@ -109,6 +109,56 @@ describe("getNavSupply (MEH-4060)", () => {
     }
   });
 
+  // 17/12 (spec 57, PR #6595 run 49956273787): the first reads of a
+  // `next build` aborted at 2.5 s while the backend was busy, the feed paused
+  // for 30 s, and every page of a 21 s static generation was baked with
+  // «unknown»; each page's first visitor then saw the links arrive late.
+  describe("a backend that answers in 3 s", () => {
+    /** fetch that answers after `ms`, and gives up when the caller aborts. */
+    function slowBackend(ms) {
+      global.fetch = vi.fn(
+        (url, init) =>
+          new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+              const path = String(url).replace("https://api.example.test", "");
+              const body = path === "/experiences/count" ? { count: 3 } : [{ id: "x" }];
+              resolve({ ok: true, json: async () => body });
+            }, ms);
+            init?.signal?.addEventListener("abort", () => {
+              clearTimeout(timer);
+              const err = new Error("aborted");
+              err.name = "AbortError";
+              reject(err);
+            });
+          }),
+      );
+    }
+    async function readWithClock() {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+      try {
+        const pending = getNavSupply();
+        await vi.advanceTimersByTimeAsync(3_000);
+        return await pending;
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+
+    it("during `next build` → the answer is waited for (nobody waits on a first byte)", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.stubEnv("NEXT_PHASE", "phase-production-build");
+      slowBackend(3_000);
+      expect(await readWithClock()).toEqual({ events: true, experiences: true, groupBuys: true, rescue: true });
+    });
+
+    it("during a visitor's request → unknown (the first byte is not held for it)", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.stubEnv("NEXT_PHASE", "phase-production-server");
+      slowBackend(3_000);
+      expect(await readWithClock()).toEqual({ events: null, experiences: null, groupBuys: null, rescue: null });
+    });
+  });
+
   it("a failed read is logged, naming the feed", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     stubBackend({ down: ["/experiences/count"] });

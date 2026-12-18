@@ -165,7 +165,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     renderSheet();
     pick("order-sheet-fulfilment", "delivery");
     fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
-    await waitFor(() => expect(screen.getByTestId("order-sheet-totals")).toBeTruthy());
+    expect(await screen.findByTestId("order-sheet-totals")).toBeTruthy();
     const norm = (id) => screen.getByTestId(id).textContent.replace(/\s/g, " ");
     expect(norm("order-sheet-subtotal")).toBe(sub);
     expect(norm("order-sheet-fee")).toBe(fee);
