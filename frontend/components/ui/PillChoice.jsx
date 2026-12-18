@@ -22,6 +22,9 @@ const PILL =
   "inline-flex items-center justify-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
 const ON = "bg-primary text-white border-primary";
 const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
+// A choice that cannot be taken but still answers a tap (a full time slot:
+// the tap shows what is open instead). Dashed and faded, still 44px.
+const MUTED = "bg-surface text-fg-muted border-dashed border-border";
 
 const NEXT_KEYS = { ArrowDown: 1, ArrowUp: -1 };
 
@@ -37,7 +40,7 @@ function arrowStep(key, el) {
   return (key === "ArrowLeft") === rtl ? 1 : -1;
 }
 
-/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string }} PillOption */
+/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, muted?: boolean }} PillOption */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -102,7 +105,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${PILL} ${on ? ON : OFF}`}
+                    className={`${PILL} ${on ? ON : option.muted ? MUTED : OFF}`}
                   >
                     {option.label}
                   </button>
