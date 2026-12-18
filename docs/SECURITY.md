@@ -1384,7 +1384,8 @@ surfaced the gap; MEH-420 closed it.
 
 - All regular files in the skill dir contribute (SKILL.md, SKILL_HE.md,
   reference/, references/, scripts/, data/, top-level JSON, anything else)
-- Excludes only known noise: `.git/`, `__pycache__/`, `.DS_Store`, `*.pyc`
+- Excludes only known noise: `.git/`, `__pycache__/`, `.pytest_cache/`, `.DS_Store`, `*.pyc`; a file there that is not the cache of a `.py` source beside it fails loud (MEH-4694)
+- `.agents/skills/**` is `-text` in `.gitattributes`: every platform hashes the bytes as committed (a `core.autocrlf` checkout used to change every skill hash)
 - Sorted byte-order via `LC_ALL=C sort -z` for cross-platform determinism
 - Per-file digest = `sha256(<relpath>\0 + content + \0)`; final = `sha256` of concatenated digests
 - Symlinks inside a skill dir fail-loud — they bypass `find -type f` so
