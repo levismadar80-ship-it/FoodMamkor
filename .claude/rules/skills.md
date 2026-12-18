@@ -287,7 +287,14 @@ The lock file is now the trust anchor for skill content, not just metadata.
 **Algorithm** — `.claude/scripts/compute-skill-hash.sh`:
 
 1. `find` all regular files under the skill dir, excluding `.git/`,
-   `__pycache__/`, `.DS_Store`, `*.pyc`. Symlinks fail-loud.
+   `__pycache__/`, `.pytest_cache/`, `.DS_Store`, `*.pyc`. Symlinks fail-loud,
+   and so does any file in those cache paths that is not the cache of a `.py`
+   beside it (`<dir>/__pycache__/<name>.cpython-NNN[.opt-N].pyc` with
+   `<dir>/<name>.py`, or `<name>.pyc` next to `<name>.py`), since the hash
+   would never see it (MEH-4694). `.agents/skills/**` is `-text` in
+   `.gitattributes`, so a Windows checkout with `core.autocrlf` gets the bytes
+   as committed and the same hash as CI (before it, 89 of 89 differed); skill
+   `.sh` files stay `text eol=lf`.
 2. Sort byte-order: `LC_ALL=C sort -z` (NUL-delimited, locale-independent).
 3. Per-file digest = `sha256( <relpath>\0 + content + \0 )`.
 4. Final hash = `sha256` of the concatenated per-file digests.
@@ -318,8 +325,8 @@ themselves, symlinks (which are blocked outright by the symlink check).
 **When CI fails with `[HASH-DRIFT]`:** content changed without a lock
 update. Either revert the content or run the backfill.
 
-**When CI fails with `[HASH-COMPUTE]`:** symlinks present in the skill
-dir. Remove them or, if upstream legitimately needs one, add an explicit
+**When CI fails with `[HASH-COMPUTE]`:** symlinks, or Python cache files
+with no matching `.py` source (MEH-4694), present in the skill dir. Remove them or, if upstream legitimately needs one, add an explicit
 allowlist note before locking — `compute-skill-hash.sh` will not produce
 a hash for a skill containing symlinks.
 

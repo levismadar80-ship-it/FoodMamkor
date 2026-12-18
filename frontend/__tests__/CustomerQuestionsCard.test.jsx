@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { createElement } from "react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463 (15/12): a live business with a complete page never sees the setup
@@ -19,7 +20,8 @@ vi.mock("next-intl", async () => {
   };
 });
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  // createElement, not JSX: this stands in for the router link in a test.
+  Link: ({ href, children, ...rest }) => createElement("a", { href, ...rest }, children),
 }));
 const put = vi.fn();
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => {} }));
@@ -56,7 +58,7 @@ describe("CustomerQuestionsCard", () => {
     expect(screen.queryByTestId("customer-questions-card")).toBeNull();
     expect(screen.getByTestId("customer-questions-hidden-only")).toHaveTextContent("הסתרתם שאלה אחת שלא מתאימה לעסק שלכם.");
     fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
-    await waitFor(() => expect(screen.getByTestId("customer-questions-card")).toBeInTheDocument());
+    expect(await screen.findByTestId("customer-questions-card")).toBeInTheDocument();
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:payment", dismissed: false });
   });
 
@@ -92,7 +94,7 @@ describe("CustomerQuestionsCard", () => {
     render(<CustomerQuestionsCard producer={producer(["payment"])} />);
     fireEvent.click(screen.getByRole("button", { name: /^אפשרויות עבור: / }));
     fireEvent.click(screen.getByRole("menuitem", { name: Q.not_relevant }));
-    await waitFor(() => expect(screen.getByTestId("customer-question-hidden")).toBeInTheDocument());
+    expect(await screen.findByTestId("customer-question-hidden")).toBeInTheDocument();
     expect(screen.getByTestId("dismissed-hints-restore")).toHaveTextContent(Q.restore);
   });
 });

@@ -95,8 +95,9 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
   const done = (/** @type {string[]} */ ids) => ids.filter((id) => !missing.includes(id)).length;
   // The open questions in the order they are listed; one of them is expanded.
   const listed = QUESTION_TOPICS.flatMap((topic) => asked.filter((id) => topic.questions.includes(id) && missing.includes(id)));
-  // "" = the owner closed the open one, so none is expanded.
-  const active = picked === "" ? null : picked && listed.includes(picked) ? picked : listed[0];
+  // A lone question has no toggle, so keep its actions visible. With a
+  // choice of questions, "" still means the owner explicitly closed the row.
+  const active = listed.length === 1 ? listed[0] : picked === "" ? null : picked && listed.includes(picked) ? picked : listed[0];
 
   return (
     <section
@@ -182,7 +183,7 @@ function QuestionRow({ id, t, question, expanded, onToggle, onDismiss }) {
           <Pressable
             onClick={onToggle}
             aria-expanded={expanded}
-            aria-controls={`customer-question-body-${id}`}
+            aria-controls={expanded ? `customer-question-body-${id}` : undefined}
             className="flex min-h-touch w-full items-center justify-between gap-2 text-start text-sm font-medium text-text focus-ring rounded"
           >
             <span>{question}</span>
