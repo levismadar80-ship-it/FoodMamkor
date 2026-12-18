@@ -80,6 +80,7 @@ import {
   type Route,
 } from "@playwright/test";
 import {
+  guardFakeToken401,
   guardUnstubbedMe,
   stubCatalogConnectionsForFakeToken,
   stubEmailStatusForFakeToken,
@@ -206,13 +207,18 @@ export const test = base.extend<{
     },
     { auto: true },
   ],
-  page: async ({ page, loadGuard, browserName }, use, testInfo) => {
+  page: async ({ page, baseURL, loadGuard, browserName }, use, testInfo) => {
     // MEH-3809: installed before any navigation, so the first document's
     // layout shifts and errors are seen. See _load-guard.ts.
     const loadState = loadGuard === "off" ? null : await installLoadGuard(page);
+    // Keep this last-resort fake-token guard on the fixture's context so its tabs share it.
+    const specFile = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
+    if (!baseURL) throw new Error("The fake-token guard requires a configured Playwright baseURL");
+    await guardFakeToken401(page.context(), baseURL, specFile);
+
     // MEH-2957: registered first, so every page.route a spec adds wins over it —
     // it only sees a /producers/me call nobody stubbed. See _unstubbed-me-guard.ts.
-    await guardUnstubbedMe(page, testInfo.file.replace(/^.*\/e2e\//, "e2e/"));
+    await guardUnstubbedMe(page, specFile);
     // The dashboard's email-status hint, answered for a fake token only.
     await stubEmailStatusForFakeToken(page);
     // The dashboard's pre-holiday row (MEH-4568), «nothing to ask» for a fake token.
