@@ -144,7 +144,7 @@ def test_an_unapproved_business_is_not_found(client, db, rescue_on):
 def test_an_unknown_id_is_404_with_hebrew_detail(client, rescue_on):
     res = _get(client, uuid.uuid4())
     assert res.status_code == 404
-    assert res.json()["detail"] == "הסל הזה לא נמצא"
+    assert res.json()["detail"]["code"] == "rescue_bag_not_found"
 
 
 def test_the_route_is_404_while_the_pilot_is_off(client, db, shop, monkeypatch):

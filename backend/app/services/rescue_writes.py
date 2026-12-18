@@ -107,7 +107,10 @@ def require_offer_owner(user: User, offer: RescueOffer) -> None:
         return
     location = offer.location
     if not location or not owns(user, location.producer_id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="אין הרשאה")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("forbidden", "אין הרשאה"),
+        )
 
 
 def require_bag_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
@@ -156,14 +159,18 @@ def issue_order(
             if offer.qty_left < qty:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="לא נשארו מספיק סלים",
+                    detail=api_error_detail(
+                        "rescue_not_enough_bags", "לא נשארו מספיק סלים"
+                    ),
                 ) from None
             continue
         return candidate, offer
 
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail="לא הצלחנו להנפיק קוד איסוף, נסו שוב",
+        detail=api_error_detail(
+            "rescue_pickup_code_failed", "לא הצלחנו להנפיק קוד איסוף, נסו שוב"
+        ),
     )
 
 
@@ -176,7 +183,8 @@ def order_or_404(db: Session, order_id: UUID) -> RescueOrder:
     )
     if not order:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="ההזמנה לא נמצאה"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("rescue_order_not_found", "ההזמנה לא נמצאה"),
         )
     return order
 
@@ -186,14 +194,18 @@ def _check_offer_day(body: RescueOfferCreate, today: date) -> None:
     if body.date < today:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="אי אפשר לפרסם סל לתאריך שעבר",
+            detail=api_error_detail(
+                "rescue_date_in_past", "אי אפשר לפרסם סל לתאריך שעבר"
+            ),
         )
     # MEH-3702: no further ahead than buyers can reserve, or the bag would sit
     # unlisted until its day comes into the window.
     if body.date > reserve_days(today)[1]:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="אפשר לפרסם סל רק להיום או למחר",
+            detail=api_error_detail(
+                "rescue_date_today_or_tomorrow", "אפשר לפרסם סל רק להיום או למחר"
+            ),
         )
     # MEH-3702 edge case: a bag for tomorrow with today's hours (an API call,
     # or an owner's device on another clock) would sit under «מחר» with a
@@ -202,12 +214,16 @@ def _check_offer_day(body: RescueOfferCreate, today: date) -> None:
     if body.pickup_end <= utc_now():
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="שעת סיום האיסוף כבר עברה",
+            detail=api_error_detail(
+                "rescue_pickup_end_passed", "שעת סיום האיסוף כבר עברה"
+            ),
         )
     if israel_date(body.pickup_start) < body.date:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="שעות האיסוף צריכות להיות ביום של הסל",
+            detail=api_error_detail(
+                "rescue_pickup_hours_wrong_day", "שעות האיסוף צריכות להיות ביום של הסל"
+            ),
         )
 
 
@@ -238,14 +254,17 @@ def publish_offer(
     Returns the producer too, for the router's new-bag alert."""
     if not user.producer_id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
         )
 
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer or producer.status != "approved":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="רק בית עסק מאושר יכול לפרסם סל הפתעה",
+            detail=api_error_detail(
+                "rescue_approved_business_only", "רק בית עסק מאושר יכול לפרסם סל הפתעה"
+            ),
         )
 
     location = (
@@ -255,7 +274,8 @@ def publish_offer(
     )
     if not location or location.producer_id != producer.id:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="נקודת האיסוף לא נמצאה"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("pickup_point_not_found", "נקודת האיסוף לא נמצאה"),
         )
     # MEH-829: a bag reveals the full address, so only a point the business
     # marked as exact can host one. An approximate pin would publish a street
@@ -263,7 +283,10 @@ def publish_offer(
     if location.location_precision != "exact":
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל",
+            detail=api_error_detail(
+                "rescue_pickup_point_needs_address",
+                "נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל",
+            ),
         )
 
     # The per-city pilot gate. A business outside the pilot towns gets a clear
@@ -272,7 +295,9 @@ def publish_offer(
     if not in_pilot(location.city):  # type: ignore[arg-type]
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="סלי הפתעה עדיין לא פתוחים ביישוב הזה",
+            detail=api_error_detail(
+                "rescue_city_not_open", "סלי הפתעה עדיין לא פתוחים ביישוב הזה"
+            ),
         )
 
     _check_offer_day(body, today)
@@ -312,11 +337,15 @@ def cancel_whole_offer(
     offer = lock(db, offer_id)
     require_offer_owner(user, offer)
     if offer.status != "active":
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="הסל כבר בוטל")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_bag_cancelled", "הסל כבר בוטל"),
+        )
     now = utc_now()
     if offer.pickup_end <= now:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="זמן האיסוף חלף"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_pickup_time_passed", "זמן האיסוף חלף"),
         )
 
     offer.status = "cancelled"  # type: ignore[assignment]
@@ -345,7 +374,8 @@ def reserve(
     stock; commits."""
     if active_no_shows(db, user) >= NO_SHOW_BLOCK_AT:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=BLOCKED_DETAIL
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail("rescue_two_uncollected_blocked", BLOCKED_DETAIL),
         )
 
     offer = lock(db, body.offer_id)
@@ -357,24 +387,32 @@ def reserve(
         and location.producer is not None
         and location.producer.is_test
     ):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="הסל לא נמצא")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("rescue_bag_not_found", "הסל לא נמצא"),
+        )
     # MEH-3691 (04/12): the business's own account does not take its own bag,
     # as it does not order its own products or join its own group buy.
     if location is not None:
         own_business.refuse_own_business(user, location.producer_id)
     if offer.status != "active":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="הסל אינו פעיל"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_bag_not_active", "הסל אינו פעיל"),
         )
     first, last = reserve_days(today)
     if not first <= offer.date <= last:  # MEH-3702: today and tomorrow
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="אפשר לשריין רק סלים של היום ושל מחר",
+            detail=api_error_detail(
+                "rescue_reserve_today_tomorrow_only",
+                "אפשר לשריין רק סלים של היום ושל מחר",
+            ),
         )
     if offer.pickup_end <= utc_now() + RESERVE_CLOSES_BEFORE_END:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="זמן האיסוף חלף"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_pickup_time_passed", "זמן האיסוף חלף"),
         )
 
     # The two-bag cap is per BUYER per offer, not per request (3 × 2 = past it).
@@ -391,12 +429,13 @@ def reserve(
     if already + body.qty > RESCUE_MAX_QTY_PER_ORDER:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="אפשר לשריין עד שני סלים",
+            detail=api_error_detail("rescue_max_two_bags", "אפשר לשריין עד שני סלים"),
         )
 
     if offer.qty_left < body.qty:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="לא נשארו מספיק סלים"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_not_enough_bags", "לא נשארו מספיק סלים"),
         )
 
     order, offer = issue_order(db, offer, user, body.qty, lock=lock)
@@ -432,13 +471,18 @@ def refuse_unless_reserved_for_handover(order: RescueOrder) -> None:
     if order.status == "handed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"הסל כבר נמסר ב-{israel_hhmm(order.handed_at)}"  # type: ignore[arg-type]
+            detail=api_error_detail(
+                "rescue_already_handed_at",
+                "הסל כבר נמסר ב-{handed_at}",
+                handed_at=israel_hhmm(order.handed_at),  # type: ignore[arg-type]
+            )
             if order.handed_at
-            else "הסל כבר נמסר",
+            else api_error_detail("rescue_already_handed", "הסל כבר נמסר"),
         )
     if order.status != "reserved":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="ההזמנה אינה פעילה"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_order_not_active", "ההזמנה אינה פעילה"),
         )
 
 
@@ -458,7 +502,9 @@ def hand_over(
     if order.offer.date > israel_today():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="אפשר למסור את הסל רק ביום האיסוף",
+            detail=api_error_detail(
+                "rescue_handover_pickup_day_only", "אפשר למסור את הסל רק ביום האיסוף"
+            ),
         )
 
     # Lock the offer, then the order — the order cancel_order takes them in —
@@ -495,7 +541,8 @@ def record_no_show(
         )
     if order.status != "reserved":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="ההזמנה אינה פעילה"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_order_not_active", "ההזמנה אינה פעילה"),
         )
 
     # Same locks + re-read as cancel_order (MEH-2865): a cancel landing between
@@ -504,7 +551,8 @@ def record_no_show(
     db.refresh(order, with_for_update=True)
     if order.status != "reserved":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="ההזמנה אינה פעילה"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_order_not_active", "ההזמנה אינה פעילה"),
         )
 
     order.status = "no_show"  # type: ignore[assignment]
@@ -527,15 +575,21 @@ def buyer_cancel(
     commits."""
     order = order_or_404(db, order_id)
     if order.user_id != user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="אין הרשאה")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("forbidden", "אין הרשאה"),
+        )
     if order.status != "reserved":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="ההזמנה אינה פעילה"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_order_not_active", "ההזמנה אינה פעילה"),
         )
     if utc_now() > order.offer.cancel_until:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="מועד הביטול החופשי חלף",
+            detail=api_error_detail(
+                "rescue_free_cancel_passed", "מועד הביטול החופשי חלף"
+            ),
         )
 
     # Lock the offer, then the order, and read the order's status AGAIN under
@@ -548,7 +602,8 @@ def buyer_cancel(
     db.refresh(order, with_for_update=True)
     if order.status != "reserved":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="ההזמנה אינה פעילה"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_order_not_active", "ההזמנה אינה פעילה"),
         )
     order.status = "cancelled"  # type: ignore[assignment]
     order.cancelled_at = utc_now()  # type: ignore[assignment]
@@ -567,11 +622,16 @@ def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
     """
     order = order_or_404(db, order_id)
     if order.user_id != user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="אין הרשאה")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("forbidden", "אין הרשאה"),
+        )
     if order.status != "handed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="אפשר לדרג רק אחרי שקיבלתם את הסל",
+            detail=api_error_detail(
+                "rescue_review_after_pickup", "אפשר לדרג רק אחרי שקיבלתם את הסל"
+            ),
         )
     return order
 
@@ -601,7 +661,8 @@ def add_review(
         # database rather than by a read-then-write race.
         db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="כבר דירגתם את הסל הזה"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_already_reviewed", "כבר דירגתם את הסל הזה"),
         ) from None
     db.refresh(review)
     return review
@@ -612,7 +673,8 @@ def clear_block(db: Session, *, user_id: UUID) -> dict[str, Any]:
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="המשתמשת לא נמצאה"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("user_not_found", "המשתמשת לא נמצאה"),
         )
 
     user.rescue_block_cleared_at = utc_now()  # type: ignore[assignment]
@@ -638,18 +700,27 @@ def record_donated(
     now = utc_now()
     if offer.status != "active":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="הסל בוטל ולא נמכר"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail(
+                "rescue_no_show_bag_cancelled", "הסל בוטל ולא נמכר"
+            ),
         )
     if offer.pickup_end > now:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="אפשר לסמן רק אחרי שזמן האיסוף נגמר",
+            detail=api_error_detail(
+                "rescue_no_show_too_early", "אפשר לסמן רק אחרי שזמן האיסוף נגמר"
+            ),
         )
     leftover = leftover_bags(offer, now)
     if qty > leftover:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=f"אפשר לסמן עד {leftover} סלים שלא נאספו",
+            detail=api_error_detail(
+                "rescue_no_show_exceeds_leftover",
+                "אפשר לסמן עד {leftover_bags} סלים שלא נאספו",
+                leftover_bags=leftover,
+            ),
         )
     offer.qty_donated = qty  # type: ignore[assignment]
     db.commit()

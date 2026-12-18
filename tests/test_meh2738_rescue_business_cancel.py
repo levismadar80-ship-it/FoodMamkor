@@ -68,7 +68,7 @@ class TestCancelOffer:
         )
         r = _cancel_offer(client, offer, shop)
         assert r.status_code == 409
-        assert r.json()["detail"] == "זמן האיסוף חלף"
+        assert r.json()["detail"]["code"] == "rescue_pickup_time_passed"
         db.refresh(offer)
         assert offer.status == "active"
 

@@ -13,6 +13,7 @@ from conftest import auth_header, make_user
 from app.models import User
 from app.routers import producer_owner_detach as pod
 from test_producer_owner_invite import _row, approved, invite, own
+from app.api_errors import detail_text
 
 
 def _url(pid):
@@ -73,7 +74,7 @@ def test_the_typed_name_must_match(client, db):
     producer, owner, admin = _setup(db)
     r, sent = _detach(client, producer, owner, admin, confirm_name="שם אחר")
     assert r.status_code == 422
-    assert "השם" in r.json()["detail"]
+    assert "השם" in detail_text(r.json()["detail"])
     db.expire_all()
     assert db.get(User, owner.id).producer_id == producer.id
     assert sent == []
@@ -223,7 +224,7 @@ def test_an_owner_hosting_a_live_experience_is_not_detached(client, db):
     _make_experience(db, owner, status="approved")
     r, sent = _detach(client, producer, owner, admin)
     assert r.status_code == 409
-    assert "חוויות" in r.json()["detail"]
+    assert "חוויות" in detail_text(r.json()["detail"])
     db.expire_all()
     assert db.get(User, owner.id).producer_id == producer.id
     assert sent == []

@@ -128,7 +128,7 @@ export function sameCityLabelParams(detail) {
  *      caller supplied a resolver AND it recognises the code. Preferred,
  *      because it is the only branch that can be localized and can name the
  *      facts in `params`.
- *   2. `detail.message` — the backend's transition-safety sentence.
+ *   2. `detail.message` — the backend's plain fallback sentence.
  *   3. `null`.
  *
  * **`resolveCode` is injected rather than built in, and that is deliberate:**
@@ -153,7 +153,27 @@ export function sameCityLabelParams(detail) {
  *   it must not be able to crash a `catch` block; see the guard below.
  * @returns {string | null}
  */
-export function detailToMessage(detail, resolveCode) {
+// MEH-1943 (16/12): the site-wide resolver. `ApiErrorCopyBridge` (mounted
+// once in app/[locale]/layout.js) registers `defaultCodeResolver(t)` here, so
+// EVERY `detailToMessage` call reads `error.api.<code>` from messages/*.json,
+// including the ~160 callers that pass no resolver of their own. That is what
+// lets the backend's `message` be a plain fallback (for API clients, the MCP
+// servers and server-side code) instead of a word-for-word copy of he.json:
+// the site never shows it while a key exists.
+/** @type {((code: string, params: object) => (string | null | undefined)) | undefined} */
+let registeredResolver;
+
+/**
+ * Set (or clear, with `undefined`) the resolver every `detailToMessage` call
+ * falls back to when its caller passes none.
+ *
+ * @param {((code: string, params: object) => (string | null | undefined)) | undefined} resolver
+ */
+export function registerApiErrorResolver(resolver) {
+  registeredResolver = typeof resolver === "function" ? resolver : undefined;
+}
+
+export function detailToMessage(detail, resolveCode = registeredResolver) {
   if (typeof detail === "string") {
     return detail || null;
   }
@@ -210,7 +230,7 @@ export function detailToMessage(detail, resolveCode) {
  * `error`-scoped translator every `errorMessage` caller already passes — so
  * every caller renders the localized copy without its own mapper. A code with
  * no key (or a translator without `has`, e.g. a test stub) falls through to
- * the backend's `message`, which is the same sentence in Hebrew.
+ * the backend's `message`, a plain fallback sentence (not a copy of he.json).
  *
  * @param {any} t  translator scoped to the `error` namespace
  * @returns {((code: string, params: object) => (string | null)) | undefined}
