@@ -581,7 +581,7 @@ function AddLeadModal({ onClose, onCreated }) {
       if (detail?.error === "duplicate_lead") {
         setError(detail.message || t("outreach.toasts.duplicate"));
       } else {
-        setError(typeof detail === "string" ? detail : t("outreach.toasts.generic_error"));
+        setError(detailToMessage(detail) || t("outreach.toasts.generic_error"));
       }
     } finally {
       setSaving(false);

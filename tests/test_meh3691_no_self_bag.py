@@ -10,6 +10,7 @@ from conftest import auth_header, make_producer, make_user
 
 from app.models.models import RescueOrder
 from test_rescue import _seed_offer, rescue_on, shop  # noqa: F401
+from app.api_errors import detail_text
 
 OWN_BUSINESS_DETAIL = "אי אפשר להזמין מבית עסק בבעלות החשבון הזה"
 
@@ -26,7 +27,7 @@ def test_an_owner_cannot_reserve_her_own_bag(client, db, shop, rescue_on):
     offer = _seed_offer(db, shop["location"], qty_total=2)
     res = _reserve(client, offer, shop["owner"])
     assert res.status_code == 403, res.text
-    assert res.json()["detail"] == OWN_BUSINESS_DETAIL
+    assert detail_text(res.json()["detail"]) == OWN_BUSINESS_DETAIL
     db.refresh(offer)
     assert offer.qty_left == 2
     assert db.query(RescueOrder).count() == 0

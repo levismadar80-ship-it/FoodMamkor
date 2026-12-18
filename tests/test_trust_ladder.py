@@ -8,6 +8,7 @@ from app.services.trust_tier import compute_trust_tier, VALID_BADGE_CODES
 
 from tests.conftest import make_producer, make_user, auth_header
 from app.utils.clock import israel_today, utc_now
+from app.api_errors import detail_text
 
 
 # ---------------------------------------------------------------------------
@@ -97,7 +98,7 @@ def test_send_otp_no_phone(client, db):
 
     r = client.post("/producers/me/verify-phone", headers=auth_header(user))
     assert r.status_code == 400
-    assert "טלפון" in r.json()["detail"]
+    assert "טלפון" in detail_text(r.json()["detail"])
 
 
 def test_send_otp_success(client, db):
