@@ -1,12 +1,10 @@
-# REVIEW.md candidate (not active)
-
-Not read by any reviewer until it is copied to the repo root as `REVIEW.md`.
-The 2026-12-18 eval (results-2026-12-18.md) did not yet prove it: every gain
-was on a case the rules were written from.
+# REVIEW.md
 
 Rules for code review only (/code-review and the Code Review service). Project
 rules stay in CLAUDE.md and .claude/rules/; this file does not replace rule 5a.
-The test set is in .claude/code-review/eval/.
+The test set is in .claude/code-review/eval/. Active since 18/12 by Sapir's
+choice; the 18/12 run (8 of 10 vs 5 of 10) is not yet proof, so the next eval
+round (larger set, two unchanged runs) decides whether each rule stays.
 
 ## Important
 
