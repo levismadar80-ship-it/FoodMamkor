@@ -1,7 +1,7 @@
 """meh3327 social posts: approved_at — Sapir's approval, then the site publishes
 
 Revision ID: 7e2b4d6a9c13
-Revises: 153934643da5
+Revises: b3e7d1a9c5f2
 Create Date: 2026-12-16 12:00:00.000000+00:00
 
 MEH-3327 (Sapir 16/12/2026: «כמו הגדולים: כפתור אישור ו-Meta», then «GO»).
@@ -24,7 +24,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7e2b4d6a9c13"
-down_revision: Union[str, None] = "153934643da5"
+down_revision: Union[str, None] = "b3e7d1a9c5f2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
