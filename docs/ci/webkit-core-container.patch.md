@@ -1,21 +1,21 @@
 # webkit-core-container — run the blocking WebKit job in the Playwright image (MEH-4716)
 
-State: **applied** 18/12 by the Chrome keeper (commit 1e04a531, branch feature/meh-4716-webkit-core-container); sha256 of `.github/workflows/e2e.yml` read back from git equals the sum below.
+State: **pending** (tag follow-up). 1e04a531 applied the patch with tag v1.65.2; staging then moved Playwright to 1.66.0 (#6768) and `WebkitCoreImage.test.js` went red, as designed. The one-token follow-up (`v1.65.2-noble` → `v1.66.0-noble`, sha256 below) is committed by the Chrome keeper.
 
 ## Why
 `Playwright E2E (WebKit core — blocking)` has a 30-minute timeout. Its step `npx playwright install --with-deps webkit` downloads ~190 MB of apt packages from the Ubuntu mirror on every run, because the browser cache holds the browser but not the system libraries (MEH-3153 note in the job). On 17/12 the mirror served 190 kB/s: the step took 17 minutes (job 154584560798, 19:01:11→19:18:25 UTC) and the job timed out twice (#6763, #6768). On a normal run the step takes 30–45 s and the tests 14–19 minutes (jobs 154562783313, 154543752959, 154479641118), so a slow mirror alone kills the job.
 
 ## What changes (job `e2e-webkit-core` only)
-- `container: mcr.microsoft.com/playwright:v1.65.2-noble` in public mode (GitHub-hosted, free minutes on a public repo). The image holds WebKit and every library it links, and comes from MCR, not the apt mirror. In private mode the expression is `''`, which runs the job on the host as today (actions/runner#266, «allow container to be null/empty»): the self-hosted runner is not assumed to have Docker.
+- `container: mcr.microsoft.com/playwright:v1.66.0-noble` in public mode (GitHub-hosted, free minutes on a public repo). The image holds WebKit and every library it links, and comes from MCR, not the apt mirror. In private mode the expression is `''`, which runs the job on the host as today (actions/runner#266, «allow container to be null/empty»): the self-hosted runner is not assumed to have Docker.
 - In the image, `npx playwright install webkit` without `--with-deps`: a no-op when the tag matches the lock; if it ever does not, a WebKit download from Playwright's CDN, still no apt. On the host the step is unchanged.
 - The browser cache step runs on the host only (`!job.container.id`).
 - The report step reads `results.json` with node instead of jq (the image has curl, git and zstd, no jq; read from the image config's build history on 17/12).
 - Not the shadow job `e2e-webkit`: its alert step uses `gh`, which the image does not have.
 
-The tag must equal `@playwright/test` in `frontend/package-lock.json`. `frontend/__tests__/WebkitCoreImage.test.js` fails otherwise (red on the staging file and on a 1.66.0 tag, green on the prepared file). A Playwright bump (#6768 → 1.66.0) moves the tag in the same PR.
+The tag must equal `@playwright/test` in `frontend/package-lock.json`. `frontend/__tests__/WebkitCoreImage.test.js` fails otherwise (red on the staging file, and on the 1.65.2 tag once the lock is 1.66.0; green on the prepared file). A Playwright bump (#6768 → 1.66.0) moves the tag in the same PR.
 
 ## Check after applying
-- `sha256sum .github/workflows/e2e.yml` = `16f5f07623fd85dcecfcdafc200a500fe19d7a9a0bcbb5dc4db596430046aa40` (base staging bdadd21ae2; if staging moved, merge it first and re-run `git apply --check` on the diff, and the sum holds only on this base).
+- `sha256sum .github/workflows/e2e.yml` = `b7e679f2fe396106fe906437b5d5f2f2a3c07e299e189f75c8a622c88e37d8ea` (base staging bdadd21ae2; if staging moved, merge it first and re-run `git apply --check` on the diff, and the sum holds only on this base).
 - The PR's own WebKit core run (`run-e2e`): `Initialize containers` pulls the image, the install step takes seconds, and no `apt-get` line appears in its log.
 
 ## Diff
@@ -37,7 +37,7 @@ The tag must equal `@playwright/test` in `frontend/package-lock.json`. `frontend
 +    # (__tests__/WebkitCoreImage.test.js fails otherwise). An empty value runs
 +    # the job on the host (actions/runner#266), which private mode keeps: the
 +    # self-hosted runner is not assumed to have Docker.
-+    container: ${{ !(vars.CI_MODE == 'private' || github.event.repository.private) && 'mcr.microsoft.com/playwright:v1.65.2-noble' || '' }}
++    container: ${{ !(vars.CI_MODE == 'private' || github.event.repository.private) && 'mcr.microsoft.com/playwright:v1.66.0-noble' || '' }}
      # Same shape as the Chromium shards: a PR run gets its own group (the
      # workflow-level group already cancels a PR's older run); a push or manual
      # run joins the staging-backend queue the shadow WebKit job uses, so it
