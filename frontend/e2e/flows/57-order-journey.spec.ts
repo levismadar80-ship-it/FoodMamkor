@@ -148,8 +148,21 @@ async function clearAccountPhone(page: Page): Promise<void> {
   expect(status).toBe(200);
 }
 
+/**
+ * Repeats of this spec one backend can serve: each repeat sends two codes
+ * (one per test that calls sendOrder) and POST /product-orders/phone-code is
+ * 5/hour per IP (MEH-3263), so two repeats spend 4 of the 5.
+ */
+const CODE_REPEATS = 2;
+
 /** Pick one of each product, open the sheet, fill it, send. Returns the status page URL. */
 async function sendOrder(page: Page, who: { name: string; phone: string }): Promise<string> {
+  // The PR burn-in runs a changed spec ×10 from one IP; from the third repeat
+  // on the code route answers 429 and the code field never appears (job
+  // 154956054041: 5 of 20 passed, 15 timed out on the fill). Gated on the
+  // run's repeat index, never on the page; the server limit stays.
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index (the code route's 5/hour per IP), not on the page
+  test.skip(test.info().repeatEachIndex >= CODE_REPEATS, "the code route's 5/hour per IP: only the first two repeats can send");
   await page.goto(`/${SLUG}`);
   const adds = page.getByTestId("order-add");
   await expect(adds).toHaveCount(2, { timeout: 20_000 });
@@ -186,8 +199,7 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   await sheet.getByTestId("order-sheet-phone").fill(who.phone);
   // The WhatsApp code: the test numbers get TEST_CODE, and no message is sent.
   // POST /product-orders/phone-code is 5/hour per IP (MEH-3263), and each run
-  // of this spec sends two: the PR burn-in's ×10 runs out after two repeats,
-  // so a burn-in red here from the third repeat on is that limit, not a flake.
+  // of this spec sends two, so sendOrder skips from the third repeat on.
   await sheet.getByTestId("order-sheet-send-code").click();
   await sheet.getByTestId("order-sheet-code").fill(TEST_CODE);
   const send = sheet.getByTestId("order-sheet-send");
