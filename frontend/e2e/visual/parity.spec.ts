@@ -1054,8 +1054,38 @@ test.describe("Visual parity — MEH-991", () => {
   // reveal-gate now skips viewport-pinned (`position: fixed`) elements, and
   // vrt-update run 39774196249 regenerated about-desktop with every section
   // rendered. The `producer detail` desktop copy-gate note above still stands.
-  test("producer detail", async ({ page }, testInfo) => {
+  test("producer detail", async ({ page, baseURL }, testInfo) => {
     await preparePage(page);
+
+    // The fixture gallery uses CSS-sized, masked image cells. Freeze only
+    // its three optimizer responses: a 500 otherwise replaces an img with
+    // an unmasked fallback. Leave the browser CDN cache and all other routes alone.
+    if (!baseURL) throw new Error("producer detail visual fixture needs a baseURL");
+    const fixtureOrigin = new URL(baseURL).origin;
+    const fixtureImages = (JSON.parse(PRODUCER_FIXTURE) as { images: string[] }).images;
+    const fixtureSources = new Set(fixtureImages.flatMap((source) => [
+      source,
+      source.replace("/upload/", "/upload/f_auto,q_auto,c_limit,w_1200/"),
+    ]));
+    await page.route(
+      (url) => {
+        if (url.origin !== fixtureOrigin || url.pathname !== "/_next/image") return false;
+        const sources = url.searchParams.getAll("url");
+        return sources.length === 1 && fixtureSources.has(sources[0]);
+      },
+      async (route) => {
+        const request = route.request();
+        if (request.method() !== "GET" || request.resourceType() !== "image") {
+          await route.fallback();
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="100%" height="100%" fill="#ddd"/></svg>',
+        });
+      },
+    );
 
     // ── MEH-417 no-mocks EXCEPTION — scoped to VRT specs only (ticket §2.4) ──
     // frontend/e2e/CLAUDE.md:25 forbids mocks ("mocks hid real backend bugs for
