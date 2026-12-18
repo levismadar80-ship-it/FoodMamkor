@@ -1,4 +1,4 @@
-> **⏳ Status: PENDING — as-of 18/12/2026.** Prepared and checked; waits for the Chrome keeper to commit it. Prepared file: `/mnt/project-files/ci/pr-checks-backend-filter.yml` (one file, both changes: the `backend` filter lines and the no-DB pytest leg).
+> **⏳ Status: PENDING — as-of 18/12/2026.** Reconciled with #6813 (`backend-filter-readers`, merged 15:58Z, itself still pending). This patch is now a **delta that applies AFTER `docs/ci/backend-filter-readers.diff`**: `docs/ci/backend-filter-frontend-readers.diff` (the extra `backend` filter lines for the files a test reads, plus the no-DB `pytest-frontend-readers` leg). The three paths both proposals listed (`frontend/package.json`, `docs/privacy/**`, `docs/DB_SCHEMA.md`) are kept only in #6813's hunk. Prepared final file: `/mnt/project-files/ci/pr-checks-after-readers.yml`.
 
 # `backend` paths filter — the files pytest reads outside `backend/` and `tests/` (MEH-3694)
 
@@ -326,14 +326,14 @@ The job hunks (the filter hunk is above):
 * The patched file parses as YAML (21 jobs; `pytest-frontend-readers` in `ci-gate.needs`), and the inner `filters:` block parses too (`backend`: 62 entries).
 * `actionlint` 1.x (pip `actionlint-py`, shellcheck off): the same single finding before and after (line 81, `github.head_ref` in a script, pre-existing); nothing new.
 * Every single-file read in the trace above, outside the whole-tree walkers listed below, matches a `backend` glob (checked with a glob-to-regex matcher, `**/` = any depth). Control: `frontend/app/[locale]/x/page.jsx` matches, `frontend/components/Foo.jsx` does not.
-* sha256 of `pr-checks.yml`: before `b209228d4f70a5cbd5c4027c555d65deef1cf8fd913b0f9994b88759ded9996f`, after `dac02f205a7701423a86ea17a538a3ed59d98b7610deef53e8ea9acc9a3f6536` (= `/mnt/project-files/ci/pr-checks-backend-filter.yml`, filter + no-DB leg; the filter-only file of earlier on 18/12 was `eaf7150c…2e8f`, never applied). The "after" holds only while staging's `pr-checks.yml` is still blob `75900a748040`; if it moved, apply the hunks by hand and re-measure.
+* sha256 of `pr-checks.yml`: staging `b209228d4f70a5cb…`; after #6813's diff `162e33b8dc4aea7b…`; after this delta `0a496c1684e7c123…ea64933ba` (full value in step 2). `git apply --check` clean at each step against `origin/staging` blob `75900a748040`; YAML parses (re-checked 18/12).
 
-## How to apply (Chrome keeper)
+## How to apply (Chrome keeper) — after #6813's patch, in this order
 
-1. Open `.github/workflows/pr-checks.yml` on a `feature/meh-3694-*` branch in the GitHub web editor.
-2. For a standalone application only, paste the prepared file if staging's blob is still `75900a748040`; otherwise reconcile the hunks against the latest workflow. For a combined application, follow the coordination note above.
+1. Apply #6813's `docs/ci/backend-filter-readers.diff` first (its own note), on a `feature/meh-3694-*` branch cut from staging. Measured 18/12: that diff gives `pr-checks.yml` sha256 `162e33b8dc4aea7b…`, **not** the `3dd6a8f3…` its note states (same result with `git apply` and `patch`), so check the result against `162e33b8…`, not `3dd6a8f3…`, and say so to the #6813 thread.
+2. Then `git apply docs/ci/backend-filter-frontend-readers.diff` on the same branch. The final file must have sha256 `0a496c1684e7c123a7d7d7c4f0aa92b89d66ac6073f384b823c4f13e00f3f451` (= `/mnt/project-files/ci/pr-checks-after-readers.yml`; staging's blob stays `75900a748040` until step 1 lands). If the file moved since, `git apply --check` fails: reconcile by hand.
 3. Commit with `ci(pr-checks): backend filter lists the files pytest reads outside backend/, plus a no-DB pytest leg for the frontend-reading tests (MEH-3694)`.
-4. The thread checks the committed blob's sha256 against the "after" value, then moves the register row to `applied` and this banner to APPLIED, and updates the «When pytest runs» note in `docs/privacy/README.md`.
+4. The thread verifies the committed file byte for byte, moves this register row to `applied` and the banner to APPLIED, and updates the «When pytest runs» note in `docs/privacy/README.md`.
 
 ## Not covered
 
