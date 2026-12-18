@@ -88,7 +88,7 @@ from app.schemas.schemas import (
     RegisterAck,
 )
 from app.utils.clock import utc_now
-from app.utils.db_worker import run_db_worker
+from app.utils.db_worker import run_db_worker_for_session
 from app.routers.auth import (
     _REGISTER_ACK_DETAIL,
     _set_fingerprint_cookie,
@@ -216,10 +216,13 @@ async def register_producer(
 
     # MEH-4715: every DB step below runs in a thread, off the event loop.
     # The route is async only for HIBP and bcrypt on the new-account path.
-    farmer_stamp = await run_db_worker(_registration_checks, db, data)
+    farmer_stamp = await run_db_worker_for_session(db, _registration_checks, db, data)
 
+    # Optional category and market-stand checks can leave a fresh Session
+    # untouched. Use the checkout lane unless auth or a check opened a transaction.
     if upgrade_path:
-        return await run_db_worker(
+        return await run_db_worker_for_session(
+            db,
             _upgrade_rows,
             db,
             data,
@@ -245,7 +248,8 @@ async def register_producer(
     # handler is async (validate_password awaits HIBP). MEH-328: also
     # computed unconditionally — discarded on the collision branches.
     pwd_hash = await asyncio.to_thread(hash_password, data.password)
-    return await run_db_worker(
+    return await run_db_worker_for_session(
+        db,
         _new_account_rows,
         db,
         data,

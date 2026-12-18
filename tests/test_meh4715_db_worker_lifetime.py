@@ -8,7 +8,11 @@ from threading import BoundedSemaphore, Event, Lock
 import anyio.to_thread
 import pytest
 
-from app.utils.db_worker import run_db_worker, run_db_worker_anyio
+from app.utils.db_worker import (
+    run_db_worker,
+    run_db_worker_anyio,
+    run_db_worker_for_session,
+)
 
 
 @pytest.mark.parametrize("offload", [run_db_worker, run_db_worker_anyio])
@@ -217,3 +221,252 @@ def test_anyio_checkout_waiters_leave_default_lane_for_a_db_holder():
                 held.release()
 
     anyio.run(scenario)
+
+
+def test_owner_invite_checkout_does_not_starve_a_connection_holder(monkeypatch):
+    """New first checkouts must not queue the accepted request behind them."""
+    from inspect import unwrap
+    from types import SimpleNamespace
+
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.exc import TimeoutError as PoolTimeout
+    from sqlalchemy.orm import Session
+    from sqlalchemy.pool import QueuePool
+
+    from app.routers import producer_owner_invite as invite
+
+    expected = object()
+
+    async def scenario():
+        finished_checks = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        n = 3
+        loop.set_default_executor(ThreadPoolExecutor(max_workers=n))
+        engine = create_engine(
+            "sqlite://",
+            poolclass=QueuePool,
+            pool_size=1,
+            max_overflow=0,
+            pool_timeout=0.75,
+            connect_args={"check_same_thread": False},
+        )
+        waiting = asyncio.Event()
+        permit_password = asyncio.Event()
+        checks = _synthetic_invite_checkout_probe(loop, waiting, n, text)
+
+        async def password_policy(_password):
+            finished_checks.set()
+            await permit_password.wait()
+            return SimpleNamespace(ok=True)
+
+        def claim(session, _body, _claim, _reply):
+            assert session.in_transaction()
+            session.commit()
+            return expected
+
+        monkeypatch.setattr(invite, "_checks_before_password", checks)
+        monkeypatch.setattr(invite, "validate_password", password_policy)
+        monkeypatch.setattr(invite, "hash_password", lambda _: "synthetic")
+        monkeypatch.setattr(invite, "_claim_and_create", claim)
+        endpoint = unwrap(invite.accept_owner_invite)
+
+        async def call(holder):
+            with Session(engine) as session:
+                return await endpoint(
+                    None,
+                    None,
+                    SimpleNamespace(holder=holder, password="synthetic"),
+                    None,
+                    session,
+                )
+
+        primary = asyncio.create_task(call(True))
+        incoming = []
+        try:
+            await asyncio.wait_for(finished_checks.wait(), timeout=2)
+            incoming = [asyncio.create_task(call(False)) for _ in range(n)]
+            await asyncio.wait_for(waiting.wait(), timeout=2)
+            permit_password.set()
+            assert await asyncio.wait_for(primary, timeout=2) is expected
+            outcomes = await asyncio.gather(*incoming, return_exceptions=True)
+            assert not any(isinstance(result, PoolTimeout) for result in outcomes)
+            assert all(isinstance(result, LookupError) for result in outcomes)
+        finally:
+            permit_password.set()
+            await asyncio.gather(primary, *incoming, return_exceptions=True)
+            engine.dispose()
+
+    asyncio.run(scenario())
+
+
+def _synthetic_invite_checkout_probe(loop, waiting, n, text):
+    count_lock = Lock()
+    waiters = 0
+
+    def checks(session, body):
+        nonlocal waiters
+        if not body.holder:
+            with count_lock:
+                waiters += 1
+                if waiters == n:
+                    loop.call_soon_threadsafe(waiting.set)
+        session.execute(text("select 1"))
+        if not body.holder:
+            session.rollback()
+            raise LookupError("synthetic rejection")
+        return object(), {}, "synthetic"
+
+    return checks
+
+
+def test_authenticated_session_holder_does_not_wait_for_anyio_checkout_lane():
+    """The authentication dependency already used this same request Session."""
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.orm import Session
+
+    async def scenario():
+        limiter = anyio.to_thread.current_default_thread_limiter()
+        limiter.total_tokens = 1
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False})
+        try:
+            with Session(engine) as session:
+                # Put the first SQL on the default worker thread so the SQLite
+                # connection belongs to a consistent lane under test.
+                await run_db_worker(session.execute, text("select 1"))
+                assert session.in_transaction()
+                async with limiter:
+                    await asyncio.wait_for(
+                        run_db_worker_for_session(session, session.commit), timeout=0.5
+                    )
+                assert not session.in_transaction()
+        finally:
+            engine.dispose()
+
+    anyio.run(scenario)
+
+
+@pytest.mark.parametrize("occupy_checkout_lane", [False, True])
+def test_admin_product_cleanup_rechecks_shared_image_and_drains_on_cancel(
+    monkeypatch, occupy_checkout_lane
+):
+    """Fresh post-commit reference lookup is on AnyIO; still borrows the Session."""
+    from inspect import unwrap
+    from types import SimpleNamespace
+
+    from app import cloudinary_utils
+    from app.routers import upload
+
+    async def scenario():
+        loop = asyncio.get_running_loop()
+        limiter = anyio.to_thread.current_default_thread_limiter()
+        limiter.total_tokens = 1
+        cleanup_entered = asyncio.Event()
+        cleanup_release = Event()
+        cleanup_done = Event()
+        session_closed = Event()
+        events = []
+        product = SimpleNamespace(id=1, producer_id=2, image_url="synthetic-old")
+
+        class SessionDouble:
+            in_tx = True
+
+            def in_transaction(self):
+                return self.in_tx
+
+            def query(self, _model):
+                return self
+
+            def filter(self, _expression):
+                return self
+
+            def first(self):
+                return product
+
+            def commit(self):
+                assert self.in_tx
+                self.in_tx = False
+                events.append("commit")
+
+        session = SessionDouble()
+
+        def check_shared_reference(url, *, context, db):
+            assert url == "synthetic-old"
+            assert context
+            assert db is session
+            assert not db.in_tx
+            events.append("reference-check")
+            loop.call_soon_threadsafe(cleanup_entered.set)
+            try:
+                assert cleanup_release.wait(2)
+                assert not session_closed.is_set()
+            finally:
+                cleanup_done.set()
+            return True
+
+        monkeypatch.setattr(upload, "read_validated_image", _synthetic_image_bytes)
+        monkeypatch.setattr(upload, "_upload_to_own_folder", _synthetic_store_image)
+        monkeypatch.setattr(cloudinary_utils, "destroy_image", check_shared_reference)
+
+        async def request():
+            try:
+                await unwrap(upload.admin_upload_product_image)(
+                    None, 1, None, SimpleNamespace(id=3), session
+                )
+            finally:
+                session_closed.set()
+
+        if occupy_checkout_lane:
+            task = await _start_upload_while_checkout_lane_full(
+                request, limiter, cleanup_entered, cleanup_release, events
+            )
+        else:
+            task = asyncio.create_task(request())
+        await _cancel_upload_cleanup(
+            task, cleanup_entered, cleanup_release, session_closed
+        )
+        assert cleanup_done.is_set()
+        assert session_closed.is_set()
+        assert events == ["commit", "reference-check"]
+
+    anyio.run(scenario)
+
+
+async def _start_upload_while_checkout_lane_full(
+    request, limiter, cleanup_entered, cleanup_release, events
+):
+    async with limiter:
+        task = asyncio.create_task(request())
+        try:
+            with anyio.fail_after(1):
+                while (
+                    not limiter.statistics().tasks_waiting
+                    and not cleanup_entered.is_set()
+                ):
+                    await anyio.sleep(0)
+            assert events == ["commit"]
+        except BaseException:
+            cleanup_release.set()
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            raise
+    return task
+
+
+async def _cancel_upload_cleanup(task, entered, release, session_closed):
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=1)
+        task.cancel()
+        await asyncio.sleep(0)
+        assert not session_closed.is_set()
+    finally:
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+
+async def _synthetic_image_bytes(_file):
+    return b"synthetic"
+
+
+async def _synthetic_store_image(_data, _user):
+    return "synthetic-new"
