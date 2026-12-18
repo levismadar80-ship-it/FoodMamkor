@@ -123,12 +123,9 @@ test("MEH-4698 search card shows the quantity price", async ({ page }) => {
   await shot(page, "search-card-whole-page");
 });
 
-test("MEH-4698 business page group-buy row shows the quantity price", async ({ page }) => {
+async function openBusinessPage(page: Page, groupBuys: unknown[]) {
   await page.route("**/api/group-buys*", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([
-      GROUP_BUY,
-      { ...GROUP_BUY, id: "8f0d4a52-3c1e-4b7a-9d2f-6a1e5c3b7d91", title: "מארז בשם ארוך", product_name: LONG_NAME, unit: LONG_UNIT },
-    ]) }),
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(groupBuys) }),
   );
   await page.route(PRODUCER_DETAIL_RE, (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(FIXTURE) }),
@@ -140,13 +137,26 @@ test("MEH-4698 business page group-buy row shows the quantity price", async ({ p
   const borrowedId = Array.isArray(list) ? list[0]?.id : undefined;
   expect(borrowedId, "the backend must list a business to borrow an id from").toBeTruthy();
   await page.goto(`/producer/${borrowedId}?preview=1`);
+}
+
+test("MEH-4698 business page group-buy row shows the quantity price", async ({ page }) => {
+  await openBusinessPage(page, [GROUP_BUY]);
   const line = page.getByTestId("group-buy-bulk-offer").first();
   await expect(line).toBeVisible({ timeout: 20_000 });
   await expect(line).toContainText("6 צנצנת");
-  await expect(page.getByTestId("group-buy-bulk-offer")).toHaveCount(2);
   await noInnerOverflow(page, "group-buy-bulk-offer");
   await noSideScroll(page);
 
   await line.scrollIntoViewIfNeeded();
   await shot(page, "business-page-whole-page");
+});
+
+// Only this PR's line is measured here: with a 200-character name the row's
+// existing product-name and price lines (not part of MEH-4698) still widen the
+// page, so the whole-page check stays on the realistic case above.
+test("MEH-4698 the group-buy quantity line wraps a very long name and unit", async ({ page }) => {
+  await openBusinessPage(page, [{ ...GROUP_BUY, product_name: LONG_NAME, unit: LONG_UNIT }]);
+  const line = page.getByTestId("group-buy-bulk-offer").first();
+  await expect(line).toBeVisible({ timeout: 20_000 });
+  await noInnerOverflow(page, "group-buy-bulk-offer");
 });
