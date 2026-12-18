@@ -13,9 +13,45 @@
  */
 import { CheckCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { stockSlots } from "@/lib/daily-stock";
+import { unitPriceAgorot } from "@/lib/order-cart";
+import { lineKey, variantsOf } from "@/lib/product-variants";
+import { slotsForProducts } from "@/lib/product-weekdays";
 
-/** @param {{ autoConfirm?: boolean }} props */
-export default function OrderOpenLine({ autoConfirm = false }) {
+/** @typedef {import("@/lib/order-cart").OrderMenu} OrderMenu */
+
+/**
+ * A conservative witness: a simple, in-stock fixed-price line can meet the
+ * menu minimum by itself on an offered slot. This is business capability,
+ * not a promise about a particular basket, delivery city or later availability.
+ * @param {OrderMenu | null | undefined} menu
+ */
+function hasAutoConfirmOffer(menu) {
+  if (!menu?.auto_confirm || menu.time_mode === "day" || !menu.slots.length) return false;
+  const minimum = menu.min_order_agorot ?? 0;
+  const now = new Date();
+  const futureSlots = menu.slots.filter((slot) => Date.parse(slot.start) > now.getTime());
+  return menu.products.some((product) => {
+    if (!product.in_stock || product.option_groups?.length) return false;
+    const slots = slotsForProducts(
+      futureSlots.filter((slot) => !product.contains_alcohol || slot.alcohol_ok),
+      [product],
+      now,
+    );
+    const variants = variantsOf(product);
+    if (variants.length) {
+      return variants.some((variant) => variant.in_stock && variant.price_is_estimate === false
+        && variant.price_agorot >= minimum
+        && stockSlots(slots, menu, { [lineKey(product.id, variant.id)]: 1 }).slots.length > 0);
+    }
+    return product.price_is_estimate === false && unitPriceAgorot(product) >= minimum
+      && stockSlots(slots, menu, { [lineKey(product.id, null)]: 1 }).slots.length > 0;
+  });
+}
+
+/** @param {{ menu?: OrderMenu | null }} props */
+export default function OrderOpenLine({ menu }) {
+  const autoConfirm = hasAutoConfirmOffer(menu);
   const t = useTranslations("producer.detail");
   return (
     <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">

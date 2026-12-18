@@ -36,7 +36,7 @@ from fastapi import HTTPException
 from sqlalchemy import ColumnElement, func, or_
 from sqlalchemy.orm import Session
 
-from app.models import Producer, User
+from app.models import Event, Producer, User
 from app.models.admin_ops import AdminAuditLog, OutreachLead
 from app.routers.admin_outreach import VALID_STATUSES, _with_matching_pages
 from app.services.admin_producer_reads import (
@@ -201,6 +201,9 @@ def _json_value(value: Any) -> Any:
     return value
 
 
+_MAX_LISTED = 200
+
+
 def admin_get_business(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_admin_scope(ctx, "admin:read")
     producer_id = _business_uuid(arguments.get("business_id"), "business_id")
@@ -218,6 +221,28 @@ def admin_get_business(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str
     out["business_days_waiting"] = getattr(producer, "business_days_waiting", None)
     out["has_owner"] = getattr(producer, "has_owner", None)
     out["products_count"] = len(producer.products or [])
+    # The ids and links the draft edit tools take (16/12/2026): the logo, the
+    # gallery, and each product and event by id.
+    out["logo_url"] = producer.logo_url
+    gallery: Any = producer.images or []
+    out["images"] = [str(u) for u in gallery]
+    out["products"] = [
+        {"id": str(p.id), "name": p.name}
+        for p in sorted(producer.products or [], key=lambda p: str(p.name))[
+            :_MAX_LISTED
+        ]
+    ]
+    events = (
+        ctx.db.query(Event)
+        .filter(Event.producer_id == producer_id)
+        .order_by(Event.event_date)
+        .limit(_MAX_LISTED)
+        .all()
+    )
+    out["events"] = [
+        {"id": str(e.id), "title": e.title, "event_date": _json_value(e.event_date)}
+        for e in events
+    ]
     # Whether the consent screenshot exists, not its address: the image is
     # someone's private chat and stays on /admin (Fable review 10/12, finding 7).
     out["has_consent_screenshot"] = bool(

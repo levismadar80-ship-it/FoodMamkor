@@ -548,7 +548,7 @@ export default function ProducerSections({
             <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
           )}
           {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
-            <OrderOpenLine autoConfirm={Boolean(orderCart?.menu?.auto_confirm)} />
+            <OrderOpenLine menu={orderCart?.menu?.producer_id === producer.id ? orderCart?.menu : null} />
           )}
           {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
               took by phone is added in the dashboard (MEH-4200). */}
@@ -738,6 +738,7 @@ export default function ProducerSections({
                 picks: orderCart.picks,
                 onChange: orderCart.change,
               } : null}
+              menuPending={Boolean(orderCart?.pending)}
             />
           )}
         </section>

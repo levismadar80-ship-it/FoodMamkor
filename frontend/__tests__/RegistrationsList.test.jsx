@@ -34,9 +34,11 @@ function renderList(count) {
   return document.querySelector("[data-testid=registrations-list]");
 }
 
+// jsdom fires `toggle` itself when `open` is set, as a browser does; a second
+// hand-fired event ran onToggle twice and re-fetched, replacing the first
+// error line under the test.
 function open(details) {
   details.open = true;
-  fireEvent(details, new Event("toggle"));
 }
 
 const summaryText = (n) => L.summary.replace("{count}", String(n));
@@ -54,7 +56,7 @@ describe("RegistrationsList", () => {
   it("open × 0: the empty line", async () => {
     api.get.mockResolvedValue({ data: [] });
     open(renderList(0));
-    await waitFor(() => expect(screen.getByText(L.empty)).toBeInTheDocument());
+    expect(await screen.findByText(L.empty)).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/experiences/ex1/registrations");
     expect(screen.queryAllByTestId("registration-row")).toHaveLength(0);
   });
@@ -128,16 +130,16 @@ describe("RegistrationsList", () => {
     api.get.mockResolvedValue({ data: [row(1)] });
     api.patch.mockRejectedValue(new Error("500"));
     open(renderList(1));
-    await waitFor(() => expect(screen.getByTestId("attendance-no_show")).toBeInTheDocument());
+    expect(await screen.findByTestId("attendance-no_show")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("attendance-no_show"));
-    await waitFor(() => expect(screen.getByText(L.attendance_error)).toBeInTheDocument());
+    expect(await screen.findByText(L.attendance_error)).toBeInTheDocument();
     expect(screen.getByTestId("attendance-no_show")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("open × failed: one error line, no empty line", async () => {
     api.get.mockRejectedValue(new Error("500"));
     open(renderList(1));
-    await waitFor(() => expect(screen.getByText(L.load_error)).toBeInTheDocument());
+    expect(await screen.findByText(L.load_error)).toBeInTheDocument();
     expect(screen.queryByText(L.empty)).not.toBeInTheDocument();
   });
 

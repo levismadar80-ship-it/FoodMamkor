@@ -28,7 +28,15 @@
  *     listener sees the field as owned and already emptied; the mark tells it
  *     this is the keystroke that was captured, not a new one.
  *
- * Its listener stays for the life of the page (an anonymous listener in an
+ * MEH-4710: it also records a trusted Enter on a field React does not own yet
+ * (`m.enter`). React can hydrate synchronously inside that keydown; when the
+ * hydration fails, React throws the server form away before the browser
+ * submits it, so no submit event ever fires and the search is lost. Any submit
+ * clears the record, and the module submits the replacement form only when
+ * the record is still there and the old field is gone. Only this script can
+ * see that keydown: the module's own listener registers after React's.
+ *
+ * Its listeners stay for the life of the page (an anonymous listener in an
  * inline script cannot be removed); after hydration it only drops captures on
  * trusted keystrokes, which costs one Object.keys per input event.
  *
@@ -41,4 +49,4 @@ export { PREHYDRATION_CAPTURE_KEY, PREHYDRATION_EVENT_MARK };
 
 // The key is written out, not interpolated: no value is spliced into code.
 // PrehydrationInputReplay.test.jsx pins it to PREHYDRATION_CAPTURE_KEY.
-export const PREHYDRATION_CAPTURE_SCRIPT = `(function(){var w=window,k="__mehPrehydrationCapture";if(w[k]||typeof WeakMap==="undefined")return;var m=new WeakMap();w[k]=m;function owned(el){var ks=Object.keys(el);for(var i=0;i<ks.length;i++){if(ks[i].indexOf("__reactProps$")===0)return true}return false}document.addEventListener("input",function(e){var t=e.target;if(!t||(t.tagName!=="INPUT"&&t.tagName!=="TEXTAREA"))return;if(owned(t)){if(e.isTrusted&&!e.__mehPrehydrationEvent)m.delete(t);return}e.__mehPrehydrationEvent=1;m.set(t,t.value)},true)})();`;
+export const PREHYDRATION_CAPTURE_SCRIPT = `(function(){var w=window,k="__mehPrehydrationCapture";if(w[k]||typeof WeakMap==="undefined")return;var m=new WeakMap();w[k]=m;function owned(el){var ks=Object.keys(el);for(var i=0;i<ks.length;i++){if(ks[i].indexOf("__reactProps$")===0)return true}return false}document.addEventListener("input",function(e){var t=e.target;if(!t||(t.tagName!=="INPUT"&&t.tagName!=="TEXTAREA"))return;if(owned(t)){if(e.isTrusted&&!e.__mehPrehydrationEvent)m.delete(t);return}e.__mehPrehydrationEvent=1;m.set(t,t.value);if(t.id)(m.ids||(m.ids=new Map())).set(t.id,t)},true);document.addEventListener("keydown",function(e){var t=e.target;if(e.isTrusted&&e.key==="Enter"&&!e.isComposing&&e.keyCode!==229&&t&&t.tagName==="INPUT"&&t.form&&t.id&&!owned(t))m.enter={el:t,id:t.id,at:Date.now()}},true);document.addEventListener("submit",function(){delete m.enter},true)})();`;

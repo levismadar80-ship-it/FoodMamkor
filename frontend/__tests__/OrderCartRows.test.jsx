@@ -122,11 +122,13 @@ const MENU_PRODUCTS = [
   menuProduct(C, "יין", { contains_alcohol: true }),
 ];
 
-function Page({ withMenu = true, autoConfirm = false }) {
+const OFFERED_SLOT = { start: "2090-01-06T08:00:00Z", fulfilment: "pickup", alcohol_ok: false };
+
+function Page({ withMenu = true, autoConfirm = false, products = MENU_PRODUCTS, slots = [OFFERED_SLOT], timeMode = "slots", pageProducer = producer, menuProducerId = producer.id }) {
   const [picks, setPicks] = useState({});
   const orderCart = withMenu
     ? {
-        menu: { products: MENU_PRODUCTS, auto_confirm: autoConfirm },
+        menu: { producer_id: menuProducerId, products, slots, time_mode: timeMode, auto_confirm: autoConfirm },
         byId: new Map(MENU_PRODUCTS.map((p) => [p.id, p])),
         picks,
         change: (id, qty) => setPicks((cur) => setQty(cur, { id, qty })),
@@ -134,7 +136,7 @@ function Page({ withMenu = true, autoConfirm = false }) {
     : null;
   return (
     <ProducerSections
-      producer={producer}
+      producer={pageProducer}
       events={[]}
      
       reviewsContainerRef={{ current: null }}
@@ -157,7 +159,33 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.queryByTestId("order-auto-confirm-mark")).toBeNull();
     unmount();
     render(<Page autoConfirm />);
-    expect(within(screen.getByTestId("order-open-line")).getByTestId("order-auto-confirm-mark").textContent).toContain("order_sheet.auto_title");
+    expect(within(screen.getByTestId("order-open-line")).getByTestId("order-auto-confirm-mark")).toHaveTextContent("order_sheet.auto_title");
+  });
+
+  it.each([
+    ["day-only", { timeMode: "day" }],
+    ["no slots", { slots: [] }],
+    ["only expired slots", { slots: [{ ...OFFERED_SLOT, start: "2000-01-01T08:00:00Z" }] }],
+    ["all estimated", { products: [menuProduct(A, "חלה", { price_is_estimate: true })] }],
+    ["all sold out", { products: [menuProduct(A, "חלה", { in_stock: false })] }],
+    ["no alcohol-eligible slot", { products: [menuProduct(A, "חלה", { contains_alcohol: true })] }],
+  ])("never promises automatic confirmation with %s", (_name, extra) => {
+    render(<Page autoConfirm {...extra} />);
+    expect(screen.getByTestId("order-open-line")).toBeInTheDocument();
+    expect(screen.queryByTestId("order-auto-confirm-mark")).not.toBeInTheDocument();
+  });
+
+  it("does not show business A's badge on business B while B's menu is loading", () => {
+    const nextProducer = { ...producer, id: "7e57a6f0-0000-4000-8000-000000000008" };
+    const { rerender } = render(<Page autoConfirm />);
+    expect(screen.getByTestId("order-auto-confirm-mark")).toBeInTheDocument();
+
+    rerender(<Page autoConfirm pageProducer={nextProducer} />);
+    expect(screen.getByTestId("order-open-line")).toBeInTheDocument();
+    expect(screen.queryByTestId("order-auto-confirm-mark")).not.toBeInTheDocument();
+
+    rerender(<Page autoConfirm pageProducer={nextProducer} menuProducerId={nextProducer.id} />);
+    expect(screen.getByTestId("order-auto-confirm-mark")).toBeInTheDocument();
   });
 
   it("offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one", () => {
