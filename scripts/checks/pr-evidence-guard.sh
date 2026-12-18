@@ -141,9 +141,81 @@ is_ui_file() {
   return 0
 }
 
+# Keep actual top-level declarations; Markdown examples and comments are not evidence.
+# Standard Markdown list markers may have up to three leading spaces.
+normalized_evidence() {
+  python3 -c '
+import re, sys
+
+fence = None
+in_comment = False
+marker_re = re.compile(r"^ {0,3}([\x60]{3,}|~{3,})(.*)$")
+
+def opener(line):
+    marker = marker_re.match(line)
+    if marker and (marker[1][0] == "~" or "\x60" not in marker[2]):
+        return (marker[1][0], len(marker[1]))
+    return None
+
+def comment_start(line):
+    # A literal comment delimiter in an inline code span is visible Markdown.
+    tokens = list(re.finditer(r"[\x60]+|<!--", line))
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if token[0] == "<!--":
+            return token.start()
+        close = next((j for j in range(i + 1, len(tokens)) if tokens[j][0] == token[0]), None)
+        i = i + 1 if close is None else close + 1
+    return -1
+
+for raw in sys.stdin:
+    line = raw.rstrip("\r\n")
+    if fence:
+        marker = marker_re.match(line)
+        if marker and marker[1][0] == fence[0] and len(marker[1]) >= fence[1] and not marker[2].strip():
+            fence = None
+        continue
+    if not in_comment:
+        if re.match(r"^(?: {4}| {0,3}\t)", line):
+            continue
+        fence = opener(line)
+        if fence:
+            continue
+    visible = []
+    while line:
+        if in_comment:
+            end = line.find("-->")
+            if end < 0:
+                break
+            line = line[end + 3:]
+            in_comment = False
+        else:
+            start = comment_start(line)
+            if start < 0:
+                visible.append(line)
+                break
+            visible.append(line[:start])
+            line = line[start + 4:]
+            in_comment = True
+    line = "".join(visible)
+    if re.match(r"^(?: {4}| {0,3}\t)", line):
+        continue
+    if not in_comment:
+        fence = opener(line)
+        if fence:
+            continue
+    print(line)
+' <<<"$1"
+}
+
+# Reviewer heading forms used in actual bodies. Shared with the contradiction
+# scanner so a heading that can grant positive evidence also sees pending.
+REVIEWER_HEADING_RE=' {0,3}#{2,3}[[:blank:]]+((fresh[[:blank:]]+)?((Fable|Sonnet|Opus)[[:blank:]]+)?reviewer|independent[[:blank:]]+review)([[:blank:]]+\([[:blank:]]*rule 5a([[:blank:]]*,[[:blank:]]*(RED|GREEN|Fable|Sonnet|Opus))*[[:blank:]]*\))?[[:blank:]]*'
+
 # answered LABEL BODY — a line `LABEL: <something>` or a heading `## LABEL`.
 answered() {
-  grep -qiE "^[[:space:]]*([-*][[:space:]]+)?(\*\*)?$1:(\*\*)?[[:space:]]*(\*\*)?[[:space:]]*[^[:space:]*]|^#{2,3}[[:space:]]+$1[[:space:]]*\$" <<<"$2"
+  grep -qiE "^[[:space:]]*([-*][[:space:]]+)?(\*\*)?$1:(\*\*)?[[:space:]]*(\*\*)?[[:space:]]*[^[:space:]*]|^ {0,3}#{2,3}[[:space:]]+$1[[:space:]]*\$" <<<"$2"
 }
 
 # screenshots_linked BODY — rule 23 evidence: a `Screenshots: <https link>` line,
@@ -151,8 +223,8 @@ answered() {
 # A label with no link does not count: the reviewer has to be able to open it.
 screenshots_linked() {
   grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Screenshots:(\*\*)?.*https://[^[:space:])]+' <<<"$1" && return 0
-  awk 'tolower($0) ~ /^#{2,3}[[:space:]]+screenshots/ {inside=1; next}
-       /^#{1,3}[[:space:]]/ {inside=0}
+  awk 'tolower($0) ~ /^ {0,3}#{2,3}[[:blank:]]+screenshots[[:blank:]]*$/ {inside=1; next}
+       /^ {0,3}#{1,3}[[:space:]]/ {inside=0}
        inside && /https:\/\/[^[:space:])]+/ {found=1}
        END {exit !found}' <<<"$1"
 }
@@ -161,7 +233,7 @@ screenshots_linked() {
 # (`## Fresh reviewer (rule 5a)`, `## Independent review`): the shapes PR
 # bodies used 15–18/11.
 reviewed() {
-  answered "Reviewer" "$1" || grep -qiE "^#{2,3}[[:space:]].*(reviewer|independent review)" <<<"$1"
+  answered "Reviewer" "$1" || grep -qiE "^$REVIEWER_HEADING_RE$" <<<"$1"
 }
 
 # Inspect declarations, not review truth. An explicit pending field cannot
@@ -181,7 +253,7 @@ label = re.compile(r"^(reviewer|fable|security review|/security-review|screensho
 heading = re.compile(r"^#{1,6}\s+(.+)$")
 section = ""
 section_started = False
-fence = ""
+reviewer_heading = re.compile(sys.argv[1].replace("[[:blank:]]", r"[ \t]"), re.I)
 incomplete = set()
 
 def field(name):
@@ -196,17 +268,10 @@ def check_value(name, value):
 
 for raw in sys.stdin:
     line = raw.strip()
-    marker = re.match(r"^([\x60]{3,}|~{3,})", line)
-    if marker:
-        marker_type = marker.group(1)[0]
-        if not fence:
-            fence = marker_type
-        elif fence == marker_type:
-            fence = ""
-        continue
-    if fence or not line:
+    if not line:
         continue
     h = heading.match(line)
+    is_reviewer_heading = bool(reviewer_heading.fullmatch(raw.rstrip("\r\n")))
     if h:
         line = h.group(1).strip()
         section = ""
@@ -221,7 +286,7 @@ for raw in sys.stdin:
     if h and line.lower() in names:
         section = "reviewer" if line.lower() == "independent review" else field(line)
         continue
-    if h and re.match(r"^fresh reviewer(?:\s*\(rule 5a\))?$", line, re.I):
+    if is_reviewer_heading:
         section = "reviewer"
         continue
     if section and not section_started:
@@ -231,7 +296,7 @@ for raw in sys.stdin:
         incomplete.add(section)
 
 print("\n".join(sorted(incomplete)))
-' <<<"$1"
+' "$REVIEWER_HEADING_RE" <<<"$1"
 }
 
 check() {
@@ -264,6 +329,8 @@ check() {
     done <<<"$files"
     he="$(he_added)"; rc=$?
     [ "$rc" -eq 2 ] && missing+=("could not read the $HE_FILE diff")
+    body="$(normalized_evidence "$body")" ||
+      missing+=("could not normalize required evidence declarations")
     incomplete="$(incomplete_evidence "$body")" ||
       missing+=("could not check required evidence for explicit incomplete declarations")
     if [ -n "$ui" ]; then
@@ -295,14 +362,17 @@ check() {
       missing+=("RED tier: $red changed but Fable evidence is explicitly pending or incomplete")
     fi
     if [ -n "$red" ] && reviewed "$body" && ! answered "Fable" "$body" \
-       && ! grep -iE "^([[:space:]]*([-*][[:space:]]+)?(\*\*)?Reviewer:|#{2,3}[[:space:]].*review).*fable" <<<"$body" >/dev/null; then
+       && ! grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Reviewer:.*fable' <<<"$body" \
+       && ! grep -qi fable <<<"$(grep -iE "^$REVIEWER_HEADING_RE$" <<<"$body")"; then
       missing+=("RED tier: $red changed but no 'Fable:' line (what Fable was asked and found, or 'Fable: not needed — <why>')")
     fi
     if [ -n "$router" ]; then
       if grep -qx "security review" <<<"$incomplete"; then
         missing+=("security.md: $router changed but Security review evidence is explicitly pending or incomplete")
       fi
-      answered "Security review" "$body" || missing+=("security.md: $router changed but no 'Security review:' line (/security-review findings, or 'no findings')")
+      answered "Security review" "$body" ||
+        grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?/security-review:(\*\*)?[[:space:]]*[^[:space:]*]' <<<"$body" ||
+        missing+=("security.md: $router changed but no 'Security review:' or '/security-review:' line (findings, or 'no findings')")
     fi
   fi
   if [ "${#missing[@]}" -eq 0 ]; then echo "pr-evidence-guard: OK"; return 0; fi
@@ -349,6 +419,26 @@ self_test() {
   run_case "generic UI copy exception 09/12 remains valid" PASS $'Self-check: done\nReviewer: Sonnet, no findings\nCopy approved: generic UI error copy (rule 22 exception, Sapir 09/12)'$'\n'"$shots" "run-e2e" "$ui" "$he"
   run_case "copy approval pending on English-only diff is out of scope" PASS $'Reviewer: Sonnet, no findings\nCopy approved: pending\nSelf-check: pending' "" "frontend/messages/he.json" '+  "x": "English",'
   run_case "docs-only pending copy and self-check are out of scope" PASS $'Copy approved: pending\nSelf-check: not yet done' "" "docs/README.md" ""
+  run_case "rule-5a reviewer heading explicitly pending" FAIL $'### Reviewer (rule 5a)\nPending — after CI.' "run-e2e" "backend/app/main.py" ""
+  run_case "rule-5a reviewer heading uses positive evidence when complete" PASS $'### Reviewer (rule 5a)\nSonnet, no findings.' "run-e2e" "backend/app/main.py" ""
+  run_case "Fable reviewer heading with known qualifiers" PASS $'## Fresh reviewer (rule 5a, RED, Fable)\nNo findings.' "run-e2e" "backend/alembic/versions/a.py" ""
+  run_case "mention in unrelated heading is not an actual reviewer" FAIL $'## How we pick a reviewer\nNot a review declaration.' "run-e2e" "backend/app/main.py" ""
+  run_case "fenced UI example is not evidence" FAIL $'\x60\x60\x60markdown\nSelf-check: done\nReviewer: Sonnet, no findings\nScreenshots: https://example.test/captures\n\x60\x60\x60' "run-e2e" "$ui" ""
+  run_case "fenced screenshot example is not a capture link" FAIL $'Self-check: done\nReviewer: Sonnet\n## Screenshots\n~~~markdown\nhttps://example.test/not-captures\n~~~' "run-e2e" "$ui" ""
+  run_case "indented examples are not evidence" FAIL $'    Reviewer: Sonnet, no findings\n    Self-check: done\n    Screenshots: https://example.test/captures' "run-e2e" "$ui" ""
+  run_case "completed reviewer with indented pending example is valid" PASS $'Reviewer: Sonnet, no findings\n\n    Reviewer: pending' "run-e2e" "backend/app/main.py" ""
+  run_case "completed reviewer with fenced pending example is valid" PASS $'Reviewer: Sonnet, no findings\n\n~~~~markdown\n~~~\nReviewer: pending\n~~~~' "run-e2e" "backend/app/main.py" ""
+  run_case "real indented Markdown bullets remain evidence" PASS $'   - **Reviewer:** Sonnet, no findings\n   - **Self-check:** done\n   - **Screenshots:** https://example.test/captures' "run-e2e" "$ui" ""
+  run_case "HTML-comment declarations are not UI evidence" FAIL $'<!-- review template\nReviewer: Sonnet, no findings\nSelf-check: done\nScreenshots: https://example.test/captures\n-->' "run-e2e" "$ui" ""
+  run_case "inline HTML-comment evidence still invisible" FAIL $'Reviewer: Sonnet, no findings\nSelf-check: done\n## Screenshots\n<!-- https://example.test/not-visible -->' "run-e2e" "$ui" ""
+  run_case "pending inside HTML comment does not contradict visible reviewer" PASS $'Reviewer: Sonnet, no findings\n<!-- old example\nReviewer: pending\n-->' "run-e2e" "backend/app/main.py" ""
+  run_case "visible declarations beside inline comments survive" PASS $'<!-- annotation -->Reviewer: Sonnet, no findings<!-- tail -->\nSelf-check: done\nScreenshots: https://example.test/captures<!-- note -->' "run-e2e" "$ui" ""
+  run_case "inline-code comment delimiter does not hide later evidence" PASS $'Implementation note: preserve the literal \x60<!--\x60 marker.\nReviewer: Sonnet, no findings\nSelf-check: done\nScreenshots: https://example.test/captures' "run-e2e" "$ui" ""
+  run_case "unclosed HTML comment suppresses hidden reviewer" FAIL $'<!-- stale example\nReviewer: Sonnet, no findings' "run-e2e" "backend/app/main.py" ""
+  run_case "built-in security documented positive alias" PASS $'Reviewer: Sonnet, no findings\n- **/security-review:** no findings' "run-e2e" "backend/app/routers/search.py" ""
+  run_case "built-in alias in comment cannot satisfy required security" FAIL $'Reviewer: Sonnet\n<!-- /security-review: no findings -->' "run-e2e" "backend/app/routers/search.py" ""
+  run_case "positive alias does not override explicit pending security" FAIL $'Reviewer: Sonnet\n/security-review: no findings\nSecurity review: pending' "run-e2e" "backend/app/routers/search.py" ""
+  run_case "empty built-in alias heading is not security evidence" FAIL $'Reviewer: Sonnet\n## /security-review' "run-e2e" "backend/app/routers/search.py" ""
   run_case "docs-only PR, empty body"           PASS ""      ""        "docs/README.md" ""
   run_case "UI change with everything"          PASS "$good" "run-e2e" "$ui" ""
   run_case "Markdown under components only"     PASS "Reviewer: x" "run-e2e" "frontend/components/CLAUDE.md" ""
