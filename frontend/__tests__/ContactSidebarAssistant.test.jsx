@@ -67,6 +67,58 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
       expect(heading.id).toBe(box.getAttribute("aria-labelledby"));
     }
   });
+  it("keeps the desktop stack in normal flow whenever it cannot fit below the chrome", () => {
+    let measure;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback) { measure = callback; }
+      observe = observe;
+      disconnect = disconnect;
+    });
+    const originalHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
+    const realComputedStyle = window.getComputedStyle.bind(window);
+    const viewportHeight = (value) => Object.defineProperty(window, "innerHeight", { configurable: true, value });
+    const { unmount } = wrap(<ContactSidebar producer={PRODUCER} isVacation={false} />);
+    try {
+      const stack = screen.getByTestId("contact-sidebar").firstElementChild;
+      let contentHeight = 390;
+      expect(stack).not.toHaveAttribute("data-sticky-fit");
+      expect(observe).toHaveBeenCalledWith(stack);
+      vi.spyOn(stack, "getBoundingClientRect").mockImplementation(() => ({ height: contentHeight }));
+      vi.spyOn(window, "getComputedStyle").mockImplementation((node, ...options) =>
+        node === stack ? { top: "104px" } : realComputedStyle(node, ...options),
+      );
+
+      viewportHeight(900);
+      measure();
+      expect(stack).toHaveAttribute("data-sticky-fit");
+      contentHeight = 810;
+      measure();
+      expect(stack).not.toHaveAttribute("data-sticky-fit");
+      contentHeight = 390;
+      measure();
+      expect(stack).toHaveAttribute("data-sticky-fit");
+
+      viewportHeight(480);
+      window.dispatchEvent(new Event("resize"));
+      expect(stack).not.toHaveAttribute("data-sticky-fit");
+      viewportHeight(900);
+      window.dispatchEvent(new Event("resize"));
+      expect(stack).toHaveAttribute("data-sticky-fit");
+      unmount();
+      expect(disconnect).toHaveBeenCalledOnce();
+      expect(stack).not.toHaveAttribute("data-sticky-fit");
+      window.dispatchEvent(new Event("resize"));
+      expect(stack).not.toHaveAttribute("data-sticky-fit");
+    } finally {
+      unmount();
+      if (originalHeight) Object.defineProperty(window, "innerHeight", originalHeight);
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shares one page draft between responsive copies and clears both after one submit", () => {
     const other = { ...PRODUCER, id: "22222222-3333-4444-5555-666666666666" };
     const copies = (producer) => (
