@@ -461,6 +461,11 @@ and missed 37 of the 108 that were not the owner dashboard or `dev/`.
 - Every row gets a sample URL that was opened, or `skip <route> -- <reason>`.
   `node scripts/qa/sweep-coverage.mjs <list>` names every route with neither
   and exits 1. Its self-test: `node --test scripts/qa/sweep-coverage.test.mjs`.
+- The runner is `node scripts/qa/discovery-sweep.mjs --base <url>` (15/12):
+  it opens every row at 390, 768, 1024 and 1280, measures each screen and
+  compares the widths, writes that list
+  and `flagged.md`, and prints this coverage line. What it measures and what
+  the reader still checks by eye: `docs/qa/discovery-page-checklist.md`.
 - A page that answered 404 or showed the not-found page was not checked. A
   local seed without that category, diet or region does not count as the page
   working: seed it, or say which pages were not seen. Measured 10/12:

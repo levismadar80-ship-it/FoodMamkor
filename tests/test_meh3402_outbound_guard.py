@@ -248,7 +248,7 @@ def webpush_spy(monkeypatch):
     return calls
 
 
-SUB = {"endpoint": "https://push.example/1", "keys": {"p256dh": "a", "auth": "b"}}
+SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/1", "keys": {"p256dh": "a", "auth": "b"}}
 
 
 def test_staging_push_is_not_sent(staging, webpush_spy):
