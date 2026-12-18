@@ -25,3 +25,10 @@ docs/MANUAL_TESTING.md merge=union
 # a clone that never ran the script) git ignores these and merges as text.
 frontend/messages/*.json merge=json3
 backend/openapi.json merge=regen
+
+# MEH-4694: skills are hashed byte for byte (.claude/scripts/compute-skill-hash.sh)
+# against the lock CI computes. With core.autocrlf on Windows, git rewrote line
+# endings on checkout, so the same commit hashed differently there. -text keeps
+# the bytes exactly as committed on every platform (14 skill files are CRLF in
+# the repo, so eol=lf would change their locked hashes instead).
+.agents/skills/** -text

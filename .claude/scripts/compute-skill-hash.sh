@@ -18,7 +18,8 @@
 # Output: 64-char hex SHA256 to stdout
 # Exit codes:
 #   0 — success (hash on stdout)
-#   1 — symlinks detected inside skill dir (security: fail-loud)
+#   1 — symlinks, or a *.pyc with no .py source, inside skill dir
+#       (security: fail-loud)
 #   2 — invocation error (bad args, missing dir, missing tools)
 
 set -euo pipefail
@@ -47,6 +48,27 @@ fi
 if find "$SKILL_DIR" -type l 2>/dev/null | grep -q .; then
   echo "ERROR: symlinks detected in $SKILL_DIR — allowlist or remove before locking." >&2
   find "$SKILL_DIR" -type l >&2
+  exit 1
+fi
+
+# MEH-4694: a compiled Python file is left out of the hash (noise after a
+# skill's script runs), so one with no .py source beside it would be code the
+# hash never sees: a skill could ship logic only as bytecode. Fail-loud, like
+# symlinks. A cache of a real source (foo.py + __pycache__/foo.*.pyc) is fine.
+orphan_pyc=""
+while IFS= read -r -d '' pyc; do
+  base="$(basename "$pyc")"
+  dir="$(dirname "$pyc")"
+  if [ "$(basename "$dir")" = "__pycache__" ]; then
+    src="$(dirname "$dir")/${base%%.*}.py"
+  else
+    src="$dir/${base%.pyc}.py"
+  fi
+  [ -f "$src" ] || orphan_pyc="$orphan_pyc$pyc"$'\n'
+done < <(find "$SKILL_DIR" -type f -name '*.pyc' -print0 2>/dev/null)
+if [ -n "$orphan_pyc" ]; then
+  echo "ERROR: compiled Python with no .py source in $SKILL_DIR — the hash skips *.pyc, so this code would be unhashed. Remove it before locking." >&2
+  printf '%s' "$orphan_pyc" >&2
   exit 1
 fi
 
