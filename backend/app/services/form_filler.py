@@ -43,6 +43,7 @@ from app.services.description_writer import _TERMS
 from app.services.menu_reader import (
     _block,
     _get_client,
+    as_fast,
 )  # REUSES: one client, one image block
 from app.utils.clock import israel_today
 
@@ -446,7 +447,7 @@ def _places(f: dict[str, Any], raw: object, source: str, choices: Choices) -> An
 def _ask_model(
     fmap: dict[str, Any], text: str, choices: Choices
 ) -> dict[str, Any] | None:
-    client = _get_client()
+    client = as_fast(_get_client())  # MEH-4717: 20 s, one retry
     if client is None or not ai_budget.allow("fast"):  # MEH-3498
         return None
     prompt = _PROMPT.format(

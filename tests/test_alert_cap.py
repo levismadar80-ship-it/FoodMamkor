@@ -14,7 +14,7 @@ from app.routers.alerts import fire_alerts
 from app.schemas.schemas import AlertContent
 from app.utils.clock import utc_now
 
-_SUB = {"endpoint": "https://push.example/x", "keys": {"p256dh": "a", "auth": "b"}}
+_SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/x", "keys": {"p256dh": "a", "auth": "b"}}
 
 
 def _content():

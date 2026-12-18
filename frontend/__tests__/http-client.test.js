@@ -22,6 +22,12 @@ describe("http-client", () => {
     expect(buildURL("/api", "https://other.example/y")).toBe("https://other.example/y");
   });
 
+  it("places query parameters before URL fragments like axios", () => {
+    expect(buildURL("/api", "/x#local", { b: 2 })).toBe("/api/x?b=2");
+    expect(buildURL("/api", "/x?a=1#local", { b: 2 })).toBe("/api/x?a=1&b=2");
+    expect(buildURL("/api", "/x#local")).toBe("/api/x#local");
+  });
+
   it("returns parsed JSON and lower-case headers", async () => {
     const fetchMock = vi.fn(async () => reply(200, { ok: 1 }, { "X-Total-Count": "7" }));
     vi.stubGlobal("fetch", fetchMock);

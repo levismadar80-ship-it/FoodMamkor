@@ -80,7 +80,12 @@ export function buildURL(baseURL, url, params) {
   const path = url.startsWith("/") ? url.slice(1) : url;
   let full = !base || absolute ? url : `${base}/${path}`;
   const query = serializeParams(params);
-  if (query) full += (full.includes("?") ? "&" : "?") + query;
+  if (query) {
+    // Fragments never go to the server; strip it as axios does before adding params.
+    const fragment = full.indexOf("#");
+    if (fragment >= 0) full = full.slice(0, fragment);
+    full += (full.includes("?") ? "&" : "?") + query;
+  }
   return full;
 }
 
