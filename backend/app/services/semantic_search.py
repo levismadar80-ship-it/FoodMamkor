@@ -79,6 +79,7 @@ import logging
 import math
 import threading
 from collections import OrderedDict
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Iterable
 
 import httpx
@@ -206,7 +207,9 @@ def _http_client() -> httpx.Client:
     if _http is None:
         with _http_lock:
             if _http is None:
-                _http = httpx.Client()
+                # Reuse connections, not provider cookies across searches.
+                jar = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+                _http = httpx.Client(cookies=jar)
     return _http
 
 

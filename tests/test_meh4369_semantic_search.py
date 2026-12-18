@@ -619,3 +619,39 @@ def test_embed_calls_share_one_connection_pool(monkeypatch, key):
     semantic_search.embed_texts(["גבינה"], "RETRIEVAL_QUERY")
     assert len(built) == 1
     assert posts == [built[0], built[0]]
+
+
+def test_embed_pool_does_not_replay_provider_cookies(monkeypatch, key):
+    semantic_search._reset_for_tests()
+    monkeypatch.setattr(semantic_search, "_http", None)
+    requests = []
+    clients = []
+    client_cls = httpx.Client
+
+    def respond(request):
+        requests.append(request)
+        headers = (
+            {"Set-Cookie": "review_session=synthetic; Path=/; Secure"}
+            if len(requests) == 1
+            else {}
+        )
+        return httpx.Response(
+            200,
+            headers=headers,
+            json={"embeddings": [{"values": [1.0] + [0.0] * (DIM - 1)}]},
+        )
+
+    def build(*args, **kwargs):
+        client = client_cls(*args, transport=httpx.MockTransport(respond), **kwargs)
+        clients.append(client)
+        return client
+
+    monkeypatch.setattr(semantic_search.httpx, "Client", build)
+    try:
+        assert semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY")
+        assert semantic_search.embed_texts(["גבינה"], "RETRIEVAL_QUERY")
+        assert len(clients) == 1
+        assert [request.headers.get("cookie") for request in requests] == [None, None]
+    finally:
+        for client in clients:
+            client.close()
