@@ -423,3 +423,38 @@ describe("useProducersFeed — MEH-3908 request cancelled by leaving the page", 
     await waitFor(() => expect(showToast.error).toHaveBeenCalledTimes(1));
   });
 });
+
+describe("useProducersFeed — MEH-4694 walks every /producers page", () => {
+  beforeEach(() => {
+    api.get.mockReset();
+    showToast.error.mockClear();
+  });
+
+  it("joins the pages named by X-Next-Cursor, so a business past the first 100 is on the map", async () => {
+    const page1 = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, name: `עסק ${i + 1}` }));
+    const page2 = [{ id: 101, name: "עסק 101" }];
+    api.get.mockImplementation((url, config) => {
+      if (url !== "/producers") return Promise.resolve({ data: [] });
+      if (config?.params?.cursor === "c2") return Promise.resolve({ data: page2, headers: {} });
+      return Promise.resolve({ data: page1, headers: { "x-next-cursor": "c2" } });
+    });
+    const { result } = renderHook(() => useProducersFeed());
+    await waitFor(() => expect(result.current.allProducers).toHaveLength(101));
+    expect(result.current.allProducers.at(-1).id).toBe(101);
+    expect(showToast.error).not.toHaveBeenCalled();
+  });
+
+  it("stops after MAX_FEED_PAGES when the cursor never ends", async () => {
+    const { getAllProducerPages, MAX_FEED_PAGES } = await import(
+      "@/app/[locale]/map/state/useProducersFeed"
+    );
+    let n = 0;
+    api.get.mockImplementation(() => {
+      n += 1;
+      return Promise.resolve({ data: [{ id: n, name: `עסק ${n}` }], headers: { "x-next-cursor": `c${n}` } });
+    });
+    const r = await getAllProducerPages({});
+    expect(r.data).toHaveLength(MAX_FEED_PAGES);
+    expect(api.get).toHaveBeenCalledTimes(MAX_FEED_PAGES);
+  });
+});

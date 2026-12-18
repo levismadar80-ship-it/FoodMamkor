@@ -9,6 +9,26 @@ import { ProducersFeedSchema } from "@/lib/schemas";
 import { mapFiltersFromQuery } from "@/lib/filter-url";
 import { cityParams } from "@/lib/map-city-params";
 
+// MEH-4694: GET /producers answers 100 rows a page (limit le=100) and names the
+// next page in X-Next-Cursor. The map holds the whole feed client-side (list,
+// pins, the restored selection), so it walks every page. Capped so a broken
+// cursor can never loop; a non-list page is handed on as is, and the schema
+// check in the caller turns it into the existing error state.
+export const MAX_FEED_PAGES = 20;
+export async function getAllProducerPages(params = {}) {
+  const first = await api.get("/producers", { params });
+  if (!Array.isArray(first.data)) return first;
+  const rows = [...first.data];
+  let cursor = first.headers?.["x-next-cursor"];
+  for (let page = 1; cursor && page < MAX_FEED_PAGES; page += 1) {
+    const next = await api.get("/producers", { params: { ...params, cursor } });
+    if (!Array.isArray(next.data)) return next;
+    rows.push(...next.data);
+    cursor = next.headers?.["x-next-cursor"];
+  }
+  return { ...first, data: rows };
+}
+
 /**
  * Owns the /map page's network feed: the producer list, the category
  * list, and the loadProducers helper that refetches with chip params.
@@ -118,8 +138,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     if (!then) lastLoad.current = () => loadProducers(params);
     const isLatest = () => requestId === latestRequest.current;
     setLoading(true);
-    api
-      .get("/producers", { params })
+    getAllProducerPages(params)
       .then((r) => {
         // Rule-19 belt-and-braces on the response side: validate the shape
         // before it reaches marker creation / the feed list.
@@ -182,8 +201,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     leavingPage.current = false;
     lastLoad.current = () => loadArea(params);
     const isLatest = () => requestId === latestRequest.current;
-    api
-      .get("/producers", { params })
+    getAllProducerPages(params)
       .then((r) => {
         if (!isLatest()) return;
         const parsed = ProducersFeedSchema.safeParse(r.data);
