@@ -50,11 +50,16 @@ services:
   frontend:
     build:
       context: ./frontend
+      # MEH-4270: the frontend build needs backend/openapi.json (MEH-4440);
+      # frontend/Dockerfile copies it from this second context.
+      additional_contexts:
+        spec: ./backend
       args:
         # Baked into .next/routes-manifest.json at build time. Must match
         # the runtime BACKEND_URL below or the rewrite destination will
         # be wrong even after the container restarts.
         BACKEND_URL: http://backend:8000
+        NEXT_PUBLIC_API_URL: http://backend:8000
     ports:
       - "3000:3000"
     depends_on:
