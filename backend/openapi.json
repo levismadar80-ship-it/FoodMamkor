@@ -13682,6 +13682,14 @@
             "title": "Cancel Cutoff Hours",
             "type": "integer"
           },
+          "full_slots": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderMenuSlotOut"
+            },
+            "title": "Full Slots",
+            "type": "array"
+          },
           "lead_time_hours": {
             "title": "Lead Time Hours",
             "type": "integer"
