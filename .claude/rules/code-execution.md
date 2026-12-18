@@ -69,6 +69,9 @@ module never calls `forwardRef`, the shape of the MEH-4129 blank «אודות».
 And `one-owner/no-second-owner` (MEH-4467, local plugin
 `frontend/eslint-rules/one-owner.mjs`): a file doing a UI job another file
 owns, read from `scripts/checks/one-owner-per-job.json`. Total 0.
+The MEH-3531 `structural/*` rules (local plugin `frontend/eslint-rules/structural.mjs`)
+supplement the existing source guards. Their ratchet starts at zero; these
+checks do not retire the legacy guards or authorize new baseline findings.
 Since MEH-4467 (15/12) the ratchet also scans `frontend/__tests__/` and gates
 the test-quality plugins there: `vitest/*` (a test with no assert, a hollow
 `expect`, a conditional `expect`) and `testing-library/*` (node access, manual

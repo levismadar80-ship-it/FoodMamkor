@@ -361,7 +361,7 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
     getCurrentPosition.mockImplementation((_ok, fail) => fail({ code: 1 }));
     render(<ProducersClient {...PROPS} />);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });
-    expect(toastInfo).toHaveBeenCalledWith("map.client.errors.permission_denied");
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledWith("map.client.errors.permission_denied"));
     expect(screen.getByTestId("producers-sort")).toHaveValue("newest");
     expect(sortCalls()).toHaveLength(0);
   });
@@ -370,11 +370,11 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
     [2, "map.client.errors.position_unavailable"],
     [3, "map.client.errors.timeout"],
     [99, "map.client.errors.gps_unknown"],
-  ])("error code %i: toast %s, order unchanged", (code, key) => {
+  ])("error code %i: toast %s, order unchanged", async (code, key) => {
     getCurrentPosition.mockImplementation((_ok, fail) => fail({ code }));
     render(<ProducersClient {...PROPS} />);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });
-    expect(toastInfo).toHaveBeenCalledWith(key);
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledWith(key));
     expect(screen.getByTestId("producers-sort")).toHaveValue("newest");
   });
 
@@ -386,17 +386,18 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
     expect(sortCalls()).toHaveLength(0);
   });
 
-  it("an answer after unmount is dropped (no stored fix)", () => {
+  it("an answer after unmount is dropped (no stored fix)", async () => {
     let answer;
     getCurrentPosition.mockImplementation((ok) => { answer = ok; });
     const { unmount } = render(<ProducersClient {...PROPS} />);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });
     unmount();
     answer({ coords: { latitude: LAT, longitude: LNG } });
+    await Promise.resolve(); // the answer settles a promise; let it run
     expect(localStorage.getItem("user_location")).toBeNull();
   });
 
-  it("a late answer keeps a search submitted while it was pending", () => {
+  it("a late answer keeps a search submitted while it was pending", async () => {
     let answer;
     getCurrentPosition.mockImplementation((ok) => { answer = ok; });
     apiGet.mockImplementation(() =>
@@ -407,7 +408,7 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
     const box = screen.getByRole("searchbox");
     fireEvent.change(box, { target: { value: "לחם" } });
     fireEvent.submit(box.closest("form"));
-    act(() => answer({ coords: { latitude: LAT, longitude: LNG } }));
+    await act(async () => answer({ coords: { latitude: LAT, longitude: LNG } }));
     // The callback must sync the URL from the CURRENT filters: a closure
     // captured at pick time would rewrite it without q=.
     expect(window.location.search).toContain("sort=distance");
