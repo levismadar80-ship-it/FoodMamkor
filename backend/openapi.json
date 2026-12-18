@@ -337,6 +337,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -389,6 +390,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -565,6 +567,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -888,6 +891,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -3448,7 +3452,6 @@
           "instagram": {
             "anyOf": [
               {
-                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -4115,6 +4118,7 @@
           "emoji": {
             "anyOf": [
               {
+                "maxLength": 10,
                 "type": "string"
               },
               {
@@ -4124,6 +4128,7 @@
             "title": "Emoji"
           },
           "name": {
+            "maxLength": 100,
             "title": "Name",
             "type": "string"
           },
@@ -4198,6 +4203,7 @@
           "emoji": {
             "anyOf": [
               {
+                "maxLength": 10,
                 "type": "string"
               },
               {
@@ -4207,6 +4213,7 @@
             "title": "Emoji"
           },
           "name": {
+            "maxLength": 100,
             "title": "Name",
             "type": "string"
           }
@@ -5025,6 +5032,7 @@
       "DeliveryAreaCreate": {
         "properties": {
           "city": {
+            "maxLength": 100,
             "title": "City",
             "type": "string"
           },
@@ -5933,6 +5941,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -6469,6 +6478,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -6633,6 +6643,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -7700,6 +7711,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -11463,6 +11475,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -14455,7 +14468,6 @@
           "instagram": {
             "anyOf": [
               {
-                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -14708,6 +14720,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -14719,6 +14732,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -17524,6 +17538,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -17558,6 +17573,7 @@
           },
           "delivery_area_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -17566,6 +17582,7 @@
           },
           "delivery_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -17599,6 +17616,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -17610,6 +17628,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -17660,6 +17679,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -17775,6 +17795,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -17876,6 +17897,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -17887,6 +17909,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -19417,6 +19440,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -19504,6 +19528,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -19534,6 +19559,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -19655,6 +19681,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -19682,6 +19709,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -19829,6 +19857,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -20037,6 +20066,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -20242,6 +20272,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -20253,6 +20284,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -22359,6 +22391,7 @@
           "label": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -22904,6 +22937,7 @@
           "label": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -25325,6 +25359,7 @@
           },
           "delivery_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -25564,6 +25599,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -25761,6 +25797,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -25848,6 +25885,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -25878,6 +25916,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -25999,6 +26038,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -26026,6 +26066,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -26161,6 +26202,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -26369,6 +26411,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -26574,6 +26617,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -26585,6 +26629,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -26953,6 +26998,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -28501,6 +28547,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
