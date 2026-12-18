@@ -49,10 +49,14 @@ PUSH_BUDGET_SECONDS = 15
 _NAME_MAX = 40
 
 
-def _eligible_subscriptions(
+def eligible_subscriptions(
     db: Session, producer_id: Any
 ) -> Query[BusinessPushSubscription]:
-    """Use the same owner/staff authorization as the order dashboard."""
+    """The business's saved browsers that currently qualify to receive push.
+
+    Shared by device status and sending; neither treats a revoked assignment
+    as active. The write routes still own the device cap and reassignment.
+    """
     linked_owner = aliased(User)
     business_has_owner = exists().where(linked_owner.producer_id == producer_id)
     active_staff = exists().where(
@@ -99,7 +103,7 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     if producer.is_test:
         return 0
     producer_id = producer.id
-    candidates = _eligible_subscriptions(db, producer_id)
+    candidates = eligible_subscriptions(db, producer_id)
     ids = [
         device_id
         for (device_id,) in candidates.with_entities(BusinessPushSubscription.id)

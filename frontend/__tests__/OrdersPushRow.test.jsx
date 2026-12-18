@@ -9,7 +9,7 @@
  */
 import { createHash, webcrypto } from "node:crypto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -73,8 +73,9 @@ describe("OrdersPushRow", () => {
     browser({ permission: "default" });
     render(intl(<OrdersPushRow />));
     expect(screen.getByText(MSG.push_toggle)).toBeTruthy();
-    expect(theSwitch().getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(theSwitch());
+    const ready = await screen.findByTestId("orders-push-switch");
+    expect(ready.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(ready);
     await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
     expect(pushMock.requestPushPermission).toHaveBeenCalledTimes(1);
     expect(apiMock.post).toHaveBeenCalledWith(URL, SUB);
@@ -104,6 +105,34 @@ describe("OrdersPushRow", () => {
     expect(apiMock.get).not.toHaveBeenCalled();
   });
 
+  it("does not allow an opt-in before a delayed initial GET establishes the current state", async () => {
+    browser({ subscribed: SUB.endpoint });
+    let completeRead;
+    apiMock.get.mockReturnValueOnce(new Promise((resolve) => { completeRead = resolve; }));
+    render(intl(<OrdersPushRow />));
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId("orders-push-switch")).toBeNull();
+    expect(screen.getByTestId("orders-push-row")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId("orders-push-reading")).toHaveAttribute("aria-hidden", "true");
+    expect(apiMock.post).not.toHaveBeenCalled();
+    await act(async () => completeRead({ data: { subscribed: false } }));
+    fireEvent.click(await screen.findByTestId("orders-push-switch"));
+    await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+    expect(apiMock.get).toHaveBeenCalledTimes(1);
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a failed status unknown until retry, including an already opted-in browser", async () => {
+    browser({ subscribed: SUB.endpoint });
+    apiMock.get.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ data: { subscribed: true } });
+    render(intl(<OrdersPushRow />));
+    const retry = await screen.findByTestId("orders-push-read-retry");
+    expect(screen.queryByTestId("orders-push-switch")).toBeNull();
+    fireEvent.click(retry);
+    await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+    expect(apiMock.post).not.toHaveBeenCalled();
+  });
+
   it("a browser with no PushManager shows the line and cannot be switched on", () => {
     browser({ supported: false });
     render(intl(<OrdersPushRow />));
@@ -116,19 +145,78 @@ describe("OrdersPushRow", () => {
     browser({ permission: "default" });
     pushMock.requestPushPermission.mockResolvedValue(false);
     render(intl(<OrdersPushRow />));
-    fireEvent.click(theSwitch());
+    fireEvent.click(await screen.findByTestId("orders-push-switch"));
     const line = await screen.findByTestId("orders-push-unavailable");
     expect(line.textContent).toBe(MSG.push_unavailable);
     expect(apiMock.post).not.toHaveBeenCalled();
     expect(theSwitch().getAttribute("aria-checked")).toBe("false");
   });
 
+  it("reconciles an opt-in that committed before its response was lost", async () => {
+    browser({ permission: "granted", subscribed: SUB.endpoint });
+    let finishStatusRead;
+    const pendingStatus = new Promise((resolve) => { finishStatusRead = resolve; });
+    apiMock.get
+      .mockResolvedValueOnce({ data: { subscribed: false } })
+      .mockReturnValueOnce(pendingStatus);
+    let committed = false;
+    apiMock.post.mockImplementationOnce(async () => {
+      committed = true;
+      throw new Error("response lost after commit");
+    });
+
+    render(intl(<OrdersPushRow />));
+    const off = await screen.findByTestId("orders-push-switch");
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(off);
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+    expect(apiMock.post).toHaveBeenCalledWith(URL, SUB);
+    expect(screen.queryByTestId("orders-push-switch")).toBeNull();
+
+    expect(committed).toBe(true);
+    await act(async () => finishStatusRead({ data: { subscribed: committed } }));
+    expect((await screen.findByTestId("orders-push-switch")).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByText(MSG.push_save_error)).not.toBeInTheDocument();
+    expect(apiMock.delete).not.toHaveBeenCalled();
+  });
+
+  it("offers a read-only retry when reconciliation itself fails", async () => {
+    browser({ permission: "granted", subscribed: SUB.endpoint });
+    apiMock.get
+      .mockResolvedValueOnce({ data: { subscribed: false } })
+      .mockRejectedValueOnce(new Error("status temporarily unavailable"))
+      .mockImplementationOnce(async () => ({ data: { subscribed: committed } }));
+    let committed = false;
+    apiMock.post.mockImplementationOnce(async () => {
+      committed = true;
+      throw new Error("response lost after commit");
+    });
+
+    render(intl(<OrdersPushRow />));
+    fireEvent.click(await screen.findByTestId("orders-push-switch"));
+    const retry = await screen.findByTestId("orders-push-read-retry");
+    expect(apiMock.get).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("orders-push-switch")).toBeNull();
+    expect(screen.queryByText(MSG.push_save_error)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+
+    fireEvent.click(retry);
+    await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+    expect(apiMock.get).toHaveBeenCalledTimes(3);
+    expect(screen.queryByText(MSG.push_save_error)).not.toBeInTheDocument();
+    expect(committed).toBe(true);
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+    expect(apiMock.post).toHaveBeenCalledWith(URL, SUB);
+    expect(apiMock.delete).not.toHaveBeenCalled();
+  });
+
   it("a failed save says so and leaves the switch off", async () => {
     browser({ permission: "default" });
     apiMock.post.mockRejectedValue(new Error("500"));
     render(intl(<OrdersPushRow />));
-    fireEvent.click(theSwitch());
+    fireEvent.click(await screen.findByTestId("orders-push-switch"));
     expect(await screen.findByText(MSG.push_save_error)).toBeTruthy();
-    expect(theSwitch().getAttribute("aria-checked")).toBe("false");
+    await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
   });
 });

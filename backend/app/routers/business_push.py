@@ -32,6 +32,7 @@ from app.schemas.business_push import (
     PushStatusOut,
     PushSubscriptionIn,
 )
+from app.services.business_push import eligible_subscriptions
 from app.services.order_access import OrderAccess, require_order_access
 
 router = APIRouter(
@@ -126,8 +127,10 @@ def read_push_subscription(
     db: Session = Depends(get_db),
 ) -> Any:
     """Whether this browser hears this business's new orders."""
-    scoped = db.query(BusinessPushSubscription.endpoint).filter(
-        BusinessPushSubscription.producer_id == access.producer_id
+    # A saved endpoint whose owner/staff access ended will not receive a
+    # push. Report the same eligibility the sender uses, not row existence.
+    scoped = eligible_subscriptions(db, access.producer_id).with_entities(
+        BusinessPushSubscription.endpoint
     )
     if endpoint.startswith("sha256:"):
         # The current browser sends a digest, not its capability URL, in GET.

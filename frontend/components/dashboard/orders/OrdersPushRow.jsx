@@ -19,9 +19,11 @@
  * History:  MEH-4650 (creation, 17/12/2026)
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { SkeletonBlock } from "@/components/Skeleton";
+import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
 import api from "@/lib/api";
@@ -51,7 +53,8 @@ async function readState() {
   const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint));
   const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const res = await api.get("/producers/me/push-subscription", { params: { endpoint: `sha256:${hex}` } });
-  return Boolean(res?.data?.subscribed);
+  if (typeof res?.data?.subscribed !== "boolean") throw new Error("Invalid push subscription status");
+  return res.data.subscribed;
 }
 
 /** Turn on: permission → subscription → the server. False = cannot here. */
@@ -71,10 +74,14 @@ async function turnOff() {
 /** The switch's state: on, busy, why it cannot be turned on, a failed save. */
 function usePushSwitch() {
   const hydrated = useHydrated();
-  const [on, setOn] = useState(false);
+  // Null means the device's server state is unknown, not switched off.
+  const [on, setOn] = useState(/** @type {boolean | null} */ (null));
+  const [readFailed, setReadFailed] = useState(false);
+  const [readAttempt, setReadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
   const [failed, setFailed] = useState(false);
+  const reconcileIntent = useRef(/** @type {boolean | null} */ (null));
   // Read after hydration: the server cannot know this browser.
   const unsupported = hydrated && !pushSupported();
 
@@ -82,14 +89,28 @@ function usePushSwitch() {
     if (!hydrated || unsupported) return;
     let live = true;
     readState()
-      .then((state) => live && setOn(state))
-      .catch(() => {});
+      .then((state) => {
+        if (!live) return;
+        setOn(state);
+        if (reconcileIntent.current !== null) {
+          setFailed(state !== reconcileIntent.current);
+          reconcileIntent.current = null;
+        }
+      })
+      .catch(() => live && setReadFailed(true));
     return () => {
       live = false;
     };
-  }, [hydrated, unsupported]);
+  }, [hydrated, unsupported, readAttempt]);
+
+  const retryRead = () => {
+    setReadFailed(false);
+    setReadAttempt((n) => n + 1);
+  };
 
   const toggle = async () => {
+    // A read is never allowed to settle behind a write from this switch.
+    if (on === null || busy) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -102,29 +123,39 @@ function usePushSwitch() {
         setRefused(true);
       }
     } catch {
-      setFailed(true);
+      // A response can be lost after committing; do not claim the old state.
+      reconcileIntent.current = !on;
+      setOn(null);
+      retryRead();
     } finally {
       setBusy(false);
     }
   };
-  return { on, busy, unavailable: unsupported || refused, failed, toggle };
+  return { on, busy, unavailable: unsupported || refused, failed, readFailed, retryRead, toggle };
 }
 
 export default function OrdersPushRow() {
   const t = useTranslations("dashboard.producer.orders");
-  const { on, busy, unavailable, failed, toggle } = usePushSwitch();
+  const tRoot = useTranslations();
+  const { on, busy, unavailable, failed, readFailed, retryRead, toggle } = usePushSwitch();
+
+  const reading = on === null && !unavailable && !readFailed;
 
   return (
-    <div className="space-y-1" data-testid="orders-push-row">
+    <div className="space-y-1" data-testid="orders-push-row" aria-busy={reading}>
       {/* Same shape as the sound switch above it (MEH-4651): switch, then label. */}
       <div className="flex items-center gap-3">
-        <Switch
-          checked={on}
-          onClick={toggle}
-          disabled={busy || (unavailable && !on)}
-          aria-labelledby="orders-push-label"
-          data-testid="orders-push-switch"
-        />
+        {(on !== null || unavailable) ? (
+          <Switch
+            checked={on === true}
+            onClick={toggle}
+            disabled={busy || (unavailable && !on)}
+            aria-labelledby="orders-push-label"
+            data-testid="orders-push-switch"
+          />
+        ) : reading ? (
+          <SkeletonBlock className="h-6 w-10 min-w-touch shrink-0 rounded-full" aria-hidden="true" data-testid="orders-push-reading" />
+        ) : <span className="min-w-touch shrink-0" aria-hidden="true" />}
         <span id="orders-push-label" className="text-sm text-text">
           {t("push_toggle")}
         </span>
@@ -135,6 +166,14 @@ export default function OrdersPushRow() {
         </p>
       )}
       {failed && <InlineMessage tone="error">{t("push_save_error")}</InlineMessage>}
+      {readFailed && !unavailable && (
+        <InlineMessage tone="error">
+          {tRoot("dashboard.producer.section_errors.tools")}
+          <Button variant="text" size="sm" onClick={retryRead} data-testid="orders-push-read-retry">
+            {tRoot("error.retry")}
+          </Button>
+        </InlineMessage>
+      )}
     </div>
   );
 }

@@ -140,6 +140,53 @@ def test_device_status_fingerprint_stays_scoped_and_cacheless(client, db, flag_o
     ).json() == {"subscribed": False}
 
 
+@pytest.mark.parametrize("inactive", ["revoked", "blocked"])
+def test_device_status_reflects_eligibility_and_can_reassign(client, db, flag_on, inactive):
+    shop = Shop(db)
+    staff = staff_member(db, shop)
+    saved = add_device(db, shop, staff)
+    device_id = saved.id
+    endpoint = sub_json()["endpoint"]
+    fingerprint = "sha256:" + hashlib.sha256(endpoint.encode("utf-8")).hexdigest()
+
+    def read_status(value):
+        res = client.get(URL, params={"endpoint": value}, headers=shop.headers)
+        assert res.status_code == 200
+        assert res.headers["cache-control"] == "no-store"
+        return res.json()
+
+    # Same browser, different account in the same business: if the saved
+    # user still qualifies, the device really is on and stays on.
+    assert read_status(fingerprint) == {"subscribed": True}
+    if inactive == "revoked":
+        membership = db.query(ProducerStaff).filter_by(user_id=staff.id).one()
+        membership.status = "revoked"
+    else:
+        staff.is_blocked = True
+    db.commit()
+
+    assert read_status(fingerprint) == {"subscribed": False}
+    assert read_status(endpoint) == {"subscribed": False}
+    # Status is read-only. A deliberate new opt-in reassigns the existing
+    # device to the current owner, not a second row.
+    [existing] = devices(db, shop.producer.id)
+    assert (existing.id, existing.user_id) == (device_id, staff.id)
+    assert client.post(URL, json=sub_json(), headers=shop.headers).status_code == 200
+    [reassigned] = devices(db, shop.producer.id)
+    assert (reassigned.id, reassigned.user_id) == (device_id, shop.owner.id)
+    assert read_status(fingerprint) == {"subscribed": True}
+
+
+def test_an_owner_can_remove_an_ineligible_saved_device(client, db, flag_on):
+    shop = Shop(db)
+    add_device(db, shop, staff_member(db, shop, status="revoked"))
+    response = client.request(
+        "DELETE", URL, json={"endpoint": sub_json()["endpoint"]}, headers=shop.headers
+    )
+    assert response.status_code == 204
+    assert devices(db, shop.producer.id) == []
+
+
 def test_distinct_saves_cannot_race_past_the_device_cap(db):
     shop = Shop(db)
     for n in range(MAX_PUSH_DEVICES - 1):
