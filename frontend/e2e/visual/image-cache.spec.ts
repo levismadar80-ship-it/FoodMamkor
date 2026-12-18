@@ -63,6 +63,7 @@ test.describe("VRT image cache", () => {
     test.skip(info.project.name !== "desktop", "no app server and no viewport in play; one project is enough");
     clearImageCache();
   });
+
   test.afterEach(() => clearImageCache());
 
   test("every hero URL the home page can ask for is on a routed host", () => {

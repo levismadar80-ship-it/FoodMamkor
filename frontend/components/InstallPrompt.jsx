@@ -2,7 +2,7 @@
 /// <reference path="../types/browser-globals.d.ts" />
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { X, DeviceMobile } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
@@ -57,10 +57,10 @@ export default function InstallPrompt() {
   const ios = useHydrated() && isIOS();
   const promptRef = useRef(null);
   // MEH-2927: the effect below runs once per page load, so it closes over the
-  // pathname of the route it mounted on. A ref refreshed every render is how
-  // the 30s callback asks where she is NOW rather than where she was 30s ago.
-  const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
+  // pathname of the route it mounted on. An Effect Event is how the 30s
+  // callback asks where she is NOW rather than where she was 30s ago
+  // (MEH-4167: it replaced a ref written during render).
+  const hiddenOnCurrentRoute = useEffectEvent(() => hidesInstallPrompt(pathname));
 
   useEffect(() => {
     if (isStandalone()) return; // already installed — never show
@@ -87,7 +87,7 @@ export default function InstallPrompt() {
     // re-arming the 30s timer each time and counting a fresh visit — a much
     // larger behaviour change than the one being fixed.
     const reveal = () => {
-      if (hidesInstallPrompt(pathnameRef.current)) return;
+      if (hiddenOnCurrentRoute()) return;
       setShow(true);
     };
 
