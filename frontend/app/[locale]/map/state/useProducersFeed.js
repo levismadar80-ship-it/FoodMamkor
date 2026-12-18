@@ -44,7 +44,9 @@ export async function getAllProducerPages(params = {}, shouldStop = () => false)
   if (shouldStop()) throw new FeedWalkStopped("superseded");
   const seenIds = new Set();
   const unique = rows.filter((row) => {
-    const key = String(row?.id);
+    // A row with no id is kept, so the schema check rejects the page.
+    if (row?.id == null) return true;
+    const key = String(row.id);
     if (seenIds.has(key)) return false;
     seenIds.add(key);
     return true;

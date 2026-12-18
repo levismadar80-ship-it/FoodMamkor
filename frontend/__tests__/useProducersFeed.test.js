@@ -478,6 +478,13 @@ describe("useProducersFeed — MEH-4694 walks every /producers page", () => {
     expect(r.data.map((p) => p.id)).toEqual([1, 2, 3]);
   });
 
+  it("rows with no id are not deduped away, so the schema check still rejects them", async () => {
+    const { getAllProducerPages } = await import("@/app/[locale]/map/state/useProducersFeed");
+    api.get.mockResolvedValue({ data: [{ name: "א" }, { name: "ב" }], headers: {} });
+    const r = await getAllProducerPages({});
+    expect(r.data).toHaveLength(2);
+  });
+
   it("an incomplete feed is the error state: empty list, so a saved selection is kept", async () => {
     api.get.mockImplementation((url) => {
       if (url !== "/producers") return Promise.resolve({ data: [] });
