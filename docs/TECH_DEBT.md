@@ -37,6 +37,30 @@ and links it from a `TODO(b/…)` in the code.
 | 9 | apt packages in the backend Dockerfile are not pinned to versions (hadolint DL3008) | `backend/Dockerfile` | A rebuild can pull a different package version | Debian security updates would need manual bumps; the base image is pinned by digest | Next base-image bump |
 | 10 | Workflow hygiene from the zizmor scan: `github.head_ref` interpolated in a `run:` step, no `persist-credentials: false`, no job-level `permissions`, no fork guard on the self-hosted `runs-on` | `.github/workflows/pr-checks.yml` (`BRANCH="${{ github.head_ref }}"`) and others (zizmor, 17/12) | None exploitable today: that job has a read-only token and no secrets | `.github/**` changes go through the patch flow (security.md) | Fold into the next `.github` patch. Fix: pass `head_ref` through `env:` |
 | 11 | Background tasks receive the request's `db` session (8 `fire_alerts` / `notify_cities` tasks) | routers that queue `fire_alerts` / `notify_cities` | A task can use a session after the request closed it | Works today because `get_db` releases after background tasks | Chunk C of MEH-4715 |
+| 12 | Admin outreach city filter treats `%` and `_` as wildcards | `backend/app/routers/admin_outreach.py` (`list_leads`, `.contains()` with no `escape_like`) | A search for `%` or `_` lists every lead. Admin-only, so a wrong list, not a leak | Found by a test, never scheduled | Next change to `admin_outreach.py`; the fix is the `escape_like` + `LIKE_ESCAPE` pattern already in `backend/app/routers/admin.py`. Held by the strict xfail in `tests/test_outreach_prefill_edge_cases.py` |
+| 13 | Any admin can block the site owner | `backend/app/routers/admin_extra.py` (`POST /admin/users/{user_id}/block`) | A second admin could lock Sapir out of her own site | Today Sapir is the only admin; the refusal message needs her approved copy. The test cites MEH-2890, which is an unrelated card (secrets scan, Done): no card tracks it | **Before any second admin account exists on prod.** Held by the strict xfail in `tests/test_meh2900_admin_role_endpoint.py` |
+| 14 | Rescue-bag cancel and review answer 403 for someone else's order and 404 for a missing one | `tests/test_meh2943_rescue_idor.py` (two strict xfails, MEH-2949) | Tells a signed-in user whether an order id exists. Ids are UUIDs, so they cannot be guessed | Sapir ruled «no behaviour change» when the IDOR fix shipped; MEH-2949 is in Backlog | When MEH-2949 is picked up, or ids stop being UUIDs |
 
 Source audits (17/12): project files `best-practices-audit/` (fastapi,
 anthropic-sdk, github-actions, rest).
+
+## Other lists of known gaps (not copied here)
+
+Each of these is already its own register, held by a test or a guard. This
+file points to them so nothing is out of sight:
+
+- **Strict xfail tests**: a known bug held by a test that turns red when the
+  bug is fixed. `grep -rn "xfail(" tests` (rows 12–14 above are the ones that
+  are real product bugs today).
+- **Mutation survivors**: `backend/mutation-survivors.txt`, each explained.
+- **Weak tests waiting for a rewrite**: `scripts/checks/test-honesty-baseline.txt`
+  (only shrinks).
+- **What no tool can prove**: the «סיכון שנותר» list in
+  `docs/RELEASE_CHECKLIST.md`, section ד׳.
+- **Header links that arrive after the first frame**: the `KNOWN` list in
+  `frontend/e2e/flows/57-first-frame-controls.spec.ts` (only shrinks).
+- **Earlier audits**: `docs/audits/`.
+
+Swept 18/12: `TODO`/`FIXME` in `backend/app` and `frontend` (none real), skipped
+tests in `tests/`, `frontend/e2e` and vitest (the E2E skips depend on the
+browser, the screen size or seed data, by design).
