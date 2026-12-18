@@ -161,6 +161,7 @@ export default function AboutPage({ updated }) {
   // MEH-2192: honest freshness stamp. Literal month/year from he.json — NOT a
   // build-time date, which would re-stamp on every deploy and signal a review
   // that never happened.
+  const tMainNav = useTranslations("nav");
   const tAbout = useTranslations("about");
   // MEH-2827: the trust group's chapter mark and the real badge labels.
   const tBadges = useTranslations("about_badges");
@@ -358,7 +359,7 @@ export default function AboutPage({ updated }) {
               id="about-biz-lead"
               className="font-body-md text-base text-fg-muted leading-snug"
             >
-              {tAbout("biz_strip_lead")}
+              {tMainNav("business_question")}
             </p>
             {/* aria-labelledby, and it is load-bearing rather than belt-and-braces.
                 The copy used to be ONE string inside the anchor, so the link's

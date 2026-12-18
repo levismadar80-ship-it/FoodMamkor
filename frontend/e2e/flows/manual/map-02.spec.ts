@@ -2,7 +2,7 @@
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_map-shared.ts.
 import { test, expect } from "../_cloudinary-stub";
-import { layoutSettled } from "../_layout-settled";
+import { hydrated } from "../_hydrated";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse } from "../../../lib/generated/api.zod.js";
@@ -49,6 +49,7 @@ import {
   serviceChip,
   locationModal,
   citySearchInput,
+  openCitySearchIfMobile,
   citySearchList,
   zoomIn,
   attribution,
@@ -56,7 +57,6 @@ import {
   box,
   inside,
   hitTestIsSelf,
-  hitTestCulprit,
   tapMarker,
   tapMarkerShowsCard,
   installGeo,
@@ -124,39 +124,32 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     await expect(input).toHaveValue("ראשון לציון");
   });
 
-  // MT:city:6 · MT:z:r3 — mobile: the dropdown is painted ABOVE the map with an
-  //   opaque white background (hit-test at the option's centre resolves to the
-  //   list, not to a Leaflet pane).
-  test("mobile: the city dropdown paints above the map tiles, opaque white", async ({ page }, info) => {
-    mobileOnly(info, "on desktop the search sits in the sidebar, beside the map — the overlap is the mobile bar's");
-    await stubExternal(page);
-    await gotoMap(page);
+  test("mobile: the city search in the Area picker submits the selected option, not the prefix", async ({ page }, info) => {
+    mobileOnly(info, "the phone city combobox is in the Area picker");
+    const { catalog } = await gotoWithCatalog(page, info);
+    await expect(citySearchInput(page, info)).toHaveCount(0);
+    await openCitySearchIfMobile(page, info);
     const input = citySearchInput(page, info);
-    const shell = shellOf(page, info);
+    const start = catalog.seen.length;
     await input.fill("זכ");
     const list = citySearchList(page, info);
     const option = list.getByRole("option", { name: "זכרון יעקב", exact: true });
     await expect(option).toBeVisible();
     expect(await hitTestIsSelf(option)).toBe(true);
     await expect(list).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    // The row's «זכ» yields one line, which ends inside the sticky bar above
-    // the canvas — so the OVER-THE-MAP half needs a list long enough to reach
-    // the tiles. Derived from the same static list CitySearch filters
-    // (data/cities.js): the first two-letter query with ≥ 6 matches.
-    const longQuery = ["ית", "ון", "בי", "ים"].find((q) => (ISRAEL_CITIES as string[]).filter((c) => c.includes(q)).length >= 6);
-    expect(longQuery, "control: a query with ≥ 6 static matches must exist").toBeTruthy();
-    await input.fill(longQuery as string);
-    const lastOption = list.getByRole("option").last();
-    await expect(lastOption).toBeVisible();
-    const o = await box(lastOption);
-    const c = await box(mapCanvas(shell));
-    expect(o.y + o.height > c.y && o.y < c.y + c.height, "control: the last option must lie over the map").toBe(true);
-    // 13/12 (staging run 49052013199, iPhone/WebKit, first try only): red here
-    // as a bare «false». Not reproduced (the map needs the local backend), so
-    // the list must stop moving before the hit test, and a red names what was
-    // painted over the option.
-    await layoutSettled(lastOption);
-    expect(await hitTestCulprit(lastOption), "the option over the tiles is painted on top of them").toBe("");
+    await expect.poll(() => catalog.seen.slice(start).some((u) => u.searchParams.has("near_city"))).toBe(false);
+
+    await input.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(locationModal(page)).toBeVisible();
+    // Typing reopens the combobox; Enter then explicitly chooses the option.
+    await input.fill("זכר");
+    await input.press("Enter");
+    await expect(page.getByTestId("header-discovery-location")).toContainText("זכרון יעקב");
+    await expect.poll(() => catalog.seen.slice(start).some((u) => u.searchParams.get("near_city") === "זכרון יעקב")).toBe(true);
+    await expect.poll(() => new URL(page.url()).searchParams.get("city")).toBe("זכרון יעקב");
+    await expect(locationModal(page)).toHaveCount(0);
+    await expect(page.getByTestId("header-discovery-location")).toBeFocused();
   });
 });
 
@@ -467,6 +460,7 @@ test.describe("manual › /map service row fits narrow phones (MEH-2514)", () =>
         mobileOnly(info, "the service row's narrow-phone geometry");
         await page.setViewportSize({ width, height: 700 });
         const { shell } = await gotoWithCatalog(page, info);
+        /* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect -- withCount is this test's own parameter (the loop above), not product state */
         if (withCount) {
           await filtersButton(shell).click();
           const panel = sheetPanel(page);
@@ -476,75 +470,40 @@ test.describe("manual › /map service row fits narrow phones (MEH-2514)", () =>
           await expect(sheetPanel(page)).toHaveCount(0);
           await expect(filtersButton(shell)).toContainText("2");
         }
-        // The word may be visually hidden under 360, never from AT — and the
-        // breakpoint itself is pinned: the geometry above would stay green if
-        // `max-[359px]` drifted to 360 or 400 (CI review, #3762).
-        await expect(filtersButton(shell)).toHaveAccessibleName(new RegExp(`^${FILTERS_BTN}`));
-        const wordWidth = (await box(filtersButton(shell).getByText(FILTERS_BTN, { exact: true }))).width;
-        if (width < 360) expect(wordWidth, `«${FILTERS_BTN}» is sr-only under 360`).toBeLessThanOrEqual(1);
-        else expect(wordWidth, `«${FILTERS_BTN}» shows its word at ${width}`).toBeGreaterThan(10);
+        /* eslint-enable playwright/no-conditional-in-test, playwright/no-conditional-expect */
+        const trigger = filtersButton(shell);
+        await expect(trigger).toHaveAccessibleName(new RegExp(`^${FILTERS_BTN}`));
+        await expect(shell.getByTestId("map-filters-button")).toBeHidden();
+        const fb = await box(trigger);
         const row = await box(shell.getByTestId("map-service-row"));
-        // Same height as the chips beside it — an icon-only button collapsed to
-        // 38px next to 42px chips before the min-h.
-        const chipH = (await box(serviceChip(shell, "has_delivery"))).height;
-        expect(Math.abs((await box(filtersButton(shell))).height - chipH), "«סינון» height vs the service chips").toBeLessThanOrEqual(0.5);
-        // MEH-3062: the phone row is ONE sideways rail now — «סינון», the
-        // categories, then the service chips. «סינון» sits outside the
-        // scroller, so it is fully on screen as loaded; each service chip is
-        // reachable by scrolling the rail and then sits fully on screen; and
-        // the PAGE never scrolls sideways (the rail's overflow stays inside it).
-        const fb = await box(filtersButton(shell));
-        expect(fb.x, `«סינון» left edge ${fb.x}`).toBeGreaterThanOrEqual(Math.max(0, row.x) - 0.5);
-        expect(fb.x + fb.width, "«סינון» right edge").toBeLessThanOrEqual(Math.min(width, row.x + row.width) + 0.5);
+        expect(fb.height).toBeGreaterThanOrEqual(44);
+        expect(fb.width).toBeGreaterThanOrEqual(44);
+        expect(fb.x).toBeGreaterThanOrEqual(0);
+        expect(fb.x + fb.width).toBeLessThanOrEqual(width + 0.5);
+        expect(fb.y + fb.height).toBeLessThanOrEqual(row.y + 0.5);
         for (const btn of [serviceChip(shell, "has_delivery"), serviceChip(shell, "pickup_points")]) {
           await btn.scrollIntoViewIfNeeded();
-          // Inside the row's box (and so the screen), and clear of «סינון» —
-          // a chip sliding under it (the round-1 sticky overlap) goes red here.
           await expect.poll(async () => {
             const b = await box(btn);
-            const f = await box(filtersButton(shell));
-            const inRow = b.x >= Math.max(0, row.x) - 0.5 && b.x + b.width <= Math.min(width, row.x + row.width) + 0.5;
-            const clearOfFilters = b.x + b.width <= f.x + 0.5 || b.x >= f.x + f.width - 0.5;
-            return inRow && clearOfFilters;
-          }, `${await btn.textContent()} fully inside the row and clear of «סינון» once the rail is scrolled to it`).toBe(true);
+            return b.x >= Math.max(0, row.x) - 0.5 && b.x + b.width <= Math.min(width, row.x + row.width) + 0.5;
+          }, `${await btn.textContent()} fully inside the row once the rail is scrolled to it`).toBe(true);
         }
         const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(pageOverflow, "the page itself never scrolls sideways").toBeLessThanOrEqual(0);
       });
     }
   }
-  // MEH-2532: the upper edge of `max-[374px]`. The geometry above stays green
-  // if the breakpoint drifts (375 has room for px-4), so the padding itself is
-  // pinned on both sides of it.
-  // MEH-2598 (Sapir 29/10, «אחיד»): the service chips are now the shared
-  // PromotedServiceChips — one geometry on home, /producers and /map, `px-4`
-  // at every width — and the row became a sideways rail, so they no longer
-  // squeeze. The `max-[374px]` step survives on «סינון» alone
-  // (FilterChipsBar.jsx:167), which is what this pair now pins; the chips are
-  // pinned to the shared 16px on both sides so a per-surface fork shows here.
-  for (const [width, filtersPad] of [[374, 12], [375, 16]] as const) {
-    test(`${width}px: «סינון» uses ${filtersPad}px inline padding, the shared service chips 16px`, async ({ page }, info) => {
+  for (const width of [374, 375]) {
+    test(`${width}px: the shared service chips keep 16px inline padding`, async ({ page }, info) => {
       mobileOnly(info, "the service row's phone geometry");
       await page.setViewportSize({ width, height: 700 });
       const { shell } = await gotoWithCatalog(page, info);
-      const SHARED_CHIP_PAD = 16;
-      for (const [name, btn, pad] of [
-        ["has_delivery", serviceChip(shell, "has_delivery"), SHARED_CHIP_PAD],
-        ["pickup_points", serviceChip(shell, "pickup_points"), SHARED_CHIP_PAD],
-        ["filters", filtersButton(shell), filtersPad],
-      ] as const) {
+      for (const btn of [serviceChip(shell, "has_delivery"), serviceChip(shell, "pickup_points")]) {
         const padding = await btn.evaluate((el) => [getComputedStyle(el).paddingInlineStart, getComputedStyle(el).paddingInlineEnd]);
-        expect(padding, `${name} inline padding at ${width}px`).toEqual([`${pad}px`, `${pad}px`]);
+        expect(padding).toEqual(["16px", "16px"]);
       }
     });
   }
-
-  test("375px: unchanged — «סינון» shows its word", async ({ page }, info) => {
-    mobileOnly(info, "the service row's phone geometry");
-    await page.setViewportSize({ width: 375, height: 700 });
-    const { shell } = await gotoWithCatalog(page, info);
-    await expect(filtersButton(shell).getByText(FILTERS_BTN, { exact: true })).toBeVisible();
-  });
 });
 
 // MEH-2510 — at PEEK the sheet shows one line, «N בתי עסק מקומיים באזור», and
@@ -583,6 +542,7 @@ test.describe("manual › /map PEEK sheet count clears the nav pill on short pho
   // PEEK`, a drag from the list) stays with its unit test in MapSheetGesture.
   test("375×667: an upward drag from the count row at a floored PEEK opens the sheet to HALF", async ({ page, browserName }, info) => {
     mobileOnly(info, "the bottom sheet's touch drag is the mobile shell's");
+    // eslint-disable-next-line playwright/no-skipped-test -- the browser is the Playwright project, which the product cannot move
     test.skip(browserName !== "chromium", "the drag is dispatched over CDP, which only Chromium speaks (webkit-iphone13 shadow)");
     await page.setViewportSize({ width: 375, height: 667 });
     const { shell } = await gotoWithCatalog(page, info);
@@ -613,10 +573,15 @@ test.describe("manual › /map desktop ↔ phone: one control, one place (MEH-27
 
     // Control: the inventory must have seen the controls this test is about, in
     // BOTH shells. An empty or broken probe would otherwise pass (testing.md).
-    for (const id of ["sort-origin", "map-active-filter-tag", "map-filters-button", "map-card"]) {
+    for (const id of ["sort-origin", "map-active-filter-tag", "map-card"]) {
       expect(desktop.has(id), `desktop inventory saw ${id}`).toBe(true);
       expect(mobile.has(id), `phone inventory saw ${id}`).toBe(true);
     }
+    // «סינון»: desktop's sits in the shell; the phone's is the top bar's filter
+    // icon (mobile discovery bar, MEH-3080), outside the shell — both open the
+    // same sheet. Checked here so the SHELL_ONLY row below cannot hide a loss.
+    expect(desktop.has("map-filters-button"), "desktop inventory saw map-filters-button").toBe(true);
+    await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
 
     const moved = [...desktop]
       .filter(([id, parent]) => mobile.has(id) && mobile.get(id) !== parent)
@@ -648,10 +613,11 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
   test("a copied /map?category_group=meat&city=… link restores both, and so does a reload", async ({ page }, info) => {
     await stubExternal(page);
     const catalog = await mockCatalog(page, byCategory);
-    const cityInput = page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#map-city-search-mobile");
+    const cityInput = page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#location-modal-city");
     const cityName = "חיפה";
 
     for (const step of ["first visit", "reload"]) {
+      // eslint-disable-next-line playwright/no-conditional-in-test -- step is this loop's own parameter, not product state
       if (step === "first visit") await gotoMap(page, `/map?category_group=meat&city=${encodeURIComponent(cityName)}`);
       else {
         catalog.seen.length = 0;
@@ -669,6 +635,7 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
       // to the client-rendered one, so a strict id locator can see two. Read
       // the visible field, then wait for the DOM to settle on exactly one: a
       // second field that stays still fails.
+      await openCitySearchIfMobile(page, info);
       await expect(cityInput.filter({ visible: true }), `${step}: the city is back in the field`).toHaveValue(cityName);
       await expect(cityInput, `${step}: one city field once the page settles`).toHaveCount(1);
       const url = new URL(page.url());
@@ -694,4 +661,78 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
     expect(catalog.seen[0].searchParams.get("near_city")).toBeNull();
     expect(catalog.seen[0].searchParams.get("delivery_city")).toBeNull();
   });
+});
+
+test("mobile: keyword, exact category and delivery days survive list → map → list and reload", async ({ page }, info) => {
+  mobileOnly(info, "covers the unified mobile filter sheet");
+  test.setTimeout(90_000);
+  await stubExternal(page);
+  const catalog = await mockCatalog(page);
+  const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", category: String(CAT_MEAT.id) });
+  query.append("delivery_days", "חמישי");
+  query.append("delivery_days", "שישי");
+  const matches = (u: URL) => [
+    u.searchParams.get("delivery_city") === "חיפה",
+    u.searchParams.get("q") === "לחם מחמצת",
+    u.searchParams.getAll("category").includes(String(CAT_MEAT.id)),
+    ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day)),
+    !u.searchParams.has("near_city"),
+  ].every(Boolean);
+  await page.goto(`/producers?${query}`);
+  await expect.poll(() => catalog.seen.some(matches)).toBe(true);
+  const beforeMap = catalog.seen.length;
+  await page.getByTestId("producers-map-link").click();
+  await expect.poll(() => catalog.seen.slice(beforeMap).some(matches)).toBe(true);
+  await expect(page.getByTestId("header-discovery-scope")).toContainText("שישי");
+  await expect(page.getByTestId("header-search-mobile")).toContainText("לחם מחמצת");
+  const beforeReload = catalog.seen.length;
+  await page.reload();
+  await expect.poll(() => catalog.seen.slice(beforeReload).some(matches)).toBe(true);
+  const beforeList = catalog.seen.length;
+  await page.getByTestId("map-matching-list").filter({ visible: true }).click();
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/producers$/);
+  await expect.poll(() => catalog.seen.slice(beforeList).some(matches)).toBe(true);
+});
+
+test("mobile: clearing a delivery city removes its days but keeps the keyword", async ({ page }, info) => {
+  mobileOnly(info, "covers the delivery location inside the Area picker");
+  const q = new URLSearchParams({ city: "חיפה", city_intent: "delivery", delivery_days: "שישי", q: "לחם" });
+  const { catalog } = await gotoWithCatalog(page, info, `/map?${q}`);
+  await openCitySearchIfMobile(page, info);
+  await expect(locationModal(page)).toBeVisible();
+  const seen = catalog.seen.length;
+  await locationModal(page).getByRole("button", { name: he.modals.location.clear_location }).click();
+  await expect.poll(() => catalog.seen.slice(seen).some((u) =>
+    u.searchParams.get("q") === "לחם" && !u.searchParams.has("delivery_days") && !u.searchParams.has("delivery_city"),
+  )).toBe(true);
+  await expect.poll(() => new URL(page.url()).searchParams.has("delivery_days")).toBe(false);
+  await expect(locationModal(page)).toHaveCount(0);
+});
+
+test("mobile: applied delivery stays visible across list and map, then can be removed without reopening filters", async ({ page }, info) => {
+  mobileOnly(info, "covers the shared mobile filter entry and visible applied filters");
+  await stubExternal(page);
+  const catalog = await mockCatalog(page);
+  await page.goto("/producers");
+  // A tap before hydration has no handler yet (MEH-4176, _hydrated.ts).
+  await hydrated(page.getByTestId("header-discovery-location"), "the top bar's area button");
+  await page.getByTestId("header-discovery-location").click();
+  const picker = page.getByTestId("home-dialog-fulfillment");
+  await picker.getByText("משלוח בלבד", { exact: true }).click();
+  await expect(picker.getByRole("radio", { name: "משלוח בלבד" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  const delivery = page.getByTestId("producers-active-filter-has_delivery");
+  await expect(delivery).toBeVisible();
+  await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);
+  await page.getByTestId("producers-map-link").click();
+  const activeOnMap = page.locator('[data-testid="map-active-filter-tag"][data-filter-key="has_delivery"]').filter({ visible: true });
+  await expect(activeOnMap).toHaveCount(1);
+  await page.getByTestId("map-matching-list").filter({ visible: true }).click();
+  await expect(delivery).toBeVisible();
+  await page.reload();
+  await expect(delivery).toBeVisible();
+  await delivery.click();
+  await expect(delivery).toHaveCount(0);
+  await expect.poll(() => new URL(page.url()).searchParams.has("has_delivery")).toBe(false);
 });

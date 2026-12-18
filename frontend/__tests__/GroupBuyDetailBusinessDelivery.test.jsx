@@ -333,8 +333,8 @@ describe("pickup and delivery as two rows", () => {
 });
 
 // MEH-2857 (Sapir 09/11): the fixed «→ חזרה לקבוצות הרכישה» top link led to a
-// list the visitor may never have seen. «→ חזרה» (HistoryBackLink, its own test
-// file) appears only after an arrival from inside the site. 13/12 (Sapir's
+// list the visitor may never have seen. The «→ חזרה» button that replaced it
+// went on 15/12 (Sapir, MEH-3080). 13/12 (Sapir's
 // staging review): no «בית › קבוצות רכישה › …» trail either, on any width.
 describe("group buy page: no fixed list link and no trail (MEH-2857, 13/12)", () => {
   it("no breadcrumb trail", async () => {
@@ -348,14 +348,13 @@ describe("group buy page: no fixed list link and no trail (MEH-2857, 13/12)", ()
     expect(screen.queryByTestId("history-back")).toBeNull();
   });
 
-  // MEH-4603: Breadcrumb now renders its own phone «→ חזרה». This page shows
-  // one on every width, so it passes phoneBack={false}; after an arrival from
-  // inside the site there is exactly one link, never two.
-  it("an arrival from inside the site shows exactly one «→ חזרה»", async () => {
+  // Sapir 15/12 (MEH-3080): no «→ חזרה» button on any page, also after an
+  // arrival from inside the site.
+  it("an arrival from inside the site shows no «→ חזרה» button", async () => {
     Object.defineProperty(window, "navigation", { value: { canGoBack: true }, configurable: true });
     try {
       await renderPage();
-      expect(screen.getAllByTestId("history-back")).toHaveLength(1);
+      expect(screen.queryByTestId("history-back")).toBeNull();
     } finally {
       delete window.navigation;
     }

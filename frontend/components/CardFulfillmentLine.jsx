@@ -38,7 +38,7 @@ function FreeAboveText({ t, freeAbove }) {
     t("producer.offer.card_free_above", { amount: AMOUNT_SENTINEL }),
   );
   return (
-    <span className="font-semibold text-primary whitespace-nowrap" data-testid="card-free-above">
+    <span className="font-semibold text-primary [overflow-wrap:anywhere]" data-testid="card-free-above">
       {before}
       <bdi>{amount}</bdi>
       {after}
@@ -107,26 +107,28 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
     },
     tMap,
   );
+  if (!tags.length && !p.takes_site_orders) return null;
   return (
-    <>
-      <p className="text-xs text-fg-muted" data-testid="card-fulfillment">
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      {tags.length > 0 && <p className="min-w-0 text-xs text-fg-muted [text-wrap:balance]" data-testid="card-fulfillment">
         {tags.map((tag, i) => (
-          // Each fact keeps its leading «· » with it (nowrap), and the plain
-          // space before it is the only break: a wrap never leaves a dot
-          // hanging at a line end (seen at 390, 03/12).
+          // Wrap between facts first, but allow a single long fact to wrap
+          // inside a narrow card rather than clipping the fee or qualifier.
           <Fragment key={tag.key}>
             {i > 0 && " "}
-            <span data-testid={`card-fulfillment-${tag.key}`} className="whitespace-nowrap">
-              {i > 0 && "· "}
+            <span data-testid={`card-fulfillment-${tag.key}`} className="inline-block max-w-full [overflow-wrap:anywhere]">
               {!tag.key.startsWith("delivery") ? (
                 tag.label
               ) : (
                 <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
               )}
+              {/* The dot stays with the fact before it, so a wrapped line
+                  never starts with « · » (Sapir 15/12). */}
+              {i < tags.length - 1 && "\u00a0·"}
             </span>
           </Fragment>
         ))}
-      </p>
+      </p>}
       {p.takes_site_orders && (
         <p
           className="flex items-center gap-1 text-xs font-semibold text-primary"
@@ -136,6 +138,6 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
           {t("filter_axes.site_orders.label")}
         </p>
       )}
-    </>
+    </div>
   );
 }

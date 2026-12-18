@@ -566,7 +566,8 @@ export default function ProducerHeader({
           once the row itself is desktop-only, and misleading to the next
           reader. 44px tap target + aria-pressed still live in FavoriteButton. */}
       <div
-        className="hidden lg:flex items-center gap-5 mt-2 lg:absolute lg:top-0 lg:end-0 lg:mt-0"
+        className="hidden lg:flex items-center gap-1 mt-2 lg:absolute lg:top-0 lg:end-0 lg:mt-0"
+        data-business-actions="plain"
         data-testid="producer-actions-row"
       >
         {/* MEH-2916: neither belongs in the owner's preview. A link she
@@ -578,11 +579,11 @@ export default function ProducerHeader({
             <FavoriteButton
               producerId={producer.id}
               producerName={producer.name}
-              variant="quiet"
+              variant="quiet" businessAction
               onFavorited={onOpenAlerts}
             />
             <ShareButton
-              variant="quiet"
+              variant="quiet" businessAction
               url={shareUrl}
               title={producer.name}
               description={producer.description}
@@ -599,7 +600,7 @@ export default function ProducerHeader({
             toggle (Sapir, 12/11). */}
         {!isPreview && (
           <ProducerUpdatesButton
-            variant="quiet"
+            variant="quiet" businessAction
             producerId={producer.id}
             onOpenAlerts={onOpenAlerts}
             onChanged={onUpdatesChanged}

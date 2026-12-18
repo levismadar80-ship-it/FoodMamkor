@@ -326,7 +326,9 @@ export function categoryGroupRow(dbCategories = [], visibleCategories = dbCatego
   }
   for (const c of visibleCategories) {
     const id = String(c.id);
-    if (!claimed.has(id)) rows.push({ key: id, ids: [id], dbCategory: c });
+    if (claimed.has(id)) continue;
+    claimed.add(id);
+    rows.push({ key: id, ids: [id], dbCategory: c });
   }
   return rows;
 }

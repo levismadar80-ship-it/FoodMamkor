@@ -21,8 +21,9 @@ const { trackPrimaryCtaClick } = vi.hoisted(() => ({ trackPrimaryCtaClick: vi.fn
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick }));
 
 import ChatWidget from "@/components/ChatWidget";
-import BusinessChatPrompt from "@/app/[locale]/producer/[id]/components/BusinessChatPrompt";
+import BusinessChatPrompt, { useBusinessChatEntry } from "@/app/[locale]/producer/[id]/components/BusinessChatPrompt";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import Pressable from "@/components/ui/Pressable";
 
 const B = he.chat.business;
 // MEH-3505: the page's data decides the questions — this one has a vegan
@@ -129,6 +130,20 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
 describe("MEH-3505: the questions differ per business", () => {
   beforeEach(() => mockMatchMedia(false));
   const withIntl = (ui) => <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{ui}</NextIntlClientProvider>;
+
+  it("opening from the adjacent header shortcut shows the business questions, without duplicating them or sending anything", () => {
+    function HeaderEntryFixture() {
+      const assistant = useBusinessChatEntry(PRODUCER, null);
+      return <Pressable onClick={() => assistant.open()} type="button">עוזרת העסק</Pressable>;
+    }
+    render(withIntl(<><HeaderEntryFixture /><ChatWidget businessOnly /></>));
+    expect(screen.queryByRole("button", { name: B.prompts.hours })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "עוזרת העסק" }));
+    const suggestions = within(screen.getByRole("dialog")).getByTestId("business-chat-suggestions");
+    expect(within(suggestions).getByRole("button", { name: B.prompts.hours })).toBeInTheDocument();
+    expect(within(suggestions).getAllByRole("button").length).toBeLessThanOrEqual(3);
+    expect(post).not.toHaveBeenCalled();
+  });
 
   it("a page with nothing to answer from opens with no suggested questions, and typing still works", async () => {
     const bare = { id: PRODUCER.id, name: PRODUCER.name, status: "approved" };

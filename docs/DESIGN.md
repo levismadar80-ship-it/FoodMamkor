@@ -548,7 +548,17 @@ came in eight sizes (20–48px) and only some dashboard pages had a back link.
 Guard: `PageTitleRatchet.test.js` (a file may not gain a raw h1 or
 `<Heading level={1}>`; the allowance list only shrinks).
 
-**No breadcrumb trail; «→ חזרה» on every width (13/12/2026).**
+**No «→ חזרה» button on any page (15/12/2026).** Sapir, from her mobile
+preview (MEH-3080): the generic back button is gone from every public page
+(business, event, workshop, group buy, recipe, organizer, surprise bag,
+listings). The browser's Back and the site navigation take the visitor back,
+and the scroll and filter return logic (`lib/use-list-return.js`,
+`lib/home-return-position.js`) is unchanged. `HistoryBackLink.jsx` is deleted
+and `components/Breadcrumb.jsx` draws nothing. «חזרה למפה» on the business
+page stays: a distinct action, shown only on an arrival from the map. The
+paragraph below describes 13–15/12.
+
+**No breadcrumb trail; «→ חזרה» on every width (13/12/2026, replaced 15/12).**
 Sapir's staging review: the «בית › … › page» trail on desktop repeated the
 header, the nav and the h1, so it is gone from every page (her decision
 «להוריד מכל הדפים»). `components/Breadcrumb.jsx` now renders only
@@ -680,8 +690,11 @@ each with a `100vh` fallback for browsers without svh (`globals.css` for
 Mehamakor is a **flat, tonal** system. Depth comes from the cream-vs-white
 tonal step and hairline borders — **not** from shadows. There is **no shadow
 lift on hover** (that is a SaaS pattern, off-brand). Cards are white surfaces on
-cream with a `border #E5DFD3` hairline; that tonal contrast is the entire
-elevation language.
+cream; that tonal contrast is the entire elevation language. The cards a
+visitor browses (a business, a group buy, an offer) carry no hairline since
+15/12/2026 (Sapir): the white box alone is the edge, and
+`components/ui/cardSurface.js` owns it. Other cards keep the `border #E5DFD3`
+hairline.
 
 **Three shadows, for things that float (MEH-3067, 13/11/2026).** `shadow-sm` =
 a resting float (sticky bar, toggle knob); `shadow-lg` = menus, popovers,
@@ -697,7 +710,7 @@ ring measured ~1.8:1 on cream, under WCAG 1.4.11's 3:1 — with
 `ring-offset-2` when the element itself is green; `gold-on-dark` on the green
 bands, `white/70` on photos, `black/40` on the Apple button, `danger-400/40` on
 a destructive action. `.focus-ring` is the same look as a class. Files other
-open PRs own on 13/11 (ProductSheet, ProducerSections, HistoryBackLink) are
+open PRs own on 13/11 (ProductSheet, ProducerSections) are
 exempt until those land.
 `StateTokensGuard.test.js` reds anything else.
 
@@ -740,8 +753,8 @@ icon buttons).
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
 row or chip is `rounded-md`; a field is `rounded-sm`; a dialog, a sheet and
 large media are `rounded-xl`, and a bottom sheet rounds its top only
-(`rounded-t-xl`). ProducerCard and the listing cards stay square (Assembly v2,
-`ui/Card.jsx`). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
+(`rounded-t-xl`). ProducerCard and the listing cards are `rounded-xl`
+(`components/ui/cardSurface.js`, Sapir 15/12/2026). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
 banned. `CardRadiusGuard.test.js` enforces both halves.
 
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
@@ -805,8 +818,11 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Buttons:** `button-primary` is forest green (`primary`) with white
   (`surface`) text, `rounded-full` (see Shapes), `label-md` type. Hover goes **darker**
   (`primary-dark`), never lighter and never with a shadow.
-- **Cards (ProducerCard et al.):** white `surface` on cream, `border` hairline,
-  16px radius, 24px desktop padding. Captions and metadata use the `muted`
+- **Cards (ProducerCard et al.):** white `surface` on cream, no hairline and no
+  rule inside (15/12/2026), `rounded-xl`, 16px desktop padding. Every text line
+  has a fixed place: the name (2 lines at most), category and city on one line
+  (the lead text truncates, the city keeps its room), how it is received, the
+  order status. Captions and metadata use the `muted`
   foreground (`card-caption`). Loading uses `card-skeleton` (cream + `fg-muted`,
   opacity-on-cream) — never a gray placeholder block. While a card's photo
   loads, its box shows a blurred small copy of that same photo (our 320px R2

@@ -242,6 +242,11 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
     expect(within(today[0]).getByTestId("hours-table-today-chip").textContent).toBe(
       he.producer.detail.order_window.today,
     );
+    // The product page wraps its content in `overflow-wrap:anywhere`, which lets
+    // a table cell shrink until «היום» breaks into «היו» / «ם» (PR 6576, VRT).
+    // jsdom has no layout, so the guard is the class that forbids the break.
+    const chipClass = within(today[0]).getByTestId("hours-table-today-chip").className;
+    expect(chipClass).toContain("whitespace-nowrap");
   });
 
   // 5-state: no day merges (every row already its own day) → no «כל השבוע».

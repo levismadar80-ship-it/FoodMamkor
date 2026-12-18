@@ -55,6 +55,7 @@ vi.mock("@phosphor-icons/react", () => {
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
       "CalendarX", "CookingPot", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront",
+      "X",
     ].map((name) => [name, Stub]),
   );
 });

@@ -1,7 +1,10 @@
 // @ts-check
 "use client";
 
+import { useCallback, useState } from "react";
 import LocationModal from "@/components/LocationModal";
+import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
+import { discoveryFulfillmentMode } from "@/lib/filter-url";
 import HomeHolidayShelf from "./HomeHolidayShelf";
 import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDeliveryStrip";
 import BackToTop from "@/components/BackToTop";
@@ -13,7 +16,6 @@ import {
   HomeCTA,
 } from "@/app/[locale]/home/HomeStaticBlocks";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
-import HomeLocationControl from "@/app/[locale]/home/HomeLocationControl";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
@@ -70,6 +72,7 @@ export default function HomeClient({
   initialChipGate = null,
   initialWhatsOn = null,
   initialHolidayShelf = null,
+  locale = "he",
 }) {
   const {
     producers, regionFallback, categories, filters, chips,
@@ -77,9 +80,9 @@ export default function HomeClient({
     recentlyViewed, recentlyViewedSettled, locationModalOpen, setLocationModalOpen,
     fridayMode, userCity,
     visibleProducers, hasMore, producersTotal,
-    statsProducersCount,
+    communityProducersCount,
     featuredProducer, geoActive, cityActive, daysActive, geoEmptyNotice,
-    handleNearMe, handleSurprise, handleDeliveryCta, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
+    handleNearMe, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
     // MEH-1684: `scrollToProducers` is no longer destructured here — the hero's
     // filled "גלו בתי עסק" button was its only consumer on this page and the
     // search pill replaced it. The helper itself still lives in use-home-page
@@ -89,11 +92,16 @@ export default function HomeClient({
     // consumer on this page. The handler itself is kept in use-home-page (see
     // the note beside its export there); only the prop pass-through went, the
     // same way MEH-1684 dropped `scrollToProducers` from this list.
-    handleRemoveChip, handleToggleChip, handleClearChips,
+    handleRemoveChip, handleToggleChip, handleFulfillmentChange, handleClearChips, handleClearDelivery,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats, initialProducersTotal, initialFeatured });
-  // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
+  // Read during render (it decides what the dialog shows), so it is state.
+  const [fromHero, setFromHero] = useState(false);
+  const openDiscoveryLocation = useCallback(() => { setFromHero(true); setLocationModalOpen(true); }, [setLocationModalOpen]);
+  const closeDiscoveryLocation = useCallback(() => { setFromHero(false); setLocationModalOpen(false); }, [setLocationModalOpen]);
+  const fulfillment = discoveryFulfillmentMode(chips);
+  // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
 
   // MEH-879's banner single-slot (Friday strip > location banner) ended with
@@ -110,37 +118,69 @@ export default function HomeClient({
     <div>
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
-      <HomeHero />
+      <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
+        onPick: openDiscoveryLocation }} />
 
-      {/* ADR-046 #3 location: the filter that changes everything under it,
-          so it comes before any list, at the top of the screen (Sapir 12/12).
-          The page's one location ask: the city button opens LocationModal or
-          applies the saved city; «קרוב אליי» is the browser's location. */}
-      <div className="max-w-7xl mx-auto px-4 pt-4 md:pt-6">
-        <HomeLocationControl
-          geoLoading={geoLoading}
-          geoActive={geoActive}
-          cityActive={cityActive}
-          userCity={userCity}
-          onNearMe={handleNearMe}
-          // The saved city applies, or the picker opens (MEH-1643); with a
-          // list city in use the tap opens the picker to change it.
-          onCity={handleDeliveryCta}
-          onPickCity={() => setLocationModalOpen(true)}
-        />
-      </div>
+      {/* Not a section: the city picker dialog, opened by the location row
+          above and by the day chip when no city is set (MEH-41). */}
+      <LocationModal
+        open={locationModalOpen}
+        onClose={closeDiscoveryLocation}
+        fulfillmentControl={fromHero ? <HomeFulfillmentChoice value={fulfillment} onChange={handleFulfillmentChange} /> : undefined}
+        onSelectCity={(city) => handleCitySelected(city, fromHero ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
+        onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero })}
+        savedCity={userCity}
+        currentCity={cityActive || ""}
+        onClearLocation={cityActive || geoActive ? handleClearLocation : undefined}
+      />
 
-      {/* ADR-046 #4 personal rows: a returning visitor continues where they
-          stopped (Amazon «Keep shopping for», Etsy «Jump back in»). Both rows
-          draw nothing when empty: favorites need a signed-in user with saved
-          businesses (MEH-2724); «צפית לאחרונה» holds space only when this
-          browser has viewed businesses (HomeStaticBlocks.jsx). */}
-      <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
-      <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
+      {/* ADR-046 #5 + #6: the category tiles (what the site sells, high on
+          the page, Baymard) at the top of this section, then the businesses
+          with their filters right on the list they change. The heart of the
+          page. */}
+      <HomeProducersGrid
+        locationControlProps={{
+          geoLoading, geoActive, cityActive, userCity,
+        }}
+        onNearMe={handleNearMe}
+        onSelectDayCity={(city) => handleCitySelected(city, { scroll: false })}
+        producers={producers}
+        producersLoading={producersLoading}
+        visibleProducers={visibleProducers}
+        hasMore={hasMore}
+        producersTotal={producersTotal}
+        visibleCount={visibleCount}
+        filters={filters}
+        chips={chips}
+        categories={categories}
+        onRemoveChip={handleRemoveChip}
+        onToggleChip={handleToggleChip}
+        onClearChips={handleClearChips}
+        onClearDelivery={handleClearDelivery}
+        onFulfillmentChange={handleFulfillmentChange}
+        onPickLocation={openDiscoveryLocation}
+        filterSheetOpen={filterSheetOpen}
+        onToggleFilterSheet={toggleFilterSheet}
+        onCloseFilterSheet={closeFilterSheet}
+        onClearCategory={handleClearCategory}
+        onCategorySelect={handleCategorySelect}
+        onClearLocation={handleClearLocation}
+        onLoadMore={handleLoadMore}
+        initialChipGate={initialChipGate}
+        catalogSeed={initialCatalogWhole ? initialProducers : null}
+        initialCategoryIds={initialCategoryIds}
+        geoActive={geoActive}
+        cityActive={cityActive}
+        daysActive={daysActive}
+        onSelectDay={handleDaySelected}
+        onClearDays={handleClearDays}
+        geoEmptyNotice={geoEmptyNotice}
+        regionFallback={regionFallback}
+      />
 
-      {/* ADR-046 #4b Friday strip: Thursday 18:00 to Friday 14:00 only
+      {/* ADR-046 #6a Friday strip: Thursday 18:00 to Friday 14:00 only
           (MEH-50), the businesses that still deliver for Shabbat, so it sits
-          just before the full list. MEH-3860: until the client knows
+          just after the main discovery list. MEH-3860: until the client knows
           (fridayMode === null: server HTML and hydration), a skeleton holds
           the slot and CSS shows it only in Friday mode (data-friday-mode, set
           before the first paint), so nothing moves. */}
@@ -157,51 +197,10 @@ export default function HomeClient({
         <FridayDeliveryStrip city={userCity} initialProducers={initialFriday} />
       )}
 
-      {/* Not a section: the city picker dialog, opened by the location row
-          above and by the day chip when no city is set (MEH-41). */}
-      <LocationModal
-        open={locationModalOpen}
-        onClose={() => setLocationModalOpen(false)}
-        onSelectCity={handleCitySelected}
-      />
-
-      {/* ADR-046 #5 + #6: the category tiles (what the site sells, high on
-          the page, Baymard) at the top of this section, then the businesses
-          with their filters right on the list they change. The heart of the
-          page. */}
-      <HomeProducersGrid
-        producers={producers}
-        producersLoading={producersLoading}
-        visibleProducers={visibleProducers}
-        hasMore={hasMore}
-        producersTotal={producersTotal}
-        visibleCount={visibleCount}
-        filters={filters}
-        chips={chips}
-        categories={categories}
-        onRemoveChip={handleRemoveChip}
-        onToggleChip={handleToggleChip}
-        onClearChips={handleClearChips}
-        filterSheetOpen={filterSheetOpen}
-        onToggleFilterSheet={toggleFilterSheet}
-        onCloseFilterSheet={closeFilterSheet}
-        onClearCategory={handleClearCategory}
-        onCategorySelect={handleCategorySelect}
-        onClearLocation={handleClearLocation}
-        onLoadMore={handleLoadMore}
-        onSurprise={handleSurprise}
-        hasProducers={statsProducersCount > 0}
-        initialChipGate={initialChipGate}
-        catalogSeed={initialCatalogWhole ? initialProducers : null}
-        initialCategoryIds={initialCategoryIds}
-        geoActive={geoActive}
-        cityActive={cityActive}
-        daysActive={daysActive}
-        onSelectDay={handleDaySelected}
-        onClearDays={handleClearDays}
-        geoEmptyNotice={geoEmptyNotice}
-        regionFallback={regionFallback}
-      />
+      {/* ADR-046 #6b: keep the personal shelves and Back behavior, but
+          discovery must not wait for logged-in favorites or browsing history. */}
+      <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
+      <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
 
       {/* ADR-046 #7 secondary content, AFTER the businesses so it never
           pushes them off the first screen. Each block hides itself when it has
@@ -240,7 +239,7 @@ export default function HomeClient({
       {/* «איך היה אצל X?» for a contact 2 to 14 days ago (MEH-4092). */}
       <HomeReviewNudge />
 
-      <HomeCTA />
+      <HomeCTA communityProducersCount={communityProducersCount} />
 
       {/* Not a section: floating back-to-top for the long scroll (MEH-1309),
           above the chat button. */}

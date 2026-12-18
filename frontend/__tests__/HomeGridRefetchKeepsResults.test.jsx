@@ -62,6 +62,17 @@ describe("HomeProducersGrid refetch (MEH-3821)", () => {
     expect(screen.queryByTestId("home-producers-results")).toBeNull();
   });
 
+  it("keeps painted cards independent of reveal effects and later rows", () => {
+    const { rerender } = render(<HomeProducersGrid {...props()} />);
+    const grid = screen.getByTestId("home-producers-grid");
+    const first = screen.getAllByTestId("card")[0];
+    expect(first.parentElement).toBe(grid);
+    expect(grid.className).not.toContain("auto-rows-fr");
+    const expanded = [...rows, { id: "c", name: "גימל" }, { id: "d", name: "דלת" }];
+    rerender(<HomeProducersGrid {...props({ producers: expanded, visibleProducers: expanded })} />);
+    expect(screen.getAllByTestId("card")[0]).toBe(first);
+  });
+
   it("a refetch after the first paint keeps the cards, dimmed and busy; no skeleton", () => {
     const { rerender } = render(<HomeProducersGrid {...props()} />);
     expect(screen.getByTestId("home-producers-results")).not.toHaveAttribute("aria-busy");
