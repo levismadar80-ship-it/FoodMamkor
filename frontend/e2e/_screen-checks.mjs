@@ -501,6 +501,188 @@ export async function discoveryChecks(page) {
 }
 
 /**
+ * Where a page's main actions sit on a computer screen (WARN). Added 16/12/2026
+ * after the business page's AI-assistant entry sat ~1.6 screens down in the
+ * main column while the side column beside it was empty from y≈560: the
+ * phone/desktop parity check (spec 69) compares WHICH controls appear, never
+ * WHERE, so it could not see it.
+ *
+ * Runs at widths of 1024 and up only (below that the page is one column).
+ * A key action is found two ways, so a copy change cannot hide it:
+ * - by a stable test id (KEY_ACTION_IDS): the business contact card, the
+ *   on-site order button, the AI-assistant entry, the event/workshop sign-up
+ *   button, the /join button;
+ * - by its words (KEY_ACTION_LABEL): «להזמנה», «להרשמה», «אני רוצה
+ *   להצטרף», «לשריין…», «מצטרפים», «שליחת הודעה בוואטסאפ», «התקשרו»…
+ *   A control inside a repeated item (a card in a list) is not a page's main
+ *   action and is skipped; so is a fixed bar (it is always on screen). A
+ *   sticky side column is measured where it sits on load.
+ *
+ * It flags a key action whose top is below the first screen while a column
+ * beside it (a grid or flex sibling that does not overlap it sideways) has
+ * its last text, image, control or drawn box at least MIN_GAP px higher, and
+ * that end is inside the first screen or half a screen or more above the
+ * action: there was room for the action where the visitor already looks. NN/g's eye-tracking: the first screen gets 57% of
+ * viewing time, the second 17% (nngroup.com/articles/scrolling-and-attention).
+ * A key action below the fold with no column beside it is only listed in
+ * `metrics.keyActions`, for the reviewer: a long one-column page is a design
+ * choice, not a measurable fault.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function placementChecks(page) {
+  return page.evaluate(() => {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const MIN_DESKTOP = 1024;
+    const MIN_GAP = 120;
+    const MIN_COLUMN_W = 160;
+    const MIN_FIRST_SCREEN_OVERLAP = 24;
+    const out = [];
+    const keyActions = [];
+    if (W < MIN_DESKTOP || H <= 0 || window.scrollX !== 0 || window.scrollY !== 0) {
+      return { out, metrics: { keyActions, measured: false } };
+    }
+
+    const KEY_ACTION_IDS = [
+      ["contact", '[data-testid="contact-card"]'],
+      ["order", '[data-testid="site-order-cta"]'],
+      ["assistant", '[data-testid="business-chat-prompt"]'],
+      ["sign-up", '[data-testid="registration-open"]'],
+      ["join", '[data-testid="join-cta"]'],
+    ];
+    const KEY_ACTION_LABEL =
+      /^(להזמנה|הזמנה ב|להזמנת מקום|להרשמה|הרשמה ל|הרשמה בוואטסאפ|אני רוצה להצטרף|כניסה להצטרפות|להצטרף לרשימת|לשריין|מצטרפים|הצטרפו|שליחת הודעה בוואטסאפ|התקשרו|לשאול את)/;
+    const CONTROLS = 'a[href],button,[role="button"]';
+    const REPEATED = 'li,tr,[role="listitem"],[role="row"],[role="option"]';
+    const EXCLUDED = 'nav,[role="navigation"],[inert],[hidden],[aria-hidden="true"],[role="dialog"],dialog';
+    const inRepeatedItem = (el) => {
+      if (el.closest(REPEATED)) return true;
+      // A standalone event/business article can contain the page's action.
+      for (let item = el.closest("article"); item; item = item.parentElement?.closest("article")) {
+        if ([...(item.parentElement?.children || [])].some((other) => other !== item && other.matches("article"))) {
+          return true;
+        }
+      }
+      return false;
+    };
+    const norm = (t) => (t || "").replace(/\s+/g, " ").trim();
+    const isVisible = (el) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      if (r.width <= 1 || r.height <= 1 || s.visibility !== "visible" || s.display === "none") return false;
+      for (let n = el; n; n = n.parentElement) {
+        if (getComputedStyle(n).opacity === "0") return false;
+      }
+      return true;
+    };
+    const pinned = (el) => {
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        // Fixed only: a sticky column sits at its natural place on load, and
+        // that place is what the first screen shows.
+        if (getComputedStyle(n).position === "fixed") return true;
+      }
+      return false;
+    };
+    const pageTop = (el) => el.getBoundingClientRect().top;
+
+    const main = document.querySelector("main") || document.body;
+    const found = new Map();
+    const eligible = (el) => !found.has(el) && !el.closest(EXCLUDED) &&
+      isVisible(el) && !pinned(el) && !inRepeatedItem(el) &&
+      ![...found.keys()].some((outer) => outer.contains(el));
+    // querySelectorAll returns document order, so an eligible named container
+    // wins over a named descendant regardless of selector priority.
+    main.querySelectorAll(KEY_ACTION_IDS.map(([, sel]) => sel).join(",")).forEach((el) => {
+      if (!eligible(el)) return;
+      const [kind] = KEY_ACTION_IDS.find(([, sel]) => el.matches(sel));
+      found.set(el, kind);
+    });
+    main.querySelectorAll(CONTROLS).forEach((el) => {
+      if (!eligible(el)) return;
+      const l = norm(el.getAttribute("aria-label")) || norm(el.innerText || el.textContent);
+      if (KEY_ACTION_LABEL.test(l)) found.set(el, `"${l.slice(0, 30)}"`);
+    });
+
+    /** Bottom (page y) of the last text or image inside `col`. */
+    const contentBottom = (col) => {
+      let bottom = pageTop(col);
+      const walker = document.createTreeWalker(col, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || !n.parentElement || !isVisible(n.parentElement)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) if (r.height > 0) bottom = Math.max(bottom, r.bottom);
+      }
+      // Images and controls, and a drawn box (a card's background or border,
+      // a map tile pane): all of it is something on the screen.
+      const drawn = (el) => {
+        const s = getComputedStyle(el);
+        const bg = s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent";
+        return bg || s.backgroundImage !== "none" || parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderBottomWidth) > 0;
+      };
+      // The column itself too: an aside that carries the card's background.
+      [col, ...col.querySelectorAll("*")].forEach((el) => {
+        if (!isVisible(el)) return;
+        if (el.matches("img,svg,video,canvas,iframe,input,select,textarea,button") || drawn(el)) {
+          bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+        }
+      });
+      return bottom;
+    };
+
+    /** The columns beside `el`: siblings of one of its ancestors that sit next to it, not above or below. */
+    const besideColumns = (el) => {
+      for (let a = el; a && a !== document.body && a.parentElement; a = a.parentElement) {
+        const display = getComputedStyle(a.parentElement).display;
+        if (!/^(?:(?:inline-)?(?:grid|flex)|(?:inline|block) (?:grid|flex))$/.test(display)) continue;
+        if (!isVisible(a) || pinned(a)) continue;
+        const ra = a.getBoundingClientRect();
+        const sibs = [...a.parentElement.children].filter((s) => {
+          if (s === a || !isVisible(s) || pinned(s)) return false;
+          const position = getComputedStyle(s).position;
+          if (position === "absolute" || position === "fixed") return false;
+          const rs = s.getBoundingClientRect();
+          const apart = rs.right <= ra.left + 1 || rs.left >= ra.right - 1;
+          const sameBand = Math.min(H, rs.bottom, ra.bottom) - Math.max(0, rs.top, ra.top) >= MIN_FIRST_SCREEN_OVERLAP;
+          return apart && sameBand && rs.width >= MIN_COLUMN_W;
+        });
+        if (sibs.length) return sibs;
+      }
+      return [];
+    };
+
+    // One warning per kind: a row of cards with the same «להרשמה» button is
+    // one finding, not one per card.
+    const flagged = new Set();
+    for (const [el, kind] of found) {
+      const y = Math.round(pageTop(el));
+      const row = { kind, y, screens: Math.round((y / H) * 10) / 10, sideEmptyFrom: null };
+      if (y >= H) {
+        const cols = besideColumns(el);
+        if (cols.length) {
+          const sideBottom = Math.round(Math.max(...cols.map(contentBottom)));
+          row.sideEmptyFrom = sideBottom;
+          // Room beside it inside the first screen, or room that would lift
+          // it by half a screen or more (a side card that ends just past the
+          // fold, 1024×768 on the business page: 792 vs an action at 1303).
+          const gap = y - sideBottom;
+          if (gap >= MIN_GAP && (sideBottom < H || gap >= H / 2) && !flagged.has(kind)) {
+            flagged.add(kind);
+            out.push({
+              severity: "WARN",
+              checkName: "Main action below the first screen beside an empty column",
+              detail: `${kind} at y=${y} (${row.screens} screens down, first screen ${H}px); the column beside it is empty from y=${sideBottom} (${gap}px)`,
+            });
+          }
+        }
+      }
+      keyActions.push(row);
+    }
+    return { out, metrics: { keyActions, measured: true } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -512,12 +694,14 @@ export async function screenChecks(page, label = "") {
   const images = await imageChecks(page);
   const axe = await axeChecks(page);
   const discovery = await discoveryChecks(page);
+  const placement = await placementChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
     ...images.noAlt.map((s) => `[HIGH] Image without alt: ${s}`),
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
     ...discovery.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...placement.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement };
 }

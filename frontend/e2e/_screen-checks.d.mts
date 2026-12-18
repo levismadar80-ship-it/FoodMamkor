@@ -15,6 +15,14 @@ export type DiscoveryResult = {
   metrics: { cls: number | null; firstScreenControls: number; searchFields: number };
 };
 export function discoveryChecks(page: Page): Promise<DiscoveryResult>;
+export type PlacementResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: {
+    measured: boolean;
+    keyActions: { kind: string; y: number; screens: number; sideEmptyFrom: number | null }[];
+  };
+};
+export function placementChecks(page: Page): Promise<PlacementResult>;
 export function screenChecks(
   page: Page,
   label?: string,
@@ -25,4 +33,5 @@ export function screenChecks(
   images: { broken: string[]; noAlt: string[] };
   axe: Awaited<ReturnType<typeof axeChecks>>;
   discovery: DiscoveryResult;
+  placement: PlacementResult;
 }>;
