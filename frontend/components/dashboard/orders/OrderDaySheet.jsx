@@ -82,9 +82,9 @@ function PlaceSection({ id, title, groups, onlyHref = null }) {
               {t("group", { label: isolate(group.label), count: group.orders.length })}
             </Heading>
           )}
-          {onlyHref && group.label && (
+          {onlyHref && (
             <Link href={onlyHref(group.label)} className="inline-flex items-center min-h-touch text-sm font-semibold print:hidden" data-testid="order-day-only-link">
-              {t("only_group", { label: isolate(group.label) })}
+              {t("only_group", { label: isolate(group.label || title) })}
             </Link>
           )}
           <ul className="divide-y divide-border">

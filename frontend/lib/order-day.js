@@ -94,7 +94,8 @@ export function groupDay(orders, day) {
   };
 }
 
-/** @typedef {{kind: "all"} | {kind: "invalid"} | {kind: "point" | "zone", label: string}} DayPlace */
+/** @typedef {"pickup-unlabelled" | "delivery-unlabelled"} UnlabelledDayScope */
+/** @typedef {{kind: "all"} | {kind: "invalid"} | {kind: "point" | "zone", label: string} | {kind: "scope", key: UnlabelledDayScope}} DayPlace */
 
 /** Parse one explicit named scope. An empty, repeated or mixed selector is
  * not an unfiltered request and must not display the full day's orders.
@@ -104,11 +105,36 @@ export function groupDay(orders, day) {
 export function dayPlace(search) {
   const points = search.getAll("point");
   const zones = search.getAll("zone");
-  const count = points.length + zones.length;
+  const scopes = search.getAll("scope");
+  const count = points.length + zones.length + scopes.length;
   if (count === 0) return { kind: "all" };
+  if (count !== 1) return { kind: "invalid" };
+  if (scopes.length) {
+    const key = scopes[0];
+    return key === "pickup-unlabelled" || key === "delivery-unlabelled"
+      ? { kind: "scope", key }
+      : { kind: "invalid" };
+  }
   const label = (points[0] ?? zones[0] ?? "").trim();
-  if (count !== 1 || !label) return { kind: "invalid" };
+  if (!label) return { kind: "invalid" };
   return { kind: points.length === 1 ? "point" : "zone", label };
+}
+
+/** @param {DayPlace} scope */
+export function dayPlaceQuery(scope) {
+  if (scope.kind === "scope") return `&scope=${scope.key}`;
+  if (scope.kind === "point" || scope.kind === "zone") return `&${scope.kind}=${encodeURIComponent(scope.label)}`;
+  return "";
+}
+
+/** The business DTO omits the sole point/zone's label; scope only that unnamed bucket.
+ * @param {"point" | "zone"} kind
+ * @param {string} label
+ * @returns {DayPlace}
+ */
+export function dayGroupScope(kind, label) {
+  if (label) return { kind, label };
+  return { kind: "scope", key: kind === "point" ? "pickup-unlabelled" : "delivery-unlabelled" };
 }
 
 /** Keep one group in its own pickup/delivery namespace, or no rows.
@@ -118,13 +144,15 @@ export function dayPlace(search) {
  */
 export function filterToGroup(day, scope) {
   if (scope.kind === "all") return day;
-  const pickups = scope.kind === "point" ? day.pickups.filter((place) => place.label === scope.label) : [];
-  const deliveries = scope.kind === "zone" ? day.deliveries.filter((place) => place.label === scope.label) : [];
+  const pickupLabel = scope.kind === "point" ? scope.label : scope.kind === "scope" && scope.key === "pickup-unlabelled" ? "" : null;
+  const deliveryLabel = scope.kind === "zone" ? scope.label : scope.kind === "scope" && scope.key === "delivery-unlabelled" ? "" : null;
+  const pickups = pickupLabel === null ? [] : day.pickups.filter((place) => place.label === pickupLabel);
+  const deliveries = deliveryLabel === null ? [] : day.deliveries.filter((place) => place.label === deliveryLabel);
   const count = [...pickups, ...deliveries].reduce((sum, place) => sum + place.orders.length, 0);
   return { count, pickups, deliveries };
 }
 
-/** How many named places the day splits into: the per-place link shows from 2. */
+/** How many separately printable groups the day splits into. */
 export function placeCount(/** @type {ReturnType<typeof groupDay>} */ day) {
   return day.pickups.length + day.deliveries.length;
 }

@@ -31,7 +31,7 @@ import Link from "@/components/ui/Link";
 import { useRouter } from "@/i18n/navigation";
 import { loadAcceptedOrders } from "@/lib/product-orders";
 import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
-import { dayPlace, filterToGroup, groupDay, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
+import { dayGroupScope, dayPlace, dayPlaceQuery, filterToGroup, groupDay, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
 import useIsraelToday from "@/lib/use-israel-today";
 import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
 
@@ -101,8 +101,10 @@ export default function DaySheetClient() {
   // MEH-4232: parse one named scope, and treat malformed scopes as empty.
   const scope = dayPlace(search);
   const filtered = scope.kind !== "all";
-  const validPlace = scope.kind === "point" || scope.kind === "zone";
-  const placeQuery = validPlace ? `&${scope.kind}=${encodeURIComponent(scope.label)}` : "";
+  const placeLabel = scope.kind === "point" || scope.kind === "zone"
+    ? scope.label
+    : scope.kind === "scope" ? t(scope.key === "pickup-unlabelled" ? "day.pickups" : "day.deliveries") : null;
+  const placeQuery = dayPlaceQuery(scope);
   const { orders, prep, failed, prepFailed, retry } = useDayData();
   // MEH-4462: a day with only a group buy or bags is a working day too.
   const toolDays = (prep ?? []).filter((d) => hasToolLines({ day: d }) && d.day >= today).map((d) => d.day);
@@ -117,8 +119,8 @@ export default function DaySheetClient() {
   const withTools = hasToolLines({ day: prepDay });
   const dayHref = `${ORDERS_PATH}/day?d=${day}`;
   const canSplit = Boolean(whole) && !filtered && placeCount(whole) > 1;
-  const pointHref = canSplit ? (/** @type {string} */ label) => `${dayHref}&point=${encodeURIComponent(label)}` : null;
-  const zoneHref = canSplit ? (/** @type {string} */ label) => `${dayHref}&zone=${encodeURIComponent(label)}` : null;
+  const pointHref = canSplit ? (/** @type {string} */ label) => `${dayHref}${dayPlaceQuery(dayGroupScope("point", label))}` : null;
+  const zoneHref = canSplit ? (/** @type {string} */ label) => `${dayHref}${dayPlaceQuery(dayGroupScope("zone", label))}` : null;
   const hasWork = Boolean(groups && (groups.count > 0 || withTools));
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 print:p-0 space-y-4" data-testid="order-day-page">
@@ -152,7 +154,7 @@ export default function DaySheetClient() {
       {scope.kind !== "invalid" && <DayChips days={days} day={day} placeQuery={placeQuery} />}
       {filtered && (
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-text" data-testid="order-day-filtered">
-          {validPlace && <span className="font-semibold">{t("day.only_shown", { label: isolate(scope.label) })}</span>}
+          {placeLabel && <span className="font-semibold">{t("day.only_shown", { label: isolate(placeLabel) })}</span>}
           <Link href={dayHref} className="inline-flex items-center min-h-touch font-semibold print:hidden" data-testid="order-day-show-all">
             {t("day.show_all")}
           </Link>

@@ -78,6 +78,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Security model → [`docs/SECURITY.md`](./SECURITY.md)
 - Who/what has access (apps, bots, tokens, external accounts) → [`docs/ACCESS.md`](./ACCESS.md)
 - Migrations workflow → [`docs/MIGRATIONS.md`](./MIGRATIONS.md)
+- Known technical debt we chose not to fix yet, with when each is due → [`docs/TECH_DEBT.md`](./TECH_DEBT.md)
 - Design tokens + voice → [`docs/DESIGN.md`](./DESIGN.md)
 - Bug patterns → [`docs/BUG_PATTERNS.md`](./BUG_PATTERNS.md)
 - **Permanent decisions → [`docs/decisions/README.md`](./decisions/README.md)** (NOT `LOCKED_DECISIONS.md` — deprecated, migrating into ADRs)

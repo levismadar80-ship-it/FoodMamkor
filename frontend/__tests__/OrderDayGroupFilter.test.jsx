@@ -125,6 +125,39 @@ describe("DaySheetClient with ?point= / ?zone=", () => {
     expect(screen.getByTestId("order-day-page")).toHaveTextContent("050-111-1111");
   });
 
+  it("one unnamed pickup point plus one unnamed delivery zone: both groups can print separately", async () => {
+    accepted.mockResolvedValue([{ ...A, place_label: null }, { ...Z, place_label: null }]);
+    show("d=2026-12-04");
+    await screen.findByTestId("order-day-sheet");
+    const pickup = within(screen.getByTestId("order-day-pickups")).getByTestId("order-day-only-link");
+    const delivery = within(screen.getByTestId("order-day-deliveries")).getByTestId("order-day-only-link");
+    expect(pickup).toHaveAttribute("href", "/producer/dashboard/orders/day?d=2026-12-04&scope=pickup-unlabelled");
+    expect(delivery).toHaveAttribute("href", "/producer/dashboard/orders/day?d=2026-12-04&scope=delivery-unlabelled");
+  });
+
+  it.each([
+    ["pickup-unlabelled", "אורנה אלפא", "זהבה זטא", "עוגת א"],
+    ["delivery-unlabelled", "זהבה זטא", "אורנה אלפא", "חלה"],
+  ])("an explicit %s scope prints only its own unnamed bucket", async (scope, shown, excluded, packed) => {
+    accepted.mockResolvedValue([{ ...A, place_label: null }, { ...Z, place_label: null }, B]);
+    show(`d=2026-12-04&scope=${scope}`);
+    await screen.findByTestId("order-day-sheet");
+    const page = screen.getByTestId("order-day-page");
+    expect(within(page).getAllByTestId("order-day-row")).toHaveLength(1);
+    expect(page).toHaveTextContent(shown);
+    expect(page).not.toHaveTextContent(excluded);
+    expect(page).not.toHaveTextContent("בנימין בטא");
+    expect(screen.getByTestId("order-day-pack")).toHaveTextContent(packed);
+    expect(screen.getByTestId("order-day-print")).toBeInTheDocument();
+  });
+
+  it("a single real unnamed pickup bucket has no split link", async () => {
+    accepted.mockResolvedValue([{ ...A, place_label: null }]);
+    show("d=2026-12-04");
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.queryByTestId("order-day-only-link")).toBeNull();
+  });
+
   it("filter on: point B's list holds no name, phone, or pack line of point A or the zone", async () => {
     accepted.mockResolvedValue([A, B, B2, Z]);
     show(`d=2026-12-04&point=${encodeURIComponent("נקודה ב")}`);
@@ -199,6 +232,10 @@ describe("DaySheetClient with ?point= / ?zone=", () => {
     ["blank zone", "zone=%20"],
     ["duplicate point", "point=pointA&point=pointA"],
     ["duplicate zone", "zone=zoneB&zone=zoneB"],
+    ["unknown scope", "scope=unrecognised"],
+    ["blank scope", "scope="],
+    ["duplicate scopes", "scope=pickup-unlabelled&scope=pickup-unlabelled"],
+    ["scope mixed with a named selector", "scope=pickup-unlabelled&point=pointA"],
   ])("a %s selector is empty with explicit recovery, never full day or printable", async (_case, query) => {
     accepted.mockResolvedValue([{ ...A, place_label: "pointA" }, { ...Z, place_label: "zoneB" }]);
     show(`d=2026-12-04&${query}`);
