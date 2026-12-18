@@ -466,16 +466,30 @@ describe("useProducersFeed — MEH-4694 walks every /producers page", () => {
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps one row per business id when pages overlap", async () => {
-    const { getAllProducerPages } = await import("@/app/[locale]/map/state/useProducersFeed");
+  it("keeps one valid row per business id when pages overlap", async () => {
     api.get.mockImplementation((url, config) => {
+      if (url !== "/producers") return Promise.resolve({ data: [] });
       if (config?.params?.cursor === "c2") {
         return Promise.resolve({ data: [{ id: 2, name: "שני" }, { id: 3, name: "שלישי" }], headers: {} });
       }
       return Promise.resolve({ data: [{ id: 1, name: "ראשון" }, { id: 2, name: "שני" }], headers: { "x-next-cursor": "c2" } });
     });
-    const r = await getAllProducerPages({});
-    expect(r.data.map((p) => p.id)).toEqual([1, 2, 3]);
+    const { result } = renderHook(() => useProducersFeed());
+    await waitFor(() => expect(result.current.allProducers.map((p) => p.id)).toEqual([1, 2, 3]));
+    expect(result.current.catalogSnapshot.map((p) => p.id)).toEqual([1, 2, 3]);
+  });
+
+  it("an invalid first row never hides a valid same-id row on the next page", async () => {
+    api.get.mockImplementation((url, config) => {
+      if (url !== "/producers") return Promise.resolve({ data: [] });
+      if (config?.params?.cursor === "c2") return Promise.resolve({ data: [{ id: 1, name: "תקין" }] });
+      return Promise.resolve({ data: [{ id: 1, name: 41 }], headers: { "x-next-cursor": "c2" } });
+    });
+    const { result } = renderHook(() => useProducersFeed());
+    await waitFor(() => expect(result.current.allProducers.map((p) => p.name)).toEqual(["תקין"]));
+    expect(result.current.catalogSnapshot.map((p) => p.name)).toEqual(["תקין"]);
+    expect(result.current.loadError).toBe(false);
+    expect(showToast.error).not.toHaveBeenCalled();
   });
 
   it("rows with no id are not deduped away, so the schema check still rejects them", async () => {
@@ -485,7 +499,7 @@ describe("useProducersFeed — MEH-4694 walks every /producers page", () => {
     expect(r.data).toHaveLength(2);
   });
 
-  it("an incomplete feed is the error state: empty list, so a saved selection is kept", async () => {
+  it("an incomplete feed is the error state, not a partial list or authoritative snapshot", async () => {
     api.get.mockImplementation((url) => {
       if (url !== "/producers") return Promise.resolve({ data: [] });
       return Promise.resolve({ data: [{ id: 1, name: "עסק" }], headers: { "x-next-cursor": "same" } });

@@ -18,7 +18,7 @@ import { cityParams } from "@/lib/map-city-params";
 // - a cursor that repeats, or one still there after MAX_FEED_PAGES, rejects
 //   with FeedIncompleteError, so the caller shows its error state instead of a
 //   partial list that would hide businesses and erase a saved selection;
-// - a business seen twice keeps its first row;
+// - callers validate every page row before keeping the first valid row per id;
 // - a non-list page is handed on as is, and the schema check in the caller
 //   turns it into the existing error state.
 export const MAX_FEED_PAGES = 50;
@@ -42,16 +42,18 @@ export async function getAllProducerPages(params = {}, shouldStop = () => false)
     cursor = next.headers?.["x-next-cursor"];
   }
   if (shouldStop()) throw new FeedWalkStopped("superseded");
+  return { ...first, data: rows };
+}
+
+/** Keep the first valid row in its original order when cursor pages overlap. */
+function uniqueProducerRows(rows) {
   const seenIds = new Set();
-  const unique = rows.filter((row) => {
-    // A row with no id is kept, so the schema check rejects the page.
-    if (row?.id == null) return true;
+  return rows.filter((row) => {
     const key = String(row.id);
     if (seenIds.has(key)) return false;
     seenIds.add(key);
     return true;
   });
-  return { ...first, data: unique };
 }
 
 /**
@@ -184,7 +186,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
         }
         // MEH-2170: only the mount call asks for the snapshot; a failed or
         // malformed first load leaves it null (no gating), by design.
-        if (snapshot) setCatalogSnapshot(parsed.data);
+        if (snapshot) setCatalogSnapshot(uniqueProducerRows(parsed.data));
         // MEH-2049: a newer load owns the list (and, if this was the snapshot,
         // supersedes its chained `then` — that newer load already carries the
         // filters).
@@ -197,7 +199,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
           then();
           return;
         }
-        setAllProducers(parsed.data);
+        setAllProducers(uniqueProducerRows(parsed.data));
         setLoadError(false);
       })
       .catch((reason) => {
@@ -242,7 +244,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
           handleLoadFailure(parsed.error.issues);
           return;
         }
-        setAllProducers(parsed.data);
+        setAllProducers(uniqueProducerRows(parsed.data));
         setLoadError(false);
       })
       .catch((reason) => {
