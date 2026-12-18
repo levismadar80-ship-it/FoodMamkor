@@ -17,12 +17,12 @@
 // opened: an unresolvable sameAs is worse than an absent one, because it
 // asserts an identity nobody can verify.
 const BRAND_PROFILES = Object.freeze([
-  { network: "instagram", url: "https://www.instagram.com/meha_makor", footer: true },
+  { network: "instagram", url: "https://www.instagram.com/mehamakor", footer: true },
   { network: "facebook", url: "https://www.facebook.com/mehamakor", footer: true },
   { network: "tiktok", url: "https://www.tiktok.com/@mehamakor", footer: true },
   { network: "youtube", url: "https://www.youtube.com/@Mehamakor", footer: true },
   { network: "linkedin", url: "https://www.linkedin.com/company/mehamakor", footer: false },
-  { network: "threads", url: "https://www.threads.com/@meha_makor", footer: false },
+  { network: "threads", url: "https://www.threads.com/@mehamakor", footer: false },
   { network: "pinterest", url: "https://www.pinterest.com/mehamakor/", footer: false },
   { network: "youtube-channel", url: "https://www.youtube.com/channel/UCh8a2GIqOtUprieBd6Fxpgw", footer: false },
   // 11/12: identity profiles agent scanners count (ora.ai «JSON-LD entity
