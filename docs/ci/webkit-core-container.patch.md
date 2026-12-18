@@ -1,6 +1,6 @@
 # webkit-core-container — run the blocking WebKit job in the Playwright image (MEH-4716)
 
-State: **pending** (tag follow-up). 1e04a531 applied the patch with tag v1.65.2; staging then moved Playwright to 1.66.0 (#6768) and `WebkitCoreImage.test.js` went red, as designed. The one-token follow-up (`v1.65.2-noble` → `v1.66.0-noble`, sha256 below) is committed by the Chrome keeper.
+State: **applied** 18/12 by the Chrome keeper: 1e04a531 (patch, tag v1.65.2) and 3bc2eb1f (tag follow-up to v1.66.0 after #6768); sha256 of `.github/workflows/e2e.yml` read back from git equals the sum below.
 
 ## Why
 `Playwright E2E (WebKit core — blocking)` has a 30-minute timeout. Its step `npx playwright install --with-deps webkit` downloads ~190 MB of apt packages from the Ubuntu mirror on every run, because the browser cache holds the browser but not the system libraries (MEH-3153 note in the job). On 17/12 the mirror served 190 kB/s: the step took 17 minutes (job 154584560798, 19:01:11→19:18:25 UTC) and the job timed out twice (#6763, #6768). On a normal run the step takes 30–45 s and the tests 14–19 minutes (jobs 154562783313, 154543752959, 154479641118), so a slow mirror alone kills the job.
