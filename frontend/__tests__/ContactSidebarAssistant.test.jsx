@@ -127,13 +127,20 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
     const realComputedStyle = window.getComputedStyle.bind(window);
     const root = document.documentElement;
     const previousOffset = root.style.getPropertyValue("--section-nav-h");
+    const previousPriority = root.style.getPropertyPriority("--section-nav-h");
+    const originalHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
+    const observe = vi.fn();
     vi.stubGlobal("ResizeObserver", class {
-      observe() {}
+      observe = observe;
       disconnect() {}
     });
-    const { unmount } = wrap(<ContactSidebar producer={PRODUCER} isVacation={false} />);
+    let unmount;
     try {
-      const stack = screen.getByTestId("contact-sidebar").firstElementChild;
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
+      ({ unmount } = wrap(<ContactSidebar producer={PRODUCER} isVacation={false} />));
+      expect(observe).toHaveBeenCalledOnce();
+      const [[stack]] = observe.mock.calls;
+      expect(screen.getByTestId("contact-sidebar")).toContainElement(stack);
       vi.spyOn(stack, "getBoundingClientRect").mockImplementation(() => ({ height: 390 }));
       vi.spyOn(window, "getComputedStyle").mockImplementation((node, ...options) =>
         node === stack
@@ -141,15 +148,18 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
           : realComputedStyle(node, ...options),
       );
 
-      root.style.setProperty("--section-nav-h", "68px");
+      // Guarantee the first offset differs from the observer's initial value.
+      const fittingOffset = previousOffset === "68px" ? "67px" : "68px";
+      root.style.setProperty("--section-nav-h", fittingOffset);
       await waitFor(() => expect(stack).toHaveAttribute("data-sticky-fit"));
       // No window resize or stack ResizeObserver callback occurs here.
       root.style.setProperty("--section-nav-h", `${window.innerHeight - 390 - 100 + 10}px`);
       await waitFor(() => expect(stack).not.toHaveAttribute("data-sticky-fit"));
     } finally {
-      unmount();
-      if (previousOffset) root.style.setProperty("--section-nav-h", previousOffset);
+      unmount?.();
+      if (previousOffset) root.style.setProperty("--section-nav-h", previousOffset, previousPriority);
       else root.style.removeProperty("--section-nav-h");
+      if (originalHeight) Object.defineProperty(window, "innerHeight", originalHeight);
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
     }
