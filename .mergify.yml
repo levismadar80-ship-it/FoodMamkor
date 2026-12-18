@@ -110,3 +110,14 @@ merge_protections_settings:
             - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
     - label != do-not-merge
     - -draft
+
+# STAGING FIXES FIRST (18/12, Topaz: «תמנע מראש»). When staging itself is red,
+# every batch fails on the same test until the fix lands, and a fix that waits
+# behind those batches costs hours (#6826 waited behind #6838 on 18/12). A PR
+# with the label `staging-fix` goes to the front of the queue; it still needs
+# every queue and merge condition above, so nothing skips a check.
+priority_rules:
+  - name: staging fixes jump the queue
+    conditions:
+      - label=staging-fix
+    priority: high
