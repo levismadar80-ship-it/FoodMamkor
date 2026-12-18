@@ -32,3 +32,6 @@ backend/openapi.json merge=regen
 # the bytes exactly as committed on every platform (14 skill files are CRLF in
 # the repo, so eol=lf would change their locked hashes instead).
 .agents/skills/** -text
+# A skill's shell script still commits as LF (a CRLF shebang breaks Git Bash).
+# Every skill .sh is LF today, so this changes no locked hash.
+.agents/skills/**/*.sh text eol=lf
