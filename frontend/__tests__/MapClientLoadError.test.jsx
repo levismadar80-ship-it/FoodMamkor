@@ -247,7 +247,7 @@ describe("MapClient — the server's chip counts reach the filter hook (MEH-4109
 describe("MapClient — MEH-4694 resume saved selection after retry", () => {
   it("does not consume the saved selection on failure; retry restores it", async () => {
     const selected = { id: 101, name: "עסק בעמוד השני", lat: 32.8, lng: 35.0, locations: [] };
-    const saved = sessionStorage.getItem(MAP_VIEW_STATE_KEY);
+    sessionStorage.removeItem(MAP_VIEW_STATE_KEY);
     const { default: MapPage } = await import("@/app/[locale]/map/MapClient");
     writeMapSelection(selected.id, null, { camera: { lat: 32.8, lng: 35.0, zoom: 12 } });
     try {
@@ -266,8 +266,7 @@ describe("MapClient — MEH-4694 resume saved selection after retry", () => {
       expect(h.restoreSelection).toHaveBeenCalledTimes(1);
       expect(h.restoreSelection).toHaveBeenCalledWith(selected, null);
     } finally {
-      if (saved == null) sessionStorage.removeItem(MAP_VIEW_STATE_KEY);
-      else sessionStorage.setItem(MAP_VIEW_STATE_KEY, saved);
+      sessionStorage.removeItem(MAP_VIEW_STATE_KEY);
     }
   });
 });
