@@ -275,7 +275,7 @@ def test_owner_invite_checkout_does_not_starve_a_connection_holder(monkeypatch):
                 return await endpoint(
                     None,
                     None,
-                    SimpleNamespace(holder=holder, password="synthetic"),
+                    SimpleNamespace(holder=holder, password="example-placeholder"),
                     None,
                     session,
                 )
