@@ -468,3 +468,20 @@ describe("useProducersFeed — MEH-4694 a superseded walk stops", () => {
     expect(api.get).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useProducersFeed — MEH-4694 a failed later page", () => {
+  beforeEach(() => {
+    api.get.mockReset();
+    showToast.error.mockClear();
+  });
+  it("a network error on page 2 is the same error state as on page 1 (no half list)", async () => {
+    api.get.mockImplementation((url, config) => {
+      if (url !== "/producers") return Promise.resolve({ data: [] });
+      if (config?.params?.cursor === "c2") return Promise.reject(new Error("network"));
+      return Promise.resolve({ data: [{ id: 1, name: "עסק 1" }], headers: { "x-next-cursor": "c2" } });
+    });
+    const { result } = renderHook(() => useProducersFeed());
+    await waitFor(() => expect(showToast.error).toHaveBeenCalled());
+    expect(result.current.allProducers).toEqual([]);
+  });
+});
