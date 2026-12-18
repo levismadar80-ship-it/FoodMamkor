@@ -9,6 +9,8 @@ import reactHooks from "eslint-plugin-react-hooks";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
+import structural from "./eslint-rules/structural.mjs";
+import tsParser from "@typescript-eslint/parser";
 import testingLibrary from "eslint-plugin-testing-library";
 import vitestPlugin from "@vitest/eslint-plugin";
 
@@ -287,6 +289,34 @@ export default [
     files: ["**/*.{js,jsx}"],
     plugins: { "react-runtime": reactRuntime },
     rules: { "react-runtime/ref-needs-forward-ref": "warn" },
+  },
+
+  // AST coverage supplements the legacy guards until coverage/exception parity is proven.
+  {
+    files: ["{app,components,lib,hooks}/**/*.{ts,tsx}"],
+    languageOptions: { parser: tsParser },
+  },
+  {
+    files: ["{app,components,lib,hooks}/**/*.{js,jsx,mjs,ts,tsx}"],
+    plugins: { structural },
+    rules: {
+      "structural/producer-path-owner": "warn",
+      "structural/kept-page-motion": "warn",
+      "structural/no-route-push-state": "warn",
+      "structural/clipboard-owner": "warn",
+      "structural/map-attribution": "warn",
+    },
+  },
+
+  // Preserve the page/component-only domains of the old scans. The
+  // centered overlay, tab routing and full frontend map scans remain active.
+  {
+    files: ["{app,components}/**/*.{js,jsx,mjs,ts,tsx}"],
+    rules: {
+      "structural/dialog-contract": "warn",
+      "structural/date-format-owner": "warn",
+      "structural/tel-href-owner": "warn",
+    },
   },
 
   // ── MEH-1618: i18n literal gate ──────────────────────────────────────

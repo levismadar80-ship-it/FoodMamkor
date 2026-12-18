@@ -10,6 +10,19 @@ export function imageChecks(page: Page): Promise<{ broken: string[]; noAlt: stri
 export function axeChecks(
   page: Page,
 ): Promise<{ id: string; impact: string; count: number; sample: string[] }[]>;
+export type DiscoveryResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { cls: number | null; firstScreenControls: number; searchFields: number };
+};
+export function discoveryChecks(page: Page): Promise<DiscoveryResult>;
+export type PlacementResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: {
+    measured: boolean;
+    keyActions: { kind: string; y: number; screens: number; sideEmptyFrom: number | null }[];
+  };
+};
+export function placementChecks(page: Page): Promise<PlacementResult>;
 export function screenChecks(
   page: Page,
   label?: string,
@@ -19,4 +32,6 @@ export function screenChecks(
   layout: Awaited<ReturnType<typeof runLayoutChecks>>;
   images: { broken: string[]; noAlt: string[] };
   axe: Awaited<ReturnType<typeof axeChecks>>;
+  discovery: DiscoveryResult;
+  placement: PlacementResult;
 }>;

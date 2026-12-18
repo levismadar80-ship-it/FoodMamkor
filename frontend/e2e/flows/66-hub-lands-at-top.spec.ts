@@ -20,6 +20,7 @@ import { layoutSettled } from "./_layout-settled";
 {
   const path = "/events";
   const label = "אירועים";
+
   test(`footer «${label}» from the bottom of /about opens ${path} at the top`, async ({ page }) => {
     await page.route((u) => /\/api\/events\/upcoming\/?$/.test(u.pathname), (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: "[{}]" })

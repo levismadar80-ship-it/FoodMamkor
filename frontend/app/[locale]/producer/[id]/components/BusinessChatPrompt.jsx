@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useId, useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PaperPlaneTilt, Sparkle } from "@phosphor-icons/react";
 import { openBusinessChat } from "@/lib/business-chat";
@@ -13,6 +13,23 @@ import Pressable from "@/components/ui/Pressable";
 
 // The panel's own field has the same cap (components/ChatWidget.jsx input).
 const CHAT_MAX_CHARS = 500;
+
+const BusinessChatDraftContext = createContext(
+  /** @type {[string, (draft: string) => void] | null} */ (null),
+);
+
+/** @param {{ producerId: string, children: import("react").ReactNode }} props */
+export function BusinessChatDraftProvider({ producerId, children }) {
+  const [scope, setScope] = useState({ producerId, draft: "" });
+  // One draft for both responsive placements, never carried to another business.
+  if (scope.producerId !== producerId) setScope({ producerId, draft: "" });
+  const draft = scope.producerId === producerId ? scope.draft : "";
+  return (
+    <BusinessChatDraftContext.Provider value={[draft, (next) => setScope({ producerId, draft: next })]}>
+      {children}
+    </BusinessChatDraftContext.Provider>
+  );
+}
 
 /**
  * BusinessChatPrompt — the business page's way into the site chat (MEH-3489).
@@ -45,7 +62,9 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
   const t = useTranslations("chat.business");
   const tWa = useTranslations("whatsapp.question_chips");
   const preview = usePreviewMode();
-  const [draft, setDraft] = useState("");
+  const sharedDraft = useContext(BusinessChatDraftContext);
+  const localDraft = useState("");
+  const [draft, setDraft] = sharedDraft ?? localDraft;
   // The box renders twice on the page (main column below lg, side column at
   // lg+, one hidden at each width), so its title id must differ per copy.
   const titleId = useId();

@@ -15,8 +15,8 @@
  * Related:  app/[locale]/map/components/MobileSheetSelectedCard.jsx,
  *           components/MapBottomSheet.jsx
  */
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, fireEvent, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, fireEvent } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 // MEH-4622: the open-now / offers / contact / heart row has its own test.
@@ -31,7 +31,6 @@ import MobileSheetSelectedCard from "@/app/[locale]/map/components/MobileSheetSe
 import MapBottomSheet, { PEEK, HALF } from "@/components/MapBottomSheet";
 import NearMePill from "@/app/[locale]/map/components/NearMePill";
 
-afterEach(cleanup);
 
 const producer = { id: "p1", name: "biz" };
 

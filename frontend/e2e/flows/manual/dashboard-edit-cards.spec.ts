@@ -229,7 +229,7 @@ test.describe("edit tab — unsaved-changes guard", () => {
 
     await clickSaveAfterEdit(page, cardBody(page, "bio").getByRole("button", { name: "שמרו" }));
     await expect(banner(page)).toHaveCount(0);
-    expect(puts.length, "exactly one PUT must have left the client").toBe(1);
+    expect(puts, "exactly one PUT must have left the client").toHaveLength(1);
 
     let dialogs = 0;
     page.on("dialog", (d) => { dialogs += 1; void d.dismiss(); });
@@ -339,7 +339,7 @@ test.describe("edit tab — description card", () => {
     await clickSaveAfterEdit(page, cardBody(page, "bio").getByRole("button", { name: "שמרו" }));
     await expect(banner(page)).toHaveCount(0);
 
-    expect(puts.length).toBe(1);
+    expect(puts).toHaveLength(1);
     expect(puts[0]).toMatchObject({ description: "תיאור חדש", short_description: "משפט תדמית חדש" });
   });
 });
@@ -352,8 +352,8 @@ test.describe("edit tab — what's-this explainers", () => {
     await expect(btn, `control: ${testId} never rendered`).toBeVisible({ timeout: 15_000 });
     await expect(btn).toHaveText("מה זה?");
     await expect(btn).toHaveAttribute("aria-expanded", "false");
+    await expect(btn, "the trigger must control a panel").toHaveAttribute("aria-controls", /\S/);
     const panelId = await btn.getAttribute("aria-controls");
-    expect(panelId, "the trigger must control a panel").toBeTruthy();
     const panel = page.locator(`[id="${panelId}"]`);
     await expect(panel).toBeHidden();
     await btn.click();

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -42,7 +42,7 @@ describe("owner email unsubscribe page", () => {
   ])("%s → posts the token to the owner endpoint and names that category", async (kind, title) => {
     post.mockResolvedValue({ data: {} });
     renderPage("tok-1", kind);
-    await waitFor(() => expect(screen.getByRole("heading", { name: title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
     expect(post).toHaveBeenCalledWith("/owner-emails/unsubscribe", { token: "tok-1" });
     expect(screen.getByText(t.success_body)).toBeTruthy();
     expect(screen.getByRole("link", { name: tw.cta_home }).getAttribute("href")).toBe("/");
@@ -51,7 +51,7 @@ describe("owner email unsubscribe page", () => {
   it("an unknown kind in the address → the generic heading, never a raw key", async () => {
     post.mockResolvedValue({ data: {} });
     renderPage("tok-2", "whatever");
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.success_title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.success_title })).toBeTruthy();
   });
 
   it("no token → the invalid-link state, nothing posted", () => {

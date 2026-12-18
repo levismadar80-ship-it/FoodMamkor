@@ -53,7 +53,11 @@ async function reachDetails(page: Page): Promise<void> {
   await page.getByTestId("register-account-next").click();
   await expect(page.getByTestId("register-frame-details")).toBeVisible();
   await page.getByTestId("register-details-name").fill("גבינות השוק");
-  await page.getByTestId("register-details-phone").fill("0501234567");
+  // MEH-4653: a phone of its own. The shared 0501234567 is registered by
+  // other specs, so «כבר יש עמוד לעסק הזה» opened here only because of their
+  // leftover rows, and its late arrival moved the footer (CLS 0.108). Whether
+  // that notice keeps its place is spec 38's subject, not this one's.
+  await page.getByTestId("register-details-phone").fill(`054${String(Date.now()).slice(-7)}`);
   await pickCity(page.getByTestId("register-details-city"), "חיפה");
   await expect(page.getByTestId("register-fulfilment")).toBeVisible();
 }

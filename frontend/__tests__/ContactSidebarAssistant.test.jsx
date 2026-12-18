@@ -5,14 +5,17 @@
  * differ and each section must be named by its own heading.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import ContactSidebar from "@/app/[locale]/producer/[id]/components/ContactSidebar";
 import BusinessQuestions from "@/app/[locale]/producer/[id]/components/BusinessQuestions";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import { openBusinessChat } from "@/lib/business-chat";
+import { BusinessChatDraftProvider } from "@/app/[locale]/producer/[id]/components/BusinessChatPrompt";
 
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
+vi.mock("@/lib/business-chat", () => ({ openBusinessChat: vi.fn() }));
 
 const PRODUCER = {
   id: "11111111-2222-3333-4444-555555555555",
@@ -63,5 +66,37 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
       const heading = within(box).getByRole("heading", { level: 3 });
       expect(heading.id).toBe(box.getAttribute("aria-labelledby"));
     }
+  });
+  it("shares one page draft between responsive copies and clears both after one submit", () => {
+    const other = { ...PRODUCER, id: "22222222-3333-4444-5555-666666666666" };
+    const copies = (producer) => (
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <BusinessChatDraftProvider producerId={producer.id}>
+          <BusinessQuestions producer={producer} />
+          <ContactSidebar producer={producer} isVacation={false} />
+        </BusinessChatDraftProvider>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(copies(PRODUCER));
+    const [mobile, desktop] = screen.getAllByTestId("business-chat-form");
+    const mobileInput = within(mobile).getByTestId("business-chat-input");
+    const desktopInput = within(desktop).getByTestId("business-chat-input");
+    const question = "שאלה לדוגמה";
+    fireEvent.change(mobileInput, { target: { value: question } });
+    expect(desktopInput).toHaveValue(question);
+    expect(openBusinessChat).not.toHaveBeenCalled();
+    // A breakpoint change reveals the desktop copy; submit through that copy.
+    fireEvent.submit(desktop);
+    expect(openBusinessChat).toHaveBeenCalledOnce();
+    expect(openBusinessChat).toHaveBeenCalledWith(expect.objectContaining({ id: PRODUCER.id, ask: question }));
+    expect(mobileInput).toHaveValue("");
+    expect(desktopInput).toHaveValue("");
+
+    fireEvent.change(desktopInput, { target: { value: question } });
+    rerender(copies(other));
+    expect(screen.getAllByTestId("business-chat-input").map((input) => input.value)).toEqual(["", ""]);
+    rerender(copies(PRODUCER));
+    expect(screen.getAllByTestId("business-chat-input").map((input) => input.value)).toEqual(["", ""]);
+    expect(openBusinessChat).toHaveBeenCalledOnce();
   });
 });
