@@ -48,9 +48,18 @@ What it measures, and how to read it:
 | `Still loading` | a «טוען…» message was on screen | Not a finding: you measured too early. Wait for the loaded state and measure again. |
 | `Unintentional truncation` | text ends in a literal "..." | A finding unless the text really ends that way. |
 | `Broken image` / `Image without alt` | an image did not load, or has no alt | A finding. In the sandbox, check first that the host was reachable. |
+| `Search shown twice` | two search fields visible on one page | Always a finding (the 15/12 home page). |
+| `Same label on two controls` / `Same heading twice` | the same words on two or three controls, or on two headings, in `<main>` | A finding unless one is a sticky copy of the other on purpose; say which. A label on every card of a list is not reported. |
+| `Layout shift` | CLS above 0.1 since the page loaded (Chromium only) | A finding: name what moved. |
+| `Nothing to do in the first screen` | no control at all in the first screen | A finding on a page a visitor browses; read the screen. |
 | `axe <rule>` | critical or serious accessibility problem | A finding. `color-contrast` on BottomNav inactive labels, the dairy map card and the image-missing placeholder is known and deferred (MEH-919, MEH-815): name it, don't re-report it. |
 
 ## 2. Walk the checklist on the PNG
+
+A page a visitor browses to find a business (home, map, lists, a business
+page, events) also gets `docs/qa/discovery-page-checklist.md`; a whole-site
+pass starts from `scripts/qa/discovery-sweep.mjs`, not from screenshots taken
+by hand.
 
 Open each image and look. For each line, it either passes, is a finding, or
 is "not captured" (say which screenshot is missing).
@@ -77,6 +86,13 @@ is "not captured" (say which screenshot is missing).
 7. **New Hebrew text.** Any copy that appears for the first time went through
    `hebrew-content-writer` and `clarify`, and matches the card's approved
    table word for word.
+8. **Icons at their real size.** For every icon next to a word, cover the
+   word and name what the icon shows at the size it is drawn (often 14–16px).
+   If it reads as something else, that is a finding. On 15/12 the
+   «הזמנה במהמקור» bag drew as a square box at 14px; every test passed and
+   no reviewer was asked, because the question was not on this list. The same
+   icon for two different words, or two icons for one word across screens, is
+   a finding too.
 
 ## 3. Report
 

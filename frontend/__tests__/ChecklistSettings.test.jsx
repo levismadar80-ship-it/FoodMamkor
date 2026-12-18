@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
 import { renderHe as render } from "./helpers/render-with-he";
 import ChecklistSettings from "@/app/[locale]/admin/settings/ChecklistSettings";
 import api from "@/lib/api";
@@ -181,8 +181,6 @@ describe("ChecklistSettings", () => {
 
     api.get.mockResolvedValue({ data: ITEMS });
     fireEvent.click(screen.getByText("נסי שוב"));
-    await waitFor(() =>
-      expect(screen.getByDisplayValue("פרטים בסיסיים")).toBeInTheDocument(),
-    );
+    expect(await screen.findByDisplayValue("פרטים בסיסיים")).toBeInTheDocument();
   });
 });
