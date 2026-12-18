@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 26 direct backend reads · 27 frontend (site) · 29 frontend (tests and tooling) · 40 ops scripts · 20 GitHub Actions.
+56 Settings fields · 26 direct backend reads · 27 frontend (site) · 30 frontend (tests and tooling) · 40 ops scripts · 20 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -190,6 +190,7 @@
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
+| `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
