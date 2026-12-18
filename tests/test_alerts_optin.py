@@ -6,6 +6,7 @@ upsert now rejects whatsapp_opt_in=true with 422 when the user has no phone,
 so the UI can collect one just-in-time instead of promising undelivered alerts.
 """
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _favorite(client, user, producer):
@@ -24,7 +25,7 @@ class TestWhatsAppOptInRequiresPhone:
             headers=auth_header(user),
         )
         assert r.status_code == 422
-        assert "טלפון" in r.json()["detail"]
+        assert "טלפון" in detail_text(r.json()["detail"])
 
     def test_optin_with_phone_returns_200(self, client, db):
         user = make_user(db, email="withphone@example.com")

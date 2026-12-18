@@ -139,7 +139,9 @@ export default function OwnerInviteExistingAccount({
       // server's refusal is the same sentence as `owner_invite.code_required`
       // («צריך לבקש קוד אימות…»); any other refusal (the farmer line, a
       // schema error) keeps the sign-in, so she does not lose it for nothing.
-      if (viaGoogle && error?.response?.data?.detail === t("code_required"))
+      const detail = error?.response?.data?.detail;
+      // MEH-1943: `code` once the backend sends `{code, message, params}`.
+      if (viaGoogle && (detail?.code === "owner_invite_code_required" || detail === t("code_required")))
         onGoogleExpired?.();
       fail(error, t("submit_error"));
       setSubmitting(false);
