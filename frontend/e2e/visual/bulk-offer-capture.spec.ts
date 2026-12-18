@@ -71,13 +71,11 @@ const LONG_NAME = "דבש".repeat(66) + "ש";
 const LONG_UNIT = "צנצנת".repeat(10);
 
 async function noInnerOverflow(page: Page, testId: string) {
-  const els = page.getByTestId(testId);
-  for (let i = 0; i < (await els.count()); i++) {
-    const over = await els.nth(i).evaluate((el) =>
-      [el, ...el.querySelectorAll("*")].map((n) => n.scrollWidth - n.clientWidth),
-    );
-    expect(Math.max(...over), `${testId} #${i + 1} must not clip its text`).toBeLessThanOrEqual(1);
-  }
+  const over = await page.getByTestId(testId).evaluateAll((els) =>
+    els.flatMap((el) => [el, ...el.querySelectorAll("*")].map((n) => n.scrollWidth - n.clientWidth)),
+  );
+  expect(over.length, `${testId} must render`).toBeGreaterThan(0);
+  expect(Math.max(...over), `no ${testId} may clip its text`).toBeLessThanOrEqual(1);
 }
 
 async function noSideScroll(page: Page) {
@@ -114,7 +112,8 @@ test("MEH-4698 search card shows the quantity price", async ({ page }) => {
 
   const card = line.locator("xpath=ancestor::article[1]");
   const [l, c] = [await line.boundingBox(), await card.boundingBox()];
-  expect(l && c, "line and card must have boxes").toBeTruthy();
+  expect(l, "the line must have a box").toBeTruthy();
+  expect(c, "the card must have a box").toBeTruthy();
   expect(l!.x).toBeGreaterThanOrEqual(c!.x - 0.5);
   expect(l!.x + l!.width).toBeLessThanOrEqual(c!.x + c!.width + 0.5);
   await noInnerOverflow(page, "card-bulk-offer");
@@ -136,11 +135,10 @@ test("MEH-4698 business page group-buy row shows the quantity price", async ({ p
   );
   const listRes = await page.request.get("/api/producers", { params: { limit: 1 } });
   const list = listRes.ok() ? await listRes.json().catch(() => []) : [];
-  const borrowedId = Array.isArray(list) && list[0]?.id;
-  if (!borrowedId) {
-    test.skip(true, "No producer on the backend to borrow an id from (parity.spec.ts precedent)");
-    return;
-  }
+  // Any live business id clears the middleware's existence check; the page
+  // itself renders the fixture.
+  const borrowedId = Array.isArray(list) ? list[0]?.id : undefined;
+  expect(borrowedId, "the backend must list a business to borrow an id from").toBeTruthy();
   await page.goto(`/producer/${borrowedId}?preview=1`);
   const line = page.getByTestId("group-buy-bulk-offer").first();
   await expect(line).toBeVisible({ timeout: 20_000 });
