@@ -37,7 +37,7 @@ export function approveGateReason(detail) {
   // match before a final newline). Never infer a gate from a keyword alone.
   if (typeof detail !== "string" || !detail.endsWith(".")) return null;
   if (/^לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ\. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "phone";
-  if (/^לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון (?:יצרן|ייצור) ללא מספר רישיון\. אמתי את הרישיון, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "license";
+  if (/^לא ניתן לאשר בית עסק בקטגוריה הדורשת (?:רישיון יצרן|רישיון ייצור) ללא מספר רישיון\. אמתי את הרישיון, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "license";
   if (/^לא ניתן לאשר בית עסק ללא תמונה\. בקשי מבעלת העסק להעלות תמונה אחת לפחות\.$/.test(detail)) return "photo";
   return null;
 }
