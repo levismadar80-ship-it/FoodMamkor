@@ -1,162 +1,114 @@
-import { expect, test, type BrowserContext, type Route } from "@playwright/test";
+import { EventEmitter } from "node:events";
+import { expect, test, type BrowserContext, type Response, type Route } from "@playwright/test";
 import { guardFakeToken401 } from "./_unstubbed-me-guard";
 
+const ORIGIN = "https://fixture.invalid";
+const FAKE = "Bearer fixture-token";
+const JWT = "Bearer fixture.header.signature";
+
 async function install() {
-  let handle: ((route: Route) => Promise<void>) | undefined;
-  await guardFakeToken401({
-    route: async (_match: unknown, callback: (route: Route) => Promise<void>) => { handle = callback; },
-  } as unknown as BrowserContext, "synthetic.spec.ts");
-  if (!handle) throw new Error("guard did not install a context route");
-  return handle;
+  type RouteEntry = { match: RegExp; handle: (route: Route) => Promise<void> };
+  const routes: RouteEntry[] = [];
+  const events = new EventEmitter();
+  const context = Object.assign(events, {
+    route: async (match: RouteEntry["match"], handle: RouteEntry["handle"]) => {
+      routes.push({ match, handle });
+    },
+  });
+  await guardFakeToken401(context as unknown as BrowserContext, ORIGIN, "synthetic.spec.ts");
+  return { routes, events };
 }
 
-function syntheticRoute(
-  path: string,
-  status: number,
-  method = "GET",
-  failure?: "fetch" | "fulfill",
-  auth = "Bearer fixture-token",
-  disposeFailure?: Error,
-  bodyFailure?: Error,
-) {
-  const calls = {
-    fetch: [] as unknown[],
-    fulfilled: [] as Array<{ status?: number; headers?: Record<string, string>; body?: Buffer; response?: unknown }>,
-    bodyReads: 0,
-    disposed: 0,
-    fallback: 0,
-    aborted: 0,
-  };
-  const request = {
-    headers: () => ({ authorization: auth }),
-    url: () => new URL(path, "https://example.invalid").href,
-    method: () => method,
-  };
-  const response = {
+function request(url: string, method: string, auth = FAKE) {
+  return { url: () => new URL(url, ORIGIN).href, method: () => method, headers: () => ({ authorization: auth }) };
+}
+
+function emitResponse(events: EventEmitter, path: string, status = 401, auth = FAKE) {
+  events.emit("response", {
     status: () => status,
-    headers: () => ({ location: "/next", "content-encoding": "gzip", "content-length": "800", "transfer-encoding": "chunked", "content-type": "application/octet-stream" }),
-    body: async () => {
-      calls.bodyReads += 1;
-      if (bodyFailure) throw bodyFailure;
-      return status === 204 ? Buffer.alloc(0) : Buffer.from([0, 128, 255]);
-    },
-    dispose: async () => {
-      calls.disposed += 1;
-      if (disposeFailure) throw disposeFailure;
-    },
-  };
-  const route = {
-    request: () => request,
-    fetch: async (options: unknown) => {
-      calls.fetch.push(options);
-      if (failure === "fetch") throw new Error("synthetic network failure");
-      return response;
-    },
-    fulfill: async (options: typeof calls.fulfilled[number]) => {
-      calls.fulfilled.push(options);
-      if (failure === "fulfill") throw new Error("synthetic fulfill failure");
-    },
-    fallback: async () => { calls.fallback += 1; },
-    abort: async () => { calls.aborted += 1; },
-  };
-  return { route: route as unknown as Route, calls };
+    request: () => request(path, "GET", auth),
+    body: () => { throw new Error("observer must never read a response body"); },
+  } as unknown as Response);
 }
 
-test("mock POST redirect is forwarded without internal redirects or retries", async () => {
-  const handle = await install();
-  const { route, calls } = syntheticRoute("/api/redirect", 307, "POST");
-  await handle(route);
-  expect(calls.fetch).toEqual([{ maxRedirects: 0, maxRetries: 0 }]);
-  expect(calls.fulfilled).toEqual([{
-    status: 307,
-    headers: { location: "/next", "content-type": "application/octet-stream" },
-    body: Buffer.from([0, 128, 255]),
-  }]);
-  expect(calls.bodyReads).toBe(1);
-  expect(calls.disposed).toBe(1);
+function syntheticRoute(method = "POST", auth = FAKE, fulfillError?: Error) {
+  const responded: Array<{ status: number; body: string }> = [];
+  let fallbacks = 0;
+  const route = {
+    request: () => request("/api/auth/refresh", method, auth),
+    fetch: () => { throw new Error("guard must never re-send requests"); },
+    fulfill: async (options: typeof responded[number]) => {
+      if (fulfillError) throw fulfillError;
+      responded.push(options);
+    },
+    fallback: async () => { fallbacks += 1; },
+  };
+  return { route: route as unknown as Route, responded, fallbacks: () => fallbacks };
+}
+
+test("only the fixture-origin refresh path is routed; native redirects and API calls are untouched", async () => {
+  const { routes } = await install();
+  expect(routes).toHaveLength(1);
+  expect(routes[0].match).toBeInstanceOf(RegExp);
+  expect(routes[0].match.test(new URL("/api/auth/refresh", ORIGIN).href)).toBe(true);
+  expect(routes[0].match.test(new URL("/api/auth/refresh?hint=fixture", ORIGIN).href)).toBe(true);
+  for (const path of ["/api/read", "/api/redirect", "/api/producers/me", "/other/api/auth/refresh", "/api/auth/refresh/extra",
+    "https://other.invalid/api/auth/refresh", "https://fixtureXinvalid/api/auth/refresh"]) {
+    expect(routes[0].match.test(new URL(path, ORIGIN).href)).toBe(false);
+  }
 });
 
-test("mock 401 is forwarded, but a later fake refresh reports only its pathname", async () => {
-  const handle = await install();
-  const first = syntheticRoute("/api/missing-stub?marker=synthetic-test", 401);
-  const refresh = syntheticRoute("/api/auth/refresh", 0, "POST");
-  await handle(first.route);
-  expect(first.calls.fulfilled.map((entry) => entry.status)).toEqual([401]);
-  await expect(handle(refresh.route)).rejects.toThrow(/^(?![\s\S]*synthetic-test)[\s\S]*GET \/api\/missing-stub/);
-  expect(refresh.calls.fulfilled.map((entry) => entry.status)).toEqual([599]);
-  expect(refresh.calls.fetch).toHaveLength(0);
+test("observe fake API rejection without touching its body and report it without queries", async () => {
+  const { routes, events } = await install();
+  emitResponse(events, "/api/found?marker=synthetic-private", 401);
+  emitResponse(events, "/api/ordinary", 403);
+  emitResponse(events, "/api/jwt", 401, JWT);
+  emitResponse(events, "https://other.invalid/api/external", 401);
+  const refresh = syntheticRoute();
+  await expect(routes[0].handle(refresh.route)).rejects.toThrow(/GET \/api\/found/);
+  expect(refresh.responded.map((value) => value.status)).toEqual([599]);
+  expect(refresh.responded[0].body).not.toMatch(/synthetic-private|ordinary|jwt|external/);
+  expect(refresh.fallbacks()).toBe(0);
 });
 
-test("mock fulfillment failure still releases its response", async () => {
-  const handle = await install();
-  const { route, calls } = syntheticRoute("/api/read", 200, "GET", "fulfill");
-  await expect(handle(route)).rejects.toThrow("synthetic fulfill failure");
-  expect(calls.disposed).toBe(1);
+test("refresh still fails before the asynchronous browser can report a cause", async () => {
+  const { routes } = await install();
+  const refresh = syntheticRoute();
+  await expect(routes[0].handle(refresh.route)).rejects.toThrow(/none recorded/);
+  expect(refresh.responded.map((value) => value.status)).toEqual([599]);
 });
 
-const DISPOSE_TARGET_CLOSED = "apiResponse.dispose: Target page, context or browser has been closed";
-
-test("context teardown during cleanup does not fail a fulfilled route", async () => {
-  const handle = await install();
-  const { route, calls } = syntheticRoute(
-    "/api/read", 200, "GET", undefined, "Bearer fixture-token", new Error(DISPOSE_TARGET_CLOSED),
-  );
-  await handle(route);
-  expect(calls.fulfilled.map((entry) => entry.status)).toEqual([200]);
-  expect(calls.disposed).toBe(1);
+test("JWT, anonymous and non-POST refreshes pass through unchanged", async () => {
+  const { routes } = await install();
+  for (const refresh of [syntheticRoute("POST", JWT), syntheticRoute("POST", ""), syntheticRoute("GET")]) {
+    await routes[0].handle(refresh.route);
+    expect(refresh.fallbacks()).toBe(1);
+    expect(refresh.responded).toHaveLength(0);
+  }
 });
 
-test("context teardown during cleanup preserves the fulfillment error", async () => {
-  const handle = await install();
-  const { route, calls } = syntheticRoute(
-    "/api/read", 200, "GET", "fulfill", "Bearer fixture-token", new Error(DISPOSE_TARGET_CLOSED),
-  );
-  await expect(handle(route)).rejects.toThrow("synthetic fulfill failure");
-  expect(calls.disposed).toBe(1);
+test("unknown refresh fulfillment errors still surface", async () => {
+  const { routes } = await install();
+  const failure = new Error("synthetic fulfillment failure");
+  await expect(routes[0].handle(syntheticRoute("POST", FAKE, failure).route)).rejects.toThrow(failure);
 });
 
-test("an unexpected response disposal error still fails the route", async () => {
-  const handle = await install();
-  const failure = new Error("apiResponse.dispose: synthetic unexpected failure");
-  const { route, calls } = syntheticRoute("/api/read", 200, "GET", undefined, "Bearer fixture-token", failure);
-  await expect(handle(route)).rejects.toThrow(failure);
-  expect(calls.disposed).toBe(1);
+test("recent diagnostic paths are bounded, de-duplicated, and context-local", async () => {
+  const { routes, events } = await install();
+  for (let i = 0; i < 23; i += 1) emitResponse(events, `/api/rejected-${i}`);
+  emitResponse(events, "/api/rejected-22");
+  const refresh = syntheticRoute();
+  await expect(routes[0].handle(refresh.route)).rejects.toThrow(/GET \/api\/rejected-22/);
+  const body = refresh.responded[0].body;
+  expect(body.match(/GET \/api\/rejected-/g)).toHaveLength(20);
+  expect(body).not.toMatch(/rejected-0\b/);
+  const other = await install();
+  await expect(other.routes[0].handle(syntheticRoute().route)).rejects.toThrow(/none recorded/);
 });
 
-test("an unreadable POST response surfaces the original error without resending", async () => {
-  const handle = await install();
-  const failure = new Error("synthetic body read failure");
-  const { route, calls } = syntheticRoute("/api/write", 200, "POST", undefined, "Bearer fixture-token", undefined, failure);
-  await expect(handle(route)).rejects.toThrow(failure);
-  expect(calls.fetch).toHaveLength(1);
-  expect(calls.bodyReads).toBe(1);
-  expect(calls.fulfilled).toHaveLength(0);
-  expect(calls.disposed).toBe(1);
-  expect(calls.fallback).toBe(0);
-  expect(calls.aborted).toBe(0);
-});
-
-test("an empty success body still fulfills the original status", async () => {
-  const handle = await install();
-  const { route, calls } = syntheticRoute("/api/write", 204, "POST");
-  await handle(route);
-  expect(calls.fulfilled.map(({ status, body }) => [status, body])).toEqual([[204, Buffer.alloc(0)]]);
-  expect(calls.disposed).toBe(1);
-});
-
-test("mock POST network failure never resends it or falls through", async () => {
-  const handle = await install();
-  const { route, calls } = syntheticRoute("/api/write", 0, "POST", "fetch");
-  await handle(route);
-  expect(calls.fetch).toHaveLength(1);
-  expect(calls.aborted).toBe(1);
-  expect(calls.fallback).toBe(0);
-});
-
-test("anonymous requests fall through untouched", async () => {
-  const handle = await install();
-  const { route, calls } = syntheticRoute("/api/read", 0, "GET", undefined, "");
-  await handle(route);
-  expect(calls.fetch).toHaveLength(0);
-  expect(calls.fallback).toBe(1);
+test("closing the shared context detaches its passive observer", async () => {
+  const { events } = await install();
+  expect(events.listenerCount("response")).toBe(1);
+  events.emit("close");
+  expect(events.listenerCount("response")).toBe(0);
 });
