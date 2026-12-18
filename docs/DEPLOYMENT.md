@@ -1914,18 +1914,24 @@ entirely.
 
 ### The image runs without root, from a pinned uv (MEH-4270, 17/12/2026)
 
-- The API image (`Dockerfile`, used by the Railway service `FoodMamkor` in
-  staging and production) ends with `USER app` (uid 10001). The code under
-  `/app` stays owned by root: the server reads it but cannot rewrite it.
-  Bytecode is compiled at build time for the same reason.
-- Nothing writes to the image at runtime, and neither environment mounts a
-  volume on this service (checked 17/12/2026). Railway mounts a volume as
-  root, so a volume added later needs its path given to `app`, or
-  `RAILWAY_RUN_UID=0` on the service (Railway docs, «Volumes»).
+- The root `Dockerfile` builds both the Railway web service `FoodMamkor`
+  and the outbox worker. Both default to `USER app` (uid 10001). `/app`
+  stays root-owned and the Python bytecode is compiled at build time.
+- `FoodMamkor` uses the image's default command to run migrations and
+  start the web server. The outbox worker overrides it with
+  `python -u -m app.worker`; it does not run that boot sequence and has
+  no HTTP health check. The declared app and worker services mount no
+  volume. If one is added later, grant `app` access to its mount path
+  rather than silently running the service as root.
 - `uv` is copied from `ghcr.io/astral-sh/uv:<version>@sha256:<digest>`, never
-  `:latest`. To move it, take the version from pypi.org/project/uv and the
-  index digest of that tag. `tests/test_meh4270_dockerfile_nonroot.py` holds
-  both rules.
+  `:latest`. To update it, take the version from pypi.org/project/uv and
+  the index digest of that tag. This pins the `uv` input only; the base
+  image tag and apt packages remain mutable.
+- After this change reaches staging, confirm both service deployments
+  reference the expected commit. Check `/health/readiness` for `FoodMamkor`
+  and a fresh `worker_started` and `worker_tick` in the staging
+  `outbox-worker` deployment logs. The web check alone does not verify
+  the worker; do not enqueue a real notification to test it.
 
 ## 10. MEH-408 Phase 2 — Backup Operations
 
