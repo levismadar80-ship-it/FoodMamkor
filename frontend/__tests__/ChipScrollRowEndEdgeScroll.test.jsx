@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { render } from "@testing-library/react";
 import ChipScrollRow from "@/components/ChipScrollRow";
 
 // MEH-3911: a newly picked chip that is cut off at the row's END edge (or sits
@@ -43,7 +43,6 @@ beforeEach(() => {
   Element.prototype.scrollTo = vi.fn();
   Element.prototype.scrollIntoView = vi.fn();
 });
-afterEach(cleanup);
 
 describe("ChipScrollRow — a picked chip past the end edge scrolls to its own start (MEH-3911)", () => {
   it("RTL, chip cut off past the left (end) edge → start", () => {

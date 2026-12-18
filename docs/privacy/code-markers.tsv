@@ -111,6 +111,7 @@ host:api.pwnedpasswords.com	hibp	leaked-password check, 5-character hash prefix
 host:api.resend.com	resend	sending email
 host:appleid.apple.com	apple	Sign in with Apple
 host:appleid.cdn-apple.com	apple	Sign in with Apple script
+host:betterstack.com	none	public documentation for the uptime monitor user-agent; no outbound integration here
 host:bread.jpg	none	example file name in a field description
 host:business.google.com	none	a link to a business's Google profile
 host:c.bing.com	clarity	Clarity's collector, consent-gated
@@ -193,7 +194,6 @@ npm:@phosphor-icons/react	none	icons, bundled
 npm:@sentry/nextjs	sentry	Sentry SDK in the browser and Next.js server
 npm:@t3-oss/env-nextjs	none	env validation
 npm:@vercel/speed-insights	infra	page speed metrics to Vercel
-npm:axios	none	HTTP client to our own API
 npm:framer-motion	none	animation
 npm:leaflet	osm	map tiles from OpenStreetMap
 npm:leaflet-defaulticon-compatibility	osm	map marker icons (no network of its own)
