@@ -10,7 +10,7 @@ import ChipScrollRow from "@/components/ChipScrollRow";
 // render late, and with no later render the hook kept measuring with 0.
 const committedFiller = [];
 vi.mock("@/hooks/useScrollAffordance", () => ({
-  default: (opts) => {
+  default: function useScrollAffordance(opts) {
     const scrollRef = useRef(null);
     useLayoutEffect(() => {
       committedFiller.push({
