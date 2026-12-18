@@ -1,4 +1,8 @@
-# REVIEW.md
+# REVIEW.md candidate (not active)
+
+Not read by any reviewer until it is copied to the repo root as `REVIEW.md`.
+The 2026-12-18 eval (results-2026-12-18.md) did not yet prove it: every gain
+was on a case the rules were written from.
 
 Rules for code review only (/code-review and the Code Review service). Project
 rules stay in CLAUDE.md and .claude/rules/; this file does not replace rule 5a.
