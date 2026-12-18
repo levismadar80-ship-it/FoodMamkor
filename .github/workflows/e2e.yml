@@ -1424,6 +1424,13 @@ jobs:
     # the job on the host (actions/runner#266), which private mode keeps: the
     # self-hosted runner is not assumed to have Docker.
     container: ${{ !(vars.CI_MODE == 'private' || github.event.repository.private) && 'mcr.microsoft.com/playwright:v1.66.0-noble' || '' }}
+    # A job in a container runs steps with `sh -e` (dash), not bash: `mapfile`
+    # and `< <(...)` in the spec-list step die with «Syntax error: redirection
+    # unexpected» (first container run, job 155101076868). Host runs already
+    # use bash, so this changes nothing there.
+    defaults:
+      run:
+        shell: bash
     # Same shape as the Chromium shards: a PR run gets its own group (the
     # workflow-level group already cancels a PR's older run); a push or manual
     # run joins the staging-backend queue the shadow WebKit job uses, so it
