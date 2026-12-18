@@ -6,8 +6,8 @@
  * The clock is frozen (testing.md, Israel clock): today = Wednesday 2026-11-18,
  * so tomorrow = 19/11 and the weekend = Fri 20/11 + Sat 21/11.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";

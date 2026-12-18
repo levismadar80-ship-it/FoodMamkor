@@ -254,6 +254,22 @@ export function restoreTypedBeforeSubmit(form) {
   }
 }
 
+/**
+ * MEH-3080: the text typed before hydration into the field with this id that
+ * no replay has consumed yet, or "" (none, or on the server). A component that
+ * would stop rendering that field once it hydrates (ProducersClient's fallback
+ * search, which gives way to the Header's) reads this first, so the field she
+ * typed into stays until she submits it instead of vanishing with her text.
+ * @param {string} id
+ * @returns {string}
+ */
+export function typedBeforeHydration(id) {
+  if (!globalScope) return "";
+  const el = capturedIds().get(id);
+  const text = el ? captured.get(el) : undefined;
+  return typeof text === "string" ? text : "";
+}
+
 /** Starts recording pre-hydration values. Runs once at module evaluation. */
 export function startPrehydrationCapture() {
   if (typeof document === "undefined" || capturing) return;

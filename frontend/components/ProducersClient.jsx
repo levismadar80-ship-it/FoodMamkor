@@ -77,7 +77,7 @@ import SortSelect from "@/components/ui/SortSelect";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import { restoreTypedBeforeSubmit } from "@/lib/replay-prehydration-input"; // MEH-4710
+import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -238,6 +238,11 @@ export default function ProducersClient({
   // MEH-820: free-text search box driving the existing q filter.
   // Re-seeded in render when q changes elsewhere (chip ×, clear all, Back).
   const [searchInput, setSearchInput] = useSeededState(searchQ, () => searchQ);
+  // MEH-3080: the in-page search gives way to the Header's once the Header
+  // connects. Text she typed into it before hydration (it shows when the reveal
+  // gate times out) keeps it until she submits, or her text and Enter vanish
+  // with the field. The server renders the form either way: no mismatch.
+  const [fallbackHeld, setFallbackHeld] = useState(() => typedBeforeHydration("producers-search-input").trim() !== "");
   const searchInputRef = useRef(null);
   const shouldFocus = searchParams.get("focus") === "1";
 
@@ -811,6 +816,7 @@ export default function ProducersClient({
     // MEH-4710: restore text React wiped hydrating here; MEH-3153: read the field, not state.
     restoreTypedBeforeSubmit(e.currentTarget);
     submitListingSearch(searchInputRef.current?.value ?? searchInput);
+    setFallbackHeld(false); // the Header shows the term from here on
   };
 
   const clearAll = () => {
@@ -1009,7 +1015,7 @@ export default function ProducersClient({
       </PageTitle>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
-      {!headerConnected && <form
+      {(!headerConnected || fallbackHeld) && <form
         role="search"
         onSubmit={handleSearchSubmit}
         data-discovery-search-fallback=""
