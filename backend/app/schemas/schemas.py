@@ -571,6 +571,9 @@ _INSTAGRAM_URL_PREFIX_RE = re.compile(
 )
 
 
+INSTAGRAM_MAX_LENGTH = 100
+
+
 def _normalize_instagram(value: str | None) -> str | None:
     if value is None:
         return None
@@ -580,6 +583,12 @@ def _normalize_instagram(value: str | None) -> str | None:
     stripped = _INSTAGRAM_URL_PREFIX_RE.sub("", stripped)
     stripped = stripped.split("?", 1)[0].split("#", 1)[0]
     stripped = stripped.strip("/").lstrip("@").strip()
+    # MEH-4443: producers.instagram / outreach_leads.instagram are
+    # String(INSTAGRAM_MAX_LENGTH). Checked after normalising, so a long pasted
+    # profile URL whose handle is short still saves; a longer value used to
+    # reach Postgres and fail the whole save with a 500.
+    if len(stripped) > INSTAGRAM_MAX_LENGTH:
+        raise ValueError("שם המשתמש באינסטגרם ארוך מדי")
     return stripped or None
 
 
