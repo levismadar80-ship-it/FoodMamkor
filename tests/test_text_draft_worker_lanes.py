@@ -4,6 +4,7 @@ import asyncio
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
+from uuid import UUID
 
 import anyio.to_thread
 import httpx
@@ -13,6 +14,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
 
+from app.auth import get_current_user
 from app.routers import form_fill, page_fill
 from app.schemas.page_fill import PageDraft
 
@@ -223,5 +225,132 @@ def test_page_draft_finishes_while_checkout_waits(monkeypatch):
             if waiter is not None:
                 await asyncio.wait_for(waiter, timeout=5)
             engine.dispose()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    ("path", "role", "expected"),
+    [
+        (
+            "/producers/me/ai-fill/recipe",
+            "producer",
+            ("recipe", BODY["text"], {"product_ids": [(BUSINESS, "Bread")]}),
+        ),
+        ("/producers/me/page-fill/read", "producer", (BODY["text"], [(7, "Bakery")])),
+        (
+            f"/admin/producers/{BUSINESS}/ai-fill/experience",
+            "admin",
+            (
+                "experience",
+                BODY["text"],
+                {form_fill.form_filler.KNOWN_CITIES: [("חיפה", "חיפה")]},
+            ),
+        ),
+        (
+            f"/admin/producers/{BUSINESS}/page-fill/read",
+            "admin",
+            (BODY["text"], [(7, "Bakery")]),
+        ),
+    ],
+)
+def test_text_draft_worker_preserves_authorization_and_provider_contract(
+    monkeypatch, path, role, expected
+):
+    """Keep real route role checks; stub only bearer identity, DB and provider."""
+
+    async def exercise():
+        business = UUID(BUSINESS)
+        calls = []
+        # Start closed so auth failures cannot quietly reach a snapshot read.
+        can_read = False
+        exists = True
+        available = True
+        user_role = "consumer"
+
+        class ReadSession:
+            def get(self, _model, producer_id):
+                assert can_read and producer_id == business
+                return object() if exists else None
+
+            def query(self, *columns):
+                assert can_read
+                self.model = columns[0].class_.__name__
+                self.filtered = False
+                return self
+
+            def filter(self, predicate):
+                assert predicate.right.value == business
+                self.filtered = True
+                return self
+
+            def order_by(self, *_columns):
+                return self
+
+            def first(self):
+                assert self.filtered
+                return (business,) if exists else None
+
+            def all(self):
+                assert self.model != "Product" or self.filtered
+                return {
+                    "Product": [(business, "Bread")],
+                    "Category": [(7, "Bakery")],
+                    "City": [("חיפה",)],
+                }[self.model]
+
+        async def database():
+            yield ReadSession()
+
+        async def authenticated_identity():
+            return SimpleNamespace(role=user_role, producer_id=business)
+
+        def provider(*args):
+            calls.append(args)
+            if not available:
+                return None
+            if "/ai-fill/" in path:
+                return {"title": "Draft"}
+            return PageDraft(description="Draft")
+
+        app = FastAPI()
+        app.include_router(form_fill.router)
+        app.include_router(page_fill.router)
+        app.dependency_overrides[form_fill.get_db] = database
+        monkeypatch.setattr(form_fill.limiter, "enabled", False)
+        monkeypatch.setattr(form_fill.form_filler, "fill", provider)
+        monkeypatch.setattr(page_fill, "read_page", provider)
+
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            # The real credential dependency rejects missing bearer tokens.
+            assert (await client.post(path, json=BODY)).status_code == 401
+            app.dependency_overrides[get_current_user] = authenticated_identity
+            assert (await client.post(path, json=BODY)).status_code == 403
+            user_role = "admin" if role == "producer" else "producer"
+            assert (await client.post(path, json=BODY)).status_code == 403
+            assert calls == []
+
+            user_role = role
+            can_read = True
+            if role == "admin":
+                exists = False
+                missing = await client.post(path, json=BODY)
+                assert missing.status_code == 404
+                assert missing.json() == {"detail": "בית העסק לא נמצא"}
+                assert calls == []
+                exists = True
+
+            response = await client.post(path, json=BODY)
+            assert response.status_code == 200
+            assert response.json()["draft"]
+            assert calls == [expected]
+
+            available = False
+            failure = await client.post(path, json=BODY)
+            assert failure.status_code == 503
+            assert failure.json() == {"detail": form_fill.UNAVAILABLE_DETAIL}
+            assert calls == [expected, expected]
 
     asyncio.run(exercise())
