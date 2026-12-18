@@ -686,6 +686,7 @@ files = [
     "app/services/whatsapp_template_lint.py",
     "app/slug_utils.py",
     "app/startup.py",
+    "app/utils/db_worker.py",
     "app/utils/clock.py",
     "app/utils/hebrew_search.py",
     "app/utils/phone.py",
