@@ -29,13 +29,28 @@
 # What the queue does NOT do: resolve a text conflict. A conflicting PR leaves
 # the queue; its own thread merges staging into it and pushes once.
 # Release PRs (staging -> main) are out of scope: base=staging only.
+#
+# DOCS-ONLY (Topaz 18/12, Anthropic's 16/12 guide: review by risk). A PR
+# whose every changed file is plain documentation is queued with no
+# merge-queue label, once every queue_condition check is green. "Plain
+# documentation" is an allowlist, nothing else: README.md, HANDOFF.md,
+# docs/CHANGELOG.md, and *.md under docs/features, docs/audits, docs/reports,
+# docs/research and docs/INCIDENTS (never a CLAUDE.md, AGENTS.md or SKILL.md
+# there). Not docs-only, so unchanged: CLAUDE.md, AGENTS.md, SECURITY.md,
+# .claude/, .github/, .mergify.yml, docs/decisions, docs/ci, docs/CONTEXT.md,
+# docs/STANDING_RULES.md, docs/RELEASE_CHECKLIST.md, runbooks and any config.
+# do-not-merge, draft and the E2E gate on the batch still apply.
 
 queue_rules:
   - name: staging
     queue_conditions:
       - base=staging
       - -draft
-      - label=merge-queue
+      - or:
+          - label=merge-queue
+          - and:  # docs-only PR (DOCS-ONLY below)
+              - '#files>0'
+              - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
       - label!=do-not-merge
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
@@ -59,7 +74,11 @@ pull_request_rules:
   - name: queue PRs labeled merge-queue
     conditions:
       - base=staging
-      - label=merge-queue
+      - or:
+          - label=merge-queue
+          - and:  # docs-only PR (DOCS-ONLY below)
+              - '#files>0'
+              - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
     actions:
       queue:
         name: staging
@@ -84,6 +103,10 @@ merge_queue:
 merge_protections_settings:
   auto_merge_conditions:
     - base = staging
-    - label = merge-queue
+    - or:
+        - label = merge-queue
+        - and:  # docs-only PR (DOCS-ONLY below)
+            - '#files > 0'
+            - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
     - label != do-not-merge
     - -draft
