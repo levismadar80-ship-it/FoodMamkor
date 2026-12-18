@@ -687,6 +687,7 @@ files = [
     "app/slug_utils.py",
     "app/startup.py",
     "app/utils/clock.py",
+    "app/utils/db_worker.py",
     "app/utils/hebrew_search.py",
     "app/utils/phone.py",
     "app/utils/pii.py",
