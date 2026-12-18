@@ -156,12 +156,13 @@ describe("DateField", () => {
     const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
     try {
       wrap(
-        <form>
+        <form aria-label="בדיקת תאריך">
           <input aria-label="שדה אחר" required />
-          <DateField label="יום" required value="" onChange={() => {}} testId="df" />
+          <DateField label="יום" name="day" required value="" onChange={() => {}} testId="df" />
         </form>,
       );
-      const hidden = screen.getByDisplayValue("", { selector: 'input[type="date"]' });
+      const hidden = screen.getByRole("form", { name: "בדיקת תאריך" }).elements.namedItem("day");
+      expect(hidden).toHaveAttribute("type", "date");
       const other = screen.getByRole("textbox", { name: "שדה אחר" });
       const button = screen.getByTestId("df");
       expect(hidden).toBeRequired();
