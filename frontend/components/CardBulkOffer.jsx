@@ -27,7 +27,7 @@ export default function CardBulkOffer({ offer, t }) {
   return (
     <p className="flex items-start gap-1 text-xs font-semibold text-gold-deep" data-testid="card-bulk-offer">
       <Package size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
-      <span className="min-w-0">
+      <span className="min-w-0 break-words">
         {t(offer.product_name ? "producer.card.bulk_offer" : "producer.card.bulk_offer_no_product", {
           product: offer.product_name || "",
           units,

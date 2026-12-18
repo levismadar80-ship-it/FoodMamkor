@@ -66,6 +66,20 @@ async function shot(page: Page, name: string) {
   });
 }
 
+// A valid long unbroken product name (200) and unit (50) must wrap, not clip.
+const LONG_NAME = "דבש".repeat(66) + "ש";
+const LONG_UNIT = "צנצנת".repeat(10);
+
+async function noInnerOverflow(page: Page, testId: string) {
+  const els = page.getByTestId(testId);
+  for (let i = 0; i < (await els.count()); i++) {
+    const over = await els.nth(i).evaluate((el) =>
+      [el, ...el.querySelectorAll("*")].map((n) => n.scrollWidth - n.clientWidth),
+    );
+    expect(Math.max(...over), `${testId} #${i + 1} must not clip its text`).toBeLessThanOrEqual(1);
+  }
+}
+
 async function noSideScroll(page: Page) {
   const over = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -85,8 +99,11 @@ test("MEH-4698 search card shows the quantity price", async ({ page }) => {
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      headers: { "x-total-count": "1" },
-      body: JSON.stringify([CARD]),
+      headers: { "x-total-count": "2" },
+      body: JSON.stringify([
+        CARD,
+        { ...CARD, id: 2, name: "מכוורת השם הארוך", bulk_offer: { ...CARD.bulk_offer, product_name: LONG_NAME, unit: LONG_UNIT } },
+      ]),
     }),
   );
   await page.goto(`/producers?q=${encodeURIComponent("דבש")}`);
@@ -100,6 +117,7 @@ test("MEH-4698 search card shows the quantity price", async ({ page }) => {
   expect(l && c, "line and card must have boxes").toBeTruthy();
   expect(l!.x).toBeGreaterThanOrEqual(c!.x - 0.5);
   expect(l!.x + l!.width).toBeLessThanOrEqual(c!.x + c!.width + 0.5);
+  await noInnerOverflow(page, "card-bulk-offer");
   await noSideScroll(page);
 
   await line.scrollIntoViewIfNeeded();
@@ -108,7 +126,10 @@ test("MEH-4698 search card shows the quantity price", async ({ page }) => {
 
 test("MEH-4698 business page group-buy row shows the quantity price", async ({ page }) => {
   await page.route("**/api/group-buys*", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([GROUP_BUY]) }),
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([
+      GROUP_BUY,
+      { ...GROUP_BUY, id: "8f0d4a52-3c1e-4b7a-9d2f-6a1e5c3b7d91", title: "מארז בשם ארוך", product_name: LONG_NAME, unit: LONG_UNIT },
+    ]) }),
   );
   await page.route(PRODUCER_DETAIL_RE, (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(FIXTURE) }),
@@ -124,6 +145,8 @@ test("MEH-4698 business page group-buy row shows the quantity price", async ({ p
   const line = page.getByTestId("group-buy-bulk-offer").first();
   await expect(line).toBeVisible({ timeout: 20_000 });
   await expect(line).toContainText("6 צנצנת");
+  await expect(page.getByTestId("group-buy-bulk-offer")).toHaveCount(2);
+  await noInnerOverflow(page, "group-buy-bulk-offer");
   await noSideScroll(page);
 
   await line.scrollIntoViewIfNeeded();
