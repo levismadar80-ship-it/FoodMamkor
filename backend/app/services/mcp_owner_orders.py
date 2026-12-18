@@ -54,6 +54,7 @@ from app.services.product_order_outbox import item_line_text
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
+from app.api_errors import detail_text
 
 logger = logging.getLogger(__name__)
 
@@ -306,7 +307,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         db.commit()
     except HTTPException as exc:
         db.rollback()
-        raise ToolInputError(str(exc.detail)) from None
+        raise ToolInputError(detail_text(exc.detail)) from None
     except Exception:
         db.rollback()
         logger.exception("owner MCP %s failed on order %s", move, order.id)
