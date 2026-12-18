@@ -1413,6 +1413,17 @@ jobs:
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
     needs: filter
+    # MEH-4716: on GitHub-hosted runners the job runs inside the official
+    # Playwright image, which already holds WebKit and every system library it
+    # links. `install --with-deps` used to pull ~190 MB of apt packages from
+    # the Ubuntu mirror on every run; on 17/12 the mirror served 190 kB/s, the
+    # step took 17 minutes and the 30-minute job timed out twice (#6763,
+    # #6768, job 154584560798). The image comes from MCR, not the apt mirror.
+    # The tag must equal @playwright/test in frontend/package-lock.json
+    # (__tests__/WebkitCoreImage.test.js fails otherwise). An empty value runs
+    # the job on the host (actions/runner#266), which private mode keeps: the
+    # self-hosted runner is not assumed to have Docker.
+    container: ${{ !(vars.CI_MODE == 'private' || github.event.repository.private) && 'mcr.microsoft.com/playwright:v1.65.2-noble' || '' }}
     # Same shape as the Chromium shards: a PR run gets its own group (the
     # workflow-level group already cancels a PR's older run); a push or manual
     # run joins the staging-backend queue the shadow WebKit job uses, so it
@@ -1440,8 +1451,11 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
-      # Same key as the shadow job: both install webkit only.
+      # Same key as the shadow job: both install webkit only. Host runs only:
+      # in the image the browser is in /ms-playwright (PLAYWRIGHT_BROWSERS_PATH,
+      # set by the image, which a step `if:` cannot read, hence job.container).
       - name: Cache Playwright browsers (webkit)
+        if: ${{ !job.container.id }}
         id: playwright-cache-webkit
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1458,8 +1472,16 @@ jobs:
       # a miss, a cache hit launched MiniBrowser with no libevent and every
       # test failed in 2 ms (run 44841099730). On a hit `install` finds the
       # browser present and only the apt step does work.
+      # In the image (MEH-4716) no apt: the libraries are there, and `install`
+      # is a no-op when the tag matches the lock. If it ever does not, this
+      # downloads the matching WebKit build from Playwright's CDN, not apt.
       - name: Install Playwright (WebKit only)
-        run: npx playwright install --with-deps webkit
+        run: |
+          if [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
+            npx playwright install webkit
+          else
+            npx playwright install --with-deps webkit
+          fi
         working-directory: frontend
 
       - name: Build frontend
@@ -1523,10 +1545,12 @@ jobs:
             echo "::error::No JSON report at $REPORT — the WebKit core run produced no results."
             exit 1
           fi
-          EXPECTED=$(jq '.stats.expected // 0' "$REPORT")
-          UNEXPECTED=$(jq '.stats.unexpected // 0' "$REPORT")
-          FLAKY=$(jq '.stats.flaky // 0' "$REPORT")
-          SKIPPED=$(jq '.stats.skipped // 0' "$REPORT")
+          # node, not jq: the Playwright image has no jq (MEH-4716).
+          stat() { node -e 'const s=require(process.argv[1]).stats||{};console.log(s[process.argv[2]]||0)' "$PWD/$REPORT" "$1"; }
+          EXPECTED=$(stat expected)
+          UNEXPECTED=$(stat unexpected)
+          FLAKY=$(stat flaky)
+          SKIPPED=$(stat skipped)
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit core — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
