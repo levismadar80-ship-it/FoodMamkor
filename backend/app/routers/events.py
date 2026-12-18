@@ -690,6 +690,18 @@ def delete_event(
     # event's existence isn't leaked. Admin-override preserved (admin → 200).
     if not (is_owner or is_admin):
         raise HTTPException(status_code=404, detail="האירוע לא נמצא")
+    delete_event_row(db, event, background_tasks)
+    return {"detail": "Event deleted"}
+
+
+def delete_event_row(
+    db: Session, event: Event, background_tasks: BackgroundTasks
+) -> None:
+    """Delete `event` and commit. The one delete path: the owner's and the
+    admin's DELETE /events/{id} and the admin MCP tool
+    (services/mcp_admin_draft_sections.py). The caller has already decided
+    that the actor may delete this event."""
+    event_id = event.id
     # MEH-2852: read before the delete — the page goes with the row.
     was_public = indexnow.is_public_owner(event.producer)
     # MEH-3227: registrants are told before the cascade removes their rows.
@@ -700,4 +712,3 @@ def delete_event(
     db.commit()
     if was_public:
         indexnow.schedule(background_tasks, indexnow.event_urls(event_id))
-    return {"detail": "Event deleted"}

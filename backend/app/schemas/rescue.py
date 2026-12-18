@@ -94,7 +94,7 @@ class RescueOfferCreate(BaseModel):
     # business's own products (its regular price becomes the struck price,
     # server-side); `item_name` alone is a free-typed item (no struck price).
     product_id: UUID | None = None
-    item_name: str | None = Field(default=None, max_length=120)
+    item_name: str | None = Field(default=None, max_length=200)  # MEH-4443
     item_description: str | None = Field(default=None, max_length=200)
     item_image_url: str | None = Field(default=None, max_length=500)
     reason: RescueReason | None = None

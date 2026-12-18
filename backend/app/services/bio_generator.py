@@ -24,7 +24,7 @@ import re
 
 from sqlalchemy.orm import Session
 
-from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
+from app.config import ai_fast_request_kwargs, settings
 from app.models import Producer, Product
 from app.services import ai_budget
 
@@ -44,9 +44,13 @@ def _get_client() -> Any:
     try:
         import anthropic
 
+        # MEH-4717: the owner waits on this click. The SDK default (600 s, two
+        # retries) let one stuck call hold the request for minutes; the fast
+        # tier answers in a few seconds, so 20 s and one retry.
         _client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
+            http_client=anthropic.DefaultHttpxClient(timeout=20.0),
+            max_retries=1,
         )
         return _client
     except Exception as e:
@@ -89,7 +93,11 @@ def bio_facts(db: Session, producer_id: object) -> BusinessFacts:
         return BusinessFacts()
     rows = (
         db.query(Product.name)
-        .filter(Product.producer_id == producer.id, Product.is_draft.is_(False))
+        .filter(
+            Product.producer_id == producer.id,
+            Product.is_draft.is_(False),
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
+        )
         .order_by(Product.position.asc().nulls_last(), Product.name.asc())
         .all()
     )

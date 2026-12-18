@@ -539,6 +539,7 @@ async function revealMarkerAboveSheet(page: Page, shell: Locator, marker: Locato
     // of the map for the deepest pin (Ashkelon, 20/11 run 44797982552), where
     // markercluster's `removeOutsideVisibleBounds` takes the marker out of the
     // DOM and every later read times out on a locator that no longer exists.
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- lets markercluster settle between pans (see above); nothing in the DOM to await
     await page.waitForTimeout(120);
     await page.mouse.up();
     await expect(marker, "the marker must still be on the map after the drag — it left the visible map, and markercluster removed it").toHaveCount(1);

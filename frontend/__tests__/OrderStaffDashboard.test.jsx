@@ -57,7 +57,7 @@ describe("MEH-3526 the dashboard for order staff", () => {
     expect(screen.queryByTestId("dashboard-view-page")).toBeNull();
     // The settings route is the owner's: staff never call it.
     expect(loadSettings).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByTestId("dashboard-orders-count")).toBeInTheDocument());
+    expect(await screen.findByTestId("dashboard-orders-count")).toBeInTheDocument();
   });
 
   it("lets staff open the day sheet linked from «מה להכין» (MEH-4201)", () => {

@@ -651,6 +651,42 @@
       "notes": "Authored internally (MEH-3816) for Sapir's per-screenshot review. Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It points the session at frontend/e2e/_screen-checks.mjs, a repo helper the session runs with its own Playwright under the operator's permissions; the skill adds method, not capability. Audited 2026-11-24: read end to end, the audit-skills.sh red-flag patterns (network, exec, secret, injection) grep empty.",
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills",
+      "author_verified": false,
+      "last_audit_date": "2026-12-15",
+      "audit_verdict": "approved",
+      "notes": "vercel-labs/agent-skills @18e8440, upstream dir skills/react-best-practices, frontmatter name vercel-react-best-practices, license: MIT. 76 files, all .md + metadata.json: React/Next performance rules with incorrect/correct code examples (fetch() etc. appear only inside example code blocks). No scripts, no env reads, no injection canaries. Read 15/12/2026 (MEH-4467).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "author_verified": false,
+      "last_audit_date": "2026-12-15",
+      "audit_verdict": "approved",
+      "notes": "vercel-labs/agent-skills @18e8440 (MIT, README «License: MIT»). SKILL.md + references/command.md, a snapshot of vercel-labs/web-interface-guidelines command.md pinned to 434b7f9, SHA-256 d246b026… verified equal to upstream 15/12. The skill tells the agent to read the bundled file and «Do not fetch rules from the network». Its «Updating» section shows gh/curl lines for a human maintainer: documentation, not executed. No scripts, no env reads. Read end to end 15/12/2026 (MEH-4467, Sapir asked for Vercel's checks).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "next-performance": {
+      "source": "vercel/next.js",
+      "author_verified": false,
+      "last_audit_date": "2026-12-16",
+      "audit_verdict": "review_needed",
+      "notes": "Pinned vercel/next.js @c6585fe7, MIT, one Markdown file. No scripts; guidance remains advisory and review_needed. It suggests an unpinned sibling skill installation; do not execute it. Rule 43 prohibits skill-driven sandbox escalation, network/install, private data access, or transmission; use separately authorized local tooling only.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "next-bundle-optimizer": {
+      "source": "vercel/next.js",
+      "author_verified": false,
+      "last_audit_date": "2026-12-16",
+      "audit_verdict": "review_needed",
+      "notes": "Pinned vercel/next.js @c6585fe7, MIT, four Markdown files. No scripts; guidance remains advisory and review_needed. Upstream directs running outside restricted sandbox on local-binding failure and suggests unpinned sibling installation; neither is authorized. Rule 43 overrides these instructions: report isolated-runtime blockers rather than bypassing, use only separately authorized local tooling/synthetic artifacts.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
     }
   }
 }

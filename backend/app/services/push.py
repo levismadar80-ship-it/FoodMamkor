@@ -6,15 +6,28 @@ This follows the same pattern as the AI fail-open rule in CLAUDE.md.
 
 from __future__ import annotations
 
-from typing import Any
 import json
 import logging
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import requests
 
 log = logging.getLogger(__name__)
 
 
 # MEH-4443: one browser push service request; a slow one is skipped.
 PUSH_TIMEOUT_S = 10
+
+
+def _no_redirect_session() -> requests.Session:
+    """A requests session that refuses to follow a redirect, so a push
+    service host can never bounce the POST to another address (SSRF)."""
+    import requests
+
+    session = requests.Session()
+    session.max_redirects = 0
+    return session
 
 
 def send_push_notification(
@@ -43,6 +56,14 @@ def send_push_notification(
         log.info("[push] NOT SENT outside production")
         return
 
+    # A stored subscription may predate the endpoint check on input: never
+    # POST to a host that is not a browser's push service (SSRF).
+    from app.services.push_endpoint import is_push_service
+
+    if not is_push_service((subscription or {}).get("endpoint")):
+        log.warning("[push] NOT SENT: endpoint is not a push service")
+        return
+
     try:
         from pywebpush import webpush, WebPushException  # noqa: F401
 
@@ -54,6 +75,7 @@ def send_push_notification(
             # MEH-4443: pywebpush passes timeout=None to requests (no limit),
             # and fire_alerts sends while its DB transaction is open.
             timeout=PUSH_TIMEOUT_S,
+            requests_session=_no_redirect_session(),
         )
     except Exception as exc:
         log.warning("push notification failed (non-fatal): %s", exc)

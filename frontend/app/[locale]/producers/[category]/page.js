@@ -13,6 +13,7 @@
  *           page links to); app/[locale]/producers/region/[region]/page.js.
  * History:  MEH-4406 (creation, 2026-12-07).
  */
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -40,7 +41,8 @@ const PER_PAGE = 24;
  *
  * @param {string} categorySlug
  */
-async function resolveCategoryPage(categorySlug) {
+// React.cache: one read for generateMetadata + the page (see [slug]/page.js).
+const resolveCategoryPage = cache(async function resolveCategoryPage(categorySlug) {
   if (RESERVED_CATEGORY_SLUGS.includes(categorySlug)) return null;
   const categories = await fetchLandingCategories();
   const category = categories.find((c) => c.slug === categorySlug);
@@ -48,7 +50,7 @@ async function resolveCategoryPage(categorySlug) {
   const { items, total } = await fetchListing(`category=${encodeURIComponent(category.id)}`, PER_PAGE);
   if (total < REGION_PAGE_MIN) return null;
   return { category, categories, items, total };
-}
+});
 
 /**
  * Chips (MEH-1204 §B): this category in each region whose cell passes the
@@ -78,8 +80,11 @@ export async function generateMetadata({ params }) {
   // MEH-1045: notFound() here, before streaming, is what makes a real 404.
   const resolved = await resolveCategoryPage(categorySlug);
   if (!resolved) notFound();
-  const t = await getTranslations({ locale, namespace: "category_pages" });
-  const name = categoryLabel(await getTranslations({ locale }), resolved.category);
+  const [t, tRootMeta] = await Promise.all([
+    getTranslations({ locale, namespace: "category_pages" }),
+    getTranslations({ locale }),
+  ]);
+  const name = categoryLabel(tRootMeta, resolved.category);
   const title = t("h1", { category: name });
   const description = t("meta_description", { count: resolved.total, category: name });
   return landingMetadata({ title, description, path: categoryPagePath(categorySlug), locale });
@@ -92,12 +97,15 @@ export default async function CategoryLandingPage({ params }) {
   if (!resolved) notFound();
   const { category, categories, items, total } = resolved;
 
-  const t = await getTranslations({ locale, namespace: "category_pages" });
-  const tCell = await getTranslations({ locale, namespace: "region_pages" });
-  const tRoot = await getTranslations({ locale });
+  // MEH-4467: the three translators and the sibling totals do not depend on each other.
+  const [t, tCell, tRoot, siblings] = await Promise.all([
+    getTranslations({ locale, namespace: "category_pages" }),
+    getTranslations({ locale, namespace: "region_pages" }),
+    getTranslations({ locale }),
+    categoryPageSiblings(category, categories),
+  ]);
   const name = categoryLabel(tRoot, category);
   const heading = t("h1", { category: name });
-  const siblings = await categoryPageSiblings(category, categories);
 
   const jsonLd = landingJsonLd({
     heading,

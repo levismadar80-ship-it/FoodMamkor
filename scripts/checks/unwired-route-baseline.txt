@@ -7,6 +7,7 @@
 GET	/producers/by-slug/{_}	scanner-miss	frontend/app/[locale]/[slug]/page.js
 GET	/openapi-public.json	scanner-miss	frontend/app/openapi.json/route.js
 POST	/delivery-waitlist/unsubscribe	scanner-miss	frontend/app/[locale]/delivery-waitlist/unsubscribe/UnsubscribeClient.jsx
+GET	/search/products	scanner-miss	frontend/components/SearchProductRow.jsx
 GET	/producers/{_}/kashrut-cert/{_}	scanner-miss	frontend/components/KashrutBadgeStrip.jsx
 POST	/newsletter/unsubscribe	scanner-miss	frontend/app/[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx
 POST	/weekly-summary/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/weekly/UnsubscribeClient.jsx
@@ -85,7 +86,6 @@ GET	/health/liveness	health
 GET	/health/readiness	health
 #
 # --- real gaps: built on the server, no screen yet. Each has its card.
-PUT	/admin/producers/{_}/products/{_}/price	pending-ui	MEH-3943
 GET	/admin/holiday-campaigns	pending-ui	MEH-4210
 GET	/admin/holiday-campaigns/audience	pending-ui	MEH-4210
 POST	/admin/holiday-campaigns	pending-ui	MEH-4210

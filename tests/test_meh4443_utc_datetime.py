@@ -7,12 +7,14 @@ back aware UTC.
 """
 
 from datetime import date, datetime, timedelta, timezone
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 from sqlalchemy.dialects import postgresql
 
 from app.models.utc_datetime import UtcDateTime, as_utc
+from app.services.product_order_repeat import week_key
 from conftest import make_user
 
 DIALECT = postgresql.dialect()
@@ -78,3 +80,16 @@ def test_a_row_written_with_an_israel_time_stores_utc_text_and_reads_back_aware(
     db.expire(user)
     assert user.created_at == israel
     assert user.created_at.utcoffset() == timedelta(0)
+
+
+def test_repeat_week_key_keeps_the_pre_c3_persisted_key():
+    repeat_id = UUID("47f6b018-da12-44f5-a011-12b2daf7fb85")
+    legacy_key = UUID("0a22f604-d501-5d41-8994-87755151d34e")
+    naive_utc = datetime(2026, 12, 15, 8, 0)
+    aware_utc = naive_utc.replace(tzinfo=timezone.utc)
+    israel = datetime(2026, 12, 15, 10, 0, tzinfo=ISRAEL)
+
+    assert week_key(repeat_id, naive_utc) == legacy_key
+    assert week_key(repeat_id, aware_utc) == legacy_key
+    assert week_key(repeat_id, israel) == legacy_key
+    assert week_key(repeat_id, aware_utc + timedelta(days=7)) != legacy_key

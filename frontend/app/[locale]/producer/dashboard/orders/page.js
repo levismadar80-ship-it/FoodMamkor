@@ -28,6 +28,7 @@
  *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  *           · MEH-4375 (four tabs: הזמנות · מוצרים · הגדרות · הודעות ללקוחות;
  *           OrdersSections.jsx owns which is open)
+ *           · MEH-4651 (the ring toggle under the title)
  *           · MEH-4464 (the owner's group buys and bags join «היום» /
  *           «הסתיימו»: lib/owner-tool-items.js)
  */
@@ -61,6 +62,8 @@ import StaffLeave from "@/components/dashboard/orders/StaffLeave";
 import { OrdersSectionTabs, SectionPanel, useOrdersSection } from "@/components/dashboard/orders/OrdersSections"; // MEH-4375
 import api from "@/lib/api";
 import useOrdersLive from "@/lib/use-orders-live";
+import { isRingOn, playOrderRing, setRingOn, unlockOrderRing } from "@/lib/order-ring"; // MEH-4651
+import Switch from "@/components/ui/Switch";
 import { useAuth } from "@/lib/auth-context";
 import { Link } from "@/i18n/navigation";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
@@ -152,6 +155,36 @@ export default function OrdersPage() {
     window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
   }, []);
   useOrdersLive(data?.orders ?? null, fresh);
+  // MEH-4651: read after mount (localStorage), so the server render stays "off".
+  const [ring, setRing] = useState(false);
+  useEffect(() => {
+    const on = isRingOn();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is unknown on the server; one sync after mount keeps hydration equal
+    setRing(on);
+    if (!on) return undefined;
+    // After a reload the browser holds audio until her next tap on the page:
+    // the first tap anywhere unlocks it, so the chime is not silent.
+    // Only these count as a gesture (pointerdown does not on a tablet), and
+    // the listener stays until the context really runs.
+    const UNLOCK_EVENTS = ["click", "touchend", "keydown"];
+    const stop = () => UNLOCK_EVENTS.forEach((e) => window.removeEventListener(e, unlock));
+    const unlock = () => {
+      unlockOrderRing().then((running) => {
+        if (running) stop();
+      });
+    };
+    UNLOCK_EVENTS.forEach((e) => window.addEventListener(e, unlock));
+    return stop;
+  }, []);
+  const toggleRing = () => {
+    const next = !ring;
+    // This click is the gesture the browser wants; the sample chime plays
+    // once the context runs.
+    const unlocked = unlockOrderRing();
+    setRingOn(next);
+    setRing(next);
+    if (next) unlocked.then((running) => running && playOrderRing());
+  };
 
   if (data && data.settings === null) notFound();
   // Until ordering is set up the settings are the first thing to do, so they
@@ -195,12 +228,14 @@ export default function OrdersPage() {
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-headline-md text-xl font-bold text-text">{t("title")}</h1>
-        {!staffOf && <div className="flex flex-wrap items-center gap-2">
+        {/* Dashboard redesign (MEH-4467): two text links, not two outlined
+            pills that competed with the tab pills below. */}
+        {!staffOf && <div className="flex flex-wrap items-center gap-x-4">
         {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
         <Link
           href="/producer/dashboard/orders/preview"
           data-testid="orders-preview-link"
-          className="inline-flex items-center gap-1.5 min-h-touch px-3 rounded-full text-sm font-medium bg-transparent hover:bg-primary/5 text-action-primary border border-action-primary transition-colors focus-ring"
+          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-action-primary hover:underline underline-offset-4 focus-ring rounded-sm"
         >
           <Eye size={16} aria-hidden="true" />
           {t("preview_link")}
@@ -209,12 +244,17 @@ export default function OrdersPage() {
         <Link
           href={ORDERS_GUIDE_PATH}
           data-testid="orders-guide-link"
-          className="inline-flex items-center gap-1.5 min-h-touch px-3 rounded-full text-sm font-medium bg-transparent hover:bg-primary/5 text-action-primary border border-action-primary transition-colors focus-ring"
+          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-action-primary hover:underline underline-offset-4 focus-ring rounded-sm"
         >
           <Question size={16} aria-hidden="true" />
           {tGuide("guide_link")}
         </Link>
         </div>}
+      </div>
+      {/* MEH-4651: under the title, where she looks first when she leaves the tab open. */}
+      <div className="flex items-center gap-3" data-testid="orders-ring-row">
+        <Switch checked={ring} onClick={toggleRing} aria-labelledby="orders-ring-label" data-testid="orders-ring-toggle" />
+        <span id="orders-ring-label" className="text-sm text-text">{t("ring_toggle")}</span>
       </div>
       {staffOf && (
         <div className="flex flex-wrap items-center gap-x-3">
@@ -233,7 +273,7 @@ export default function OrdersPage() {
       {data?.staff && (
         <>
           {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-          <OrderPrepList orders={data.orders} />
+          <OrderPrepList orders={data.orders} onChanged={replace} />
           <OrdersBoard orders={data.orders} onChanged={replace} tools={toolLists(data.tools)} handOver />
         </>
       )}
@@ -264,7 +304,7 @@ export default function OrdersPage() {
             )}
             <ManualOrderAdded orders={data.orders} />
             {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-            <OrderPrepList orders={data.orders} />
+            <OrderPrepList orders={data.orders} onChanged={replace} />
             {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
             <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
             {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-91 tables, 1130 columns.
+91 tables, 1131 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -93,7 +93,7 @@
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
-| `products` | 43 | catalog_connections, producers |
+| `products` | 44 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -1121,8 +1121,8 @@
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
-| `current_name` | `VARCHAR(100)` | NOT NULL |  |  | business |
-| `requested_name` | `VARCHAR(100)` | NOT NULL |  |  | business |
+| `current_name` | `VARCHAR(200)` | NOT NULL |  |  | business |
+| `requested_name` | `VARCHAR(200)` | NOT NULL |  |  | business |
 | `reason` | `TEXT` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'pending'` |  | business |
 | `admin_notes` | `TEXT` | yes |  |  | business |
@@ -1846,7 +1846,7 @@
 | `stopped_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
-| `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
+| `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
 | `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
@@ -1911,7 +1911,7 @@
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
-| `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
+| `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
 | `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
@@ -2051,6 +2051,7 @@
 | `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
 | `is_draft` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `hidden_by_admin_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `source_image_url` | `TEXT` | yes |  |  | business |
 | `source_producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
 | `connection_id` | `UUID` | yes |  | FK → `catalog_connections.id` ON DELETE SET NULL | business |
@@ -2188,7 +2189,7 @@
 | `qty_donated` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `codes_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `product_id` | `UUID` | yes |  | FK → `products.id` ON DELETE SET NULL | business |
-| `item_name` | `VARCHAR(120)` | yes |  |  | business |
+| `item_name` | `VARCHAR(200)` | yes |  |  | business |
 | `item_description` | `VARCHAR(200)` | yes |  |  | business |
 | `item_image_url` | `TEXT` | yes |  |  | business |
 | `reason` | `VARCHAR(20)` | yes |  |  | business |

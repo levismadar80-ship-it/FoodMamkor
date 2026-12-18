@@ -21,6 +21,7 @@ from app.config import ai_fast_request_kwargs
 from app.services import ai_budget
 from app.services.menu_reader import (
     _get_client,
+    as_fast,
 )  # REUSES: one Anthropic client, http_client lock
 
 logger = logging.getLogger(__name__)
@@ -77,7 +78,9 @@ def ask(
     `timeout` (seconds) shortens the shared client's for this call only: a
     caller inside a visitor's request (the search rewrite, MEH-4341) must not
     wait the client's full minute."""
-    client = _get_client()
+    # MEH-4717: 20 s and one retry, unless the caller set its own timeout: a
+    # caller inside a visitor's request (the search rewrite) gets no retry.
+    client = _get_client() if timeout is not None else as_fast(_get_client())
     if client is None or not ai_budget.allow("fast"):  # MEH-3498
         return None
     try:

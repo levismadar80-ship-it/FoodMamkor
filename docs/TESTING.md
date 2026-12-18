@@ -76,6 +76,9 @@ card. What it does not cover is listed in the spec's header.
 
 `frontend/e2e/flows/_load-guard.ts`, installed by the shared `page` fixture in
 `_cloudinary-stub.ts`, fails a passing test when, during the test, a page:
+(A test that already failed keeps its own error as the headline; the guard
+then prints its problems into the job log, since a sandbox cannot download the
+attachment, MEH-4710.)
 
 - threw an uncaught error (`pageerror`) or logged a `console.error` that is not
   in `CONSOLE_ALLOW` (each entry carries a reason and a card);
@@ -90,7 +93,8 @@ card. What it does not cover is listed in the spec's header.
   reported (14/12, producer-detail.spec.ts:471 and :557). A chunk with any
   other answer (a 404, a 5xx) still fails;
   optional add-ons (the chat, the mini maps) no longer throw it at all: they
-  load through `frontend/lib/optional-chunk.js` and render nothing (MEH-3946),
+  load through `frontend/lib/optional-chunk.js`, which tries a failed download
+  once more after a second and then renders nothing (MEH-3946, retry 17/12),
   so a `ChunkLoadError` now points at a chunk the page needs. Its message also
   says what happened to that chunk's request: never made, answered with a
   status, or failed and why (13/12, after one on WebKit with no failed request
@@ -621,6 +625,7 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 | טסט pytest חדש בלי בדיקה, skip/xfail בלי כרטיס, xfail לא strict, `.only` | `scripts/checks/test-honesty-guard.sh` | Repo guards, חוסם |
 | בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הסריקה השבועית (חמישי) |
 | טסטים מבוססי-תכונות (Hypothesis) לעמלות ולימי עסקים | `tests/test_meh3295_properties.py` | כל ריצה |
+| טסט vitest שבודק דרך עזר שלא בודק כלום, `expect` בתוך `if`, `waitFor` סביב `getBy`, ניקוי ידני (MEH-4467) | כללי `vitest/*` ו-`testing-library/*` ב-`frontend/eslint.config.mjs`, נעולים ב-`scripts/checks/eslint-ratchet.mjs` (המספר רק יורד) | כל PR |
 
 תוצאות הריצה הראשונה: [docs/research/mutation-testing.md](./research/mutation-testing.md).
 
