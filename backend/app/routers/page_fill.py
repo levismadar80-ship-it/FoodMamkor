@@ -11,9 +11,10 @@ Does NOT: save — the screen sends the fields the owner approved to
           photos go to /producers/me/menu-import/read (routers/menu_import.py).
 Related:  routers/product_describe.py (same limits shape, REUSES its
           per-business key) · schemas/page_fill.py
-History:  MEH-3483 (creation); MEH-4715 (plain def routes, off the event loop)
+History:  MEH-3483 (creation); MEH-4715 (DB reads off the event loop)
 """
 
+import asyncio
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -26,6 +27,7 @@ from app.rate_limit import limiter
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
 from app.schemas.page_fill import PageFillIn, PageFillOut
 from app.services.page_filler import read_page
+from app.utils.db_worker import run_db_worker_anyio
 
 router = APIRouter(tags=["producer-management"])
 
@@ -39,11 +41,23 @@ def _categories(db: Session) -> list[tuple[int, str]]:
     return [(int(cid), str(name)) for cid, name in rows]
 
 
-# MEH-4715: plain `def` routes. Both the category read and the sync SDK call
-# block, and FastAPI runs a `def` route in its thread pool, off the event loop.
-def _answer(body: PageFillIn, db: Session) -> PageFillOut:
-    categories = _categories(db)
-    draft = read_page(body.text, categories)
+def _categories_for_draft(
+    db: Session, producer_id: UUID | None
+) -> list[tuple[int, str]]:
+    if producer_id is not None and not (
+        db.query(Producer.id).filter(Producer.id == producer_id).first()
+    ):
+        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+    return _categories(db)
+
+
+async def _answer(
+    body: PageFillIn, db: Session, producer_id: UUID | None = None
+) -> PageFillOut:
+    # Guard the Session while reading; only plain text and category values
+    # cross into the provider's original default-executor lane.
+    categories = await run_db_worker_anyio(_categories_for_draft, db, producer_id)
+    draft = await asyncio.to_thread(read_page, body.text, categories)
     if draft is None:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
     return PageFillOut(draft=draft)
@@ -52,13 +66,13 @@ def _answer(body: PageFillIn, db: Session) -> PageFillOut:
 @router.post("/producers/me/page-fill/read", response_model=PageFillOut)
 @limiter.limit("10/hour")
 @limiter.limit(DAILY_CAP, key_func=_business_key)
-def read_my_page_text(
+async def read_my_page_text(
     request: Request,
     body: PageFillIn,
     user: User = Depends(_mark_owner),
     db: Session = Depends(get_db),
 ) -> PageFillOut:
-    return _answer(body, db)
+    return await _answer(body, db)
 
 
 @router.post(
@@ -66,13 +80,11 @@ def read_my_page_text(
 )
 # Admin: hourly per-IP only, like the admin description suggest.
 @limiter.limit("60/hour")
-def admin_read_page_text(
+async def admin_read_page_text(
     request: Request,
     producer_id: UUID,
     body: PageFillIn,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> PageFillOut:
-    if not db.query(Producer.id).filter(Producer.id == producer_id).first():
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
-    return _answer(body, db)
+    return await _answer(body, db, producer_id)

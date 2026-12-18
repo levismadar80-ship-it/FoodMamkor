@@ -100,15 +100,22 @@ def _unavailable() -> NoReturn:
     raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
 
 
-# MEH-4715: the two text routes are plain `def`. The choice lists are DB
-# reads and the SDK is sync, and FastAPI runs a `def` route in its thread
-# pool, off the event loop.
-def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
-    """Both routes' read: 404 on an unknown form, 503 when the AI is off."""
+def _draft_choices(
+    db: Session, user: User, form: str, producer_id: UUID | None
+) -> dict[str, list[tuple[str, str]]]:
+    if producer_id is not None:
+        _business(db, producer_id)  # same 404 as the admin's save
     if form not in form_filler.forms():
         _unknown_form()
-    choices = {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
-    draft = form_filler.fill(form, text, choices)
+    return {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
+
+
+async def _draft(
+    db: Session, user: User, form: str, text: str, producer_id: UUID | None = None
+) -> FormFillOut:
+    """Keep the Session alive for DB reads; the provider only gets plain choices."""
+    choices = await run_db_worker_anyio(_draft_choices, db, user, form, producer_id)
+    draft = await asyncio.to_thread(form_filler.fill, form, text, choices)
     if draft is None:
         _unavailable()
     return FormFillOut(form=form, draft=draft)
@@ -117,14 +124,14 @@ def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
 @router.post("/producers/me/ai-fill/{form}", response_model=FormFillOut)
 @limiter.limit("10/hour")
 @limiter.limit(DAILY_CAP, key_func=_business_key)
-def fill_my_form(
+async def fill_my_form(
     request: Request,
     form: str,
     body: FormFillIn,
     user: User = Depends(_mark_owner),
     db: Session = Depends(get_db),
 ) -> FormFillOut:
-    return _draft(db, user, form, body.text)
+    return await _draft(db, user, form, body.text)
 
 
 # DO NOT add a form whose choices read `user` (the owner's products): here
@@ -133,7 +140,7 @@ def fill_my_form(
     "/admin/producers/{producer_id}/ai-fill/{form}", response_model=FormFillOut
 )
 @limiter.limit("60/hour")
-def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-injected
+async def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-injected
     request: Request,  # required by slowapi
     producer_id: UUID,
     form: str,
@@ -145,8 +152,7 @@ def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-injected
     from its post (MEH-3873 / MEH-4181). No save, as on the owner's route."""
     if form not in ADMIN_FORMS:
         _unknown_form()
-    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the admin's save
-    return _draft(db, admin, form, body.text)
+    return await _draft(db, admin, form, body.text, producer_id)
 
 
 # MEH-3751 follow-up (04/12): «או העלו צילום של המודעה». A photo (or PDF) of
