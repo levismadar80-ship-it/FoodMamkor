@@ -8419,6 +8419,8 @@
         "manual_badge": "Added by you",
         "via_app_badge": "Ordered via an AI assistant ({app})",
         "arrival_confirmed": "Confirmed on WhatsApp they are coming to pick up",
+        "arrival_cant": "They tapped «Can't make it» on WhatsApp. Get back to them to rearrange.",
+        "arrival_unanswered": "No answer yet to the WhatsApp reminder",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
