@@ -129,6 +129,7 @@ from app.services.auth_emails import (
 )
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.password_policy import validate_password
+from app.utils.db_worker import run_db_worker
 
 logger = structlog.get_logger(__name__)
 
@@ -883,6 +884,39 @@ async def accept_owner_invite(
     The window itself is as small as it can be made — bcrypt moved above the
     check, so the only thing left between them is the UPDATE.
     """
+    # MEH-4715: every DB step runs in a thread, off the event loop. The route
+    # is async only for HIBP and bcrypt, awaited between the two halves.
+    producer, farmer_stamp, invited_name = await run_db_worker(
+        _checks_before_password, db, body
+    )
+
+    # MEH-306 / MEH-457: the full policy (deny-list + HIBP) is async and bcrypt
+    # blocks, so both are awaited off the event loop exactly as reset_password
+    # and register do.
+    result = await validate_password(body.password)
+    if not result.ok:
+        raise HTTPException(status_code=422, detail={"failures": result.failures})
+
+    # bcrypt BEFORE the uniqueness check, not after. It costs 200-400 ms, and
+    # anything between the check and the INSERT is window — the first version
+    # had the whole hash sitting in it. `register_producer` computes its hash
+    # before its own existence lookup too (auth.py), for the neighbouring
+    # reason that the two branches must take the same time.
+    pwd_hash = await asyncio.to_thread(hash_password, body.password)
+    return await run_db_worker(
+        _claim_and_create,
+        db,
+        body,
+        (producer, farmer_stamp, invited_name, pwd_hash),
+        (response, background_tasks),
+    )
+
+
+def _checks_before_password(
+    db: Session, body: OwnerInviteAccept
+) -> tuple[Producer, dict[str, Any], Any]:
+    """Steps 1-3 of accept_owner_invite: the live link, the grower consent and
+    the email code (MEH-4715: runs in a thread)."""
     # Read before the claim so the failure modes above cost nothing, and so a
     # dead token's 404 is reached by the same path whatever the body contained.
     producer = _live_invite(db, body.token)
@@ -901,21 +935,19 @@ async def accept_owner_invite(
 
     now = datetime.now(timezone.utc)
     _verify_email_code(db, producer, body.email, body.code, now)
+    return producer, farmer_stamp, invited_name
+
+
+def _claim_and_create(
+    db: Session,
+    body: OwnerInviteAccept,
+    claim: tuple[Producer, dict[str, Any], Any, str],
+    reply: tuple[Response, BackgroundTasks],
+) -> Token:
+    """Steps 4-6 of accept_owner_invite (MEH-4715: runs in a thread)."""
+    producer, farmer_stamp, invited_name, pwd_hash = claim
+    response, background_tasks = reply
     invited_email = body.email
-
-    # MEH-306 / MEH-457: the full policy (deny-list + HIBP) is async and bcrypt
-    # blocks, so both are awaited off the event loop exactly as reset_password
-    # and register do.
-    result = await validate_password(body.password)
-    if not result.ok:
-        raise HTTPException(status_code=422, detail={"failures": result.failures})
-
-    # bcrypt BEFORE the uniqueness check, not after. It costs 200-400 ms, and
-    # anything between the check and the INSERT is window — the first version
-    # had the whole hash sitting in it. `register_producer` computes its hash
-    # before its own existence lookup too (auth.py), for the neighbouring
-    # reason that the two branches must take the same time.
-    pwd_hash = await asyncio.to_thread(hash_password, body.password)
 
     if _email_taken(db, invited_email):
         raise HTTPException(status_code=409, detail=_EMAIL_TAKEN)
