@@ -1,0 +1,19 @@
+diff --git a/.github/workflows/pr-checks.yml b/.github/workflows/pr-checks.yml
+index e9715e2191c..de52cf03cad 100644
+--- a/.github/workflows/pr-checks.yml
++++ b/.github/workflows/pr-checks.yml
+@@ -268,6 +268,14 @@ jobs:
+             backend:
+               - 'backend/**'
+               - 'tests/**'
++              # MEH-4467 (18/12): pytest files read the frontend dependency list
++              # and two docs trees (tests/test_privacy_recipients.py,
++              # tests/test_privacy_column_ledger.py, tests/test_db_schema_doc.py).
++              # #6758 dropped axios from frontend/package.json, pytest was skipped,
++              # and the stale ledger row turned staging red.
++              - 'frontend/package.json'
++              - 'docs/privacy/**'
++              - 'docs/DB_SCHEMA.md'
+               # MEH-2486: the contract tool is covered by tests/ (pytest, incl.
+               # --self-test) and by the static audit, both gated on this filter.
+               # Without this line a PR touching only the tool skips both.
