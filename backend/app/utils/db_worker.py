@@ -7,6 +7,7 @@ from functools import partial
 from threading import Lock
 from typing import ParamSpec, TypeVar
 
+import anyio.to_thread
 from anyio import CancelScope
 
 _P = ParamSpec("_P")
@@ -16,14 +17,21 @@ _T = TypeVar("_T")
 async def run_db_worker(
     fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
 ) -> _T:
-    """Keep the request Session alive until its current worker is done.
+    """Keep a request Session alive on the asyncio executor lane."""
+    return await _run_db_worker(partial(fn, *args, **kwargs), use_anyio=False)
 
-    Shield the executor Future itself; cancelling an awaiting request
-    cannot stop an already running Python thread. Propagate the original
-    cancellation only after an active worker has stopped using the session.
-    Work still queued when the request is cancelled must not start.
-    """
-    call = partial(fn, *args, **kwargs)
+
+async def run_db_worker_anyio(
+    fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+) -> _T:
+    """Keep a request Session alive on the original Starlette/AnyIO lane."""
+    return await _run_db_worker(partial(fn, *args, **kwargs), use_anyio=True)
+
+
+async def _run_db_worker(call: Callable[[], _T], *, use_anyio: bool) -> _T:
+    """Abandon queued work; drain started work before releasing the Session."""
+    loop = asyncio.get_running_loop()
+    finished: asyncio.Future[None] = loop.create_future()
     guard = Lock()
     started = abandoned = False
 
@@ -33,9 +41,20 @@ async def run_db_worker(
             if abandoned:
                 raise asyncio.CancelledError
             started = True
-        return call()
+        try:
+            return call()
+        finally:
+            # A Task that awaits AnyIO can itself be cancelled before the
+            # thread finishes. Observe completion in the callable itself.
+            loop.call_soon_threadsafe(finished.set_result, None)
 
-    worker = asyncio.get_running_loop().run_in_executor(None, copy_context().run, run)
+    if use_anyio:
+        # The original run_in_threadpool lane used AnyIO's default limiter.
+        # Shield the child so cancelling this request does not cancel it.
+        worker: asyncio.Future[_T] = asyncio.create_task(anyio.to_thread.run_sync(run))
+    else:
+        worker = loop.run_in_executor(None, copy_context().run, run)
+
     try:
         return await asyncio.shield(worker)
     except asyncio.CancelledError:
@@ -44,15 +63,18 @@ async def run_db_worker(
                 abandoned = True
                 worker.cancel()
                 raise
-        # With AnyIO level cancellation, the cleanup await otherwise gets
-        # immediately cancelled each time. Direct Task.cancel() can still
-        # interrupt it, so keep waiting through repeated cancellation.
+        # AnyIO level cancellation otherwise repeatedly cancels cleanup.
+        # A direct Task.cancel() can still interrupt it; keep draining.
         with CancelScope(shield=True):
-            while not worker.done():
+            while not finished.done():
                 try:
-                    await asyncio.wait({worker})
+                    await asyncio.wait({finished})
                 except asyncio.CancelledError:
                     continue
-            if not worker.cancelled():
-                worker.exception()  # consume a late worker error, preserve cancellation
+
+        def consume_late_error(result: asyncio.Future[_T]) -> None:
+            if not result.cancelled():
+                result.exception()
+
+        worker.add_done_callback(consume_late_error)
         raise

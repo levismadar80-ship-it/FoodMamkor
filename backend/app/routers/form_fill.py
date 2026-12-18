@@ -48,7 +48,7 @@ from app.schemas.form_fill import (
     PricingFillOut,
 )
 from app.services import form_filler, pricing_reader
-from app.utils.db_worker import run_db_worker
+from app.utils.db_worker import run_db_worker_anyio
 
 router = APIRouter(tags=["producer-management"])
 
@@ -185,7 +185,7 @@ async def admin_read_post_image(
 ) -> FormFillImageOut:
     # 404 «בית העסק לא נמצא», as the text route. MEH-4715: the read runs
     # in the thread pool; this route stays async to await the upload.
-    await run_db_worker(_business, db, producer_id)
+    await run_db_worker_anyio(_business, db, producer_id)
     return await _transcribe(file)
 
 

@@ -44,7 +44,7 @@ from app.services.email_failure_digest import (
     note_failure,
     tell_owner,
 )
-from app.utils.db_worker import run_db_worker
+from app.utils.db_worker import run_db_worker_anyio
 
 logger = logging.getLogger(__name__)
 
@@ -224,7 +224,7 @@ async def resend_events(
 
     # MEH-4715: the lookup, insert and commit run in the thread pool, off the
     # event loop; only the body read is awaited.
-    owner = await run_db_worker(
+    owner = await run_db_worker_anyio(
         _store_event, request.headers.get("svix-id", ""), payload, db
     )
     # Refs MEH-4259: the owner hears it herself, once per business per 24 h

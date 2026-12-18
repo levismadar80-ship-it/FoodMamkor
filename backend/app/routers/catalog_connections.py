@@ -45,7 +45,7 @@ from app.services.catalog_sources import (
     parse_sheet_url,
 )
 from app.utils.clock import utc_now
-from app.utils.db_worker import run_db_worker
+from app.utils.db_worker import run_db_worker_anyio
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 
@@ -296,7 +296,7 @@ async def upload_catalog_csv(  # noqa: PLR0913 — FastAPI params: two form fiel
     name = (file.filename or "catalog.csv")[:300]
     # MEH-4715: parsing up to 5 MB and writing up to 2000 rows runs in the
     # thread pool, off the event loop; only the upload read is awaited.
-    return await run_db_worker(_ingest_csv, db, user, (raw, name), confirm_shrink)
+    return await run_db_worker_anyio(_ingest_csv, db, user, (raw, name), confirm_shrink)
 
 
 def _ingest_csv(
