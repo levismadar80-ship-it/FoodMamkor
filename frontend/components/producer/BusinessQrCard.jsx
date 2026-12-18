@@ -3,10 +3,9 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import QRCode from "qrcode";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { buildBusinessQrUrl, QR_RENDER_OPTIONS, qrFileName } from "@/lib/qr";
+import { buildBusinessQrUrl, QR_RENDER_OPTIONS, qrFileName, renderQrSvg } from "@/lib/qr";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -48,7 +47,7 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
   useEffect(() => {
     if (!url) return;
     let alive = true;
-    QRCode.toString(url, { ...QR_RENDER_OPTIONS, type: "svg" })
+    renderQrSvg(url)
       .then((markup) => {
         if (alive) setSvg(markup);
       })
@@ -80,6 +79,7 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
   };
 
   const downloadPng = async () => {
+    const { default: QRCode } = await import("qrcode");
     const href = await QRCode.toDataURL(url, { ...QR_RENDER_OPTIONS, width: 1024 });
     saveFile(href, qrFileName(producer, "png"));
   };
