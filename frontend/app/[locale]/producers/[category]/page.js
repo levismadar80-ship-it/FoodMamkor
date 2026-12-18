@@ -20,7 +20,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import LandingListingPage from "@/components/landing/LandingListingPage";
 import { categoryLabel } from "@/lib/category-label";
 import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page";
-import { fetchLandingCategories, fetchListing, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
+import { fetchCategoryListing, fetchLandingCategories, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
 import {
   REGION_KEYS,
   REGION_PAGE_MIN,
@@ -48,8 +48,11 @@ const resolveCategoryPage = cache(async function resolveCategoryPage(categorySlu
   const categories = await fetchLandingCategories();
   const category = categories.find((c) => c.slug === categorySlug);
   if (!category) return null;
-  const { items, total } = await fetchListing(`category=${encodeURIComponent(category.id)}`, PER_PAGE);
-  if (total < REGION_PAGE_MIN) return null;
+  // The count and first page have separate cache keys. Only the shared count
+  // may gate the route, so a directory link cannot disagree with this 404.
+  const { total: eligibilityTotal } = await fetchCategoryListing(category.id);
+  if (eligibilityTotal < REGION_PAGE_MIN) return null;
+  const { items, total } = await fetchCategoryListing(category.id, PER_PAGE);
   return { category, categories, items, total };
 });
 

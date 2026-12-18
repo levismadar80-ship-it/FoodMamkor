@@ -82,6 +82,17 @@ export function siblingTotal(query, label) {
 }
 
 /**
+ * The category count/link eligibility cache. A 1-row request is intentionally
+ * shared by the directory, business links and category-route threshold; the
+ * category route's 24-row listing uses a different cache key.
+ * @param {number | string | null | undefined} categoryId
+ * @param {number} [limit]
+ */
+export function fetchCategoryListing(categoryId, limit = 1) {
+  return fetchListing(`category=${encodeURIComponent(String(categoryId))}`, limit, CATEGORY_LINK_REVALIDATE_S);
+}
+
+/**
  * MEH-4605: the national total of each category, keyed by id, for
  * lib/region-pages.js categoryHref(). The SAME read (and cache entry) as the
  * category page's own chips above, so the business page and the category
@@ -100,7 +111,7 @@ export async function categoryTotals(categories, { directory = false } = {}) {
   // 5 → 4 drop refreshes both at once.
   const totals = await Promise.all(
     rows.map((c) =>
-      fetchListing(`category=${encodeURIComponent(String(c?.id))}`, 1, CATEGORY_LINK_REVALIDATE_S)
+      fetchCategoryListing(c?.id)
         .then((r) => r.total)
         .catch((error) => {
           console.warn(`[landing] category count failed for ${c?.slug} — ${directory ? "tile omitted" : "link falls back to the list"}:`, error);
