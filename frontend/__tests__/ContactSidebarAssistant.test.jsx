@@ -81,10 +81,14 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
     const viewportHeight = (value) => Object.defineProperty(window, "innerHeight", { configurable: true, value });
     const { unmount } = wrap(<ContactSidebar producer={PRODUCER} isVacation={false} />);
     try {
-      const stack = screen.getByTestId("contact-sidebar").firstElementChild;
+      const aside = screen.getByTestId("contact-sidebar");
+      const prompt = within(aside).getByTestId("business-chat-prompt");
+      expect(observe).toHaveBeenCalledOnce();
+      const [[stack]] = observe.mock.calls;
+      expect(aside).toContainElement(stack);
+      expect(stack).toContainElement(prompt);
       let contentHeight = 390;
       expect(stack).not.toHaveAttribute("data-sticky-fit");
-      expect(observe).toHaveBeenCalledWith(stack);
       vi.spyOn(stack, "getBoundingClientRect").mockImplementation(() => ({ height: contentHeight }));
       vi.spyOn(window, "getComputedStyle").mockImplementation((node, ...options) =>
         node === stack ? { top: "104px" } : realComputedStyle(node, ...options),
