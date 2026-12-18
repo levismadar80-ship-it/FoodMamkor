@@ -636,6 +636,7 @@ test.describe("approvals queue — delete dialog", () => {
     // and would WAIT for the item to re-enable — i.e. for the in-flight toggle
     // to finish — and then perform a real second toggle. The row's claim is
     // about a click that lands on the busy item, so the wait is bypassed.
+    // eslint-disable-next-line playwright/no-force-option -- see the comment above: the click must land on the busy item, not wait for it.
     await busy.click({ force: true });
     await expect(menu(page), "a no-op click must not close the menu either").toBeVisible();
     const second = await expect.poll(() => posts(writes, "/toggle-status").length, { timeout: 1_500 }).toBeGreaterThan(1).then(() => true).catch(() => false);

@@ -8234,6 +8234,7 @@
           "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires anyone selling at a distance to give the customer their name and business or ID number before the order, and to send them again in the confirmation. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear on the business page."
         },
         "preview_link": "How customers see it",
+        "ring_toggle": "Sound on a new order, while this page is open",
         "preview_banner": "Preview: this is how customers see the order. You can't send from here.",
         "preview_no_products": "No product is open for ordering yet, so customers won't see a way to order here.",
         "preview_no_slots": "There are no hand-over hours yet, so customers can't pick a time.",

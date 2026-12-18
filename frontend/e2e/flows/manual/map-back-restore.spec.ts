@@ -41,6 +41,7 @@ async function settledCamera(page: Page) {
   let prev = JSON.stringify(await savedCamera(page));
   let stableFor = 0;
   for (let waited = 0; waited < 20_000 && stableFor < STABLE_MS; waited += STEP_MS) {
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- the stability loop: the camera must hold for STABLE_MS
     await page.waitForTimeout(STEP_MS);
     const now = JSON.stringify(await savedCamera(page));
     stableFor = now === prev ? stableFor + STEP_MS : 0;
@@ -108,6 +109,7 @@ test.describe("manual › /map back-navigation restores camera + selection (MEH-
     await waitForMap(page);
     const center = await page.evaluate(() => (window as unknown as { __MAP_CENTER__: [number, number] }).__MAP_CENTER__);
     expect(center[0]).toBeCloseTo(before.lat, 2);
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- a card must NOT appear late; toHaveCount(0) alone passes at once
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("map-selected-card")).toHaveCount(0);
   });
