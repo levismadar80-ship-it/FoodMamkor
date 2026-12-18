@@ -1,14 +1,9 @@
 // @ts-check
 "use client";
 
-import Image from "next/image";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
-import { producerPath } from "@/lib/producer-path";
-import { PAGE_SIZE } from "@/lib/use-home-page";
-import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
+import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
@@ -128,12 +123,10 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * three places asking the same question. Everything left stays centred
  * (Sapir 11/12). The value line comes first and the greeting after it, as a
  * small tag, so the first thing read under the title says what the site is.
- * From md a row of 3–4 real business photos from the server's first list sits
- * under it, linking to their pages: businesses after the grid's first page,
- * so the row never repeats the cards just below; fewer than 3 with a photo →
- * no row. It is
- * picked from the server's list only, so it is in the first HTML and never
- * appears later (no layout shift); phones never show it.
+ * The md+ row of business photos that 74606339e put under the welcome is gone
+ * again (13/12): it was not in Sapir's approved home order (ADR-046 row 2 is
+ * title, value line, one trust line), and it showed four businesses on desktop
+ * that the phone did not (69-viewport-parity.spec.ts, staging run 49052013199).
  *
  * History: MEH-99 (HeroSearch), MEH-41 (near-me), MEH-643 (Assembly-v2),
  * MEH-788 (#1055 Cloudinary+KB · #1063 scrim token · S14 capped-hero + cream
@@ -160,11 +153,13 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * stranded on empty cream. Three things left the hero zone entirely, and the
  * removals are the point of the ticket, not a side effect:
  *   · the trust line — an accent-gold seal glyph plus the hand-checked claim.
- *     It duplicated the claim the social-proof bar makes immediately below
- *     (`home.trust.lead`, strengthened in MEH-1686), and under a search field
- *     the eye is looking for a hint about SEARCH, not a claim about the
- *     directory. Its gold seal was also the only accent-coloured mark above the
- *     fold, pulling the eye to the least important point in the zone.
+ *     It duplicated the claim the social-proof bar made immediately below,
+ *     and under a search field the eye is looking for a hint about SEARCH, not
+ *     a claim about the directory. Its gold seal was also the only
+ *     accent-coloured mark above the fold. (ADR-046, 12/12: the band's own
+ *     sentence, `home.trust.lead`, now sits in the hero under the value line
+ *     as plain text with no seal, and the band below is gone, so nothing is
+ *     said twice.)
  *   · the how-it-works text link. The block it pointed at (`#how-it-works`)
  *     was itself removed from home in MEH-2441, so there is no anchor left.
  * Neither the removed copy nor its message keys are quoted anywhere in this
@@ -174,31 +169,8 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-/** Photos in the desktop row: 3 or 4, never fewer (a row of one reads as an ad). */
-const PHOTO_ROW_MIN = 3;
-const PHOTO_ROW_MAX = 4;
-
-/**
- * The row's businesses: never one of the grid's first page (PAGE_SIZE cards,
- * just below the hero), or the same photos would show twice on one screen
- * (MEH-3080 review). Fewer than 3 others with a photo → no row.
- * @param {any[] | null | undefined} producers
- */
-function photoProducers(producers) {
-  const withPhoto = (Array.isArray(producers) ? producers : []).slice(PAGE_SIZE).filter(
-    (p) => p && typeof p.images?.[0] === "string" && p.images[0] && producerPath(p),
-  );
-  return withPhoto.length >= PHOTO_ROW_MIN ? withPhoto.slice(0, PHOTO_ROW_MAX) : [];
-}
-
-/**
- * @param {{ producers?: any[] | null }} props
- *   producers — the server's first list (initialProducers). Only it is read,
- *   so the md+ photo row is decided in the first HTML.
- */
-export function HomeHero({ producers = null }) {
+export function HomeHero() {
   const t = useTranslations();
-  const photos = photoProducers(producers);
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately
        WITHOUT z-index/isolate — see the component docblock. */
@@ -217,15 +189,13 @@ export function HomeHero({ producers = null }) {
           // set could never apply. ≥640px: the same w_1920 url as before.
           // The phone class is gated on <html lang="he"> (layout.js sets it per
           // locale), so /en never matches it and keeps --hero-bg.
-          className="kenburns-right absolute [background-image:var(--hero-bg)] max-[639px]:[html[lang=he]_&]:[background-image:var(--hero-phone)] max-[420px]:[html[lang=he]_&]:[background-image:var(--hero-narrow)]"
+          className="kenburns-right absolute [background-image:var(--hero-bg)] max-[639px]:[html[lang=he]_&]:[background-image:var(--hero-phone)]"
           data-testid="hero-image-layer"
           // CSS custom properties are not in React's CSSProperties type.
           style={/** @type {import("react").CSSProperties} */ ({
             inset: "-5%",
             "--hero-bg": `url(${HERO_IMAGE})`,
             "--hero-phone": HERO_IMAGE_SET_PHONE,
-            // MEH-4519: ≤420px, the centred 4:3 of the same frame (lib/home-hero-image.js).
-            "--hero-narrow": HERO_IMAGE_SET_NARROW,
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
@@ -260,7 +230,7 @@ export function HomeHero({ producers = null }) {
               y={40}
               duration={0.64}
               ease={EASE_QUART}
-              className="font-headline-display font-black leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
+              className="font-headline-display font-bold leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
               style={{ lineHeight: 1.12 }}
             >
               {t("home.hero.title")}
@@ -269,6 +239,13 @@ export function HomeHero({ producers = null }) {
                 right under the title, at every hour, Friday too. */}
             <p className="mt-2 md:mt-3 text-sm md:text-body-lg text-green-50" data-testid="hero-value-line">
               {t("home.hero.subtitle")}
+            </p>
+            {/* ADR-046 row 2: the one trust line sits right under the value
+                line, because trust works next to the promise it backs, not in
+                the middle of a list (Sapir 12/12). It needs no data, so it is
+                in the first HTML. */}
+            <p className="mt-1.5 md:mt-2 text-xs md:text-sm font-medium text-white text-balance" data-testid="trust-lead">
+              {t("home.trust.lead")}
             </p>
             {/* The greeting (small delight 7) or, in Friday mode, the Friday
                 line, as a small tag AFTER the value line. Every word is in the
@@ -289,39 +266,6 @@ export function HomeHero({ producers = null }) {
           </div>
         </div>
 
-        {/* MEH-3080 (11/12): from md, real business photos under the centred
-            welcome, so the wide screen shows what the site holds. */}
-        {photos.length > 0 && (
-          <ul
-            className={`hidden md:grid ${photos.length === 3 ? "md:grid-cols-3 max-w-2xl" : "md:grid-cols-4 max-w-3xl"} gap-4 w-full mx-auto mt-8 px-12`}
-            aria-label={t("home.hero.photos_label")}
-            data-testid="hero-photo-row"
-          >
-            {photos.map((p) => (
-              <li key={p.id ?? p.slug} className="min-w-0">
-                <Link
-                  prefetch={false}
-                  href={producerPath(p)}
-                  className="group block rounded-lg text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-                  data-testid="hero-photo"
-                >
-                  <span className="relative block aspect-[4/3] overflow-hidden rounded-lg shadow-lg bg-black/20">
-                    <Image
-                      src={optimizeCloudinary(p.images[0], { aspectRatio: IMAGE_RATIOS.card, width: 400 })}
-                      alt=""
-                      fill
-                      sizes="(min-width: 768px) 200px, 1px"
-                      className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
-                    />
-                  </span>
-                  <span className="mt-2 block truncate text-center text-sm font-semibold group-hover:underline">
-                    {p.name}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
         {/* The render-blocking target (HERO_END_ID above): the last thing
             the band parses. Empty and hidden, it takes no space. */}
         <span id={HERO_END_ID} hidden />

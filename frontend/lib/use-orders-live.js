@@ -8,14 +8,19 @@
  *           the pending orders (one request); reload the board only when that
  *           set changed, then tell the layout (ORDERS_CHANGED_EVENT) so the
  *           tab badge and the «(N) » title prefix (use-dashboard-title) follow.
- * Does NOT: play a sound or send a push — a sound needs a tap on the page
- *           first, and push is MEH-3134. Does not poll a hidden tab. Never
- *           swaps the board under an open dialog or over a newer local change.
- * History:  MEH-3964 (creation).
+ *           With the ring on (MEH-4651) it also plays a chime once when the
+ *           reload holds a pending order the board did not know, and keeps
+ *           checking while the tab is hidden behind another tab.
+ * Does NOT: send a push (MEH-3134). With the ring off it does not poll a
+ *           hidden tab. Never rings on the first load or when orders only
+ *           leave. Never swaps the board under an open dialog or over a newer
+ *           local change.
+ * History:  MEH-3964 (creation) · MEH-4651 (the ring, hidden-tab checks).
  */
 
 import { useEffect, useRef } from "react";
 import { loadOrders, loadPendingPage } from "@/lib/product-orders";
+import { isRingOn, playOrderRing } from "@/lib/order-ring";
 
 const CHECK_EVERY_MS = 60_000;
 
@@ -59,7 +64,7 @@ export default function useOrdersLive(orders, onFresh) {
     let live = true;
     let busy = false;
     const check = async () => {
-      if (busy || document.visibilityState !== "visible" || dialogOpen()) return;
+      if (busy || (document.visibilityState !== "visible" && !isRingOn()) || dialogOpen()) return;
       busy = true;
       try {
         const started = epoch.current;
@@ -67,7 +72,12 @@ export default function useOrdersLive(orders, onFresh) {
         if (!live || !changed(page, known.current)) return;
         const all = await loadOrders();
         // A newer local change or an opened dialog wins; the next check retries.
-        if (live && epoch.current === started && !dialogOpen()) fresh.current(all);
+        if (live && epoch.current === started && !dialogOpen()) {
+          const before = known.current;
+          const arrived = [...pendingIds(all)].some((id) => !before.has(id));
+          fresh.current(all);
+          if (arrived && isRingOn()) playOrderRing();
+        }
       } catch {
         // Offline or a hiccup: the board stays as it is until the next check.
       } finally {

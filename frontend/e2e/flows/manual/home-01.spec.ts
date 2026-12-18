@@ -48,6 +48,7 @@ import {
   gotoFixtureFeed,
   activeCategoryFixture,
   litTiles,
+  litTileButton,
   settledBackgroundColor,
   promotedChip,
   filtersButton,
@@ -63,9 +64,6 @@ import {
 } from "./_home-shared";
 import { icu } from "./_map-shared";
 
-
-// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
-test.beforeEach(({ page }) => pinWeekdayNoon(page));
 
 test.beforeAll(() => {
   // A schema change reds the spec HERE, loudly, instead of letting the fixture
@@ -114,6 +112,9 @@ test.beforeAll(() => {
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
 });
 
+// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
+test.beforeEach(({ page }) => pinWeekdayNoon(page));
+
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
   // MT:788:1 — the hero band carries the Cloudinary produce photo at full width
@@ -148,14 +149,9 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
         },
         { message: "the hero photo is served from our R2 copy (MEH-4190)", timeout: 10_000 },
       )
-      // Up to 420px /he shows the centred 4:3 of the same 16:9 frame, a
-      // two-step Cloudinary chain R2 does not store (MEH-4519 item 2,
-      // lib/home-hero-image.js heroNarrow); wider screens get the R2 copy.
-      .toContain(
-        (page.viewportSize()?.width ?? 1280) <= 420
-          ? "/upload/c_fill,g_auto,ar_16:9/f_auto,q_auto,c_fill,g_center,ar_4:3,"
-          : `${R2_IMAGE_HOST}/16x9/`,
-      );
+      // Every width, phones up to 420px included (MEH-4190, 14/12: the 4:3
+      // Cloudinary chain they used to get is gone).
+      .toContain(`${R2_IMAGE_HOST}/16x9/`);
     expect(style.image, "…and is the produce hero, not the old stock frame").toContain("home/hero-produce");
     expect(style.size).toBe("cover");
     expect(style.animation, "the Ken Burns drift is running").toBe("kenburns-right");
@@ -412,6 +408,16 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // ⚠️ block) — staging has < 5 on-site businesses, so CI saw 2 chips. The
     // fixture feed is what beforeAll censuses, so it must be what loaded.
     await gotoFixtureFeed(page, "/", PRODUCERS);
+    // MEH-3080 (train 11, #6406): until the filter sheet first opens, the
+    // count gates read the SERVER's census of the real catalog
+    // (`initialChipGate`, HomeProducersGrid.jsx `defer`), which page.route
+    // cannot reach; the census in beforeAll is of the fixture. Opening the
+    // sheet once makes the browser read the fixture catalog, so the row is
+    // gated on the feed this spec controls (staging run 49052013199: 2 of 3).
+    await filtersButton(page).click();
+    await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
+    await page.keyboard.press("Escape");
+    await expect(sheetPanel(page)).toBeHidden(FIRST_PAINT);
     const row = scope(page).getByTestId("home-filter-row");
     // Counted by testid, not by role: MEH-2537 moved the delivery-day chip into
     // this row, and its ✕ appears whenever days are set, so a role count would
@@ -659,9 +665,10 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       litTiles(page),
       `the page resolved category ${cat.id} («${cat.name}») from its own list`,
     ).toHaveCount(1);
-    // Sapir 11/12: cleared by a second tap on its lit photo tile.
-    await litTiles(page).click();
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    // 13/12: a tile opens the category page; on a home ?category= URL the
+    // lit tile is a pressed button, and a tap clears it.
+    await litTileButton(page).click();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
     await expect(promotedChip(page, "has_delivery"), "the chip survives a category clear").toHaveAttribute(
       "aria-pressed",
       "true",
@@ -690,18 +697,20 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
   // MT:1174:2 — no active category ⇒ the default heading.
   test("with no category active the section heading is the default", async ({ page }) => {
     await gotoWithFeed(page);
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible(FIRST_PAINT);
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached(FIRST_PAINT);
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading }), "screen readers only (Sapir 12/12)").toHaveClass(/\bsr-only\b/);
   });
 
   // MT:1174:3 + MT:1174:4 — `/?category=<id>` ⇒ the category heading and a
   //   mark you can clear. Sapir 11/12: the mark is the lit photo tile (no
-  //   tag), and a second tap on it clears both.
-  test("a category deep-link renames the heading and lights its tile; a second tap clears it", async ({ page }) => {
+  //   tag). 13/12: a tile opens the category page (ADR-046 row 5); the lit
+  //   tile of an old ?category= link is a pressed button that clears it.
+  test("a category deep-link lights its tile; a tap on the lit tile clears it", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     // Sapir 11/12: the heading stays put; the lit tile names the category.
     await expect(litTiles(page)).toHaveCount(1, FIRST_PAINT);
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
     await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length);
     const lit = litTiles(page);
     await expect(lit).toHaveCount(1);
@@ -709,8 +718,9 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
       scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` }),
       "no second mark for the category in the applied-filters row",
     ).toHaveCount(0);
-    await lit.click();
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect(litTileButton(page)).toHaveCount(1);
+    await litTileButton(page).click();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
     await expect(lit).toHaveCount(0);
     // The clear drops `category` from the URL. Asserted as the PARAM's absence, not
     // as a whole-URL shape: the old `/\/(he\/?)?(\?|$)/` also matched any URL
@@ -749,7 +759,8 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     await expect(litTiles(page)).toHaveCount(1, FIRST_PAINT);
     const heading = scope(page).getByRole("heading", { level: 2, name: PROD.heading });
-    await expect(heading).toBeVisible();
+    await expect(heading).toBeAttached();
+    await expect(heading, "screen readers only (Sapir 12/12)").toHaveClass(/\bsr-only\b/);
     await expect(heading).toHaveCSS("direction", "rtl");
     await noHorizontalOverflow(page);
   });

@@ -65,6 +65,7 @@ def build() -> dict[str, object]:
         product_order_custom,
         product_order_outbox,
         product_order_paid,
+        request_photos,
         review_photos,
         share_links,
         submission_gate,
@@ -100,6 +101,8 @@ def build() -> dict[str, object]:
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
         # Photos on one customer review (MEH-3034).
         "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
+        # Photos on one sample-page request (MEH-4399).
+        "max_request_photos": request_photos.MAX_REQUEST_PHOTOS,
         # Why a rescue item is up for grabs, form order (MEH-4421).
         "rescue_reasons": list(rescue.RESCUE_REASONS),
         # How a business takes payment (producers.payment_info).
@@ -159,6 +162,7 @@ def build() -> dict[str, object]:
             product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
         ),
         "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
+        "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL,
         "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.

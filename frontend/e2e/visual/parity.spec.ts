@@ -9,6 +9,10 @@ import { judgeFonts } from "./font-gate";
 // (frontend/__tests__/CopyGate.test.js), so the tested logic and the live logic
 // cannot drift apart.
 import { copyTarget, type Messages } from "./copy-gate";
+import { expectElementShot } from "./element-shot";
+// Images come from a per-worker cache, not from the page's own fetch: a
+// stalled image server held page.goto's `load` past 30 s (PR #6759).
+import { HERO_URLS, imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec
@@ -133,12 +137,10 @@ const RESCUE_OFFERS_RE = /\/api\/rescue\/offers(?:\?[^#]*)?$/;
 // pin. Anchored at `$`/`?` so `/experiences/count` and `/experiences/<id>`
 // (both matched elsewhere) are left alone.
 const EXPERIENCES_LIST_RE = /\/api\/experiences(?:\?[^#]*)?$/;
-// MEH-2804: the home trust band reads GET /stats — LIVE staging counts
-// («31 בתי עסק», «18 קטגוריות» on 07/11), so every home frame moved whenever the
-// data did, and a regen baked today's numbers into the baseline. Pinned for
-// every frame, ABOVE TRUST_COUNT_THRESHOLD (25) so the band's count line (MEH-2804
-// follow-up: sentence + «31 בתי עסק שהצטרפו עד היום») is what the shots hold; the
-// numbers are noise, the layout is the subject.
+// MEH-2804: GET /stats returns LIVE staging counts («31 בתי עסק», «18 קטגוריות»
+// on 07/11), so a frame that shows one moved whenever the data did. Pinned for
+// every frame; the numbers are noise, the layout is the subject. (The home trust
+// band's count line and its element shot left with ADR-046, 12/12.)
 const STATS_RE = /\/api\/stats(?:\?[^#]*)?$/;
 const PINNED_STATS = JSON.stringify({ producers_count: 31, categories_count: 18 });
 
@@ -311,6 +313,15 @@ async function preparePage(page: Page): Promise<void> {
   }
   await page.route(STATS_RE, async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: PINNED_STATS });
+  });
+
+  // The real bytes, so the unmasked hero keeps its baseline pixels; fetched by
+  // Node with retries, never by the page itself. The warm-up is best effort:
+  // a page that never shows the hero must not go red on it, and the route
+  // fetches again (and settle() names the URL) where one does.
+  await serveImagesFromCache(page);
+  await warmImages(HERO_URLS).catch(() => {
+    /* the route handler retries and reports; see settle() */
   });
 
   await page.clock.setFixedTime(VRT_FIXED_TIME);
@@ -588,9 +599,13 @@ async function settle(page: Page): Promise<void> {
   // shot. The `.catch()` below keeps that non-fatal but does NOT make it cheap.
   // 5s is far above a normal settle, so a healthy run behaves exactly as before
   // and no baseline moves; it only caps the pathological case.
+  // An image the cache could not get is named here, not left as a pixel diff.
+  expect(imageRouteStats(page).failed, "[image-cache] images the page could not get").toEqual([]);
+
   await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {
     /* long-polling/streaming must not fail the shot — fonts are the gate */
   });
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- element shots measure their box once (snapToWholePixel in element-shot.ts) before toHaveScreenshot; a late shift after this point would be baked into the clip, and the baselines were taken with this beat.
   await page.waitForTimeout(500);
 }
 
@@ -672,15 +687,12 @@ test.describe("Visual parity — MEH-991", () => {
     // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
     await expectCopy(page, "home.location.near_me");
-    // v1.5.47 (12/12): the md+ hero photo row is live data — it takes the
-    // businesses after the grid's first page of the server's list and shows
-    // only when 3+ of them have a photo (HomeHero photoProducers). Which ones
-    // land there depends on the CI backend's catalog and its order, so the row
-    // was in the e84fe1e baseline and absent on dd34ad4, and the whole page
-    // below moved ~100px. A mask cannot hold that (it changes the hero's
-    // height), so the row is taken out of this frame; the grid is masked for
-    // the same reason. The row itself is covered by HomeHeroSearchZone.test.jsx.
-    await page.addStyleTag({ content: '[data-testid="hero-photo-row"]{display:none !important}' });
+    // The hero photo reached the page through the cache (image-cache.ts).
+    const images = imageRouteStats(page);
+    expect(
+      images.served.filter((url) => HERO_URLS.includes(url)),
+      "[image-cache] the hero photo did not come through the cache",
+    ).not.toEqual([]);
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
       // Live data: featured grid + events preview + homepage mini-map.
@@ -690,39 +702,6 @@ test.describe("Visual parity — MEH-991", () => {
         page.locator('[data-testid="producer-card"]'),
       ],
     });
-  });
-
-  // MEH-2804 follow-up (07/11) — the home trust band as an ELEMENT shot,
-  // desktop + mobile: the locked sentence, and under it the count line
-  // («31 בתי עסק שהצטרפו עד היום», /stats pinned in preparePage). The #4143
-  // fact row this shot first froze was rejected. Named "home …" so
-  // vrt-regen:home reaches it. Same fixed/sticky hiding as the events shot.
-  test("home trust band", async ({ page }) => {
-    await preparePage(page);
-    // MEH-4164: `domcontentloaded`, not the default `load`. The band is gated
-    // below on its own count and on settle(); `load` also waits for every
-    // image and third-party script of the whole home page, and once on CI
-    // that never came within the 30 s test budget (page.goto timeout, run
-    // 46882184244, 3.0 s on retry). settle() waits for the fonts.
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    // MEH-3209: scoped to #main-content. During the page-transition window a
-    // second copy of the page tree exists briefly OUTSIDE the landmark (the
-    // MEH-1792 shape, _home-shared.ts:201-209), and a page-wide locator then
-    // resolved to two bands, one aria-busy (run 43628535416). Not `.first()`:
-    // a real permanent double-mount inside the landmark must still fail.
-    const main = page.locator("#main-content");
-    const band = main.locator('[data-testid="home-trust-band"]');
-    await expect(band.locator('[data-testid="trust-count"]')).toBeVisible({ timeout: 20_000 });
-    await band.scrollIntoViewIfNeeded();
-    await settle(page);
-    await page.evaluate(() => {
-      for (const el of Array.from(document.querySelectorAll("body *"))) {
-        const pos = getComputedStyle(el).position;
-        if (pos === "fixed" || pos === "sticky") el.setAttribute("data-vrt-hide", "");
-      }
-    });
-    await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-    await expect(band).toHaveScreenshot("home-trust-band.png", SHOT);
   });
 
   // MEH-2859 — the «מה קורה אצל בתי העסק» strip as an ELEMENT shot, desktop +
@@ -803,8 +782,8 @@ test.describe("Visual parity — MEH-991", () => {
       });
     });
     await page.goto("/");
-    // MEH-3209: same #main-content scope as "home trust band" above, so a
-    // transient second page tree cannot double the rows counted below.
+    // MEH-3209: Scope to #main-content so a transient second page tree
+    // cannot double the rows counted below.
     const main = page.locator("#main-content");
     const section = main.locator('[data-testid="home-whats-on"]');
     // MEH-2961: scroll FIRST, assert the count SECOND. The strip asks its four
@@ -875,7 +854,7 @@ test.describe("Visual parity — MEH-991", () => {
       }).observe(document.body, { childList: true, subtree: true });
     });
     await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-    await expect(section).toHaveScreenshot("home-whats-on.png", SHOT);
+    await expectElementShot(section, "home-whats-on.png", SHOT);
   });
 
   // MEH-1440 (2026-07-22): the /map chrome changed when the toggle-chip
@@ -1069,8 +1048,38 @@ test.describe("Visual parity — MEH-991", () => {
   // reveal-gate now skips viewport-pinned (`position: fixed`) elements, and
   // vrt-update run 39774196249 regenerated about-desktop with every section
   // rendered. The `producer detail` desktop copy-gate note above still stands.
-  test("producer detail", async ({ page }, testInfo) => {
+  test("producer detail", async ({ page, baseURL }, testInfo) => {
     await preparePage(page);
+
+    // The fixture gallery uses CSS-sized, masked image cells. Freeze only
+    // its three optimizer responses: a 500 otherwise replaces an img with
+    // an unmasked fallback. Leave the browser CDN cache and all other routes alone.
+    if (!baseURL) throw new Error("producer detail visual fixture needs a baseURL");
+    const fixtureOrigin = new URL(baseURL).origin;
+    const fixtureImages = (JSON.parse(PRODUCER_FIXTURE) as { images: string[] }).images;
+    const fixtureSources = new Set(fixtureImages.flatMap((source) => [
+      source,
+      source.replace("/upload/", "/upload/f_auto,q_auto,c_limit,w_1200/"),
+    ]));
+    await page.route(
+      (url) => {
+        if (url.origin !== fixtureOrigin || url.pathname !== "/_next/image") return false;
+        const sources = url.searchParams.getAll("url");
+        return sources.length === 1 && fixtureSources.has(sources[0]);
+      },
+      async (route) => {
+        const request = route.request();
+        if (request.method() !== "GET" || request.resourceType() !== "image") {
+          await route.fallback();
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="100%" height="100%" fill="#ddd"/></svg>',
+        });
+      },
+    );
 
     // ── MEH-417 no-mocks EXCEPTION — scoped to VRT specs only (ticket §2.4) ──
     // frontend/e2e/CLAUDE.md:25 forbids mocks ("mocks hid real backend bugs for
@@ -1289,9 +1298,7 @@ test.describe("Visual parity — MEH-991", () => {
     const answer = page.locator('[data-testid="quick-answer-content"]:visible').first();
     await answer.waitFor({ timeout: 5_000 });
     await settle(page);
-    await expect(page.locator("#section-faq")).toHaveScreenshot("producer-detail-disclosure-open.png", {
-      ...SHOT,
-    });
+    await expectElementShot(page.locator("#section-faq"), "producer-detail-disclosure-open.png", { ...SHOT });
   });
 
   // MEH-2803 — ELEMENT shots of the «שעות» section, desktop + mobile, both
@@ -1333,7 +1340,7 @@ test.describe("Visual parity — MEH-991", () => {
         }
       });
       await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-      await expect(hours).toHaveScreenshot(`${name}.png`, SHOT);
+      await expectElementShot(hours, `${name}.png`, SHOT);
     });
   }
 

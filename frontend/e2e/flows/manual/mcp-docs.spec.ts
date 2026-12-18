@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
+import assistants from "../../../lib/ai-assistants.json";
 
 /**
  * Spec:     manual/mcp-docs
@@ -24,7 +25,9 @@ for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const
     await page.goto(`/${locale}/mcp`);
     const main = scope(page);
     await expect(main.getByTestId("mcp-docs-page")).toBeVisible({ timeout: 15_000 });
-    await expect(main.getByRole("heading", { level: 1 })).toHaveText(copy.heading);
+    // The title names every assistant in lib/ai-assistants.json (Sapir 09/12: not hard-coded).
+    const h1 = main.getByRole("heading", { level: 1 });
+    for (const name of assistants) await expect(h1).toContainText(name);
     await expect(main.getByTestId("mcp-url")).toHaveText(MCP_URL);
     const documented = Object.keys(copy.sections.tools).filter((k) => k.startsWith("item_"));
     expect(documented.length).toBeGreaterThan(0);

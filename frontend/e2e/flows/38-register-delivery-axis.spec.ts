@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * Spec:     38-register-delivery-axis
@@ -119,7 +120,7 @@ test.describe("MEH-2640 — «איך קונים אצלכם?» on DETAILS", () =>
     expect(advanced, "the required gate must block DETAILS → CATEGORY").toBe(false);
     await expect(page.getByTestId("register-frame-details")).toBeVisible();
 
-    await page.getByTestId("register-fulfilment-delivery").check();
+    await checkSettled(page.getByTestId("register-fulfilment-delivery"));
     await expect(page.getByTestId("register-fulfilment-error")).toHaveCount(0);
   });
 
@@ -164,7 +165,7 @@ test.describe("MEH-2640 — «איך קונים אצלכם?» on DETAILS", () =>
       await reachDetails(page);
       // MEH-4006: «arranged» is not a box any more: it is the «when» pick
       // under the ticked place box (onsite). The case lists the boxes and the pick.
-      for (const v of c.tick) await page.getByTestId(`register-fulfilment-${v}`).check();
+      for (const v of c.tick) await checkSettled(page.getByTestId(`register-fulfilment-${v}`));
       for (const v of c.when) {
         const opt = page.getByTestId("register-fulfilment-when").locator(`[data-value="${v}"]`);
         await opt.click();

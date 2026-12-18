@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
+import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -164,7 +165,7 @@ const setUrl = (url) => window.history.replaceState(null, "", url);
 // MEH-2245: the tab is the route — /experiences mounts the same component
 // with initialTab="experiences" — so the helper takes the prop, not ?tab=.
 const mount = async (initialTab = "events") => {
-  render(<EventsClient initialTab={initialTab} />);
+  render(<EventsClient initialTab={initialTab} />, { wrapper: FreshSwr });
   await waitFor(() => {
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -177,7 +178,6 @@ beforeEach(() => {
   setUrl("/events");
 });
 
-afterEach(cleanup);
 
 describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
   describe("empty dataset (0 rows, no filters)", () => {

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { forwardReal } from "./_forward-real";
 
 /**
  * Spec:  44-text-scale (MEH-2522)
@@ -149,7 +150,9 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           url.searchParams.delete("q");
           url.searchParams.delete("category");
           url.searchParams.set("limit", "3");
-          return route.fulfill({ response: await route.fetch({ url: url.toString() }) });
+          // Body read at once (flows/_forward-real.ts); unreadable → the real route.
+          if (await forwardReal(route, await route.fetch({ url: url.toString() }))) return;
+          return route.fallback();
         });
       }
       await page.goto(path);
@@ -183,6 +186,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
         // off-screen list, so a control that never comes back is named.
         await expect(async () => {
           const first = await probe(page);
+          // eslint-disable-next-line playwright/no-wait-for-timeout -- two reads STABLE_MS apart inside a retrying expect: the stability check itself
           await page.waitForTimeout(STABLE_MS);
           const second = await probe(page);
           expect(second.rootPx, `control (${tag}): the root font size stayed scaled`).toBe(wantPx);
@@ -217,6 +221,7 @@ const PLAIN_WEDNESDAY = new Date("2026-11-11T12:00:00+02:00");
 test.describe("text scale: the home location control stays readable (MEH-3986, MEH-3080)", () => {
   // Same reason as above (MEH-3809): the root font changes after load by design.
   test.use({ loadGuard: "errors" });
+
   test("/ location control: at 200% text no button covers the label or the other button", async ({ page }, info) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gates on the Playwright project (phone vs desktop), which the product cannot move
     test.skip(!info.project.use.isMobile, "the 375px pass is the phone project's");
@@ -236,7 +241,7 @@ test.describe("text scale: the home location control stays readable (MEH-3986, M
         };
       });
       expect(r.rootPx, "control: the root font size scaled").toBe(32);
-      expect(r.boxes.length, "control: the label and the two buttons were measured").toBe(3);
+      expect(r.boxes, "control: the label and the two buttons were measured").toHaveLength(3);
       for (let i = 0; i < r.boxes.length; i += 1) {
         const a = r.boxes[i];
         expect(a.left, `item ${i} starts inside the viewport`).toBeGreaterThanOrEqual(-0.5);

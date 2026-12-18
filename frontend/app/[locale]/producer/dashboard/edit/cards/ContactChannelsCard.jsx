@@ -197,7 +197,7 @@ export function ContactChannelsCard({
       {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
       {/* MEH-1306: back-link to the public contact-card section. */}
-      <ViewOnPageLink producerId={profile?.id} status={profile?.status} anchor="section-contact" />
+      <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-contact" />
       {/* MEH-3999: the contact card as customers will see it, from the unsaved form. */}
       <ContactPreview producer={{ ...profile, ...form }} productsCount={productsCount} />
 

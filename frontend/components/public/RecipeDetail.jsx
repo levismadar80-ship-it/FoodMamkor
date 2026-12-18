@@ -8,7 +8,7 @@
  * Sections (top → bottom):
  *   1. Hero image — edge to edge on a phone, framed on desktop; share +
  *      save circles in its corner, as on the business page (MEH-2558)
- *   2. Breadcrumb (בית עסק > מתכונים)
+ *   2. «→ חזרה» when the visitor came from a page of the site
  *   3. Eyebrow + title + description, then the business as an OwnerRow
  *   4. Prep / cook / servings as icon tiles
  *   5. Ingredients (tap to cross off) beside the steps from lg — the
@@ -117,7 +117,6 @@ function ServingsStepper({ value, onChange, t }) {
 
 export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const t = useTranslations("recipes.detail");
-  const tCrumb = useTranslations("common.breadcrumb"); // one breadcrumb label site-wide
   const ingredients = splitRecipeLines(recipe.ingredients);
   const steps = splitRecipeLines(recipe.instructions);
 
@@ -226,19 +225,10 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
 
       <div className="px-4">
         {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there is
-            one inside the site; the business › recipes trail stays as is. */}
+            one inside the site. 13/12: no «בית עסק › מתכונים» trail (Sapir's
+            staging review, trails removed site-wide); the OwnerRow below links
+            to the business. */}
         <HistoryBackLink className="mt-2" />
-        <nav className="text-sm text-fg-muted mt-4" aria-label={tCrumb("aria")}>
-          <Link href={`/${producer.slug}`} className={`hover:underline ${LINK_FOCUS}`}>
-            {producer.name}
-          </Link>
-          <span className="mx-2" aria-hidden="true">
-            {">"}
-          </span>
-          <Link href={`/${producer.slug}#recipes`} className={`hover:underline ${LINK_FOCUS}`}>
-            {t("breadcrumb_recipes")}
-          </Link>
-        </nav>
 
         <header className="max-w-3xl">
           <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
@@ -323,7 +313,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                     <li key={i} className="flex gap-4">
                       <span
                         aria-hidden="true"
-                        className="shrink-0 w-8 text-center font-headline-lg text-3xl font-black text-primary leading-none"
+                        className="shrink-0 w-8 text-center font-headline-lg text-3xl font-bold text-primary leading-none"
                       >
                         {i + 1}
                       </span>

@@ -766,7 +766,7 @@ For deeper coverage, see the smoke checklist in [TESTING.md](./TESTING.md).
 **The problem this solves.** Vercel auto-deploys cleanly off every push to
 `main` *and* `staging` via its native GitHub integration — that part is
 fire-and-forget. Railway, however, has bitten us before: its **Watch Paths**
-config (set in §2.2 to `backend/**,Dockerfile,railway.json,.dockerignore`)
+config (set in §2.2 to `backend/**,Dockerfile,.dockerignore`)
 is great at skipping pointless rebuilds for doc-only PRs, but it means a
 merge that doesn't touch any of those paths leaves Railway running an older
 commit than Vercel. Production then "looks" updated (frontend ships) while
@@ -946,8 +946,13 @@ on each job.
   `staging` runs only the staging job. The other job is skipped — no
   wasted runner minutes, and the Actions log shows exactly which
   environment ran.
-- **Per-job concurrency (MEH-485).** `deploy.yml` no longer has a
-  workflow-level `concurrency:` block. Each of the 5 jobs declares
+- **PR runs cancel superseded ones (MEH-3200, 09/12/2026).** A
+  workflow-level `concurrency:` block groups `pull_request` runs per PR
+  (`deploy-pr-<number>`, cancel-in-progress), so a new commit cancels the
+  old commit's run instead of queueing behind it. Push and manual runs get
+  `deploy-<run_id>` and are never cancelled. Patch:
+  `docs/ci/deploy-pr-concurrency.patch.md`.
+- **Per-job concurrency (MEH-485).** Each of the 5 jobs also declares
   its own concurrency group:
   - `production` → `${{ github.workflow }}-production-${{ github.ref }}`,
     `cancel-in-progress: false` — back-to-back `main` pushes serialize,
@@ -1394,7 +1399,7 @@ with no `options` of its own: `alembic/env.py` sends `-c lock_timeout=5s`
 (MEH-4275), which replaces any in the URL and which a transaction pooler would
 refuse. **A boot can now fail with `canceling statement due to lock timeout`**:
 a migration waited more than 5 s for a table lock. Railway keeps the previous
-deployment serving and retries the boot (`railway.json`, up to 10 times); the
+deployment serving and retries the boot (`.railway/railway.ts`, up to 10 times); the
 fix for a revision that must wait is in docs/MIGRATIONS.md «נעילות». The SQL for the role is printed by
 `python backend/scripts/app_runtime_role.py`; `tests/test_meh3307_app_runtime_role.py`
 runs that same SQL on a database migrated to head and checks that the role
@@ -1453,7 +1458,7 @@ The error `Error creating build plan with Railpack` used to happen because:
 3. Our Dockerfile + `railway.json` were nested under `backend/`, which
    Railway only finds if you set Root Directory = `backend` manually.
 
-**Fix (now committed):** Both `/Dockerfile` and `/railway.json` live at
+**Fix (now committed):** `/Dockerfile` lives at
 the **repo root**. The Dockerfile uses `COPY backend/ .` so the
 backend-only image is built from a repo-root build context — deps are
 installed via `uv sync --frozen` from `backend/uv.lock` (see §9). You
@@ -1467,11 +1472,11 @@ the repo and it works.
 2. After the service is created, open **Settings**:
    - **Root Directory:** leave blank (use the repo root)
    - **Branch:** `main` (or your deploy branch)
-   - **Watch Paths:** `backend/**,Dockerfile,railway.json,.dockerignore`
+   - **Watch Paths:** `backend/**,Dockerfile,.dockerignore`
      — keeps frontend-only pushes from re-triggering the backend build.
 3. Under **Build**:
-   - **Builder:** `Dockerfile` — Railway reads this from `/railway.json`
-     automatically; no manual setting required.
+   - **Builder:** `Dockerfile` — set by `.railway/railway.ts` (`railway config
+     apply`); no manual setting required.
 4. Save. Do **not** redeploy yet — set env vars first.
 
 ### 2.3 Backend environment variables
@@ -1650,8 +1655,8 @@ Staging first, production after a day of clean staging logs.
 1. Railway → the environment → **+ New** → **GitHub Repo** → `FoodMamkor`,
    same branch as the backend service (`staging` / `main`).
 2. Service name: `outbox-worker`.
-3. **Settings → Config-as-code → Railway config file**: `railway.worker.json`.
-   It builds the same `Dockerfile` and starts `python -u -m app.worker` — no
+3. Its settings come from `.railway/railway.ts` (`outboxWorker`; `railway config
+   apply`). It builds the same `Dockerfile` and starts `python -u -m app.worker` — no
    migrations (the backend's boot runs them) and no port.
 4. **Settings → Networking**: no public domain.
 5. **Variables**: all of the backend service's own variables (reference each
@@ -1818,7 +1823,7 @@ Vercel frontend back when one renders wrong
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Railway: `Error creating build plan with Railpack` | Railway can't find `/Dockerfile` or `/railway.json` | Make sure you're deploying from a commit that has both at the **repo root** (not `backend/`). Clear build cache + redeploy if the commit looks right. |
+| Railway: `Error creating build plan with Railpack` | Railway can't find `/Dockerfile` | Make sure you're deploying from a commit that has it at the **repo root** (not `backend/`). Clear build cache + redeploy if the commit looks right. |
 | `ModuleNotFoundError: geoalchemy2` | Stale image from before the Haversine migration | Clear Railway build cache and redeploy |
 | `COPY failed: file not found in build context: backend/...` | Custom Root Directory set to `backend/` | Clear Root Directory in Railway Settings — build context must be the repo root for the new Dockerfile |
 | `column "location" does not exist` | Old schema had a dead PostGIS column | Startup migration drops it; restart the service once |
@@ -1847,7 +1852,7 @@ Vercel frontend back when one renders wrong
 | File | Purpose |
 |---|---|
 | `Dockerfile` *(repo root)* | Railway build image; installs deps via uv from lock file; uses `$PORT` at runtime |
-| `railway.json` *(repo root)* | Forces Dockerfile builder + healthcheck; discovered automatically by Railway without a Root Directory setting |
+| `.railway/railway.ts` | Railway settings as code for both environments (builder, healthcheck, restart policy, worker start command, backup cron). Applied with `railway config plan` / `railway config apply`, not on deploy. Replaced `railway.json`, `railway.worker.json` and `railway.backup-cron.json` (MEH-2955, 13/12/2026). |
 | `.dockerignore` *(repo root)* | Prunes `frontend/`, docs, `.env`, and caches from the build context |
 | `frontend/vercel.json` | Next.js framework hint + security headers. Imported by Vercel when Root Directory is set to `frontend`. No custom install/build commands — Vercel's defaults handle Next.js. |
 | `backend/pyproject.toml` | Direct Python dependencies (replaces requirements.txt); source of truth for dep versions |
@@ -1906,6 +1911,27 @@ The Dockerfile uses BuildKit cache mounts so the `~/.cache/uv` wheel cache
 survives across Railway builds. When only app code changes (not deps), the
 `uv sync` layer is a cache hit and the build skips re-downloading packages
 entirely.
+
+### The image runs without root, from a pinned uv (MEH-4270, 17/12/2026)
+
+- The root `Dockerfile` builds both the Railway web service `FoodMamkor`
+  and the outbox worker. Both default to `USER app` (uid 10001). `/app`
+  stays root-owned and the Python bytecode is compiled at build time.
+- `FoodMamkor` uses the image's default command to run migrations and
+  start the web server. The outbox worker overrides it with
+  `python -u -m app.worker`; it does not run that boot sequence and has
+  no HTTP health check. The declared app and worker services mount no
+  volume. If one is added later, grant `app` access to its mount path
+  rather than silently running the service as root.
+- `uv` is copied from `ghcr.io/astral-sh/uv:<version>@sha256:<digest>`, never
+  `:latest`. To update it, take the version from pypi.org/project/uv and
+  the index digest of that tag. This pins the `uv` input only; the base
+  image tag and apt packages remain mutable.
+- After this change reaches staging, confirm both service deployments
+  reference the expected commit. Check `/health/readiness` for `FoodMamkor`
+  and a fresh `worker_started` and `worker_tick` in the staging
+  `outbox-worker` deployment logs. The web check alone does not verify
+  the worker; do not enqueue a real notification to test it.
 
 ## 10. MEH-408 Phase 2 — Backup Operations
 

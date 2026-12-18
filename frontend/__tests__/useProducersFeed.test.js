@@ -368,8 +368,23 @@ describe("useProducersFeed — MEH-3908 request cancelled by leaving the page", 
     await waitFor(() => expect(rejecter()).toBeTypeOf("function"));
     await act(async () => { rejecter()(networkError()); });
     await waitFor(() => expect(result.current.loadError).toBe(true));
-    expect(showToast.error).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledTimes(1));
     expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  // MEH-3908 (13/12): WebKit can deliver the cancelled request's Network
+  // Error BEFORE beforeunload / pagehide (blocking iPhone run 49130231654,
+  // auth.spec «/he»). The log and toast wait a short beat and read the flags
+  // again, so a page that starts leaving inside that beat stays silent.
+  it("a network error that arrives just before pagehide is not reported", async () => {
+    const rejecter = heldProducers();
+    renderHook(() => useProducersFeed());
+    await waitFor(() => expect(rejecter()).toBeTypeOf("function"));
+    await act(async () => { rejecter()(networkError()); });
+    act(() => { window.dispatchEvent(new Event("pagehide")); });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(showToast.error).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it("an HTTP error after beforeunload is still reported (it got an answer)", async () => {
@@ -394,7 +409,7 @@ describe("useProducersFeed — MEH-3908 request cancelled by leaving the page", 
     });
     await act(async () => { rejecter()(networkError()); });
     await waitFor(() => expect(result.current.loadError).toBe(true));
-    expect(showToast.error).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledTimes(1));
   });
 
   it("the next request after beforeunload brings reporting back", async () => {
@@ -405,6 +420,6 @@ describe("useProducersFeed — MEH-3908 request cancelled by leaving the page", 
     routeProducers(() => Promise.reject(networkError()));
     await act(async () => { result.current.loadArea({ lat: 32, lng: 35 }); });
     await waitFor(() => expect(result.current.loadError).toBe(true));
-    expect(showToast.error).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledTimes(1));
   });
 });

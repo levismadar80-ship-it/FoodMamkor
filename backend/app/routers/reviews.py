@@ -918,7 +918,33 @@ def set_review_reply(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-30
     # Owner = the producer the review is about. NO admin override (MEH-1039).
     if user.producer_id is None or str(review.producer_id) != str(user.producer_id):
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
+    apply_review_reply(db, user, review, data, background_tasks)
 
+    review = cast(  # re-read of the row just committed
+        ProducerReview,
+        db.query(ProducerReview)
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
+        .filter(ProducerReview.id == review.id)
+        .first(),
+    )
+    return _serialize(
+        review,
+        None,
+        _ordered_here(db, review.producer_id, [review]),  # type: ignore[arg-type]
+    )
+
+
+def apply_review_reply(
+    db: Session,
+    user: User,
+    review: ProducerReview,
+    data: ReviewReplyUpdate,
+    background_tasks: BackgroundTasks,
+) -> None:
+    """Set, edit or clear the reply on a review the caller's business owns;
+    commits. Shared with the owner MCP tool (services/mcp_owner_reviews.py):
+    the AI check before the write, and the reviewer's email on a first
+    reply."""
     first_reply = bool(data.reply) and not review.reply
     if data.reply:
         # MEH-3259: AI check before any write — REJECTED is a 422 and the
@@ -946,19 +972,6 @@ def set_review_reply(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-30
                 # account that wrote the reply.
                 test_cause=bool(producer.is_test or user.is_test),
             )
-
-    review = cast(  # re-read of the row just committed
-        ProducerReview,
-        db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
-        .filter(ProducerReview.id == review.id)
-        .first(),
-    )
-    return _serialize(
-        review,
-        None,
-        _ordered_here(db, review.producer_id, [review]),  # type: ignore[arg-type]
-    )
 
 
 # ---------------------------------------------------------------------------

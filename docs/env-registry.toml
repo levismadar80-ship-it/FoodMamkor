@@ -382,6 +382,22 @@ status = "active"
 set_in = []
 purpose = "Optional knob for an ops/docs script (see the script header)."
 
+[vars.LANDED_BASE]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional local branch-tracking ref for the PR landed-check; defaults to staging (MEH-4440)."
+
+[vars.LANDED_REPO]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional GitHub owner/repository override for the local PR landed-check (MEH-4440)."
+
 [vars.LEADS_SYNC_TOKEN]
 owner = "api"
 integration = "admin"
@@ -781,6 +797,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "JWT lifetime and algorithm; code defaults are the policy (security.md), not set in any environment."
+
+[vars.REVALIDATE_SECRET]
+owner = "api"
+integration = "http"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "vercel:production+preview"]
+purpose = "Shared secret for POST /revalidate.json: the API tells the site to refresh cached business pages after a public change (MEH-4637). Same value on both sides; empty = pages refresh only on the hourly expiry. Sapir approved 13/12 («מאשרת מה שתחליט»)."
 
 [vars.RESCUE_BAGS_CITIES]
 owner = "api"

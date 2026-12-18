@@ -65,6 +65,14 @@ on:
     branches: [main, staging]
   workflow_dispatch:
 
+# Superseded PR runs cancel themselves (MEH-3200, 09/12): one group per PR, so a
+# new commit's run cancels the old commit's run instead of queueing behind it in
+# the shared 20-job queue (60 of 242 queued runs were Deploy on 09/12). Push runs
+# (main/staging deploys) and manual runs get a unique group and are never cancelled.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('deploy-pr-{0}', github.event.pull_request.number) || format('deploy-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # MEH-572 — Shai-Hulud supply-chain hardening (May 2026). Default the
 # GITHUB_TOKEN scope to read-only for the whole workflow. Railway deploys
 # authenticate with a separate Railway-scoped token (RAILWAY_TOKEN) — no
@@ -123,7 +131,7 @@ jobs:
   lint:
     name: Frontend lint (RTL + Next.js rules)
     needs: changes
-    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/'))) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     # MEH-485: per-job concurrency. CI checks dedupe per source branch
@@ -160,7 +168,7 @@ jobs:
   api-contract-static:
     name: API contract audit (static)
     needs: changes
-    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/'))) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 5
     # MEH-485: per-job concurrency, same shape as lint.
@@ -399,7 +407,7 @@ jobs:
           FRONTEND_TOUCHED: ${{ needs.changes.outputs.frontend }}
           BACKEND_TOUCHED: ${{ needs.changes.outputs.backend }}
           WORKFLOWS_TOUCHED: ${{ needs.changes.outputs.workflows }}
-          IS_DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true }}
+          IS_DRAFT: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == true && !startsWith(github.head_ref, 'mergify/merge-queue/')) }}
         run: |
           set -euo pipefail
           fail=0

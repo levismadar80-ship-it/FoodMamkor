@@ -35,7 +35,9 @@ bad = 0
 for path in sys.argv[1:]:
     try:
         src = open(path, encoding="utf-8").read()
-    except OSError:
+    except OSError as exc:
+        print(f"{path}: cannot read source ({exc})", file=sys.stderr)
+        bad += 1
         continue
     for m in TAG.finditer(src):
         tag = m.group(0)
@@ -75,13 +77,19 @@ self_test() {
   # Anchored to the real repo: the fixed pill must stay clean.
   scan "$ROOT/frontend/app/[locale]/group-buys/GroupBuysClient.jsx" >/dev/null \
     || { echo "SELF-TEST FAIL: GroupBuysClient.jsx should be clean"; fails=$((fails + 1)); }
+  if scan "$tmp/missing.jsx" >/dev/null 2>&1; then
+    echo "SELF-TEST FAIL: missing source was treated as clean"; fails=$((fails + 1))
+  fi
   if [ "$fails" -ne 0 ]; then echo "ltr-placement-guard self-test: $fails failure(s)"; return 1; fi
-  echo "ltr-placement-guard self-test: 10 cases passed"
+  echo "ltr-placement-guard self-test: 11 cases passed"
 }
 
 if [ "${1:-}" = "--self-test" ]; then self_test; exit $?; fi
 
 self_test >/dev/null || { echo "ltr-placement-guard: self-test failed, run is void"; self_test; exit 1; }
-mapfile -t FILES < <(find "$ROOT/frontend/app" "$ROOT/frontend/components" \
-  \( -name node_modules -o -name __tests__ \) -prune -o \( -name '*.jsx' -o -name '*.tsx' \) -print)
+paths="$(mktemp)"
+trap 'rm -f "$paths"' EXIT
+find "$ROOT/frontend/app" "$ROOT/frontend/components" \
+  \( -name node_modules -o -name __tests__ \) -prune -o \( -name '*.jsx' -o -name '*.tsx' \) -print0 > "$paths"
+mapfile -d '' -t FILES < "$paths"
 scan "${FILES[@]}"

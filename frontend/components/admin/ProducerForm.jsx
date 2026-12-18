@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
@@ -26,6 +26,9 @@ import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 // MEH-3333: the owner's locations editor, reused with an admin base path.
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+// MEH-4423: the stand rows of registration step 2, reused on admin create.
+import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStandsField";
+import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
@@ -267,7 +270,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // while this form is open (the locations editor below writes the primary
   // row, which is where city / lat / lng come from).
   // MEH-4208: seeded from the business on the first render, like `form`.
-  const seedRef = useRef(initial ? seedFromInitial(initial) : {
+  const [seed, setSeed] = useState(() => initial ? seedFromInitial(initial) : {
     city: "",
     lat: "",
     lng: "",
@@ -281,6 +284,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // address search — no new i18n keys (see dashboard.producer.location).
   const tLoc = useTranslations("dashboard.producer.location");
   const tStands = useTranslations("market_stands"); // MEH-4423
+  const tRoot = useTranslations(); // MEH-4423: MarketStandsField reads full keys
   // MEH-1508 ch2: the admin cross-check selects reuse the owner form's locked
   // dietary-scope copy (§6.5) — one SoT, no admin-specific strings.
   const tDiet = useTranslations("dashboard.producer.dietaryScope");
@@ -309,10 +313,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // REUSES: app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx errorMsg
   const [saveError, setSaveError] = useState(/** @type {string | null} */ (null));
   // Once every section is saved the note goes, and a section edited after
-  // that brings it back only on the next press of save.
-  useEffect(() => {
-    if (!unsavedSections.length) setBlockedByUnsaved(false);
-  }, [unsavedSections.length]);
+  // that brings it back only on the next press of save. Reset during render
+  // (React's «adjusting state when a prop changes»), not in an effect.
+  if (blockedByUnsaved && !unsavedSections.length) setBlockedByUnsaved(false);
   // MEH-3818: through the shared read cache. The edit and new pages read the
   // same key before they draw the form, so the list is here on the form's
   // first paint instead of being inserted into it a moment later and pushing
@@ -331,14 +334,17 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const [placeSearchState, setPlaceSearchState] = useState(null); // null | "empty" | "error"
 
   // MEH-4208: the form and its seed start from the business (the useState
-  // initialiser and the seedRef above), so this only refills it when the page hands a new `initial`
-  // (after a save or a page fill). On the first run it writes the same values.
-  useEffect(() => {
+  // initialisers above), so this only refills them when the page hands a new
+  // `initial` (after a save or a page fill). Done during render, so the new
+  // values are on screen in the same frame (MEH-4467: was an effect).
+  const [formFor, setFormFor] = useState(initial);
+  if (initial !== formFor) {
+    setFormFor(initial);
     if (initial) {
-      seedRef.current = seedFromInitial(initial);
+      setSeed(seedFromInitial(initial));
       setForm(formFromInitial(initial));
     }
-  }, [initial]);
+  }
 
   // MEH-4049: the extension's values, on the create form only, once.
   useExtensionPrefill(prefill, producerId, setForm, setAsDraft, onPrefillApplied);
@@ -507,6 +513,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       ...(producerId ? {} : { partner_stores: form.partner_stores }), // MEH-3977: create only
       // MEH-4423: create only too — the edit page's DeliveryCard sends it there.
       ...(producerId ? {} : { sells_at_markets: form.sells_at_markets }),
+      ...(!producerId && form.sells_at_markets ? { market_stands: marketStandsForPayload(form.market_stands) } : {}),
       // MEH-1255: exclusion list only meaningful in nationwide mode; the
       // toggle already clears it otherwise, and the backend guard enforces it.
       delivery_excluded_cities: form.delivery_nationwide
@@ -535,7 +542,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           const reservistChanged =
             !!form.reservist_owned !== !!initial?.reservist_owned;
           await api.put(`/admin/producers/${producerId}`, {
-            ...changedOnly(payload, form, seedRef.current),
+            ...changedOnly(payload, form, seed),
             ...(reservistChanged && { reservist_owned: !!form.reservist_owned }),
           });
         } else if (asDraft) {
@@ -897,6 +904,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                  nothing to say, so nothing is rendered. */}
           <div className="md:col-span-2">
             <Field label={t("producers.form.fields.recommended_note")}>
+              {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field> wrapper, which is a <label> */}
               <Textarea
                 id="admin-producer-recommended-note"
                 value={form.recommended_note}
@@ -1132,6 +1140,27 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           >
             {tStands("field_label")}
           </Checkbox>
+          {form.sells_at_markets && (() => {
+            // Same rule as registration step 2; save stays off until it holds,
+            // so the reason is shown, as the location-mode line below does.
+            const standsProblem = marketStandsProblem(form.market_stands);
+            return (
+              <>
+                <MarketStandsField
+                  stands={form.market_stands}
+                  problem={standsProblem}
+                  errorId="admin-market-stands-error"
+                  onChange={(next) => update("market_stands", next)}
+                  t={tRoot}
+                />
+                {standsProblem && (
+                  <p id="admin-market-stands-error" className="text-xs text-danger-600" data-testid="admin-market-stands-error">
+                    {tRoot(standsProblem.messageKey)}
+                  </p>
+                )}
+              </>
+            );
+          })()}
           {!form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets && (
             <p className="text-xs text-danger-600">{t("producers.form.fields.type_validation")}</p>
           )}
@@ -1247,7 +1276,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             { value: "accepting_orders", labelKey: "producers.form.fields.avail_accepting" },
             { value: "on_vacation",      labelKey: "producers.form.fields.avail_vacation" },
           ].map(({ value, labelKey }) => (
-            <button
+            <Pressable
               key={value}
               type="button"
               onClick={() => update("availability_state", value)}
@@ -1258,7 +1287,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               }`}
             >
               {t(labelKey)}
-            </button>
+            </Pressable>
           ))}
         </div>
         {form.availability_state === "on_vacation" && (
@@ -1341,7 +1370,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             // MEH-3915: a save mid-upload wrote the gallery without the photos
             // still on their way and left the page.
             gallery.busy ||
-            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets)
+            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets) ||
+            // MEH-4423: a stand-only business needs at least one complete stand.
+            (!producerId && form.sells_at_markets && marketStandsProblem(form.market_stands) !== null)
           }
           variant="primary" size="lg"
         >

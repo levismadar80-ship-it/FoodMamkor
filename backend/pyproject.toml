@@ -144,6 +144,8 @@ pytest_add_cli_args_test_selection = [
     "tests/test_meh4448_survivors_billing_ledger.py",
     "tests/test_meh4448_survivors_group_buy_pricing.py",
     "tests/test_meh4448_survivors_capabilities.py",
+    # MEH-4423: bags_open's organizer refusal (MEH-4503) had no test in the set.
+    "tests/test_meh4503_organizer_no_bags.py",
     "tests/test_slk2b_bulk_buyer_price.py",
     "tests/test_meh4448_survivors_bulk_price.py",
     "tests/test_meh4448_survivors_prepay_refunds.py",
@@ -197,6 +199,12 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/services/push_endpoint.py",  # favourite-alert push: only real push services
+    "app/services/product_order_sold_out.py",  # MEH-4296 «נגמר» for a day
+    "app/schemas/product_order_sold_out.py",  # MEH-4296
+    "app/validation_messages.py",  # MEH-4443 Hebrew 422 messages
+    "app/services/request_photo_purge.py",
+    "app/services/request_photos.py",  # MEH-4399 photos with a sample-page request
     "app/services/agent_gaps.py",  # MEH-4616 unanswered AI questions
     "app/services/search_terms.py",  # MEH-4613 search terms per business
     "app/services/owner_email_prefs.py",  # notifications audit 10/12
@@ -350,6 +358,7 @@ files = [
     "app/models/product_orders.py",
     "app/models/recipes.py",
     "app/models/rescue.py",
+    "app/models/retired_slug.py",  # MEH-4443 (moved out of models.py)
     "app/pricing.py",
     "app/rate_limit.py",
     "app/router_registry.py",

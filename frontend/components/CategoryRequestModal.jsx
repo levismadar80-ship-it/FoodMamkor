@@ -72,6 +72,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("name_placeholder")}
+            aria-labelledby="cat-req-title"
             helperText={t("name_example")}
             className="text-start"
           />
@@ -82,6 +83,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             value={examples}
             onChange={(e) => setExamples(e.target.value)}
             placeholder={t("examples_placeholder")}
+            aria-label={t("examples_placeholder")}
             helperText={t("examples_hint")}
             className="text-start resize-none"
           />

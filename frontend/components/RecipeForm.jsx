@@ -45,6 +45,7 @@ import FormFillBox from "@/components/FormFillBox";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -318,7 +319,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
                 empty alt announces nothing (same reasoning as EventForm:379). */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={form.image_url}
+              src={optimizeCloudinary(form.image_url, { width: 320 })}
               alt={t("image_label")}
               className="w-24 h-24 object-cover rounded-sm border border-border"
             />

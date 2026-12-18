@@ -43,7 +43,7 @@ export async function generateMetadata({ params }) {
   // home canonical + hreflang, which tells Google /rescue is a copy of /.
   return {
     ...(robots ? { robots } : {}),
-    title: t("page.title"),
+    title: t("home.title"),
     description: t("page.description"),
     alternates: buildAlternates("/rescue", locale),
   };
@@ -79,7 +79,7 @@ export default async function RescuePage({ params }) {
       <HubShell
         active="rescue"
         eyebrow={tHome("eyebrow")}
-        title={t("page.title")}
+        title={t("home.title")}
         subtitle={t("page.lead")}
         serverSupply={{ groupBuys: groupBuysCount }}
       />

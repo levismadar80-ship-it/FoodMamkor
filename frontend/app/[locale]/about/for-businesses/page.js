@@ -27,6 +27,7 @@ import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
+import EmailAddress from "@/components/ui/EmailAddress";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -75,6 +76,9 @@ export async function generateMetadata({ params }) {
 // question. `categories.difference` ("ההבדל והאנשים") was approved for exactly
 // this slot; the 4 pre-existing headings are unchanged (MEH-579: an unauthorized
 // heading change cost a revert PR).
+// Sapir 13/12: price, home, branches, license and updates join the categories
+// they belong to by subject; the Q1..Q10 order above still holds among the ten,
+// and organizers stays last.
 const CATEGORIES = [
   {
     key: "money_value",
@@ -82,6 +86,8 @@ const CATEGORIES = [
       // MEH-3003 (Sapir, 12/11): every question starts closed — this one
       // used to open on load. Same as /join (MEH-2799).
       { key: "cost" },
+      // Sapir 13/12: moved here from /join.
+      { key: "price" },
       { key: "revenue_model" },
     ],
   },
@@ -94,17 +100,22 @@ const CATEGORIES = [
       { key: "visibility" },
       // MEH-3869: where customers come from while the site is new.
       { key: "new_site" },
+      // Sapir 13/12: moved here from /join.
+      { key: "home" },
+      { key: "branches" },
     ],
   },
   {
     key: "trust",
     items: [
       { key: "reviews" },
+      // Sapir 06/12 + 13/12: without a licence the page goes up without «מאומת».
+      { key: "license" },
     ],
   },
   {
     key: "time_effort",
-    items: [{ key: "time" }],
+    items: [{ key: "time" }, { key: "updates" }],
   },
   {
     key: "difference",
@@ -378,10 +389,10 @@ export default async function FaqForBusinessesPage({ params }) {
             {t("footer_or_email")}{" "}
             <ExternalLink
               href={`mailto:${CONTACT_EMAIL}`}
-              className="underline text-primary break-all"
+              className="underline text-primary"
               dir="ltr"
             >
-              <bdi>{CONTACT_EMAIL}</bdi>
+              <EmailAddress email={CONTACT_EMAIL} />
             </ExternalLink>
           </p>
           {/* MEH-2824: the green «הוסיפו את העסק שלכם» button that sat here is

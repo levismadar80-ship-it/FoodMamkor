@@ -30,6 +30,7 @@ import BackLink from "@/components/ui/BackLink";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { Link as LocaleLink } from "@/i18n/navigation";
+import ReadingProgress from "@/components/ReadingProgress";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
 import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
@@ -330,6 +331,7 @@ export default async function GuideArticle({
   return (
     <section className="min-h-svh bg-background text-text">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <ReadingProgress />
         <header className="mb-8 sm:mb-10">
           <p className="text-xs sm:text-sm mb-3 text-accent">
             {t("eyebrow", { minutes: readMinutes })}

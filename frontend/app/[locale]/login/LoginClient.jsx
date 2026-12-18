@@ -23,6 +23,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * Module:   LoginClient
@@ -485,11 +486,14 @@ function LoginPageBody() {
 
           {/* Submit — S9 green pill + reading-forward arrow (Refs MEH-1033).
               Overrides the prior site-standard-rounded ("NOT green pill") constraint. */}
-          <button
+          {/* Keeps its 54px height and bold label (VRT /login): the ! wins over
+              ui/Button's lg min-h-[48px] and font-medium whatever the CSS order. */}
+          <Button
             type="submit"
+            size="lg"
             data-testid="login-submit"
             disabled={loading}
-            className="w-full min-h-[54px] flex items-center justify-center bg-primary text-white rounded-full px-6 font-bold hover:bg-primary-dark transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="w-full !min-h-[54px] !font-bold"
           >
             {loading ? (
               <span className="inline-flex items-center justify-center gap-2">
@@ -502,7 +506,7 @@ function LoginPageBody() {
                 <ArrowRight size={18} weight="bold" aria-hidden="true" className="ms-1 rtl:rotate-180" />
               </span>
             )}
-          </button>
+          </Button>
         </form>
         )}
 

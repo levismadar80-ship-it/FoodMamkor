@@ -154,6 +154,37 @@ async def upload_image(
     return {"url": await _upload_to_own_folder(contents, user)}
 
 
+def store_in_own_folder(source: bytes | str, user: Any) -> str:
+    """Store an image in the uploader's own Cloudinary folder and return its
+    URL. `source` is validated bytes, or an https link that Cloudinary
+    fetches itself (the admin MCP's pictures by link,
+    services/mcp_admin_draft_sections.py): this server never opens the link.
+    Raises whatever the Cloudinary client raises; each caller words it."""
+    import cloudinary
+    import cloudinary.uploader
+
+    cloudinary.config(
+        cloud_name=settings.cloudinary_cloud_name,
+        api_key=settings.cloudinary_api_key,
+        api_secret=settings.cloudinary_api_secret,
+    )
+    # SECURITY FIX #6: use a UUID public_id (not file.filename), and
+    # resource_type="image" which makes Cloudinary reject non-images
+    # server-side as a second layer of defense.
+    result = cloudinary.uploader.upload(
+        source,
+        # MEH-3247: per-uploader folder. image_ownership refuses a NEW
+        # image URL outside the caller's own folder on every write.
+        folder=f"mehamakor/u/{owner_key(user.id)}",
+        public_id=uuid.uuid4().hex,
+        resource_type="image",
+        transformation=[{"width": 1200, "crop": "limit"}],
+    )
+    url = str(result["secure_url"])
+    schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
+    return url
+
+
 async def _upload_to_own_folder(contents: bytes, user: User) -> str:
     """Store validated bytes in the uploader's own folder and return the URL.
 
@@ -166,30 +197,7 @@ async def _upload_to_own_folder(contents: bytes, user: User) -> str:
         return f"/placeholder-image.png?name={uuid.uuid4().hex[:8]}"
 
     try:
-        import cloudinary
-        import cloudinary.uploader
-
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
-        # SECURITY FIX #6: use a UUID public_id (not file.filename), and
-        # resource_type="image" which makes Cloudinary reject non-images
-        # server-side as a second layer of defense.
-        result = await asyncio.to_thread(
-            cloudinary.uploader.upload,
-            contents,
-            # MEH-3247: per-uploader folder. image_ownership refuses a NEW
-            # image URL outside the caller's own folder on every write.
-            folder=f"mehamakor/u/{owner_key(user.id)}",
-            public_id=uuid.uuid4().hex,
-            resource_type="image",
-            transformation=[{"width": 1200, "crop": "limit"}],
-        )
-        url = str(result["secure_url"])
-        schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
-        return url
+        return await asyncio.to_thread(store_in_own_folder, contents, user)
     except HTTPException:
         raise
     except Exception as e:
@@ -545,9 +553,16 @@ async def upload_review_photo(
 
 
 async def _store_review_photo(contents: bytes, user: User) -> str:
+    from app.services import review_photos
+
+    return await _store_clean_photo(contents, review_photos.folder_for(user))
+
+
+async def _store_clean_photo(contents: bytes, folder: str) -> str:
     # REUSES: _upload_to_own_folder above — same config, UUID public_id,
     # resource_type="image"; the folder and format="jpg" differ, and the R2
     # mirror is the caller's (a HEIC is mirrored only once the AI accepts it).
+    # MEH-4399: shared by review photos and sample-page request photos.
     from app.services import review_photos
 
     if not settings.cloudinary_cloud_name:
@@ -564,7 +579,7 @@ async def _store_review_photo(contents: bytes, user: User) -> str:
         result = await asyncio.to_thread(
             cloudinary.uploader.upload,
             contents,
-            folder=review_photos.folder_for(user),
+            folder=folder,
             public_id=uuid.uuid4().hex,
             resource_type="image",
             format="jpg",
@@ -572,5 +587,37 @@ async def _store_review_photo(contents: bytes, user: User) -> str:
         )
         return str(result["secure_url"])
     except Exception as e:
-        log.error("Cloudinary review-photo upload failed: %s", e)
+        log.error("Cloudinary photo upload failed (%s): %s", folder, e)
         raise HTTPException(status_code=500, detail=_REVIEW_UPLOAD_FAILED_DETAIL)
+
+
+# MEH-4399: a business asking for a sample page (/recommend?mine=1) has no
+# account, so this is the one upload route without login. Bounded by the IP
+# limit below, the 5 MB cap and the magic bytes; 3 photos a request plus a
+# retry or two. Nothing uploaded here is shown on the site: only the admin
+# sees the URLs, in the lead's notes, so there is no AI check (and no cost).
+REQUEST_PHOTO_LIMIT = "10/hour"
+
+
+@router.post("/request-photo", response_model=None)
+@limiter.limit(REQUEST_PHOTO_LIMIT)
+async def upload_request_photo(request: Request, file: UploadFile) -> dict[str, Any]:
+    """One photo for a sample-page request, before the request is sent.
+
+    The same cleaning as a review photo (size cap, magic bytes, EXIF and GPS
+    out, HEIC to JPEG by Cloudinary), stored under a fresh UUID in the
+    requests folder. POST /business-suggestions accepts only URLs from there
+    (request_photos.is_request_photo).
+    """
+    from app.services import request_photos, review_photos
+
+    contents = await read_validated_image(file)
+    kind = _sniff_image_type(contents[:32]) or ""
+    try:
+        jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents, kind)
+    except review_photos.Unreadable:
+        raise HTTPException(status_code=400, detail=_REVIEW_FORMAT_DETAIL)
+    url = await _store_clean_photo(
+        jpeg if jpeg is not None else contents, request_photos.REQUEST_FOLDER
+    )
+    return {"url": url}

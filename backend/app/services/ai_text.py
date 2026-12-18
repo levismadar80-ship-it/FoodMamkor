@@ -21,6 +21,7 @@ from app.config import ai_fast_request_kwargs
 from app.services import ai_budget
 from app.services.menu_reader import (
     _get_client,
+    as_fast,
 )  # REUSES: one Anthropic client, http_client lock
 
 logger = logging.getLogger(__name__)
@@ -69,9 +70,17 @@ def wrap(tag: str, value: str) -> str:
     return f"<{tag}>{value.replace('<', ' ').replace('>', ' ')}</{tag}>"
 
 
-def ask(prompt: str, *, tag: str, max_tokens: int = 600) -> str | None:
-    """The model's text, or None when it could not be asked or stopped early."""
-    client = _get_client()
+def ask(
+    prompt: str, *, tag: str, max_tokens: int = 600, timeout: float | None = None
+) -> str | None:
+    """The model's text, or None when it could not be asked or stopped early.
+
+    `timeout` (seconds) shortens the shared client's for this call only: a
+    caller inside a visitor's request (the search rewrite, MEH-4341) must not
+    wait the client's full minute."""
+    # MEH-4717: 20 s and one retry, unless the caller set its own timeout: a
+    # caller inside a visitor's request (the search rewrite) gets no retry.
+    client = _get_client() if timeout is not None else as_fast(_get_client())
     if client is None or not ai_budget.allow("fast"):  # MEH-3498
         return None
     try:
@@ -81,6 +90,7 @@ def ask(prompt: str, *, tag: str, max_tokens: int = 600) -> str | None:
             **ai_fast_request_kwargs(),
             max_tokens=max_tokens,
             messages=[{"role": "user", "content": prompt}],
+            **({"timeout": timeout} if timeout is not None else {}),
         )
     except Exception as exc:
         logger.warning("[%s] suggest failed: %s", tag, type(exc).__name__)

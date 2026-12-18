@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-26 server jobs · 10 GitHub Actions schedules.
+27 server jobs · 14 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -63,6 +63,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_4190_image_mirror_sweep` | `run_image_mirror_sweep` | cron `30 3 * * *` (`SWEEP_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | image-mirror-nightly | backend/app/services/image_mirror.py · register_image_mirror_sweep | Copy up to 400 missing images to R2, delete orphan copies, check size. |
 | `meh_4210_holiday_campaigns` | `run_holiday_campaigns` | cron `5 10-19 * * *` (`CAMPAIGN_TZ`) | תמיד | holiday-campaigns-hourly | backend/app/services/holiday_campaigns_job.py · register_holiday_campaigns | — |
 | `meh_4369_semantic_refresh` | `_run_semantic_refresh_job` | כל 60 minutes | `settings.gemini_api_key` (app.config.settings) | semantic-refresh-hourly | backend/app/startup.py · register_scheduler_jobs | MEH-4369: hourly re-embed of every business whose search document changed (services/semantic_search.py). |
+| `meh_4399_request_photo_purge` | `run_request_photo_purge` | cron `0 4 * * sun` (`PURGE_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | request-photo-purge-weekly | backend/app/services/request_photo_purge.py · register_request_photo_purge | The weekly job. |
 | `meh_509_pr2b_after_hours_watchdog` | `_run_watchdog_job` | כל 5 minutes | `settings.watchdog_enabled` (app.config.settings) | auto-reply-watchdog | backend/app/startup.py · register_scheduler_jobs | MEH-509 PR2b: 5-min after-hours watchdog tick. |
 | `meh_539_onboarding_followups_daily` | `_run_followup_job` | cron `0 10 * * *` (UTC) | תמיד | onboarding-followups-daily | backend/app/startup.py · register_scheduler_jobs | MEH-539: daily APScheduler tick. |
 
@@ -78,6 +79,10 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `placeholder-search-cron.yml` | Placeholder search rot | `0 5 * * 0` | — |
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
 | `pr-reconcile.yml` | PR reconcile (Linear) | `0 6 * * 0` | Sunday 06:00 UTC |
+| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance, Monday 06:40 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `23 6 1 * *` | monthly: MCP version + reminder issue |
+| `recurring-checks.yml` | Recurring checks | `23 7 2 1,4,7,10 *` | quarterly reminder issue |
+| `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |
 | `stale.yml` | Stale PR sweep | `0 6 * * *` | daily 06:00 UTC |
 | `uptime.yml` | Uptime probe | `*/30 * * * *` | — |
 <!-- END GENERATED -->

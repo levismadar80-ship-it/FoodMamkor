@@ -27,6 +27,7 @@ import { OAuthTermsLine, OrDivider } from "@/components/OAuthTermsLine";
 import { trackEvent } from "@/lib/analytics";
 import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
+import Button from "@/components/ui/Button";
 
 /**
  * Module:   RegisterClient
@@ -452,11 +453,13 @@ function RegisterPageBody() {
           {/* MEH-839: filled-green primary, mirrors /login's CTA fill
               (LoginClient.jsx:303) — was a ghost/outline. Height stays in
               register's 44px field rhythm (MEH-838), not login's 54px. */}
-          <button
+          {/* lg = 48px, the height py-3 gave it; ! keeps the bold label (VRT /register). */}
+          <Button
             type="submit"
+            size="lg"
             data-testid="register-submit"
             disabled={loading}
-            className="w-full min-h-touch flex items-center justify-center bg-primary text-white py-3 rounded-full font-bold hover:bg-primary-dark transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="w-full !font-bold"
           >
             {loading ? (
               <span className="inline-flex items-center gap-2">
@@ -466,7 +469,7 @@ function RegisterPageBody() {
             ) : (
               t("auth.register.consumer.actions.submit")
             )}
-          </button>
+          </Button>
           <p className="text-center mt-3 text-fg-muted font-body-md text-xs">
             {t("auth.register.consumer.email_hint")}
           </p>

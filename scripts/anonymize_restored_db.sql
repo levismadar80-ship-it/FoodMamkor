@@ -185,6 +185,10 @@ DELETE FROM share_links;
 -- Owner MCP: a restored copy must not keep an AI app connected to a real
 -- business (the tokens are hashes, but the connection list is personal).
 DELETE FROM oauth_grants;
+-- MEH-3962: a restored copy must not answer a business's private calendar
+-- link. The hash is NOT NULL, so it is replaced by one no token produces.
+UPDATE producer_order_feeds SET
+    token_hash = md5('restored-feed-a' || random()::text) || md5('restored-feed-b' || random()::text);
 -- MEH-4038: a business's private notes on its customers (an allergy, a
 -- habit) name a real phone; there is no safe fake for what was written.
 DELETE FROM producer_customer_notes;

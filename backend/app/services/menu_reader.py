@@ -144,6 +144,24 @@ def _get_client() -> Any:
     return _client
 
 
+# MEH-4717: shorten the fast tier's per-phase transport timeouts and allow
+# one retry on transient failures. Retries, backoff and other hops still
+# affect total elapsed time. Opus reads keep their existing client options.
+FAST_TIMEOUT_S = 20.0
+FAST_MAX_RETRIES = 1
+
+
+def as_fast(client: Any) -> Any:
+    """`client` with the fast tier's 20 s and one retry, for this call site.
+
+    `with_options` returns a copy that shares the connection pool. A client
+    without it (None, or a test's stand-in) is returned as it is."""
+    with_options = getattr(client, "with_options", None)
+    if with_options is None:
+        return client
+    return with_options(timeout=FAST_TIMEOUT_S, max_retries=FAST_MAX_RETRIES)
+
+
 def _block(media_type: str, data: bytes) -> dict[str, Any]:
     encoded = base64.b64encode(data).decode("ascii")
     kind = "document" if media_type == "application/pdf" else "image"

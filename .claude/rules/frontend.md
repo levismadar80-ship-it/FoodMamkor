@@ -64,6 +64,7 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | Phone call link (`tel:`) | `contact-method.js` | `telHref` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
 | Distance in km | `distance.js` | `haversineKm`, `approxKm` |
+| The device's location (one fix; denied / timeout / unsupported) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |
 | Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`, MEH-1943), `detailToMessage`, `showErrorToast` |
@@ -219,6 +220,11 @@ only; the desktop chip stayed until MEH-2769.
   without a reason in `SHELL_ONLY`. Add a reason there; don't loosen it.
   Blind spot: the phone's region wrappers (`SHELL_WRAPPERS`) count as the
   shell, so a move between two of them is not caught.
+- **Discovery pages are checked phone and desktop side by side (Sapir
+  15/12).** Every change to `/`, `/producers`, `/map`, `/events`,
+  `/experiences` or `/group-buys`, also at 768 and 1024. Same controls and
+  words on every width, only the place changes; whatever is not on the
+  desktop row is inside «סינון»; no action shown twice.
 
 ---
 

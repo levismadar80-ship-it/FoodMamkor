@@ -193,6 +193,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "holder of the invite token; not a public read",
     ),
     "backend/app/routers/saved_items.py": (1, "saved events; adds not_test_producer()"),
+    "backend/app/services/mcp_owner_profile.py": (
+        1,
+        "MEH-2109: whether the owner's own MCP preview says her live page may "
+        "be checked before the new text shows; not a public read",
+    ),
     "backend/app/routers/producer_posts.py": (
         1,
         "MEH-4569: whether the owner's new post alerts followers; fire_alerts "

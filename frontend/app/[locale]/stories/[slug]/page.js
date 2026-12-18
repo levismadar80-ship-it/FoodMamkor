@@ -20,6 +20,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { GuideBlocks } from "@/components/GuideArticle";
 import ProducerCard from "@/components/ProducerCard";
+import ReadingProgress from "@/components/ReadingProgress";
 import { Link } from "@/i18n/navigation";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
@@ -96,6 +97,7 @@ export default async function StoryPage({ params }) {
   return (
     <section className="min-h-svh bg-background text-text">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <ReadingProgress />
         <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden rounded-xl mb-8">
           <Image
             src={optimizeCloudinary(story.coverImage, { width: COVER_WIDTH })}

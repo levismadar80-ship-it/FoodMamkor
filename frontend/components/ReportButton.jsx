@@ -86,6 +86,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder={t("reason_placeholder")}
+                  aria-labelledby="report-dialog-title"
                   className="w-full mb-3 resize-none h-24"
                   maxLength={500}
                   required

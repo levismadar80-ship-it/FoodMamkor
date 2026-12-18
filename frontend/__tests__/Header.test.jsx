@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import Header from "@/components/Header";
 
 const mockLogout = vi.fn();
@@ -91,6 +91,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
   Basket: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,
@@ -152,13 +153,15 @@ describe("Header", () => {
   });
 
   describe("logo link name (MEH-3412)", () => {
-    it("names the logo link from the locale key, and the image is decorative", () => {
+    it("names the logo link from the locale key, and the lockup is decorative", () => {
       render(<Header />);
       const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
       expect(link).toHaveAttribute("href", "/");
-      const img = link.querySelector("img");
-      expect(img).not.toBeNull();
-      expect(img).toHaveAttribute("alt", "");
+      // MEH-3080: the lockup is live text now (no image); it stays hidden from
+      // the accessibility tree so the link's name is said once.
+      const lockup = link.querySelector('[data-logo-locale="he"]');
+      expect(lockup).not.toBeNull();
+      expect(lockup).toHaveAttribute("aria-hidden", "true");
     });
   });
 
@@ -306,7 +309,7 @@ describe("Header", () => {
       expect(settled.className).not.toContain("invisible");
     });
 
-    it("shows the quiet כניסה account link", () => {
+    it("shows the כניסה account button", () => {
       render(<Header />);
       const login = screen.getAllByRole("link", { name: "כניסה" });
       expect(login.length).toBeGreaterThan(0);
@@ -327,47 +330,17 @@ describe("Header", () => {
       expect(screen.queryByRole("link", { name: "כניסה" })).toBeNull();
     });
 
-    // MEH-1964 — before this the header had NO path to /register at all: a
-    // visitor reached consumer signup only via /login or by typing the URL.
-    it("renders a register link for guests, pointing at /register", () => {
-      render(<Header />);
-      const reg = screen.getAllByRole("link", { name: "הרשמה" });
-      expect(reg.length).toBeGreaterThan(0);
-      expect(reg[0].getAttribute("href")).toBe("/register");
-    });
-
-    it("hides the register link on /register itself", () => {
-      pathnameRef.current = "/register";
+    // 13/12 (Sapir: «למה הכניסה וההרשמה הם כפתורים שונים?»): one guest
+    // button. MEH-1964's separate «הרשמה» pill is gone; /login leads on to
+    // /register.
+    it("one guest button: «כניסה» is the filled pill, and there is no «הרשמה» link", () => {
       render(<Header />);
       expect(screen.queryByRole("link", { name: "הרשמה" })).toBeNull();
+      const login = screen.getByTestId("header-login-link");
+      expect(login.className).toContain("bg-action-primary");
     });
 
-    it("hides the register link inside the producer wizard (/register/producer)", () => {
-      // The producer wizard opens FROM /register, so a live "הרשמה" link
-      // mid-wizard would send an owner back to the start of her own flow.
-      // Prefix match, not equality — this is the case an === "/register"
-      // gate would miss.
-      pathnameRef.current = "/register/producer";
-      render(<Header />);
-      expect(screen.queryByRole("link", { name: "הרשמה" })).toBeNull();
-    });
-
-    it("still shows the register link on a producer slug starting with 'register'", () => {
-      // MEH-1971 — the discriminating case. `lib/slug.js` reserves the exact
-      // word `register`, not the prefix, so `register-cafe` is a legal producer
-      // slug and a legal `/[slug]` match. Under a bare
-      // `startsWith("/register")` the הרשמה link disappears from that
-      // business's own page, which has nothing to do with registration.
-      // The two tests above pass on BOTH implementations; only this one
-      // separates them.
-      pathnameRef.current = "/register-cafe";
-      render(<Header />);
-      const reg = screen.getAllByRole("link", { name: "הרשמה" });
-      expect(reg.length).toBeGreaterThan(0);
-      expect(reg[0].getAttribute("href")).toBe("/register");
-    });
-
-    it("still shows login on /register (the two gates are independent)", () => {
+    it("shows «כניסה» on /register too", () => {
       pathnameRef.current = "/register";
       render(<Header />);
       expect(
@@ -452,6 +425,20 @@ describe("Header", () => {
       expect(screen.getByText("צפייה בדף").closest("a").getAttribute("href")).toBe(
         "/producer/dashboard/preview",
       );
+    });
+
+    // MEH-4503: an organizer has no /producer/{id} page (it is 404); her page
+    // is /organizers/{slug}, linked from the dashboard overview. The dashboard
+    // tab bar already hides the row for her (MEH-2460); the menu does too.
+    it("organizer: no «צפייה בדף» row", () => {
+      userRef.current = {
+        id: "u1", name: "מיה", role: "producer", producer_id: "p-42",
+        producer_status: "approved", producer_kind: "organizer",
+      };
+      render(<Header />);
+      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      expect(screen.getByText("לוח הבקרה שלי")).toBeTruthy();
+      expect(screen.queryByText("צפייה בדף")).toBeNull();
     });
 
     // MEH-1226: dashboard leads the producer menu; the profile row points at
@@ -573,47 +560,66 @@ describe("Header", () => {
   });
 });
 
-// MEH-1072: pill geometry is FIXED (gap-8 end-cap, gap-9 lead-group) at
-// every scroll position — the MEH-899 rest-wide→compact width switching
-// (gap-14/px-11/gap-11 at rest) is retired. MEH-1103 recalibrated the fixed
-// end-cap constant px-4 → px-6; the invariant under test is unchanged
-// (geometry is scroll-independent, no width snap). Rendered on /about
-// (non-homepage) so the homepage trust strip never mounts.
-describe("Header fixed pill geometry (MEH-1072)", () => {
+// MEH-1072 fixed the pill's geometry (gap-8 px-6) at every scroll position.
+// MEH-3200 (Sapir 12/12): the phone pill itself is gone — a flat, edge-to-edge
+// bar with a hairline under it, the five-seed mark at the start and the
+// search filling the rest (Airbnb / Wolt / Etsy / Amazon on a phone). The
+// MEH-1072 invariant still holds: the geometry does not change on scroll.
+describe("Header phone bar (MEH-3200)", () => {
   beforeEach(() => {
     userRef.current = null;
     pathnameRef.current = "/about";
     setScrollY(0);
   });
 
-  it("renders compact geometry (gap-8 px-6) on the nav pill at scrollY=0", () => {
+  it("is a flat edge-to-edge bar: no rounded pill, no shadow, no 92vw cap, hairline under it", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
-    expect(nav.className).toMatch(/px-6/);
-    // The retired MEH-899 rest-wide classes must NOT appear.
-    expect(nav.className).not.toMatch(/gap-14/);
-    expect(nav.className).not.toMatch(/px-11/);
+    const cls = nav.className.split(/\s+/);
+    for (const gone of ["rounded-full", "shadow-lg", "max-w-[92vw]", "border", "md:rounded-none", "md:shadow-none"]) {
+      expect(cls).not.toContain(gone);
+    }
+    expect(cls).toContain("w-full");
+    expect(cls).toContain("border-b");
+    expect(cls).toContain("bg-background");
+    // Phone gutters are the page's own (16px), the mark sits 12px from search.
+    expect(cls).toContain("px-4");
+    expect(cls).toContain("gap-3");
+    expect(cls).not.toContain("px-6");
+    expect(cls).not.toContain("gap-8");
   });
 
-  it("keeps gap-8 px-6 after scrolling past 60px (geometry is scroll-independent)", () => {
+  it("geometry does not change on scroll (MEH-1072 invariant)", () => {
     const { container } = render(<Header />);
+    const before = container.querySelector("nav").className;
     setScrollY(120);
     fireEvent.scroll(window);
-    const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
-    expect(nav.className).toMatch(/px-6/);
-    expect(nav.className).not.toMatch(/gap-14/);
-    expect(nav.className).not.toMatch(/px-11/);
+    expect(container.querySelector("nav").className).toBe(before);
+    expect(container.querySelector("nav").innerHTML).not.toMatch(/gap-11|gap-14|px-11/);
   });
 
-  // MEH-1072's lead-group gap-9 (logo ↔ links) went with the links (MEH-3080).
-  it("never uses the retired rest-wide gap-11, at rest or scrolled", () => {
+  it("logo: the seed mark alone on a phone, the full lockup from md (one link, one name)", () => {
     const { container } = render(<Header />);
-    const nav = container.querySelector("nav");
-    expect(nav.innerHTML).not.toMatch(/gap-11/);
-    setScrollY(120);
-    fireEvent.scroll(window);
-    expect(nav.innerHTML).not.toMatch(/gap-11/);
+    const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
+    const mark = within(link).getByTestId("header-logo-mark");
+    const lockup = within(link).getByTestId("header-logo-lockup");
+    expect(mark.className.split(/\s+/)).toContain("md:hidden");
+    expect(lockup.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "md:inline-flex"]));
+    // The mark is the logo, never recoloured: light set + on-dark set, one per theme.
+    const svgs = mark.querySelectorAll("svg[data-seed-mark]");
+    expect([...svgs].map((el) => el.getAttribute("data-seed-mark"))).toEqual(["light", "dark"]);
+    for (const svg of svgs) {
+      expect(svg).toHaveAttribute("aria-hidden", "true");
+      expect(svg).toHaveAttribute("width", "32");
+    }
+    // The 44px tap target stays on the link.
+    expect(link.className).toContain("min-h-touch");
+    expect(container.querySelectorAll('a[href="/"]')).toHaveLength(1);
+  });
+
+  it("phone search fills the rest of the bar", () => {
+    render(<Header />);
+    const search = screen.getByTestId("header-search-mobile");
+    expect(search.className.split(/\s+/)).toEqual(expect.arrayContaining(["md:hidden", "flex-1"]));
   });
 });

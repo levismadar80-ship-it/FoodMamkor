@@ -9,7 +9,8 @@ Does NOT: carry a price in any buyer request — the server reads every price
           address on the buyer view: that page opens with a token alone.
 Related:  app/routers/product_order_buyer.py, app/routers/
           product_order_business.py, app/models/product_orders.py
-History:  MEH-3263 (creation; stage 2b of MEH-3216)
+History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-4296 (BulkActionIn /
+          BulkActionOut: one move on several orders)
 """
 
 import re
@@ -116,7 +117,7 @@ class OrderCreateIn(BaseModel):
     )
     fulfilment: Fulfilment
     slot_start: datetime
-    customer_name: str = Field(..., max_length=120)
+    customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
     phone: str = Field(..., min_length=9, max_length=20)
     # MEH-3680: optional only for a logged-in buyer whose account phone is
     # verified and equals `phone`; create_order demands it from everyone else.
@@ -302,6 +303,9 @@ class BuyerOrderOut(_OrderOut):
     # approximate location, a pickup point by its name first (MEH-4186)
     # (services/product_order_views.pickup_address).
     pickup_address: str | None = None
+    # An agreed (confirmed/ready) pickup at a still-published exact address;
+    # display text is never a route.
+    pickup_navigation_address: str | None = None
     phone_masked: str
     # Present only while the order is confirmed or ready.
     pickup_code: str | None
@@ -351,6 +355,8 @@ class BusinessOrderOut(_OrderOut):
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
     source: Literal["site", "owner"] = "site"
+    # MEH-2109: the AI app a buyer sent it from; None = the site itself.
+    via_app: str | None = None
     # Refs MEH-3962: the buyer's orders with this business, this one included
     # (counted as the customers list counts them).
     customer_orders: int | None = None
@@ -472,6 +478,37 @@ class DeclineIn(NoteIn):
     sold_out_option_ids: list[UUID] = Field(
         default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES * MAX_LINE_OPTIONS
     )
+
+
+# MEH-4296: how many orders one bulk move may name. One business day's board
+# fits (the board pages open orders by 50); more is a second tap.
+BULK_ORDERS_MAX = 50
+BULK_ORDERS_DETAIL = f"אפשר לעדכן עד {BULK_ORDERS_MAX} הזמנות בפעם אחת"
+
+
+class BulkActionIn(BaseModel):
+    """MEH-4296: «אישור» or «מוכנה» on the orders the business ticked. Each
+    order goes through the same move as its own button, one by one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["confirm", "ready"]
+    order_ids: list[UUID] = Field(min_length=1, max_length=BULK_ORDERS_MAX)
+
+    @field_validator("order_ids", mode="before")
+    @classmethod
+    def _cap_ids(cls, value: Any) -> Any:
+        # MEH-3022: the Hebrew sentence before pydantic's English max_length.
+        return cap_list(value, BULK_ORDERS_MAX, BULK_ORDERS_DETAIL)
+
+
+class BulkActionOut(BaseModel):
+    """The orders that moved, as the board shows them, and how many of the
+    ticked ones were left as they were (a move not open to them now, a price
+    to set after weighing, an hour to agree: each needs its own card)."""
+
+    orders: list[BusinessOrderOut]
+    skipped: int
 
 
 class ProposeChangeIn(BaseModel):

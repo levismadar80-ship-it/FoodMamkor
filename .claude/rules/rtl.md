@@ -115,6 +115,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay — a sibling of the isolated map wrapper, so it ranks at the root |
 | `cookie-banner` | 1100 | 3 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only readout and probe line, MEH-4347) | cookie banner |
 | `product-sheet` | 1060 | 1 | `components/public/ProductSheet.jsx` | product sheet |
+| `reading-progress` | 1054 | 1 | `components/ReadingProgress.jsx` | the line on an article that grows as the reader scrolls (Sapir 07/12/2026): above the header, under the navigation bar, which takes the same top edge while a page loads |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen (MEH-2109, replaces the route loaders): above the header, below the product sheet and every sheet or modal |
 | `account-sheet` | 1057 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the phone chat launcher, which floated over it at 1002 (04/12) |
 | `account-scrim` | 1056 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header, the chat launcher and the nav-progress bar like any modal sheet |
@@ -124,6 +125,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `user-menu` | 1001 | 1 | `components/Header.jsx` | UserMenu dropdown — capped at the header's page-level tier |
 | `map-attribution` | 1001 | 1 | `app/globals.css` `.leaflet-control-attribution` | Leaflet attribution — see the MEH-1365 note below; do not touch |
 | `map-controls` | 1000 | 8 | `map/components/MapPane.jsx` · `MapKey.jsx` · `NearMePill.jsx` · `app/globals.css` (Leaflet zoom + corner controls) | map chrome. MapPane's top-centre stack (MEH-2148: ONE stack for the search-area pill and notices), its empty-state card and desktop GPS button; MapKey's "?" control and its panel (MEH-2424, same token on purpose, rendered last so DOM order lifts it). MiniMap's buttons are NOT here: MEH-2148 close-out took them off the page scale (local `z-10` inside an `isolate` wrapper) after they were measured painting over the producer page's sticky contact bar |
+| `save-bloom` | 1040 | 1 | `lib/save-bloom.js` (inline style) | the seeds that open from a heart on save: a fixed clipping layer over the cards and the BottomNav pill, under the header (Sapir 07/12/2026) |
 | `bottom-nav` | 1000 | 1 | `components/BottomNav.jsx` | mobile BottomNav pill |
 | `back-to-top` | 1000 | 1 | `components/BackToTop.jsx` | back-to-top button |
 | `hero-suggestions` | 1000 | 2 | `components/HeroSearch.jsx` | home hero search dropdowns |

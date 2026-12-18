@@ -41,41 +41,42 @@ for (const m of [
   "@/components/ClarityScript", "@/components/SpeedInsightsRedacted",
 ]) vi.doMock(m, () => ({ default: () => null }));
 
-describe("og:url is the page's own locale", () => {
-  // The control, and it runs first. Every other case here reads a field off
-  // generateMetadata's return value — if an import or a mock broke, that object
-  // would be empty and "og:url is not the Hebrew home" would be vacuously true.
-  it("generateMetadata returns a populated openGraph and alternates", async () => {
-    const { generateMetadata } = await import("@/app/[locale]/layout");
-    const m = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
-    expect(m.openGraph).toBeTruthy();
-    expect(m.alternates).toBeTruthy();
-    expect(typeof m.openGraph.url).toBe("string");
-    expect(m.openGraph.url.length).toBeGreaterThan(0);
-  });
+// MEH-4605: the layout set og:url and the canonical to the locale home, and
+// Next merges metadata per field, so every page that set neither (a surprise
+// bag, a story, a guide) told crawlers it WAS the home page. The layout now
+// sets neither; the home page owns both.
+vi.mock("@/lib/top-categories", () => ({ siteTopCategoryList: async () => null }));
+vi.mock("@/app/[locale]/home/HomeClient", () => ({ default: () => null }));
 
+describe("the layout leaks no url to pages that set none", () => {
+  for (const locale of ["he", "en"]) {
+    it(`${locale}: the layout sets no og:url and no canonical`, async () => {
+      const { generateMetadata } = await import("@/app/[locale]/layout");
+      const m = await generateMetadata({ params: Promise.resolve({ locale }) });
+      // Control: the object is the real one, so the negatives below mean something.
+      expect(m.openGraph.siteName).toBeTruthy();
+      expect(m.openGraph.url).toBeUndefined();
+      expect(m.alternates?.canonical).toBeUndefined();
+    });
+  }
+});
+
+describe("og:url is the home page's own locale", () => {
   it("en: og:url is the en home, not the Hebrew home", async () => {
     const { urlForLocalePath } = await import("@/lib/i18n-seo");
-    const { generateMetadata } = await import("@/app/[locale]/layout");
+    const { generateMetadata } = await import("@/app/[locale]/page");
     const m = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
     expect(m.openGraph.url).toBe(urlForLocalePath("/", "en"));
-    // The discriminating half: before the fix this WAS the bare SITE_URL,
-    // which is the he home.
     expect(m.openGraph.url).not.toBe(urlForLocalePath("/", "he"));
   });
 
-  it("he: og:url is the he home", async () => {
-    const { urlForLocalePath } = await import("@/lib/i18n-seo");
-    const { generateMetadata } = await import("@/app/[locale]/layout");
-    const m = await generateMetadata({ params: Promise.resolve({ locale: "he" }) });
-    expect(m.openGraph.url).toBe(urlForLocalePath("/", "he"));
-  });
-
-  it("og:url and canonical agree, in both locales", async () => {
-    const { generateMetadata } = await import("@/app/[locale]/layout");
+  it("og:url and canonical agree, and the home keeps the layout's og image", async () => {
+    const { generateMetadata } = await import("@/app/[locale]/page");
     for (const locale of ["he", "en"]) {
       const m = await generateMetadata({ params: Promise.resolve({ locale }) });
       expect(m.openGraph.url).toBe(m.alternates.canonical);
+      expect(m.openGraph.images?.length).toBeGreaterThan(0);
+      expect(m.openGraph.siteName).toBeTruthy();
     }
   });
 });

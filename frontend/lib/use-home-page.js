@@ -10,7 +10,8 @@ import { useTranslations } from "next-intl";
 import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import { getUserLocation, roundCoord, setUserLocation } from "@/lib/user-location";
+import { getUserLocation, roundCoord } from "@/lib/user-location";
+import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
@@ -50,7 +51,7 @@ import { restoreScrollTo } from "@/lib/restore-scroll";
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 
 // Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
-export const PAGE_SIZE = HOME_FIRST_PAGE;
+const PAGE_SIZE = HOME_FIRST_PAGE;
 
 // MEH-2714: the last /stats answer, kept for the life of the JS document. On a
 // back-navigation the trust band used to start from its skeleton again (90px)
@@ -71,13 +72,6 @@ export const LOAD_MORE_CAP = PAGE_SIZE * 2;
 const RESTORE_TOLERANCE_PX = 120;
 // MEH-521: minimum approved count before showing numeric stats.
 const STATS_DISPLAY_THRESHOLD = 5;
-// MEH-1692: minimum approved count before the trust band's LEAD line stops
-// being a sentence and becomes a count ("{N} בתי עסק · כל אחד נבחר אישית").
-// Deliberately higher than STATS_DISPLAY_THRESHOLD above — that one gates the
-// quiet secondary stats line, this one decides what the band LEADS with, and a
-// low number leading is negative social proof. Two thresholds, two jobs; do not
-// collapse them.
-const TRUST_COUNT_THRESHOLD = 25;
 // MEH-1269: "קרוב אליי" geo radius (km). First pass at 15; the empty-guard
 // widens to 30 once before giving up and showing all (mirrors the MEH-970
 // never-blank philosophy on /map).
@@ -284,11 +278,10 @@ export function useHomePage({
   // returns via the back button. Read on mount only; subsequent changes
   // flow through the setter below.
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  // MEH-607: `null` initial = "not yet fetched" → drives F10 skeleton in
-  // page.js. After /stats resolves, value is the response object (or `{}` on
-  // error so derived selectors stay safe). Three render states downstream:
-  // skeleton (statsLoaded=false), counter (loaded + count >= threshold),
-  // fallback/hidden (loaded + below threshold).
+  // MEH-607: `null` initial = "not yet fetched". After /stats resolves, value
+  // is the response object (or `{}` on error so derived selectors stay safe).
+  // ADR-046 (13/12): the trust band's count line is gone; the stats feed the
+  // secondary counters only.
   // MEH-4063: when the server shell read /stats, that answer is the first
   // render on both sides (so the markup agrees) and the skeleton never shows.
   // The request below still runs and replaces it.
@@ -839,7 +832,7 @@ export function useHomePage({
   // immediately; otherwise the click IS explicit consent, so we prompt the
   // browser directly. PERMISSION_DENIED (code 1) falls back to the existing
   // city modal; technical failures (codes 2/3) toast and stay put.
-  const handleNearMe = () => {
+  const handleNearMe = async () => {
     // MEH-1293: idempotence guard — if a geo filter is already active, another
     // near-me click must NOT re-fetch or re-write history (that was the
     // multi-click storm). Just re-scroll to the already-filtered grid. The
@@ -854,31 +847,25 @@ export function useHomePage({
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
       return;
     }
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (!canLocate()) {
       setLocationModalOpen(true);
       return;
     }
     setGeoLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        // MEH-3219 (B17): round before it is stored or sent to the API.
-        const latitude = roundCoord(pos.coords.latitude);
-        const longitude = roundCoord(pos.coords.longitude);
-        // Persist the GPS fix → card distance labels light up (ProducerCard.jsx
-        // reads it via useUserLocation), same contract as LocationModal.
-        setUserLocation(latitude, longitude);
-        applyGeoFilter({ lat: latitude, lng: longitude });
-        loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
-      },
-      (err) => {
-        setGeoLoading(false);
-        if (err?.code === 1) {
-          setLocationModalOpen(true);
-        } else {
-          showToast.info(t("home.hero.geo_failure"));
-        }
-      },
-    );
+    // getDeviceFix keeps the (rounded) fix, so card distance labels light up
+    // (ProducerCard.jsx reads it via useUserLocation), same as LocationModal.
+    const fix = await getDeviceFix();
+    if ("error" in fix) {
+      setGeoLoading(false);
+      if (fix.error === "denied") setLocationModalOpen(true);
+      else showToast.info(t("home.hero.geo_failure"));
+      return;
+    }
+    // MEH-3219 (B17): round before it is sent to the API.
+    const latitude = roundCoord(fix.lat);
+    const longitude = roundCoord(fix.lng);
+    applyGeoFilter({ lat: latitude, lng: longitude });
+    loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
   };
 
   const handleCitySelected = (city) => {
@@ -1135,7 +1122,9 @@ export function useHomePage({
   };
   /** @param {string[]} ids the selection after the tap (lib/use-category-chips.js nextSelection) */
   const handleCategorySelect = (ids) => {
-    trackEvent("home_category_filter", { category: ids });
+    if (ids.some((id) => !filters.category.includes(id))) {
+      trackEvent("home_category_filter", { category: ids });
+    }
     applyCategory(ids);
   };
   const handleClearCategory = () => applyCategory([]);
@@ -1169,27 +1158,13 @@ export function useHomePage({
   // never passes the rows the server sends (lib/home-feed-budget.js).
   const totalCount = producersTotal ?? producers.length;
   const hasMore = visibleCount < totalCount;
-  // MEH-607: statsLoaded gates the F10 skeleton in page.js. Null-safe
+  // MEH-607: statsLoaded = /stats has answered. Null-safe
   // accessors handle the `stats === null` initial state without crashing
   // (optional chaining + `|| fallback`).
   const statsLoaded = stats !== null;
   const statsProducersCount = stats?.producers_count || totalCount;
   const statsCategoriesCount = stats?.categories_count || categories.length || 6;
   const showStatsCounter = statsLoaded && statsProducersCount >= STATS_DISPLAY_THRESHOLD;
-  // MEH-1692: at/above the trust threshold the band LEADS with the count, and
-  // the secondary line drops its own business count so the number is stated
-  // once rather than twice (categories + countrywide stay).
-  //
-  // Gated on the AUTHORITATIVE /stats value, not on `statsProducersCount`. That
-  // accessor falls back to `producers.length` when /stats fails — and that list
-  // is the FILTERED home feed, so under a category or city filter it counts a
-  // subset, not the directory. Tolerable for the quiet secondary line it has
-  // always fed; not tolerable for a leading claim about how many businesses
-  // exist, which is the over-claim class this ticket was opened to fix. When
-  // /stats is unavailable the band falls back to the sentence, which is true
-  // regardless of any count.
-  const showTrustCount =
-    statsLoaded && (stats?.producers_count ?? 0) >= TRUST_COUNT_THRESHOLD;
 
   // MEH-1688: `newestProducers` (last 4 by created_at) is GONE along with the
   // standalone section it fed. Recency is now a per-card fact, not a separate
@@ -1240,7 +1215,6 @@ export function useHomePage({
     statsCategoriesCount,
     statsLoaded,
     showStatsCounter,
-    showTrustCount,
     featuredProducer,
     geoActive,
     cityActive,

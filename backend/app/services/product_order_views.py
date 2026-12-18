@@ -292,6 +292,37 @@ class _BuyerFacts:
             return str(order.place_label)
         return _location_text(self.primary.get(order.producer_id))
 
+    def pickup_navigation_address(self, order: ProductOrder) -> str | None:
+        """Route only to an agreed pickup's current published street.
+
+        «confirmed» counts as well as «ready»: a business may hand an order
+        over straight from «confirmed» (product_order_state.TRANSITIONS), so
+        gating on «ready» alone would leave many buyers with no route at all.
+        """
+        if (
+            order.fulfilment != "pickup"
+            or order.status not in ("confirmed", "ready")
+            or not is_business_row(self.producers.get(order.producer_id))
+        ):
+            return None
+        if order.pickup_location_id is not None:
+            loc = self.points.get(order.pickup_location_id)
+            if loc is None or loc.kind not in order_places.ORDER_POINT_KINDS:
+                return None
+        elif not order.place_label:
+            loc = self.primary.get(order.producer_id)
+        else:
+            return None  # saved text is not a verified route
+        if (
+            loc is None
+            or loc.producer_id != order.producer_id
+            or loc.location_precision != "exact"
+            or not (loc.address or "").strip()
+            or not (loc.city or "").strip()
+        ):
+            return None
+        return _location_text(loc)
+
     def business_note(self, order: ProductOrder) -> str | None:
         if order.status not in _NOTE_TO_BUYER_STATUSES:
             return None
@@ -312,6 +343,7 @@ class _BuyerFacts:
             else None,
             "review_url": review_url(producer, order),
             "pickup_address": self.pickup_address(order),
+            "pickup_navigation_address": self.pickup_navigation_address(order),
             "phone_masked": mask_phone(str(order.customer_phone)),
             "pickup_code": order.pickup_code if usable else None,
             "can_cancel": buyer_can_cancel(order, cutoff, utc_now()),
@@ -453,6 +485,10 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,
+        # MEH-2109: the AI app a buyer sent it from (Claude, ChatGPT…), so the
+        # board says so. Stored since the customer MCP shipped, shown nowhere
+        # until the staging run of 13/12.
+        "via_app": order.via_app,
         # Refs MEH-3962: her orders with this business, this one included; the
         # card tags a repeat customer. 0 when the phone was erased.
         "customer_orders": counts.get(str(order.customer_phone), 0),

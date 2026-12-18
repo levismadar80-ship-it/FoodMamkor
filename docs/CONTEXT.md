@@ -44,7 +44,7 @@ When two documents disagree, resolve in this order (highest authority first):
 5. docs/* (general technical references)
 6. HANDOFF.md (rolling 7-day active state; older sections in docs/archive/handoff/)
 7. Drive (working drafts, archive — never a copy of a repo document)
-8. Claude project memory (tool access, account quirks, Sapir's preferences — no rules, no product facts)
+8. Claude project memory (tool access, account quirks — no rules, no preferences, no product facts; preferences are in `docs/STANDING_RULES.md`)
 ```
 
 The Claude project instructions are not on this list: they hold pointers only, and their source is [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md). Which fact lives where: [ADR-035](./decisions/ADR-035-one-home-per-fact.md).
@@ -58,7 +58,7 @@ Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backen
 ## 5 · Brand locks (summary — full version in docs/BRAND.md)
 
 - **Colors:** primary `#2e6853` · background `#F5F0E8` (warm cream — NEVER pure white) · text `#1C1A17`. Full token table in `docs/DESIGN.md`.
-- **Fonts:** Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body. Full font stack (Latin accents, Hebrew fallback, weights, loading) in `docs/DESIGN.md`.
+- **Fonts:** Rubik for every text role, headlines at 700 (Sapir 15/12/2026, MEH-3080; it replaced Frank Ruhl Libre 900 headlines · DM Sans body). Full font stack (Latin accents, Hebrew fallback, weights, loading) in `docs/DESIGN.md`.
 - **Voice:** Hebrew RTL — gerund/plural for UI; the reader is addressed gender-neutrally on every surface, brand narrative included (ADR-037, which superseded the feminine-for-narrative half of ADR-014 and ADR-024 §1; ADR-024 §2 owner-noun gender still stands)
 - **Hero direction:** Direction A canonical · Direction B campaign-only with 3 preconditions (see ADR-018)
 - **Component state tokens:** opacity-on-cream + `--fg-muted` only; no new state-color tokens (see ADR-019)
@@ -167,7 +167,7 @@ Before a session or thread that shipped work or made a decision ends, write each
 1. **Where we are now** → a new top section in `HANDOFF.md` (what shipped, what's pending, what waits on Sapir), via a docs-only PR (rule 31).
 2. **A decision** → an ADR (§13), or the rule file it changes.
 3. **Task state** → the Linear card's description (rule 34), not only a comment.
-4. **Tool access, account quirks, Sapir's preferences** → the Claude project memory. Not rules, not product facts — those go to the repo.
+4. **Tool access, account quirks** → the Claude project memory. **Sapir's preferences** → `docs/STANDING_RULES.md` (ADR-035 amendment 11/12). Rules and product facts go to the repo.
 
 If the session ends mid-task, `/session-save` writes a local `session-state.md` (not committed) for the next session to resume from.
 
@@ -211,7 +211,8 @@ The right home for a piece of information depends on its half-life:
 | Permanent decisions | `docs/decisions/ADR-NNN-*.md` |
 | Open work, owners, status | Linear |
 | Days–weeks (what shipped, what's pending) | `HANDOFF.md`, last ~7 days; older → `docs/archive/handoff/` |
-| Tool access, account quirks, Sapir's preferences | Claude project memory |
+| Sapir's preferences | `docs/STANDING_RULES.md` |
+| Tool access, account quirks | Claude project memory |
 
 Full map and rationale: [ADR-035](./decisions/ADR-035-one-home-per-fact.md).
 

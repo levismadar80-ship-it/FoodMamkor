@@ -1313,6 +1313,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import cloudinary_usage_alert
 
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
+    # MEH-4399: weekly delete of sample-page request photos past 60 days.
+    from app.services import request_photo_purge
+
+    request_photo_purge.register_request_photo_purge(followup_scheduler)
     # MEH-4190: nightly copy of stored images to R2, production only.
     from app.services import image_mirror
 
@@ -1396,6 +1400,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             issue,
             settings.frontend_url,
         )
+
+    # MEH-4637: refresh cached business pages after a public change.
+    from app.services import page_revalidate
+
+    page_revalidate.install()
 
     # MEH-1319: single-replica invariant guard. Log-only (never crashes) —
     # Railway's worker/replica count is Sapir-domain. Logged among the boot

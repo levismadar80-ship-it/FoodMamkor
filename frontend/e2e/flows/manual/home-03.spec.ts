@@ -59,9 +59,6 @@ import {
 } from "./_home-shared";
 
 
-// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
-test.beforeEach(({ page }) => pinWeekdayNoon(page));
-
 test.beforeAll(() => {
   // A schema change reds the spec HERE, loudly, instead of letting the fixture
   // drift away from what the app is actually given — BOTH contracts: the
@@ -102,6 +99,9 @@ test.beforeAll(() => {
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
 });
 
+// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
+test.beforeEach(({ page }) => pinWeekdayNoon(page));
+
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-607)", () => {
   // MEH-2979: Thu 18:00 → Fri 14:00 Israel the friday-delivery-strip mounts
@@ -126,15 +126,15 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    for (const id of ["home-hero", "home-minimap", "home-trust-band"]) {
+    for (const id of ["home-hero", "home-minimap", "trust-lead"]) {
       await expect(scope(page).getByTestId(id), `${id} renders exactly once`).toHaveCount(1, FIRST_PAINT);
     }
     expect(
       (await strangersBetweenGridAndMap(page)).join(" | "),
       "the mini-map is the businesses grid's next block; these sat between them",
     ).toBe("");
-    // …and on screen the trust band (inside the grid since MEH-3080 11/12,
-    // after its first row of cards) is above it, not below.
+    // …and on screen the trust line (in the hero since ADR-046, 12/12) is
+    // above it, not below.
     // `home-minimap` is a `dynamic({ ssr:false, loading })` slot: the skeleton is
     // REPLACED by the live map, which detaches the node a boundingBox() read was
     // about to measure (observed on the mobile project: "element has no box").
@@ -144,10 +144,10 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         const el = document.querySelector(`[data-testid="${id}"]`);
         return el ? el.getBoundingClientRect().top + window.scrollY : NaN;
       };
-      return { map: y("home-minimap"), trust: y("home-trust-band") };
+      return { map: y("home-minimap"), trust: y("trust-lead") };
     });
     expect(Number.isNaN(tops.map) || Number.isNaN(tops.trust), "both blocks are in the document").toBe(false);
-    expect(tops.trust, "the trust band is above the mini-map").toBeLessThan(tops.map);
+    expect(tops.trust, "the trust line is above the mini-map").toBeLessThan(tops.map);
   });
 
   // MEH-2747 — one page order, phone and desktop. The same homepage at 375
@@ -371,174 +371,43 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     expect(hrefs.filter((h) => /openstreetmap\.org/.test(h))).toEqual([]);
   });
 
-  // MT:607:2 — the trust band reserved its slot with a pulsing skeleton while
-  //   /stats was in flight, and the real line replaced it in place (until
-  //   MEH-4063, see the end of this block).
-  //   Rows 1, 3 and 4 are STALE (the גליון/month copy MEH-879 removed).
-  //
-  //   ⚠️ THE ROW'S "zero layout jump" HALF IS NOT SATISFIED ON THIS BUILD, AND IS
-  //   DELIBERATELY NOT ASSERTED — in EITHER direction. Measured with a
-  //   BELOW-threshold /stats payload (so the loaded band is one lead line, the
-  //   fairest possible comparison), the band's own document offset moves between
-  //   the busy state and the loaded one:
-  //       desktop 1440×900   band top 1104 → 1140   (+36px)
-  //       mobile   393×727   band top  879 →  915   (+36px)
-  //   **The cause is NOT established.** The band's top moving means something
-  //   ABOVE it grew, so the candidates are the band's own skeleton→text line-box
-  //   swap (`<span class="h-5">` inside a `<p class="text-base">`,
-  //   HomeClient.jsx:141-146), the mini-map's dynamic skeleton→Leaflet swap
-  //   directly above it, or the hero image settling — and this spec did not
-  //   separate them. Attributing it to one of the three would be exactly the
-  //   unverified diagnosis workflow.md's Bug Protocol §6 forbids, so it ships as
-  //   an unexplained observation in docs/qa/conversion-progress.md with the
-  //   numbers above, for whoever owns MEH-607 / MEH-604 to bisect.
-  //   What IS asserted is the part that holds and that the row is really about:
-  //   the slot is reserved (aria-busy, non-zero height) and is REPLACED by the
-  //   real lead in the same element rather than appearing from nothing.
-  //
-  //   MEH-4063 (30/11): the server now reads /stats and sends the band already
-  //   filled, so on a normal load there is no busy state to reserve a slot for.
-  //   The skeleton stays in the code for the load where the server's own read
-  //   failed, which a browser stub cannot produce: `HomeStatsFromServer.test.jsx`
-  //   holds that branch. What this test holds is the replacement: the band is
-  //   complete on the first frame, and the browser's later /stats answer changes
-  //   it in place without moving it past the range measured above.
-  test("the trust band is filled by the server, and the browser's late /stats answer replaces it in place", async ({ page }) => {
+  // ADR-046 (Sapir 12/12) retired MT:607:2 and the MEH-2804 count line: the
+  //   one trust line is the locked he.json sentence, in the hero under the
+  //   value line, with no data behind it, so it is in the first frame and
+  //   nothing replaces it later. The band in the grid and its business count
+  //   are gone (the doc allows one trust line). Checked from the count
+  //   threshold up, so a count line could not pass by being below it.
+  test("the one trust line is in the hero under the value line on the first frame, with no band and no count", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
-    await mockApi(page, PRODUCERS, { statsDelayMs: 2_000, stats: { producers_count: 2, categories_count: 2 } });
-    const statsAnswered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/stats"));
-    await page.goto("/");
-    const band = scope(page).getByTestId("home-trust-band");
-    await expect(band).toHaveCount(1, FIRST_PAINT);
-    await expect(scope(page).getByTestId("trust-lead")).toHaveText(TRUST.lead);
-    // The browser's /stats is still 2 s away: anything the band shows now came
-    // from the server.
-    await expect(band, "no busy state while the browser's /stats is in flight").not.toHaveAttribute("aria-busy", "true");
-    await expect(scope(page).getByTestId("trust-count-skeleton")).toHaveCount(0);
-    const fromServer = await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="home-trust-band"]')!;
-      const r = el.getBoundingClientRect();
-      return { top: r.top + window.scrollY, height: r.height };
-    });
-    expect(fromServer.height, "the band occupies a real slot on the first frame").toBeGreaterThan(0);
-
-    await statsAnswered;
-    // The stubbed answer (2 businesses) is below the count threshold, so once
-    // the browser's read has the last word there is no count line.
-    await expect(scope(page).getByTestId("trust-count")).toHaveCount(0);
-    await expect(band).not.toHaveAttribute("aria-busy", "true");
-    const fromBrowser = await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="home-trust-band"]')!;
-      const r = el.getBoundingClientRect();
-      return { top: r.top + window.scrollY, height: r.height };
-    });
-    expect(fromBrowser.height, "the band still occupies a slot after the browser's answer").toBeGreaterThan(0);
-    expect(
-      Math.abs(fromBrowser.top - fromServer.top),
-      "the band does not move further than the range measured for this screen (36px)",
-    ).toBeLessThanOrEqual(60);
-  });
-
-  // MEH-4427: the shared stub, left to its default, must not change the band
-  //   the server sent. Its old default (10 businesses) took away the count line
-  //   the server drew from the real backend (over 25), a 32px collapse that the
-  //   load guard caught as CLS 0.39 on /?category=2 whenever it landed after
-  //   the test had scrolled (home-01 «an active sheet chip is tagged…»).
-  test("the default /stats stub keeps the trust band the server sent", async ({ page }) => {
-    await consent(page);
-    await stubTiles(page);
-    const seen = await mockApi(page, PRODUCERS);
-    const statsAnswered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/stats"));
-    await page.goto("/");
-    const band = scope(page).getByTestId("home-trust-band");
-    await expect(band).toHaveCount(1, FIRST_PAINT);
-    // The case this test is about: the server drew the count line (the CI seed
-    // and staging both hold over 25 businesses). Without it there is nothing
-    // the stub could take away, and the height check below would pass blind.
-    await expect(scope(page).getByTestId("trust-count"), "the server shell drew the count line").toHaveCount(1);
-    const before = await band.evaluate((el) => el.getBoundingClientRect().height);
-    await statsAnswered;
-    expect(seen.stats, "the browser's /stats went through the stub").toBeGreaterThan(0);
-    // One frame for React to commit what the answer changed.
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const after = await band.evaluate((el) => el.getBoundingClientRect().height);
-    await expect(scope(page).getByTestId("trust-count"), "the count line is still there").toHaveCount(1);
-    expect(after, `trust band height when the browser's /stats lands (was ${before}px)`).toBe(before);
-  });
-
-  // MT:607:1 replacement — the STALE «גליון מאי» copy is gone and the live lead
-  //   comes from he.json. MEH-2804 follow-up (07/11): the sentence renders at
-  //   EVERY count; below TRUST_COUNT_THRESHOLD (25) there is no number at all.
-  test("the trust band renders the he.json sentence and, below the count threshold, no count line", async ({ page }) => {
-    await consent(page);
-    await stubTiles(page);
-    await mockApi(page, PRODUCERS, { stats: STATS_ABOVE }); // 10: above 5, below 25
+    await mockApi(page, PRODUCERS, { stats: STATS_COUNTED });
     await gotoHome(page);
-    await expect(scope(page).getByTestId("trust-lead")).toHaveText(TRUST.lead);
-    await expect(scope(page).getByTestId("home-trust-band")).not.toHaveAttribute("aria-busy", "true", FIRST_PAINT);
-    await expect(
-      scope(page).getByTestId("trust-count"),
-      "below 25 businesses no count is shown (MEH-521: a small count is negative social proof)",
-    ).toHaveCount(0);
+    const hero = scope(page).getByTestId("home-hero");
+    const lead = hero.getByTestId("trust-lead");
+    await expect(lead).toHaveText(TRUST.lead, FIRST_PAINT);
+    const follows = await page.evaluate(() => {
+      const value = document.querySelector('[data-testid="hero-value-line"]');
+      return value?.nextElementSibling?.getAttribute("data-testid") ?? null;
+    });
+    expect(follows, "the trust line is the value line's next element").toBe("trust-lead");
+    await expect(scope(page).getByTestId("home-trust-band")).toHaveCount(0);
+    await expect(scope(page).getByTestId("trust-count")).toHaveCount(0);
     const body = await page.locator("body").innerText();
     expect(body, "the MEH-879-removed month framing must not come back").not.toContain("גליון");
   });
 
-  // The discriminating twin of the test above: from 25 the count line DOES
-  // render, under the same sentence (either test alone is green on a band that
-  // never renders a count at all).
-  test("from the count threshold a second line states the business count, under the same sentence", async ({ page }) => {
-    await consent(page);
-    await stubTiles(page);
-    await mockApi(page, PRODUCERS, { stats: STATS_COUNTED });
-    await gotoHome(page);
-    await expect(scope(page).getByTestId("trust-lead")).toHaveText(TRUST.lead);
-    const line = scope(page).getByTestId("trust-count");
-    await expect(line).toBeVisible(FIRST_PAINT);
-    await expect(line.getByTestId("trust-count-value")).toHaveText(String(STATS_COUNTED.producers_count));
-    await expect(line).toContainText(TRUST.count_line.replace(/<num>\{count\}<\/num>\s*/, ""));
-  });
-
   // MEH-2488: Hebrew is never letter-spaced (DESIGN.md) — tracking pulls the
-  // letters of a word apart. The band carried `tracking-wide` (0.4px / 0.35px).
-  // Both lines are checked, from the threshold, so neither can pass by being absent.
-  test("the trust band's Hebrew lines are not letter-spaced", async ({ page }) => {
+  // letters of a word apart. The band used to carry `tracking-wide`.
+  test("the trust line's Hebrew is not letter-spaced", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { stats: STATS_COUNTED });
     await gotoHome(page);
-    for (const id of ["trust-lead", "trust-count"]) {
-      const line = scope(page).getByTestId(id);
-      await expect(line).toBeVisible(FIRST_PAINT);
-      expect(await line.textContent(), `${id} carries Hebrew`).toMatch(/[\u0590-\u05FF]/);
-      const spacing = await line.evaluate((el) => getComputedStyle(el).letterSpacing);
-      expect(spacing, `${id} letter-spacing`).toMatch(/^(normal|0px)$/);
-    }
-  });
-
-  // MEH-2804 follow-up (Sapir 07/11): the count numeral is the line's own face,
-  // upright and semibold — Cormorant's old-style italic figures read as «ɜı»
-  // beside Hebrew. Read from the browser, so a class that compiles to nothing
-  // (or a font-english that sneaks back) fails here.
-  test("the count numeral is upright, semibold, in the line's own face — not Cormorant", async ({ page }) => {
-    await consent(page);
-    await stubTiles(page);
-    await mockApi(page, PRODUCERS, { stats: STATS_COUNTED });
-    await gotoHome(page);
-    const num = scope(page).getByTestId("trust-count-value");
-    await expect(num).toBeVisible(FIRST_PAINT);
-    const style = await num.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      const line = getComputedStyle(el.parentElement!);
-      return { fontStyle: cs.fontStyle, weight: Number(cs.fontWeight), family: cs.fontFamily, lineFamily: line.fontFamily };
-    });
-    expect(style.fontStyle).toBe("normal");
-    expect(style.weight).toBeGreaterThanOrEqual(600);
-    expect(style.family.toLowerCase()).not.toContain("cormorant");
-    expect(style.family, "same face as the line it sits in").toBe(style.lineFamily);
-    expect(await num.getAttribute("dir")).toBe("ltr");
-    expect(await page.locator("html").getAttribute("dir")).toBe("rtl");
+    const line = scope(page).getByTestId("trust-lead");
+    await expect(line).toBeVisible(FIRST_PAINT);
+    expect(await line.textContent()).toMatch(/[\u0590-\u05FF]/);
+    const spacing = await line.evaluate((el) => getComputedStyle(el).letterSpacing);
+    expect(spacing).toMatch(/^(normal|0px)$/);
   });
 });
 
@@ -725,6 +594,7 @@ test.describe("manual › Friday delivery strip (סרגל שישי)", () => {
   // if a Friday business appears inside the 30 s page cache; the home CLS
   // outside Friday mode is checked by every other case in this file.
   test.use({ loadGuard: "errors" });
+
   // MT:FRI:1 — inside the Friday window (forced through the documented
   //   `friday_mode_override` localStorage flag, lib/friday-mode.js:6) and with
   //   businesses delivering on Friday (MEH-2759), the strip renders REAL copy — not an
@@ -815,7 +685,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       .then(() => true)
       .catch(() => false);
     expect(fired, "a single character must not trigger autocomplete (HeroSearch.jsx:91)").toBe(false);
-    expect(seen.search.length).toBe(0);
+    expect(seen.search).toHaveLength(0);
     // Now type a burst faster than DEBOUNCE_MS = 300 and require exactly one.
     // `fill("")` first — the single character above is still in the field, and a
     // burst appended to it queries a different string than the one asserted below.
@@ -901,7 +771,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await expect(page).toHaveURL(/\/producers\?q=/);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mehamakor_recent_searches") || "[]"));
     expect(stored[0], "the newest term leads").toBe("מחמצת");
-    expect(stored.length, "MAX_RECENT = 5").toBe(5);
+    expect(stored, "MAX_RECENT = 5").toHaveLength(5);
     expect(stored, "the oldest is evicted").not.toContain("e");
   });
 
@@ -931,7 +801,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     release();
     // The stale payload must never appear in the dropdown.
     const stale = await page
-      .waitForSelector(`[data-testid="hero-search-dropdown"] >> text=${P1.name}`, { timeout: 3_000 })
+      .locator(`[data-testid="hero-search-dropdown"] >> text=${P1.name}`)
+      .first()
+      .waitFor({ timeout: 3_000 })
       .then(() => true)
       .catch(() => false);
     expect(stale, "the abandoned request's results must not appear").toBe(false);

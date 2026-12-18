@@ -341,8 +341,64 @@ nearest error boundary (`frontend/app/[locale]/error.js`) replaces the page for
 a widget the visitor never opened.
 
 **Held by:** an optional add-on loads through `optionalChunk()`
-(`frontend/lib/optional-chunk.js`), which renders nothing on a failed download
-and rethrows any other error. `scripts/checks/optional-chunk-guard.sh` (Repo
+(`frontend/lib/optional-chunk.js`), which tries a failed download once more
+after a second (17/12), renders nothing if that fails too, and rethrows any
+other error. `scripts/checks/optional-chunk-guard.sh` (Repo
 guards) fails a plain `dynamic(() => import(…))` outside its list of chunks the
 page needs (the /map map, the order sheet). Browser test:
 `frontend/e2e/flows/55-optional-chunk-failure.spec.ts`.
+
+
+## An email address breaks in the middle of a word on a narrow phone (MEH-2109)
+
+**Symptom:** on a 320-390 px phone our contact address splits mid-word, for
+example «mehamakor.co.» on one line and «il» on the next; on /mcp the server
+address split the same way.
+
+**Root cause:** `break-all` lets the browser break between any two letters,
+even when the word would fit on the next line.
+
+**Held by:** our own mailbox renders through `ui/EmailAddress`
+(`frontend/components/ui/EmailAddress.jsx`), which breaks only before «@».
+Other people's addresses use `[overflow-wrap:anywhere]`, which breaks only a
+word that cannot fit its line. `scripts/checks/text-wrap-guard.sh` (Repo
+guards) fails any `break-all` in the frontend and any file that names
+`CONTACT_EMAIL` outside its allow list. Browser check at 280 px:
+`frontend/e2e/flows/manual/legal.spec.ts`.
+
+## A hydration error throws away what she typed before the page woke up (MEH-4710)
+
+**Symptom:** on WebKit, spec 17 «typing a term + Enter sets ?q=» waited 20 s
+for `?q=` and the box was empty (PR #6748, retry green).
+
+**Cause:** when hydration fails (a server/client text mismatch, or a browser
+extension that edits the page), React 19 drops the server HTML of that
+boundary and renders it again on the client. The field she typed into is
+removed and an empty one with the same id takes its place. The pre-hydration
+capture (`frontend/lib/replay-prehydration-input.js`, MEH-3164) was keyed by
+the old element, so the text never reached the new field and Enter searched
+for nothing. Reproduced with one changed text in the /producers HTML: 5 of
+16 WebKit loads, 0 of 16 without the change.
+
+**Fix:** the capture records the field's id (`frontend/lib/prehydration-capture-inline.js`
+too) and moves to the only field with that id when the old one was thrown
+away by the failed hydration, wherever the mismatch sits in the tree. A field
+React removed in a commit (she navigated away) is not carried, and a field
+she typed into after the replacement keeps her new text.
+
+**Enter during hydration:** an Enter pressed while React is hydrating can
+itself set off the failed hydration. React throws the form away inside that
+keydown, before the browser submits it, so no submit event ever fires. The
+replay module's listener registers after React's, so the `<head>` script
+records a trusted Enter on a field React does not own yet, and any submit
+drops the record. When the record outlives the old field, the module submits
+the form that replaced it, once, after carrying the text. Measured on WebKit
+with one changed text in the /producers HTML, Enter right after typing: 24 of
+48 searches lost before, 0 of 48 after (47 of the 48 loads really failed
+hydration).
+
+**Real visitors:** Sentry has no hydration error (#418) from the site in 90
+days (17/12). Next reports one through `reportError`, which the browser SDK
+records, so the bug needs a mismatch that so far only the tests made. The
+load guard prints its problems into the job log when a test already failed,
+so the next red names the mismatch.

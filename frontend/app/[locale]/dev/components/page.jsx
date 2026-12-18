@@ -125,6 +125,7 @@ export default function DevComponentsPage() {
           <Input type="email" label="מייל" placeholder="you@example.com" />
           <Input type="search" label="חיפוש" placeholder="מה בא לך לאכול?" />
           <Input type="text" label="שדה שגוי" defaultValue="??" error="יש להזין לפחות 3 אותיות" />
+          {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- the primitive gallery shows the disabled state on purpose */}
           <Input type="text" label="מושבת" placeholder="לא ניתן לעריכה" disabled />
           {/* MEH-3136: compact sizes, the inline form, Select and Textarea. */}
           <Input size="sm" type="text" label="Small field (sm)" placeholder="Product name" />

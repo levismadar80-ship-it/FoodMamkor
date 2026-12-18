@@ -71,6 +71,7 @@ env:R2_IMAGES_SECRET_ACCESS_KEY	cloudflare	photo copies in R2
 env:RAILWAY_ENVIRONMENT	none	environment name
 env:RAILWAY_GIT_COMMIT_SHA	none	version label
 env:REFRESH_TOKEN_EXPIRE_DAYS	none	session length
+env:REVALIDATE_SECRET	none	asks the site to refresh cached business pages; sends only a tag name
 env:RESCUE_BAGS_CITIES	none	feature setting
 env:RESCUE_BAGS_ENABLED	none	feature switch
 env:RESCUE_DIGEST_ENABLED	none	feature switch
@@ -109,6 +110,7 @@ host:api.pwnedpasswords.com	hibp	leaked-password check, 5-character hash prefix
 host:api.resend.com	resend	sending email
 host:appleid.apple.com	apple	Sign in with Apple
 host:appleid.cdn-apple.com	apple	Sign in with Apple script
+host:betterstack.com	none	public documentation for the uptime monitor user-agent; no outbound integration here
 host:bread.jpg	none	example file name in a field description
 host:business.google.com	none	a link to a business's Google profile
 host:c.bing.com	clarity	Clarity's collector, consent-gated
@@ -161,6 +163,7 @@ host:unpkg.com	none	CSP allowance for a static asset host; nothing of ours sent
 host:validator.schema.org	none	docs link
 host:vercel.com	none	links and comments
 host:vercel.live	infra	Vercel preview toolbar (previews only)
+host:vscode.dev	none	VS Code install link on /mcp, opened by the user; carries only our public MCP server URL
 host:wa.me	none	a WhatsApp link the user opens; the message goes from her own app
 host:waze.com	none	navigation links opened by the user
 host:whatsapp.com	none	links
@@ -236,3 +239,4 @@ pip:sqlalchemy	none	database
 pip:structlog	none	logs
 pip:uvicorn	none	server
 pip:webauthn	none	passkeys, checked on our server
+host:calendar.google.com	none	opens Google Calendar's «add by URL» page with the owner's own feed link; nothing personal is in that link (MEH-3962)

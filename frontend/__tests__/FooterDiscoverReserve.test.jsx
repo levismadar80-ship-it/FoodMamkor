@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-// MEH-3847: the «גלו» list reserves its full height from the first paint.
+// MEH-3847: the «גלו» list reserves its height from the first paint, for the
+// gates the server did not answer «no» (all seven rows when it had no answer).
 // "גלו" (readers) and "לבתי עסק" (producers) — each with a real <h3> heading.
 // Return each translation key verbatim so we can assert on the group-heading
 // keys and locate links by href.
@@ -62,7 +63,8 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
 vi.mock("@/lib/constants", () => ({ BRAND_NAME: "מהמקור" }));
 
-import Footer from "@/components/Footer";
+import Footer, { discoverReserve } from "@/components/Footer";
+import { NavSupplyProvider } from "@/lib/nav-supply-context";
 
 // MEH-3847: «גלו» gets its data-gated links (חוויות, …) only after a count
 // read answers, and each one pushed the footer down at 1280 (CLS on
@@ -87,5 +89,37 @@ describe("Footer «גלו» height reserve (MEH-3847)", () => {
     );
     expect(others.length).toBeGreaterThan(0);
     for (const el of others) expect(el.className).not.toContain("min-h-");
+  });
+});
+
+// MEH-3847 follow-up (Sapir 13/12, screenshot): with the server's answer in the
+// first frame (MEH-4060), a hub the server answered «no» never adds a row, so
+// holding its row left an empty band under «גלו» on every page.
+describe("Footer «גלו» holds rows only for gates the server did not rule out", () => {
+  const renderWith = (supply) =>
+    render(
+      <NavSupplyProvider supply={supply}>
+        <Footer />
+      </NavSupplyProvider>,
+    );
+
+  it("holds nothing when the server answered «no» for all four hubs", () => {
+    const { container } = renderWith({ events: false, experiences: false, groupBuys: false, rescue: false });
+    const discover = container.querySelector("#footer-group-discover");
+    expect(discover.className).not.toContain("min-h-");
+  });
+
+  it("holds exactly the rows it draws when only events are on (Sapir's 13/12 footer)", () => {
+    const { container } = renderWith({ events: true, experiences: false, groupBuys: false, rescue: false });
+    const discover = container.querySelector("#footer-group-discover");
+    // 3 fixed links + events = 4 rows drawn, 4 rows held (7.5rem), not 7.
+    expect(discover.querySelectorAll("li")).toHaveLength(4);
+    expect(discover.className).toContain("md:min-h-[7.5rem]");
+    expect(discover.className).not.toContain("md:min-h-[13.5rem]");
+  });
+
+  it("keeps the full hold for hubs the server could not answer", () => {
+    expect(discoverReserve({ events: null, experiences: null, groupBuys: null, rescue: null })).toBe("md:min-h-[13.5rem]");
+    expect(discoverReserve({ events: true, experiences: null, groupBuys: false, rescue: false })).toBe("md:min-h-[9.5rem]");
   });
 });

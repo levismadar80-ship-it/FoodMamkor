@@ -40,10 +40,12 @@ import AccountSheet from "@/components/AccountSheet";
  *     renders home/map/(whatsOn|about) — the sequences genuinely differ, so no single
  *     declaration order can describe both. Comparisons are sorted multisets.
  *     Order stays shell-local, which is exactly the chunk 0 finding.
- *   - The brand logo. Header.jsx:366 links "/" from an <img> anchor; it is a
- *     brand affordance rather than a nav item and is out of the registry. It
- *     is filtered out by the `<img>` test below so its duplicate "/" cannot
- *     mask a deleted home link.
+ *   - The brand logo. Header.jsx links "/" from the logo anchor (the
+ *     `header-logo-*` mark and lockup); it is a brand affordance rather than a
+ *     nav item and is out of the registry. It is filtered out by the logo test
+ *     below so its duplicate "/" cannot mask a deleted home link. Since
+ *     MEH-3080 the Hebrew lockup is live text, not an <img>, so the filter
+ *     keys on the logo's own test ids.
  *   - Styling, icons, icon sizes, wrapper classes. Shell-local by design.
  */
 
@@ -122,7 +124,7 @@ vi.mock("@phosphor-icons/react", () => {
     Compass: stub("Compass"),
     MapTrifold: stub("MapTrifold"),
     Flower: stub("Flower"),
-    CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"),
+    CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), ShoppingBag: stub("ShoppingBag"),
     User: stub("User"),
     // AccountSheet
     Heart: stub("Heart"),
@@ -245,12 +247,12 @@ function expectedLinks(surfaceName, state, gates = {}) {
 /**
  * Links actually rendered, harvested from the DOM.
  *
- * The `<img>` filter drops the brand logo (Header.jsx:366-382) — the only
- * anchor wrapping an image. Everything else is a nav link.
+ * The logo filter drops the brand logo anchor (Header.jsx, the anchor around
+ * `header-logo-mark` / `header-logo-lockup`). Everything else is a nav link.
  */
 function renderedLinks(container) {
   return Array.from(container.querySelectorAll("a[href]"))
-    .filter((a) => !a.querySelector("img"))
+    .filter((a) => !a.querySelector('[data-testid^="header-logo-"]'))
     .map((a) => ({
       href: a.getAttribute("href"),
       label: (a.getAttribute("aria-label") || a.textContent || "").trim(),
@@ -299,7 +301,7 @@ describe("MEH-1703 — the harness itself", () => {
     ).toBeGreaterThan(0);
     expect(
       harvested.length,
-      "the harvester dropped every anchor — the <img> filter is over-matching",
+      "the harvester dropped every anchor — the logo filter is over-matching",
     ).toBeGreaterThan(0);
     // The logo is an anchor and is NOT harvested: exactly one anchor difference.
     expect(anchors.length - harvested.length).toBe(1);
@@ -412,46 +414,21 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     expect(rendered.map((l) => l.href)).not.toContain("/login");
   });
 
-  /**
-   * The register record declares TWO suppression entries — `"/register"`
-   * (exact) and `"/register/"` (prefix) — mirroring the two arms of
-   * `Header.jsx:200-201`. Only the prefix arm was exercised; these two cover
-   * the other one, and the SECOND is the one that discriminates.
-   *
-   * `/register` alone cannot tell the arms apart: it is suppressed under an
-   * exact match AND under a bare `startsWith("/register")`. `/register-cafe`
-   * separates them — exact keeps the link (correct), a bare prefix would eat
-   * it. That is not hypothetical: `lib/slug.js` reserves the exact word
-   * `register`, so `register-cafe` is a legal producer slug and a legal
-   * `/[slug]` route, and `Header.jsx:193-199` records the near-miss.
-   */
-  it("suppresses the register link on /register itself — the exact-match arm", () => {
-    pathnameRef.current = "/register";
-    userRef.current = null;
-    const { container } = render(<Header />);
-    const rendered = sortLinks(renderedLinks(container));
-    expect(rendered).toEqual(sortLinks(expectedLinks("header", STATES.guest)));
-    expect(rendered.map((l) => l.href)).not.toContain("/register");
-  });
-
-  it("KEEPS the register link on /register-cafe — a legal producer slug, not a prefix match", () => {
-    pathnameRef.current = "/register-cafe";
-    userRef.current = null;
-    const { container } = render(<Header />);
-    const rendered = sortLinks(renderedLinks(container));
-    expect(rendered).toEqual(sortLinks(expectedLinks("header", STATES.guest)));
-    // The assertion that fails if either side degrades to a bare startsWith.
-    expect(rendered.map((l) => l.href)).toContain("/register");
-  });
-
-  it("suppresses the register link on /register/producer, per suppressOnRoute", () => {
-    pathnameRef.current = "/register/producer";
-    userRef.current = null;
-    const { container } = render(<Header />);
-    const rendered = sortLinks(renderedLinks(container));
-    expect(rendered).toEqual(sortLinks(expectedLinks("header", STATES.guest)));
-    expect(rendered.map((l) => l.href)).not.toContain("/register");
-  });
+  // 13/12 (Sapir's staging review): the header's guest row is «כניסה» alone;
+  // /login leads a new visitor to /register. The registry has no header
+  // register record, and the header draws none, on any of the paths that used
+  // to gate it (exact, segment prefix, and a producer slug starting with it).
+  it.each(["/register", "/register/producer", "/register-cafe"])(
+    "no header register link on %s; the row matches the registry",
+    (path) => {
+      pathnameRef.current = path;
+      userRef.current = null;
+      const { container } = render(<Header />);
+      const rendered = sortLinks(renderedLinks(container));
+      expect(rendered).toEqual(sortLinks(expectedLinks("header", STATES.guest)));
+      expect(rendered.map((l) => l.href)).not.toContain("/register");
+    },
+  );
 
   it("renders the header controls the registry declares", () => {
     userRef.current = null;

@@ -28,15 +28,13 @@ duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} 
 duplicate	2	אגוזים
 duplicate	2	אוטומטי
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
-duplicate	2	אומרים את הקוד באיסוף
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן
 duplicate	2	אושרה
-duplicate	2	אזל כרגע
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
-duplicate	2	אין במוצר אלרגנים מהרשימה
+duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין הזמנות בחודש הזה.
 duplicate	2	אין תוצאות עבור
@@ -106,7 +104,7 @@ duplicate	2	המחירים כוללים מע״מ, אם יחול.
 duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
-duplicate	2	הסר ממועדפים
+duplicate	2	הסירו מהמועדפים
 duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת תמונה
@@ -169,7 +167,7 @@ duplicate	2	ייתכן שהקישור פג תוקף או נפתח רק חלקי�
 duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יש להזין מספר שלם
 duplicate	2	יש למלא הערה
-duplicate	2	כדי לשמור עסקים אוהבים — היכנסו
+duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כל הכלים לבתי עסק
 duplicate	2	כמה זה עולה?
@@ -202,7 +200,6 @@ duplicate	2	ליצירת קשר:
 duplicate	2	לכל בתי העסק ←
 duplicate	2	ללוח הבקרה
 duplicate	2	למדיניות הפרטיות
-duplicate	2	למה המספר הזה? (למשל: להזמנות)
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
 duplicate	2	לפחות {min} תווים
@@ -232,7 +229,6 @@ duplicate	2	מובילת קהילה
 duplicate	2	מוחקים…
 duplicate	2	מוכנה לאיסוף
 duplicate	2	מומלץ
-duplicate	2	מומלץ ערוץ וואטסאפ: הלקוחות לא רואים זה את המספר של זה, ואין הגבלה על מספר המצטרפים.
 duplicate	2	מועד אחרון: {date}
 duplicate	2	מוצהר: הצהרה שזו תוצרת שגידלה בעצמה.
 duplicate	2	מוצר חדש
@@ -248,7 +244,6 @@ duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון בתי עסק
 duplicate	2	מיון:
 duplicate	2	מיקום על המפה
-duplicate	2	ממתין לאישור
 duplicate	2	ממתינות
 duplicate	2	ממתינים
 duplicate	2	מנות
@@ -287,7 +282,7 @@ duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סכום ההזמנות: {total} ₪
 duplicate	2	סננו לפי עיר
-duplicate	2	ספרו לנו עליו. אנחנו בודקים כל המלצה, פונים לבית העסק ומצרפים אותו רק אחרי שבדקנו את הפרטים.
+duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שבדקנו את הפרטים.
 duplicate	2	סרטון
 duplicate	2	עד {date}
 duplicate	2	עדכון
@@ -327,7 +322,7 @@ duplicate	2	קנייה או איסוף אצלכם
 duplicate	2	קפיצה לסעיף
 duplicate	2	ראש השנה
 duplicate	2	ראשית
-duplicate	2	רישיון ייצור, אם הקטגוריה דורשת. אפשר להוסיף גם אחרי העלייה לאתר
+duplicate	2	רישיון ייצור, אם יש לכם. בלי רישיון העמוד עולה בלי תג «מאומת», ואפשר להוסיף אותו גם אחר כך
 duplicate	2	רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF
 duplicate	2	רשימת בדיקה לפני אישור
 duplicate	2	שבועות
@@ -373,10 +368,11 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	25	ביטול
+duplicate	24	ביטול
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
+duplicate	3	אזל כרגע
 duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	גלו בתי עסק במפה
@@ -413,6 +409,7 @@ duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
 duplicate	3	כשרות מאומתת
 duplicate	3	כתבו ביקורת
+duplicate	3	לא חובה
 duplicate	3	לחמים ואפייה
 duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
@@ -429,6 +426,7 @@ duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
+duplicate	3	ממתין לאישור
 duplicate	3	מספר טלפון לא תקין
 duplicate	3	מספר רישיון ייצור (משרד הבריאות)
 duplicate	3	מעלה תמונה…
@@ -436,6 +434,7 @@ duplicate	3	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	3	משלוחים לכל הארץ
 duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
+duplicate	3	מתכונים
 duplicate	3	נדחו
 duplicate	3	ניתוק
 duplicate	3	נקו את הסינון
@@ -495,7 +494,6 @@ duplicate	4	ללא סוכר מוסף
 duplicate	4	משהו נתקע. נסו שוב.
 duplicate	4	משלוח חינם
 duplicate	4	משלוחים
-duplicate	4	מתכונים
 duplicate	4	נדחתה
 duplicate	4	נשמר ✓
 duplicate	4	ספרו עלינו
@@ -537,11 +535,11 @@ duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סגירה
 duplicate	7	סיסמה
+duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
 duplicate	8	מחיקה
-duplicate	8	סלי הפתעה
 duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה

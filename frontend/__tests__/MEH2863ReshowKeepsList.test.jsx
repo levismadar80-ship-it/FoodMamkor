@@ -9,6 +9,7 @@ import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
 import api from "@/lib/api";
 
@@ -57,16 +58,23 @@ beforeEach(() => {
     Promise.resolve({ data: url === "/group-buys/counts" ? COUNTS : [GB] }),
   );
 });
-afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 describe("/group-buys shown again (Back)", () => {
   const Page = ({ mode }) => (
-    <Activity mode={mode}>
+    <FreshSwr><Activity mode={mode}>
       <GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />
-    </Activity>
+    </Activity></FreshSwr>
   );
 
   it("keeps the filtered list on screen and refreshes it in the background", async () => {
+    // MEH-4467: the list is an SWR read, which skips a request for the same key
+    // within 2 s of the last one (dedupingInterval). A real Back comes later
+    // than that, so the clock is moved past it before the reshow.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout", "Date"] });
     const { rerender } = render(<Page mode="visible" />);
     // a city filter: a non-seeded list, the case that used to flash the skeleton
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "זכרון יעקב" } });
@@ -76,17 +84,36 @@ describe("/group-buys shown again (Back)", () => {
 
     // the refresh on reshow never answers: whatever shows is what the reshow drew
     api.get.mockImplementation(never);
+    await act(async () => vi.advanceTimersByTime(2500));
     await act(async () => rerender(<Page mode="hidden" />));
     await act(async () => rerender(<Page mode="visible" />));
 
-    expect(listCalls().length).toBe(before + 1); // still refreshed
+    await waitFor(() => expect(listCalls().length).toBe(before + 1)); // still refreshed
+    vi.useRealTimers();
     expect(screen.getAllByTestId("group-buy-card")).toHaveLength(1); // no skeleton
+  });
+
+  it("after a failed load, a reshow never shows the empty state", async () => {
+    const { rerender } = render(<Page mode="visible" />);
+    api.get.mockImplementation((url) =>
+      url === "/group-buys/counts" ? Promise.resolve({ data: COUNTS }) : Promise.reject(new Error("down")),
+    );
+    fireEvent.change(screen.getByTestId("city-input"), { target: { value: "זכרון יעקב" } });
+    expect(await screen.findByTestId("group-buys-error")).toBeTruthy();
+
+    // the reload on reshow fails too: the page must still say it failed
+    await act(async () => rerender(<Page mode="hidden" />));
+    await act(async () => rerender(<Page mode="visible" />));
+    expect(await screen.findByTestId("group-buys-error")).toBeTruthy();
+    expect(screen.queryByTestId("group-buys-empty")).toBeNull();
   });
 });
 
 describe("/map feed shown again (Back)", () => {
+  const SHOP = { id: 1, name: "מאפיית אורה", lat: 32.1, lng: 34.8, images: [] };
+
   it("does not load the catalog again and keeps its list", async () => {
-    api.get.mockImplementation((url) => Promise.resolve({ data: url === "/categories" ? [] : [] }));
+    api.get.mockImplementation((url) => Promise.resolve({ data: url === "/producers" ? [SHOP] : [] }));
     let mode = "visible";
     const wrapper = ({ children }) => <Activity mode={mode}>{children}</Activity>;
     const { result, rerender } = renderHook(() => useProducersFeed(), { wrapper });
@@ -103,5 +130,24 @@ describe("/map feed shown again (Back)", () => {
 
     expect(producerCalls()).toBe(before);
     expect(result.current.loading).toBe(false);
+    expect(result.current.allProducers).toHaveLength(1);
+  });
+
+  it("loads again on reshow when the first load failed", async () => {
+    api.get.mockImplementation((url) =>
+      url === "/producers" ? Promise.reject(new Error("down")) : Promise.resolve({ data: [] }),
+    );
+    let mode = "visible";
+    const wrapper = ({ children }) => <Activity mode={mode}>{children}</Activity>;
+    const { result, rerender } = renderHook(() => useProducersFeed(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.allProducers).toHaveLength(0);
+
+    api.get.mockImplementation((url) => Promise.resolve({ data: url === "/producers" ? [SHOP] : [] }));
+    mode = "hidden";
+    await act(async () => rerender());
+    mode = "visible";
+    await act(async () => rerender());
+    await waitFor(() => expect(result.current.allProducers).toHaveLength(1));
   });
 });

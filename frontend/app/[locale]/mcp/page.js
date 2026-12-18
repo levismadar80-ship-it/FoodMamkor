@@ -12,14 +12,18 @@
  * Related:  backend/app/routers/mcp.py, backend/app/services/mcp_protocol.py,
  *           docs/MCP.md, components/legal/LegalPage.jsx (the shell).
  * History:  MEH-2109 (creation, 03/12/2026; 11/12: contact → /contact,
- *           addresses wrap only before a "/", components/mcp/ServerUrl).
+ *           addresses wrap only before a "/", components/mcp/ServerUrl;
+ *           13/12: rewritten for people first — examples, then tools, the
+ *           address inside «connect», transport and limits last).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
+import { formatAiAssistants } from "@/lib/ai-assistants";
 import ServerUrl from "@/components/mcp/ServerUrl";
+import InstallLinks from "@/components/mcp/InstallLinks";
 
 // @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
 export const instant = false;
@@ -49,9 +53,24 @@ const TOOL_NAMES = [
 ];
 
 const CLIENT_KEYS = ["claude", "chatgpt", "perplexity_gemini", "other"];
+const EXAMPLE_KEYS = ["item_1", "item_2", "item_3"];
 
 // What a business can ask its connected assistant (services/mcp_owner_tools.py).
-const BUSINESS_ITEMS = ["orders", "products", "new_product", "order_times", "payment", "vacation"];
+const BUSINESS_ITEMS = [
+  "orders",
+  "ordering",
+  "products",
+  "new_product",
+  "order_times",
+  "payment",
+  "vacation",
+  "page",
+  "activities",
+  "rescue",
+  "recipes",
+  "reviews",
+  "stats",
+];
 
 /** @param {import("react").ReactNode} chunks */
 const ltrCode = (chunks) => (
@@ -75,24 +94,17 @@ const ltrLabel = (chunks) => (
  * (messages-hygiene-guard: one string, one key). @param {T} tc
  */
 const copyLabels = (tc) => ({ copy: tc("copy"), copied: tc("copied"), copyFailed: tc("copy_failed") });
-/** @type {{ id: string, renderBody: (tr: T, labels: ReturnType<typeof copyLabels>) => import("react").ReactNode }[]} */
+/** @type {{ id: string, renderBody: (tr: T, labels: ReturnType<typeof copyLabels>, newWindow: string) => import("react").ReactNode }[]} */
 const SECTIONS = [
   { id: "about", renderBody: (tr) => tr.rich("sections.about.body", { ui: ltrLabel }) },
   {
-    id: "address",
-    renderBody: (tr, labels) => (
-      <>
-        <ServerUrl url={MCP_URL} testId="mcp-url" copyLabels={labels} className="mb-3" />
-        <p>{tr.rich("sections.address.body", { ui: ltrLabel })}</p>
-      </>
-    ),
-  },
-  {
-    id: "connect",
+    // Sapir 12/12: the page opens with what a person can ask, not with the
+    // protocol; the address, transport and limits went to «פרטים טכניים».
+    id: "examples",
     renderBody: (tr) => (
-      <ul className="list-disc ps-6 space-y-2">
-        {CLIENT_KEYS.map((key) => (
-          <li key={key}>{tr.rich(`sections.connect.item_${key}`, { code: ltrCode, ui: ltrLabel })}</li>
+      <ul className="list-disc ps-6 space-y-2" data-testid="mcp-examples">
+        {EXAMPLE_KEYS.map((key) => (
+          <li key={key}>{tr(`sections.examples.${key}`)}</li>
         ))}
       </ul>
     ),
@@ -129,13 +141,39 @@ const SECTIONS = [
     ),
   },
   {
+    // The connect steps say «מדביקים את הכתובת», so the address is right here.
+    id: "connect",
+    renderBody: (tr, labels, newWindow) => (
+      <>
+        <ServerUrl url={MCP_URL} testId="mcp-url" copyLabels={labels} className="mb-3" />
+        {/* MEH-3200: the editors that publish an install link get one tap;
+            the rest paste the address (the list under it). */}
+        <InstallLinks
+          url={MCP_URL}
+          className="mb-4"
+          labels={{
+            title: tr("install.title"),
+            cursor: tr.rich("install.cursor", { ui: ltrLabel }),
+            vscode: tr.rich("install.vscode", { ui: ltrLabel }),
+            note: tr("install.note"),
+            newWindow,
+          }}
+        />
+        <ul className="list-disc ps-6 space-y-2">
+          {CLIENT_KEYS.map((key) => (
+            <li key={key}>{tr.rich(`sections.connect.item_${key}`, { code: ltrCode, ui: ltrLabel })}</li>
+          ))}
+        </ul>
+      </>
+    ),
+  },
+  {
     id: "data",
     renderBody: (tr) =>
       tr.rich("sections.data.body", {
         privacy: (chunks) => <Link href="/privacy">{chunks}</Link>,
       }),
   },
-  { id: "limits", renderBody: (tr) => tr("sections.limits.body") },
   {
     // MEH-2109: customers order through their own assistant (customer MCP).
     id: "customers",
@@ -175,6 +213,15 @@ const SECTIONS = [
         ),
       }),
   },
+  {
+    id: "technical",
+    renderBody: (tr) => (
+      <>
+        <p className="mb-3">{tr.rich("sections.technical.body", { ui: ltrLabel })}</p>
+        <p>{tr("sections.technical.limits")}</p>
+      </>
+    ),
+  },
 ];
 
 export default async function McpDocsPage({ params }) {
@@ -182,15 +229,17 @@ export default async function McpDocsPage({ params }) {
   setRequestLocale(locale);
   const tr = await getTranslations({ locale, namespace: "mcp_docs" });
   const labels = copyLabels(await getTranslations({ locale, namespace: "admin.producers.claim" }));
+  const newWindow = (await getTranslations({ locale, namespace: "a11y" }))("new_window");
   return (
     <LegalPage
       testId="mcp-docs-page"
-      heading={tr("heading")}
-      dateLines={[tr("date_label")]}
+      heading={tr("heading", { assistants: formatAiAssistants(locale) })}
+      // The same words as the footer link that leads here (one string, one key).
+      dateLines={[(await getTranslations({ locale, namespace: "nav.footer" }))("developers")]}
       sections={SECTIONS.map((section) => ({
         id: section.id,
         title: tr(`sections.${section.id}.title`),
-        body: section.renderBody(tr, labels),
+        body: section.renderBody(tr, labels, newWindow),
       }))}
     />
   );
