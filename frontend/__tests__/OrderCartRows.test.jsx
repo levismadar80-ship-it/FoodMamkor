@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 
 // MEH-3216 stage 5b — «הוספה» on the product rows of a business that takes
@@ -26,6 +26,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
+  CheckCircle: () => null, // MEH-4467: «אישור אוטומטי» mark
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -121,11 +122,11 @@ const MENU_PRODUCTS = [
   menuProduct(C, "יין", { contains_alcohol: true }),
 ];
 
-function Page({ withMenu = true }) {
+function Page({ withMenu = true, autoConfirm = false }) {
   const [picks, setPicks] = useState({});
   const orderCart = withMenu
     ? {
-        menu: { products: MENU_PRODUCTS },
+        menu: { products: MENU_PRODUCTS, auto_confirm: autoConfirm },
         byId: new Map(MENU_PRODUCTS.map((p) => [p.id, p])),
         picks,
         change: (id, qty) => setPicks((cur) => setQty(cur, { id, qty })),
@@ -149,6 +150,14 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.getAllByTestId("product-row")).toHaveLength(4);
     expect(screen.queryByTestId("order-add")).toBeNull();
     expect(screen.queryByTestId("order-open-line")).toBeNull();
+  });
+
+  it("marks «אישור אוטומטי» on the open line only for a business that confirms by itself (MEH-4467)", () => {
+    const { unmount } = render(<Page />);
+    expect(screen.queryByTestId("order-auto-confirm-mark")).toBeNull();
+    unmount();
+    render(<Page autoConfirm />);
+    expect(within(screen.getByTestId("order-open-line")).getByTestId("order-auto-confirm-mark").textContent).toContain("order_sheet.auto_title");
   });
 
   it("offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one", () => {

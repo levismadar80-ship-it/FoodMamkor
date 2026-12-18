@@ -1,4 +1,5 @@
 // @ts-check
+import OrderOpenLine from "@/components/public/OrderOpenLine"; // MEH-4467
 import RescueSection from "@/components/rescue/RescueSection";
 import { useCallback, useRef, useState } from "react";
 import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
@@ -547,9 +548,7 @@ export default function ProducerSections({
             <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
           )}
           {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
-            <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
-              {t("producer.detail.order_cart.open_line")}
-            </p>
+            <OrderOpenLine autoConfirm={Boolean(orderCart?.menu?.auto_confirm)} />
           )}
           {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
               took by phone is added in the dashboard (MEH-4200). */}
