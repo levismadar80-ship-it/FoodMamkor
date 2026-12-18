@@ -1,6 +1,6 @@
 # webkit-core-container — run the blocking WebKit job in the Playwright image (MEH-4716)
 
-State: **pending**. `.github/**` is written by the Chrome keeper (security.md), on branch `feature/meh-4716-webkit-core-container`, as one commit that replaces `.github/workflows/e2e.yml` with the prepared file; this thread then checks the sha256 below.
+State: **applied** 18/12 by the Chrome keeper (commit 1e04a531, branch feature/meh-4716-webkit-core-container); sha256 of `.github/workflows/e2e.yml` read back from git equals the sum below.
 
 ## Why
 `Playwright E2E (WebKit core — blocking)` has a 30-minute timeout. Its step `npx playwright install --with-deps webkit` downloads ~190 MB of apt packages from the Ubuntu mirror on every run, because the browser cache holds the browser but not the system libraries (MEH-3153 note in the job). On 17/12 the mirror served 190 kB/s: the step took 17 minutes (job 154584560798, 19:01:11→19:18:25 UTC) and the job timed out twice (#6763, #6768). On a normal run the step takes 30–45 s and the tests 14–19 minutes (jobs 154562783313, 154543752959, 154479641118), so a slow mirror alone kills the job.
