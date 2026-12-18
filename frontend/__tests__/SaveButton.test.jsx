@@ -6,7 +6,7 @@
  * the guest's save finishes by itself after sign-in.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) =>
@@ -143,8 +143,30 @@ describe("SaveButton — signed in", () => {
     render(<SaveButton itemType="recipe" itemId={RID} />);
     const [url] = await untilCalled(post);
     expect(url).toBe(`/users/me/saved/recipe/${RID}`);
+    expect(api.post).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem("pending_action")).toBeNull();
   });
+  it.each([
+    { label: "a different item", nextId: "22222222-2222-4222-8222-222222222222", nextUser: { id: 1 }, savedItems: [{ item_type: "recipe", item_id: RID }] },
+    { label: "a different account", nextId: RID, nextUser: { id: 2 }, savedItems: [] },
+    { label: "sign-out", nextId: RID, nextUser: null, savedItems: [] },
+  ])("does not replay a deferred save after $label", async ({ nextId, nextUser, savedItems }) => {
+    const { promise: load, resolve } = Promise.withResolvers();
+    api.get.mockReturnValueOnce(load);
+    sessionStorage.setItem("pending_action", JSON.stringify({ type: "save:recipe", producerId: RID, scrollY: 0 }));
+    window.scrollTo = vi.fn();
+    const { rerender } = render(<SaveButton itemType="recipe" itemId={RID} />);
+    mockUser.current = nextUser;
+    rerender(<SaveButton itemType="recipe" itemId={nextId} />);
+    await act(async () => {
+      resolve({ data: savedItems });
+      await load;
+    });
+    expect(api.post).not.toHaveBeenCalled();
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
 });
 
 // MEH-2559 review (F7): the "row" look is a 32px face inside a 44px target,
