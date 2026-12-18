@@ -470,7 +470,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
               </div>
           {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
           {showChipRow && (
-            <div data-discovery-fallback="whats-on" className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0 max-md:col-span-2"}>
+            <div data-discovery-fallback="whats-on" data-testid="events-chip-row-fallback" className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0 max-md:col-span-2"}>
               <ChipScrollRow
                 variant="category"
                 // MEH-4605: the row holds the date chips too (MEH-3118), so

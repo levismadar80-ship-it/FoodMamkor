@@ -73,7 +73,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(requests.filter(isCityRead).map((r) => r.url()), "no read for the saved city may have left during the load").toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem("user_city")), "the saved city must be in storage").toBe(city);
     await expect(field).toHaveValue("");
-    expect(await chips.count()).toBe(chipsAtLoad);
+    await expect(chips).toHaveCount(chipsAtLoad);
 
     // Focusing offers the city, and selecting it is the first operation
     // allowed to send the scoped list/count requests.

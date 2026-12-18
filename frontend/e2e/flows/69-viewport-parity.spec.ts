@@ -1,4 +1,4 @@
-import { test, expect } from "./_cloudinary-stub";
+import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 
@@ -15,9 +15,11 @@ import { stableCatalog } from "./_stable-catalog";
  * phone footer folds its columns by design.
  *
  * HOW. The same path is opened in two fresh contexts, 390×844 with touch and
- * 1280×800, real backend, signed out. After the page is quiet the page is
- * scrolled to the bottom (lazy parts mount on scroll) and every painted
- * a[href], h1–h3, button and select in <main> is read as a key:
+ * 1280×800, real backend, signed out. Both contexts come from freshContext,
+ * which stubs the image hosts as the `page` fixture does: page.goto waits for
+ * `load`, and a stalled real photo once held it past 30 s. After the page is
+ * quiet the page is scrolled to the bottom (lazy parts mount on scroll) and
+ * every painted a[href], h1–h3, button and select in <main> is read as a key:
  * `link <path#hash>`, `h2 <text>`, `button <name>`, `select <name>`. The two
  * key sets must be equal, minus KNOWN.
  * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
@@ -173,7 +175,8 @@ const KNOWN: readonly Known[] = [
 type Side = "phone" | "desktop";
 
 async function readKeys(browser: Browser, path: string, side: Side): Promise<string[]> {
-  const ctx = await browser.newContext(
+  const ctx = await freshContext(
+    browser,
     side === "phone"
       ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
       : { viewport: { width: 1280, height: 800 } },

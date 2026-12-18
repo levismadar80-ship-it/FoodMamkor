@@ -4,8 +4,8 @@
  * (approved string 19) and offers the code inline (string 13), posting to
  * the USER route — never the business one. Verified → no notice.
  */
-import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
@@ -36,7 +36,6 @@ function renderPanel() {
   );
 }
 
-afterEach(cleanup);
 beforeEach(() => {
   post.mockClear();
   try {

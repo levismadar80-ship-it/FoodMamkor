@@ -60,9 +60,6 @@ import {
 } from "./_home-shared";
 
 
-// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
-test.beforeEach(({ page }) => pinWeekdayNoon(page));
-
 test.beforeAll(() => {
   // A schema change reds the spec HERE, loudly, instead of letting the fixture
   // drift away from what the app is actually given — BOTH contracts: the
@@ -102,6 +99,9 @@ test.beforeAll(() => {
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
 });
+
+// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
+test.beforeEach(({ page }) => pinWeekdayNoon(page));
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-607)", () => {
@@ -619,6 +619,7 @@ test.describe("manual › Friday delivery strip (סרגל שישי)", () => {
   // if a Friday business appears inside the 30 s page cache; the home CLS
   // outside Friday mode is checked by every other case in this file.
   test.use({ loadGuard: "errors" });
+
   // MT:FRI:1 — inside the Friday window (forced through the documented
   //   `friday_mode_override` localStorage flag, lib/friday-mode.js:6) and with
   //   businesses delivering on Friday (MEH-2759), the strip renders REAL copy — not an
@@ -709,7 +710,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       .then(() => true)
       .catch(() => false);
     expect(fired, "a single character must not trigger autocomplete (HeroSearch.jsx:91)").toBe(false);
-    expect(seen.search.length).toBe(0);
+    expect(seen.search).toHaveLength(0);
     // Now type a burst faster than DEBOUNCE_MS = 300 and require exactly one.
     // `fill("")` first — the single character above is still in the field, and a
     // burst appended to it queries a different string than the one asserted below.
@@ -799,7 +800,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await expect(page).toHaveURL(/\/producers\?q=/);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mehamakor_recent_searches") || "[]"));
     expect(stored[0], "the newest term leads").toBe("מחמצת");
-    expect(stored.length, "MAX_RECENT = 5").toBe(5);
+    expect(stored, "MAX_RECENT = 5").toHaveLength(5);
     expect(stored, "the oldest is evicted").not.toContain("e");
   });
 
@@ -829,7 +830,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     release();
     // The stale payload must never appear in the dropdown.
     const stale = await page
-      .waitForSelector(`[data-testid="hero-search-dropdown"] >> text=${P1.name}`, { timeout: 3_000 })
+      .locator(`[data-testid="hero-search-dropdown"] >> text=${P1.name}`)
+      .first()
+      .waitFor({ timeout: 3_000 })
       .then(() => true)
       .catch(() => false);
     expect(stale, "the abandoned request's results must not appear").toBe(false);

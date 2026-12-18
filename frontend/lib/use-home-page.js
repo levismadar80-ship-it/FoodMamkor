@@ -10,7 +10,8 @@ import { useTranslations } from "next-intl";
 import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import { getUserLocation, roundCoord, setUserLocation } from "@/lib/user-location";
+import { getUserLocation, roundCoord } from "@/lib/user-location";
+import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
@@ -835,52 +836,46 @@ export function useHomePage({
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
       return Promise.resolve("ok");
     }
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (!canLocate()) {
       if (!signal) setLocationModalOpen(true);
       return Promise.resolve("failed");
     }
     setGeoLoading(true);
     return new Promise((resolve) => {
+      let settled = false;
       const cancel = () => {
+        if (settled) return;
+        settled = true;
         setGeoLoading(false);
         resolve("cancelled");
       };
       signal?.addEventListener("abort", cancel, { once: true });
-      const fail = (err) => {
+      const done = (fix) => {
         signal?.removeEventListener("abort", cancel);
-        if (signal?.aborted) return;
-        setGeoLoading(false);
-        const denied = err?.code === 1;
-        if (!signal) {
-          if (denied) setLocationModalOpen(true);
-          else showToast.info(t("home.hero.geo_failure"));
+        if (settled || signal?.aborted) return;
+        settled = true;
+        if (!fix || "error" in fix) {
+          setGeoLoading(false);
+          const denied = fix?.error === "denied";
+          if (!signal) {
+            if (denied) setLocationModalOpen(true);
+            else showToast.info(t("home.hero.geo_failure"));
+          }
+          resolve(denied ? "denied" : "failed");
+          return;
         }
-        resolve(denied ? "denied" : "failed");
+        // MEH-3219 (B17): round before it is sent to the API. getDeviceFix
+        // keeps the (rounded) fix, so card distance labels light up
+        // (ProducerCard.jsx reads it via useUserLocation), unless the user
+        // dismissed the sheet while waiting (shouldKeep).
+        const lat = roundCoord(fix.lat);
+        const lng = roundCoord(fix.lng);
+        applyGeoFilter({ lat, lng }, scroll);
+        loadProducersGeo(lat, lng, chips, { allowExpansion: true });
+        resolve("ok");
       };
-      try {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            signal?.removeEventListener("abort", cancel);
-            if (signal?.aborted) return;
-            const { latitude, longitude } = pos.coords;
-            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-              fail(null);
-              return;
-            }
-            // The existing cache and API only receive the rounded fix.
-            const lat = roundCoord(latitude);
-            const lng = roundCoord(longitude);
-            setUserLocation(lat, lng);
-            applyGeoFilter({ lat, lng }, scroll);
-            loadProducersGeo(lat, lng, chips, { allowExpansion: true });
-            resolve("ok");
-          },
-          fail,
-          { maximumAge: 0, timeout: 10000 },
-        );
-      } catch {
-        fail(null);
-      }
+      getDeviceFix({ maximumAge: 0, timeout: 10000 }, { shouldKeep: () => !signal?.aborted })
+        .then(done, () => done(null));
     });
   };
 

@@ -303,7 +303,7 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
     };
     if (window.top !== window) return; // main frame only
     const doc = performance.timeOrigin;
-    const describe = (n: Node | null | undefined): string => {
+    const nodeName = (n: Node | null | undefined): string => {
       if (!n || n.nodeType !== 1) return "";
       const el = n as Element;
       const testid = el.getAttribute("data-testid");
@@ -327,7 +327,7 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
           const rect = (r?: DOMRectReadOnly) =>
             r ? `y${Math.round(r.y)} h${Math.round(r.height)} w${Math.round(r.width)}` : "?";
           const named = (e.sources || [])
-            .map((s) => ({ name: describe(s.node), from: rect(s.previousRect), to: rect(s.currentRect) }))
+            .map((s) => ({ name: nodeName(s.node), from: rect(s.previousRect), to: rect(s.currentRect) }))
             .filter((s) => s.name)
             .slice(0, 3);
           const src = named.length
@@ -506,8 +506,14 @@ export async function enforceLoadGuard(
     ),
     contentType: "application/json",
   });
-  // A test that already failed keeps its own error as the headline.
-  if (testInfo.status !== "passed") return;
+  // A test that already failed keeps its own error as the headline. The
+  // problems still go to the job log: the attachment cannot be read from a
+  // sandbox (artifact downloads are blocked), and a hydration error is often
+  // the cause of the headline (MEH-4710: spec 17's lost search).
+  if (testInfo.status !== "passed") {
+    console.log(`Load guard (MEH-3809), test already failed — ${failures.length} problem(s):\n- ${failures.join("\n- ")}`);
+    return;
+  }
   throw new Error(
     `Load guard (MEH-3809) — ${failures.length} problem(s) while this test's pages loaded:\n- ` +
       failures.join("\n- ") +

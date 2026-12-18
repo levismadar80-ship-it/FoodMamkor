@@ -431,6 +431,7 @@ products       (id, producer_id FK, name, description,
                 ingredients Text NULL,                           -- MEH-2662: owner-declared free-text ingredient list; NULL = not filled
                 price_unit String(10) NOT NULL DEFAULT 'unit',   -- MEH-3218: unit | kg | 100g; MEH-2936: + bottle | box; MEH-3474: + pack; MEH-4423: + jar | liter | tray | pan | loaf | person (CHECK products_price_unit_check). The price itself stays price_min/price_max; min == max is an exact price
                 is_draft Boolean NOT NULL DEFAULT false,         -- MEH-2312 (b1d19ee0e8c1): an admin-imported product waiting for approval. Invisible to every public read: the Producer.products relationship filters it (page, list, ?q=, diet/pickup .any(), favorites) and search.py / producer_listing.py has_product filter it too; the owner's own list / edit / reorder / featured / recipe-link skip it
+                hidden_by_admin_at TIMESTAMPTZ NULL,             -- MEH-3926 (b3e7d1a9c5f2): the admin hid it from the page (PUT …/hidden). Out of every public read like a draft (Producer.products, search, spelling, order menu and order, recipe link, featured, bags); the owner's own list shows it with the time (OwnerProductOut), and GET /admin/producers/{id} lists it in hidden_products. No owner write clears it
                 source_image_url Text NULL,                      -- MEH-2312: the source store's image URL, stored only (MEH-1184 pending); never on a public schema, never uploaded
                 source_producer_id UUID NULL FK producers(id) ON DELETE SET NULL, -- MEH-3977: «מבית», the business on the site that makes it; public only while that business is live
                 is_orderable Boolean NOT NULL DEFAULT TRUE,      -- MEH-3218: the opt-in is per BUSINESS (producer_order_settings.enabled); the owner can take a single product out
@@ -1350,7 +1351,10 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-4113 — «ההזמנה מוכנה» (01/12/2026):** revision `c4f2a8d6e1b9` on `b3e7f1a9c5d2` widens the `kind` CHECK of `product_order_notifications` with `ready_email` and `ready` (expand-only; downgrade deletes those rows first). A move to `ready` owes **every** buyer the WhatsApp `ready` (template `product_order_ready_v1`, UTILITY, approved 01/12: business, pickup or delivery, day, window, the order link), and a buyer **with an account** also one email `ready_email` (subject «ההזמנה מ{business} מוכנה», pickup or delivery wording, slot, items, the order link, and «לתשלום» unless `paid_at` is set; `no_address` without a verified email). Both are `skipped` as `not_relevant` once the order is no longer `ready` or its `slot_end` has passed. `GET /producers/me/product-orders/customer-messages` returns `ready` after `day_before`, then `ready_email`.
 
+> **MEH-4296 — several orders at once (16/12/2026):** no schema change. 👤 `POST /producers/me/product-orders/bulk` `{action: "confirm"|"ready", order_ids: [UUID, 1..50]}` (owner or order staff, the action rate limit) → `{orders: [BusinessOrderOut], skipped: n}`. Each id runs the same move as its own button (`business_confirm`, `business_simple_move` to `ready`) inside a savepoint, with the same messages; an order of another business, one the move is not open to, or a day order with no agreed hour is left as it was and counted in `skipped`. A repeated id counts once. More than 50 ids → 422 in Hebrew (`BULK_ORDERS_DETAIL`). `Cache-Control: no-store`. Tests: `tests/test_meh4296_bulk_orders.py`.
 > **MEH-4345 — «מוכנה» / «בוטלה» by WhatsApp only (06/12/2026):** a move to `ready`, and a close (declined, cancelled by the business, expired), owe only the WhatsApp (`ready`, `closed`). `ready_email` / `closed_email` are owed by `_fall_back_to_email` in `backend/app/services/product_order_outbox.py` when that WhatsApp row ends without reaching a buyer with an account (`opted_out`, `unconfigured`, or `failed` for good); a retry that is still pending owes nothing yet. No schema change: both kinds stay in the CHECK. `GET /producers/me/product-orders/customer-messages` no longer lists those two emails.
+
+> **MEH-4296 — «נגמר» for a day (16/12/2026):** no schema change. 👤 `POST /producers/me/product-orders/sold-out` `{product_id, day}` (owner or order staff, the action rate limit; a day before today or more than 90 days ahead in Israel → 422 `sold_out_day_out_of_range`; another business's product → 404) → `{changed: [BusinessOrderOut], closed: [BusinessOrderOut], skipped: n, marked: bool}`. Every `pending` / `confirmed` / `ready` order of this business whose slot falls on that Israel day loses its lines of the product (`product_order_items` rows deleted) and `estimated_total_agorot` (and `final_total_agorot` when set) goes down by what they cost; an order that held only that product is declined (pending) or cancelled (confirmed, ready) with the note «אזל המלאי של …» and the usual closed message. Skipped: `change_proposed` orders, an order with a payment marked or logged, and an order whose weighed line has a final price already (unless that line is all it holds: then it is closed). The delivery fee is not recomputed. The owner's call also sets `products.in_stock = false`; a staff member's does not. Each order in its own savepoint (`backend/app/services/product_order_sold_out.py`). No buyer message for a line taken off: the owner's screen offers a WhatsApp text.
 
 > **MEH-3624 — «איך היה?» email (21/11/2026):** revision `e0436e1e20e3` on `d6a8c0e2f4b5` widens the `kind` CHECK of `product_order_notifications` with `review_request` (expand-only; downgrade deletes those rows first). A move to `handed` owes an **email** to a buyer **with an account**, 24 h later (`REVIEW_REQUEST_AFTER`): subject «איך היה אצל {business}?», body with the verified-review link from `services/review_invite.py` (`?rt=`, MEH-3620). At most **one per buyer per business, ever** (a second order from the same place is `asked_before`). At send time it is `skipped` when the order is not `handed` or the business is not `approved` (`not_live`), the buyer has no **verified** email (`no_address`), she is blocked or owns the business (`not_eligible`), or she already has a review of that business (`already_reviewed`). Rolling the backend back past this revision without the downgrade: close the owed rows first (`docs/release/ROLLBACK.md` §2b step 6). A guest gets no email; her order page shows «כתבו ביקורת». No WhatsApp: that needs a new Meta template.
 
@@ -2854,6 +2858,8 @@ POST   /admin/producers/{producer_id}/product-groups/suggest  admin — MEH-3478
 GET    /admin/producers/{producer_id}/product-groups          admin — MEH-3472: the business's groups [{id, name}]
 PUT    /admin/producers/{producer_id}/products/{product_id}/price  admin — MEH-3942: {price_min, price_max, price_unit?}; null clears the price
                                                                («מחיר בפנייה», MEH-3973), any business incl. approved with no owner; 120/hour
+PUT    /admin/producers/{producer_id}/products/{product_id}/hidden admin — MEH-3926: {hidden}; true sets products.hidden_by_admin_at (kept if already set),
+                                                               false clears it. Any business, a page with an owner included; a draft → 404; 120/hour
 PUT    /admin/producers/{producer_id}/products/{product_id}/source admin — MEH-3977: {source_producer_id}; «מבית», a live business other than this one; null clears
 GET    /admin/producers/{producer_id}/product-source-suggestions admin — MEH-3977: «אולי מבית»; unlinked products (drafts too) whose name/description/ingredients name a live business by name, Instagram, website or phone → [{product_id, source_id, source_name, source_slug, reasons}]
 PUT    /admin/producers/{producer_id}/product-order           admin — MEH-3472: `product_ids` = every product of the business, published AND
@@ -3390,7 +3396,14 @@ POST /mcp/admin                              bearer (admin OAuth token). No/inva
                                              only, one admin_audit_log row each):
                                              admin_create_lead, admin_update_lead,
                                              admin_create_prefill_link, admin_create_draft_business,
-                                             admin_update_draft_business. 120/minute per connection
+                                             admin_update_draft_business; draft sections (3b-1, 16/12):
+                                             admin_update_draft_order_settings,
+                                             admin_add_draft_product, admin_update_draft_product,
+                                             admin_remove_draft_product, admin_add_draft_event,
+                                             admin_update_draft_event, admin_remove_draft_event,
+                                             admin_set_draft_images, admin_create_draft_preview_link.
+                                             Checks (admin:read): admin_prepare_*, admin_scan_website.
+                                             120/minute per connection
 GET  /mcp/admin                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource/api/mcp/admin   RFC 9728 metadata
 POST /oauth/authorize/approve                admin resource: 403 oauth_not_admin unless role admin;
@@ -3782,6 +3795,9 @@ PUT    /users/me/favorites/{producer_id}/alerts   any logged-in user, 60/min. Bo
                                  400 «יש לשמור את בית העסק במועדפים תחילה» when the business is not in the
                                  caller's favorites; 422 «יש להזין מספר טלפון כדי להפעיל עדכונים בוואטסאפ»
                                  when whatsapp_opt_in is true and the user has no phone.
+                                 422 when push_subscription.endpoint is not a browser push service
+                                 (services/push_endpoint.py: https, FCM / Mozilla / Apple / WNS host
+                                 only; SSRF guard, MEH-4650 follow-up). Nothing in the request is saved.
 
 POST   /category-requests        public (a token is optional), 5/hour. Body {requested_name (1-100,
                                  3+ letters), examples? (≤300)}. A `producer_id` in the body is ignored:

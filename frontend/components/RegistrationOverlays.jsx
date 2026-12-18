@@ -70,7 +70,8 @@ export function useInView(ref, active = true) {
 }
 
 /** Whether the site footer is on screen (BackToTop's MEH-2417 rule). null
- * when the page has no site footer or no IntersectionObserver. */
+ * when the page has no site footer or no IntersectionObserver, and until the
+ * observer's first callback. */
 function useFooterInView() {
   const [inView, setInView] = useState(null);
   useEffect(() => {
@@ -78,7 +79,8 @@ function useFooterInView() {
     // The SITE footer, not the first <footer> in the document.
     const footer = document.querySelector("footer[data-site-footer]");
     if (!footer) return undefined;
-    setInView(false);
+    // The observer reports the first state itself; until then null reads the
+    // same as «not in view» to the one caller (MEH-4467: no setState here).
     const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
     io.observe(footer);
     return () => io.disconnect();

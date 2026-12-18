@@ -6,8 +6,8 @@
  * The clock is frozen (testing.md, Israel clock): today = Wednesday 2026-11-18,
  * so tomorrow = 19/11 and the weekend = Fri 20/11 + Sat 21/11.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -76,6 +76,7 @@ vi.mock("@/components/ChipScrollRow", () => ({
 
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
+import Pressable from "@/components/ui/Pressable";
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
@@ -88,7 +89,6 @@ beforeEach(() => {
   api.get.mockReset();
   api.get.mockResolvedValue({ data: ROWS });
 });
-afterEach(cleanup);
 
 describe("approved copy (MEH-3118 rows 7–9)", () => {
   it("is word for word", () => {
@@ -199,7 +199,7 @@ describe("the chips on the list", () => {
     await screen.findByText("event today");
     fireEvent.click(chip("when:today"));
     fireEvent.click(chip("טעימות"));
-    await waitFor(() => expect(screen.getByText("events.list.no_results_cta")).toBeTruthy());
+    expect(await screen.findByText("events.list.no_results_cta")).toBeTruthy();
     expect(chip("when:today")).not.toBeNull(); // the way back is still there
     expect(chip("when:today").dataset.active).toBe("true");
   });
@@ -218,11 +218,13 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   window.history.replaceState(null, "", "/events");
   function HeaderTrigger() {
     const filters = useHeaderDiscoveryToolbar("/");
-    return <button onClick={filters?.onOpen}>Open event filters</button>;
+    return <Pressable onClick={filters?.onOpen}>Open event filters</Pressable>;
   }
   render(<><HeaderTrigger /><EventsClient /></>);
   await screen.findByText("event today");
-  expect(screen.getByTestId("chip-row").parentElement).toHaveClass("hidden", "md:block");
+  const fallback = screen.getByTestId("events-chip-row-fallback");
+  expect(fallback).toHaveClass("hidden", "md:block");
+  expect(fallback).toContainElement(screen.getByTestId("chip-row"));
   fireEvent.click(screen.getByRole("button", { name: "Open event filters" }));
   const refinements = await screen.findByTestId("events-sheet-refinements");
   const shortcut = within(refinements).getByRole("button", { name: /when_tomorrow/ });

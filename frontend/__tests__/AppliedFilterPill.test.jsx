@@ -8,7 +8,7 @@ describe("applied filters", () => {
   it("names each active value in Hebrew and clears only that value", () => {
     const clearCity = vi.fn();
     const clearStatus = vi.fn();
-    const { container } = render(
+    render(
       <NextIntlClientProvider locale="he" messages={{ map: { filter: { aria: he.map.filter.aria } } }}>
         <div dir="rtl" data-testid="scope">
           <AppliedFilterPill label="זכרון יעקב" onRemove={clearCity} />
@@ -16,7 +16,6 @@ describe("applied filters", () => {
         </div>
       </NextIntlClientProvider>,
     );
-    expect(container.querySelector("[dir=rtl]")).not.toBeNull();
     const scope = within(screen.getByTestId("scope"));
     const city = scope.getByRole("button", { name: /זכרון יעקב/ });
     expect(city.type).toBe("button");

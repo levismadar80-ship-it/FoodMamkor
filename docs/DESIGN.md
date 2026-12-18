@@ -693,11 +693,14 @@ Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.
 
-A box that must be at least one screen tall uses **`min-h-svh`** (`100svh`),
-never `min-h-screen` / `100vh`: on an iPhone 100vh is the height with Safari's
-toolbar hidden, so while the toolbar shows the box runs under it, and `dvh`
-resizes the box during a scroll. `scripts/checks/viewport-unit-guard.sh` fails
-a new one (MEH-4059).
+A box that must be at least one screen tall uses `100svh`, never `100vh`: on
+an iPhone 100vh is the height with Safari's toolbar hidden, so while the
+toolbar shows the box runs under it, and `dvh` resizes the box during a scroll.
+Since MEH-3531 `tailwind.config.js` maps `screen` heights to `100svh`, so
+`min-h-svh` and `min-h-screen` (also `h-screen`, `max-h-screen`) are the same,
+each with a `100vh` fallback for browsers without svh (`globals.css` for
+`min-h-svh`, a plugin in `tailwind.config.js` for the `-screen` classes).
+`scripts/checks/viewport-unit-guard.sh` fails a new `100vh` (MEH-4059).
 
 ## Elevation & Depth
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 
 // MEH-1146 chunk A — the editorial contact card: exactly one primary CTA,
@@ -294,7 +294,9 @@ describe("ContactCard — «עוד» past four channels", () => {
     expect(screen.getByTestId("contact-channels-more")).toBe(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
     expect(more).toHaveAccessibleName("producer.detail.contact_card.less_aria");
-    expect(document.getElementById(more.getAttribute("aria-controls"))).toContainElement(screen.getByTestId("contact-channel-facebook"));
+    const extra = screen.getByTestId("contact-channels-extra");
+    expect(more).toHaveAttribute("aria-controls", extra.id);
+    expect(within(extra).getByTestId("contact-channel-facebook")).toBeInTheDocument();
     more.focus();
     fireEvent.click(more);
     expect(circles()).toHaveLength(3);

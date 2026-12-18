@@ -4,7 +4,7 @@
 import { useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { MagnifyingGlass, Plant, Leaf, Faders, ArrowLeft } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plant, Faders, ArrowLeft } from "@phosphor-icons/react";
 import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFulfillmentMode, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
@@ -50,13 +50,14 @@ import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
 import { useUserCity } from "@/lib/use-user-city";
-import { useUserLocation, setUserLocation } from "@/lib/user-location";
+import { useUserLocation } from "@/lib/user-location";
+import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
-import { useAuth } from "@/lib/auth-context";
+import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
 import api from "@/lib/api";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
@@ -74,8 +75,10 @@ import { useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
+import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -236,6 +239,11 @@ export default function ProducersClient({
   // MEH-820: free-text search box driving the existing q filter.
   // Re-seeded in render when q changes elsewhere (chip ×, clear all, Back).
   const [searchInput, setSearchInput] = useSeededState(searchQ, () => searchQ);
+  // MEH-3080: the in-page search gives way to the Header's once the Header
+  // connects. Text she typed into it before hydration (it shows when the reveal
+  // gate times out) keeps it until she submits, or her text and Enter vanish
+  // with the field. The server renders the form either way: no mismatch.
+  const [fallbackHeld, setFallbackHeld] = useState(() => typedBeforeHydration("producers-search-input").trim() !== "");
   const searchInputRef = useRef(null);
   const shouldFocus = searchParams.get("focus") === "1";
 
@@ -640,9 +648,9 @@ export default function ProducersClient({
     return () => { mountedRef.current = false; };
   }, []);
 
-  const requestDistanceSort = () => {
+  const requestDistanceSort = async () => {
     if (geoSortPending) return;
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (!canLocate()) {
       showToast.error(tGeo("no_gps"));
       return;
     }
@@ -654,36 +662,31 @@ export default function ProducersClient({
     const release = setTimeout(() => {
       if (mountedRef.current) setGeoSortPending(false);
     }, 15000);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        clearTimeout(release);
-        if (!mountedRef.current) return;
-        setGeoSortPending(false);
-        const { latitude: lat, longitude: lng } = pos.coords || {};
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-          showToast.error(tGeo("gps_unknown"));
-          return;
-        }
-        setUserLocation(lat, lng);
-        applySortRef.current(SORT_DISTANCE);
-      },
-      (err) => {
-        clearTimeout(release);
-        if (!mountedRef.current) return;
-        setGeoSortPending(false);
-        // Never surface GeolocationPositionError.message (English-only,
-        // developer-facing). These strings name no city picker — /producers
-        // has none that sets a sort origin, unlike /map's sort.geo_* copy.
-        const msgs = {
-          1: tGeo("permission_denied"),
-          2: tGeo("position_unavailable"),
-          3: tGeo("timeout"),
-        };
-        showToast.info(msgs[err?.code] ?? tGeo("gps_unknown"));
-        // sortOrder is untouched, so the controlled <select> snaps back.
-      },
+    const fix = await getDeviceFix(
       { timeout: 8000, enableHighAccuracy: true },
+      { shouldKeep: () => mountedRef.current },
     );
+    clearTimeout(release);
+    if (!mountedRef.current) return;
+    setGeoSortPending(false);
+    if ("error" in fix) {
+      if (fix.error === "invalid") {
+        showToast.error(tGeo("gps_unknown"));
+        return;
+      }
+      // Never surface GeolocationPositionError.message. These strings name no
+      // city picker — /producers has none that sets a sort origin, unlike
+      // /map's sort.geo_* copy.
+      const msgs = {
+        denied: tGeo("permission_denied"),
+        unavailable: tGeo("position_unavailable"),
+        timeout: tGeo("timeout"),
+      };
+      showToast.info(msgs[fix.error] ?? tGeo("gps_unknown"));
+      // sortOrder is untouched, so the controlled <select> snaps back.
+      return;
+    }
+    applySortRef.current(SORT_DISTANCE);
   };
 
   const handleChipClick = (key) => {
@@ -798,7 +801,7 @@ export default function ProducersClient({
   // commit locally, preserving every current discovery facet.
   const submitListingSearch = (value) => {
     const term = value.trim();
-    asTypedRef.current = "";
+    asTypedRef.current = ""; // MEH-4562: a fresh submit is corrected again
     setSearchInput(term);
     setSearchQ(term);
     syncUrl(chips, cityFilter, term, categoryFilter);
@@ -806,8 +809,10 @@ export default function ProducersClient({
   };
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    // Use the hydrated input value, including input replay.
+    // MEH-4710: restore text React wiped hydrating here; MEH-3153: read the field, not state.
+    restoreTypedBeforeSubmit(e.currentTarget);
     submitListingSearch(searchInputRef.current?.value ?? searchInput);
+    setFallbackHeld(false); // the Header shows the term from here on
   };
 
   const clearAll = () => {
@@ -1005,7 +1010,7 @@ export default function ProducersClient({
       </PageTitle>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
-      {!headerConnected && <form
+      {(!headerConnected || fallbackHeld) && <form
         role="search"
         onSubmit={handleSearchSubmit}
         data-discovery-search-fallback=""
@@ -1272,8 +1277,9 @@ export default function ProducersClient({
       {(counterText || hasActiveChips) && (
         <div className="mb-3 text-sm max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1" data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
-            <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" data-testid="producers-results-counter" aria-live="polite">
-              {counterText}
+            {/* MEH-4709: holds the count's place while a filtered list loads. */}
+            <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" aria-live="polite">
+              <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
             <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
             <SortSelect
@@ -1457,53 +1463,6 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           </Link>
         </div>
       )}
-    </div>
-  );
-}
-
-function CatalogEmptyState() {
-  const t = useTranslations("producers.catalog_empty");
-  // MEH-669: hide the "register as producer" CTA from admins.
-  // Server-side guard at backend/app/routers/auth.py:432 enforces; this
-  // is defense-in-depth UX. notify_cta link stays visible to everyone.
-  const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
-  return (
-    <div className="text-center py-16" data-testid="producers-catalog-empty">
-      <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4"
-        aria-hidden="true"
-      >
-        <Leaf size={24} weight="fill" className="text-primary" aria-hidden="true" />
-      </div>
-      <h2 className="font-headline-md text-xl font-bold text-text mb-2">
-        {t("title")}
-      </h2>
-      <p className="text-fg-muted text-sm mb-6 max-w-sm mx-auto">
-        {t("subtitle")}
-      </p>
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-        {!isAdmin && (
-          <Link
-            href="/join"
-            className="bg-primary text-white px-6 py-3 rounded-full font-medium hover:bg-primary-dark transition"
-          >
-            {t("add_cta")}
-          </Link>
-        )}
-        {/* MEH-1963: was `/about#newsletter` — a dead anchor. /about has no
-            element with that id (its sections are #contact / #editors-pick /
-            #verification), so the link navigated away and landed at the top of
-            an unrelated page. The newsletter signup this CTA promises lives in
-            the Footer, which renders on THIS page too, so the fix is a
-            same-page jump rather than a cross-page hop. */}
-        <Link
-          href="#newsletter"
-          className="border border-primary text-primary px-6 py-3 rounded-full font-medium hover:bg-green-50 transition"
-        >
-          {t("notify_cta")}
-        </Link>
-      </div>
     </div>
   );
 }

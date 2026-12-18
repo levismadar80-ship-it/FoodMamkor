@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, renderHook, act } from "@testing-library/react";
+import { render, screen, fireEvent, renderHook, act, within } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import { useHomePage } from "@/lib/use-home-page";
 import { trackEvent } from "@/lib/analytics";
@@ -101,7 +101,7 @@ describe("the compact row keeps dates inside the delivery panel", () => {
     expect(row()).toContainElement(screen.getByTestId("home-filters-button"));
     expect(screen.queryByTestId("delivery-day-chip")).toBeNull();
     // the fallback place pill (no location slot passed) + «סינון»
-    expect(row().querySelectorAll("button")).toHaveLength(2);
+    expect(within(row()).getAllByRole("button")).toHaveLength(2);
   });
 
   it("opens the day panel OUTSIDE the row (an in-row panel is clipped by the scroll rail)", () => {
@@ -181,8 +181,7 @@ describe("MEH-2537 — chip taps are measured", () => {
     const p = props({ filterSheetOpen: true });
     render(<HomeProducersGrid {...p} />);
     fireEvent.click(screen.getByTestId("chip-pickup_points"));
-    expect(p.onToggleChip).toHaveBeenCalledWith("pickup_points");
-    expect(p.onToggleChip).toHaveBeenCalledOnce();
+    expect(p.onToggleChip).toHaveBeenCalledExactlyOnceWith("pickup_points");
   });
 });
 

@@ -14,6 +14,7 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 // and the chips appear in the sticky bar once the tiles have scrolled away.
 
 vi.mock("@/i18n/navigation", () => ({
+  // eslint-disable-next-line design-system/no-html-anchor -- a test double of the router Link
   Link: ({ href, children, prefetch, onNavigate, ...rest }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));

@@ -1,7 +1,7 @@
 import { heBadgeCopy } from "./helpers/he-badge-copy";
 import heMessages from "../messages/he.json";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, cleanup, within } from "@testing-library/react";
 import ProducerCard from "@/components/ProducerCard";
 import { slimCardList } from "@/lib/delivery-fee";
 // MEH-1847: the overflow explanation lines are asserted against the config
@@ -139,9 +139,12 @@ vi.mock("@/lib/post-login-action", () => ({
   cancelFavoriteOnLogin: (...args) => cancelSpy(...args),
 }));
 
-vi.mock("@/components/LoginPromptModal", () => ({
-  default: ({ onClose }) => <div role="dialog" aria-label="התחברות"><button type="button" onClick={onClose}>סגירה</button></div>,
-}));
+vi.mock("@/components/LoginPromptModal", async () => {
+  const { default: Pressable } = await import("@/components/ui/Pressable");
+  return {
+    default: ({ onClose }) => <div role="dialog" aria-label="התחברות"><Pressable onClick={onClose}>סגירה</Pressable></div>,
+  };
+});
 
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(favCache.ids),
@@ -535,8 +538,8 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(line.textContent).not.toContain("רחובות");
     // One row holds both: the lead text truncates, the place keeps its room.
     const row = screen.getByTestId("card-context");
-    expect(line.closest('[data-testid="card-context"]')).toBe(row);
-    expect(place.parentElement).toBe(row);
+    expect(row).toContainElement(line);
+    expect(row).toContainElement(place);
     expect(place.className.split(/\s+/)).toContain("shrink-0");
   });
 
@@ -838,8 +841,8 @@ describe("ProducerCard — Phase B anatomy", () => {
   // Sapir 15/12: a white box with no border line. The surface, not a rule
   // or a shadow (DESIGN.md: cards stay flat), draws the card on the cream page.
   it("draws the card as a flat white surface with no border line", () => {
-    const { container } = render(<ProducerCard producer={fullProducer} />);
-    const classes = container.querySelector("article").className.split(/\s+/);
+    render(<ProducerCard producer={fullProducer} />);
+    const classes = screen.getByRole("article").className.split(/\s+/);
     expect(classes).not.toContain("border");
     expect(classes).toContain("bg-surface-card");
     expect(classes.filter((name) => /^shadow(-|$)/.test(name))).toEqual([]);
@@ -847,7 +850,7 @@ describe("ProducerCard — Phase B anatomy", () => {
 
   it("keeps the dot with the fact before it, so a wrapped line never starts with one", () => {
     render(<ProducerCard producer={{ ...minimalProducer, delivers: true, delivery_nationwide: true, offers_pickup: true }} />);
-    const facts = [...screen.getByTestId("card-fulfillment").querySelectorAll("[data-testid^='card-fulfillment-']")];
+    const facts = within(screen.getByTestId("card-fulfillment")).getAllByTestId(/^card-fulfillment-/);
     expect(facts.length).toBeGreaterThan(1);
     for (const fact of facts) expect(fact.textContent.trim().startsWith("·")).toBe(false);
   });
@@ -957,7 +960,7 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     const view = render(at(7));
     expect(screen.getByText("7 שמרו")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("card-heart"));
-    await waitFor(() => expect(screen.getByText("8 שמרו")).toBeInTheDocument());
+    expect(await screen.findByText("8 שמרו")).toBeInTheDocument();
     view.rerender(at(8));
     expect(screen.getByText("8 שמרו")).toBeInTheDocument();
     view.rerender(at(7));

@@ -333,7 +333,7 @@ async function openWithPrimaryCta(page: Page, list: Producer[], limit = 6): Prom
   expect(
     probed.length,
     `this row needs a business whose primary contact method resolves to a link, so the CTA renders at all; none of the ${probed.length} probed did: ${probed.join(" · ")}`,
-  ).toBe(-1);
+  ).toBe(-1); // eslint-disable-line playwright/prefer-to-have-length -- a deliberate always-failing expect whose message names the probed rows
   throw new Error("unreachable — the expect above always fails here");
 }
 
@@ -732,10 +732,10 @@ test.describe("manual › /producer/[id] — mobile above-the-fold and geometry"
     // to two elements and the count below would be measuring the wrong thing.
     const ratingAnchor = header.getByTestId("trust-strip-rating");
     const expected = (target.reviews_count ?? 0) > 0 ? 1 : 0;
-    expect(
-      await ratingAnchor.count(),
+    await expect(
+      ratingAnchor,
       `the rating anchor renders iff the business has reviews — reviews_count=${target.reviews_count}`,
-    ).toBe(expected);
+    ).toHaveCount(expected);
     // The retired pill must not come back under its old id.
     await expect(header.getByTestId("new-mark")).toHaveCount(0);
 
@@ -810,10 +810,7 @@ test.describe("manual › /producer/[id] — loading behaviour", () => {
       ? root.getByTestId("gallery-grid-hero").locator("img").first()
       : root.getByTestId("gallery-carousel").locator("img").first();
     await expect(hero).toBeVisible(FIRST_PAINT);
-    expect(
-      await hero.getAttribute("loading"),
-      "the LCP image must not be lazy",
-    ).not.toBe("lazy");
+    await expect(hero, "the LCP image must not be lazy").not.toHaveAttribute("loading", "lazy");
 
     // `priority` does NOT emit a `fetchpriority` attribute in this Next
     // version — measured 04/09 on both projects with images actually
