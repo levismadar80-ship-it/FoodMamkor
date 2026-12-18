@@ -15,7 +15,7 @@ from app.routers.alerts import fire_alerts
 from app.schemas.schemas import AlertContent
 
 URL = "/producers/me/alert-reach"
-PUSH = {"endpoint": "https://push.example.com/x", "keys": {"p256dh": "a", "auth": "b"}}
+PUSH = {"endpoint": "https://fcm.googleapis.com/fcm/send/x", "keys": {"p256dh": "a", "auth": "b"}}
 
 
 def _owner(db, producer):

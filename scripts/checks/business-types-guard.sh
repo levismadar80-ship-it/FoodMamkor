@@ -26,8 +26,17 @@
 
 set -uo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/lib/exact-pr-diff.sh"
+
 # The first pull request the rule blocks. Older ones are warned.
 FIRST_PR_UNDER_RULE=6021
+
+. "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
+# A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "business-types-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
 
 event_field() {
   local ev="${GITHUB_EVENT_PATH:-}"
@@ -57,6 +66,7 @@ pr_number() {
 changed_files() {
   if [ -n "${BUSINESS_TYPES_CHANGED+x}" ]; then printf '%s\n' "$BUSINESS_TYPES_CHANGED"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
+  exact_pr_diff --name-only && return 0
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
   git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null

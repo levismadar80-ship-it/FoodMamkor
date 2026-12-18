@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-27 server jobs · 11 GitHub Actions schedules.
+27 server jobs · 15 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -80,6 +80,10 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `placeholder-search-cron.yml` | Placeholder search rot | `0 5 * * 0` | — |
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
 | `pr-reconcile.yml` | PR reconcile (Linear) | `0 6 * * 0` | Sunday 06:00 UTC |
+| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance, Monday 06:40 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `23 6 1 * *` | monthly: MCP version + reminder issue |
+| `recurring-checks.yml` | Recurring checks | `23 7 2 1,4,7,10 *` | quarterly reminder issue |
+| `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |
 | `stale.yml` | Stale PR sweep | `0 6 * * *` | daily 06:00 UTC |
 | `uptime.yml` | Uptime probe | `*/30 * * * *` | — |
 <!-- END GENERATED -->
