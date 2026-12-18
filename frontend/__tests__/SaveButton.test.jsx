@@ -135,8 +135,10 @@ describe("SaveButton — signed in", () => {
     );
     window.scrollTo = vi.fn();
     // Awaits the POST itself, like the ProducerUpdatesButton resume test
-    // (helpers/next-call.js). Here the POST comes within microtasks of the
-    // render, so this is for one shape, not a measured fix.
+    // (helpers/next-call.js). Measured 17/12: the POST comes 6 microtask
+    // turns after render, with no timer or render between, in the local
+    // reproduction. The CI timeout (run 50132688526) remains unexplained;
+    // [stall-report] measures real timer lateness, not its cause.
     const post = nextCall(api.post);
     render(<SaveButton itemType="recipe" itemId={RID} />);
     const [url] = await untilCalled(post);
