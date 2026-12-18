@@ -14,6 +14,9 @@ describe("DateField helpers", () => {
     expect(toIsoDate(parseIsoDate("2026-12-17"))).toBe("2026-12-17");
     expect(parseIsoDate("")).toBeUndefined();
     expect(parseIsoDate("17/12/2026")).toBeUndefined();
+    expect(parseIsoDate("2026-02-31")).toBeUndefined();
+    expect(parseIsoDate("2026-13-01")).toBeUndefined();
+    expect(toIsoDate(parseIsoDate("0099-12-17"))).toBe("0099-12-17");
   });
   it("prints the day in Hebrew, day before month", () => {
     const s = formatHebrewDate(parseIsoDate("2026-12-17"));
@@ -95,24 +98,62 @@ describe("DateField", () => {
     expect(screen.queryByTestId("df-clear")).toBeNull();
   });
 
-  it("Escape closes only the calendar, not the form sheet it was opened from", () => {
+  it("Escape closes only the calendar after the form sheet rerenders with a new close callback", () => {
+    const initialClose = vi.fn();
     const closeSheet = vi.fn();
-    wrap(
-      <Dialog open onClose={closeSheet} label="בקשה">
-        <DateField label="יום" value="2026-12-17" onChange={() => {}} testId="df" />
-      </Dialog>,
+    const sheet = (onClose) => (
+      <NextIntlClientProvider locale="he" messages={he}>
+        <Dialog open onClose={onClose} label="בקשה">
+          <DateField label="יום" value="2026-12-17" onChange={() => {}} testId="df" />
+        </Dialog>
+      </NextIntlClientProvider>
     );
+    const { rerender } = render(sheet(initialClose));
     fireEvent.click(screen.getByTestId("df"));
+    rerender(sheet(closeSheet));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("df-calendar")).toBeNull();
+    expect(initialClose).not.toHaveBeenCalled();
     expect(closeSheet).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(closeSheet).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps native form bounds, disabled validity and named date values", () => {
+    const control = (props) => (
+      <NextIntlClientProvider locale="he" messages={he}>
+        <form data-testid="date-form">
+          <DateField label="יום" name="day" onChange={() => {}} {...props} />
+        </form>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(control({ value: "2026-12-17", min: "2026-12-18" }));
+    const form = screen.getByTestId("date-form");
+    expect(form).toBeInvalid();
+    rerender(control({ value: "2026-12-19", max: "2026-12-18" }));
+    expect(form).toBeInvalid();
+    rerender(control({ value: "", required: true, disabled: true }));
+    expect(form).toBeValid();
+    expect(new window.FormData(form).has("day")).toBe(false);
+    rerender(control({ value: "2026-12-18", min: "2026-12-18", required: true }));
+    expect(form).toBeValid();
+    expect(new window.FormData(form).get("day")).toBe("2026-12-18");
+  });
+
+  it("keeps Tab inside a dialog that has only a date button and a validation proxy", () => {
+    wrap(
+      <Dialog open onClose={() => {}} label="בקשה">
+        <DateField label="יום" required value="" onChange={() => {}} testId="df" />
+      </Dialog>,
+    );
+    expect(screen.getByTestId("df")).toHaveFocus();
+    expect(fireEvent.keyDown(window, { key: "Tab" })).toBe(false);
+    expect(screen.getByTestId("df")).toHaveFocus();
+  });
+
   it("a required field's hidden check hands focus to the button without reopening the calendar", () => {
     wrap(<DateField label="יום" required value="" onChange={() => {}} testId="df" />);
-    // The hidden «please fill» input is the only text input here.
+    // The native validation proxy is the only input here.
     const hidden = screen.getByDisplayValue("");
     expect(hidden).toBeRequired();
     fireEvent.focus(hidden);

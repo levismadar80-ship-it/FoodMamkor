@@ -61,14 +61,17 @@ const NOON = 12;
 /** «YYYY-MM-DD» → a Date at local noon, or undefined. @param {string | undefined} s */
 export function parseIsoDate(s) {
   const m = ISO_DATE.exec(s || "");
-  if (!m) return undefined;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), NOON);
+  if (!m || m[1] === "0000") return undefined;
+  const date = new Date(0);
+  date.setHours(NOON, 0, 0, 0);
+  date.setFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return toIsoDate(date) === s ? date : undefined;
 }
 
 /** A Date → «YYYY-MM-DD» in local time. @param {Date} d */
 export function toIsoDate(d) {
   const pad = (/** @type {number} */ n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${String(d.getFullYear()).padStart(4, "0")}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 // The calendar (DayPicker, date-fns, its CSS) is loaded on first use, not
@@ -178,7 +181,6 @@ export default function DateField({
         <button
           type="button"
           id={id}
-          name={name}
           value={value || ""}
           data-testid={testId}
           data-value={value || ""}
@@ -196,14 +198,19 @@ export default function DateField({
           <span id={`${id}-value`} className={selected ? "" : "text-fg-muted"}>{selected ? formatHebrewDate(selected) : t("choose")}</span>
           <CalendarBlank aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-muted" />
         </button>
-        {/* Keeps the browser's own «please fill» check on submit for a
-            required field, as the native date field had. */}
-        {required && (
+        {/* Keep native required/range/disabled validation and form submission.
+            DayPicker alone cannot validate an old controlled value. */}
+        {(required || min || max || name) && (
           <input
+            type="date"
+            name={name}
+            min={min}
+            max={max}
+            disabled={disabled}
             tabIndex={-1}
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-0"
-            required
+            required={required}
             value={value || ""}
             onChange={() => {}}
             // The browser focuses this input on an empty submit; hand focus
