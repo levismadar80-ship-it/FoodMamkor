@@ -399,12 +399,13 @@ def _link_host(link: str) -> str:
 
 
 # Mehamakor's own profiles, as frontend/lib/brand-profiles.js spells them
-# (instagram.com/meha_makor, facebook.com/mehamakor). A page that links to
+# (instagram.com/mehamakor, facebook.com/mehamakor; the old handle
+# meha_makor, ours until 18/12/2026, stays ignored too). A page that links to
 # us, or our own business page that was scanned, is not the business's own
 # account (MEH-297, 14/12: the scan of a Mehamakor page returned our footer's
 # Facebook). tests/test_meh297_admin_scan.py reads brand-profiles.js and
 # fails when a profile there is not ignored here.
-_OWN_INSTAGRAM = frozenset({"meha_makor"})
+_OWN_INSTAGRAM = frozenset({"mehamakor", "meha_makor"})
 _OWN_FACEBOOK = frozenset({"mehamakor"})
 
 
