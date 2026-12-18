@@ -174,8 +174,8 @@ export default function ChipScrollRow({
   // spacer is itself conditional, so the filler is only declared while it is
   // actually mounted — otherwise a fitting row would discount 56px it isn't
   // rendering and could never report overflow again once it lost the spacer.
-  // MEH-4467: state adjusted during render, not a ref written in render, so
-  // the filler is declared in the same commit that mounts the spacer.
+  // MEH-4167: state, adjusted during render, instead of a ref written during
+  // render (React Compiler skips a component that does that).
   const [spacerMounted, setSpacerMounted] = useState(false);
   const affordance = useScrollAffordance({
     trailingFillerPx: spacerMounted ? TRAILING_FILLER_PX : 0,

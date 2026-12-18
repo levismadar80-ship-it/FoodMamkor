@@ -193,6 +193,7 @@ const readCls = (page) => page.evaluate(() => ({ ...window.__cls }));
 async function settle(page) {
   await page.waitForLoadState("networkidle").catch(() => {});
   // CLS accrues after networkidle too (late images, client-gated sections).
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- the measurement is the shift total over a fixed window after load; the window is the subject, not a guess at readiness.
   await page.waitForTimeout(2500);
 }
 
@@ -211,7 +212,11 @@ async function control(browser) {
     d.style.cssText = "height:420px;background:#ccc";
     document.body.insertBefore(d, document.body.firstChild);
   });
-  await page.waitForTimeout(1200);
+  // The observer reports the injected shift asynchronously: wait for it to land
+  // (a sampler that never counts it times out here, which is the control failing).
+  await page
+    .waitForFunction((b) => window.__cls.entries > b, before.entries, { timeout: 5_000 })
+    .catch(() => {});
   const after = await readCls(page);
   await ctx.close();
   const delta = after.value - before.value;

@@ -1,9 +1,8 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
-import { useLatestRef } from "@/lib/use-latest-ref";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -116,18 +115,21 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
     setLoading(false);
   };
 
-  // MEH-4467: synced after commit (useLatestRef), not written during render.
-  const toggleRef = useLatestRef(toggle);
   // Finish a guest's save after sign-in (one-shot; see FavoriteButton).
+  // MEH-4167: an Effect Event reads the latest `toggle` without a ref written
+  // during render (React Compiler skips a component that does that).
+  const finishPendingSave = useEffectEvent((target) => {
+    // A deferred intent belongs to the account and item that consumed it.
+    if (!user || user.id !== target.userId || itemType !== target.itemType || itemId !== target.itemId) return;
+    if (!isSaved(itemType, itemId)) toggle();
+  });
   useEffect(() => {
     if (!user) return;
     const intent = consumePendingAction(pendingType, itemId);
     if (!intent) return;
-    ensureSavedLoaded().then(() => {
-      if (!isSaved(itemType, itemId)) toggleRef.current?.();
-    });
+    ensureSavedLoaded().then(() => finishPendingSave({ userId: user.id, itemType, itemId }));
     window.scrollTo({ top: intent.scrollY });
-  }, [user, pendingType, itemType, itemId, toggleRef]);
+  }, [user, pendingType, itemType, itemId]);
 
   const label = saved ? t("remove_aria") : t("add_aria");
   const look = VARIANT[variant] ?? VARIANT.overlay;

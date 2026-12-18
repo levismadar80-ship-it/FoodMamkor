@@ -232,7 +232,9 @@ def load_config() -> dict[str, str] | None:
         log.error("Missing required env vars: %s", ", ".join(missing))
         return None
     for v, (_value, src) in resolved.items():
-        if src != v:
+        if v in LEGACY_ENV_VARS:
+            # Logged on the new name too: the rename runbook waits for it
+            # (docs/ENVIRONMENT.md step ב) before the fallback goes.
             log.info("Env %s read from %s", v, src)
     return {v: value for v, (value, _src) in resolved.items()}
 

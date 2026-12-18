@@ -38,7 +38,7 @@ const PATH = "/about";
 
 /** Opacity and transform of every `.reveal` block on the page. */
 async function reveals(page: Page) {
-  return page.$$eval(".reveal", (els) =>
+  return page.locator(".reveal").evaluateAll((els) =>
     els.map((el) => {
       const cs = getComputedStyle(el);
       return { opacity: cs.opacity, transform: cs.transform };
