@@ -7,10 +7,23 @@ remember:
 
 | What can drift | Held by | When it runs |
 |---|---|---|
-| A new database column (what data is kept) | `columns.tsv` + `tests/test_privacy_column_ledger.py` | every PR (pytest) |
-| A new outside service: env var, setting, SDK, or an outside host written in code (who receives data) | `recipients.tsv` + `code-markers.tsv` + `tests/test_privacy_recipients.py` | every PR (pytest) |
+| A new database column (what data is kept) | `columns.tsv` + `tests/test_privacy_column_ledger.py` | pytest, on a PR whose paths match the `backend` filter of `pr-checks.yml` (see below) |
+| A new outside service: env var, setting, SDK, or an outside host written in code (who receives data) | `recipients.tsv` + `code-markers.tsv` + `tests/test_privacy_recipients.py` | pytest, on a PR whose paths match the `backend` filter of `pr-checks.yml` (see below) |
 | Anything else a change does with personal data: a new use, a new thing shown publicly, a new email | `Privacy:` line in the PR body (`scripts/checks/text-map-guard.sh`, paths in `docs/text-map.tsv`); the rule-5a reviewer reads it against the diff | every PR that touches models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics or the page |
 | Clauses the industry carries and we never wrote | quarterly scheduled comparison with Wolt, Etsy, Airbnb and the Privacy Protection Authority's guidance, which opens a PR with proposals | every 3 months |
+
+
+**When pytest runs (as of 18/12/2026).** The two pytest checks run on a PR only
+when its paths match the `backend` filter in `.github/workflows/pr-checks.yml`
+(`backend/**`, `tests/**`, `.github/**`, …). Until the patch in
+[`docs/ci/backend-filter-inputs.patch.md`](../ci/backend-filter-inputs.patch.md)
+is applied, a PR that changes only `frontend/package.json`, `frontend/messages/*.json`
+or `docs/privacy/*.tsv` skips them, and the break shows first on the next run that
+does start pytest, after the merge (PR #6758).
+After it is applied, those files start pytest too. A PR that changes only frontend
+source (a new outside host or environment variable in `frontend/app`,
+`components`, `lib` or `hooks`) still skips them; the rule-5a reviewer and the
+`Privacy:` line hold that case.
 
 ## The three questions behind a `Privacy:` line
 
