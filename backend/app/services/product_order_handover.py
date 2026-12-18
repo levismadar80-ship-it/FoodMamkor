@@ -45,7 +45,7 @@ HANDOVER_ORDER_DETAIL = api_error_detail(
 )
 HANDOVER_CLOCK_DETAIL = api_error_detail(
     "order_handover_clock",
-    "שעת ההתחלה או הסיום לא קיימת ביום הזה בגלל מעבר השעון. צריך לבחור שעה אחרת",
+    "בגלל המעבר לשעון קיץ או חורף, השעה שבחרתם אינה אפשרית ביום הזה. בחרו שעה אחרת.",
 )
 HANDOVER_NIGHT_DETAIL = api_error_detail(
     "order_handover_night", "בהזמנה עם אלכוהול אי אפשר למסור בין 23:00 ל-07:00"

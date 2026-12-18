@@ -1,12 +1,32 @@
 """The shared day-order window only uses real, forward Israel times."""
 
+import json
 from datetime import datetime, time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
 
 from app.services import product_order_handover as handover
+
+
+CLOCK_COPY_HE = (
+    "בגלל המעבר לשעון קיץ או חורף, השעה שבחרתם אינה אפשרית ביום הזה. בחרו שעה אחרת."
+)
+CLOCK_COPY_EN = (
+    "Because the clocks change on this day, the selected time isn't available. "
+    "Choose another time."
+)
+MESSAGES = Path(__file__).resolve().parents[1] / "frontend" / "messages"
+
+
+def test_clock_copy_matches_approved_locales():
+    for locale, expected in (("he", CLOCK_COPY_HE), ("en", CLOCK_COPY_EN)):
+        messages = json.loads(
+            (MESSAGES / f"{locale}.json").read_text(encoding="utf-8")
+        )
+        assert messages["error"]["api"]["order_handover_clock"] == expected
 
 
 def _day_order(month: int, day: int):
@@ -37,7 +57,11 @@ def test_spring_gap_is_rejected_without_mutating_the_order(starts, ends):
     with pytest.raises(HTTPException) as refused:
         handover.set_handover(order, starts, ends, False)
     assert refused.value.status_code == 422
-    assert refused.value.detail["code"] == "order_handover_clock"
+    assert refused.value.detail == {
+        "code": "order_handover_clock",
+        "message": CLOCK_COPY_HE,
+        "params": {},
+    }
     assert order.handover_start is None and order.handover_end is None
 
 
