@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-521 routes. admin: 169 · verified business owner: 11 · business owner: 105 · signed in: 96 · anyone (sign-in optional): 20 · anyone: 120
+524 routes. admin: 170 · verified business owner: 11 · business owner: 105 · signed in: 98 · anyone (sign-in optional): 20 · anyone: 120
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -138,6 +138,7 @@
 | DELETE | `/admin/producers/{producer_id}/products/{product_id}` | admin | 60 per 1 hour |
 | PATCH | `/admin/producers/{producer_id}/products/{product_id}` | admin | 60 per 1 hour |
 | PUT | `/admin/producers/{producer_id}/products/{product_id}/group` | admin | 120 per 1 hour |
+| PUT | `/admin/producers/{producer_id}/products/{product_id}/hidden` | admin | 120 per 1 hour |
 | PUT | `/admin/producers/{producer_id}/products/{product_id}/price` | admin | 120 per 1 hour |
 | PUT | `/admin/producers/{producer_id}/products/{product_id}/source` | admin | 120 per 1 hour |
 | POST | `/admin/producers/{producer_id}/publish-with-consent` | admin | 30 per 1 hour |
@@ -395,12 +396,14 @@
 | PUT | `/producers/me/product-order` | business owner | 120 per 1 hour |
 | GET | `/producers/me/product-orders` | signed in | 120 per 1 minute |
 | GET | `/producers/me/product-orders/board` | signed in | 60 per 1 minute |
+| POST | `/producers/me/product-orders/bulk` | signed in | 240 per 1 hour |
 | GET | `/producers/me/product-orders/customer-messages` | business owner | 30 per 1 minute |
 | GET | `/producers/me/product-orders/customers` | business owner | 30 per 1 minute |
 | PUT | `/producers/me/product-orders/customers/note` | business owner | 240 per 1 hour |
 | POST | `/producers/me/product-orders/manual` | signed in | 60 per 1 hour |
 | POST | `/producers/me/product-orders/manual/quote` | signed in | 120 per 1 minute |
 | GET | `/producers/me/product-orders/month` | business owner | 30 per 1 minute |
+| POST | `/producers/me/product-orders/sold-out` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/cancel` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/confirm` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/decline` | signed in | 240 per 1 hour |
