@@ -50,7 +50,7 @@ HANDOVER_NIGHT_DETAIL = api_error_detail(
 
 def _handover_refusal(detail: dict[str, object]) -> HTTPException:
     return HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail
     )
 
 

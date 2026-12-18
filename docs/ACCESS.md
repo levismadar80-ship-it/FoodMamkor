@@ -73,7 +73,7 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Vercel | team `levismadar80-ship-its-projects` | Frontend, staging protection | — |
 | Railway | project `believable-tenderness` (staging + production) | Backend, Postgres, backup cron | Audit log only goes back to ~24/10 2026 |
 | **Resend: two accounts** | `sapir000s` = **mehamakor.co.il verified, production key**; a second account (`levismadar80`) held only `mehamakor.online` and is empty since 20/11/2026 (MEH-3490) | Transactional email | A key made in the wrong account sends nothing from `.co.il`. That is what broke production email on 24/10 |
-| Anthropic | the account that replaced the one deleted 24/10 | `ANTHROPIC_API_KEY` (Railway), CI reviewer token | — |
+| Anthropic | three Claude accounts, three separate Console orgs: **§5c** | `ANTHROPIC_API_KEY` (Railway), CI reviewer token, plan API credits | Credits cannot be moved or pooled between orgs. Which org and key: §5c |
 | Cloudflare R2 | token scoped to Object R/W on `mehamakor-backups` only | DB backups | — |
 | Cloudinary | `Root` key disabled; app key rotated 24/10 | Images | — |
 | Google Cloud | project "My First Project" | Places API key (rating line) | Needs 2-step verification on the Google account before the console opens |
@@ -118,6 +118,27 @@ Business settings: the assets of `1814713552900594`, «System users», and
 
 Before any automation toward Meta is switched back on, it goes through
 MEH-3324 / MEH-3327, not a scheduled task.
+
+### 5c. Anthropic: three accounts, three Console orgs (16/12/2026)
+
+Read-only from platform.claude.com on 16/12/2026. Key **names** only, never values.
+Plan API credits (Max $100, Ultra $200) work only for the API, Agent SDK and Batch
+of the **one** org the plan is linked to; they expire at the end of each billing
+cycle, cannot be transferred, and are not covered by Claude Code or project threads
+([credit docs](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers),
+[credit terms](https://www.anthropic.com/legal/credit-terms)). With auto-reload off,
+an empty credit stops requests; it never bills.
+
+| Claude account | Console org | Credit on 16/12 | Card | Used for |
+|---|---|---|---|---|
+| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site-2`, set as `ANTHROPIC_API_KEY` in Railway production by Sapir on 16/12 (deploy defc1d2c, `/api/health` 200). The unused first key `mehamakor-site` was deleted by Sapir on 16/12. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month |
+| topaz000s | Mehamakor | $100, expires 2027-01-16 | none | Key `topaz-api-key`: $200.90 in December, **what runs on it is not yet identified**. Not the site |
+| sint12345 | not read yet | unknown | unknown | unknown |
+
+Linking a plan's credit to an org: claude.ai → Settings → Billing → API credits
+(Sapir by hand; Chrome is refused there). Health of the site's AI: `/api/health/ai`.
+No automatic switch between keys (Sapir's decision 16/12, decision card in the
+credits thread); plan doc: https://claude.ai/artifact/HA3a6sZL7t43Raz8jtwy5X
 
 ### 5a. Wired in the code, and missing from this register until 17/11
 
@@ -210,4 +231,6 @@ When an item is renewed, change its date here in a docs-only PR.
 | `WHATSAPP_ACCESS_TOKEN` (Railway, production + staging; MEH-4132) | unknown — a System User token does not expire; a user token lasts 60 days. Staging's expired on 01/12/2026 | Sapir (Meta Business Settings → System users) | Generate a new token, replace it in Railway. `/api/health/whatsapp` (uptime, every 30 min) answers `token_invalid` the hour it dies |
 | `RESEND_API_KEY` (Railway; MEH-4132) | none (does not expire; can be revoked) | Sapir (resend.com → API Keys) | Create a key, replace it in Railway. `/api/health/email` answers `token_invalid` if it is revoked |
 | Fine-grained token `uptime-probe` (Cloudflare Worker secret `GITHUB_TOKEN`, Issues read+write on FoodMamkor only; 15/12/2026) | 2027-12-15 | Sapir (GitHub → Settings → Developer settings → Fine-grained tokens) | Regenerate, then Cloudflare → Workers → `uptime-probe` → Settings → Variables and Secrets → `GITHUB_TOKEN`. A dead token alerts nothing: the Worker's log shows `GitHub GET … -> 401` and `uptime.yml` stays the only probe that writes issues (`infra/cloudflare/uptime-probe/README.md`) |
+| Anthropic plan credit, org «Smadar's Individual Org» (§5c) | 2026-12-29 | Sapir (claude.ai → Billing) | The site's credit. A new monthly grant arrives with the plan cycle; if it does not, the site's AI answers fail open (no moderation, offline chat). Check the balance in the Console, never click Add funds |
+| Anthropic plan credit, org «Mehamakor» (§5c) | 2027-01-16 | Sapir | $100 granted 16/12; key `topaz-api-key` burns it. No card on the org, so nothing can be charged |
 <!-- expiry-register:end -->

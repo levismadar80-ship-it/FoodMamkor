@@ -204,9 +204,11 @@ describe.each(ROUTES)("MEH-1885 — $name SSR metadata validation", (route) => {
     await expect(
       mod.generateMetadata({ params: Promise.resolve(route.params) }),
     ).resolves.toBeDefined();
-    if (mod.default.constructor.name === "AsyncFunction") {
-      await expect(mod.default({ params: Promise.resolve(route.params) })).resolves.toBeDefined();
-    }
+    // Always runs: wrapping the call makes a sync default and an async one
+    // take the same path, so no page shape can skip this check.
+    await expect(
+      Promise.resolve().then(() => mod.default({ params: Promise.resolve(route.params) })),
+    ).resolves.toBeDefined();
   });
 
   // MEH-2101: was "and still returns". A network failure is not a missing

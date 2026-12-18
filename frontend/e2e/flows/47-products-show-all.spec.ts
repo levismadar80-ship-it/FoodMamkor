@@ -28,6 +28,7 @@
 import type { Page, Route } from "@playwright/test";
 
 import { expect, test } from "./_cloudinary-stub";
+import { layoutSettled } from "./_layout-settled";
 import { pickProducer, watchPageErrors, type FeedProducer } from "./_producer-fixture";
 import he from "../../messages/he.json";
 
@@ -117,8 +118,8 @@ test.describe("MEH-3021 — long product list collapses", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     const rows = page.getByTestId("product-row");
-    const total = await rows.count(); // DOM rows while closed: 8 (2 hidden on phone)
-    expect(total, "closed list renders the desktop preview").toBe(DESKTOP_ROWS);
+    // DOM rows while closed: 8 (2 hidden on phone)
+    await expect(rows, "closed list renders the desktop preview").toHaveCount(DESKTOP_ROWS);
     const isMobile = (page.viewportSize()?.width ?? 1280) < 768;
     // MEH-3529 (staging push 20/11, mobile, passed on retry): 3 visible where 6
     // were expected, with all 8 rows in the DOM. Not reproduced locally (90/90,
@@ -152,6 +153,11 @@ test.describe("MEH-3021 — long product list collapses", () => {
     const count = Number(m![0]);
     expect(label).toBe(showAll(count));
 
+    // A visible toggle below the fold may still move during WebKit auto-scroll.
+    // Scroll first, then wait for the box, scroll offset and document height to
+    // agree across frames before the one real click (MEH-3449).
+    await toggle.scrollIntoViewIfNeeded();
+    await layoutSettled(toggle);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveText(he.producer.detail.sections.products.show_less);

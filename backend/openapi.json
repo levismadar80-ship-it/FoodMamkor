@@ -3235,6 +3235,58 @@
         "title": "Body_upload_review_photo_upload_review_photo_post",
         "type": "object"
       },
+      "BulkActionIn": {
+        "additionalProperties": false,
+        "description": "MEH-4296: «אישור» or «מוכנה» on the orders the business ticked. Each\norder goes through the same move as its own button, one by one.",
+        "properties": {
+          "action": {
+            "enum": [
+              "confirm",
+              "ready"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "order_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Order Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "order_ids"
+        ],
+        "title": "BulkActionIn",
+        "type": "object"
+      },
+      "BulkActionOut": {
+        "description": "The orders that moved, as the board shows them, and how many of the\nticked ones were left as they were (a move not open to them now, a price\nto set after weighing, an hour to agree: each needs its own card).",
+        "properties": {
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orders",
+          "skipped"
+        ],
+        "title": "BulkActionOut",
+        "type": "object"
+      },
       "BusinessCustomerOut": {
         "description": "MEH-3561: one customer of the business, grouped by phone.",
         "properties": {
@@ -33571,6 +33623,63 @@
         "title": "SocialPostOutcomeIn",
         "type": "object"
       },
+      "SoldOutIn": {
+        "additionalProperties": false,
+        "description": "The product that ran out and the Israel day it ran out for.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "day"
+        ],
+        "title": "SoldOutIn",
+        "type": "object"
+      },
+      "SoldOutOut": {
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). marked: the product is now «אזל כרגע» (owner only).",
+        "properties": {
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Closed",
+            "type": "array"
+          },
+          "marked": {
+            "title": "Marked",
+            "type": "boolean"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed",
+          "closed",
+          "skipped",
+          "marked"
+        ],
+        "title": "SoldOutOut",
+        "type": "object"
+      },
       "StaffAcceptIn": {
         "properties": {
           "token": {
@@ -52115,6 +52224,53 @@
         ]
       }
     },
+    "/producers/me/product-orders/bulk": {
+      "post": {
+        "description": "MEH-4296: «אישור» or «מוכנה» on the orders the business ticked. Every\norder sends the same messages its own button would; the ones that could\nnot move are counted, not failed.",
+        "operationId": "bulk_action_producers_me_product_orders_bulk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkActionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Bulk Action",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/customer-messages": {
       "get": {
         "description": "MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an\norder, filled in with a sample order. Owner only, like /customers.",
@@ -52354,6 +52510,52 @@
           }
         ],
         "summary": "Get Orders Month",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/sold-out": {
+      "post": {
+        "operationId": "sold_out_day_producers_me_product_orders_sold_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoldOutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoldOutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Sold Out Day",
         "tags": [
           "product-orders"
         ]
