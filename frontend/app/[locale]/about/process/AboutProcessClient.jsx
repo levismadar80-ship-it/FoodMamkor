@@ -260,7 +260,7 @@ export default function AboutProcessClient() {
                   <SealCheck size={18} aria-hidden />
                   <span className="ms-[0.14em]">{t("tier.verified")}</span>
                 </span>
-                <span data-testid="process-badge-tooltip" className="inline-flex items-center gap-2 font-english italic text-base text-fg-muted">
+                <span data-testid="process-badge-tooltip" className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-english italic text-base text-fg-muted">
                   <Cursor size={14} aria-hidden />
                   {/* A node as a value renders fine; next-intl's types list only
                       tag functions and primitives, hence the cast. */}
