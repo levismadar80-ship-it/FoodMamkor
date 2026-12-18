@@ -10,6 +10,9 @@ import { judgeFonts } from "./font-gate";
 // cannot drift apart.
 import { copyTarget, type Messages } from "./copy-gate";
 import { expectElementShot } from "./element-shot";
+// Images come from a per-worker cache, not from the page's own fetch: a
+// stalled image server held page.goto's `load` past 30 s (PR #6759).
+import { HERO_URLS, imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec
@@ -312,6 +315,15 @@ async function preparePage(page: Page): Promise<void> {
     await route.fulfill({ status: 200, contentType: "application/json", body: PINNED_STATS });
   });
 
+  // The real bytes, so the unmasked hero keeps its baseline pixels; fetched by
+  // Node with retries, never by the page itself. The warm-up is best effort:
+  // a page that never shows the hero must not go red on it, and the route
+  // fetches again (and settle() names the URL) where one does.
+  await serveImagesFromCache(page);
+  await warmImages(HERO_URLS).catch(() => {
+    /* the route handler retries and reports; see settle() */
+  });
+
   await page.clock.setFixedTime(VRT_FIXED_TIME);
   await page.addInitScript(() => {
     try {
@@ -587,9 +599,13 @@ async function settle(page: Page): Promise<void> {
   // shot. The `.catch()` below keeps that non-fatal but does NOT make it cheap.
   // 5s is far above a normal settle, so a healthy run behaves exactly as before
   // and no baseline moves; it only caps the pathological case.
+  // An image the cache could not get is named here, not left as a pixel diff.
+  expect(imageRouteStats(page).failed, "[image-cache] images the page could not get").toEqual([]);
+
   await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {
     /* long-polling/streaming must not fail the shot — fonts are the gate */
   });
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- element shots measure their box once (snapToWholePixel in element-shot.ts) before toHaveScreenshot; a late shift after this point would be baked into the clip, and the baselines were taken with this beat.
   await page.waitForTimeout(500);
 }
 
@@ -671,6 +687,12 @@ test.describe("Visual parity — MEH-991", () => {
     // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
     await expectCopy(page, "home.location.near_me");
+    // The hero photo reached the page through the cache (image-cache.ts).
+    const images = imageRouteStats(page);
+    expect(
+      images.served.filter((url) => HERO_URLS.includes(url)),
+      "[image-cache] the hero photo did not come through the cache",
+    ).not.toEqual([]);
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
       // Live data: featured grid + events preview + homepage mini-map.
@@ -1026,8 +1048,38 @@ test.describe("Visual parity — MEH-991", () => {
   // reveal-gate now skips viewport-pinned (`position: fixed`) elements, and
   // vrt-update run 39774196249 regenerated about-desktop with every section
   // rendered. The `producer detail` desktop copy-gate note above still stands.
-  test("producer detail", async ({ page }, testInfo) => {
+  test("producer detail", async ({ page, baseURL }, testInfo) => {
     await preparePage(page);
+
+    // The fixture gallery uses CSS-sized, masked image cells. Freeze only
+    // its three optimizer responses: a 500 otherwise replaces an img with
+    // an unmasked fallback. Leave the browser CDN cache and all other routes alone.
+    if (!baseURL) throw new Error("producer detail visual fixture needs a baseURL");
+    const fixtureOrigin = new URL(baseURL).origin;
+    const fixtureImages = (JSON.parse(PRODUCER_FIXTURE) as { images: string[] }).images;
+    const fixtureSources = new Set(fixtureImages.flatMap((source) => [
+      source,
+      source.replace("/upload/", "/upload/f_auto,q_auto,c_limit,w_1200/"),
+    ]));
+    await page.route(
+      (url) => {
+        if (url.origin !== fixtureOrigin || url.pathname !== "/_next/image") return false;
+        const sources = url.searchParams.getAll("url");
+        return sources.length === 1 && fixtureSources.has(sources[0]);
+      },
+      async (route) => {
+        const request = route.request();
+        if (request.method() !== "GET" || request.resourceType() !== "image") {
+          await route.fallback();
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="100%" height="100%" fill="#ddd"/></svg>',
+        });
+      },
+    );
 
     // ── MEH-417 no-mocks EXCEPTION — scoped to VRT specs only (ticket §2.4) ──
     // frontend/e2e/CLAUDE.md:25 forbids mocks ("mocks hid real backend bugs for

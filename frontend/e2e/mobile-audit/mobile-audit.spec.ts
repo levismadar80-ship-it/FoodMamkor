@@ -106,8 +106,13 @@ for (const route of ROUTES) {
       .catch(() => null);
     const status = resp ? resp.status() : 0;
 
-    // Let client components hydrate + layout settle.
-    await page.waitForTimeout(2500);
+    // Let client components hydrate and the layout settle: the load event,
+    // the web fonts, then two frames so the first post-hydration layout is painted.
+    await page.waitForLoadState("load").catch(() => {});
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
     await page.evaluate(() => window.scrollTo(0, 0));
 
     const shotName = `${route.slug}__${viewport}.png`;
