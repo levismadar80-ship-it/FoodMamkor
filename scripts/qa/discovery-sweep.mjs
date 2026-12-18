@@ -440,7 +440,7 @@ async function main() {
         }
         const r = await screenChecks(page, `${vpName} ${path}`);
         row.problems.push(...r.problems);
-        row.metrics = r.discovery.metrics;
+        row.metrics = { ...r.discovery.metrics, placementMeasured: r.placement.metrics.measured, keyActions: r.placement.metrics.keyActions };
         // Controls and layout at this width, compared across widths at the end.
         const lay = await collectLayout(page, { openSheet: a.local });
         if (lay.error) row.problems.push("[NOT CHECKED] layout collection failed");
