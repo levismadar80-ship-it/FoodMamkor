@@ -164,8 +164,78 @@ reviewed() {
   answered "Reviewer" "$1" || grep -qiE "^#{2,3}[[:space:]].*(reviewer|independent review)" <<<"$1"
 }
 
+# Inspect declarations, not review truth. An explicit pending field cannot
+# be hidden by a positive line or link elsewhere in the body.
+incomplete_evidence() {
+  python3 -c '
+import re, sys
+
+pending = re.compile(
+    r"^(?:pending(?=$|[\s.:;,(!\[\-–—])|(?:not (?:yet )?(?:run|done|performed|completed|captured)|missing)(?=$|\s*[.:;,(!\[\-–—]))", re.I
+)
+no_capture = re.compile(
+    r"\b(?:the )?(?:line itself|changed (?:UI|state|feature)) is not in "
+    r"(?:them|the (?:screenshots|captures))\b", re.I
+)
+label = re.compile(r"^(reviewer|fable|security review|/security-review|screenshots|self-check|copy approved)\s*:\s*(.*)$", re.I)
+heading = re.compile(r"^#{1,6}\s+(.+)$")
+section = ""
+section_started = False
+fence = ""
+incomplete = set()
+
+def field(name):
+    return "security review" if name.lower() == "/security-review" else name.lower()
+
+def check_value(name, value):
+    copy_waiting = name == "copy approved" and re.match(
+        r"^not (?:yet )?approved(?=$|[\s.:;,(!\[\-–—])", value, re.I
+    )
+    if pending.search(value) or copy_waiting or (name == "screenshots" and no_capture.search(value)):
+        incomplete.add(name)
+
+for raw in sys.stdin:
+    line = raw.strip()
+    marker = re.match(r"^([\x60]{3,}|~{3,})", line)
+    if marker:
+        marker_type = marker.group(1)[0]
+        if not fence:
+            fence = marker_type
+        elif fence == marker_type:
+            fence = ""
+        continue
+    if fence or not line:
+        continue
+    h = heading.match(line)
+    if h:
+        line = h.group(1).strip()
+        section = ""
+        section_started = False
+    line = re.sub(r"^[-*]\s+", "", line).replace("**", "").strip()
+    m = label.match(line)
+    if m:
+        section = field(m.group(1)) if h else ""
+        check_value(field(m.group(1)), m.group(2).strip())
+        continue
+    names = {"reviewer", "independent review", "fable", "security review", "/security-review", "screenshots", "self-check", "copy approved"}
+    if h and line.lower() in names:
+        section = "reviewer" if line.lower() == "independent review" else field(line)
+        continue
+    if h and re.match(r"^fresh reviewer(?:\s*\(rule 5a\))?$", line, re.I):
+        section = "reviewer"
+        continue
+    if section and not section_started:
+        check_value(section, line)
+        section_started = True
+    elif section == "screenshots" and no_capture.search(line):
+        incomplete.add(section)
+
+print("\n".join(sorted(incomplete)))
+' <<<"$1"
+}
+
 check() {
-  local body labels files rc he diff_range="" diff_status=1 ui="" code="" router="" red="" missing=()
+  local incomplete body labels files rc he diff_range="" diff_status=1 ui="" code="" router="" red="" missing=()
   body="$(pr_body)"; rc=$?
   if [ "$rc" -eq 1 ]; then echo "pr-evidence-guard: skipped — not a pull request"; return 0; fi
   [ "$rc" -eq 3 ] && missing+=("this is a pull_request event but its payload could not be read")
@@ -194,24 +264,44 @@ check() {
     done <<<"$files"
     he="$(he_added)"; rc=$?
     [ "$rc" -eq 2 ] && missing+=("could not read the $HE_FILE diff")
+    incomplete="$(incomplete_evidence "$body")" ||
+      missing+=("could not check required evidence for explicit incomplete declarations")
     if [ -n "$ui" ]; then
+      if grep -qx "screenshots" <<<"$incomplete"; then
+        missing+=("rule 23: UI change ($ui) explicitly declares screenshots incomplete or missing the changed state")
+      fi
       screenshots_linked "$body" || missing+=("rule 23: UI change ($ui) but no 'Screenshots:' line with an https link to the 375 + 1440 captures (not committed since MEH-3534)")
+      if grep -qx "self-check" <<<"$incomplete"; then
+        missing+=("rule 38: UI change ($ui) but Self-check evidence is explicitly pending or incomplete")
+      fi
       answered "Self-check" "$body" || missing+=("rule 38: UI change ($ui) but no 'Self-check:' line in the PR body")
     fi
     if [ "$rc" -eq 0 ] && printf '%s\n' "$he" | has_hebrew; then
+      if grep -qx "copy approved" <<<"$incomplete"; then
+        missing+=("rule 22: Hebrew added to $HE_FILE but Copy approved evidence is explicitly pending or incomplete")
+      fi
       answered "Copy approved" "$body" || missing+=("rule 22: Hebrew added to $HE_FILE but no 'Copy approved:' line (where Sapir approved it)")
     fi
     if [ -n "$code" ]; then
+      if grep -qx "reviewer" <<<"$incomplete"; then
+        missing+=("rule 5a: $code changed but Reviewer evidence is explicitly pending or incomplete")
+      fi
       reviewed "$body" || missing+=("rule 5a: $code changed but no 'Reviewer:' line (the fresh reviewer subagent: model + what it found)")
     fi
     # Sapir 15/12/2026: RED review is Sonnet first, Fable only when needed
     # (testing.md «RED-tier PRs»). The PR still says what happened with Fable:
     # a 'Fable:' line, or a Reviewer line that names Fable.
+    if [ -n "$red" ] && grep -qx "fable" <<<"$incomplete"; then
+      missing+=("RED tier: $red changed but Fable evidence is explicitly pending or incomplete")
+    fi
     if [ -n "$red" ] && reviewed "$body" && ! answered "Fable" "$body" \
        && ! grep -iE "^([[:space:]]*([-*][[:space:]]+)?(\*\*)?Reviewer:|#{2,3}[[:space:]].*review).*fable" <<<"$body" >/dev/null; then
       missing+=("RED tier: $red changed but no 'Fable:' line (what Fable was asked and found, or 'Fable: not needed — <why>')")
     fi
     if [ -n "$router" ]; then
+      if grep -qx "security review" <<<"$incomplete"; then
+        missing+=("security.md: $router changed but Security review evidence is explicitly pending or incomplete")
+      fi
       answered "Security review" "$body" || missing+=("security.md: $router changed but no 'Security review:' line (/security-review findings, or 'no findings')")
     fi
   fi
@@ -240,6 +330,25 @@ self_test() {
   local ok=$'Self-check: ok\nReviewer: x\n'"$shots"
   local he='+  "x": "שלום",'
   echo "pr-evidence-guard --self-test"
+  run_case "explicit pending reviewer (with UI and router evidence present)" FAIL "$good"$'\n- **Reviewer:** pending (after CI)\nSecurity review: no findings' "run-e2e" "$ui"$'\nbackend/app/routers/orders.py' ""
+  run_case "pending reviewer only, test-only still requires reviewer" FAIL "Reviewer: pending" "" "frontend/__tests__/A.test.js" ""
+  run_case "explicit pending Fable despite completed Fable reviewer" FAIL $'Reviewer: Fable, no findings\nFable: pending' "run-e2e" "backend/alembic/versions/a.py" ""
+  run_case "explicit pending built-in security despite completed peer" FAIL $'Reviewer: Sonnet, no findings\nSecurity review: Sonnet covered the router, no findings\n/security-review: pending (router touched)' "run-e2e" "backend/app/routers/orders.py" ""
+  run_case "explicit pending security label" FAIL $'Reviewer: Sonnet\nSecurity review: pending' "run-e2e" "backend/app/routers/orders.py" ""
+  run_case "screenshots link explicitly excludes changed UI" FAIL "$ok"$' (core route captures; the line itself is not in them)' "run-e2e" "$ui" ""
+  run_case "screenshots heading marks missing changed state" FAIL $'Self-check: ok\nReviewer: Sonnet\n## Screenshots\nhttps://example.test/captures\nThe changed state is not in the captures.' "run-e2e" "$ui" ""
+  run_case "independent review heading explicitly pending" FAIL $'## Independent review\nPending (after CI)' "run-e2e" "backend/app/main.py" ""
+  run_case "completed reviewer mentions unrelated pending work" PASS $'Reviewer: Sonnet, no findings; CI pending\nFable: not needed — no open finding\nSecurity review: no findings' "run-e2e" "backend/app/auth.py" ""
+  run_case "docs-only pending labels impose no review scopes" PASS $'Reviewer: pending\nSecurity review: pending\nFable: pending\nScreenshots: pending' "" "docs/README.md" ""
+  run_case "completed review heading with resolved finding wording" PASS $'## Fresh reviewer (rule 5a)\nNo findings remain.\nMissing tests were added in the follow-up.' "run-e2e" "backend/app/main.py" ""
+  run_case "self-check pending on UI"            FAIL $'Screenshots: https://example.test/captures\nReviewer: Sonnet, no findings\n- **Self-check:** pending screenshots (390 + 1280)' "run-e2e" "$ui" ""
+  run_case "self-check not yet done despite older complete declaration" FAIL "$good"$'\nSelf-check: not yet done (current head)' "run-e2e" "$ui" ""
+  run_case "local self-check complete; hosted CI pending independently" PASS "$good"$'\nSelf-check: local checks complete; CI pending on head' "run-e2e" "$ui" ""
+  run_case "copy approval pending on added Hebrew" FAIL "$good"$'\n- **Copy approved:** pending — awaiting word-for-word approval.' "run-e2e" "$ui" "$he"
+  run_case "copy not yet approved under heading"  FAIL "$good"$'\n## Copy approved\nNot yet approved (current strings).' "run-e2e" "$ui" "$he"
+  run_case "generic UI copy exception 09/12 remains valid" PASS $'Self-check: done\nReviewer: Sonnet, no findings\nCopy approved: generic UI error copy (rule 22 exception, Sapir 09/12)'$'\n'"$shots" "run-e2e" "$ui" "$he"
+  run_case "copy approval pending on English-only diff is out of scope" PASS $'Reviewer: Sonnet, no findings\nCopy approved: pending\nSelf-check: pending' "" "frontend/messages/he.json" '+  "x": "English",'
+  run_case "docs-only pending copy and self-check are out of scope" PASS $'Copy approved: pending\nSelf-check: not yet done' "" "docs/README.md" ""
   run_case "docs-only PR, empty body"           PASS ""      ""        "docs/README.md" ""
   run_case "UI change with everything"          PASS "$good" "run-e2e" "$ui" ""
   run_case "Markdown under components only"     PASS "Reviewer: x" "run-e2e" "frontend/components/CLAUDE.md" ""
