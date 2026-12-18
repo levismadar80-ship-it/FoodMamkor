@@ -139,8 +139,8 @@ describe("Hebrew-matching consumers accept the code", () => {
     expect(approveGateReason({ code: "approval_phone_unverified", message: "x" })).toBe("phone");
     expect(approveGateReason({ code: "approval_photo_missing", message: "x" })).toBe("photo");
     expect(approveGateReason({ code: "slug_not_latin", message: "x" })).toBe(null);
-    expect(approveGateReason("לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ")).toBe("phone");
-    expect(approveGateReason("לא ניתן לאשר בית עסק ללא תמונה")).toBe("photo");
+    expect(approveGateReason("לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת.")).toBe("phone");
+    expect(approveGateReason("לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות.")).toBe("photo");
   });
 
   it.each([
@@ -149,7 +149,15 @@ describe("Hebrew-matching consumers accept the code", () => {
     ["known license", {"code":"approval_license_missing"}, "license"],
     ["legacy phone", "לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת.", "phone"],
     ["legacy photo", "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות.", "photo"],
-    ["legacy license", "לא ניתן לאשר בית עסק ללא רישיון", "license"],
+    ["legacy license (manufacture)", "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת.", "license"],
+    ["legacy license (manufacturer)", "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון יצרן ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת.", "license"],
+    ["unrelated license text", "העדכון של מספר הרישיון לא נשמר.", null],
+    ["unrelated WhatsApp text", "שליחת הודעת וואטסאפ נכשלה.", null],
+    ["incomplete photo detail", "לא ניתן לאשר בית עסק ללא תמונה.", null],
+    ["prefix before exact gate", "שגיאה: לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות.", null],
+    ["suffix after exact gate", "לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת. הודעה נוספת.", null],
+    ["newline after exact gate", "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות.\n", null],
+    ["unknown code with exact legacy detail", {code:"some_new_gate", message:"לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות."}, null],
     ["unknown ordinary", {"code":"some_new_gate"}, null],
     ["inherited constructor", {"code":"constructor"}, null],
     ["inherited toString", {"code":"toString"}, null],
