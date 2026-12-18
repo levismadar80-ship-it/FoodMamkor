@@ -15,7 +15,7 @@ State: **applied** 18/12 (shell fix below applied in 4c2173eb) by the Chrome kee
 The tag must equal `@playwright/test` in `frontend/package-lock.json`. `frontend/__tests__/WebkitCoreImage.test.js` fails otherwise (red on the staging file, and on the 1.65.2 tag once the lock is 1.66.0; green on the prepared file). A Playwright bump (#6768 → 1.66.0) moves the tag in the same PR.
 
 ## Check after applying
-- `sha256sum .github/workflows/e2e.yml` = `b7e679f2fe396106fe906437b5d5f2f2a3c07e299e189f75c8a622c88e37d8ea` (base staging bdadd21ae2; if staging moved, merge it first and re-run `git apply --check` on the diff, and the sum holds only on this base).
+- (superseded by the follow-up sum below, `79a7a43e…`, after the shell fix; this sum is the file before that fix) `sha256sum .github/workflows/e2e.yml` = `b7e679f2fe396106fe906437b5d5f2f2a3c07e299e189f75c8a622c88e37d8ea` (base staging bdadd21ae2; if staging moved, merge it first and re-run `git apply --check` on the diff, and the sum holds only on this base).
 - The PR's own WebKit core run (`run-e2e`): `Initialize containers` pulls the image, the install step takes seconds, and no `apt-get` line appears in its log.
 
 ## Diff
@@ -94,4 +94,4 @@ The tag must equal `@playwright/test` in `frontend/package-lock.json`. `frontend
 ## Follow-up 18/12: the container runs `sh`, not bash
 
 First container run (job 155101076868): install took 1 s, but the spec-list step died with `Syntax error: redirection unexpected`. A job in a container runs `run:` steps with `sh -e`, and the step uses `mapfile` and `< <(...)`. Fix: `defaults: run: shell: bash` on `e2e-webkit-core` (7 lines after the `container:` line; the image has bash, host runs already use it).
-Prepared file: `/mnt/project-files/ci/webkit-core-container-e2e.yml`, sha256 `79a7a43e0a6c981be34dbda835412be26fe1aa7118418d70bbab4c22715fa369` (on the branch file at cf7ab9e98b). Applied by the Chrome keeper in 4c2173eb, sha256 read back equal.
+Prepared file: `/mnt/project-files/ci/webkit-core-container-e2e.yml`, sha256 `79a7a43e0a6c981be34dbda835412be26fe1aa7118418d70bbab4c22715fa369` (on the branch file at cf7ab9e98b). Applied by the Chrome keeper in 4c2173eb, sha256 read back equal. The hunk is in git at 4c2173eb (`git show 4c2173eb -- .github/workflows/e2e.yml`); the Diff block above is the first patch only.
