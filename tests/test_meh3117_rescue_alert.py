@@ -24,7 +24,7 @@ from app.routers import rescue as rescue_module
 from app.services.rescue_emails import israel_hhmm
 from app.utils.clock import israel_today, utc_now
 
-_SUB = {"endpoint": "https://push.example/rs", "keys": {"p256dh": "x", "auth": "y"}}
+_SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/rs", "keys": {"p256dh": "x", "auth": "y"}}
 
 
 @pytest.fixture

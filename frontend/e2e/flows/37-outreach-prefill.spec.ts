@@ -355,8 +355,7 @@ test.describe("MEH-2238 — admin outreach list", () => {
     const row = page.locator("table tbody tr", { hasText: `אינסטגרם משובש ${RUN_TAG}` });
     await expect(row).toHaveCount(1, { timeout: 15_000 });
 
-    const href = await row.locator('a[href*="instagram.com"]').getAttribute("href");
-    expect(href).toBe("https://instagram.com/IG: mushroom.co.il");
+    await expect(row.locator('a[href*="instagram.com"]')).toHaveAttribute("href", "https://instagram.com/IG: mushroom.co.il");
   });
 
   test("duplicate lead — the modal shows the 409 message and offers no route to the original", async ({
@@ -459,8 +458,8 @@ test.describe("MEH-2238 — the owner opens the link", () => {
       await expect(
         page.getByTestId("register-details-city").getByRole("combobox"),
       ).toHaveValue("");
-      expect(await page.locator('input[value*="17703"]').count()).toBe(0);
-      expect(await page.locator('input[value*="yaar_mushrooms"]').count()).toBe(0);
+      await expect(page.locator('input[value*="17703"]')).toHaveCount(0);
+      await expect(page.locator('input[value*="yaar_mushrooms"]')).toHaveCount(0);
 
       assertNoConsoleErrors(errors);
     } finally {
@@ -510,7 +509,7 @@ test.describe("MEH-2238 — the owner opens the link", () => {
     // One character changed — same length, same charset, wrong token.
     const bad = (good[0] === "a" ? "b" : "a") + good.slice(1);
     expect(bad).not.toBe(good);
-    expect(bad.length).toBe(good.length);
+    expect(bad).toHaveLength(good.length);
 
     const { context, page, errors } = await openPrefillAsGuest(browser, bad);
     try {

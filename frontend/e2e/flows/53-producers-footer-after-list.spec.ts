@@ -36,6 +36,7 @@ test.describe("MEH-3874 /producers: the next page lands with the footer off scre
 
   // A test that fails before the release must not leave the request hanging.
   let release: () => void = () => {};
+
   test.afterEach(() => release());
 
   test("scroll to the last card: footer off screen, the append moves nothing in view", async ({ page }) => {

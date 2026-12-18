@@ -33,7 +33,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from app.config import AI_MENU_MODEL, ai_fast_request_kwargs
+from app.config import AI_MENU_MIN_MAX_TOKENS, AI_MENU_MODEL, ai_fast_request_kwargs
 from app.data.cities import STATIC_SPELLING_BY_KEY, canonical_city, city_key
 from app.limits import MAX_CITIES_PER_ZONE
 from app.services import ai_budget, ai_text, form_fill_windows
@@ -43,6 +43,7 @@ from app.services.description_writer import _TERMS
 from app.services.menu_reader import (
     _block,
     _get_client,
+    as_fast,
 )  # REUSES: one client, one image block
 from app.utils.clock import israel_today
 
@@ -446,7 +447,7 @@ def _places(f: dict[str, Any], raw: object, source: str, choices: Choices) -> An
 def _ask_model(
     fmap: dict[str, Any], text: str, choices: Choices
 ) -> dict[str, Any] | None:
-    client = _get_client()
+    client = as_fast(_get_client())  # MEH-4717: 20 s, one retry
     if client is None or not ai_budget.allow("fast"):  # MEH-3498
         return None
     prompt = _PROMPT.format(
@@ -509,7 +510,7 @@ def transcribe(media_type: str, data: bytes) -> str | None:
     try:
         response = client.messages.create(
             model=AI_MENU_MODEL,
-            max_tokens=4000,
+            max_tokens=AI_MENU_MIN_MAX_TOKENS,  # MEH-4717
             messages=[{"role": "user", "content": content}],
         )
     except Exception as exc:  # noqa: BLE001 — fail-open, she can paste instead

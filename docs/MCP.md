@@ -247,6 +247,8 @@ builder, or the grader misses a bad run.
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
 | `tests/test_meh2109_mcp_activities.py` | the activity tools: only what the public list shows, page URLs |
 | `tests/test_meh2109_mcp_core.py` | what both servers do alike: Origin, protocol version, argument check, crash, log line |
+| `tests/test_meh2109_mcp_contract.py` | the contract of every tool of every server, and one sha256 per tool against `docs/mcp-tool-fingerprints.json`: a change to a name, description, schema or hint fails the PR until the file is regenerated (`UPDATE_MCP_FINGERPRINTS=1`) |
+| `scripts/checks/mcp_journey.py` | live, every 30 min (`uptime.yml`): the ordering journey and every other public tool, each answer checked (`tests/test_mcp_journey_listing.py`) |
 
 **What both servers check before a tool runs (04/12/2026).**
 
