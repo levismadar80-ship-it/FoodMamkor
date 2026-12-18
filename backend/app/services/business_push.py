@@ -23,9 +23,10 @@ import logging
 import time
 from typing import Any
 
-from sqlalchemy import and_, or_
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, exists, or_
+from sqlalchemy.orm import Query, Session, aliased
 
+from app.limits import MAX_PUSH_DEVICES
 from app.models.business_push import BusinessPushSubscription
 from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
@@ -48,28 +49,33 @@ PUSH_BUDGET_SECONDS = 15
 _NAME_MAX = 40
 
 
-def live_subscriptions(db: Session, producer_id: Any) -> list[BusinessPushSubscription]:
-    """The business's browsers whose user still handles its orders: the owner
-    (users.producer_id), or a staff member whose membership is active."""
-    rows: list[BusinessPushSubscription] = (
+def _eligible_subscriptions(
+    db: Session, producer_id: Any
+) -> Query[BusinessPushSubscription]:
+    """Use the same owner/staff authorization as the order dashboard."""
+    linked_owner = aliased(User)
+    business_has_owner = exists().where(linked_owner.producer_id == producer_id)
+    active_staff = exists().where(
+        ProducerStaff.user_id == User.id,
+        ProducerStaff.producer_id == producer_id,
+        ProducerStaff.status == "active",
+    )
+    return (
         db.query(BusinessPushSubscription)
         .join(User, User.id == BusinessPushSubscription.user_id)
-        .outerjoin(
-            ProducerStaff,
-            and_(
-                ProducerStaff.user_id == BusinessPushSubscription.user_id,
-                ProducerStaff.producer_id == BusinessPushSubscription.producer_id,
-                ProducerStaff.status == "active",
-            ),
-        )
         .filter(
             BusinessPushSubscription.producer_id == producer_id,
-            or_(User.producer_id == producer_id, ProducerStaff.id.isnot(None)),
+            User.is_blocked.is_not(True),
+            or_(
+                and_(User.role == "producer", User.producer_id == producer_id),
+                and_(
+                    User.role.is_distinct_from("producer"),
+                    active_staff,
+                    business_has_owner,
+                ),
+            ),
         )
-        .order_by(BusinessPushSubscription.created_at)
-        .all()
     )
-    return rows
 
 
 def new_order_body(order: ProductOrder) -> str:
@@ -85,31 +91,49 @@ def new_order_body(order: ProductOrder) -> str:
 def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     """Push «הזמנה חדשה» to every live browser of the order's business.
     Returns how many pushes were attempted (all, unless PUSH_BUDGET_SECONDS ran
-    out first). A browser the push service calls
-    gone is deleted (in the caller's transaction). Never raises."""
+    out first). Gone subscriptions are deleted only if still unchanged.
+    Provider errors do not stop the rest of the sends."""
     # Call-time import, as routers/alerts.py does: tests replace the sender.
     from app.services.push import PUSH_GONE, send_push_notification
 
     if producer.is_test:
         return 0
-    rows = live_subscriptions(db, producer.id)
-    if not rows:
+    producer_id = producer.id
+    candidates = _eligible_subscriptions(db, producer_id)
+    ids = [
+        device_id
+        for (device_id,) in candidates.with_entities(BusinessPushSubscription.id)
+        .order_by(BusinessPushSubscription.created_at)
+        .limit(MAX_PUSH_DEVICES)
+    ]
+    if not ids:
         return 0
     body = new_order_body(order)
     started = time.monotonic()
     attempted = 0
-    for row in rows:
+    for device_id in ids:
+        # Recheck membership and the endpoint just before each provider call.
+        # A revocation after this read cannot recall an in-flight notification.
+        row = (
+            candidates.filter(BusinessPushSubscription.id == device_id)
+            .populate_existing()
+            .one_or_none()
+        )
+        if row is None:
+            continue
         if time.monotonic() - started >= PUSH_BUDGET_SECONDS:
             log.warning(
                 "[push] new-order push budget spent: %d of %d browsers",
                 attempted,
-                len(rows),
+                len(ids),
             )
             break
         attempted += 1
+        payload = dict(row.subscription)
+        saved_user, saved_at = row.user_id, row.updated_at
         try:
             outcome = send_push_notification(
-                dict(row.subscription),
+                payload,
                 title=NEW_ORDER_TITLE,
                 body=body,
                 url=ORDERS_URL,
@@ -120,5 +144,11 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
             log.warning("[push] new-order push raised (non-fatal)")
             continue
         if outcome == PUSH_GONE:
-            db.delete(row)
+            # Do not delete a device refreshed/reassigned during the send.
+            db.query(BusinessPushSubscription).filter(
+                BusinessPushSubscription.id == device_id,
+                BusinessPushSubscription.producer_id == producer_id,
+                BusinessPushSubscription.user_id == saved_user,
+                BusinessPushSubscription.updated_at == saved_at,
+            ).delete(synchronize_session=False)
     return attempted

@@ -366,6 +366,62 @@ def test_a_revoked_staff_members_device_hears_nothing(db, monkeypatch, pushes):
     assert calls == []
 
 
+def test_push_excludes_recipients_without_current_order_access(db, monkeypatch, pushes):
+    calls, _ = pushes
+    Wire(monkeypatch)
+    orphan = Shop(db)
+    add_device(db, orphan, staff_member(db, orphan), n="orphan")
+    orphan.owner.producer_id = None
+    wrong_role = Shop(db)
+    add_device(db, wrong_role, n="wrong-role")
+    wrong_role.owner.role = "consumer"
+    blocked_shop = Shop(db)
+    blocked_staff = staff_member(db, blocked_shop)
+    add_device(db, blocked_shop, blocked_staff, n="blocked")
+    blocked_staff.is_blocked = True
+    db.commit()
+    owe_now(db, due_order(db, orphan), "new_order", "email")
+    owe_now(db, due_order(db, wrong_role), "new_order", "email")
+    owe_now(db, due_order(db, blocked_shop), "new_order", "email")
+    outbox.dispatch_due(db)
+    assert calls == []
+
+
+def test_push_rechecks_later_devices_and_keeps_a_device_moved_during_send(
+    db, monkeypatch, pushes
+):
+    calls, result = pushes
+    Wire(monkeypatch)
+    shop, other = Shop(db), Shop(db)
+    first = add_device(db, shop, n="moved-during-send")
+    staff = staff_member(db, shop)
+    add_device(db, shop, staff, n="revoked-during-send")
+    first_id, new_business = first.id, other.producer.id
+    new_owner, staff_id = other.owner.id, staff.id
+
+    def move_and_revoke(_subscription):
+        with SessionLocal() as other_session:
+            saved = other_session.get(BusinessPushSubscription, first_id)
+            saved.producer_id = new_business
+            saved.user_id = new_owner
+            member = (
+                other_session.query(ProducerStaff)
+                .filter(ProducerStaff.user_id == staff_id)
+                .one()
+            )
+            member.status = "revoked"
+            other_session.commit()
+        return push.PUSH_GONE
+
+    result["value"] = move_and_revoke
+    owe_now(db, due_order(db, shop), "new_order", "email")
+    outbox.dispatch_due(db)
+    assert [call[0]["endpoint"] for call in calls] == [
+        sub_json("moved-during-send")["endpoint"],
+    ]
+    assert [row.id for row in devices(db, new_business)] == [first_id]
+
+
 # --- push.py: the dead-subscription signal --------------------------------------
 
 

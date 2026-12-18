@@ -39,7 +39,7 @@ class BusinessPushSubscription(Base):
         index=True,
     )
     # Who turned it on: the owner or a staff member. Read again at send time,
-    # so a revoked staff member's phone stops hearing orders at once.
+    # so subsequent authorization checks exclude revoked staff.
     user_id = Column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
