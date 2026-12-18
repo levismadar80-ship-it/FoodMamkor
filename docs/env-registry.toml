@@ -382,6 +382,22 @@ status = "active"
 set_in = []
 purpose = "Optional knob for an ops/docs script (see the script header)."
 
+[vars.LANDED_BASE]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional local branch-tracking ref for the PR landed-check; defaults to staging (MEH-4440)."
+
+[vars.LANDED_REPO]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional GitHub owner/repository override for the local PR landed-check (MEH-4440)."
+
 [vars.LEADS_SYNC_TOKEN]
 owner = "api"
 integration = "admin"

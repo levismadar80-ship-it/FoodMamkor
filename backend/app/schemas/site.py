@@ -16,6 +16,7 @@ from typing import Any, Literal
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from app.schemas.password import PasswordField
+from app.services.push_endpoint import is_push_service
 from app.services.sanitization import sanitize_text
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
@@ -258,6 +259,16 @@ class AlertPrefsIn(BaseModel):
     notify_new_post: bool = True
     whatsapp_opt_in: bool = False
     push_subscription: dict[str, Any] | None = None
+
+    @field_validator("push_subscription")
+    @classmethod
+    def _a_push_service(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        # The server POSTs each alert to this endpoint: only a browser's push
+        # service, never a host the request chose (SSRF).
+        if value is not None and not is_push_service(value.get("endpoint")):
+            # The 422 handler maps this to the approved generic invalid-details copy.
+            raise ValueError("invalid push service endpoint")
+        return value
 
 
 class AlertPrefsOut(BaseModel):

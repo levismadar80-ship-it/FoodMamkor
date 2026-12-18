@@ -107,9 +107,12 @@ if [ "${1:-}" = "--self-test" ]; then
     # frontend/e2e/screenshots.spec.ts:176 — the credential that motivated this
     # guard. Only the VALUE is substituted; the surrounding form is the repo's.
     # This case FAILED against the first version of this guard, which is how
-    # the missing method-call pattern was found. Do not delete it if that file
-    # is later cleaned: re-anchor it to another real occurrence instead. A
-    # synthetic-only suite proves the probe works on shapes I invented.
+    # the missing method-call pattern was found. The line itself left that file
+    # on 17/12 (MEH-4707: the spec now reads DEMO_ADMIN_PASSWORD); it is still
+    # in history at b4cbd79ebef:frontend/e2e/screenshots.spec.ts, and the same
+    # `.fill("<literal>")` form is live in frontend/e2e/flows/29-register-journey-a.spec.ts
+    # (with example.com values, which the guard allows). A synthetic-only suite
+    # proves the probe works on shapes I invented; keep this case.
     'await pwd.fill("s0me-real-looking-pw");' # guard-ok: self-test fixture, not a live credential
     'await email.fill("admin@somedomain.co.il");' # guard-ok: self-test fixture, not a live credential
   )

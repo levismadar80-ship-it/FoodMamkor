@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 // MEH-996 audit finding (family 7 — contradictory UI states, PRE-FOUND
 // 02/07 screenshot): on the producer dashboard group-buys page the
@@ -93,9 +93,7 @@ describe("dashboard empty state vs create form are mutually exclusive (MEH-996 f
     fireEvent.click(cta);
     // Header toggle now reads btn_close_form.
     fireEvent.click(screen.getByText("group_buys.dashboard.btn_close_form"));
-    await waitFor(() =>
-      expect(screen.getByText("group_buys.dashboard.empty_title")).toBeTruthy(),
-    );
+    expect(await screen.findByText("group_buys.dashboard.empty_title")).toBeTruthy();
   });
 
   it("recipes (sibling): opening the create form from the empty-state CTA hides the empty state", async () => {

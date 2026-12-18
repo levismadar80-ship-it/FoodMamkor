@@ -297,6 +297,7 @@ test.describe("unauthenticated visitor is redirected with a return target", () =
     const diag = watchLoginSubmit(page);
     await diag.beforeClick();
     const { response, attempts } = await diag.explain(() => withRateLimitRetry(submit, {
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- the backoff of a 429 retry, not a wait for the page
       sleep: (ms) => page.waitForTimeout(ms),
       onRetry: ({ attempt, waitMs }) => {
         // An annotation, not only a console line: a run that passes on the

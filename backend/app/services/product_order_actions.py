@@ -274,7 +274,7 @@ def _check_confirmable(
         detail = FINAL_TOTAL_TOO_HIGH_DETAIL
     if detail is not None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail
         )
 
 
@@ -338,7 +338,7 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
         # MEH-4390: accepting a proposal without a total (or a total of 0)
         # would confirm the request at 0 ₪ (buyer_accept_change).
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=CUSTOM_PROPOSAL_TOTAL_DETAIL,
         )
     now = utc_now()
