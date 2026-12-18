@@ -78,8 +78,9 @@ async function capture(tag) {
     // state where the deleted marker rule could ever have applied.
     await page.goto(`${BASE}/map`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__MAP_CENTER__ !== undefined, { timeout: 45_000 });
-    await page.waitForSelector(".mehamakor-marker-wrap, .mehamakor-cluster", { timeout: 30_000 });
-    await page.waitForTimeout(1500);
+    await page.locator(".mehamakor-marker-wrap, .mehamakor-cluster").first().waitFor({ timeout: 30_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const cards = page.getByText("עסק הדגמה — עשר נקודות");
     for (let i = 0; i < (await cards.count()); i += 1) {
       if (await cards.nth(i).isVisible()) {
@@ -87,15 +88,19 @@ async function capture(tag) {
         break;
       }
     }
-    await page.waitForTimeout(2500);
+    // Clicking a list card selects it on the map (a sheet that slides up on a
+    // phone, nothing new on desktop): wait for every running transition and
+    // animation to finish, whatever the viewport shows.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.screenshot({ path: path.join(OUT, `noop-map-${label}-${tag}.png`) });
 
     // producer page mini-map
     await page.goto(`${BASE}/producer/${DEMO_ID}`, { waitUntil: "domcontentloaded" });
-    await page.waitForSelector(".mehamakor-minimap-pin", { timeout: 30_000 });
-    await page.waitForTimeout(1500);
+    await page.locator(".mehamakor-minimap-pin").first().waitFor({ timeout: 30_000 });
     await page.locator(".leaflet-container").first().scrollIntoViewIfNeeded();
-    await page.waitForTimeout(800);
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.screenshot({ path: path.join(OUT, `noop-producer-${label}-${tag}.png`) });
     await browser.close();
   }

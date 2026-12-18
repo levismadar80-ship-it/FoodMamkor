@@ -123,6 +123,7 @@ test.describe("Login page console clean (MEH-274)", () => {
     await page.goto("/login");
     await page.waitForLoadState("domcontentloaded");
     // Give GSI scripts a moment to fire any auto-triggers
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- a console error must NOT appear while GSI loads; a bounded quiet window
     await page.waitForTimeout(2000);
 
     // MEH-1778: without GSI there is no callback that could fire the producer
@@ -145,6 +146,7 @@ test.describe("Login page console clean (MEH-274)", () => {
     // Mount #1 — /register renders GoogleAuthButton (RegisterClient.jsx:409).
     await page.goto("/register");
     await page.waitForLoadState("domcontentloaded");
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- a console error must NOT appear while GSI loads; a bounded quiet window
     await page.waitForTimeout(2000);
 
     test.skip(!(await gsiLoaded(page)), SKIP_REASON);
@@ -157,6 +159,7 @@ test.describe("Login page console clean (MEH-274)", () => {
       .first()
       .click();
     await page.waitForURL(/\/login/, { timeout: 15_000 });
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- a console error must NOT appear while GSI loads; a bounded quiet window
     await page.waitForTimeout(2000);
 
     // MEH-1784 step א — POSITIVE assertion, evaluated BEFORE the warning

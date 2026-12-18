@@ -283,7 +283,7 @@ def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
         or slot_to >= date.max
     ):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "orders_range_invalid",
                 "צריך לבחור תאריך התחלה ותאריך סיום, והסיום לא יכול להיות לפני ההתחלה",
@@ -291,7 +291,7 @@ def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
         )
     if (slot_to - slot_from).days >= MAX_RANGE_DAYS:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "orders_range_too_long",
                 "אפשר להציג עד {days} ימים בבת אחת",
@@ -600,7 +600,7 @@ def sold_out_day(  # noqa: PLR0913
     # date.max would overflow the day bounds.
     if not today <= body.day <= today + timedelta(days=SOLD_OUT_MAX_DAYS_AHEAD):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "sold_out_day_out_of_range",
                 "אי אפשר לסמן שמוצר נגמר ליום הזה. אפשר רק להיום או לימים הקרובים.",
