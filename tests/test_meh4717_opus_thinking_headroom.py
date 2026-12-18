@@ -4,11 +4,11 @@ On claude-opus-5-5 thinking cannot be turned off and runs adaptively at
 effort "medium" by default; its tokens count toward ``max_tokens``. A call
 capped at 1000 can spend the cap thinking and stop with
 ``stop_reason == "max_tokens"``, which every reader here treats as "could not
-read": the owner or admin just gets the manual path, with no error anywhere.
+read": the owner or admin gets the manual path, and the caller logs the stop.
 (docs: platform.claude.com «Adaptive thinking» / «Effort».)
 
 Each Opus call site is run with a fake client that records the request, and
-the request must ask for at least ``AI_MENU_MIN_MAX_TOKENS``.
+the request must ask for at least 8000 output tokens.
 """
 
 import json
@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.config import AI_MENU_MIN_MAX_TOKENS, AI_MENU_MODEL
+from app.config import AI_MENU_MODEL
 from app.services import form_filler, group_suggester, kashrut_cert_reader, menu_reader
 
 
@@ -82,9 +82,11 @@ def test_an_opus_call_leaves_room_for_thinking(monkeypatch, run):
     assert len(rec.calls) == 1, "the reader did not reach the model"
     sent = rec.calls[0]
     assert sent["model"] == AI_MENU_MODEL
-    assert sent["max_tokens"] >= AI_MENU_MIN_MAX_TOKENS, (
+    assert sent["max_tokens"] >= 8000, (
         f"max_tokens={sent['max_tokens']}: Opus 5.5 thinking counts toward it "
         "and can use it all before the answer (MEH-4717)"
     )
-    # Thinking cannot be disabled on this model (400); nothing may try.
-    assert sent.get("thinking", {}).get("type") != "disabled"
+    # Opus 5.5 accepts adaptive thinking only (also the default when omitted).
+    if "thinking" in sent:
+        assert sent["thinking"]["type"] == "adaptive"
+        assert "budget_tokens" not in sent["thinking"]

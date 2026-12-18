@@ -1,5 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
+import { producerPath } from "../../lib/producer-path.js";
+import { isSlugShaped } from "../../lib/slug.js";
+import staticRoutes from "../../lib/static-routes.json";
 
 /**
  * MEH-3987 — the page's own content is in the HTML the server sends.
@@ -53,6 +56,21 @@ function expectVisible(html: string, needle: string, path: string) {
 // against a backend with no open group and failed in CI (run 46545753536),
 // where the seed has one and its card read the clock. So the list also takes
 // one live business and one event from the public feeds, when there is one; which were found is written to the report.
+const OPEN_GROUP_BUYS_FEED = "/api/group-buys?status=open";
+
+async function openGroupBuyProducerPath(request: APIRequestContext, id: string): Promise<string> {
+  // This assertion covers the BUSINESS PAGE's SSR, not the UUID alias.
+  // On fail-open middleware, the alias can stream NEXT_REDIRECT in a 200
+  // document, which APIRequestContext cannot navigate like a browser.
+  const fresh = await request.get(`/api/producers/${encodeURIComponent(id)}`);
+  expect(fresh.status(), "control: the group buy's producer is readable").toBe(200);
+  const producer: { id?: string; slug?: string | null } = await fresh.json();
+  expect(producer.id, "control: producer belongs to the first open group buy").toBe(id);
+  const slug = typeof producer.slug === "string" && isSlugShaped(producer.slug) &&
+    !staticRoutes.routes.includes(producer.slug.toLowerCase()) ? encodeURIComponent(producer.slug) : null;
+  return producerPath({ id, slug })!;
+}
+
 const LIVE = [
   { feed: "/api/producers?limit=5", path: (r: { slug?: string; id: string }) => (r.slug ? `/${r.slug}` : `/producer/${r.id}`) },
   // No `/group-buys/<id>` row: that page hands its client component only the
@@ -62,8 +80,7 @@ const LIVE = [
   { feed: "/api/events/upcoming?limit=1", path: (r: { id: string | number }) => `/events/${r.id}` },
   // A business that has an open group buy: its page draws the group-buy row
   // from server data, and that row once read the clock (round-2 review).
-  // `/producer/<id>` answers 308 to the business's own address.
-  { feed: "/api/group-buys?status=open", path: (r: { producer_id?: string }) => `/producer/${r.producer_id}` },
+  { feed: OPEN_GROUP_BUYS_FEED, path: null },
 ];
 
 const PAGES = [
@@ -105,7 +122,9 @@ test.describe("MEH-3987 page content comes in the server HTML", () => {
       // the report instead of asserting on a page that does not exist.
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the backend's data, which this spec does not own; the count is in the report
       test.skip(rows.length === 0, `no row in ${live.feed} on this backend`);
-      const path = live.path(rows[0] as never);
+      const path = live.path
+        ? live.path(rows[0] as never)
+        : await openGroupBuyProducerPath(request, rows[0].producer_id!);
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);
       const html = await res.text();

@@ -94,7 +94,7 @@ run it locally: `npx playwright test <spec> --project=desktop
   PR adds a fetch to a page, grep the specs that stub that page and stub it too.
 - **Playwright's own best practices are linted (MEH-4707, Sapir 17/12).**
   `scripts/checks/e2e-playwright-lint-ratchet.mjs` runs eslint-plugin-playwright's
-  recommended set on all of `frontend/e2e`; the count only goes down. Wait for
+  recommended set on all of `frontend/e2e`, at zero findings: any new one fails. Wait for
   the outcome with a web-first assertion (`await expect(locator).toHaveCount(n)`,
   `toHaveAttribute`, `toBeHidden`), not `waitForTimeout` or a value read once
   (`expect(await loc.count()).toBe(n)`). A wait whose subject is time itself (a

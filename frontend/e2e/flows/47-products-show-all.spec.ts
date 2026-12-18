@@ -28,6 +28,7 @@
 import type { Page, Route } from "@playwright/test";
 
 import { expect, test } from "./_cloudinary-stub";
+import { layoutSettled } from "./_layout-settled";
 import { pickProducer, watchPageErrors, type FeedProducer } from "./_producer-fixture";
 import he from "../../messages/he.json";
 
@@ -152,6 +153,11 @@ test.describe("MEH-3021 — long product list collapses", () => {
     const count = Number(m![0]);
     expect(label).toBe(showAll(count));
 
+    // A visible toggle below the fold may still move during WebKit auto-scroll.
+    // Scroll first, then wait for the box, scroll offset and document height to
+    // agree across frames before the one real click (MEH-3449).
+    await toggle.scrollIntoViewIfNeeded();
+    await layoutSettled(toggle);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveText(he.producer.detail.sections.products.show_less);

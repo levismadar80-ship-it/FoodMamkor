@@ -407,11 +407,10 @@ AI_FAST_MODEL = "claude-haiku-5-5"
 AI_MENU_MODEL = "claude-opus-5-5"
 
 # MEH-4717: on claude-opus-5-5 thinking cannot be disabled, runs adaptively
-# at effort "medium" by default, and its tokens count toward max_tokens. Every
-# AI_MENU_MODEL call asks for at least this much, so the thinking cannot use
-# the whole cap and end the reply before the answer (stop_reason
-# "max_tokens", read by every caller as "could not read"). Tokens are billed
-# as used, so a higher cap costs nothing on a short answer.
+# at effort "medium" by default, and its tokens count toward max_tokens.
+# This floor gives the shorter readers more headroom; it does not prevent
+# every max_tokens stop. Output tokens (including thinking) are billed as
+# used, so requests that run longer can cost more.
 AI_MENU_MIN_MAX_TOKENS = 8000
 
 
