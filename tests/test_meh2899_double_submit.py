@@ -89,6 +89,7 @@ from datetime import datetime, timezone
 from app.models.models import Producer
 
 from conftest import auth_header, make_submit_ready_producer
+from app.api_errors import detail_text
 
 
 def _patch_side_effects(monkeypatch) -> dict[str, list]:
@@ -183,7 +184,7 @@ def test_second_submit_409_and_does_not_restart_the_sla_clock(client, db, monkey
     # Duplicate coverage (test_meh2100_draft_submit.py:392).
     assert second.status_code == 409, second.text
     # NEW: the body, not merely the status.
-    assert second.json()["detail"] == "אפשר לשלוח לבדיקה רק בית עסק שנמצא בטיוטה"
+    assert detail_text(second.json()["detail"]) == "אפשר לשלוח לבדיקה רק בית עסק שנמצא בטיוטה"
 
     db.expire_all()
     after = db.get(Producer, producer_id)

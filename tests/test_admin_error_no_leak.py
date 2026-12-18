@@ -56,8 +56,8 @@ def test_story_card_upload_failure_does_not_echo_exception(client, db):
         )
     assert resp.status_code == 500
     detail = resp.json()["detail"]
-    assert SENTINEL not in detail
-    assert detail == "העלאת התמונה נכשלה"
+    assert SENTINEL not in str(detail)
+    assert detail["code"] == "admin_image_upload_failed"
 
 
 def test_seed_cities_fetch_error_does_not_echo_exception(client, db):
@@ -68,8 +68,8 @@ def test_seed_cities_fetch_error_does_not_echo_exception(client, db):
         resp = client.post("/admin/seed-cities", headers=auth_header(admin))
     assert resp.status_code == 502
     detail = resp.json()["detail"]
-    assert SENTINEL not in detail
-    assert detail == "לא הצלחנו להביא את רשימת היישובים מ-data.gov.il"
+    assert SENTINEL not in str(detail)
+    assert detail["code"] == "admin_cities_fetch_failed"
 
 
 def test_seed_cities_parse_error_detail_is_only_our_keys_text(client, db):
@@ -97,7 +97,8 @@ def test_seed_cities_parse_error_detail_is_only_our_keys_text(client, db):
     ):
         resp = client.post("/admin/seed-cities", headers=auth_header(admin))
     assert resp.status_code == 502
-    assert (
-        resp.json()["detail"]
-        == "הרשומות התקבלו אך לא נמצאה בהן עמודת שם יישוב: keys: foo"
-    )
+    detail = resp.json()["detail"]
+    assert detail["code"] == "admin_cities_no_name_column"
+    # MEH-1943: the param must reach JSON as text (an exception object made it a 500).
+    assert detail["params"] == {"found_keys": "keys: foo"}
+    assert detail["message"] == "הרשומות התקבלו אך לא נמצאה בהן עמודת שם יישוב: keys: foo"

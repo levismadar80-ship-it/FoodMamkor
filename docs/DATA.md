@@ -1824,9 +1824,11 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > **MEH-1943 — the error contract for new errors.** A new error a person reads is
 > `detail = {code, message, params}`, built by `api_error_detail()` in
 > `backend/app/api_errors.py`. Its copy is `error.api.<code>` in
-> `frontend/messages/he.json` (the same words as `message`) and `en.json`;
-> `errorMessage()` in `frontend/lib/errors.js` renders that key, any other consumer
-> renders `message`. `scripts/checks/backend-error-copy-guard.sh` holds it. Codes
+> `frontend/messages/he.json` and `en.json`. The site renders that key for every
+> `detailToMessage()` / `errorMessage()` call (`frontend/lib/errors.js`, resolver
+> registered site-wide by `frontend/components/ApiErrorCopyBridge.jsx`, 16/12).
+> `message` is a plain fallback for the MCP servers, API clients and server code:
+> it need not equal he.json, and holds only `{name}` placeholders from `params`. `scripts/checks/backend-error-copy-guard.sh` holds it. Codes
 > today: badge_request_pending, distance_sort_needs_location,
 > email_change_needs_password, order_no_show_too_early,
 > order_paid_mark_not_payable, orders_on_behalf_needs_business_id, city_not_served,
@@ -2264,7 +2266,7 @@ POST   /producers/me/name-change-requests        producer  — MEH-1872 file a b
 GET    /producers/me/name-change-requests        producer  — own request history, newest first (60/min)
 GET    /producers/me/social-consent              producer  — MEH-3326: the owner's brand-post consent {on, source, at, queued_post} (60/min)
 PUT    /producers/me/social-consent              producer  — MEH-3326: {on}. On stamps social_consent_at + source «dashboard» (an existing consent keeps its first date and source); off clears both and cancels this business's queued social_posts row; on, for a business already approved, queues its post (MEH-3327) (10/min)
-PUT    /admin/producers/{producer_id}/social-consent admin — MEH-3326: {on}, a yes given on WhatsApp → source «whatsapp_admin»; same off rule; unknown business → 404 video_business_not_found (the shared «בית עסק לא נמצא» code) (60/min)
+PUT    /admin/producers/{producer_id}/social-consent admin — MEH-3326: {on}, a yes given on WhatsApp → source «whatsapp_admin»; same off rule; unknown business → 404 business_not_found (the shared «בית עסק לא נמצא» code) (60/min)
 GET    /admin/social-posts?view=open|done         admin     — MEH-3327: posts for Mehamakor's Instagram/Facebook. open = queued, soonest first; done = published|failed|skipped|cancelled, newest first; at most 200. Each row carries the business's current name, slug and status (null after a delete) (60/min)
 POST   /admin/social-posts/{post_id}/outcome      admin     — MEH-3327: {status: published|failed|skipped, via (metricool|meta, required for published), external_post_id, post_url (https on instagram.com / facebook.com), error (required for failed)}. Only a queued post, or a cancelled one being marked published (it went out before the cancel; a day already taken → 409 social_post_day_taken); else 409 social_post_not_queued; unknown → 404 social_post_not_found. Blank strings are stored as null. published (not a late one) mails the business owner the post link (`notify_owner_brand_post`) (60/min)
 GET    /producers/me/video                       producer  — MEH-339: the owner's video card {live, pending, pending_at, rejection_reason, status} (60/min)
