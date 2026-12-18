@@ -20,10 +20,12 @@ when its paths match the `backend` filter in `.github/workflows/pr-checks.yml`
 is applied, a PR that changes only `frontend/package.json`, `frontend/messages/*.json`
 or `docs/privacy/*.tsv` skips them, and the break shows first on the next run that
 does start pytest, after the merge (PR #6758).
-After it is applied, those files start pytest too. A PR that changes only frontend
-source (a new outside host or environment variable in `frontend/app`,
-`components`, `lib` or `hooks`) still skips them; the rule-5a reviewer and the
-`Privacy:` line hold that case.
+After it is applied, those files start pytest too, and a PR that changes only
+frontend source (a new outside host or environment variable in `frontend/app`,
+`components`, `lib` or `hooks`) runs `tests/test_privacy_recipients.py` in the
+no-database leg `Frontend-reading tests (pytest, no DB)`, which `CI gate` requires
+on such a PR. `tests/test_privacy_column_ledger.py` reads only named files, which
+the filter lists.
 
 ## The three questions behind a `Privacy:` line
 
