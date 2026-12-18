@@ -44,6 +44,7 @@
  * — so the report's FIRST error is this message, not a locator timeout.
  */
 import type { BrowserContext, Page, Route } from "@playwright/test";
+import { forwardReal } from "./_forward-real";
 
 const ME_PATH = /\/api\/producers\/me(\/|$)/;
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -238,7 +239,9 @@ export async function guardFakeToken401(context: BrowserContext, specFile: strin
       }
       try {
         if (response.status() === 401) rejected.push(`${req.method()} ${pathname}`);
-        await route.fulfill({ response });
+        // Snapshot bytes before fulfill; Playwright may dispose the fetched response in between.
+        // If even the snapshot fails, surface the failure: this request must never be resent.
+        await forwardReal(route, response, { bodyReadFailure: "throw" });
       } finally {
         try {
           await response.dispose();

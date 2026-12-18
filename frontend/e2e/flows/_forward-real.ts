@@ -11,10 +11,17 @@ import type { APIResponse, Route } from "@playwright/test";
 
 const WIRE = new Set(["content-encoding", "content-length", "transfer-encoding"]);
 
-/** Fulfill with `real`'s status, headers and body; `null` when it can't be read (the caller falls back). */
-export async function forwardReal(route: Route, real: APIResponse | null): Promise<true | null> {
+/**
+ * Fulfill with the fetched status, headers and decoded body. Legacy fallback
+ * callers get null for an unreadable body; strict callers cannot resend it.
+ */
+export async function forwardReal(
+  route: Route,
+  real: APIResponse | null,
+  { bodyReadFailure = "return-null" }: { bodyReadFailure?: "throw" | "return-null" } = {},
+): Promise<true | null> {
   if (!real) return null;
-  const body = await real.body().catch(() => null);
+  const body = bodyReadFailure === "throw" ? await real.body() : await real.body().catch(() => null);
   if (!body) return null;
   const headers = Object.fromEntries(Object.entries(real.headers()).filter(([k]) => !WIRE.has(k.toLowerCase())));
   await route.fulfill({ status: real.status(), headers, body });
