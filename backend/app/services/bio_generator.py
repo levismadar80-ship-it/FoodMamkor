@@ -44,9 +44,13 @@ def _get_client() -> Any:
     try:
         import anthropic
 
+        # MEH-4717: the owner waits on this click. The SDK default (600 s, two
+        # retries) let one stuck call hold the request for minutes; the fast
+        # tier answers in a few seconds, so 20 s and one retry.
         _client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(),
+            http_client=anthropic.DefaultHttpxClient(timeout=20.0),
+            max_retries=1,
         )
         return _client
     except Exception as e:

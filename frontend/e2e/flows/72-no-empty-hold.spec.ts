@@ -1,4 +1,4 @@
-import { test, expect } from "./_cloudinary-stub";
+import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
@@ -46,7 +46,8 @@ type Known = { page: RegExp; where: RegExp; reason: string; card: string };
 const KNOWN: readonly Known[] = [];
 
 async function holdsOn(browser: Browser, path: string, phone: boolean) {
-  const ctx = await browser.newContext(
+  const ctx = await freshContext(
+    browser,
     phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } },
   );
   try {
