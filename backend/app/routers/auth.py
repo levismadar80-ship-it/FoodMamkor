@@ -440,7 +440,7 @@ def google_auth(
 
     google_id = user_info["sub"]
     email = user_info.get("email", "")
-    name = user_info.get("name", "")
+    name = (user_info.get("name") or "")[:200]  # MEH-4443: users.name is String(200)
 
     # Check if user exists by google_id or email
     is_new = False
