@@ -3795,6 +3795,9 @@ PUT    /users/me/favorites/{producer_id}/alerts   any logged-in user, 60/min. Bo
                                  400 «יש לשמור את בית העסק במועדפים תחילה» when the business is not in the
                                  caller's favorites; 422 «יש להזין מספר טלפון כדי להפעיל עדכונים בוואטסאפ»
                                  when whatsapp_opt_in is true and the user has no phone.
+                                 422 when push_subscription.endpoint is not a browser push service
+                                 (services/push_endpoint.py: https, FCM / Mozilla / Apple / WNS host
+                                 only; SSRF guard, MEH-4650 follow-up). Nothing in the request is saved.
 
 POST   /category-requests        public (a token is optional), 5/hour. Body {requested_name (1-100,
                                  3+ letters), examples? (≤300)}. A `producer_id` in the body is ignored:
