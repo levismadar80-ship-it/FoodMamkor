@@ -89,8 +89,7 @@ def test_every_anthropic_http_client_names_a_timeout():
     bad = [
         f"{path}:{c.lineno}"
         for path, _, c in _calls()
-        if _dotted(c.func).endswith("DefaultHttpxClient")
-        and not _has_kw(c, "timeout")
+        if _dotted(c.func).endswith("DefaultHttpxClient") and not _has_kw(c, "timeout")
     ]
     assert bad == []
 
@@ -142,7 +141,10 @@ def test_web_push_passes_its_timeout(monkeypatch):
     monkeypatch.setattr(settings, "vapid_private_key", "k")
     monkeypatch.setattr(settings, "vapid_public_key", "p")
     monkeypatch.setattr(outbound_guard, "push_allowed", lambda: True)
-    push.send_push_notification({"endpoint": "https://x"}, title="t", body="b")
+    # A real push-service host: the SSRF check (push_endpoint) drops any other.
+    push.send_push_notification(
+        {"endpoint": "https://fcm.googleapis.com/fcm/send/x"}, title="t", body="b"
+    )
     assert seen["timeout"] == push.PUSH_TIMEOUT_S
 
 
