@@ -706,7 +706,8 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     # producer.is_test or user.is_test, captured before the session closes.
     (
         "routers/producer_owner_invite.py",
-        "accept_owner_invite",
+        # MEH-4715: the route's DB tail runs in a worker thread, in this helper.
+        "_claim_and_create",
         "add_task(send_email)",
     ): (
         1,

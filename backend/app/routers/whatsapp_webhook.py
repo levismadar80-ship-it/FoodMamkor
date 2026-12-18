@@ -49,6 +49,7 @@ from app.rate_limit import limiter
 from app.services.whatsapp import send_text
 from app.services import order_destination_verify
 from app.services import product_order_arrival
+from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
 
@@ -252,7 +253,9 @@ async def webhook_receive(
         )
         return Response(status_code=200)
 
-    counters = _process_entries(db, entries)
+    # MEH-4715: every insert, lookup and the opt-out reply (a sync call to
+    # Meta) run in the thread pool, off the event loop.
+    counters = await run_db_worker_anyio(_process_entries, db, entries)
     if any(counters.values()):
         logger.info(
             "[WEBHOOK] tick persisted=%d duplicates=%d failed=%d "
