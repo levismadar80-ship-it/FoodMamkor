@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-92 tables, 1140 columns.
+92 tables, 1141 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -94,7 +94,7 @@
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
-| `products` | 43 | catalog_connections, producers |
+| `products` | 44 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -2075,6 +2075,7 @@
 | `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
 | `is_draft` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `hidden_by_admin_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `source_image_url` | `TEXT` | yes |  |  | business |
 | `source_producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
 | `connection_id` | `UUID` | yes |  | FK → `catalog_connections.id` ON DELETE SET NULL | business |

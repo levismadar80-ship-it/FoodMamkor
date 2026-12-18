@@ -4,6 +4,7 @@
  * (Israel is UTC+2 in December).
  */
 import { describe, it, expect } from "vitest";
+import { parseHours } from "@/lib/hours";
 import { storeOpenStatus } from "@/lib/store-open-status";
 
 // Thursday 10 Dec 2026.
@@ -59,5 +60,72 @@ describe("storeOpenStatus", () => {
     expect(storeOpenStatus(null, at("10:00"))).toBeNull();
     expect(storeOpenStatus(shop(WEEK, { has_physical_location: false }), at("10:00"))).toBeNull();
     expect(storeOpenStatus(shop(WEEK, { by_arrangement: true }), at("10:00"))).toBeNull();
+  });
+});
+
+// Review 12/12 (Sapir's release review): three cases the first version got wrong.
+describe("storeOpenStatus — past midnight, 24/7 and the tapped pin (review 12/12)", () => {
+  it("open until midnight reads open all evening, closing soon only in the last hour", () => {
+    expect(storeOpenStatus(shop("Sun-Sat 18:00-00:00"), at("20:00"))).toEqual({ kind: "open", until: "00:00" });
+    expect(storeOpenStatus(shop("Sun-Sat 18:00-24:00"), at("20:00"))).toEqual({ kind: "open", until: "00:00" });
+    expect(storeOpenStatus(shop("Sun-Sat 18:00-00:00"), at("23:30"))).toEqual({ kind: "closing_soon", until: "00:00" });
+  });
+
+  it("a range past midnight is open after midnight, into the next day", () => {
+    expect(storeOpenStatus(shop("Thu 18:00-02:00"), at("23:30"))).toEqual({ kind: "open", until: "02:00" });
+    // Friday 01:30, still Thursday night's opening.
+    expect(storeOpenStatus(shop("Thu 18:00-02:00"), new Date("2026-12-11T01:30:00+02:00"))).toEqual({
+      kind: "closing_soon",
+      until: "02:00",
+    });
+  });
+
+  it("24/7 is open with no closing time, never «closing soon»", () => {
+    expect(storeOpenStatus(shop("Sun-Sat 00:00-24:00"), at("23:30"))).toEqual({ kind: "open", until: null });
+  });
+
+  it("a market stand or pickup pin reads its own hours, not the shop's", () => {
+    const p = shop(WEEK); // the shop is open Thursday 09:00-19:00
+    const stall = { kind: "market_stand", opening_hours: "Fri 08:00-13:00" };
+    expect(storeOpenStatus(p, at("10:00"), stall)).toEqual({ kind: "closed", when: "tomorrow", time: "08:00" });
+    expect(storeOpenStatus(p, at("10:00"), { kind: "pickup", opening_hours: null })).toBeNull();
+    expect(storeOpenStatus(p, at("10:00"), { kind: "branch" })).toEqual({ kind: "open", until: "19:00" });
+  });
+});
+
+describe("weekly boundary, Jerusalem DST and missing pin hours", () => {
+  it("carries Saturday into Sunday in Jerusalem summer time, with a strict closing boundary", () => {
+    const p = shop("Sat 22:00-02:00, Sun 02:00-03:00");
+    // Saturday 22:30 UTC = Sunday 01:30 in Israel in July.
+    expect(storeOpenStatus(p, new Date("2026-07-11T22:30:00Z"))).toEqual({ kind: "open", until: "03:00" });
+    expect(storeOpenStatus(p, new Date("2026-07-11T23:00:00Z"))).toEqual({ kind: "closing_soon", until: "03:00" });
+    expect(storeOpenStatus(p, new Date("2026-07-12T00:00:00Z"))).toMatchObject({ kind: "closed" });
+  });
+
+  it("does not infer hours for pickup or market pins with missing or blank schedules", () => {
+    const p = shop(WEEK);
+    for (const pin of [{ kind: "pickup" }, { kind: "market_stand", opening_hours: " " }]) {
+      expect(storeOpenStatus(p, at("10:00"), pin)).toBeNull();
+    }
+    expect(storeOpenStatus(p, at("10:00"), null)).toEqual({ kind: "open", until: "19:00" });
+  });
+});
+
+describe("overnight owner text and malformed clock ranges", () => {
+  it("reads a Hebrew overnight schedule without changing the legacy parser mode", () => {
+    const hours = "ה׳ 18:00-02:00";
+    expect(parseHours(hours)).toBeNull();
+    expect(storeOpenStatus(shop(hours), at("23:30"))).toEqual({ kind: "open", until: "02:00" });
+  });
+
+  it("does not treat equal or invalid clock times as confirmed opening hours", () => {
+    for (const hours of ["Thu 18:00-18:00", "Thu 99:30-02:00", "Thu 18:60-02:00", "Thu 24:00-02:00"]) {
+      expect(storeOpenStatus(shop(hours), at("23:30"))).toBeNull();
+    }
+  });
+
+  it("joins every overlapping interval after the Saturday/Sunday boundary", () => {
+    const p = shop("Sat 22:00-04:00, Sun 00:00-01:00 02:00-05:00");
+    expect(storeOpenStatus(p, new Date("2026-12-13T01:30:00+02:00"))).toEqual({ kind: "open", until: "05:00" });
   });
 });

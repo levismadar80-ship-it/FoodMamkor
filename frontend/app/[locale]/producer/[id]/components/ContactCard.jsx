@@ -381,7 +381,9 @@ export default function ContactCard({ producer, isVacation }) {
               // the card, the button and the channels read as one unit.
               single
                 ? "flex flex-col gap-1 mt-4"
-                : "contact-channel-grid grid grid-cols-4 gap-x-1 gap-y-3 mt-5 [overflow-wrap:anywhere]"
+                // Preserve four tracks at normal size, but reflow when the
+                // 2.75rem circles no longer fit at enlarged text (MEH-4300).
+                : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(22%,2.75rem)),1fr))] gap-x-1 gap-y-3 mt-5 [overflow-wrap:anywhere]"
             }
             // MEH-3191: no list roles — a listitem role on an <a> replaces the
             // link role (axe aria-allowed-role), so a screen reader lost "link".
@@ -446,9 +448,9 @@ export default function ContactCard({ producer, isVacation }) {
                   // the accessible name is the name alone, not "name + icon".
                   aria-label={t(`producer.detail.contact_card.aria.${labelKey}`)}
                   onClick={(e) => onChannelClick(e, channel)}
-                  className="group flex flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+                  className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <span className="flex items-center justify-center w-11 h-11 rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
+                  <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
                     <Icon size={18} aria-hidden="true" />
                   </span>
                   {t(`producer.detail.contact_card.aria.${labelKey}`)}
@@ -465,9 +467,9 @@ export default function ContactCard({ producer, isVacation }) {
                 aria-expanded="false"
                 aria-label={t("producer.detail.contact_card.more_aria")}
                 data-testid="contact-channels-more"
-                className="group flex flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+                className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <span className="flex items-center justify-center w-11 h-11 rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
+                <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
                   <DotsThree size={18} weight="bold" aria-hidden="true" />
                 </span>
                 {t("producer.detail.contact_card.more")}
@@ -476,8 +478,8 @@ export default function ContactCard({ producer, isVacation }) {
 
             {/* MEH-1583: the revealed number is the LAST child of the same
                 container and wears ROW_ANATOMY, so it reads as one more row
-                rather than a pill wedged between circles. w-full + the
-                container's flex-wrap put it on its own line under any
+                rather than a pill wedged between circles. The full grid span puts
+                it on its own line under any
                 surviving circles. dir="ltr" + .numeric sit on the NUMBER SPAN
                 only — on the row they would flip the icon to the visual end in
                 RTL; on the span they just stop the digits reordering. Still a
@@ -487,10 +489,10 @@ export default function ContactCard({ producer, isVacation }) {
                 href={linkHref(contactHref("phone", producer))}
                 {...previewInert}
                 data-testid="revealed-phone"
-                className={`${ROW_ANATOMY} ${single ? "" : "col-span-4"} text-primary-dark focus-visible:ring-2 focus-visible:ring-primary`}
+                className={`${ROW_ANATOMY} ${single ? "" : "col-span-full"} text-primary-dark focus-visible:ring-2 focus-visible:ring-primary`}
               >
                 <Phone size={18} className="shrink-0" aria-hidden="true" />
-                <span dir="ltr" className="numeric">
+                <span dir="ltr" className="numeric min-w-0 [overflow-wrap:anywhere]">
                   {producer.phone.trim()}
                 </span>
               </ExternalLink>

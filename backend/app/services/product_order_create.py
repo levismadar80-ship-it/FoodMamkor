@@ -236,6 +236,7 @@ def order_lines(
             Product.id.in_(list(wanted)),
             Product.producer_id == body.producer_id,
             Product.is_draft.is_(False),  # MEH-2312: a draft cannot be ordered
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
             Product.is_orderable.is_(True),
             Product.in_stock.is_(True),
             Product.price_min.isnot(None),
@@ -279,7 +280,7 @@ def order_lines(
         )
         if resolved in seen:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=DUPLICATE_PRODUCT_DETAIL,
             )
         seen.add(resolved)
@@ -470,7 +471,7 @@ def _phone_proof(
         return None
     if body.code is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=phone_codes.CODE_WRONG_DETAIL,
         )
     return phone_codes.check_code(db, phone, body.code)
@@ -496,7 +497,7 @@ def _check_alcohol(
     has_alcohol = any(line.contains_alcohol for line in lines)
     if has_alcohol and not body.age_declared:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=AGE_DETAIL
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=AGE_DETAIL
         )
     if has_alcohol and not slot.alcohol_ok:
         raise _conflict(ALCOHOL_SLOT_DETAIL)
@@ -548,7 +549,7 @@ def spend_code(
     if not phone_codes.consume(db, code_row):
         db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=CODE_USED_DETAIL
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=CODE_USED_DETAIL
         )
     if user is not None:
         user_phone_verify.keep_order_proved_phone(user, phone)

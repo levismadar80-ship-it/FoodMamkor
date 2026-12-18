@@ -33,7 +33,7 @@
 7. **שינוי שם תמיד בשלושה צעדים (expand, migrate, contract):** (א) כל קורא של השם (קוד, סקריפטים, runbook) קורא את החדש ונופל לישן, ומדפיס איזה **שם** נמצא; פריסה. (ב) מוסיפים את החדש בפלטפורמה עם אותו ערך ומאמתים מהלוג שהשם החדש הוא זה שנקרא. (ג) רק אחרי שהקוד בלי fallback רץ פעם אחת וחלון ה-rollback עבר: מוחקים את הישן. מחיקה ב-production רק באישור ספיר.
 8. **שירות חדש לא מעתיק את כל המשתנים.** מוסיפים רק את מה שהשירות קורא לפי המרשם, וכל ערך משותף נכתב כהפניה (`${{FoodMamkor.NAME}}`) ולא כעותק, כך שהחלפת מפתח מגיעה לכולם ומחיקה בשירות אחד לא נשכחת בשני. כך נוצרו ממצאים 2, 3 ו-5.
 
-**שינוי השם של R2 לגיבוי, בפירוט** (ממצא 1): (א) **נעשה ב-MEH-4234, PR שני:** PR אחד משנה את `scripts/backup_production_db.py`, ‏`scripts/restore_from_backup.py` ואת ה-runbook ב-`docs/DEPLOYMENT.md` ביחד. ה-fallback יושב בתוך בדיקת `REQUIRED_ENV_VARS` (שיוצאת עם קוד 3 כשחסר משתנה), והסקריפט רושם בלוג `R2_BACKUP_ACCESS_KEY_ID` או `R2_BACKUP_ACCESS_KEY_ID read from R2_ACCESS_KEY_ID (legacy name)`. (ב) מוסיפים `R2_BACKUP_ACCESS_KEY_ID`, ‏`R2_BACKUP_SECRET_ACCESS_KEY`, ‏`R2_BACKUP_BUCKET` ב-backup-cron production, מוודאים שהשירות נפרס מחדש, ומחכים לריצה מתוזמנת אחת: check-in ירוק ב-Sentry, אובייקט חדש בדלי, ובלוג השם החדש. (ג) PR שמסיר את ה-fallback, ריצה מתוזמנת נוספת, ורק אז מחיקת השמות הישנים.
+**שינוי השם של R2 לגיבוי, בפירוט** (ממצא 1): (א) **נעשה ב-MEH-4234, PR שני:** PR אחד משנה את `scripts/backup_production_db.py`, ‏`scripts/restore_from_backup.py` ואת ה-runbook ב-`docs/DEPLOYMENT.md` ביחד. ה-fallback יושב בתוך בדיקת `REQUIRED_ENV_VARS` (שיוצאת עם קוד 3 כשחסר משתנה), והסקריפט רושם בלוג `Env R2_BACKUP_ACCESS_KEY_ID read from R2_BACKUP_ACCESS_KEY_ID` או `Env R2_BACKUP_ACCESS_KEY_ID read from R2_ACCESS_KEY_ID (legacy name)`. (ב) מוסיפים `R2_BACKUP_ACCESS_KEY_ID`, ‏`R2_BACKUP_SECRET_ACCESS_KEY`, ‏`R2_BACKUP_BUCKET` ב-backup-cron production, מוודאים שהשירות נפרס מחדש, ומחכים לריצה מתוזמנת אחת: check-in ירוק ב-Sentry, אובייקט חדש בדלי, ובלוג השם החדש. (ג) PR שמסיר את ה-fallback, ריצה מתוזמנת נוספת, ורק אז מחיקת השמות הישנים.
 
 ## ממצאים, 03/12/2026 (מהמלאי של Railway, Vercel ו-workflows)
 
@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 26 direct backend reads · 27 frontend (site) · 27 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
+56 Settings fields · 26 direct backend reads · 27 frontend (site) · 29 frontend (tests and tooling) · 40 ops scripts · 20 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -153,7 +153,7 @@
 |---|---|
 | `BACKEND_URL` | `next.config.js` |
 | `EDGE_PROXY_SECRET` | `middleware.js` |
-| `NEXT_PHASE` | `lib/map-ssr-producers.js` |
+| `NEXT_PHASE` | `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
 | `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` +1 |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_APPLE_REDIRECT_URI` | `lib/env.client.js`, `lib/env.server.js` |
@@ -184,11 +184,12 @@
 | משתנה | קבצים (`frontend/`) |
 |---|---|
 | `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs` +1 |
-| `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +1 |
+| `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
+| `DEMO_CONSUMER_PASSWORD` | `e2e/flows/_persona-shared.ts` |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +2 |
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
-| `E2E_CLOUDINARY_STUB` | `e2e/flows/_cloudinary-stub.ts` |
+| `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
@@ -203,6 +204,7 @@
 | `SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx` |
 | `SMOKE_ADMIN_EMAIL` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` +1 |
 | `SMOKE_ADMIN_PASSWORD` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` +1 |
+| `STATE_CHECKS` | `e2e/flows/_cloudinary-stub.ts` |
 | `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
 | `TITLE_PATTERN_DUMP` | `__tests__/title-pattern.test.js` |
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
@@ -225,8 +227,8 @@
 | `DATABASE_URL` | `scripts/audit_orphans.py`, `scripts/backup_production_db.py`, `scripts/normalize_delivery_days.py` |
 | `DATABASE_URL_PRODUCTION` | `scripts/restore_from_backup.py` |
 | `DEMO_ADMIN_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +3 |
+| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
+| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +4 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
@@ -234,6 +236,8 @@
 | `IOS_GATE` | `scripts/ios-sim/swipe_host.py` |
 | `IOS_SAFARI_SWIPE` | `scripts/ios-sim/back_check.py` |
 | `KNOWLEDGE_TODAY` | `scripts/docs/knowledge_freshness.py` |
+| `LANDED_BASE` | `scripts/pr/landed-check.py` |
+| `LANDED_REPO` | `scripts/pr/landed-check.py` |
 | `MEH_EVAL_ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
 | `PATH` | `scripts/ios-sim/swipe_check.py` |
 | `PENDING_PRODUCER_UUID` | `scripts/smoke_test.py` |
@@ -246,7 +250,7 @@
 | `R2_BUCKET_NAME` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_ENDPOINT` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_SECRET_ACCESS_KEY` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
-| `RAILWAY_ENVIRONMENT` | `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py`, `backend/scripts/seed_demo_producers.py` +1 |
+| `RAILWAY_ENVIRONMENT` | `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py`, `backend/scripts/seed_demo_producers.py` +2 |
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
@@ -263,7 +267,7 @@
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml` |
 | `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `recurring-checks.yml` |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
@@ -274,7 +278,7 @@
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` |
-| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +3 |
+| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
 | `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +17 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
