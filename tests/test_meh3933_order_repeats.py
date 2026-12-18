@@ -202,6 +202,40 @@ def test_when_due_one_order_is_made_and_a_second_run_makes_none(client, db, flag
     assert repeat.last_slot_start == start and repeat.skipped_in_row == 0
 
 
+def test_repeat_recovers_prior_deploy_order_without_a_duplicate(
+    client, db, flag_on, sent
+):
+    shop = Shop(db)
+    assert _order(client, shop, sent).status_code == 201
+    [repeat] = _repeats(db, shop)
+    previous_slot = repeat.last_slot_start
+    start = _to_due(repeat)
+    repeat_id = repeat.id
+    # Old workers stored a UUID over the naive UTC representation. Replay the
+    # interruption after create_order committed and before _advance could run.
+    legacy_key = uuid.uuid5(
+        uuid.UUID("0b2f7a4e-3933-4c1e-9a55-7e2a1c0d3933"),
+        f"{repeat_id}:{start.astimezone(UTC).replace(tzinfo=None).isoformat()}",
+    )
+    old_body = rep._week_body(repeat, start).model_copy(
+        update={"idempotency_key": legacy_key}
+    )
+    created = create_service.create_order(
+        db, old_body, _Buyer.user, repeat_id=repeat_id
+    )
+    assert not created.replayed
+    before = created.order.id
+    assert created.order.idempotency_key == str(legacy_key)
+    assert _repeats(db, shop)[0].last_slot_start == previous_slot
+    prior_ids = [order.id for order in _orders(db, shop)]
+    assert len(prior_ids) == 2 and before in prior_ids
+
+    counters = rep.run_due(db, now=_Clock.now)
+    assert (counters.made, counters.skipped, counters.errors) == (1, 0, [])
+    assert [order.id for order in _orders(db, shop)] == prior_ids
+    assert _repeats(db, shop)[0].last_slot_start == start
+
+
 def test_a_week_the_business_cannot_take_is_skipped_and_both_are_told(client, db, flag_on, sent):
     shop = Shop(db)
     _order(client, shop, sent)

@@ -9,9 +9,10 @@
 #                       screenshots are no longer committed)
 #             rule 38 — UI change → a `Self-check:` line (or `## Self-check`) in the body
 #             rule 22 — Hebrew added to he.json → a `Copy approved:` line in the body
-#             rule 40 — frontend/ or backend/app change → the `run-e2e` label,
-#                       unless every such file is a unit test (MEH-3694:
-#                       frontend/__tests__/** or *.test.* outside frontend/e2e/)
+#             rule 40 — no longer a per-PR label (MEH-4440, Sapir 13/12): the
+#                       full E2E runs once per merge-queue batch, on the
+#                       mergify/merge-queue/* draft PR, before anything reaches
+#                       staging. `run-e2e` stays as an optional early run.
 #             rule 5a — frontend/ or backend/app change → a `Reviewer:` line
 #                       (the fresh reviewer subagent ran and what it found)
 #             ADR-016 — RED change (backend/alembic/versions/, backend/app/auth.py,
@@ -51,6 +52,13 @@ set -uo pipefail
 BLOCK_FROM="2026-11-22"
 HE_FILE="frontend/messages/he.json"
 
+. "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
+# A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "pr-evidence-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
+
 today_il() { [ -n "${PR_EVIDENCE_TODAY:-}" ] && { echo "$PR_EVIDENCE_TODAY"; return; }; TZ=Asia/Jerusalem date +%F; }
 
 event_field() {  # $1 = body | labels. 1 = not a PR, 3 = a PR event we could not read
@@ -75,37 +83,37 @@ else: print("\n".join(l.get("name", "") for l in pr.get("labels") or []))
 pr_body()   { [ -n "${PR_EVIDENCE_BODY+x}" ] && { printf '%s\n' "$PR_EVIDENCE_BODY"; return 0; }; event_field body; }
 pr_labels() { [ -n "${PR_EVIDENCE_LABELS+x}" ] && { printf '%s\n' "$PR_EVIDENCE_LABELS"; return 0; }; event_field labels; }
 
-base_range() {
+fetch_base_oid() {
+  git fetch --no-tags --quiet --depth=100 origin "refs/heads/$GITHUB_BASE_REF" 2>/dev/null || return 2
+  # Capture the head of this explicit fetch. The ordinary deepen's refspec may
+  # include only the PR ref and can overwrite FETCH_HEAD without fetching base.
+  git rev-parse --verify "FETCH_HEAD^{commit}" 2>/dev/null || return 2
+}
+
+base_range() {  # 1 no base declared; 2 declared base unavailable
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
-  git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
+  local oid
+  oid="$(fetch_base_oid)" || oid=""
   git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
-  echo "origin/$GITHUB_BASE_REF...HEAD"
+  if [ -z "$oid" ]; then
+    # Retry only the failed explicit fetch; never trust an old tracking ref.
+    oid="$(fetch_base_oid)" || return 2
+  fi
+  printf '%s...HEAD\n' "$oid"
 }
 
 changed_files() {  # 0 ok, 1 no base, 2 git failed
   [ -n "${PR_EVIDENCE_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_FILES"; return 0; }
-  local r; r="$(base_range)" || return 1
+  local r="$diff_range"; [ -n "$r" ] || return "$diff_status"
   # --diff-filter=d: a deleted screenshot is not evidence. Two-dot fallback when
   # the shallow fetch did not reach the merge base.
   git diff --name-only --diff-filter=d "$r" 2>/dev/null \
     || git diff --name-only --diff-filter=d "${r/.../ }" 2>/dev/null || return 2
 }
 
-# all_changed_files — every path the PR touches, deleted ones and both sides of a
-# rename included (MEH-3694 rule-5a finding). Only rule 40's unit-test exemption
-# reads it: a PR that deletes or renames away a shipped frontend file while
-# editing a test must still need run-e2e. Same exit codes as changed_files.
-all_changed_files() {
-  [ -n "${PR_EVIDENCE_ALL_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_ALL_FILES"; return 0; }
-  [ -n "${PR_EVIDENCE_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_FILES"; return 0; }
-  local r; r="$(base_range)" || return 1
-  git diff --name-only --no-renames "$r" 2>/dev/null \
-    || git diff --name-only --no-renames "${r/.../ }" 2>/dev/null || return 2
-}
-
 he_added() {
   [ -n "${PR_EVIDENCE_HE_ADDED+x}" ] && { printf '%s\n' "$PR_EVIDENCE_HE_ADDED" | moved_out; return 0; }
-  local r d; r="$(base_range)" || return 1
+  local r="$diff_range" d; [ -n "$r" ] || return "$diff_status"
   d="$(git diff --unified=0 "$r" -- "$HE_FILE" 2>/dev/null)" \
     || d="$(git diff --unified=0 "${r/.../ }" -- "$HE_FILE" 2>/dev/null)" || return 2
   printf '%s\n' "$d" | moved_out
@@ -133,15 +141,6 @@ is_ui_file() {
   return 0
 }
 
-# is_unit_test_file PATH — a frontend unit test (vitest). The E2E suite does not
-# run it and it ships nothing, so it alone does not need the `run-e2e` label
-# (MEH-3694, Sapir 22/11). frontend/e2e/** is the E2E suite itself and still does.
-is_unit_test_file() {
-  case "$1" in frontend/e2e/*) return 1 ;; esac
-  case "$1" in frontend/__tests__/*|frontend/*.test.js|frontend/*.test.jsx|frontend/*.test.ts|frontend/*.test.tsx|frontend/*.test.mjs) return 0 ;; esac
-  return 1
-}
-
 # answered LABEL BODY — a line `LABEL: <something>` or a heading `## LABEL`.
 answered() {
   grep -qiE "^[[:space:]]*([-*][[:space:]]+)?(\*\*)?$1:(\*\*)?[[:space:]]*(\*\*)?[[:space:]]*[^[:space:]*]|^#{2,3}[[:space:]]+$1[[:space:]]*\$" <<<"$2"
@@ -166,7 +165,7 @@ reviewed() {
 }
 
 check() {
-  local body labels files rc he ui="" code="" e2e_code="" all="" router="" red="" missing=()
+  local body labels files rc he diff_range="" diff_status=1 ui="" code="" router="" red="" missing=()
   body="$(pr_body)"; rc=$?
   if [ "$rc" -eq 1 ]; then echo "pr-evidence-guard: skipped — not a pull request"; return 0; fi
   [ "$rc" -eq 3 ] && missing+=("this is a pull_request event but its payload could not be read")
@@ -176,6 +175,11 @@ check() {
                && { echo "pr-evidence-guard: skipped — release PR (staging → main)"; return 0; } ;;
   esac
   labels="$(pr_labels || true)"
+  # These three readers inspect the same PR range. Fetch once in the caller:
+  # each reader runs in a subshell, so caching inside it would not be shared.
+  if [ -z "${PR_EVIDENCE_FILES+x}" ] || [ -z "${PR_EVIDENCE_HE_ADDED+x}" ]; then
+    diff_range="$(base_range)" || diff_status=$?
+  fi
   files="$(changed_files)"; rc=$?
   [ "$rc" -eq 1 ] && { echo "pr-evidence-guard: skipped — no base branch to diff against"; return 0; }
   if [ "$rc" -eq 2 ]; then
@@ -188,14 +192,6 @@ check() {
       case "$f" in backend/app/routers/*|backend/app/auth.py) router="$f" ;; esac
       case "$f" in backend/alembic/versions/*|backend/app/auth.py|backend/app/routers/upload.py) red="$f" ;; esac
     done <<<"$files"
-    all="$(all_changed_files)"; rc=$?
-    if [ "$rc" -ne 0 ]; then
-      missing+=("could not list every changed path (deletions and renames) against the base branch")
-    else
-      while IFS= read -r f; do
-        case "$f" in frontend/*|backend/app/*) is_unit_test_file "$f" || e2e_code="$f" ;; esac
-      done <<<"$all"
-    fi
     he="$(he_added)"; rc=$?
     [ "$rc" -eq 2 ] && missing+=("could not read the $HE_FILE diff")
     if [ -n "$ui" ]; then
@@ -206,14 +202,14 @@ check() {
       answered "Copy approved" "$body" || missing+=("rule 22: Hebrew added to $HE_FILE but no 'Copy approved:' line (where Sapir approved it)")
     fi
     if [ -n "$code" ]; then
-      if [ -n "$e2e_code" ]; then
-        grep -qxF "run-e2e" <<<"$labels" || missing+=("rule 40: $e2e_code changed but the PR has no run-e2e label")
-      fi
       reviewed "$body" || missing+=("rule 5a: $code changed but no 'Reviewer:' line (the fresh reviewer subagent: model + what it found)")
     fi
-    if [ -n "$red" ] && reviewed "$body" \
+    # Sapir 15/12/2026: RED review is Sonnet first, Fable only when needed
+    # (testing.md «RED-tier PRs»). The PR still says what happened with Fable:
+    # a 'Fable:' line, or a Reviewer line that names Fable.
+    if [ -n "$red" ] && reviewed "$body" && ! answered "Fable" "$body" \
        && ! grep -iE "^([[:space:]]*([-*][[:space:]]+)?(\*\*)?Reviewer:|#{2,3}[[:space:]].*review).*fable" <<<"$body" >/dev/null; then
-      missing+=("RED tier: $red changed but the 'Reviewer:' line does not name Fable (or say Fable was refused and Opus ran)")
+      missing+=("RED tier: $red changed but no 'Fable:' line (what Fable was asked and found, or 'Fable: not needed — <why>')")
     fi
     if [ -n "$router" ]; then
       answered "Security review" "$body" || missing+=("security.md: $router changed but no 'Security review:' line (/security-review findings, or 'no findings')")
@@ -256,15 +252,15 @@ self_test() {
   run_case "UI change, no Self-check line"      FAIL $'Copy approved: x\n'"$shots" "run-e2e" "$ui" ""
   run_case "UI change, empty Self-check:"       FAIL $'Self-check:\n'"$shots" "run-e2e" "$ui" ""
   run_case "Self-check as a heading"            PASS $'## Self-check\n1. green\nReviewer: x\n'"$shots" "run-e2e" "$ui" ""
-  run_case "UI change, no run-e2e label"        FAIL "$good" "bug"     "$ui" ""
+  run_case "UI change, no run-e2e label"        PASS "$good" "bug"     "$ui" ""
   run_case "test-only frontend change, label"   PASS "Reviewer: x" "run-e2e" "frontend/__tests__/A.test.js" ""
   run_case "one unit test, no label (MEH-3694)" PASS "Reviewer: x" ""        "frontend/__tests__/A.test.js" ""
   run_case "many unit tests, no label"          PASS "Reviewer: x" ""        $'frontend/__tests__/A.test.js\nfrontend/lib/b.test.ts\ndocs/x.md' ""
   run_case "unit test, no Reviewer line"        FAIL ""            ""        "frontend/__tests__/A.test.js" ""
-  run_case "unit test + lib file, no label"     FAIL "Reviewer: x" ""        $'frontend/__tests__/A.test.js\nfrontend/lib/a.js' ""
-  run_case "e2e spec only, no label"            FAIL "Reviewer: x" ""        "frontend/e2e/flows/a.spec.ts" ""
-  run_case "e2e *.test.ts, no label"            FAIL "Reviewer: x" ""        "frontend/e2e/x.test.ts" ""
-  run_case "unit test + deleted lib file, no label" FAIL "Reviewer: x" ""      "frontend/__tests__/A.test.js" "" $'frontend/__tests__/A.test.js\nfrontend/lib/gone.js'
+  run_case "unit test + lib file, no label"     PASS "Reviewer: x" ""        $'frontend/__tests__/A.test.js\nfrontend/lib/a.js' ""
+  run_case "e2e spec only, no label"            PASS "Reviewer: x" ""        "frontend/e2e/flows/a.spec.ts" ""
+  run_case "e2e *.test.ts, no label"            PASS "Reviewer: x" ""        "frontend/e2e/x.test.ts" ""
+  run_case "unit test + deleted lib file, no label" PASS "Reviewer: x" ""      "frontend/__tests__/A.test.js" "" $'frontend/__tests__/A.test.js\nfrontend/lib/gone.js'
   run_case "backend change, no label"           FAIL ""      ""        "backend/app/main.py" ""
   run_case "backend change, label + reviewer"   PASS "Reviewer: Sonnet, none" "run-e2e" "backend/app/main.py" ""
   run_case "backend change, no Reviewer line"   FAIL ""      "run-e2e" "backend/app/main.py" ""
@@ -272,6 +268,8 @@ self_test() {
   run_case "router change, Security review"     PASS $'Reviewer: Sonnet\nSecurity review: no findings' "run-e2e" "backend/app/routers/search.py" ""
   run_case "migration, reviewer not Fable"      FAIL "Reviewer: Sonnet" "run-e2e" $'backend/alembic/versions/a.py\nbackend/app/models/x.py' ""
   run_case "migration, Fable reviewer"          PASS "Reviewer: Fable, 1 finding fixed" "run-e2e" $'backend/alembic/versions/a.py\nbackend/app/models/x.py' ""
+  run_case "migration, Sonnet first, Fable line" PASS $'Reviewer: Sonnet x3 passes, 2 fixed\nFable: not needed - no open finding' "run-e2e" $'backend/alembic/versions/a.py\nbackend/app/models/x.py' ""
+  run_case "migration, Sonnet, empty Fable line" FAIL $'Reviewer: Sonnet x3\nFable:' "run-e2e" "backend/alembic/versions/a.py" ""
   run_case "auth.py, Fable refused + Opus"      PASS $'Reviewer: Opus (Fable refused)\nSecurity review: none' "run-e2e" "backend/app/auth.py" ""
   run_case "reviewer as a heading"              PASS $'## Fresh reviewer (rule 5a)\nNo findings' "run-e2e" "backend/app/main.py" ""
   run_case "Fable named elsewhere, not Reviewer" FAIL $'Reviewer: Sonnet\nWe skipped Fable' "run-e2e" "backend/alembic/versions/a.py" ""

@@ -15,12 +15,21 @@
 # History:  MEH-3295 (creation). WARN-ONLY: a PR body edited after the run
 #           does not re-run this job, so blocking would strand a fixed PR.
 set -uo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib/exact-pr-diff.sh"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
 # MEH-3176 follow-up (18/11): warn until BLOCK_FROM, block from that date — the
 # 15–18/11 audit found this line missing on most PRs while it only warned.
 BLOCK_FROM="2026-11-22"
+. "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
+# A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "mutation-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
+
 blocking_now() {
   local today="${GUARD_TODAY:-$(TZ=Asia/Jerusalem date +%F)}"
   [[ ! "$today" < "$BLOCK_FROM" ]]
@@ -58,6 +67,7 @@ print(pr.get("body") or "")
 changed_files() {
   if [ -n "${MUTATION_CHANGED+x}" ]; then printf '%s\n' "$MUTATION_CHANGED"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
+  exact_pr_diff --name-only && return 0
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
   git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null || return 2

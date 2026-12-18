@@ -40,6 +40,7 @@ from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import ProductOrder
+from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
@@ -78,8 +79,8 @@ _NOT_TAKING_REASON = "בית העסק לא מקבל כרגע הזמנות באת
 
 def next_slot_start(last: datetime) -> datetime:
     """The same Israel weekday and wall-clock time, a week after `last`
-    (naive UTC in, naive UTC out). Across a DST change the UTC hour moves and
-    the Israel hour does not."""
+    (aware UTC out; naive input is read as UTC). Across a DST change the
+    UTC hour moves and the Israel hour does not."""
     local = _local(last)
     week_later = (local.replace(tzinfo=None) + timedelta(days=7)).replace(
         tzinfo=ISRAEL_TZ
@@ -90,7 +91,9 @@ def next_slot_start(last: datetime) -> datetime:
 def week_key(repeat_id: Any, start: datetime) -> uuid.UUID:
     """One week's idempotency key: a second run for the same week finds the
     order the first one made."""
-    return uuid.uuid5(_KEY_NS, f"{repeat_id}:{start.isoformat()}")
+    # Preserve the pre-C3 key stored by the worker before it advances the repeat.
+    legacy_start = as_utc(start).replace(tzinfo=None)
+    return uuid.uuid5(_KEY_NS, f"{repeat_id}:{legacy_start.isoformat()}")
 
 
 def is_due(last_slot_start: datetime, now: datetime) -> bool:

@@ -130,7 +130,7 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
-    await waitFor(() => expect(screen.getByText("נשארו רק 2 מקומות")).toBeInTheDocument());
+    expect(await screen.findByText("נשארו רק 2 מקומות")).toBeInTheDocument();
     // the same filled form can still join the waitlist
     api.post.mockReset();
     api.post.mockResolvedValue({ data: { status: "waitlisted" } });
@@ -147,7 +147,7 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
-    await waitFor(() => expect(screen.getByText("ההרשמה נסגרה")).toBeInTheDocument());
+    expect(await screen.findByText("ההרשמה נסגרה")).toBeInTheDocument();
     expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
   });
 });
@@ -317,7 +317,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@example.com");
     send();
-    await waitFor(() => expect(screen.getByText(S.phone_invalid)).toBeInTheDocument());
+    expect(await screen.findByText(S.phone_invalid)).toBeInTheDocument();
     expect(screen.queryByText(/SERVER-TEXT/)).toBeNull();
   });
 

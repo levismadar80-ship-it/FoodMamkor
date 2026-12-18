@@ -9,6 +9,10 @@ import reactHooks from "eslint-plugin-react-hooks";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
+import structural from "./eslint-rules/structural.mjs";
+import tsParser from "@typescript-eslint/parser";
+import testingLibrary from "eslint-plugin-testing-library";
+import vitestPlugin from "@vitest/eslint-plugin";
 
 export default [
   {
@@ -209,6 +213,32 @@ export default [
       "max-lines-per-function": "off",
     },
   },
+
+  // ── MEH-4467: test-quality rules (Sapir 15/12/2026, «להוסיף את שלושתם») ──
+  // testing-library (a query that can never fail, an await on a sync query,
+  // act() around what RTL already wraps) and vitest (a test with no expect,
+  // a focused or duplicate test). Every rule "warn"; the totals of
+  // `testing-library/` and `vitest/` are gated by
+  // scripts/checks/eslint-ratchet.mjs, which now scans __tests__ too.
+  {
+    files: ["__tests__/**/*.{js,jsx}"],
+    plugins: { "testing-library": testingLibrary, vitest: vitestPlugin },
+    rules: {
+      ...Object.fromEntries(
+        Object.keys(testingLibrary.configs["flat/react"].rules).map((r) => [r, "warn"]),
+      ),
+      ...Object.fromEntries(
+        Object.keys(vitestPlugin.configs.recommended.rules).map((r) => [r, "warn"]),
+      ),
+      // vitest's expect(value, message) takes a second argument (jest's does not).
+      "vitest/valid-expect": ["warn", { maxArgs: 2 }],
+      // A test that asserts through a helper (expectX / assertX) has asserts.
+      // The rule can't look inside the helper, so it needs the name (its docs:
+      // list the helper in assertFunctionNames; the list replaces the default).
+      "vitest/expect-expect": ["warn", { assertFunctionNames: ["expect", "expect*", "assert*", "expectTypeOf"] }],
+    },
+  },
+
   {
     files: ["next.config.js"],
     rules: {
@@ -259,6 +289,20 @@ export default [
     files: ["**/*.{js,jsx}"],
     plugins: { "react-runtime": reactRuntime },
     rules: { "react-runtime/ref-needs-forward-ref": "warn" },
+  },
+
+  // AST coverage supplements the legacy guards until coverage/exception parity is proven.
+  {
+    files: ["{app,components,lib,hooks}/**/*.{ts,tsx}"],
+    languageOptions: { parser: tsParser },
+  },
+  {
+    files: ["{app,components,lib,hooks}/**/*.{js,jsx,mjs,ts,tsx}"],
+    plugins: { structural },
+    rules: {
+      "structural/producer-path-owner": "warn",
+      "structural/kept-page-motion": "warn",
+    },
   },
 
   // ── MEH-1618: i18n literal gate ──────────────────────────────────────
