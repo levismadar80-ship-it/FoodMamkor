@@ -67,9 +67,11 @@ new router:
 - AI fail-open never bypasses auth (`.claude/rules/security.md`).
 - A route is plain `def` unless it awaits something (`await file.read()`,
   `await request.body()`, an async client). An `async def` route runs every
-  DB call through `run_in_threadpool` / `asyncio.to_thread`: the DB session
+  request-session DB call through `run_db_worker`: the DB session
   is sync, production is one process, and a query on the event loop stalls
-  every request (MEH-4715). After a commit, read ids before it, not after:
+  every request (MEH-4715). It also prevents request cancellation from
+  closing a Session while the worker is still using it. After a commit,
+  read ids before it, not after:
   an expired row reloads on the loop. `tests/_db_loop_guard.py` fails a
   statement run on the loop in any route test.
 

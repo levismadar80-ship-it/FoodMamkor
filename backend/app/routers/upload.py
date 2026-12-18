@@ -27,6 +27,7 @@ from app.models import Producer, Product, User
 from app.rate_limit import get_real_client_ip, limiter
 from app.services.image_ownership import owner_key  # MEH-3247
 from app.services.image_mirror import schedule_mirror  # MEH-4190
+from app.utils.db_worker import run_db_worker
 
 log = logging.getLogger("app.upload")
 
@@ -226,7 +227,7 @@ async def upload_avatar(
     if not settings.cloudinary_cloud_name:
         url = f"/placeholder-image.png?avatar={uuid.uuid4().hex[:8]}"
         user.avatar_url = url  # type: ignore[assignment]
-        await asyncio.to_thread(db.commit)  # MEH-4715: off the event loop
+        await run_db_worker(db.commit)  # MEH-4715: off the event loop
         return {"url": url}
 
     try:
@@ -257,7 +258,7 @@ async def upload_avatar(
         )
         url = result["secure_url"]
         user.avatar_url = url
-        await asyncio.to_thread(db.commit)  # MEH-4715: off the event loop
+        await run_db_worker(db.commit)  # MEH-4715: off the event loop
         schedule_mirror(url)  # MEH-4190
         return {"url": url}
     except HTTPException:
@@ -292,7 +293,7 @@ async def upload_owner_photo(
     """
     if not user.producer_id:
         raise HTTPException(status_code=403, detail="אין בית עסק משויך לחשבון")
-    producer = await asyncio.to_thread(_upload_target_or_404, db, user.producer_id)
+    producer = await run_db_worker(_upload_target_or_404, db, user.producer_id)
     return await _store_owner_photo(file, producer, db)
 
 
@@ -310,7 +311,7 @@ async def admin_upload_owner_photo(
     (`owner_{producer_id}`, overwrite) as the owner route — the business comes
     from the PATH, and only an admin reaches it (403 for anyone else, the owner
     included: she has her own route)."""
-    producer = await asyncio.to_thread(_upload_target_or_404, db, producer_id)
+    producer = await run_db_worker(_upload_target_or_404, db, producer_id)
     return await _store_owner_photo(file, producer, db)
 
 
@@ -337,7 +338,7 @@ async def _store_owner_photo(
     if not settings.cloudinary_cloud_name:
         url = f"/placeholder-image.png?owner={uuid.uuid4().hex[:8]}"
         producer.owner_photo_url = url  # type: ignore[assignment]
-        await asyncio.to_thread(db.commit)  # MEH-4715: off the event loop
+        await run_db_worker(db.commit)  # MEH-4715: off the event loop
         return {"url": url}
 
     try:
@@ -363,7 +364,7 @@ async def _store_owner_photo(
         )
         url = result["secure_url"]
         producer.owner_photo_url = url
-        await asyncio.to_thread(db.commit)  # MEH-4715: off the event loop
+        await run_db_worker(db.commit)  # MEH-4715: off the event loop
         schedule_mirror(url)  # MEH-4190
         return {"url": url}
     except HTTPException:
@@ -460,7 +461,7 @@ async def admin_upload_product_image(
     gallery (403, MEH-3247) — she uploads her own copy for that.
     """
     # MEH-4715: every DB step of this async route runs in a thread.
-    product = await asyncio.to_thread(
+    product = await run_db_worker(
         lambda: db.query(Product).filter(Product.id == product_id).first()
     )
     if product is None:
@@ -474,13 +475,13 @@ async def admin_upload_product_image(
     # attribute would reload it on the event loop (MEH-4715).
     ids = (product.id, product.producer_id, user.id)
     product.image_url = url  # type: ignore[assignment]
-    await asyncio.to_thread(db.commit)
+    await run_db_worker(db.commit)
     if old_image_url and old_image_url != url:
         from app.cloudinary_utils import destroy_image
 
         # MEH-2551: the SDK is sync — off the event loop like every other
         # Cloudinary call in this file (this route is `async def`).
-        await asyncio.to_thread(
+        await run_db_worker(
             destroy_image,
             old_image_url,  # type: ignore[arg-type]
             context="upload.admin_upload_product_image old image",

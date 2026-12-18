@@ -19,7 +19,6 @@ from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
-from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -41,6 +40,7 @@ from app.schemas.testimonials import (
     TestimonialStatusIn,
 )
 from app.services import admin_audit
+from app.utils.db_worker import run_db_worker
 from app.services import testimonials as svc
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
@@ -65,15 +65,15 @@ async def upload_my_testimonial(
 ) -> dict[str, Any]:
     # MEH-4715: every DB step runs in the thread pool, off the event loop;
     # the route stays async to await the upload.
-    producer = await run_in_threadpool(_room_for_one_more, user, db)
+    producer = await run_db_worker(_room_for_one_more, user, db)
     contents = await read_validated_image(file)
     url = await _upload_to_own_folder(contents, user)
     try:
-        return await run_in_threadpool(svc.add, db, producer, url)
+        return await run_db_worker(svc.add, db, producer, url)
     except HTTPException:
         # Lost the race for the last slot (add re-checks under the row lock):
         # the asset just uploaded is nobody's.
-        await run_in_threadpool(
+        await run_db_worker(
             destroy_image, url, context="testimonials.upload lost race", db=db
         )
         raise

@@ -28,7 +28,6 @@ from typing import Any
 
 import resend
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -45,6 +44,7 @@ from app.services.email_failure_digest import (
     note_failure,
     tell_owner,
 )
+from app.utils.db_worker import run_db_worker
 
 logger = logging.getLogger(__name__)
 
@@ -224,7 +224,7 @@ async def resend_events(
 
     # MEH-4715: the lookup, insert and commit run in the thread pool, off the
     # event loop; only the body read is awaited.
-    owner = await run_in_threadpool(
+    owner = await run_db_worker(
         _store_event, request.headers.get("svix-id", ""), payload, db
     )
     # Refs MEH-4259: the owner hears it herself, once per business per 24 h

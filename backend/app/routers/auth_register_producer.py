@@ -88,6 +88,7 @@ from app.schemas.schemas import (
     RegisterAck,
 )
 from app.utils.clock import utc_now
+from app.utils.db_worker import run_db_worker
 from app.routers.auth import (
     _REGISTER_ACK_DETAIL,
     _set_fingerprint_cookie,
@@ -215,10 +216,10 @@ async def register_producer(
 
     # MEH-4715: every DB step below runs in a thread, off the event loop.
     # The route is async only for HIBP and bcrypt on the new-account path.
-    farmer_stamp = await asyncio.to_thread(_registration_checks, db, data)
+    farmer_stamp = await run_db_worker(_registration_checks, db, data)
 
     if upgrade_path:
-        return await asyncio.to_thread(
+        return await run_db_worker(
             _upgrade_rows,
             db,
             data,
@@ -244,7 +245,7 @@ async def register_producer(
     # handler is async (validate_password awaits HIBP). MEH-328: also
     # computed unconditionally — discarded on the collision branches.
     pwd_hash = await asyncio.to_thread(hash_password, data.password)
-    return await asyncio.to_thread(
+    return await run_db_worker(
         _new_account_rows,
         db,
         data,

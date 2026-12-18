@@ -96,6 +96,7 @@ from app.schemas.schemas import (
     UserRegister,
 )
 from app.utils.clock import utc_now
+from app.utils.db_worker import run_db_worker
 
 logger = logging.getLogger(__name__)
 
@@ -315,7 +316,7 @@ async def register(
 
     # MEH-4715: the lookup, the insert and the commit run in a thread, off
     # the event loop (this route is async only for HIBP and bcrypt above).
-    return await asyncio.to_thread(
+    return await run_db_worker(
         _register_rows, db, data, pwd_hash, (response, background_tasks)
     )
 
@@ -853,7 +854,7 @@ async def reset_password(
     """Consume a reset token and update the password. Token is single-use, expires 1 hour."""
     # MEH-4715: the token lookup and the commit run in a thread, off the
     # event loop; HIBP and bcrypt are awaited between them.
-    user = await asyncio.to_thread(_user_by_reset_token, db, data.token)
+    user = await run_db_worker(_user_by_reset_token, db, data.token)
     if not user:
         logger.warning("[RESET] token_not_found token_prefix=%s", data.token[:8])
         raise HTTPException(status_code=404, detail="הקישור לא תקין")
@@ -885,7 +886,7 @@ async def reset_password(
     user.reset_token = None  # type: ignore[assignment]
     user.reset_token_expires_at = None  # type: ignore[assignment]
     user_id = user.id  # read before the commit expires the row (MEH-4715)
-    await asyncio.to_thread(_commit_and_refresh, db, user)
+    await run_db_worker(_commit_and_refresh, db, user)
     logger.info("[RESET] password_updated user_id=%s", user_id)
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(

@@ -34,7 +34,6 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -49,6 +48,7 @@ from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
 from app.services import order_destination_verify
+from app.utils.db_worker import run_db_worker
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
 
@@ -254,7 +254,7 @@ async def webhook_receive(
 
     # MEH-4715: every insert, lookup and the opt-out reply (a sync call to
     # Meta) run in the thread pool, off the event loop.
-    counters = await run_in_threadpool(_process_entries, db, entries)
+    counters = await run_db_worker(_process_entries, db, entries)
     if any(counters.values()):
         logger.info(
             "[WEBHOOK] tick persisted=%d duplicates=%d failed=%d "
