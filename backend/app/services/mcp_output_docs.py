@@ -691,7 +691,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         {
             "will_apply": "Exactly what confirm=true will do.",
             "will_apply.final_total_agorot": "The final total you set, in agorot.",
-            "will_apply.handover_from": "The agreed hour, HH:MM Israel time; null for an hour order.",
+            "will_apply.handover_from": "The agreed hour, HH:MM Israel time; omitted for an hour order.",
             "will_apply.handover_to": "Requested end, HH:MM. When omitted, tell the owner the effective end below.",
             "will_apply.effective_handover_start": "Validated ISO start with Israel offset, for a day order.",
             "will_apply.effective_handover_end": "Validated ISO end with Israel offset, including the next date if the default hour crosses midnight. Show this to the owner, but repeat only the original input arguments when confirming.",
@@ -709,7 +709,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "will_apply.slot_start": "The new time you offer.",
             "will_apply.total_agorot": "The new total you offer, in agorot.",
             "will_apply.note": "Your reason.",
-            "will_apply.handover_from": "The agreed hour on the offered day, HH:MM Israel time; null for an hour order.",
+            "will_apply.handover_from": "The agreed hour on the offered day, HH:MM Israel time; omitted for an hour order.",
             "will_apply.handover_to": "Requested end, HH:MM. When omitted, tell the owner the effective end below.",
             "will_apply.effective_handover_start": "Validated ISO start with Israel offset, for a day order.",
             "will_apply.effective_handover_end": "Validated ISO end with Israel offset, including the next date if the default hour crosses midnight. Show this to the owner, but repeat only the original input arguments when confirming.",

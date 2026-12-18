@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import datetime, time
-from typing import Any, Callable
+from typing import Any, Callable, cast
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -559,7 +559,10 @@ def tool_propose_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
             db,
             order,
             (body.handover_from, body.handover_to),
-            body.slot_start or order.proposed_slot_start or order.slot_start,
+            body.slot_start
+            # Persisted Order timestamps are datetime values; the legacy
+            # model's class attributes are typed as SQLAlchemy Column.
+            or cast(datetime, order.proposed_slot_start or order.slot_start),
         ),
     )
 
