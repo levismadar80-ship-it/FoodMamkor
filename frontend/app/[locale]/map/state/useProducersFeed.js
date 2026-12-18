@@ -13,14 +13,17 @@ import { cityParams } from "@/lib/map-city-params";
 // next page in X-Next-Cursor. The map holds the whole feed client-side (list,
 // pins, the restored selection), so it walks every page. Capped so a broken
 // cursor can never loop; a non-list page is handed on as is, and the schema
-// check in the caller turns it into the existing error state.
+// check in the caller turns it into the existing error state. A walk that a
+// newer load superseded stops before its next page.
 export const MAX_FEED_PAGES = 20;
-export async function getAllProducerPages(params = {}) {
+export async function getAllProducerPages(params = {}, shouldStop = () => false) {
   const first = await api.get("/producers", { params });
   if (!Array.isArray(first.data)) return first;
   const rows = [...first.data];
   let cursor = first.headers?.["x-next-cursor"];
   for (let page = 1; cursor && page < MAX_FEED_PAGES; page += 1) {
+    // A newer load owns the list: stop spending the /producers rate limit.
+    if (shouldStop()) break;
     const next = await api.get("/producers", { params: { ...params, cursor } });
     if (!Array.isArray(next.data)) return next;
     rows.push(...next.data);
@@ -138,7 +141,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     if (!then) lastLoad.current = () => loadProducers(params);
     const isLatest = () => requestId === latestRequest.current;
     setLoading(true);
-    getAllProducerPages(params)
+    getAllProducerPages(params, () => !isLatest())
       .then((r) => {
         // Rule-19 belt-and-braces on the response side: validate the shape
         // before it reaches marker creation / the feed list.
@@ -201,7 +204,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     leavingPage.current = false;
     lastLoad.current = () => loadArea(params);
     const isLatest = () => requestId === latestRequest.current;
-    getAllProducerPages(params)
+    getAllProducerPages(params, () => !isLatest())
       .then((r) => {
         if (!isLatest()) return;
         const parsed = ProducersFeedSchema.safeParse(r.data);

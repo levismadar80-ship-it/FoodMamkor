@@ -458,3 +458,13 @@ describe("useProducersFeed — MEH-4694 walks every /producers page", () => {
     expect(api.get).toHaveBeenCalledTimes(MAX_FEED_PAGES);
   });
 });
+
+describe("useProducersFeed — MEH-4694 a superseded walk stops", () => {
+  beforeEach(() => api.get.mockReset());
+  it("asks for no next page once shouldStop says a newer load owns the list", async () => {
+    const { getAllProducerPages } = await import("@/app/[locale]/map/state/useProducersFeed");
+    api.get.mockResolvedValue({ data: [{ id: 1, name: "עסק" }], headers: { "x-next-cursor": "c" } });
+    await getAllProducerPages({}, () => true);
+    expect(api.get).toHaveBeenCalledTimes(1);
+  });
+});
