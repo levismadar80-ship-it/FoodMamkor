@@ -230,6 +230,7 @@ describe("structural/clipboard-owner", () => {
 
 describe("structural/map-attribution", () => {
   const R = "map-attribution";
+  // guard-ok: synthetic negative JSX strings test detection; no map is rendered.
   it.each(["<MapContainer attributionControl={false} />", "<MapContainer attributionControl={ false } />", "<MapContainer\n  attributionControl={\n    false\n  }\n/>"])(
     "reports %s",
     (code) => {
@@ -329,6 +330,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["hooks/__structural_probe__.ts", 'const url: string = "/events"; history["pushState"](null, "", url);', "no-route-push-state"],
     ["hooks/__structural_probe__.ts", 'const x: unknown = navigator["clipboard"];', "clipboard-owner"],
     ["components/__structural_probe__.tsx", '<div aria-modal="true" />;', "dialog-contract"],
+    // guard-ok: synthetic negative TSX fixture verifies the rule wiring; never rendered.
     ["components/__structural_probe__.tsx", '<MapContainer attributionControl={false} />;', "map-attribution"],
     ["app/__structural_probe__.tsx", 'const date = new Date(); date.toLocaleDateString();', "date-format-owner"],
     ["components/__structural_probe__.tsx", 'const n: string = "1"; <a href={"tel:" + n} />;', "tel-href-owner"],
