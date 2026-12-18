@@ -1,6 +1,6 @@
 # webkit-core-container — run the blocking WebKit job in the Playwright image (MEH-4716)
 
-State: **pending follow-up** (shell fix below, 18/12). First part **applied** 18/12 by the Chrome keeper: 1e04a531 (patch, tag v1.65.2) and 3bc2eb1f (tag follow-up to v1.66.0 after #6768); sha256 of `.github/workflows/e2e.yml` read back from git equals the sum below.
+State: **applied** 18/12 (shell fix below applied in 4c2173eb) by the Chrome keeper: 1e04a531 (patch, tag v1.65.2) and 3bc2eb1f (tag follow-up to v1.66.0 after #6768); sha256 of `.github/workflows/e2e.yml` read back from git equals the sum below.
 
 ## Why
 `Playwright E2E (WebKit core — blocking)` has a 30-minute timeout. Its step `npx playwright install --with-deps webkit` downloads ~190 MB of apt packages from the Ubuntu mirror on every run, because the browser cache holds the browser but not the system libraries (MEH-3153 note in the job). On 17/12 the mirror served 190 kB/s: the step took 17 minutes (job 154584560798, 19:01:11→19:18:25 UTC) and the job timed out twice (#6763, #6768). On a normal run the step takes 30–45 s and the tests 14–19 minutes (jobs 154562783313, 154543752959, 154479641118), so a slow mirror alone kills the job.
@@ -94,4 +94,4 @@ The tag must equal `@playwright/test` in `frontend/package-lock.json`. `frontend
 ## Follow-up 18/12: the container runs `sh`, not bash
 
 First container run (job 155101076868): install took 1 s, but the spec-list step died with `Syntax error: redirection unexpected`. A job in a container runs `run:` steps with `sh -e`, and the step uses `mapfile` and `< <(...)`. Fix: `defaults: run: shell: bash` on `e2e-webkit-core` (7 lines after the `container:` line; the image has bash, host runs already use it).
-Prepared file: `/mnt/project-files/ci/webkit-core-container-e2e.yml`, sha256 `79a7a43e0a6c981be34dbda835412be26fe1aa7118418d70bbab4c22715fa369` (on the branch file at cf7ab9e98b). Applies by the Chrome keeper; this line becomes `applied` after.
+Prepared file: `/mnt/project-files/ci/webkit-core-container-e2e.yml`, sha256 `79a7a43e0a6c981be34dbda835412be26fe1aa7118418d70bbab4c22715fa369` (on the branch file at cf7ab9e98b). Applied by the Chrome keeper in 4c2173eb, sha256 read back equal.

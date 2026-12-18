@@ -120,4 +120,4 @@ meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_re
 meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)
 merge-queue-batches	applied	.github/workflows/pr-checks.yml	mergify/merge-queue/	2026-12-16	MEH-4440 batches, re-based 16/12 (13/12 copy on #6464 never merged); Chrome keeper applies on feature/meh-4440-merge-queue-batches-v2
 recurring-checks	applied	.github/workflows/recurring-checks.yml	name: Recurring checks	2026-12-16	Sapir 16/12, workflow rule 49 + stage 4 (job ai_golden, v4 sha 4b80bd86, pasted 16/12 commit 6fbac24f); Chrome keeper pastes
-webkit-core-container	pending	.github/workflows/e2e.yml	mcr.microsoft.com/playwright:v	2026-12-17	MEH-4716, apt mirror stall timed out WebKit core; Chrome keeper applies
+webkit-core-container	applied	.github/workflows/e2e.yml	mcr.microsoft.com/playwright:v	2026-12-17	MEH-4716, apt mirror stall timed out WebKit core; Chrome keeper applies
