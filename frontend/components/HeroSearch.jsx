@@ -16,6 +16,7 @@ import { MagnifyingGlass, ClockCounterClockwise } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-client-store";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
+import { useRotatingSearchExample } from "@/lib/use-search-examples";
 import { categoryLabel } from "@/lib/category-label";
 import api from "@/lib/api";
 import { highlightMatch } from "@/lib/highlight-match";
@@ -48,9 +49,6 @@ import IconButton from "@/components/ui/IconButton";
 const RECENT_KEY = "mehamakor_recent_searches";
 const MAX_RECENT = 5;
 const DEBOUNCE_MS = 300;
-// MEH-1684: rotating-placeholder cadence. ~3.5s is slow enough to finish
-// reading a Hebrew example query before it swaps.
-const ROTATE_MS = 3500;
 const MAX_PER_SECTION = 5;
 // MEH-1685: total visible suggestions across ALL sections (Baymard choice-
 // paralysis threshold). Three sections × MAX_PER_SECTION used to reach 15.
@@ -146,6 +144,11 @@ export default function HeroSearch({
   srLabel,
   className = "",
   takeFocus = false,
+  showEmptyGuide = false,
+  initialValue = "",
+  onDraftChange = undefined,
+  onSearch = undefined,
+  resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -158,7 +161,7 @@ export default function HeroSearch({
   const inputId = `${uid}-input`;
   const listboxId = `${uid}-listbox`;
   const rowId = (i) => `${uid}-row-${i}`;
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initialValue);
   const [results, setResults] = useState(EMPTY_RESULT);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
@@ -181,9 +184,6 @@ export default function HeroSearch({
     () => recentOverride ?? parseRecent(storedRecentRaw),
     [recentOverride, storedRecentRaw]
   );
-  // MEH-1684: rotating placeholder. `phIdx` is 0 on the server and on the first
-  // client paint, so SSR and hydration agree; only the interval advances it.
-  const [phIdx, setPhIdx] = useState(0);
   const [isFocused, setIsFocused] = useState(false);
   // MEH-1685: viewport drives the total suggestion cap. Starts on the
   // stricter mobile cap; the dropdown only renders after typing, i.e. after
@@ -194,26 +194,10 @@ export default function HeroSearch({
   const inputRef = useRef(null);
   const abortRef = useRef(null);
 
-  // MEH-1684: rotating placeholder (Bobcat pattern — example queries teach what
-  // the field accepts). Paused while the field is focused or holds text, so it
-  // never moves under someone who is reading or typing.
-  // REUSES: components/BackToTop.jsx:71 — matchMedia reduced-motion read.
-  const rotateCount = Array.isArray(placeholders) ? placeholders.length : 0;
-  const rotationPaused = isFocused || value !== "";
-  useEffect(() => {
-    if (rotateCount < 2 || rotationPaused) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(
-      () => setPhIdx((i) => (i + 1) % rotateCount),
-      ROTATE_MS
-    );
-    return () => clearInterval(id);
-  }, [rotateCount, rotationPaused]);
-
-  // Falls back to the static `placeholder` when no rotation list is supplied,
-  // so every existing caller keeps its current behaviour.
-  const activePlaceholder =
-    rotateCount > 0 ? placeholders[phIdx % rotateCount] : placeholder;
+  const activePlaceholder = useRotatingSearchExample(placeholders, {
+    paused: isFocused || value !== "",
+    fallback: placeholder,
+  });
 
   // Under two characters there is no autocomplete: drop the last answer
   // during render (MEH-4467), so typing back up to two characters never
@@ -301,6 +285,7 @@ export default function HeroSearch({
   const hasAutoResults = flatRows.length > 0;
   const showAutocomplete = isOpen && isAutocomplete;
   const showEmpty = isOpen && !isAutocomplete && recentSearches.length > 0;
+  const showGuide = showEmptyGuide && !trimmed && recentSearches.length === 0;
   // The single set of rows the arrow keys + activedescendant address.
   const navRows = showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
 
@@ -325,13 +310,14 @@ export default function HeroSearch({
     setIsFocused(true);
   };
 
-  const submitRaw = (q = value.trim()) => {
-    if (!q) return;
+  const submitRaw = (q = value.trim(), unscoped = false) => {
+    if (!q) { onSearch?.(""); return; }
     const next = pushRecent(q);
     setRecentSearches(next);
     setValue(q);
     setIsOpen(false);
-    router.push(`/producers?q=${encodeURIComponent(q)}`);
+    if (onSearch) onSearch(q);
+    else router.push(unscoped ? `/producers?q=${encodeURIComponent(q)}` : resultsHref(q));
   };
 
   const navigate = (row) => {
@@ -342,11 +328,16 @@ export default function HeroSearch({
     } else if (row.kind === "category") {
       submitRaw(row.data.name);
     } else if (row.kind === "city") {
-      submitRaw(row.data);
+      submitRaw(row.data, true);
     }
   };
 
   const handleKeyDown = (e) => {
+    if (e.key === "Enter" && onSearch && initialValue && !value.trim() && highlightIdx === 0) {
+      e.preventDefault();
+      submitRaw("");
+      return;
+    }
     if (!isOpen) {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -389,6 +380,7 @@ export default function HeroSearch({
   let cursor = 0;
 
   return (
+    <>
     <div ref={containerRef} className={`relative flex items-center gap-2 min-w-0 ${className}`}>
       {srLabel && (
         <label htmlFor={inputId} className="sr-only">
@@ -406,6 +398,7 @@ export default function HeroSearch({
         value={value}
         onChange={(e) => {
           setValue(e.target.value);
+          onDraftChange?.(e.target.value);
           setAsTyped(false);
           setIsOpen(true);
           setHighlightIdx(0);
@@ -463,7 +456,6 @@ export default function HeroSearch({
           role="listbox"
           data-testid="hero-search-dropdown"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl max-h-[70vh] overflow-auto text-start"
-          dir="rtl"
         >
           {!loading && !asTyped && results.corrected_query && results.forQuery === trimmed && (
             <SearchCorrectionNote
@@ -492,7 +484,8 @@ export default function HeroSearch({
               </p>
               <p className="mt-1 text-xs text-fg-muted">{t("no_results_hint")}</p>
               <Link
-                href={`/producers?q=${encodeURIComponent(trimmed)}`}
+                href={resultsHref(trimmed)}
+                {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
                 className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
               >
                 {t("no_results_cta")}
@@ -585,7 +578,6 @@ export default function HeroSearch({
           role="listbox"
           data-testid="hero-search-history"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl text-start"
-          dir="rtl"
         >
           <Section title={t("recent_heading")}>
             {recentSearches.map((q, i) => (
@@ -632,6 +624,12 @@ export default function HeroSearch({
         </div>
       )}
     </div>
+    {showGuide && (
+      <p className="mt-2 px-3 text-sm text-fg-muted" data-testid="hero-search-empty-guide">
+        {[t("section_producers"), t("section_categories"), t("section_cities")].join(" · ")}
+      </p>
+    )}
+    </>
   );
 }
 

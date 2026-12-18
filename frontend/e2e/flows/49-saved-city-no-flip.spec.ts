@@ -48,13 +48,24 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const requests: import("@playwright/test").Request[] = [];
     page.on("request", (r) => requests.push(r));
     await page.goto("/group-buys");
-    await settledField(page, "group-buys-status-hint");
-    const field = page.locator("#group-buys-city");
+    await settledField(page, "group-buys-info");
+    const mobile = (page.viewportSize()?.width ?? 1280) < 768;
+    /* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect -- the branch is the Playwright project's viewport (phone or desktop), which the product cannot move */
+    const trigger = page.getByTestId("header-discovery-filters");
+    if (mobile) {
+      await expect(page.locator("#group-buys-city")).toBeHidden();
+      await expect(page.getByTestId("group-buys-applied-scope")).toHaveCount(0);
+      await expect(page.locator("#group-buys-city-mobile")).toHaveCount(0);
+      await trigger.click();
+    }
+    const field = page.locator(mobile ? "#group-buys-city-mobile" : "#group-buys-city");
+    const statusRow = mobile
+      ? page.getByRole("dialog").getByRole("toolbar")
+      : page.getByTestId("group-buys-desktop-status");
     await expect(field).toBeVisible();
-    const chipsAtLoad = await page.getByTestId("group-buys-status-hint").evaluate(
-      (hint) => hint.previousElementSibling?.querySelectorAll("button").length ?? -1,
-    );
-    expect(chipsAtLoad, "the chip row must be found next to its hint").toBeGreaterThan(0);
+    const chips = statusRow.locator("[aria-pressed]");
+    const chipsAtLoad = await chips.count();
+    expect(chipsAtLoad, "the status choices must stay in the filter controls").toBeGreaterThan(0);
 
     // Then a bounded wait for a late one, caught at once (MEH-2972).
     const late = await page.waitForRequest(isCityRead, { timeout: WAIT_MS }).catch((e: Error) => e);
@@ -62,14 +73,27 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(requests.filter(isCityRead).map((r) => r.url()), "no read for the saved city may have left during the load").toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem("user_city")), "the saved city must be in storage").toBe(city);
     await expect(field).toHaveValue("");
-    const chipsAfter = await page.getByTestId("group-buys-status-hint").evaluate(
-      (hint) => hint.previousElementSibling?.querySelectorAll("button").length ?? -1,
-    );
-    expect(chipsAfter).toBe(chipsAtLoad);
+    await expect(chips).toHaveCount(chipsAtLoad);
 
-    // And the offer itself: focusing the empty field lists the saved city.
+    // Focusing offers the city, and selecting it is the first operation
+    // allowed to send the scoped list/count requests.
     await field.focus();
-    await expect(page.getByRole("option", { name: city })).toBeVisible();
+    const savedOption = page.getByRole("option", { name: city });
+    await expect(savedOption).toBeVisible();
+    await savedOption.click();
+    await expect(field).toHaveValue(city);
+    await expect.poll(() =>
+      requests.filter(isCityRead).some((request) => {
+        const url = new URL(request.url());
+        return url.pathname.endsWith("/group-buys") && url.searchParams.get("city") === city;
+      }),
+    ).toBe(true);
+    if (mobile) {
+      await field.press("Escape");
+      await expect(trigger).toBeFocused();
+      await expect(page.getByTestId("group-buys-applied-scope")).toContainText(city);
+    }
+    /* eslint-enable playwright/no-conditional-in-test, playwright/no-conditional-expect */
   });
 
   test("business page: the delivery checker stays empty, with no verdict, after the load", async ({ page }) => {

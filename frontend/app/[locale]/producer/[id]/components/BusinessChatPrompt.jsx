@@ -41,20 +41,11 @@ const CHAT_MAX_CHARS = 500;
  */
 export default function BusinessChatPrompt({ producer, signatureProduct = null, className = "mt-8" }) {
   const t = useTranslations("chat.business");
-  const tWa = useTranslations("whatsapp.question_chips");
   const preview = usePreviewMode();
   const [draft, setDraft] = useState("");
+  const { prompts, open } = useBusinessChatEntry(producer, signatureProduct);
   if (!producer?.id || preview || producer.status !== "approved") return null;
   const name = producer.name || "";
-  const prompts = businessChatPrompts(producer, signatureProduct);
-  /** @param {string} [ask] a question to send as the panel opens */
-  // MEH-3513: «ask the business» under each answer — the same greeting and
-  // source line as the page's WhatsApp question chips.
-  const handoff = businessChatHandoff(producer, {
-    greeting: (q) => tWa("greeting_template", { name, q }),
-    sourceLine: tWa("source_line"),
-  });
-  const open = (ask) => openBusinessChat({ id: producer.id, name, prompts, ask, handoff });
   return (
     <section
       data-testid="business-chat-prompt"
@@ -135,4 +126,20 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
       </form>
     </section>
   );
+}
+
+
+// The header shortcut and the search fallback open the same scoped assistant.
+export function useBusinessChatEntry(producer, signatureProduct) {
+  const tWa = useTranslations("whatsapp.question_chips");
+  const name = producer.name || "";
+  const prompts = businessChatPrompts(producer, signatureProduct);
+  const handoff = businessChatHandoff(producer, {
+    greeting: (q) => tWa("greeting_template", { name, q }),
+    sourceLine: tWa("source_line"),
+  });
+  return {
+    prompts,
+    open: (/** @type {string | undefined} */ ask = undefined) => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }),
+  };
 }

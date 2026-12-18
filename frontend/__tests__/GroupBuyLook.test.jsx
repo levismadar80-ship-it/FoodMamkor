@@ -74,6 +74,13 @@ const GB = {
 
 beforeEach(() => vi.clearAllMocks());
 
+it("removes only a redundant offer-type prefix from a listing card", () => {
+  api.get.mockResolvedValue({ data: [] });
+  render(<GroupBuysClient initialItems={[{ ...GB, title: "קבוצת רכישה: שק קמח כוסמין" }]} />);
+  expect(screen.getByRole("heading", { name: "שק קמח כוסמין" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "קבוצת רכישה: שק קמח כוסמין" })).not.toBeInTheDocument();
+});
+
 describe("groupBuyDiscountPct", () => {
   it("rounds the saving", () => expect(groupBuyDiscountPct("18.00", "13.00")).toBe(28));
   it("is 0 when there is no real saving or no regular price", () => {

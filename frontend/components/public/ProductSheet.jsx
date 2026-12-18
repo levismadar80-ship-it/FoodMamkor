@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
@@ -225,8 +226,7 @@ export default function ProductSheet({
     // the sheet on close (the grid row / signature card button).
     const prevActive = document.activeElement;
     closeRef.current?.focus();
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireScrollLock(document.body);
 
     const onKey = (e) => {
       if (e.key === "Escape") {
@@ -251,7 +251,7 @@ export default function ProductSheet({
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
       if (prevActive instanceof HTMLElement) prevActive.focus();
     };
   }, [onClose]);

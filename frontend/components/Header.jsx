@@ -13,7 +13,7 @@ import { ThemeIcon, ThemePreview, THEME_CARD_OPTION } from "@/components/ThemePi
 // router dropped the /en prefix (the search button pushed /en readers to the
 // Hebrew /producers).
 import { loginLinkFor } from "@/lib/safe-redirect";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // MEH-2850: every Link element in the site chrome carries prefetch={false}. The
 // chrome is on screen on EVERY page, and since #4260 its targets (/, /about,
@@ -27,7 +27,10 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import { MagnifyingGlass, MapPin, Sparkle } from "@phosphor-icons/react";
+import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
@@ -160,8 +163,9 @@ function orderedForSurface(surface, state, order) {
  * (32px, no wordmark) at the start and the search field filling the rest —
  * the shape Airbnb, Wolt, Etsy and Amazon use on a phone: no card around
  * the header, a small brand mark, the search as the widest thing. The
- * nav-shell <div> that centred the pill (and its 20px gutters and 16px top
- * gap) is removed. From md up nothing changes: the full lockup, the
+ * shell <div> ([data-chrome-track]) lost the pill's 20px gutters and 16px
+ * top gap; it keeps the page's 16px gutter and draws the hairline, and the
+ * home page measures it (MEH-3080). From md up nothing changes: the full lockup, the
  * three-column bar (MEH-3080). The pill history in the notes below is
  * kept for context; the "pill" there is today's <nav> bar.
  */
@@ -171,8 +175,32 @@ export default function Header() {
   // MEH-4321: the homepage trust strip is gone — its "personal introduction" claim was
   // no longer true. locale now only picks the /en login link below.
   const locale = useLocale();
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname = useHistoryChromePath(usePathname());
+  const fromHome = pathname === "/";
+  // One mobile shell. Routes can supply search scope and optional actions,
+  // never a second logo, pill shape or header geometry.
+  const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
+  const hasDiscoveryArea = fromHome || pathname === "/producers" || pathname === "/map"
+    || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
+  // Route-owned controls reserve their width even before their client lists register.
+  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
+  const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
+  const searchLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey}`) : mobileToolbar?.searchLabel;
+  // The header action stays short while the search sheet names its business scope.
+  const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
+  const searchActionLabel = [searchLabel ?? t("home.search.sr_label"), committedSearch].filter(Boolean).join(" · ");
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel);
+  const assistantButton = mobileToolbar?.askBusiness ? (
+    <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
+      title={t("chat.business.find_ask")}
+      onClick={(event) => { event.currentTarget.focus(); mobileToolbar.askBusiness?.(); }}
+      className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
+      data-testid="header-business-assistant">
+      <Sparkle size={20} aria-hidden="true" />
+    </Pressable>
+  ) : null;
+  // A hub's city narrows its offers, not the separate global business search.
+  const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
@@ -217,6 +245,19 @@ export default function Header() {
   // Adjusted during render when the path changes, not in an effect
   // (react-hooks/set-state-in-effect).
   const [searchOpen, setSearchOpen] = useState(false);
+  const homeSearchDraft = useRef(/** @type {string | undefined} */ (undefined));
+  // The home draft is read when the sheet opens (an event), not during render.
+  const [homeSearchSeed, setHomeSearchSeed] = useState(/** @type {string | undefined} */ (undefined));
+  useEffect(() => {
+    if (pathname === "/producers" && new URLSearchParams(window.location.search).get("focus") === "1") {
+      // Old links keep working; they now open the shared search instead.
+      const url = new URL(window.location.href);
+      url.searchParams.delete("focus");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      // Let the query cleanup and layout subscriptions settle first.
+      queueMicrotask(() => setSearchOpen(true));
+    }
+  }, [pathname]);
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
     setMenuPath(pathname);
@@ -242,18 +283,13 @@ export default function Header() {
   // DO NOT bring back a scroll-driven surface here: what the header looks like
   // must not depend on JS having seen the latest scroll position.
   // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
-  // A tap opens HeaderSearchSheet; on /producers, which has its own field, it
-  // focuses that field instead. The sheet is open only on the path it was
-  // opened on: the path reset above closes it on any navigation.
-  const onProducers = pathname === "/producers";
+  // A tap opens the same HeaderSearchSheet on every public route. On the list,
+  // the route supplies a local commit so a search preserves active filters.
   const openSearch = (/** @type {HTMLElement | null} */ opener) => {
-    if (onProducers) {
-      router.push("/producers?focus=1");
-      return;
-    }
     // Focus the button first: the sheet returns focus to whatever held it at
     // open, and an iOS tap does not focus a button (it would be <body>).
     opener?.focus();
+    setHomeSearchSeed(homeSearchDraft.current);
     setSearchOpen(true);
   };
   // Fetch the sheet's chunk once the browser is idle, so the first tap opens
@@ -269,6 +305,13 @@ export default function Header() {
     return () => window.clearTimeout(id);
   }, []);
   const openSearchFromKey = useEffectEvent(() => openSearch(null));
+  const openSearchFromHome = useEffectEvent((opener) => openSearch(opener));
+  useEffect(() => {
+    if (!fromHome) return;
+    const onHeroSearch = (event) => openSearchFromHome(event.detail);
+    window.addEventListener("home:open-search", onHeroSearch);
+    return () => window.removeEventListener("home:open-search", onHeroSearch);
+  }, [fromHome]);
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
@@ -305,7 +348,6 @@ export default function Header() {
   return (
     <>
       <header
-        ref={headerRef}
         // MEH-896: sticky lives on the pill <header> only. The trust strip
         // above is a normal-flow sibling so it scrolls away with the page.
         // MEH-890 chunk 2: the black hero scrim was REMOVED. The pill carries
@@ -340,8 +382,24 @@ export default function Header() {
         // form that recording shows surviving, so the header is one too.
         // Inferred from one recording, not verified on an iPhone yet
         // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
+        data-discovery-chrome-route={pathname}
+        data-home-search-header={fromHome ? "" : undefined}
         className="sticky top-0 z-header pointer-events-none bg-background"
       >
+        {/* Nav-shell — centers the pill. When the strip rendered above already
+            provided desktop top-padding, drop the pill's md+ top padding to
+            avoid doubling (mobile + non-strip pages keep pt-4). */}
+        {/* MEH-1251: pointer-events-none — this full-width wrapper is the click
+            shield (inherits from the <header> too); the <nav> pill re-enables
+            events. pointer-events only, no visual/layout change. */}
+        <div
+          ref={headerRef}
+          data-chrome-track=""
+          // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
+          // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
+          // first-paint offset the map and --chrome-top use. None from md.
+          className="relative flex flex-col items-center px-4 py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0"
+        >
         <nav
           aria-label={t("nav.main_label")}
           className={[
@@ -375,19 +433,15 @@ export default function Header() {
             // drops to a second line inside the pill. md+ only: below md the
             // pill holds just the logo and the search circle, which shrink to
             // fit, and wrapping there split them onto two lines at 200%.
-            // MEH-3200 (Sapir 12/12): below md the pill and its shell are gone
-            // — the <nav> is the whole bar, flat and edge to edge: no border
-            // all round, no rounded-full, no shadow-lg, no 92vw cap. One
-            // hairline under it separates it from the page (Etsy / Amazon /
-            // Wolt on a phone). The comments above describe the retired pill.
-            "pointer-events-auto w-full flex items-center border-b",
+            "pointer-events-auto w-full justify-between flex items-center",
+            "max-w-none",
             // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): from md the pill
             // becomes a full-width bar — three columns, logo · search · account,
             // the search in the centre column so it sits on the page's axis.
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6",
+            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6 md:border-b",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -414,9 +468,7 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            // MEH-3200: py-2 around the 44px search on a phone (the pill's
-            // py-1.5 + shadow-lg went with it); md:py-3 unchanged.
-            "bg-background border-border py-2 md:py-3",
+            "bg-background border-border md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -427,20 +479,17 @@ export default function Header() {
             // MEH-4161 (one solid pill on every page).
             // MEH-1103: end-cap padding px-4 → px-6 (still FIXED geometry, not
             // animated — the MEH-1072 frozen-geometry lock is preserved).
-            // MEH-3200: a phone bar gutter is 16px (px-4, the page's own
-            // gutter) and the mark sits 12px from the search (gap-3); the
-            // pill's gap-8 px-6 (MEH-1072/1103) went with the pill.
-            // MEH-4069 follow-up (14/12) had set gap-2 px-6 so the cart link
-            // and «חיפוש» both fit at 390 beside the 111px lockup; with the
-            // 32px mark (MEH-3200) the row has more room at gap-3 px-4.
-            "gap-3 px-4 md:px-8 lg:px-12",
+            // Only on the narrowest phones: the full search label needs
+            // 42px at 320px, and a 32px inter-group gap left it only 23px.
+            // This is a static viewport rule, never a scroll transition.
+            "gap-2 md:gap-8 md:px-8 lg:px-12",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className="flex shrink-0 items-center md:justify-self-start">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-11 justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -454,7 +503,7 @@ export default function Header() {
                   search. The mark is the logo (never recoloured: the light
                   set on cream, the on-dark set in dark mode); the link's
                   aria-label still names the brand. From md the full lockup. */}
-              <span className="inline-flex items-center justify-center min-w-touch md:hidden" data-testid="header-logo-mark">
+              <span className="inline-flex items-center justify-center md:hidden" data-testid="header-home-mobile-symbol">
                 <SeedMark size={32} className="theme-light-only" />
                 <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
@@ -471,15 +520,18 @@ export default function Header() {
               hold. A field with its label at the start and the brand's filled
               magnifier at the end (Airbnb's header search). It opens the same
               HeaderSearchSheet. */}
+          <div className="hidden min-w-0 items-center gap-2 md:flex">
           <Pressable
             onClick={(e) => openSearch(e.currentTarget)}
-            aria-label={t("home.search.sr_label")}
-            aria-haspopup={onProducers ? undefined : "dialog"}
-            className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}`}
+            aria-label={searchActionLabel}
+            aria-haspopup="dialog"
+            className={`flex ${DESKTOP_SEARCH_CLASS}`}
             data-testid="header-search"
           >
-            <SearchPillContent label={t("home.search.sr_label")} iconEnd />
+            <SearchPillContent label={visibleSearchLabel ?? t("home.search.sr_label")} iconEnd />
           </Pressable>
+            {assistantButton}
+          </div>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
@@ -487,15 +539,34 @@ export default function Header() {
             {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            <Pressable
-              onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={t("home.search.sr_label")}
-              aria-haspopup={onProducers ? undefined : "dialog"}
-              className={`md:hidden flex flex-1 overflow-hidden ${SEARCH_PILL_CLASS}`}
-              data-testid="header-search-mobile"
-            >
-              <SearchPillContent label={t("nav.search_label")} />
-            </Pressable>
+            {/* At 200% text (MEH-2522) rem widths double: the area button is
+                capped in vw and the filter icon keeps a 44px box in px, so
+                the cluster fits 375px and the page never scrolls sideways. The
+                search field's own padding doubles too, so the area button
+                gives way (shrink, down to the 44px touch box) instead of the
+                icons spilling over the cart link (spec 71, 200% on 390px). */}
+            <div className="md:hidden flex min-w-0 flex-1 items-center h-11 rounded-full border border-border bg-surface"
+              data-mobile-discovery-cluster="">
+              {hasDiscoveryArea && (
+                <Pressable type="button" aria-haspopup="dialog" data-testid={fromHome ? "header-home-location" : "header-discovery-location"}
+                  aria-label={`${t("home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
+                  onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); requestDiscoveryLocation(pathname ?? "/"); }}
+                  className="focus-ring flex h-11 w-[min(4.875rem,24vw)] min-w-touch shrink items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
+                  <MapPin size={16} aria-hidden="true" className="shrink-0" />
+                  <span className="min-w-0 truncate">{mobileToolbar?.locationLabel || t("home.location.compact_area")}</span>
+                </Pressable>
+              )}
+              <Pressable
+                onClick={(e) => openSearch(e.currentTarget)}
+                aria-label={[searchActionLabel, mobileSearchScope].filter(Boolean).join(" · ")}
+                aria-haspopup="dialog"
+                className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
+                data-testid="header-search-mobile"
+              >
+                <SearchPillContent label={visibleSearchLabel ?? t("nav.search_label")} quiet context={fromHome ? undefined : mobileSearchScope} />
+              </Pressable>
+              <DiscoveryFilterButton toolbar={mobileToolbar} embedded reserve={reserveFilter} />
+            </div>
             <HeaderCartLink />
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
@@ -534,12 +605,20 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
+            {assistantButton && <div className="md:hidden">{assistantButton}</div>}
           </div>
         </nav>
+      </div>
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <HeaderSearchSheet open onClose={() => setSearchOpen(false)} />
+      <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
+        initialQuery={fromHome ? homeSearchSeed ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
+        onDraftChange={fromHome ? (query) => { homeSearchDraft.current = query; } : undefined}
+        scopedSearch={mobileToolbar?.scopedSearch}
+        scopeSearchLabel={offerSearchKey ? searchLabel : undefined}
+        onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
+        onClose={() => setSearchOpen(false)} />
     )}
     </>
   );
@@ -887,12 +966,19 @@ const DESKTOP_SEARCH_CLASS =
   "w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm " +
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
-const SEARCH_PILL_CLASS =
-  "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
-  "ps-1.5 pe-3 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
+const COMPACT_SEARCH_CLASS =
+  "min-w-0 items-center justify-between gap-2 min-h-11 rounded-full " +
+  "ps-4 pe-3 focus-ring text-text";
 
-/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean }} props */
-function SearchPillContent({ label, labelClassName = "", iconEnd = false }) {
+/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string }} props */
+function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "" }) {
+  if (quiet) return <>
+    <span className="min-w-0 text-start leading-tight">
+      <span className="block truncate text-base font-medium">{label}</span>
+      {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
+    </span>
+    <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
+  </>;
   const icon = (
     <span
       className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "size-[32px]"}`}

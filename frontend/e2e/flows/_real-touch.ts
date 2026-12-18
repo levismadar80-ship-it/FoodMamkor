@@ -218,7 +218,20 @@ export function chromeBands(page: Page): Promise<ChromeBands> {
       if (cs.position !== "fixed" && cs.position !== "sticky") continue;
       if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity) === 0) continue;
       if (el.closest("[aria-hidden=true], [inert]")) continue;
-      const r = el.getBoundingClientRect();
+      let r: { top: number; bottom: number; width: number; height: number } = el.getBoundingClientRect();
+      // A zero-height sticky band whose bar overflows it (the phone home
+      // header, globals.css [data-home-search-header], MEH-3080) is as tall
+      // as its children. A child hidden while the hero search is in view
+      // still counts: it comes back as soon as the page scrolls.
+      if (r.height < 1 && cs.overflowY === "visible") {
+        for (const k of el.children) {
+          if (getComputedStyle(k).display === "none") continue;
+          const kr = k.getBoundingClientRect();
+          if (kr.height < 1) continue;
+          r = { top: Math.min(r.top, kr.top), bottom: Math.max(r.bottom, kr.bottom), width: Math.max(r.width, kr.width), height: 0 };
+          r.height = r.bottom - r.top;
+        }
+      }
       if (r.width < innerWidth / 2 || r.height < 1 || r.bottom <= 0 || r.top >= vh) continue;
       if (r.top <= 1) top = Math.max(top, r.bottom);
       else if (r.bottom >= vh - 1) bottom = Math.min(bottom, r.top);

@@ -54,7 +54,7 @@ export const CATEGORY_CARDS = [
 // MEH-3080 follow-up (Sapir 11/12, «כמו wolt»): the home page has ONE category
 // row. Its tiles are the department groups of the chip row
 // (lib/use-category-chips.js → lib/map-chips.js categoryGroupRow), drawn with
-// the photos above, and a tap filters the grid in place. Each group borrows
+// the photos above, and a tap opens the scoped business list. Each group borrows
 // the photo of its lead category; `pantry` (oil, honey, spices…) shows the oil
 // still. A category no group claims keeps its own photo, or its glyph.
 const PHOTO_BY_SLUG = Object.fromEntries(CATEGORY_CARDS.map((c) => [c.slug, c.image]));

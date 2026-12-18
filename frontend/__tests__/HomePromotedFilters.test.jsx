@@ -3,9 +3,7 @@ import { render, screen, fireEvent, renderHook, act } from "@testing-library/rea
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import { useHomePage } from "@/lib/use-home-page";
 import { CHIPS_CONFIG } from "@/lib/producer-filters";
-import { heChipCopy } from "./helpers/he-chip-copy";
 import api from "@/lib/api";
-import { Check } from "@phosphor-icons/react";
 
 /**
  * MEH-2173 — the homepage filter row as "promoted + all".
@@ -77,7 +75,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => 
  *  checking passes for any value of that constant. */
 // MEH-2598: the shared service trio (lib/map-chips SERVICE_CHIP_KEYS). on_site
 // is data-gated and this fixture's catalog carries none, so two render.
-const PROMOTED = ["has_delivery", "pickup_points"];
 
 const producers = Array.from({ length: 12 }, (_, i) => ({ id: i + 1 }));
 
@@ -116,90 +113,11 @@ const propsBase = (overrides = {}) => ({
 const promotedChips = () => screen.queryAllByTestId(/^home-promoted-chip-/);
 const tags = () => screen.queryAllByTestId(/^home-active-filter-/);
 
-describe("MEH-2173 — the promoted row", () => {
-  it("renders EXACTLY the promoted service chips (on_site gated off), and no other attribute chip", () => {
-    render(<HomeProducersGrid {...props()} />);
-    const keys = promotedChips().map((el) =>
-      el.getAttribute("data-testid").replace("home-promoted-chip-", ""),
-    );
-    // The count is the assertion. `toHaveLength(2)` is what fails if a third
-    // axis is promoted; listing the two without counting them would pass on a
-    // row of eight.
-    expect(keys).toHaveLength(2);
-    expect(keys).toEqual(PROMOTED);
-  });
-
-  it("labels each promoted chip from the taxonomy, not from a local string", () => {
-    render(<HomeProducersGrid {...props()} />);
-    for (const key of PROMOTED) {
-      const expected = heChipCopy(CHIPS_CONFIG.find((c) => c.key === key)).label;
-      expect(expected).toBeTruthy(); // a missing message must not pass as ""
-      expect(screen.getByTestId(`home-promoted-chip-${key}`).textContent).toContain(expected);
-    }
-  });
-
-  it("a promoted chip toggles IN PLACE — it does not navigate", () => {
-    const p = props();
-    render(<HomeProducersGrid {...p} />);
-    fireEvent.click(screen.getByTestId("home-promoted-chip-has_delivery"));
-    // MEH-2537: the row tags its taps ("row") so analytics can tell them from
-    // the sheet's switches, which call the same handler with the key alone.
-    expect(p.onToggleChip).toHaveBeenCalledWith("has_delivery", "row");
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it("shows a promoted chip's active state on the chip itself", () => {
-    render(<HomeProducersGrid {...props({ chips: { has_delivery: true } })} />);
-    expect(screen.getByTestId("home-promoted-chip-has_delivery").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("home-promoted-chip-pickup_points").getAttribute("aria-pressed")).toBe("false");
-  });
-
-  // Sapir 11/12: with a delivery city set every result already delivers there
-  // (`delivery_city` is strict), so «משלוח» steps out; a lit one stays so it
-  // can be turned off; with no city both chips are there.
-  it("with a delivery city, «משלוח» steps out of the row; «איסוף עצמי» stays", () => {
-    render(<HomeProducersGrid {...props({ cityActive: "חיפה" })} />);
-    expect(screen.queryByTestId("home-promoted-chip-has_delivery")).toBeNull();
-    expect(screen.getByTestId("home-promoted-chip-pickup_points")).toBeTruthy();
-  });
-
-  it("with a delivery city, a lit «משלוח» stays so it can be turned off", () => {
-    render(<HomeProducersGrid {...props({ cityActive: "חיפה", chips: { has_delivery: true } })} />);
-    expect(screen.getByTestId("home-promoted-chip-has_delivery").getAttribute("aria-pressed")).toBe("true");
-  });
-
-  // MEH-2500: selection is not colour-only — a lit promoted chip swaps its
-  // glyph for a check; an unlit one keeps its own glyph.
-  it("a lit promoted chip shows a check in place of its glyph", () => {
-    const check = (() => {
-      const { container, unmount } = render(<Check size={16} weight="bold" />);
-      const html = container.querySelector("svg").innerHTML;
-      unmount();
-      return html;
-    })();
-    render(<HomeProducersGrid {...props({ chips: { has_delivery: true } })} />);
-    const svgOf = (key) => screen.getByTestId(`home-promoted-chip-${key}`).querySelectorAll("svg");
-    expect(svgOf("has_delivery")).toHaveLength(1);
-    expect(svgOf("has_delivery")[0].innerHTML).toBe(check);
-    expect(svgOf("pickup_points")).toHaveLength(1);
-    expect(svgOf("pickup_points")[0].innerHTML).not.toBe(check);
-  });
-
-  // MEH-2500 reversed "promoted included": a lit promoted chip sits beside the
-  // trigger, so counting it read as one more filter hidden in the sheet.
-  it("counts only the active axes NOT on screen — a lit promoted chip is not in « · N»", () => {
-    render(<HomeProducersGrid {...props({ chips: { has_delivery: true, vegan: true } })} />);
+describe("compact home keeps refinements under the filter button", () => {
+  it("shows no promoted chips, and counts active attribute refinements on the trigger", () => {
+    render(<HomeProducersGrid {...props({ chips: { pickup_points: true, has_delivery: true } })} />);
+    expect(promotedChips()).toHaveLength(0);
     expect(screen.getByTestId("home-filters-button").textContent).toMatch(/· 1$/);
-  });
-
-  it("a promoted chip alone → no count on the trigger", () => {
-    render(<HomeProducersGrid {...props({ chips: { has_delivery: true } })} />);
-    expect(screen.getByTestId("home-filters-button").textContent).not.toMatch(/\d/);
-  });
-
-  it("shows no count at all when nothing is active", () => {
-    render(<HomeProducersGrid {...props()} />);
-    expect(screen.getByTestId("home-filters-button").textContent).not.toMatch(/\d/);
   });
 });
 
@@ -222,29 +140,53 @@ describe("MEH-2173 — the sheet", () => {
     for (const chip of CHIPS_CONFIG) {
       // Gated axes (zero-data catalog in this fixture) are hidden by design.
       // MEH-2767: read off the taxonomy's `gate` field — the one declaration.
-      if (FILTER_AXES[chip.key].gate) continue;
+      if (FILTER_AXES[chip.key].gate || chip.key === "has_delivery") continue;
       // MEH-4379: a refinement is reached through its parent (FilterSheet.test).
       if (FILTER_AXES[chip.key].parent) continue;
       expect(screen.getByTestId(`chip-${chip.key}`)).toBeTruthy();
     }
   });
 
+  it("labels the two home fulfillment switches without redundant descriptions", () => {
+    const p = props();
+    const { rerender } = render(<HomeProducersGrid {...p} />);
+    fireEvent.click(screen.getByTestId("home-location-city"));
+    rerender(<HomeProducersGrid {...p} filterSheetOpen />);
+    expect(screen.getByTestId("chip-has_delivery")).toHaveTextContent(/^משלוח$/);
+    rerender(<HomeProducersGrid {...p} filterSheetOpen={false} />);
+    fireEvent.click(screen.getByTestId("home-filters-button"));
+    rerender(<HomeProducersGrid {...p} filterSheetOpen />);
+    expect(screen.getByTestId("chip-pickup_points")).toHaveTextContent(/^איסוף עצמי$/);
+  });
+
   it("a switch inside the sheet drives the SAME handler the promoted chips do", () => {
     // MEH-2767: vegan is count-gated, so the catalog has to carry it.
     const vegan = producers.map((x) => ({ ...x, has_vegan_products: true }));
     const p = props({ filterSheetOpen: true, producers: vegan });
-    render(<HomeProducersGrid {...p} />);
+    const { rerender } = render(<HomeProducersGrid {...p} />);
     fireEvent.click(screen.getByTestId("chip-vegan"));
     expect(p.onToggleChip).toHaveBeenCalledWith("vegan");
     // And the promoted axis inside the sheet reaches the identical handler —
     // one state, so the surface chip and its twin switch cannot disagree.
+    expect(screen.queryByTestId("chip-has_delivery")).not.toBeInTheDocument();
+    rerender(<HomeProducersGrid {...p} filterSheetOpen={false} />);
+    fireEvent.click(screen.getByTestId("home-location-city"));
+    rerender(<HomeProducersGrid {...p} filterSheetOpen />);
     fireEvent.click(screen.getByTestId("chip-has_delivery"));
     expect(p.onToggleChip).toHaveBeenCalledWith("has_delivery");
   });
 
   it("reflects active state inside the sheet for a promoted axis", () => {
-    render(<HomeProducersGrid {...props({ filterSheetOpen: true, chips: { has_delivery: true } })} />);
+    const p = props({ chips: { has_delivery: true } });
+    const { rerender } = render(<HomeProducersGrid {...p} />);
+    fireEvent.click(screen.getByTestId("home-location-city"));
+    rerender(<HomeProducersGrid {...p} filterSheetOpen />);
     expect(screen.getByTestId("chip-has_delivery").getAttribute("aria-checked")).toBe("true");
+    rerender(<HomeProducersGrid {...p} filterSheetOpen cityActive="חיפה" />);
+    expect(screen.queryByTestId("chip-has_delivery")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-day-pill-שישי")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("delivery-day-chip"));
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 });
 
@@ -258,40 +200,38 @@ describe("MEH-2173 — the applied-filter strip", () => {
     expect(p.onRemoveChip).toHaveBeenCalledWith("vegan");
   });
 
-  it("does NOT tag a promoted axis — its state shows on its own chip", () => {
-    render(<HomeProducersGrid {...props({ chips: { has_delivery: true } })} />);
-    expect(screen.queryByTestId("home-active-filter-has_delivery")).toBeNull();
-    // ...and the state is still visible somewhere, which is the half that makes
-    // the line above a de-duplication rather than a disappearance.
-    expect(screen.getByTestId("home-promoted-chip-has_delivery").getAttribute("aria-pressed")).toBe("true");
+  it("keeps selected pickup visible and removable, without the former promoted control", () => {
+    const p = props({ chips: { pickup_points: true } });
+    render(<HomeProducersGrid {...p} />);
+    const tag = screen.getByTestId("home-active-filter-pickup_points");
+    fireEvent.click(tag);
+    expect(p.onRemoveChip).toHaveBeenCalledWith("pickup_points");
+    expect(promotedChips()).toHaveLength(0);
   });
 
-  it("5-state (0 items): a promoted-only filter leaves NO orphan 'מסנן לפי:' row", () => {
-    // The row's old condition was "any chip is active", which with only a
-    // promoted axis on would print the label with an empty list after it — a
-    // heading for a set with nothing in it.
-    render(<HomeProducersGrid {...props({ chips: { has_delivery: true } })} />);
+  it.each([
+    { geoActive: true },
+    { cityActive: "חיפה" },
+  ])("shows pickup and location as independently removable choices in one row: %j", (location) => {
+    const p = props({ ...location, chips: { pickup_points: true }, onClearLocation: vi.fn() });
+    render(<HomeProducersGrid {...p} />);
+    const summary = screen.getByTestId("home-active-filter-summary");
+    const pickup = screen.getByTestId("home-active-filter-pickup_points");
+    const area = screen.getByTestId("location-filter-chip");
+    expect(summary).toContainElement(pickup);
+    expect(summary).toContainElement(area);
+    fireEvent.click(pickup);
+    expect(p.onRemoveChip).toHaveBeenCalledWith("pickup_points");
+    expect(p.onClearLocation).not.toHaveBeenCalled();
+    fireEvent.click(area);
+    expect(p.onClearLocation).toHaveBeenCalledOnce();
+    expect(p.onRemoveChip).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the summary absent when no filter is active", () => {
+    render(<HomeProducersGrid {...props()} />);
     expect(tags()).toHaveLength(0);
-    expect(screen.queryByText("home.producers.filter_prefix")).toBeNull();
-  });
-
-  it("5-state (1 item): one non-promoted axis renders the row with exactly one tag", () => {
-    render(<HomeProducersGrid {...props({ chips: { vegan: true } })} />);
-    expect(tags()).toHaveLength(1);
-    expect(screen.getByText("home.producers.filter_prefix")).toBeTruthy();
-  });
-
-  it("5-state (many): promoted + two non-promoted → the row carries the TWO", () => {
-    render(
-      <HomeProducersGrid
-        {...props({ chips: { has_delivery: true, vegan: true, gluten_free: true } })}
-      />,
-    );
-    const keys = tags().map((el) =>
-      el.getAttribute("data-testid").replace("home-active-filter-", ""),
-    );
-    expect(keys).toHaveLength(2);
-    expect(new Set(keys)).toEqual(new Set(["vegan", "gluten_free"]));
+    expect(screen.queryByTestId("home-active-filter-summary")).not.toBeInTheDocument();
   });
 });
 
@@ -434,13 +374,13 @@ describe("MEH-4063 — gated chips from the server's counts while the snapshot i
   it("control: no server counts → the gated promoted chips are absent", async () => {
     await pending();
     render(<HomeProducersGrid {...propsBase()} />);
-    expect(keys()).toEqual(PROMOTED);
+    expect(keys()).toEqual([]);
   });
 
   it("with the server's counts the gated promoted chips are in the first render", async () => {
     await pending();
-    render(<HomeProducersGrid {...propsBase({ initialChipGate: gate })} />);
-    expect(keys()).toContain("site_orders"); // MEH-4222: on_site left
-    expect(keys().length).toBeGreaterThan(PROMOTED.length);
+    render(<HomeProducersGrid {...propsBase({ initialChipGate: gate, filterSheetOpen: true })} />);
+    expect(screen.getByTestId("chip-site_orders")).toBeInTheDocument();
+    expect(keys()).toEqual([]);
   });
 });

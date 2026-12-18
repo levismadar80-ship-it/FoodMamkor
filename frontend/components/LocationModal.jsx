@@ -1,26 +1,28 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
-import { Crosshair, X } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { canLocate, locateCity } from "@/lib/locate-city";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import ButtonSpinner from "@/components/ButtonSpinner";
-import Pressable from "@/components/ui/Pressable";
+import { LocationNearMe } from "@/components/LocationQuickActions";
 import PopularCityChips from "@/components/PopularCityChips";
+import Pressable from "@/components/ui/Pressable";
 
-export default function LocationModal({ open, onClose, onSelectCity }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, afterCityControls = undefined, currentCity = "" }) {
   const t = useTranslations("modals.location");
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useState(/** @type {string | null} */ (null));
   const [geoLoading, setGeoLoading] = useState(false);
   // MEH-1192: inline (non-native) geolocation failure message. Replaces the
   // old native alert() so a failed/denied locate keeps the user IN the modal
   // with a path forward (pick a city) instead of a browser dead-end dialog.
   const [geoError, setGeoError] = useState("");
+  const homeGeoRequest = useRef(/** @type {AbortController | null} */ (null));
   const overlayRef = useRef(null);
   // MEH-2039: the trap needs the PANEL, not the overlay — the overlay is
   // fixed inset-0 and contains the backdrop, so scoping the focusables query
@@ -35,7 +37,22 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
   // Modal stays mounted (renders null) when closed, so state survives a
   // close/reopen — clear any stale inline geo error on close (MEH-1192).
   // During render, not in the effect below (react-hooks/set-state-in-effect).
+  if (!open && searchValue !== null) setSearchValue(null);
   if (!open && geoError) setGeoError("");
+  if (!open && geoLoading) setGeoLoading(false);
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      homeGeoRequest.current?.abort();
+      homeGeoRequest.current = null;
+    };
+  }, [open]);
+
+  // The effect below runs on open only. A caller that passes an inline onClose
+  // (the list, the map) re-renders on every tile pick or finished fetch; with
+  // onClose in the deps each of those moved focus back to the X.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
 
   // MEH-2039: Esc (pre-existing) + Tab trap + initial focus + body scroll lock.
   // REUSES: LoginPromptModal.jsx:42-77 — the same four concerns in one effect,
@@ -43,7 +60,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape") { onClose(); return; }
+      if (e.key === "Escape") { onCloseRef.current(); return; }
       if (e.key !== "Tab") return;
 
       // MEH-1430: the X is display:none on mobile (bottom-sheet, no X), so
@@ -67,7 +84,11 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
         first.focus();
       }
     };
-    document.addEventListener("keydown", onKey);
+    // On the window, not the document (useDialogEscape's rule): the App Router
+    // hydrates React onto the document, so a field inside that stops its own
+    // Escape (CitySearch closing its open list) shared the node with this
+    // listener and the first Escape closed the whole sheet.
+    window.addEventListener("keydown", onKey);
 
     // Initial focus goes to the CLOSE button, not the city field. Focusing a
     // text input here would raise the on-screen keyboard the instant the modal
@@ -80,18 +101,18 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
     closeRef.current?.focus();
     if (document.activeElement !== closeRef.current) panelRef.current?.focus();
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireScrollLock(document.body);
 
     return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+      releaseScroll();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   const handleCityPick = (city) => {
+    homeGeoRequest.current?.abort();
     onSelectCity(city);
     onClose();
   };
@@ -103,7 +124,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
   // is picked CitySearch calls onChange(city) then onSubmit(city) in the same
   // tick, so the searchValue state is not yet updated.
   const handleSearchSubmit = (submitted) => {
-    const city = (typeof submitted === "string" ? submitted : searchValue).trim();
+    const city = (typeof submitted === "string" ? submitted : searchValue ?? currentCity).trim();
     if (city) handleCityPick(city);
   };
 
@@ -119,7 +140,29 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
   // with the delivery checker. It keeps the GPS fix before the reverse
   // geocode (MEH-1192 R1) and sends Nominatim the rounded point (MEH-3219).
   const handleGeo = async () => {
-    if (!canLocate()) return;
+    if (homeGeoRequest.current) return;
+    if (onNearMe) {
+      const request = new AbortController();
+      homeGeoRequest.current = request;
+      setGeoError("");
+      setGeoLoading(true);
+      let result;
+      try {
+        result = await onNearMe({ signal: request.signal });
+      } catch {
+        result = "failed";
+      }
+      if (request.signal.aborted) return;
+      homeGeoRequest.current = null;
+      setGeoLoading(false);
+      if (result === "ok") onClose();
+      else showGeoError(result === "denied" ? t("geo_denied") : t("geo_failure"));
+      return;
+    }
+    if (!canLocate()) {
+      showGeoError(t("geo_failure"));
+      return;
+    }
     setGeoError("");
     setGeoLoading(true);
     const found = await locateCity();
@@ -149,7 +192,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="vv-pin bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative overflow-hidden animate-[slide-up_0.2s_ease-out] focus:outline-none"
+        className="vv-pin bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain animate-[slide-up_0.2s_ease-out] focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"
@@ -162,8 +205,9 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
             tailwind.tokens.json and rendered transparent — see PR for the
             measured contrast ratios. */}
         {/* MEH-1430: map-contour texture — decorative, primary @6%, top-END
-            corner only (end-0 mirrors with the reading direction). */}
-        <svg
+            corner only (end-0 mirrors with the reading direction). The
+            combined picker leaves the background clear behind its options. */}
+        {!fulfillmentControl && <svg
           aria-hidden="true"
           focusable="false"
           viewBox="0 0 160 160"
@@ -177,7 +221,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           <path d="M160 62c-11 2-19 8-22 17s0 19-9 26-22 5-31 12-10 18-8 43" />
           <path d="M160 86c-7 1-12 5-13 11s1 12-5 17-14 4-20 9-6 12-5 37" />
           <circle cx="132" cy="112" r="6" />
-        </svg>
+        </svg>}
 
         {/* MEH-1430: grab handle — visual affordance only (no gesture JS);
             dismissal stays backdrop tap / Esc / «לא עכשיו». Mobile only. */}
@@ -214,10 +258,12 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           {t("subtitle")}
         </p>
 
+        {fulfillmentControl && <div className="relative mb-3 border-b border-border pb-3">{fulfillmentControl}</div>}
         <CitySearch
           id="location-modal-city"
           label={t("search_label")}
-          value={searchValue}
+          value={searchValue ?? currentCity}
+          inlineSuggestions={Boolean(fulfillmentControl)}
           onChange={(v) => {
             setSearchValue(v);
             if (geoError) setGeoError("");
@@ -235,25 +281,23 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
 
         <PopularCityChips onPick={handleCityPick} />
 
-        {/* MEH-1430: hairline divider, then the outlined near-me button. */}
-        <div className="border-t border-border mb-4" aria-hidden="true" />
+        {savedCity && (
+          <Button type="button" variant="outlined" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
+            {t("use_saved_city", { city: savedCity })}
+          </Button>
+        )}
 
-        <Button
-          type="button"
-          onClick={handleGeo}
-          disabled={geoLoading}
-          variant="outlined" className="w-full mb-3"
-        >
-          {geoLoading ? <ButtonSpinner size={18} /> : <Crosshair size={18} weight="bold" aria-hidden="true" />}
-          {geoLoading ? t("geo_loading") : t("geo_button")}
-        </Button>
+        {afterCityControls}
+
+        <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
+          label={t("geo_button")} className="mb-3" testId="location-modal-near-me" />
 
         <Pressable
           type="button"
-          onClick={onClose}
+          onClick={onClearLocation ? () => { onClearLocation(); onClose(); } : onClose}
           className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
         >
-          {t("skip")}
+          {t(onClearLocation ? "clear_location" : "skip")}
         </Pressable>
       </div>
     </div>

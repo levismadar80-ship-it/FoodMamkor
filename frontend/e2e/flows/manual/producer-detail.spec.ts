@@ -443,21 +443,18 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
     await expect(block.getByTestId("back-to-map")).toHaveCount(0);
   });
 
-  test("arrival from inside the site: «→ חזרה» on every screen, and it goes back", async ({ page }) => {
+  // Sapir 15/12 (MEH-3080): no generic «→ חזרה» button on any page; the
+  // browser's Back does that. An arrival from inside the site adds nothing.
+  test("arrival from inside the site: no «→ חזרה» button, and the browser's Back returns to the list", async ({ page }) => {
     const list = await catalog(page);
-    const target = list[0];
-    // A page of the site first, so one is behind the business page.
     await page.goto("/producers");
-    const root = await openProducer(page, target.id);
+    const root = await openProducer(page, list[0].id);
     const block = root.getByTestId("producer-breadcrumb-block");
     await expect(block).toHaveCount(1, FIRST_PAINT);
     await expect(block.locator("nav")).toHaveCount(0);
-
-    const back = block.getByTestId("history-back");
-    await expect(back).toBeVisible();
-    await expect(back).toHaveText(DETAIL_HE.back_label);
-    await expect(back).toHaveAccessibleName(DETAIL_HE.aria.back);
-    await back.click();
+    await expect(block.getByTestId("history-back")).toHaveCount(0);
+    await expect(block.locator("button")).toHaveCount(0);
+    await page.goBack();
     await expect(page).toHaveURL(/\/producers(?:[?#]|$)/);
   });
 
@@ -627,10 +624,12 @@ test.describe("manual › /producer/[id] — one primary action per screen", () 
 
     const actionsRow = root.getByTestId("producer-actions-row");
     if (isDesktop(info)) {
-      // Desktop home: the quiet actions row, labelled «שיתוף».
+      // Desktop home: the actions row. Since the 15/12 mobile preview its
+      // share is the round icon beside the heart (Airbnb's listing actions),
+      // so «שיתוף» is the start of its accessible name, not visible text.
       await expect(shareControls(actionsRow)).toHaveCount(1);
       await expect(shareControls(actionsRow)).toBeVisible();
-      await expect(shareControls(actionsRow)).toContainText(SHARE_QUIET_LABEL);
+      await expect(shareControls(actionsRow)).toHaveAccessibleName(new RegExp(`^${SHARE_QUIET_LABEL}`));
     } else {
       // Mobile home: the hero overlay circle — outside the actions row, and
       // above the header block.

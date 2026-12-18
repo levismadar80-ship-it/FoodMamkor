@@ -135,7 +135,7 @@ export default function OrderPreviewClient({ manual = false }) {
       )}
       <PreviewModeProvider ownerOrderMenu manualOrder={manual}>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
-        <ProducerDetail fetchPath={`/producers/${producerId}`} hideHistoryBack />
+        <ProducerDetail fetchPath={`/producers/${producerId}`} />
       </PreviewModeProvider>
     </div>
   );

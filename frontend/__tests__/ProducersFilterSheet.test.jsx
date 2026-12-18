@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
@@ -83,6 +83,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -199,6 +200,25 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     // is the precondition for the delivery-day row below it (MEH-1825). Burying
     // it in the attribute sheet would strand both.
     expect(screen.getByTestId("row-chip-city")).toBeTruthy();
+  });
+
+  it("reuses the location controls and does not require a delivery day", () => {
+    render(<ProducersClient {...props(items(3))} />);
+    openSheet();
+    const location = within(screen.getByTestId("producers-location-filters"));
+    const city = location.getByRole("combobox");
+    expect(location.queryByTestId("delivery-day-chip")).not.toBeInTheDocument();
+    fireEvent.change(city, { target: { value: "חיפה" } });
+    fireEvent.keyDown(city, { key: "Enter" });
+    expect(new URLSearchParams(window.location.search).get("city")).toBe("חיפה");
+    expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
+    expect(location.getByTestId("delivery-day-chip")).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(location.getByTestId("delivery-day-chip"));
+    fireEvent.click(location.getByTestId("delivery-day-pill-שישי"));
+    expect(new URLSearchParams(window.location.search).getAll("delivery_days")).toEqual(["שישי"]);
+    fireEvent.click(location.getByRole("button", { name: "search.city_search.clear_aria" }));
+    expect(new URLSearchParams(window.location.search).has("city")).toBe(false);
+    expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
   });
 
   it("offers every gated-open attribute inside the sheet", () => {
@@ -428,7 +448,7 @@ describe("MEH-2598 — the shared promoted service trio (one row on all three su
 });
 
 describe("MEH-2598 — «הצגה במפה» carries the active filters", () => {
-  const mapLink = () => screen.getByText("producers.title.map_link").closest("a");
+  const mapLink = () => screen.getByTestId("producers-map-link");
 
   it("is a bare /map link when no filter is on", () => {
     render(<ProducersClient {...props(items(3))} />);
@@ -482,15 +502,16 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(screen.getByTestId("producers-category-label").className.split(/\s+/)).toContain("sr-only");
   });
 
-  it("the bar holding the rail AND the day-panel host is sticky under the header below lg", () => {
+  it("the filter bar itself is sticky on tablet only and keeps its phone wrapper", () => {
     render(<ProducersClient {...props(items(3))} />);
     const bar = screen.getByTestId("producers-filter-bar");
     expect(bar.contains(screen.getByTestId("producers-filter-row"))).toBe(true);
     expect(bar.contains(screen.getByTestId("producers-day-panel-host"))).toBe(true);
     const cls = bar.className.split(/\s+/);
-    expect(cls).toEqual(expect.arrayContaining(["max-lg:sticky", "max-lg:top-[var(--chrome-top,82px)]", "bg-background"]));
+    expect(cls).toEqual(expect.arrayContaining(["md:max-lg:sticky", "md:max-lg:top-[var(--chrome-top,82px)]", "bg-background"]));
     // Plain flow at lg+: no unprefixed sticky.
     expect(cls).not.toContain("sticky");
+    expect(screen.getByTestId("producers-sticky-controls")).toContainElement(bar);
   });
 
   it("«הצגה במפה» carries the category group, and the city as a delivery question", async () => {
@@ -502,14 +523,33 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     const sp = new URLSearchParams(href.split("?")[1]);
     expect(sp.getAll("category_group")).toEqual(["dairy"]);
     expect(sp.get("city")).toBe("חדרה");
-    expect(sp.get("has_delivery")).toBe("1");
-    // /producers' own params never leak to /map.
-    expect(sp.has("category")).toBe(false);
+    expect(sp.get("city_intent")).toBe("delivery");
+    expect(sp.getAll("category")).toEqual(["7"]);
+    const results = screen.getByTestId("producers-control-line");
+    expect(results).toContainElement(screen.getByTestId("producers-map-link"));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("max-md:sr-only");
   });
 
-  it("leaves the search text behind — /map has no text search", () => {
+  it("keeps just the view actions when a category alone is active", () => {
+    params = { category: "7" };
+    render(<ProducersClient {...props(items(3))} />);
+    const toolbar = screen.getByTestId("producers-results-toolbar");
+    expect(screen.getByTestId("producers-filter-bar")).not.toContainElement(toolbar);
+    const stack = screen.getByTestId("producers-sticky-controls");
+    expect(stack).toHaveClass("max-md:sticky");
+    expect(stack).toContainElement(toolbar);
+    expect(stack).toContainElement(screen.getByTestId("producers-filter-bar"));
+    expect(toolbar).toContainElement(screen.getByTestId("producers-map-link"));
+    expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));
+    expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
+  });
+
+  it("carries committed text to the map and keeps the search heading", () => {
     params = { q: "גבינה" };
     render(<ProducersClient {...props(items(3))} />);
-    expect(screen.getByTestId("producers-map-link").getAttribute("href")).toBe("/map");
+    const link = screen.getByTestId("producers-map-link");
+    expect(new URL(link.href).searchParams.get("q")).toBe("גבינה");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("גבינה");
   });
 });

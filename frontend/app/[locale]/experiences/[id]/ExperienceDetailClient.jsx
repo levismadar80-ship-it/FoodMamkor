@@ -28,7 +28,6 @@ import { trackChannelClick } from "@/lib/contact-tracking";
 import { formatDuration } from "@/lib/experience-format";
 import api from "@/lib/api";
 import Breadcrumb from "@/components/Breadcrumb";
-import HistoryBackLink from "@/components/HistoryBackLink";
 import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
@@ -265,10 +264,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
 
       <div className="max-w-[1100px] mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
-          {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there
-              is one inside the site. MEH-2989: the breadcrumb below is desktop
-              only — on a phone it repeated «חזרה» and the bottom tab. */}
-          <HistoryBackLink />
           <Breadcrumb
             items={[
               { href: "/", label: t("breadcrumb_home") },
@@ -277,7 +272,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             ]}
             className="mb-3"
             // «→ חזרה» above shows on every width, so the component adds none.
-            phoneBack={false}
           />
 
           {justSubmitted && ex.status === "pending" && (

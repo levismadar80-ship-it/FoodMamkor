@@ -15,6 +15,8 @@
  *           (rule of two, MEH-3612) · MEH-4600 `layout="grid"` for the times (equal columns) · `layout="strip"`: one row of
  *           compact two-line tiles that scrolls sideways on a phone (the
  *           order sheet's days: weekday above the date, as Ontopo and Wolt)
+ *           · MEH-3080 `layout="tiles"` (equal tiles in one row, glyph above
+ *           the words: «איך מקבלים?» on the home page)
  */
 
 import { useEffect, useRef } from "react";
@@ -37,6 +39,10 @@ const STRIP = "flex gap-1.5 overflow-x-auto snap-x p-0.5 pb-1 sm:flex-wrap sm:ov
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2";
 const TIME =
   "w-full inline-flex items-center justify-center min-h-touch px-3 rounded-md border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
+// Tiles: equal columns of one row, the glyph above the words (Sapir 15/12).
+const EQUAL_TILE =
+  "flex w-full min-h-touch flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-center text-sm leading-tight transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+const EQUAL_TILE_OFF = "text-text border-border hover:border-primary/40";
 /** The row and the button of each layout. */
 const LAYOUT = {
   pills: { row: "flex flex-wrap gap-2", button: PILL },
@@ -44,7 +50,10 @@ const LAYOUT = {
   // Sapir 15/12: the times look like the day tiles above them (same chip corners,
   // same weight, same picked colour), not like the rounder chips elsewhere.
   grid: { row: GRID, button: TIME },
+  // MEH-3080: equal tiles, the glyph above the words (home «איך מקבלים?»).
+  tiles: { row: "grid grid-cols-3 gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
 };
+
 
 const NEXT_KEYS = { ArrowDown: 1, ArrowUp: -1 };
 
@@ -60,7 +69,8 @@ function arrowStep(key, el) {
   return (key === "ArrowLeft") === rtl ? 1 : -1;
 }
 
-/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string }} PillOption */
+/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string, icon?: import("react").ReactNode, wide?: boolean }} PillOption
+ * `top` is read only by `layout="strip"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`. */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -85,12 +95,14 @@ function runs(options) {
  * Options that carry a `group` are shown under that group's heading, once
  * per run of the same group (MEH-4004: the day above its times); they stay
  * one radiogroup, so the arrow keys still walk every option.
- * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" }} props
+ * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" | "tiles" }} props
  *   layout "strip": tiles in one row, each `top` (small) above its `label`.
  *   layout "grid": equal-width pills in equal columns, digits in tabular figures.
+ *   layout "tiles": three equal tiles a row, an optional glyph above the label.
  */
 export default function PillChoice({ label, value, options, onChange, testId, hideLabel = false, required = false, focusAt = -1, layout = "pills" }) {
   const strip = layout === "strip";
+  const tiles = layout === "tiles";
   const look = LAYOUT[layout] ?? LAYOUT.pills;
   const group = useRef(/** @type {HTMLDivElement | null} */ (null));
   const stop = Math.max(0, options.findIndex((option) => option.value === value));
@@ -135,7 +147,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${look.button} ${on ? ON : OFF}`}
+                    className={`${look.button} ${on ? ON : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-3" : ""}`}
                   >
                     {strip ? (
                       <>
@@ -143,7 +155,10 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                         <span className="text-sm font-semibold leading-tight tabular-nums">{option.label}</span>
                       </>
                     ) : (
-                      option.label
+                      <>
+                        {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
+                        {option.label}
+                      </>
                     )}
                   </button>
                 );

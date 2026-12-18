@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
+import { Activity, StrictMode } from "react";
 import FilterSheet from "@/components/FilterSheet";
+import { TOGGLE_CHIPS } from "@/lib/map-chips";
 
 // MEH-1075 / MEH-1423 / MEH-1478 / MEH-1507 / MEH-2169: FilterSheet — the grouped
 // filter surface mounted by /map and /producers.
@@ -174,12 +176,12 @@ describe("FilterSheet (MEH-1075)", () => {
       // The pairs are [row key, the exact string MEH-1507 resolved for it].
       const DISCLOSURES = [
         ["grass_fed", "לפי הצהרת בית העסק"],
-        ["pickup_points", "מנקודת איסוף, מדוכן בשוק או מחנות"], // MEH-4222
         ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         // MEH-4237: the badge tooltips' closing period is dropped in a line.
         ["kosher", "המוצרים תחת השגחת כשרות"],
         ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי"],
       ];
+      expect(screen.queryByTestId("chip-subtext-pickup_points")).not.toBeInTheDocument();
       for (const [key, text] of DISCLOSURES) {
         const line = screen.getByTestId(`chip-subtext-${key}`);
         expect(line.textContent, key).toBe(text);
@@ -505,5 +507,70 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     expect(screen.getByTestId("chip-kashrut_dairy").getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByTestId("chip-kosher_mehadrin"));
     expect(props.onToggleChip).toHaveBeenCalledWith("kosher_mehadrin");
+  });
+});
+
+describe("diet filters with gated options", () => {
+  const gated = (...keys) => TOGGLE_CHIPS.filter((chip) => keys.includes(chip.key));
+
+  it("omits the section when there are no options", () => {
+    renderSheet({ chips: [] });
+    expect(screen.queryByText("filters.sheet.group_diet")).not.toBeInTheDocument();
+  });
+
+  it("uses a neutral switch row, not a second primary button, for one option", () => {
+    const { props } = renderSheet({ chips: gated("vegan"), chipState: { vegan: true } });
+    const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
+    expect(vegan).toHaveClass("w-full");
+    expect(vegan).not.toHaveClass("bg-primary");
+    expect(vegan).toHaveAccessibleDescription("filters.sheet.diet_scope");
+    expect(vegan).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(vegan);
+    expect(props.onToggleChip).toHaveBeenCalledWith("vegan");
+  });
+
+  it("retains the compact grid when there are several options", () => {
+    renderSheet({ chips: gated("vegan", "gluten_free") });
+    const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
+    const grid = screen.getByTestId("filter-diet-any-grid");
+    expect(grid).toHaveClass("grid-cols-2");
+    expect(grid).toContainElement(vegan);
+    expect(vegan).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+// MEH-3080: a sheet left open on a page that the router hides (React
+// Activity, Back/Forward between cached routes) closes itself. The popstate
+// listener alone missed it: hiding removed the listener mid-dispatch, and the
+// sheet came back open on Forward.
+describe("FilterSheet — page hidden while open", () => {
+  const props = () => ({
+    open: true, onClose: vi.fn(), chipState: ALL_OFF, onToggleChip: vi.fn(), resultCount: 12, onClearAll: vi.fn(),
+  });
+  const frame = () => act(() => new Promise((r) => requestAnimationFrame(() => r(undefined))));
+
+  it("closes when its Activity is hidden", async () => {
+    const p = props();
+    const { rerender } = render(<Activity mode="visible"><FilterSheet {...p} /></Activity>);
+    await frame();
+    expect(p.onClose).not.toHaveBeenCalled();
+    rerender(<Activity mode="hidden"><FilterSheet {...p} /></Activity>);
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("StrictMode's re-run on open does not close a sheet that just opened", async () => {
+    const p = props();
+    render(<StrictMode><FilterSheet {...p} /></StrictMode>);
+    await frame();
+    expect(p.onClose).not.toHaveBeenCalled();
+  });
+
+  it("a new onClose each render does not close the sheet", async () => {
+    const p = props();
+    const { rerender } = render(<FilterSheet {...p} />);
+    await frame();
+    rerender(<FilterSheet {...p} onClose={vi.fn()} />);
+    rerender(<FilterSheet {...p} onClose={vi.fn()} />);
+    expect(p.onClose).not.toHaveBeenCalled();
   });
 });

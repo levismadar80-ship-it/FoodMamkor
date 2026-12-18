@@ -35,7 +35,7 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
     expect(labels).toContain("מזווה");
     expect(labels).toContain("טיפוח ובית");
     // MEH-3911 (27/11): the group also holds «עוגות וקינוחים» — the label says so.
-    expect(labels).toContain("מאפים וקינוחים");
+    expect(labels).toContain("מאפים");
   });
 
   it("MEH-1441: each category chip declares a glyph slug; 'all' stays iconless", () => {

@@ -1,30 +1,22 @@
 // @ts-check
-"use client";
-
-import HistoryBackLink from "@/components/HistoryBackLink";
 
 /**
  * Module:   Breadcrumb
- * Purpose:  The «→ חזרה» row at the top of an item or listing page. No trail
- *           is drawn, on any width.
- * Does NOT: draw «בית › … › page». Sapir 13/12 (staging review, decision
- *           «להוריד מכל הדפים»): the trail on desktop repeated the header, the
- *           nav and the h1. Search engines still read the path from the
- *           BreadcrumbList JSON-LD (lib/seo.js), which is unchanged; `items`
- *           is kept so each page still says where it sits, in one place.
- * Related:  components/HistoryBackLink.jsx (shown only when a page of the site
- *           is behind this one).
- * History:  MEH-2989 / MEH-3019 (phone: back instead of the trail); 11/12 the
- *           phone rule moved here; 13/12 the trail is gone on desktop too.
+ * Purpose:  The place where a page states where it sits on the site (`items`).
+ *           It draws nothing today.
+ * Does NOT: draw «בית › … › page» (Sapir 13/12: the trail repeated the header,
+ *           the nav and the h1), and does not draw a «→ חזרה» button (Sapir
+ *           15/12, MEH-3080, from her preview: no generic back button on any
+ *           page; the browser's Back and the site navigation do that, and the
+ *           scroll and filter return logic is unchanged). Search engines read
+ *           the path from the BreadcrumbList JSON-LD (lib/seo.js).
+ * History:  MEH-2989 / MEH-3019 (phone: back instead of the trail); 13/12 the
+ *           trail went on desktop too; 15/12 the back button went everywhere.
  *
- * A page that renders its own back control (the business page, event /
- * experience / group-buy pages) passes `phoneBack={false}`, so there is never
- * two; such a page gets nothing from here.
+ * `phoneBack` is still accepted so callers need no change; it has no effect.
  *
- * @param {{ items?: { href?: string, label: string }[], className?: string, phoneBack?: boolean }} props
+ * @param {{ items?: { href?: string, label: string }[], className?: string, phoneBack?: boolean }} _props
  */
-export default function Breadcrumb({ className = "", phoneBack = true }) {
-  if (!phoneBack) return null;
-  // The page's own spacing (className) wins over the default gap.
-  return <HistoryBackLink className={className || "mb-2"} />;
+export default function Breadcrumb(_props) {
+  return null;
 }

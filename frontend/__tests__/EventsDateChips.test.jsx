@@ -7,9 +7,10 @@
  * so tomorrow = 19/11 and the weekend = Fri 20/11 + Sat 21/11.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import he from "../messages/he.json";
 import api from "@/lib/api";
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { matchesWhen } from "@/lib/event-date-filter";
 
 const TODAY = "2026-11-18"; // a Wednesday
@@ -45,8 +46,11 @@ vi.mock("@/components/SaveButton", () => ({ default: () => null }));
 vi.mock("@/components/HostAddCta", () => ({ default: () => null }));
 // The shell is not the subject; it only has to hand back the tab switch.
 vi.mock("@/components/HubShell", () => ({
-  default: ({ onSelect }) => (
-    <button data-testid="to-experiences" onClick={(e) => onSelect("experiences", e)}>x</button>
+  default: ({ onSelect, toolbar }) => (
+    <>
+      <button data-testid="to-experiences" onClick={(e) => onSelect("experiences", e)}>x</button>
+      {toolbar}
+    </>
   ),
 }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
@@ -72,6 +76,7 @@ vi.mock("@/components/ChipScrollRow", () => ({
 
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
+import Pressable from "@/components/ui/Pressable";
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
@@ -207,4 +212,30 @@ describe("the chips on the list", () => {
     expect(screen.getByTestId("chip-row")).toHaveAttribute("aria-label", "events.list.chips_aria");
     expect(he.events.list.chips_aria).toBe("סינון לפי מועד וקטגוריה");
   });
+});
+
+it("uses the connected mobile sheet for date filters and keeps applied choices removable", async () => {
+  window.history.replaceState(null, "", "/events");
+  function HeaderTrigger() {
+    const filters = useHeaderDiscoveryToolbar("/");
+    return <Pressable onClick={filters?.onOpen}>Open event filters</Pressable>;
+  }
+  render(<><HeaderTrigger /><EventsClient /></>);
+  await screen.findByText("event today");
+  const fallback = screen.getByTestId("events-chip-row-fallback");
+  expect(fallback).toHaveClass("hidden", "md:block");
+  expect(fallback).toContainElement(screen.getByTestId("chip-row"));
+  fireEvent.click(screen.getByRole("button", { name: "Open event filters" }));
+  const refinements = await screen.findByTestId("events-sheet-refinements");
+  const shortcut = within(refinements).getByRole("button", { name: /when_tomorrow/ });
+  expect(shortcut).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(shortcut);
+  expect(shortcut).toHaveAttribute("aria-pressed", "true");
+  expect(shown()).toEqual(["tomorrow"]);
+  fireEvent.click(screen.getByTestId("filter-sheet-close"));
+  const applied = screen.getByTestId("events-applied-filters");
+  expect(applied).toHaveTextContent("when_tomorrow");
+  fireEvent.click(within(applied).getByTestId("events-active-when:tomorrow"));
+  expect(shown()).toContain("today");
+  expect(screen.queryByTestId("events-applied-filters")).toBeNull();
 });

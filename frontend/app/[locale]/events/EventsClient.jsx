@@ -3,6 +3,8 @@
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
+import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-2245: the tab is the ROUTE (/events vs /experiences). MEH-3463: the URL
 // is the ONLY source of the tab — read through usePathname; a switch is a real
 // router.push, and the shared (whats-on)/layout.js keeps this screen mounted.
@@ -21,6 +23,11 @@ import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
 import CitySearch from "@/components/CitySearch";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
+import FilterSheetSection from "@/components/FilterSheetSection";
+import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
+import { useUserCity } from "@/lib/use-user-city";
+import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
@@ -58,6 +65,8 @@ import Pressable from "@/components/ui/Pressable";
 
 // MEH-869: category sets moved to the shared lib/event-categories.js
 // (were duplicated across 5 call-sites). withAll() prepends the "all" chip.
+const FilterSheet = dynamic(optionalChunk(() => import("@/components/FilterSheet"), "FilterSheet"));
+
 const CATEGORY_KEYS = withAll(EVENT_CATEGORIES);
 
 const EXPERIENCE_CATEGORY_KEYS = withAll(EXPERIENCE_CATEGORIES);
@@ -90,6 +99,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const t = useTranslations("events.list");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
+  const tFilters = useTranslations("filters");
   const tCat = useTranslations("events.categories");
   const tExpCat = useTranslations("events.experience_categories");
   const locale = useLocale();
@@ -120,6 +130,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // MEH-2984: read from window.location in an effect, NOT useSearchParams —
   // that would force a <Suspense> and drop the H1 from the static HTML.
   const [city, setCity] = useState("");
+  const { city: savedCity } = useUserCity();
   const [categories, setCategories] = useState([]);
   // MEH-3118: date shortcut — null | "today" | "tomorrow" | "weekend". One at
   // a time; filters the rows already loaded (no refetch).
@@ -342,6 +353,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // failed load, or the page claims a dataset it never received.
   const isZero = !busy && !loadError && events.length === 0;
   const datasetEmpty = isZero && !filtersActive;
+  const mobileFilters = useMobileDiscoveryPanel({
+    route: pathname || `/${initialTab}`,
+    filterLabel: tFilters("button"),
+    scopeLabel: city || undefined,
+    count: Number(Boolean(city)) + categories.length + Number(Boolean(when)),
+    enabled: !datasetEmpty,
+  });
   const filteredToZero = isZero && filtersActive;
 
   // MEH-3124: hide a category chip with no results here (a picked one stays).
@@ -349,12 +367,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // loads (no flicker); with a category picked, only this city's set counts.
   const presentKnown =
     present.tab === tab && (!categories.length || present.city === city);
-  const shownChips = visibleCategoryChips({
+  const shownChips = /** @type {typeof chips} */ (visibleCategoryChips({
     chips,
     vocabulary: new Set((isExp ? EXPERIENCE_CATEGORIES : EVENT_CATEGORIES).map((c) => c.key)),
     present: presentKnown ? present.cats : null,
     active: activeChipKeys,
-  });
+  }));
   // MEH-3128: a date shortcut with no row in what is loaded (this tab, city
   // and categories) is not drawn either; the picked one stays. Counted on the
   // loaded rows, so no request; unknown while loading or after a failure →
@@ -368,7 +386,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       ]),
     );
   }, [rows, busy, loadError, today]);
-  const settledChips = dropZeroChips({ chips: shownChips, counts: whenCounts, active: [...activeChipKeys] });
+  const settledChips = /** @type {typeof chips} */ (dropZeroChips({ chips: shownChips, counts: whenCounts, active: [...activeChipKeys] }));
   // MEH-3626: while a list loads, nothing is known about the chips, and the
   // gates above fail open — drawing every chip, then dropping the empty ones
   // when the answer lands (the flash Sapir saw on staging 21/11). Instead the
@@ -393,6 +411,79 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       );
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
+  const appliedChips = gatedChips.filter((chip) => activeChipKeys.has(chip.key));
+
+  const renderCity = (id) => (
+    <CitySearch
+      id={id}
+      label={t("filter_city_label")}
+      value={city}
+      onChange={setCity}
+      placeholder={t("filter_city_placeholder")}
+      suggestion={savedCity}
+      inlineSuggestions={id === "events-city-mobile"}
+    />
+  );
+
+  const discoveryToolbar = !datasetEmpty && (
+          <div className="contents md:flex md:w-full md:flex-wrap md:items-center md:gap-3 md:pt-4" data-testid="events-discovery-toolbar">
+              <div data-discovery-fallback="whats-on" className={`flex-1 max-md:col-span-2 max-md:row-start-2 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
+                {renderCity("events-city")}
+              </div>
+              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
+              <div
+                role="tablist"
+                aria-label={t("view_mode_label")}
+                className="inline-flex shrink-0 max-md:col-start-2 max-md:row-start-1 max-md:self-center rounded-full border border-border bg-surface-card overflow-hidden"
+                onKeyDown={onViewTabsKeyDown}
+              >
+                <Pressable
+                  role="tab"
+                  data-tab-value="list"
+                  aria-selected={view === "list"}
+                  tabIndex={view === "list" ? 0 : -1}
+                  // Label is icon-only on mobile (hidden md:inline); keep a stable
+                  // accessible name on every viewport (MEH-134 — a11y + E2E locator).
+                  aria-label={t("view_list")}
+                  onClick={() => setView("list")}
+                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-0 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                    view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
+                  }`}
+                >
+                  <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
+                  <span className="hidden md:inline">{t("view_list")}</span>
+                </Pressable>
+                <Pressable
+                  role="tab"
+                  data-tab-value="calendar"
+                  aria-selected={view === "calendar"}
+                  tabIndex={view === "calendar" ? 0 : -1}
+                  aria-label={t("view_calendar")}
+                  onClick={() => setView("calendar")}
+                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-0 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                    view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
+                  }`}
+                >
+                  <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
+                  <span className="hidden md:inline">{t("view_calendar")}</span>
+                </Pressable>
+              </div>
+          {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
+          {showChipRow && (
+            <div data-discovery-fallback="whats-on" data-testid="events-chip-row-fallback" className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0 max-md:col-span-2"}>
+              <ChipScrollRow
+                variant="category"
+                // MEH-4605: the row holds the date chips too (MEH-3118), so
+                // «סינון לפי קטגוריה» named only half of it.
+                ariaLabel={t("chips_aria")}
+                chips={gatedChips}
+                activeKeys={activeChipKeys}
+                onChipClick={onChipClick}
+              />
+            </div>
+          )}
+          </div>
+  );
 
   return (
     <div>
@@ -414,6 +505,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
+        toolbar={discoveryToolbar}
       />
 
       {/* Toolbar + category chips — the tab's filter controls. MEH-1865: on an
@@ -422,74 +514,46 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           because it is the only way back. */}
       {!datasetEmpty && (
         <>
-          {/* Toolbar — city search + list/calendar view toggle */}
-          <div className="max-w-5xl mx-auto px-4 pt-4">
-            <div className="flex items-center gap-2 md:gap-3">
-              <CitySearch
-                id="events-city"
-                label={t("filter_city_label")}
-                value={city}
-                onChange={setCity}
-                placeholder={t("filter_city_placeholder")}
-                className="flex-1 md:max-w-xs"
-              />
-              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
-              <div
-                role="tablist"
-                aria-label={t("view_mode_label")}
-                className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
-                onKeyDown={onViewTabsKeyDown}
-              >
-                <Pressable
-                  role="tab"
-                  data-tab-value="list"
-                  aria-selected={view === "list"}
-                  tabIndex={view === "list" ? 0 : -1}
-                  // Label is icon-only on mobile (hidden sm:inline); keep a stable
-                  // accessible name on every viewport (MEH-134 — a11y + E2E locator).
-                  aria-label={t("view_list")}
-                  onClick={() => setView("list")}
-                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-touch text-sm font-medium transition ${
-                    view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
-                  }`}
-                >
-                  <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
-                  <span className="hidden sm:inline">{t("view_list")}</span>
-                </Pressable>
-                <Pressable
-                  role="tab"
-                  data-tab-value="calendar"
-                  aria-selected={view === "calendar"}
-                  tabIndex={view === "calendar" ? 0 : -1}
-                  aria-label={t("view_calendar")}
-                  onClick={() => setView("calendar")}
-                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-touch text-sm font-medium transition ${
-                    view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
-                  }`}
-                >
-                  <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
-                  <span className="hidden sm:inline">{t("view_calendar")}</span>
-                </Pressable>
-              </div>
-            </div>
-          </div>
-
-          {/* Category chips — shared ChipScrollRow (rounded-md, MEH-764). */}
-          {showChipRow && (
-            <div className="max-w-5xl mx-auto px-4 pt-3">
-              <ChipScrollRow
-                variant="category"
-                // MEH-4605: the row holds the date chips too (MEH-3118), so
-                // «סינון לפי קטגוריה» named only half of it.
-                ariaLabel={t("chips_aria")}
-                chips={gatedChips}
-                activeKeys={activeChipKeys}
-                onChipClick={onChipClick}
-              />
+          {(city || appliedChips.length > 0) && (
+            <div className="max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 md:hidden" data-testid="events-applied-filters">
+              {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}
+              {appliedChips.map((chip) => (
+                <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
+                  testId={`events-active-${chip.key}`} />
+              ))}
             </div>
           )}
         </>
       )}
+
+      {mobileFilters.open && <FilterSheet
+        open
+        onClose={mobileFilters.onClose}
+        chipState={{}}
+        chips={[]}
+        onToggleChip={() => {}}
+        onClearAll={resetFilters}
+        resultCount={null}
+        beforeGroups={<>
+        <FilterSheetSection title={t("filter_city_label")}>
+          {renderCity("events-city-mobile")}
+          {!city && <LocationCityShortcuts onPick={setCity}
+            cities={scopedCityShortcuts(!busy && !loadError ? events.map((row) => row.city) : [], savedCity)} />}
+        </FilterSheetSection>
+        {showChipRow && <FilterSheetSection title={t("chips_aria")}>
+          <div className="flex flex-wrap gap-2" data-testid="events-sheet-refinements">
+            {gatedChips.filter((chip) => chip.key !== "all").map((chip) => {
+              const selected = activeChipKeys.has(chip.key);
+              return <Pressable key={chip.key} type="button" aria-pressed={selected}
+                className={`min-h-touch rounded-lg border px-3 py-2 text-sm font-medium focus-ring ${selected ? "bg-primary border-primary text-white" : "bg-surface border-border text-text"}`}
+                onClick={() => onChipClick(chip.key)}>
+                {chip.label}
+              </Pressable>;
+            })}
+          </div>
+        </FilterSheetSection>}
+        </>}
+      />}
 
       {/* Feed */}
       <section className="max-w-5xl mx-auto px-4 pt-4 pb-16">
