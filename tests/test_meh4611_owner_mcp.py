@@ -79,6 +79,34 @@ def test_a_day_order_is_confirmed_with_the_agreed_hour(client, db, flag_on):
     assert db.get(ProductOrder, order.id).handover_start is not None
 
 
+def test_hourly_preview_omits_ignored_handover_but_binds_arguments(client, db, flag_on):
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop)
+    args = {
+        "order_id": str(order.id),
+        "handover_from": "16:30",
+        "handover_to": "17:30",
+    }
+    preview = _ok(_call(client, token, "confirm_order", args))
+    assert preview["order"]["time_coordinated"] is False
+    assert preview["will_apply"] == {"final_total_agorot": None}
+    confirmed = {
+        **args,
+        "confirm": True,
+        "confirm_token": preview["confirm_token"],
+    }
+    error = _error(
+        _call(client, token, "confirm_order", {**confirmed, "handover_to": "18:30"})
+    )
+    assert "preview" in error
+    done = _ok(_call(client, token, "confirm_order", confirmed))
+    assert done["order"]["status"] == "confirmed"
+    assert done["order"]["agreed_start"] is None
+    assert done["order"]["agreed_end"] is None
+    assert done["order"]["slot_start"] == preview["order"]["slot_start"]
+    assert done["order"]["slot_end"] == preview["order"]["slot_end"]
+
+
 def test_an_hour_that_is_not_hh_mm_is_refused(client, db, flag_on):
     shop, token = _shop_and_token(client, db)
     order = _day_order(db, shop)

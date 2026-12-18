@@ -310,11 +310,20 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
     if not isinstance(confirm, bool):
         raise ToolInputError("confirm must be true or false")
     if not confirm:
+        # Hour orders already have a slot; the write ignores these fields.
+        # Only the displayed preview omits them. The token binds all args.
+        will_apply = args
+        if not order.time_coordinated:
+            will_apply = {
+                key: value
+                for key, value in args.items()
+                if key not in {"handover_from", "handover_to"}
+            }
         return {
             "preview": True,
             "applied": False,
             "action": describe,
-            "will_apply": args,
+            "will_apply": will_apply,
             "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
             "next_step": (
