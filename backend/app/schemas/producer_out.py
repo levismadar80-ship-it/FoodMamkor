@@ -203,6 +203,9 @@ class ProducerListOut(BaseModel):
     primary_contact_method: str = "whatsapp"
     contact_email: str | None = None
     phone: str | None = None
+    # Public order links also let the discovery card identify the business website.
+    website: str | None = None
+    external_order_form: str | None = None
     # MEH-18: manual "מומלץ" editorial pick.
     is_recommended: bool = False
     # MEH-18: computed-at-serialization fields — none of these are real
@@ -515,11 +518,9 @@ class ProducerDetailOut(ProducerListOut):
     secondary_phone: str | None = None
     secondary_phone_label: str | None = None
     instagram: str | None = None
-    website: str | None = None
     whatsapp_group: str | None = None
     # MEH-296: extra contact channels (mirror website; owner-editable).
     facebook: str | None = None
-    external_order_form: str | None = None
     # MEH-4564: table-booking link (contact channel "reservation").
     reservation_url: str | None = None
     # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults

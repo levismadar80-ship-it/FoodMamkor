@@ -16,6 +16,7 @@
 import { Fragment } from "react";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { fulfillmentTags } from "@/lib/fulfillment-tags";
+import { contactHref, orderFormOnWebsite } from "@/lib/contact-method";
 import { formatPrice } from "@/lib/utils";
 
 // MEH-1678: bidi-safe amount interpolation — the amount sits INSIDE a Hebrew
@@ -93,8 +94,17 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
   );
 }
 
-/** @param {{ producer: any, t: (key: string, values?: object) => string, tMap: (key: string) => string, fee: { fee: number | null, from?: boolean }, freeAbove: any }} props */
-export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbove }) {
+/** @param {{ producer: any, t: (key: string, values?: object) => string, tMap: (key: string) => string, fee: { fee: number | null, from?: boolean }, freeAbove: any, showExternalOrderChannel?: boolean }} props */
+export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbove, showExternalOrderChannel = false }) {
+  let externalOrderLabel = null;
+  if (showExternalOrderChannel && !p.takes_site_orders) {
+    if (p.primary_contact_method === "whatsapp" && contactHref("whatsapp", p)) {
+      externalOrderLabel = "contact_cta.card_whatsapp_contact";
+    } else if (p.primary_contact_method === "external_order" && contactHref("external_order", p) && orderFormOnWebsite(p)) {
+      externalOrderLabel = "contact_cta.card_order_website";
+    }
+  }
+
   const nationwide = !!p.delivery_nationwide;
   const tags = fulfillmentTags(
     {
@@ -127,6 +137,11 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
           </Fragment>
         ))}
       </p>
+      {externalOrderLabel && (
+        <p className="text-xs text-fg-muted" data-testid="card-external-orders">
+          {t(externalOrderLabel)}
+        </p>
+      )}
       {p.takes_site_orders && (
         <p
           className="flex items-center gap-1 text-xs font-semibold text-primary"
