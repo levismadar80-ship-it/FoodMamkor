@@ -2,6 +2,8 @@
 "use client";
 
 import SeedMark from "@/components/brand/SeedMark";
+import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
 import { useState, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
@@ -12,7 +14,9 @@ import FavoriteButton from "./FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import ShareButton from "./ShareButton";
 import VideoChip from "./VideoChip"; // MEH-339
-import Lightbox from "./Lightbox";
+// MEH-4467: opens only after a tap, so its code loads then.
+// REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
+const Lightbox = dynamic(optionalChunk(() => import("./Lightbox"), "Lightbox"), { ssr: false });
 import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
 // BadgeRow's hero chip cannot drift apart on the same page.
