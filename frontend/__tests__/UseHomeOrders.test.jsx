@@ -66,6 +66,34 @@ describe("useHomeOrders", () => {
     const { result } = renderHook(() => useHomeOrders(), { wrapper });
     expect(apiGet).not.toHaveBeenCalled();
     expect(result.current.reserve).toBe(false);
+    // eslint-disable-next-line no-restricted-syntax -- regression for a previously persisted bit, not just the masked snapshot
+    expect(localStorage.getItem(ORDER_AGAIN_HINT_KEY)).toBeNull();
+  });
+
+  it("clears A's browser hint on logout and never reserves for B's first order response", async () => {
+    let answerB;
+    apiGet.mockResolvedValueOnce({ data: { orders: [order(2, "handed")] } })
+      .mockImplementationOnce(() => new Promise((resolve) => { answerB = resolve; }));
+    const { result, rerender } = renderHook(() => useHomeOrders(), { wrapper });
+    await waitFor(() => expect(result.current.again).toHaveLength(1));
+    // eslint-disable-next-line no-restricted-syntax -- verify that A actually left a persisted hint
+    expect(localStorage.getItem(ORDER_AGAIN_HINT_KEY)).toBe("1");
+
+    localStorage.removeItem("token");
+    auth.user = null;
+    rerender();
+    // eslint-disable-next-line no-restricted-syntax -- a signed-out reader already masks the raw hint; assert deletion itself
+    expect(localStorage.getItem(ORDER_AGAIN_HINT_KEY)).toBeNull();
+
+    localStorage.setItem("token", "t-b");
+    auth.user = { id: "u2" };
+    rerender();
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2));
+    expect(result.current.reserve).toBe(false);
+    expect(result.current.again).toEqual([]);
+    answerB({ data: { orders: [order(3, "confirmed")] } });
+    await waitFor(() => expect(result.current.active.map((o) => o.id)).toEqual([uuid(3)]));
+    expect(result.current.again).toEqual([]);
   });
 
   it("signed in with last visit's hint → space held until the list arrives", async () => {

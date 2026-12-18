@@ -8,7 +8,7 @@
  *
  * Renders both real components; no source text is read.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import Header from "@/components/Header";
 import AccountSheet from "@/components/AccountSheet";
@@ -119,7 +119,6 @@ const USERS = {
 beforeEach(() => {
   pathnameRef.current = "/about";
 });
-afterEach(cleanup);
 
 describe("account menu icons — one map for both menus (MEH-4315)", () => {
   it("every account row on either menu has an icon in the map (the language row draws its own)", () => {

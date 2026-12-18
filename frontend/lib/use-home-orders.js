@@ -22,9 +22,10 @@ import { useUserApi } from "@/lib/use-api";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
 import { ListOwnOrdersUsersMeProductOrdersGetResponse } from "@/lib/generated/api.zod";
 import { activeOrders, orderAgainList } from "@/lib/home-orders";
+import { clearOrderAgainHint, ORDER_AGAIN_HINT_KEY } from "@/lib/order-again-hint";
 
 // Key + value must match ORDER_AGAIN_PREPAINT_SCRIPT in HomeOrderAgain.jsx.
-export const ORDER_AGAIN_HINT_KEY = "order_again_hint";
+export { ORDER_AGAIN_HINT_KEY };
 
 /** Rule 19: a body that does not parse is no orders, never a broken page. @param {any} body */
 function parseOrders(body) {
@@ -59,9 +60,15 @@ export function useHomeOrders() {
   const settled = Boolean(data) || Boolean(error) || (!loading && !user);
 
   useEffect(() => {
+    if (!loading && !user) {
+      // readHint masks the raw bit without a session, so comparing Boolean
+      // snapshots here cannot remove a legacy bit left by an older session.
+      clearOrderAgainHint();
+      return;
+    }
     if (!settled) return;
-    if (hint !== again.length > 0) writeHint(again.length > 0);
-  }, [settled, hint, again.length]);
+    if (hint !== (again.length > 0)) writeHint(again.length > 0);
+  }, [loading, user, settled, hint, again.length]);
 
   return {
     active: activeOrders(orders),

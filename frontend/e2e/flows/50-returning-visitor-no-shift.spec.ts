@@ -138,6 +138,7 @@ test.describe("MEH-3858 a returning visitor's stored state does not move the pag
   test.skip(({ browserName }) => browserName !== "chromium", "layout-shift entries are Chromium-only");
 
   let ids: string[] = [];
+
   test.beforeAll(async ({ request }) => {
     const res = await request.get("/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();

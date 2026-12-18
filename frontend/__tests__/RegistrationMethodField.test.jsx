@@ -83,7 +83,7 @@ describe("RegistrationMethodField", () => {
   it("a mobile number enables WhatsApp and phone", async () => {
     api.get.mockResolvedValue({ data: { phone: "050-1234567" } });
     field();
-    await waitFor(() => expect(screen.getByText(R.whatsapp_hint)).toBeInTheDocument());
+    expect(await screen.findByText(R.whatsapp_hint)).toBeInTheDocument();
     expect(radio("whatsapp")).not.toBeDisabled();
     expect(radio("phone")).not.toBeDisabled();
   });

@@ -29,6 +29,13 @@ set -uo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/exact-pr-diff.sh"
 
+. "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
+# A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "real-data-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
+
 pr_body() {
   if [ -n "${REAL_DATA_PR_BODY+x}" ]; then printf '%s\n' "$REAL_DATA_PR_BODY"; return 0; fi
   local ev="${GITHUB_EVENT_PATH:-}"

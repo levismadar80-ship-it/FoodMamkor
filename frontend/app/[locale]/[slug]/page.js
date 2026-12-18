@@ -1,4 +1,5 @@
 // @ts-check
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 import { buildProducerMetadata, buildJsonLd, buildTitleNoBrand, serializeJsonLd } from "@/lib/seo";
@@ -48,7 +49,10 @@ const GONE = { gone: true };
 //
 // Do NOT reintroduce a bare `catch` here. Swallowing is what made the 28/07
 // incident invisible for four hours.
-async function getProducerBySlug(slug) {
+// One read per request for generateMetadata + the page (React.cache):
+// serverFetch's timeout signal turns off Next's own fetch dedupe
+// (Vercel React best practices «server-cache-react», 15/12/2026 audit).
+const getProducerBySlug = cache(async function getProducerBySlug(slug) {
   if (!isSlugShaped(slug)) return null;
   const url = `${API_URL}/producers/by-slug/${encodeURIComponent(slug)}`;
   const res = await serverFetch(url, PRODUCER_CACHE);
@@ -67,7 +71,7 @@ async function getProducerBySlug(slug) {
     throw err;
   }
   return res.json();
-}
+});
 
 // MEH-3819: the page's events, experiences and open group buys, read on the
 // server with the producer, so the page arrives with them instead of inserting
