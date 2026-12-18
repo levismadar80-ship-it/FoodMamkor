@@ -33,6 +33,13 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/exact-pr-diff.sh"
 # The first pull request the rule blocks. Older ones are warned.
 FIRST_PR_UNDER_RULE=5577
 
+. "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
+# A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "existing-solution-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
+
 event_field() {
   local ev="${GITHUB_EVENT_PATH:-}"
   [ -n "$ev" ] && [ -r "$ev" ] || return 1

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 
 // MEH-3626: while the list loads, the chip row no longer draws every chip
@@ -131,9 +131,6 @@ beforeEach(() => {
   api.get.mockClear();
 });
 
-afterEach(() => {
-  cleanup();
-});
 
 describe("/events category chips are multi-select (MEH-2847)", () => {
   it("two chips → both selected, both in the URL, both sent to the API", async () => {

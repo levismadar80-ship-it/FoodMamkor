@@ -512,6 +512,7 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "sold_out_day_out_of_range": "A product cannot be marked sold out for this day. Only today or the coming days.",
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
@@ -2709,7 +2710,15 @@
         "live_intro": "This page has no owner yet, so you can add, rename and delete products here. Changes show on the live page within a few minutes. The owner sets the diet labels herself after the claim.",
         "live_empty": "No products on this page yet.",
         "rename": "Rename",
-        "rename_aria": "Rename {name}"
+        "rename_aria": "Rename {name}",
+        "hide": "Hide from page",
+        "show": "Show on page",
+        "hidden_badge": "Hidden from the page",
+        "hide_aria": "Hide {name} from the page",
+        "show_aria": "Show {name} on the page",
+        "price": "Price",
+        "price_aria": "Change the price of {name}",
+        "no_price": "No price"
       },
       "owner_invite": {
         "empty": "This business has no connected owner yet.",
@@ -8090,6 +8099,22 @@
           "bags_of": "reserved of {total}",
           "codes_link": "Pickup codes"
         },
+        "sold_out": {
+          "button": "Sold out",
+          "button_label": "{name} sold out",
+          "confirm": "Remove {name} from every open order for {day}? Each order's total is updated. An order with only {name} in it is cancelled, and its customer gets a message about it.",
+          "confirm_menu": "The product is also marked «sold out» on the site, for every day, until you mark it available again.",
+          "yes": "Yes, remove from the orders",
+          "none": "No open order has {name} on this day, so there is no one to tell.",
+          "changed": "{count, plural, one {Removed {name} from one order; its total went down.} other {Removed {name} from # orders; their totals went down.}}",
+          "closed": "{count, plural, one {One order was cancelled because it had only {name}. The customer is sent a message about it.} other {# orders were cancelled because they had only {name}. The customers are sent a message about it.}}",
+          "skipped": "{count, plural, one {One order was not changed because it needs your own attention: it waits for an answer to a change you proposed, its final price is set, or a payment is already logged. On the order's card you can propose a new total without {name}.} other {# orders were not changed because they need your own attention: they wait for an answer to a change you proposed, their final price is set, or a payment is already logged. On each order's card you can propose a new total without {name}.}}",
+          "marked": "{name} is now marked «sold out» on the site. When it is back in stock, mark it available again in the products list.",
+          "not_marked": "{name} can still be ordered on the site. The business owner can mark it «sold out» in the products list.",
+          "tell_title": "{count, plural, one {An order you already confirmed changed. Let the customer know on WhatsApp:} other {Orders you already confirmed changed. Let the customers know on WhatsApp:}}",
+          "tell_link": "WhatsApp {name}",
+          "tell_text": "Hi {name}, sorry, {product} has sold out, so we removed it from your order for {day}. The new total to pay: {total} ₪. If you would like something else instead, write to us."
+        },
         "day": {
           "title": "Orders for {day}",
           "count": "{count, plural, one {One confirmed order} other {# confirmed orders}}",
@@ -8197,6 +8222,7 @@
           "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires anyone selling at a distance to give the customer their name and business or ID number before the order, and to send them again in the confirmation. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear on the business page."
         },
         "preview_link": "How customers see it",
+        "ring_toggle": "Sound on a new order, while this page is open",
         "preview_banner": "Preview: this is how customers see the order. You can't send from here.",
         "preview_no_products": "No product is open for ordering yet, so customers won't see a way to order here.",
         "preview_no_slots": "There are no hand-over hours yet, so customers can't pick a time.",
@@ -8405,6 +8431,15 @@
           "step_paste": "Turn the greeting on, paste the message and save.",
           "step_away": "Want people who write while you are closed to get the link too? Paste it into «Away message» as well.",
           "when_sent": "WhatsApp sends the greeting to a customer who writes to you for the first time, or after a long break in the chat."
+        },
+        "bulk": {
+          "select_many": "Select several orders",
+          "select_row": "Select {name}'s order",
+          "selected": "{n, plural, =0 {Tick orders to update them together} one {One order selected} other {# orders selected}}",
+          "moved_confirm": "{n, plural, one {One order confirmed} other {# orders confirmed}}",
+          "moved_ready": "{n, plural, one {One order ready for pickup} other {# orders ready for pickup}}",
+          "skipped": "{n, plural, one {One order was not updated and is still ticked. After «Done», handle it on its own card.} other {# orders were not updated and are still ticked. After «Done», handle each on its own card.}}",
+          "none_left": "No more orders to update here"
         }
       },
       "weekly_summary": {
@@ -8829,6 +8864,7 @@
         "edit_aria_template": "Edit {name}",
         "delete_aria_template": "Delete {name}",
         "top_product_badge": "Top product",
+        "hidden_by_admin": "The Mehamakor team hid this product. Customers do not see it.",
         "top_product_mark_aria_template": "Mark {name} as the top product",
         "top_product_unmark_aria_template": "Unmark {name} as the top product"
       },

@@ -28,7 +28,7 @@
 const RUN_FIXTURE_NAME = /\bE2E-MEH\d+-\d+\b|\be2e-[0-9a-z]{6,}-[0-9a-z]{3,}\b/;
 
 /** Businesses seeded for one spec only (slug), kept out of every "any business" pick. */
-export const SPEC_ONLY_SLUGS: readonly string[] = ["order-journey-demo", "delivery-days-demo", "delivery-one-point-demo"];
+export const SPEC_ONLY_SLUGS: readonly string[] = ["order-journey-demo", "delivery-days-demo", "delivery-one-point-demo", "farm-by-weight-demo", "cake-order-demo"];
 
 /** The catalog without other runs' temporary businesses and spec-only ones. */
 export function stableCatalog<T extends object>(list: T[]): T[] {
