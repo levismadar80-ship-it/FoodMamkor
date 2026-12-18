@@ -54,6 +54,7 @@ test("Back from an event returns to the same place on the business page", async 
   await expect
     .poll(async () => {
       const a = await page.evaluate(() => Math.round(window.scrollY));
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- two scroll reads 250 ms apart inside expect.poll: the stability check itself
       await page.waitForTimeout(250);
       const b = await page.evaluate(() => Math.round(window.scrollY));
       return a === b ? b : -1;
@@ -78,6 +79,7 @@ test("Back from an event returns to the same place on the business page", async 
   const offBy = async () => Math.abs((await topOf()) - beforeTop);
   await expect.poll(offBy, { message: `the event card's top after Back vs ${beforeTop} px`, timeout: 5_000 }).toBeLessThanOrEqual(TOLERANCE_PX);
   // A second later it is still there: nothing that loads after Back moves her.
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- the place must still hold a second later (see above)
   await page.waitForTimeout(1_000);
   expect(await offBy(), `the event card's top one second after Back vs ${beforeTop} px`).toBeLessThanOrEqual(TOLERANCE_PX);
 });

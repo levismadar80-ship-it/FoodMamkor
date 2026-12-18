@@ -739,6 +739,7 @@ export default function ProducerSections({
                 picks: orderCart.picks,
                 onChange: orderCart.change,
               } : null}
+              menuPending={Boolean(orderCart?.pending)}
             />
           )}
         </section>
