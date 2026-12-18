@@ -18,6 +18,7 @@ from app.models.models import GroupBuyCommit, GroupBuyWaitlist
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
 from test_group_buys_api import _make_group_buy, _producer_user
+from app.api_errors import detail_text
 
 
 @pytest.fixture
@@ -64,7 +65,7 @@ def test_units_cap_refuses_a_join_past_it_and_names_what_is_left(client, db, mai
     _member(db, gb, "a@example.com", quantity=8)
     r = _join(client, gb, make_user(db, email="b@example.com"), quantity=3)
     assert r.status_code == 400
-    assert "2" in r.json()["detail"]
+    assert "2" in detail_text(r.json()["detail"])
     assert _join(client, gb, make_user(db, email="c@example.com"), quantity=2).status_code == 201
 
 
@@ -271,7 +272,7 @@ def test_stranger_gets_404_on_a_hidden_group(client, db):
 def test_cap_below_the_goal_is_refused(client, db):
     gb, owner = _group(db, min_participants=4)
     r = client.patch(f"/group-buys/{gb.id}/settings", json={"max_participants": 3}, headers=auth_header(owner))
-    assert r.status_code == 400 and "4" in r.json()["detail"]
+    assert r.status_code == 400 and "4" in detail_text(r.json()["detail"])
 
 
 def test_a_quantity_decrease_offers_the_waitlist(client, db, mail):

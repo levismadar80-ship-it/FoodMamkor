@@ -11,6 +11,7 @@ isolation):
 Backend tests — CI Postgres is the healer.
 """
 from tests.conftest import make_category
+from app.api_errors import detail_text
 
 BAKERY = "לחמים ואפייה"  # license-required category
 LICENSE_REQUIRED_HE = "מספר רישיון ייצור חובה לקטגוריה זו"
@@ -53,7 +54,7 @@ def test_whitespace_only_license_treated_as_missing(client, db):
                       email="ws-license@example.com"),
     )
     assert resp.status_code == 422, resp.text
-    assert resp.json()["detail"] == LICENSE_REQUIRED_HE
+    assert detail_text(resp.json()["detail"]) == LICENSE_REQUIRED_HE
 
 
 def test_declaration_guard_fires_even_with_valid_license(client, db):
@@ -72,4 +73,4 @@ def test_declaration_guard_fires_even_with_valid_license(client, db):
                       email="decl-first@example.com"),
     )
     assert resp.status_code == 422, resp.text
-    assert resp.json()["detail"] == DECLARATION_REQUIRED_HE
+    assert detail_text(resp.json()["detail"]) == DECLARATION_REQUIRED_HE

@@ -10,6 +10,7 @@ the owner herself after she joins, so it is not an invite gate.
 """
 
 from conftest import auth_header, make_category, make_producer, make_user
+from app.api_errors import detail_text
 
 PHOTO = ["https://res.cloudinary.com/demo/image/upload/v1/g.jpg"]
 BODY = {
@@ -33,7 +34,7 @@ def test_hidden_business_without_a_photo_gets_no_invite(client, db):
     p = make_producer(db, status="inactive")
     r = _post(client, db, p)
     assert r.status_code == 422, r.text
-    assert "תמונה" in r.json()["detail"]
+    assert "תמונה" in detail_text(r.json()["detail"])
     db.refresh(p)
     assert p.owner_invite_token_hash is None
 

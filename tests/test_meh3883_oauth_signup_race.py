@@ -29,6 +29,7 @@ from app.models import User
 from app.routers import auth as auth_router
 from app.routers import auth_register_producer as reg_router
 from app.services import signup_race
+from app.api_errors import detail_text
 
 EMAIL = "race-meh3883@example.com"
 GOOGLE_SUB = "g-race-3883"
@@ -139,7 +140,7 @@ class TestPasswordAccountWinsTheRace:
         )
         assert LOST in caplog.text, "the new branch ran (not the ordinary collision)"
         assert r.status_code == 409, r.text
-        assert r.json()["detail"] == TAKEN
+        assert detail_text(r.json()["detail"]) == TAKEN
         users = _users(db)
         assert (
             len(users) == 1 and users[0].google_id is None and users[0].apple_id is None
