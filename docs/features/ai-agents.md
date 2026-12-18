@@ -14,6 +14,7 @@
 * `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור, אייקון, ומ-07/12 גם `tools` (שם, כותרת ותיאור של כל כלי; `tests/test_meh2109_agent_site.py` מחזיק אותו שווה לשרת).
 * `backend/app/routers/public_openapi.py` · `frontend/app/openapi.json/route.js` — ‏‎/openapi.json, מפרט OpenAPI של נתיבי הקריאה הציבוריים בלבד (רשימה סגורה), לסוכנים ולכלי API (07/12, שלב 1 של ציון ora). מ-09/12 מכריז גם על סכמת OAuth (‏`mehamakorOAuth`) עם ארבעת ה-scopes מ-`oauth_server.py`, וכל נתיב ציבורי אומר `security: []`. השומר: `tests/test_meh2109_public_openapi.py`.
 * `backend/app/problem_details.py` — שגיאות בפורמט RFC 9457 ‏(`application/problem+json`) לסוכן שמבקש אותו בכותרת `Accept`; כל לקוח אחר מקבל את `{"detail": ...}` הרגיל, בלי שינוי (10/12). השומר: `tests/test_meh2109_problem_details.py`.
+* `backend/app/validation_messages.py` — ב-422, ה-`msg` של כל שגיאה של Pydantic עצמו (אורך, שדה חסר, מספר) עובר לעברית, בשני הפורמטים; `type`, `loc` ו-`ctx` נשארים כמו שהם (16/12). השומר: `tests/test_meh4443_hebrew_422.py`.
 * `frontend/middleware.js` (`isAgentMcpRequest`) — ‏`/mcp` עונה לסוכן כשרת MCP ולאדם כדף התיעוד (07/12). השומר: `frontend/__tests__/MiddlewareAgentMcp.test.js`.
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt`, `llms-full.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
@@ -73,7 +74,7 @@
 * `frontend/lib/md-twins.js` — מי מבקש Markdown ואיזה דף יש לו תאום, משותף ל-middleware ולנתיב.
 * `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
 * `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.
-* `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109). מאז 11/12 (MEH-4610) גם לכל בית עסק: כמה פעמים עוזר הציג אותו ב-`search_businesses` או פתח אותו ב-`get_business`, לטבלה `producer_agent_daily`, לכרטיס של בעל העסק «עוזרי AI הציגו אתכם».
+* `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109). מאז 11/12 (MEH-4610) גם לכל בית עסק: כמה פעמים עוזר הציג אותו ב-`search_businesses` או פתח אותו ב-`get_business`, לטבלה `producer_agent_daily`, לכרטיס של בעל העסק «עוזרי AI הציגו אתכם». פניות עם מזהי הדפדפן המתועדים של Better Stack או המזהים המדויקים של סקריפט המסע ושאלות הסוכן אינן נספרות (MEH-4593); המזהים משמשים לספירה בלבד, לא לבקרת גישה.
 
 **Flags.** אין.
 

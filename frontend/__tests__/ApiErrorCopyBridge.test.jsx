@@ -47,6 +47,14 @@ describe("ApiErrorCopyBridge", () => {
     expect(detailToMessage(fullDetail(MANY))).toBe("נשארו 3 מקומות");
   });
 
+  it("falls back instead of displaying the existing key when legacy params are missing", () => {
+    mountBridge();
+    const legacyDetail = { code: "slot_full", message: "אין מספיק מקומות" };
+    expect(detailToMessage(legacyDetail)).toBe(legacyDetail.message);
+    expect(detailToMessage({ code: legacyDetail.code })).toBeNull();
+    expect(detailToMessage("גיבוי ישן")).toBe("גיבוי ישן");
+  });
+
   it("falls back to the backend message for a code with no key", () => {
     mountBridge();
     expect(detailToMessage({ code: "no_such_code", message: "גיבוי" })).toBe("גיבוי");
