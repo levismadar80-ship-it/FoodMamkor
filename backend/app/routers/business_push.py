@@ -12,6 +12,8 @@ Related:  app/services/order_access.py:83 (require_order_access),
 History:  MEH-4650 (creation, 17/12/2026)
 """
 
+import hashlib
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
@@ -21,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.limits import enforce_cap
 from app.models.business_push import BusinessPushSubscription
+from app.models.models import Producer
 from app.rate_limit import limiter
 from app.routers.product_orders import require_product_orders_enabled
 from app.schemas.business_push import (
@@ -54,6 +57,14 @@ def _find_by_endpoint(db: Session, endpoint: str) -> BusinessPushSubscription | 
 def _save_subscription(
     db: Session, access: OrderAccess, body: PushSubscriptionIn
 ) -> None:
+    # Serialize saves for this business before counting its devices. Locks on
+    # distinct endpoint rows (or on no rows) cannot enforce the shared cap.
+    (
+        db.query(Producer.id)
+        .filter(Producer.id == access.producer_id)
+        .with_for_update()
+        .one()
+    )
     subscription = {"endpoint": body.endpoint, "keys": body.keys.model_dump()}
     row = _find_by_endpoint(db, body.endpoint)
     if row is not None and row.producer_id == access.producer_id:
@@ -115,16 +126,25 @@ def read_push_subscription(
     db: Session = Depends(get_db),
 ) -> Any:
     """Whether this browser hears this business's new orders."""
-    found = (
-        db.query(BusinessPushSubscription.id)
-        .filter(
-            BusinessPushSubscription.endpoint == endpoint,
-            BusinessPushSubscription.producer_id == access.producer_id,
-        )
-        .first()
+    scoped = db.query(BusinessPushSubscription.endpoint).filter(
+        BusinessPushSubscription.producer_id == access.producer_id
     )
+    if endpoint.startswith("sha256:"):
+        # The current browser sends a digest, not its capability URL, in GET.
+        # The business-scoped set is capped; compare in Python for portability.
+        digest = endpoint.removeprefix("sha256:")
+        subscribed = bool(re.fullmatch(r"[0-9a-f]{64}", digest)) and any(
+            hashlib.sha256(value.encode("utf-8")).hexdigest() == digest
+            for (value,) in scoped.all()
+        )
+    else:
+        # Keep compatibility with existing clients that send the endpoint.
+        subscribed = (
+            scoped.filter(BusinessPushSubscription.endpoint == endpoint).first()
+            is not None
+        )
     response.headers["Cache-Control"] = "no-store"
-    return {"subscribed": found is not None}
+    return {"subscribed": subscribed}
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)

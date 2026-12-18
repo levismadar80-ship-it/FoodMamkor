@@ -42,7 +42,8 @@ class PushEndpoint(BaseModel):
     @classmethod
     def _a_push_service(cls, value: str) -> str:
         if not is_push_service(value):
-            raise ValueError("כתובת ההתראות לא שייכת לשירות התראות של דפדפן")
+            # The 422 handler supplies the approved generic invalid-details copy.
+            raise ValueError("invalid push service endpoint")
         return value
 
 

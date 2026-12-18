@@ -13,16 +13,24 @@ The network is never called: send_push_notification is replaced, and the
 one test of push.py itself replaces pywebpush.webpush.
 """
 
+import hashlib
 import uuid
 from datetime import datetime, timedelta
 
 import pytest
+from fastapi import HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 from app.config import settings
+from app.database import SessionLocal
 from app.limits import MAX_PUSH_DEVICES
 from app.models.business_push import BusinessPushSubscription
 from app.models.producer_staff import ProducerStaff
 from app.models.product_orders import ProductOrderItem
+from app.routers.business_push import _save_subscription
+from app.schemas.business_push import PushSubscriptionIn
+from app.services.order_access import OrderAccess
 from app.services import product_order_outbox as outbox
 from app.services import push
 from app.utils.clock import utc_now
@@ -116,6 +124,53 @@ def test_the_owner_saves_reads_and_removes_her_device(client, db, flag_on):
     assert got.json() == {"subscribed": False}
 
 
+def test_device_status_fingerprint_stays_scoped_and_cacheless(client, db, flag_on):
+    shop, other = Shop(db), Shop(db)
+    add_device(db, shop)
+    endpoint = sub_json()["endpoint"]
+    fingerprint = "sha256:" + hashlib.sha256(endpoint.encode("utf-8")).hexdigest()
+    got = client.get(URL, params={"endpoint": fingerprint}, headers=shop.headers)
+    assert got.json() == {"subscribed": True}
+    assert got.headers["cache-control"] == "no-store"
+    assert client.get(
+        URL, params={"endpoint": fingerprint}, headers=other.headers
+    ).json() == {"subscribed": False}
+    assert client.get(
+        URL, params={"endpoint": "sha256:not-a-digest"}, headers=shop.headers
+    ).json() == {"subscribed": False}
+
+
+def test_distinct_saves_cannot_race_past_the_device_cap(db):
+    shop = Shop(db)
+    for n in range(MAX_PUSH_DEVICES - 1):
+        add_device(db, shop, n=n)
+    business_id, owner = shop.producer.id, shop.owner
+    access = OrderAccess(producer_id=business_id, user=owner, is_owner=True)
+    first_body = PushSubscriptionIn(**sub_json("first-new"))
+    second_body = PushSubscriptionIn(**sub_json("other-new"))
+
+    # Two genuine transactions and distinct endpoints. The uncommitted first
+    # save owns the producer lock. A bounded PostgreSQL lock wait distinguishes
+    # this from the old count+insert race without threads or sleeps.
+    with SessionLocal() as first, SessionLocal() as second:
+        _save_subscription(first, access, first_body)
+        first.flush()
+        second.execute(text("SET LOCAL lock_timeout = '250ms'"))
+        with pytest.raises(OperationalError) as locked:
+            _save_subscription(second, access, second_body)
+        assert (
+            getattr(locked.value.orig, "sqlstate", None)
+            or getattr(locked.value.orig, "pgcode", None)
+        ) == "55P03"
+        second.rollback()
+        first.commit()
+
+        with pytest.raises(HTTPException) as capped:
+            _save_subscription(second, access, second_body)
+        assert capped.value.status_code == 409
+    assert len(devices(db, business_id)) == MAX_PUSH_DEVICES
+
+
 def test_active_order_staff_may_subscribe_and_a_consumer_may_not(client, db, flag_on):
     shop = Shop(db)
     member = staff_member(db, shop)
@@ -176,6 +231,20 @@ def test_a_malformed_subscription_is_a_422(client, db, flag_on, bad):
     res = client.post(URL, json=sub_json("ok") | bad, headers=shop.headers)
     assert res.status_code == 422
     assert len(devices(db)) == 1
+
+
+def test_empty_userinfo_gets_approved_endpoint_error(client, db, flag_on):
+    shop = Shop(db)
+    payload = sub_json("ok") | {
+        "endpoint": "https://@fcm.googleapis.com/fcm/send/example"
+    }
+    res = client.post(URL, json=payload, headers=shop.headers)
+    assert res.status_code == 422
+    (error,) = res.json()["detail"]
+    assert error["loc"] == ["body", "endpoint"]
+    assert error["type"] == "value_error"
+    assert error["msg"] == "אחד הפרטים לא תקין"
+    assert not devices(db)
 
 
 # --- sending -------------------------------------------------------------------
@@ -336,6 +405,27 @@ def test_send_push_reports_sent(monkeypatch):
         push.send_push_notification(sub_json(), title="t", body="b") == push.PUSH_SENT
     )
     assert len(calls) == 1
+
+
+def test_send_failure_does_not_log_endpoint_or_provider_body(monkeypatch, caplog):
+    import pywebpush
+
+    private_endpoint = sub_json()["endpoint"]
+    private_body = "synthetic provider secret"
+    monkeypatch.setattr(settings, "vapid_private_key", "priv")
+    monkeypatch.setattr(settings, "vapid_public_key", "pub")
+    monkeypatch.setattr("app.services.outbound_guard.push_allowed", lambda: True)
+
+    def raise_with_details(**_kwargs):
+        raise RuntimeError(f"{private_endpoint}: {private_body}")
+
+    monkeypatch.setattr(pywebpush, "webpush", raise_with_details)
+    assert (
+        push.send_push_notification(sub_json(), title="t", body="b") == push.PUSH_FAILED
+    )
+    assert "push notification failed" in caplog.text
+    assert private_endpoint not in caplog.text
+    assert private_body not in caplog.text
 
 
 # --- review follow-ups ----------------------------------------------------------

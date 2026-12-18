@@ -117,7 +117,7 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
                 timeout=PUSH_TIMEOUT_SECONDS,
             )
         except Exception:  # noqa: BLE001 — a push never costs the email
-            log.warning("[push] new-order push raised (non-fatal)", exc_info=True)
+            log.warning("[push] new-order push raised (non-fatal)")
             continue
         if outcome == PUSH_GONE:
             db.delete(row)

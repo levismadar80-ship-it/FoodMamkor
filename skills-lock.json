@@ -424,7 +424,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "bc59f11dc19b7c8f43ffaa7c6aec905c7add7a95fc510ced01b0ed41dcf975fc"
+      "computedHash": "dfe976cdd248ff9d84490c723b0b7bee9523d17dbead6888e00265e5679b6092"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -435,6 +435,16 @@
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "computedHash": "9cd3854076ec93b691e59b4ff45a58088142f9d1e8e17cf17a235ed91aad38c2"
+    },
+    "next-performance": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "computedHash": "0756f787d7016a762155fb2740868f8649714a544f7f8567fe3515d9d9bb5013"
+    },
+    "next-bundle-optimizer": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "computedHash": "733be3445a90e16a7f491782210bdc6db67d498509acf599d3daafa642ee62de"
     }
   }
 }

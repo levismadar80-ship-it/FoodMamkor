@@ -7,6 +7,7 @@
  * disabled; permission refused → the line, nothing posted; a failed POST →
  * the error line, switch still off.
  */
+import { createHash, webcrypto } from "node:crypto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -52,6 +53,7 @@ const intl = (ui) => (
 const theSwitch = () => screen.getByTestId("orders-push-switch");
 
 beforeEach(() => {
+  vi.stubGlobal("crypto", webcrypto);
   apiMock.get.mockReset().mockResolvedValue({ data: { subscribed: false } });
   apiMock.post.mockReset().mockResolvedValue({ data: { subscribed: true } });
   apiMock.delete.mockReset().mockResolvedValue({});
@@ -60,6 +62,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   delete navigator.serviceWorker;
   delete globalThis.PushManager;
   delete globalThis.Notification;
@@ -83,11 +86,22 @@ describe("OrdersPushRow", () => {
     apiMock.get.mockResolvedValue({ data: { subscribed: true } });
     render(intl(<OrdersPushRow />));
     await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
-    expect(apiMock.get).toHaveBeenCalledWith(URL, { params: { endpoint: SUB.endpoint } });
+    const fingerprint = `sha256:${createHash("sha256").update(SUB.endpoint).digest("hex")}`;
+    expect(apiMock.get).toHaveBeenCalledWith(URL, { params: { endpoint: fingerprint } });
+    expect(JSON.stringify(apiMock.get.mock.calls)).not.toContain(SUB.endpoint);
     fireEvent.click(theSwitch());
     await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
     expect(apiMock.delete).toHaveBeenCalledWith(URL, { data: { endpoint: SUB.endpoint } });
     expect(unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back to putting the endpoint in a query if hashing fails", async () => {
+    const digest = vi.fn().mockRejectedValue(new Error("no digest"));
+    vi.stubGlobal("crypto", { subtle: { digest } });
+    browser({ subscribed: SUB.endpoint });
+    render(intl(<OrdersPushRow />));
+    await waitFor(() => expect(digest).toHaveBeenCalledTimes(1));
+    expect(apiMock.get).not.toHaveBeenCalled();
   });
 
   it("a browser with no PushManager shows the line and cannot be switched on", () => {

@@ -1181,7 +1181,7 @@ def _push_new_order_once(
     try:
         business_push.push_new_order(db, order, producer)
     except Exception:  # noqa: BLE001 — a push never costs the email
-        log.warning("[PRODUCT-ORDERS] new-order push failed (non-fatal)", exc_info=True)
+        log.warning("[PRODUCT-ORDERS] new-order push failed (non-fatal)")
 
 
 # MEH-4345 (Sapir 06/12): «מוכנה» and «בוטלה» go by WhatsApp only, one message

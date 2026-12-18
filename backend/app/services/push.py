@@ -98,6 +98,10 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
         if status in _GONE_STATUSES:
             log.info("[push] subscription gone (%s)", status)
             return PUSH_GONE
-        log.warning("push notification failed (non-fatal): %s", exc)
+        # Exception text may contain the browser's endpoint or a provider body.
+        log.warning(
+            "push notification failed (non-fatal), HTTP status=%s",
+            status if isinstance(status, int) else "unknown",
+        )
         return PUSH_FAILED
     return PUSH_SENT

@@ -50,8 +50,8 @@ def is_push_service(url: object) -> bool:
     # with urllib3).
     if (
         parts.scheme != "https"
-        or parts.username
-        or parts.password
+        or parts.username is not None
+        or parts.password is not None
         or port not in (None, 443)
         or _UNSAFE.search(netloc)
         or not _HOSTNAME.fullmatch(host)

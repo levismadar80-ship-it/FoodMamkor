@@ -46,7 +46,11 @@ async function readState() {
   if (!pushSupported() || globalThis.Notification.permission !== "granted") return false;
   const sub = await currentSubscription();
   if (!sub) return false;
-  const res = await api.get("/producers/me/push-subscription", { params: { endpoint: sub.endpoint } });
+  // Access/proxy logs can include query parameters. Never put the push
+  // capability URL in this read request, even if hashing is unavailable.
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint));
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const res = await api.get("/producers/me/push-subscription", { params: { endpoint: `sha256:${hex}` } });
   return Boolean(res?.data?.subscribed);
 }
 
