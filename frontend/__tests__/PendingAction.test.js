@@ -17,6 +17,11 @@ function storeIntent(fields = {}) {
   }));
 }
 
+function readStoredIntent() {
+  // eslint-disable-next-line no-restricted-syntax -- test-only assertion of one-shot storage consumption; this file never renders a page
+  return sessionStorage.getItem(KEY);
+}
+
 beforeEach(() => sessionStorage.clear());
 afterEach(() => {
   vi.restoreAllMocks();
@@ -30,7 +35,7 @@ describe("consumePendingAction — one-shot freshness", () => {
     vi.spyOn(Date, "now").mockImplementation(() => tick++);
 
     expect(consumePendingAction(TYPE, ID)).toEqual(action);
-    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(readStoredIntent()).toBeNull();
     expect(consumePendingAction(TYPE, ID)).toBeNull();
   });
 
@@ -42,7 +47,7 @@ describe("consumePendingAction — one-shot freshness", () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW);
     storeIntent({ at });
     expect(consumePendingAction(TYPE, ID)).toEqual(action);
-    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(readStoredIntent()).toBeNull();
     expect(consumePendingAction(TYPE, ID)).toBeNull();
   });
 
@@ -55,7 +60,7 @@ describe("consumePendingAction — one-shot freshness", () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW);
     storeIntent({ at });
     expect(consumePendingAction(TYPE, ID)).toBeNull();
-    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(readStoredIntent()).toBeNull();
   });
 
   it("does not consume another action or item's intent", () => {
@@ -63,8 +68,8 @@ describe("consumePendingAction — one-shot freshness", () => {
     storeIntent({ at: NOW });
     expect(consumePendingAction("updates", ID)).toBeNull();
     expect(consumePendingAction(TYPE, "22222222-2222-4222-8222-222222222222")).toBeNull();
-    expect(sessionStorage.getItem(KEY)).not.toBeNull();
+    expect(readStoredIntent()).not.toBeNull();
     expect(consumePendingAction(TYPE, ID)).toEqual(action);
-    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(readStoredIntent()).toBeNull();
   });
 });
