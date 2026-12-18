@@ -29297,6 +29297,95 @@
         "title": "ProposeChangeIn",
         "type": "object"
       },
+      "PushEndpoint": {
+        "additionalProperties": false,
+        "description": "Which browser: the body of DELETE.",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushEndpoint",
+        "type": "object"
+      },
+      "PushKeys": {
+        "additionalProperties": false,
+        "properties": {
+          "auth": {
+            "maxLength": 100,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+={0,2}$",
+            "title": "Auth",
+            "type": "string"
+          },
+          "p256dh": {
+            "maxLength": 200,
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9_-]+={0,2}$",
+            "title": "P256Dh",
+            "type": "string"
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "title": "PushKeys",
+        "type": "object"
+      },
+      "PushStatusOut": {
+        "properties": {
+          "subscribed": {
+            "title": "Subscribed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscribed"
+        ],
+        "title": "PushStatusOut",
+        "type": "object"
+      },
+      "PushSubscriptionIn": {
+        "additionalProperties": false,
+        "description": "The browser's subscription. `expirationTime` comes with toJSON() and\nis not kept (the push services send null, and a 410 says when it ends).",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "expirationTime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expirationtime"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeys"
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "title": "PushSubscriptionIn",
+        "type": "object"
+      },
       "RecoveryCodes": {
         "properties": {
           "recovery_codes": {
@@ -53646,6 +53735,139 @@
           }
         ],
         "summary": "Put Product Ordering",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/push-subscription": {
+      "delete": {
+        "description": "Turn it off for this browser. Only a row of the caller's own business\nis removed; another business's browser is left as it is (204 either\nway, so the answer does not say whether the endpoint exists).",
+        "operationId": "remove_push_subscription_producers_me_push_subscription_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "get": {
+        "description": "Whether this browser hears this business's new orders.",
+        "operationId": "read_push_subscription_producers_me_push_subscription_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "endpoint",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Endpoint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "post": {
+        "description": "Turn on «התראה על הזמנה חדשה, גם כשהאתר סגור» for this browser.",
+        "operationId": "save_push_subscription_producers_me_push_subscription_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Push Subscription",
         "tags": [
           "product-orders"
         ]
