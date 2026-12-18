@@ -170,6 +170,13 @@ run it locally: `npx playwright test <spec> --project=desktop
   callback free of side effects (it may run 20 more times).
   `WaitForLastCheck.test.js` goes red if a version stops waitFor or findBy*
   from reading the patched function.
+- **A failed vitest test reports sampled timer lateness**
+  (`frontend/__tests__/helpers/stall-report.js`, loaded by `setup.js`,
+  MEH-4365 follow-up). `[stall-report]` freezes the observation at failure
+  notification, including test/hook time, and does not diagnose its cause.
+  A callback may be late because JS blocked the loop, GC or runner scheduling.
+  A small sample does not prove the code was waiting; compare exact failing
+  evidence before rewriting a test. No timeout or retry changes.
 - **A shared test helper or a setup-file patch is written against the
   questions in `.claude/commands/adversarial-review.md` «Extra step for PRs
   that add a shared test helper»**, before the review, not after it.
