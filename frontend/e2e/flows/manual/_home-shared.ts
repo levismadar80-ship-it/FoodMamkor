@@ -838,7 +838,7 @@ export async function openSearch(page: Page): Promise<void> {
   const control = page
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true });
-  await expect(control).toBeVisible();
+  await expect(control).toBeInViewport();
   await control.click();
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }

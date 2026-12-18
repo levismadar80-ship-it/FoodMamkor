@@ -28,7 +28,7 @@ export async function openManualSheet(page: Page): Promise<Locator> {
   const add = page.getByTestId("order-add").first();
   await expect(add).toBeVisible({ timeout: 20_000 });
   await add.click();
-  await expect(page.getByTestId("order-bar-open")).toBeVisible();
+  await expect(page.getByTestId("order-bar-open")).toBeInViewport();
   await page.getByTestId("order-bar-open").click();
   const sheet = page.getByTestId("order-sheet");
   await expect(sheet).toBeVisible();

@@ -2,12 +2,18 @@
  * Module:   e2e-sticky (local ESLint plugin, run only on frontend/e2e)
  * Purpose:  `visible-before-click` — a click on a sticky or fixed control is
  *           preceded, in the same block, by a statement that is exactly
- *           `await expect(x).toBeVisible(…)` (or `toBeInViewport`,
- *           `expect.soft`, or the house `await expectSeen(x)` of
- *           e2e/flows/_seen.ts), where `x` is the click's own locator
+ *           `await expect(x).toBeInViewport(…)` (or the house
+ *           `await expectSeen(x)` of e2e/flows/_seen.ts), where `x` is the
+ *           click's own locator
  *           (`btn` also covers `btn.first()/.nth()/.last()`, never a child of
  *           `btn`), with no scroll in any statement between the two.
- *           Not a wait (PR #6794 review): an unawaited assertion; one inside a
+ *           Not a wait (PR #6794 review): `toBeVisible()` (attached and
+ *           visible, not "intersects the viewport", so a visible sticky
+ *           control scrolled out of view passes it and the click still
+ *           auto-scrolls; playwright.dev/docs/api/class-locatorassertions);
+ *           `expect.soft(…)` (a failed soft assertion lets the test run on
+ *           into the click; playwright.dev/docs/test-assertions#soft-assertions);
+ *           an unawaited assertion; one inside a
  *           callback, `.then`, `if` or any nested function; one bundled with
  *           more work in its statement (`.then(scroll)`, `Promise.all`); one on
  *           a parent locator.
@@ -18,8 +24,13 @@
  *           view; for a `position: sticky` element that scrolls the page to
  *           the element's place in the flow (the top), the list jumps, and
  *           the click timed out (1-3 runs in 80). The web-first assertion
- *           waits for the control to show where the test left the page,
- *           so the click needs no scroll.
+ *           waits for the control to intersect the viewport where the test
+ *           left the page, so the click needs no scroll. This is partial
+ *           evidence, not a proof that nothing scrolls: the hit-target check
+ *           and layout shifts after the assertion are not seen.
+ *           A control that is legitimately below the fold at click time gets
+ *           a deliberate `scrollIntoViewIfNeeded()` before the click instead
+ *           (the rule only reports a click, so that is outside its scope).
  *
  *           A deliberate case: `// eslint-disable-next-line
  *           e2e-sticky/visible-before-click -- <reason>` (the ratchet counts a
@@ -46,7 +57,8 @@
  * Related:  scripts/checks/e2e-playwright-lint-ratchet.mjs (gates it, with
  *           a control snippet); e2e/playwright-recommended.eslint.config.mjs.
  * History:  MEH-3880 (creation, 18/12; narrowed to awaited same-locator
- *           statements after the PR #6794 review, 18/12).
+ *           statements after the PR #6794 review, 18/12; toBeInViewport or
+ *           expectSeen only, hard assertions only, after the second review).
  */
 
 /** data-testid values of sticky / fixed controls on pages that scroll. */
@@ -98,7 +110,7 @@ export const STICKY_TESTIDS = new Set([
 export const STICKY_PREFIXES = ["section-nav-pill-"];
 
 const CLICKS = new Set(["click", "tap", "dblclick"]);
-const VISIBLE = new Set(["toBeVisible", "toBeInViewport"]);
+const VISIBLE = new Set(["toBeInViewport"]);
 const VISIBLE_HELPERS = new Set(["expectSeen"]);
 const SCROLL_RE = /\bmouse\s*\.\s*wheel\b|\bscroll(?:To|By|IntoView\w*)?\s*\(|\bscrollIntoView\w*\b|\bscroll(?:Top|Left)\s*[-+]?=(?!=)|\bpress\(\s*["'`](?:(?:Control|Meta|Shift|Alt)\+)*(?:End|PageDown|PageUp|Home|Space)\b/;
 
@@ -191,13 +203,13 @@ const norm = (s) => s.replace(/\s+/g, "");
 function isExpectCall(node) {
   if (!node || node.type !== "CallExpression") return false;
   const fn = node.callee;
-  return (fn.type === "Identifier" && fn.name === "expect") ||
-    (fn.type === "MemberExpression" && !fn.computed && fn.object.type === "Identifier" && fn.object.name === "expect" && fn.property.name === "soft");
+  // Only the hard `expect(...)`: `expect.soft(...)` fails and carries on into the click.
+  return fn.type === "Identifier" && fn.name === "expect";
 }
 
 /**
- * True only for a statement that is, by itself, `await expect(<target>).toBeVisible(…)`
- * (or `toBeInViewport`, `expect.soft`, or the house `await expectSeen(<target>, …)`).
+ * True only for a statement that is, by itself, `await expect(<target>).toBeInViewport(…)`
+ * (or the house `await expectSeen(<target>, …)`). `toBeVisible` and `expect.soft` do not count.
  * Not counted (PR #6794 review): an unawaited assertion (a); one inside a
  * callback, `.then`, `if` or any nested function, which may run late or never
  * (b); one chained or bundled with more work in the same statement, such as
@@ -223,11 +235,13 @@ function isAwaitedVisibleWait(stmt, targets, sourceCode) {
 const visibleBeforeClick = {
   meta: {
     type: "problem",
-    docs: { description: "A click on a sticky/fixed control waits for it with a web-first visibility assertion first (MEH-3880)." },
+    docs: { description: "A click on a sticky/fixed control waits for it with a hard toBeInViewport assertion (or expectSeen) first (MEH-3880)." },
     messages: {
       missing:
-        "Click on the sticky/fixed control \"{{id}}\" with no `await expect({{target}}).toBeVisible()` before it in this block{{why}}. " +
+        "Click on the sticky/fixed control \"{{id}}\" with no hard `await expect({{target}}).toBeInViewport()` (or `await expectSeen({{target}})`) before it in this block{{why}}. " +
         "Playwright's click retry scrolls a sticky element into view and the page jumps to the top (PR #6576). " +
+        "`toBeVisible()` is not enough: it passes for an attached element outside the viewport (https://playwright.dev/docs/api/class-locatorassertions), " +
+        "and `expect.soft()` lets the test continue into the click after a failure (https://playwright.dev/docs/test-assertions#soft-assertions). " +
         "Wait for it first, or `// eslint-disable-next-line e2e-sticky/visible-before-click -- <reason>`.",
     },
     schema: [],

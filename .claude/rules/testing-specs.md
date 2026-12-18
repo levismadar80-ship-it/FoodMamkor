@@ -103,8 +103,8 @@ run it locally: `npx playwright test <spec> --project=desktop
   `forbidOnly` fails a CI run that carries a `test.only`.
   The same run holds one house rule, `e2e-sticky/visible-before-click`
   (MEH-3880, `frontend/eslint-rules/e2e-sticky.mjs`): a click on a sticky or
-  fixed control (its testid list) needs `await expect(x).toBeVisible()` before
-  it in the same block, after the last scroll, as a statement of its own on
+  fixed control (its testid list) needs a hard `await expect(x).toBeInViewport()`
+  (or the house `await expectSeen(x)`) before it in the same block, after the last scroll, as a statement of its own on
   the click's own locator (not unawaited, not in a callback, not a parent). PR #6576: Playwright's click
   retry scrolled the sticky header button into view and the page jumped.
 - **The whole CI suite comes from one IP.** Per-IP limits (120/min on events

@@ -27,7 +27,7 @@
  *
  * Plus one house rule, e2e-sticky/visible-before-click (frontend/eslint-rules/e2e-sticky.mjs,
  * MEH-3880): a click on a sticky/fixed control (a short testid list there) needs
- * `await expect(x).toBeVisible()` before it in the same block, after the last
+ * `await expect(x).toBeInViewport()` (or `await expectSeen(x)`) before it in the same block, after the last
  * scroll. PR #6576: Playwright's click retry scrolled the sticky header button
  * into view, the page jumped to the top, the click timed out. Its blind spots
  * are listed in that file's header.
@@ -189,38 +189,44 @@ async function selfTest() {
   // MEH-3880: the sticky-click rule, on PR #6576's shape (scroll, then click the sticky header button).
   const sticky = (before) => reportedRules(stickySnippet(before)).filter((r) => r === STICKY_RULE).length;
   check("sticky: a click with no visibility wait is red", sticky("") === 1);
-  check("sticky: `await expect(place).toBeVisible()` before the click is green", sticky("  await expect(place).toBeVisible();\n") === 0);
-  check("sticky: toBeInViewport counts as the wait", sticky("  await expect(place).toBeInViewport();\n") === 0);
-  check("sticky: a `.not.toBeVisible()` is not a wait", sticky("  await expect(place).not.toBeVisible();\n") === 1);
-  check("sticky: a wait on another locator is not this one's", sticky('  await expect(page.getByTestId("x")).toBeVisible();\n') === 1);
-  check("sticky: a wait followed by a scroll is void", sticky("  await expect(place).toBeVisible();\n  await page.mouse.wheel(0, 300);\n") === 1);
+  check("sticky: a hard `await expect(place).toBeInViewport()` before the click is green", sticky("  await expect(place).toBeInViewport();\n") === 0);
+  check("sticky: a `.not.toBeInViewport()` is not a wait", sticky("  await expect(place).not.toBeInViewport();\n") === 1);
+  check("sticky: a wait on another locator is not this one's", sticky('  await expect(page.getByTestId("x")).toBeInViewport();\n') === 1);
+  check("sticky: a wait followed by a scroll is void", sticky("  await expect(place).toBeInViewport();\n  await page.mouse.wheel(0, 300);\n") === 1);
   // PR #6794 review: four shapes the first version passed wrongly. The wait counts only when it is an
   // awaited statement of its own in the click's block, on the click's own locator, with no scroll after it.
-  check("sticky: an unawaited `expect(place).toBeVisible()` is not a wait", sticky("  expect(place).toBeVisible();\n") === 1);
+  // PR #6794 review round 2: toBeVisible() is attached + visible, not "inside the viewport"
+  // (playwright.dev/docs/api/class-locatorassertions), and expect.soft() fails and carries on into the click
+  // (playwright.dev/docs/test-assertions#soft-assertions). Neither guarantees the click needs no scroll.
+  check("sticky: `toBeVisible()` alone (a visible sticky control can be off-screen) is not a wait", sticky("  await expect(place).toBeVisible();\n") === 1);
+  check("sticky: `expect.soft(place).toBeVisible()` is not a wait", sticky("  await expect.soft(place).toBeVisible();\n") === 1);
+  check("sticky: `expect.soft(place).toBeInViewport()` is not a wait (a failed soft assertion continues into the click)", sticky("  await expect.soft(place).toBeInViewport();\n") === 1);
+  check("sticky: a hard `toBeInViewport()` followed by a `toBeVisible()` is still green", sticky("  await expect(place).toBeInViewport();\n  await expect(place).toBeVisible();\n") === 0);
+  check("sticky: an unawaited `expect(place).toBeInViewport()` is not a wait", sticky("  expect(place).toBeInViewport();\n") === 1);
   check("sticky: a wait inside a callback that may never run is not a wait",
-    sticky("  const later = async () => { await expect(place).toBeVisible(); };\n") === 1);
+    sticky("  const later = async () => { await expect(place).toBeInViewport(); };\n") === 1);
   check("sticky: a wait in a deferred `.then` callback is not a wait",
-    sticky("  page.title().then(async () => { await expect(place).toBeVisible(); });\n") === 1);
+    sticky("  page.title().then(async () => { await expect(place).toBeInViewport(); });\n") === 1);
   check("sticky: a wait followed by a scroll in the same statement is void",
-    sticky("  await expect(place).toBeVisible().then(() => page.mouse.wheel(0, 300));\n") === 1);
+    sticky("  await expect(place).toBeInViewport().then(() => page.mouse.wheel(0, 300));\n") === 1);
   check("sticky: a wait in a `Promise.all` that also scrolls is void",
-    sticky("  await Promise.all([expect(place).toBeVisible(), page.mouse.wheel(0, 300)]);\n") === 1);
-  check("sticky: a wait followed by keyboard End is void", sticky('  await expect(place).toBeVisible();\n  await page.keyboard.press("End");\n') === 1);
-  check("sticky: a wait followed by Control+End is void", sticky('  await expect(place).toBeVisible();\n  await page.keyboard.press("Control+End");\n') === 1);
+    sticky("  await Promise.all([expect(place).toBeInViewport(), page.mouse.wheel(0, 300)]);\n") === 1);
+  check("sticky: a wait followed by keyboard End is void", sticky('  await expect(place).toBeInViewport();\n  await page.keyboard.press("End");\n') === 1);
+  check("sticky: a wait followed by Control+End is void", sticky('  await expect(place).toBeInViewport();\n  await page.keyboard.press("Control+End");\n') === 1);
   check("sticky: a wait followed by a page.evaluate scroll is void",
-    sticky("  await expect(place).toBeVisible();\n  await page.evaluate(() => window.scrollTo(0, 900));\n") === 1);
+    sticky("  await expect(place).toBeInViewport();\n  await page.evaluate(() => window.scrollTo(0, 900));\n") === 1);
   check("sticky: a visible parent is not proof for a child control",
     reportedRules('import { test, expect } from "@playwright/test";\ntest("c", async ({ page }) => {\n  await page.mouse.wheel(0, 900);\n' +
-      '  const bar = page.getByTestId("order-bar");\n  await expect(bar).toBeVisible();\n  await bar.getByTestId("order-bar-open").click();\n' +
+      '  const bar = page.getByTestId("order-bar");\n  await expect(bar).toBeInViewport();\n  await bar.getByTestId("order-bar-open").click();\n' +
       "  await expect(page).toHaveTitle(/x/);\n});\n").includes(STICKY_RULE));
   check("sticky: a visible parent is not proof for `.first()` of a child",
     reportedRules('import { test, expect } from "@playwright/test";\ntest("c", async ({ page }) => {\n  await page.mouse.wheel(0, 900);\n' +
-      '  const nav = page.getByTestId("bottom-nav");\n  await expect(nav).toBeVisible();\n  await nav.locator("a").first().click();\n' +
+      '  const nav = page.getByTestId("bottom-nav");\n  await expect(nav).toBeInViewport();\n  await nav.locator("a").first().click();\n' +
       "  await expect(page).toHaveTitle(/x/);\n});\n").includes(STICKY_RULE));
   check("sticky: `expect(btn)` still covers `btn.first().click()`",
-    sticky("  await expect(place).toBeVisible();\n") === 0 &&
+    sticky("  await expect(place).toBeInViewport();\n") === 0 &&
     !reportedRules('import { test, expect } from "@playwright/test";\ntest("c", async ({ page }) => {\n' +
-      '  const place = page.getByTestId("header-home-location");\n  await expect(place).toBeVisible();\n  await place.first().click();\n' +
+      '  const place = page.getByTestId("header-home-location");\n  await expect(place).toBeInViewport();\n  await place.first().click();\n' +
       "  await expect(page).toHaveTitle(/x/);\n});\n").includes(STICKY_RULE));
   check("sticky: `await expectSeen(place)` counts as the wait", sticky("  await expectSeen(place);\n") === 0);
   check("sticky: an inline chain on a sticky testid is seen",
