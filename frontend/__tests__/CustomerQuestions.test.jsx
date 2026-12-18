@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { cleanup, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463: «שאלות שכדאי לענות עליהן בעמוד». The server sends the missing
@@ -160,7 +160,10 @@ describe("CustomerQuestions", () => {
 
   it("an unknown id from a newer server is skipped, not shown as a key", () => {
     render(<Card producer={producer(["future_q", "payment"])} />);
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    // Rows only: the Google details line under the list has its own link.
+    const rows = screen.getAllByTestId(/^customer-question-[a-z_]+$/);
+    expect(rows.map((r) => r.dataset.testid)).toEqual(["customer-question-payment"]);
+    expect(within(rows[0]).getAllByRole("link")).toHaveLength(1);
   });
 
   it("every question can be marked not relevant: saved on the server, then «ביטול» brings it back", async () => {
