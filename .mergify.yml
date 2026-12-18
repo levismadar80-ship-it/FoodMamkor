@@ -2,8 +2,10 @@
 # הכל»; again 16/12, «אני רוצה פתרון שורשי»).
 #
 # A thread that finished a PR (gates green, rule-5a reviewer done, evidence
-# lines in the body) adds the label `merge-queue`, last. Mergify merges it
-# into staging on its own.
+# lines in the body) adds the label `merge-queue`, last. Mergify queues it on
+# its own once the queue_conditions below are green (auto-queue, see
+# merge_protections_settings at the end; 18/12, Topaz: no more ticking the
+# "Queue this pull request" box by hand) and merges it into staging.
 #
 # TWO DOORS, TWO CHECK LISTS
 # - queue_conditions are read on the queued PR itself. Every required check
@@ -51,7 +53,8 @@ queue_rules:
     max_checks_retries: 0
 
 ## Label automation applies only if the Workflow Automation product is enabled.
-## Without it, keep the eligibility label and request queueing explicitly.
+## It is not, so the auto-queue below (Merge Protections) does the queueing;
+## this rule stays as a fallback and queues into the same queue.
 pull_request_rules:
   - name: queue PRs labeled merge-queue
     conditions:
@@ -70,3 +73,17 @@ merge_queue:
   # dashboard still expose batch membership, checks and outcomes (MEH-4467).
   queue_controls_comment: false
   status_comments: none
+
+# AUTO-QUEUE (replaces the removed `autoqueue` option, Mergify 21/10/2026).
+# Needs the Merge Protections product turned on for this repo in the Mergify
+# dashboard. A PR that matches these conditions is queued by Mergify itself,
+# but only once the staging queue_conditions above also pass: every required
+# check green, not a draft, no do-not-merge. So a red, held or conflicting PR
+# stays out, and a PR without the merge-queue label is never touched.
+# Production (staging -> main) is not affected: base=staging only.
+merge_protections_settings:
+  auto_merge_conditions:
+    - base = staging
+    - label = merge-queue
+    - label != do-not-merge
+    - -draft
