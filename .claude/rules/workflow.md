@@ -433,7 +433,16 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Mergify ignore merge drivers, so this helps where the thread merges locally.
 26. **Verify PR scope before migration or close-without-merge.** List the files
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
-    change — surface every non-docs file before proceeding.
+    change — surface every non-docs file before proceeding. Before a
+    close-without-merge, run `python scripts/pr/landed-check.py <pr>` as a
+    diagnostic. REMAINING MATCH and REMAINING CARRIED cover only paths changed
+    since the current merge base; earlier PR work may have been reverted.
+    Independently verify the complete original reviewed scope (for example,
+    a preserved full diff or pinned original base and reviewed head) against
+    current staging. Record that evidence in the close comment. A carrier
+    may be a draft or other-base PR; verify on staging after it merges.
+    If the original scope cannot be verified or work is missing, leave the
+    PR open unless Sapir explicitly drops it (16/12: «אל תסגור pr סתם»).
 27. **Search Linear before opening any new issue.** `list_issues` on the title's
     nouns + synonyms; overlap in an active state → extend / ask fold-sibling-new,
     never open silently (unless told "skip duplicate-check").
@@ -703,7 +712,14 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (2) web-search the behaviour or the need; (3) prefer, in this order, a
     documented API of something already installed, a maintained free
     package (license, size and RTL support named, rule 43), own code. An
-    undocumented API is named and declined unless nothing else fits. The PR
+    undocumented API is named and declined unless nothing else fits.
+    **The first places to look (Sapir 15/12):** for a new accessible
+    primitive (menu, combobox, dialog, date picker, listbox), React Aria
+    (Adobe, Apache-2.0, RTL-aware behaviour and he-IL strings; no styling, so the RTL look is ours) before any other library
+    or own code; for how a local-food discovery screen should work (a
+    producer list, a shop page, order cycles, pickup), the open-source Open
+    Food Network (github.com/openfoodfoundation/openfoodnetwork) — ideas
+    only, it is AGPL-3.0, so no code is copied. The PR
     body carries `Existing solution: <what was checked, what was used or
     declined and why>` or `Existing solution: n/a — <reason>`;
     `scripts/checks/existing-solution-guard.sh` (Repo guards, blocking for

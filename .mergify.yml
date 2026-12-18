@@ -66,3 +66,7 @@ merge_queue:
   # 20-job cap (one self-hosted runner once the repo is private).
   mode: serial
   max_parallel_checks: 1
+  # Suppress queue-control and status-comment churn; queue checks and the
+  # dashboard still expose batch membership, checks and outcomes (MEH-4467).
+  queue_controls_comment: false
+  status_comments: none

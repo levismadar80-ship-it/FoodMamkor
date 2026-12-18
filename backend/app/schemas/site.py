@@ -264,7 +264,8 @@ class AlertPrefsIn(BaseModel):
         # The server POSTs each alert to this endpoint: only a browser's push
         # service, never a host the request chose (SSRF).
         if value is not None and not is_push_service(value.get("endpoint")):
-            raise ValueError("כתובת ההתראות לא שייכת לשירות התראות של דפדפן")
+            # The 422 handler maps this to the approved generic invalid-details copy.
+            raise ValueError("invalid push service endpoint")
         return value
 
 

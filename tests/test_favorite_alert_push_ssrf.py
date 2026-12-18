@@ -38,6 +38,7 @@ def _put(client, db, endpoint, email):
         "http://fcm.googleapis.com/fcm/send/x",
         "https://fcm.googleapis.com.evil.example/x",
         "https://user@fcm.googleapis.com/fcm/send/x",
+        "https://@fcm.googleapis.com/fcm/send/x",
         "https://fcm.googleapis.com:8443/fcm/send/x",
         # urlsplit reads the host as «169.254.169.254\.push.apple.com»,
         # urllib3 (the sender) as 169.254.169.254: found in review.
@@ -51,6 +52,10 @@ def test_a_subscription_to_a_host_that_is_not_a_push_service_is_422(
 ):
     r = _put(client, db, endpoint, f"ssrf{abs(hash(endpoint))}@example.com")
     assert r.status_code == 422, r.text
+    (error,) = r.json()["detail"]
+    assert error["loc"] == ["body", "push_subscription"]
+    assert error["type"] == "value_error"
+    assert error["msg"] == "אחד הפרטים לא תקין"
 
 
 @pytest.mark.parametrize(
