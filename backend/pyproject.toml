@@ -288,6 +288,7 @@ files = [
     "app/services/mcp_orders.py",  # MEH-2109
     "app/services/product_order_menu_view.py",  # MEH-2109
     "app/api_errors.py",  # MEH-1943
+    "app/db_errors.py",  # MEH-4443
     "app/services/cert_badges.py",  # MEH-4159
     "app/services/credential_probes.py",  # MEH-4132
     "app/services/product_order_buyer_scope.py",  # MEH-4070
