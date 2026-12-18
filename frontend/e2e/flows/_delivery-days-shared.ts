@@ -41,6 +41,7 @@ export async function openSheet(page: Page, slug: string) {
   const add = page.getByTestId("order-add").first();
   await expect(add).toBeVisible({ timeout: 20_000 });
   await add.click();
+  await expect(page.getByTestId("order-bar-open")).toBeVisible();
   await page.getByTestId("order-bar-open").click();
   const sheet = page.getByTestId("order-sheet");
   await expect(sheet).toBeVisible();

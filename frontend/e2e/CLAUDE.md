@@ -20,7 +20,7 @@ Mirror this shape for new flows; keep timeouts explicit, not implicit.
   spec root for cross-cutting checks (RTL, screenshots).
 - **One concern per spec**: each file owns one flow; failures isolate
   per file. Don't bundle unrelated checks into the same `describe` block.
-- **Playwright best practices are linted** (MEH-4707): eslint-plugin-playwright's recommended set runs on all of `e2e/` through `scripts/checks/e2e-playwright-lint-ratchet.mjs` (config `e2e/playwright-recommended.eslint.config.mjs`), and it is at zero findings: any new one fails. Use web-first assertions, not `waitForTimeout`; a wait that is the subject says why in an `eslint-disable-next-line … -- <reason>`.
+- **Playwright best practices are linted** (MEH-4707): eslint-plugin-playwright's recommended set runs on all of `e2e/` through `scripts/checks/e2e-playwright-lint-ratchet.mjs` (config `e2e/playwright-recommended.eslint.config.mjs`), and it is at zero findings: any new one fails. Use web-first assertions, not `waitForTimeout`; a wait that is the subject says why in an `eslint-disable-next-line … -- <reason>`. A click on a sticky/fixed control (header, bottom nav, sticky bars; list in `eslint-rules/e2e-sticky.mjs`) waits for it first with `await expect(x).toBeVisible()` in the same block (MEH-3880).
 - **Selectors**: prefer `data-testid` attributes over class/text
   selectors — Hebrew strings change; tests should not.
 - **Config**: `frontend/playwright.config.ts` sets `baseURL` from the

@@ -101,6 +101,7 @@ test.describe("order journey (MEH-4084)", () => {
       // fills it in and asks no code (Sapir 09/12, «למה לא נשמר המספר»).
       await page.goto(`/${SLUG}`);
       await page.getByTestId("order-add").first().click();
+      await expect(page.getByTestId("order-bar-open")).toBeVisible();
       await page.getByTestId("order-bar-open").click();
       const sheet = page.getByTestId("order-sheet");
       await expect(sheet.getByTestId("order-sheet-phone")).toHaveValue(SIGNED_IN_PHONE);
@@ -119,6 +120,7 @@ test.describe("order journey (MEH-4084)", () => {
     await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
     await page.goto(`/${SLUG}`);
     await page.getByTestId("order-add").first().click();
+    await expect(page.getByTestId("order-bar-open")).toBeVisible();
     await page.getByTestId("order-bar-open").click();
     const footer = page.getByTestId("order-sheet-footer");
     await expect(footer).toBeVisible();

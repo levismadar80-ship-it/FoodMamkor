@@ -58,6 +58,7 @@ async function openOrderSheet(page: Page) {
   const adds = page.getByTestId("order-add");
   await expect(adds).toHaveCount(2, { timeout: 20_000 });
   await adds.first().click();
+  await expect(page.getByTestId("order-bar-open")).toBeVisible();
   await page.getByTestId("order-bar-open").click();
   const sheet = page.getByTestId("order-sheet");
   await expect(sheet).toBeVisible();

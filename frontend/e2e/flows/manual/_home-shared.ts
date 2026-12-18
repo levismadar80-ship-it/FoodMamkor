@@ -834,10 +834,12 @@ export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet
 export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
 /** Tap the header's search control for this viewport and wait for the focused field. */
 export async function openSearch(page: Page): Promise<void> {
-  await page
+  // The header is sticky: wait for the control before the click (MEH-3880).
+  const control = page
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
-    .filter({ visible: true })
-    .click();
+    .filter({ visible: true });
+  await expect(control).toBeVisible();
+  await control.click();
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
