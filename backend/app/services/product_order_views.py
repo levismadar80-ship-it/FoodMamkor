@@ -482,6 +482,12 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         "owner_note": order.owner_note,
         # MEH-3962; the buyer's view omits both
         "paid_at": _aware(order.paid_at),  # type: ignore[arg-type]
+        # Sapir 15/12: the buyer confirmed from the day-before WhatsApp.
+        "arrival_confirmed_at": _aware(order.arrival_confirmed_at),  # type: ignore[arg-type]
+        # Sapir 16/12: a reminder with the buttons went out (the card says
+        # «עוד לא ענו» until a tap), and the buyer tapped «לא מסתדר לי».
+        "arrival_asked_at": _aware(order.arrival_asked_at),  # type: ignore[arg-type]
+        "arrival_cant_at": _aware(order.arrival_cant_at),  # type: ignore[arg-type]
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,
