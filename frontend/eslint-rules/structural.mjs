@@ -13,7 +13,8 @@
  *           components/FadeInSection.jsx (the entry reveal on kept pages).
  * History:  MEH-3531 (creation; supplements the existing guards in
  *           __tests__/ProducerPathGuard.test.js and
- *           scripts/checks/kept-page-motion-guard.sh).
+ *           scripts/checks/kept-page-motion-guard.sh). The six follow-up
+ *           AST checks also supplement, not replace, the legacy scans.
  */
 
 /** True when the subtree names `slug` (an identifier or a `.slug` / `["slug"]` member). */
@@ -154,7 +155,323 @@ const keptPageMotion = {
   },
 };
 
+const fileOf = (context) => (context.filename ?? context.getFilename()).replace(/\\/g, "/");
+/** The path inside frontend/ (`lib/x.js`), so a checkout under /var/lib/… or a
+ *  route folder named lib/ never reads as the frontend's own lib/. */
+const frontendPath = (context) => {
+  const f = fileOf(context);
+  const i = f.lastIndexOf("/frontend/");
+  return i >= 0 ? f.slice(i + "/frontend/".length) : f.replace(/^\.\//, "");
+};
+const attrName = (a) => (a.type === "JSXAttribute" && a.name.type === "JSXIdentifier" ? a.name.name : null);
+const isStr = (n, v) => n && n.type === "Literal" && n.value === v;
+/** `obj.prop`, `obj?.prop` or `obj["prop"]`. */
+const memberIs = (n, obj, prop) =>
+  n &&
+  n.type === "MemberExpression" &&
+  n.object.type === "Identifier" &&
+  n.object.name === obj &&
+  (n.computed ? isStr(n.property, prop) : n.property.name === prop);
+const unchain = (n) => (n && n.type === "ChainExpression" ? n.expression : n);
+
+/*
+ * dialog-contract (MEH-3093 / MEH-3096). An element with aria-modal true needs
+ * a name, and its file must trap focus (useDialogFocus, or its own Tab check)
+ * and close on Escape. A <Dialog> from components/ui carries the trap and the
+ * Escape itself, so it only has to be named. The trap and the Escape are asked
+ * of the file, not of a fixed AST spot: they sit in an effect or a handler.
+ */
+const dialogContract = {
+  meta: {
+    type: "problem",
+    docs: { description: "A modal dialog is named, traps focus and closes on Escape" },
+    schema: [],
+    messages: {
+      name: "A modal dialog needs a name: aria-label or aria-labelledby (on <Dialog>, labelledBy or label).",
+      focus: "This modal lets Tab walk out to the page behind. Use components/ui/Dialog.jsx, or hooks/useDialogFocus.",
+      escape: "This modal does not close on Escape. Use components/ui/Dialog.jsx, or handle the \"Escape\" key.",
+    },
+  },
+  create(context) {
+    let trap = false;
+    let esc = false;
+    const modals = [];
+    const callee = (n) => (n.callee.type === "Identifier" ? n.callee.name : null);
+    return {
+      CallExpression(n) {
+        if (callee(n) === "useDialogFocus") trap = true;
+        if (callee(n) === "useDialogEscape") esc = true;
+      },
+      BinaryExpression(n) {
+        if (/^[!=]==?$/.test(n.operator) && (isStr(n.left, "Tab") || isStr(n.right, "Tab"))) trap = true;
+      },
+      Literal(n) {
+        if (n.value === "Escape") esc = true;
+      },
+      JSXOpeningElement(n) {
+        const attrs = n.attributes;
+        const has = (...names) => attrs.some((a) => names.includes(attrName(a)));
+        if (n.name.type === "JSXIdentifier" && n.name.name === "Dialog") {
+          if (!has("labelledBy", "label")) context.report({ node: n, messageId: "name" });
+          return;
+        }
+        const modal = attrs.find((a) => attrName(a) === "aria-modal");
+        const v = modal && modal.value;
+        const on = v && (isStr(v, "true") || (v.type === "JSXExpressionContainer" && v.expression.value === true));
+        if (!on) return;
+        if (!has("aria-label", "aria-labelledby")) context.report({ node: n, messageId: "name" });
+        modals.push(n);
+      },
+      "Program:exit"() {
+        for (const n of modals) {
+          if (!trap) context.report({ node: n, messageId: "focus" });
+          if (!esc) context.report({ node: n, messageId: "escape" });
+        }
+      },
+    };
+  },
+};
+
+/*
+ * no-route-push-state (MEH-3463). history.pushState that writes another route
+ * leaves Next holding one URL with another page's tree. A route change goes
+ * through the router; a same-path query push is allowed only with an
+ * narrow AST exception in ProducersClient for its existing query-only push.
+ */
+/** `history`, `window.history`, `document.defaultView.history`, …: any chain whose last name is `name`. */
+const memberName = (n) =>
+  n.computed ? (n.property.type === "Literal" ? n.property.value : null) : n.property.name;
+const endsIn = (n, name) => {
+  n = unchain(n);
+  if (!n) return false;
+  return n.type === "Identifier" ? n.name === name : n.type === "MemberExpression" && memberName(n) === name;
+};
+const QUERY_PUSH_OWNER = "components/ProducersClient.jsx";
+
+function bindingOf(sourceCode, node) {
+  let scope = sourceCode.getScope(node);
+  while (scope) {
+    const variable = scope.set.get(node.name);
+    if (variable) return variable;
+    scope = scope.upper;
+  }
+  return null;
+}
+
+// A bounded const/conditional derivation of the browser's own pathname.
+// Any appended text must start with the query delimiter, not a route suffix.
+function samePathUrl(n, sourceCode, depth) {
+  n = unchain(n);
+  if (!n || depth > 5) return false;
+  if (n.type === "MemberExpression") {
+    const loc = unchain(n.object);
+    return memberName(n) === "pathname" && memberIs(loc, "window", "location")
+      && !bindingOf(sourceCode, loc.object)?.defs.length;
+  }
+  if (n.type === "TemplateLiteral") {
+    return n.quasis[0].value.cooked === "" && n.expressions.length > 0
+      && n.quasis[1].value.cooked?.startsWith("?") && samePathUrl(n.expressions[0], sourceCode, depth + 1);
+  }
+  if (n.type === "BinaryExpression" && n.operator === "+") {
+    return n.right.type === "Literal" && typeof n.right.value === "string" && n.right.value.startsWith("?")
+      && samePathUrl(n.left, sourceCode, depth + 1);
+  }
+  if (n.type === "ConditionalExpression") {
+    return samePathUrl(n.consequent, sourceCode, depth + 1) && samePathUrl(n.alternate, sourceCode, depth + 1);
+  }
+  if (n.type === "Identifier") {
+    const variable = bindingOf(sourceCode, n);
+    const def = variable?.defs.length === 1 ? variable.defs[0] : null;
+    if (!def || def.type !== "Variable" || def.parent.kind !== "const" || def.node.id.type !== "Identifier") return false;
+    return samePathUrl(def.node.init, sourceCode, depth + 1);
+  }
+  return false;
+}
+
+const noRoutePushState = {
+  meta: {
+    type: "problem",
+    docs: { description: "Change route through the router, never history.pushState" },
+    schema: [],
+    messages: {
+      push: "Use router.push or <Link> (MEH-3463); only the one existing same-path query push in ProducersClient is allowed.",
+    },
+  },
+  create(context) {
+    const sourceCode = context.sourceCode ?? context.getSourceCode();
+    let usedException = false;
+    return {
+      CallExpression(n) {
+        const c = unchain(n.callee);
+        if (!c || c.type !== "MemberExpression" || memberName(c) !== "pushState" || !endsIn(c.object, "history")) return;
+        if (frontendPath(context) === QUERY_PUSH_OWNER && !usedException && samePathUrl(n.arguments[2], sourceCode, 0)) {
+          usedException = true;
+          return;
+        }
+        context.report({ node: n, messageId: "push" });
+      },
+    };
+  },
+};
+
+/*
+ * date-format-owner (MEH-3060). Pages and components print dates through
+ * lib/format-date.js (Israel time, one locale map, an Invalid-Date guard).
+ * lib/ itself is the owner and is not checked here.
+ */
+const DATE_METHODS = new Set(["toLocaleDateString", "toLocaleTimeString"]);
+const dateFormatOwner = {
+  meta: {
+    type: "problem",
+    docs: { description: "Print a date through lib/format-date.js" },
+    schema: [],
+    messages: {
+      date: "{{what}} prints a date in the viewer's time zone and locale, and «Invalid Date» on a bad value. Use formatDate / formatEventDate from @/lib/format-date.",
+    },
+  },
+  create(context) {
+    if (frontendPath(context).startsWith("lib/")) return {};
+    return {
+      CallExpression(n) {
+        const c = unchain(n.callee);
+        if (!c || c.type !== "MemberExpression") return;
+        const name = memberName(c);
+        if (memberIs(c, "Intl", "DateTimeFormat")) {
+          context.report({ node: n, messageId: "date", data: { what: "Intl.DateTimeFormat" } });
+        }
+        if (DATE_METHODS.has(name)) context.report({ node: n, messageId: "date", data: { what: name } });
+        // toLocaleString is also a number formatter: flag it on `new Date(value)` only.
+        const o = c.object;
+        if (name === "toLocaleString" && o.type === "NewExpression" && o.callee.name === "Date" && o.arguments.length) {
+          context.report({ node: n, messageId: "date", data: { what: name } });
+        }
+      },
+      NewExpression(n) {
+        if (memberIs(unchain(n.callee), "Intl", "DateTimeFormat")) context.report({ node: n, messageId: "date", data: { what: "Intl.DateTimeFormat" } });
+      },
+    };
+  },
+};
+
+/*
+ * tel-href-owner (MEH-3461). One `tel:` builder, telHref in lib/contact-method.js.
+ * A literal number (`"tel:+972…"`) is not a builder and is left alone.
+ */
+const startsTel = (n) =>
+  (n.type === "Literal" && typeof n.value === "string" && n.value.startsWith("tel:")) ||
+  (n.type === "TemplateLiteral" && n.quasis[0].value.cooked?.startsWith("tel:"));
+const telHrefOwner = {
+  meta: {
+    type: "problem",
+    docs: { description: "Build a tel: link with telHref()" },
+    schema: [],
+    messages: { tel: "A hand-built tel: link dials the same number different ways. Use telHref from @/lib/contact-method." },
+  },
+  create(context) {
+    if (frontendPath(context) === "lib/contact-method.js") return {};
+    return {
+      TemplateLiteral(n) {
+        if (n.expressions.length && startsTel(n)) context.report({ node: n, messageId: "tel" });
+      },
+      BinaryExpression(n) {
+        if (n.operator === "+" && (startsTel(n.left) || trailingText(n.left).endsWith("tel:"))) context.report({ node: n, messageId: "tel" });
+      },
+    };
+  },
+};
+
+/*
+ * clipboard-owner (MEH-3064). lib/clipboard.js is the one place that writes to
+ * the clipboard (catch, fallback, an honest answer). Any read of
+ * navigator.clipboard, a `{ clipboard } = navigator`, or execCommand("copy")
+ * elsewhere is a second copy of it.
+ */
+/** `{ clipboard } = navigator` (a declaration or an assignment). */
+const takesClipboard = (pattern, value) =>
+  pattern &&
+  pattern.type === "ObjectPattern" &&
+  endsIn(value, "navigator") &&
+  pattern.properties.some((p) => p.key && (p.key.name === "clipboard" || p.key.value === "clipboard"));
+
+const clipboardOwner = {
+  meta: {
+    type: "problem",
+    docs: { description: "Write to the clipboard through lib/clipboard.js" },
+    schema: [],
+    messages: { clip: "A hand-written clipboard write ends up silent on failure, or says «הועתק» when nothing was copied. Use copyText / copyOrThrow from @/lib/clipboard." },
+  },
+  create(context) {
+    if (frontendPath(context) === "lib/clipboard.js") return {};
+    const report = (node) => context.report({ node, messageId: "clip" });
+    let usedException = false;
+    return {
+      MemberExpression(n) {
+        const prop = n.computed ? (isStr(n.property, "clipboard") ? "clipboard" : null) : n.property.name;
+        if (prop !== "clipboard" || !endsIn(n.object, "navigator")) return;
+        // The single synchronous ClipboardItem claim-flow probe is still
+        // covered by ClipboardGuard's exact source count. Never exempt the file.
+        const p = n.parent;
+        const probe = p.type === "ConditionalExpression" && p.consequent === n
+          && p.parent.type === "VariableDeclarator" && p.parent.init === p
+          && p.test.type === "BinaryExpression" && p.test.operator === "!=="
+          && p.test.left.type === "UnaryExpression" && p.test.left.operator === "typeof"
+          && p.test.left.argument.type === "Identifier" && p.test.left.argument.name === "navigator"
+          && isStr(p.test.right, "undefined")
+          && p.alternate.type === "Identifier" && p.alternate.name === "undefined"
+          && n.object.type === "Identifier" && n.object.name === "navigator";
+        if (frontendPath(context) === "app/[locale]/admin/producers/AdminDraftClaimActions.jsx" && !usedException && probe) {
+          usedException = true;
+          return;
+        }
+        report(n);
+      },
+      VariableDeclarator(n) {
+        if (takesClipboard(n.id, n.init)) report(n);
+      },
+      AssignmentExpression(n) {
+        if (takesClipboard(n.left, n.right)) report(n);
+      },
+      CallExpression(n) {
+        const c = unchain(n.callee);
+        if (c && c.type === "MemberExpression" && memberName(c) === "execCommand" && isStr(n.arguments[0], "copy")) report(n);
+      },
+    };
+  },
+};
+
+/*
+ * map-attribution (MEH-1633). attributionControl={false} on a Leaflet map
+ * deletes the control that TileLayer's `attribution` feeds: OSM tiles with no
+ * attribution breach the ODbL and risk the domain being blocked.
+ */
+const mapAttribution = {
+  meta: {
+    type: "problem",
+    docs: { description: "Never switch off the Leaflet attribution control" },
+    schema: [],
+    messages: { off: "attributionControl={false} removes the map's OSM attribution (ODbL). Delete the prop; react-leaflet defaults it to true." },
+  },
+  create(context) {
+    return {
+      JSXAttribute(n) {
+        if (attrName(n) !== "attributionControl" || !n.value || n.value.type !== "JSXExpressionContainer") return;
+        const e = n.value.expression;
+        if (e.type === "Literal" && e.value === false) context.report({ node: n, messageId: "off" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "structural" },
-  rules: { "producer-path-owner": producerPathOwner, "kept-page-motion": keptPageMotion },
+  rules: {
+    "producer-path-owner": producerPathOwner,
+    "kept-page-motion": keptPageMotion,
+    "dialog-contract": dialogContract,
+    "no-route-push-state": noRoutePushState,
+    "date-format-owner": dateFormatOwner,
+    "tel-href-owner": telHrefOwner,
+    "clipboard-owner": clipboardOwner,
+    "map-attribution": mapAttribution,
+  },
 };
