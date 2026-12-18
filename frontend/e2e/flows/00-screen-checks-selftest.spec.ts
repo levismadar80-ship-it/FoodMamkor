@@ -210,6 +210,137 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.discovery.metrics.cls).toBe(0);
   });
 
+  // Placement on a computer (16/12/2026: the business page's assistant entry
+  // sat ~1.6 screens down while the side column beside it was empty).
+  const twoCol = (mainExtra: string, side: string, spacer = 1100) =>
+    doc(`<div style="display:grid;grid-template-columns:1fr 320px;gap:32px">
+      <div><p>על העסק</p><div style="height:${spacer}px"></div>${mainExtra}</div>
+      <aside>${side}</aside></div>`);
+  const ASSISTANT = `<section data-testid="business-chat-prompt"><p>שאלה על העסק?</p><button type="button">שליחה</button></section>`;
+  const SIDE_CARD = `<div style="height:300px"><p>יצירת קשר</p><button type="button">ווטסאפ</button></div>`;
+
+  test("a main action below the first screen beside an empty column is flagged on a computer", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, twoCol(ASSISTANT, SIDE_CARD));
+    const r = await screenChecks(page, "placement-bug");
+    expect(r.problems.join("\n")).toContain("Main action below the first screen beside an empty column: assistant at y=");
+    expect(r.placement.metrics.keyActions.map((a) => a.kind)).toEqual(["assistant"]);
+  });
+
+  test("a main action found by its words is flagged too, at 1024", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await load(page, twoCol(`<button type="button">להרשמה לסדנה</button>`, SIDE_CARD));
+    const r = await screenChecks(page, "placement-label");
+    expect(r.problems.join("\n")).toContain('"להרשמה לסדנה" at y=');
+  });
+
+  test("a side card that ends just past the fold still leaves room half a screen higher", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    // The staging business page at 1024×768 on 16/12: the contact card ends at
+    // y≈792, the assistant entry starts at y≈1303.
+    await load(page, twoCol(ASSISTANT, `<div style="height:800px;background:#fff;border:1px solid #ddd"><button type="button">ווטסאפ</button></div>`, 1400));
+    const r = await screenChecks(page, "placement-past-fold");
+    expect(r.problems.join("\n")).toContain("Main action below the first screen beside an empty column: assistant");
+  });
+
+  test("a sticky side card is measured where it sits on load", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, twoCol("", `<div style="position:sticky;top:0">${SIDE_CARD}${ASSISTANT}</div>`));
+    const r = await screenChecks(page, "placement-sticky");
+    expect(r.placement.metrics.keyActions.map((a) => a.kind)).toEqual(["assistant"]);
+    expect(r.problems).toEqual([]);
+  });
+
+  test("the same action in the side column, in the first screen, is not flagged", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, twoCol("", `${SIDE_CARD}${ASSISTANT}`));
+    const r = await screenChecks(page, "placement-clean");
+    expect(r.problems).toEqual([]);
+    expect(r.placement.metrics.keyActions[0].y).toBeLessThan(800);
+  });
+
+  test("a main action low in a column whose neighbour is full is not flagged", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, twoCol(ASSISTANT, `<div style="height:1400px;background:#eaf3de"><button type="button">מפה</button></div>`));
+    const r = await screenChecks(page, "placement-full-side");
+    expect(r.problems).toEqual([]);
+    expect(r.placement.metrics.keyActions[0].sideEmptyFrom).toBeGreaterThan(800);
+  });
+
+  test("a fixed bar is skipped: it is on screen at every scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // Placed below the first screen on purpose: if fixed were not skipped,
+    // it would be listed with y >= 800.
+    await load(page, twoCol("", SIDE_CARD).replace("</main>", `<div style="position:fixed;top:900px;inset-inline:0">${ASSISTANT}</div></main>`));
+    const r = await screenChecks(page, "placement-fixed");
+    expect(r.placement.metrics.keyActions).toEqual([]);
+  });
+
+  test("a row of cards with the same action gives one warning", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const card = `<div><p>סדנה</p><button type="button">להרשמה</button></div>`;
+    await load(page, twoCol(card + card + card, SIDE_CARD));
+    const r = await screenChecks(page, "placement-repeat");
+    expect(r.placement.metrics.keyActions).toHaveLength(3);
+    expect(r.problems.filter((p) => p.includes('"להרשמה" at y='))).toHaveLength(1);
+  });
+
+  test("placement is not measured on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, twoCol(ASSISTANT, SIDE_CARD));
+    const r = await screenChecks(page, "placement-phone");
+    expect(r.placement.metrics.measured).toBe(false);
+    expect(r.problems.join("\n")).not.toContain("Main action below");
+  });
+
+  test("shared-eligibility placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div><article><button data-testid="site-order-cta">להזמנה עכשיו</button></article><article><button>להרשמה עכשיו</button></article></div><nav><button data-testid="join-cta">מצטרפים</button></nav><div style="opacity:0"><button data-testid="registration-open">להרשמה</button></div><article><section data-testid="contact-card"><button data-testid="site-order-cta">להזמנה</button><button>להרשמה</button></section></article>`));
+    const { placement } = await screenChecks(page, "placement-shared-eligibility");
+    expect(placement.metrics.keyActions.map((a) => a.kind)).toEqual(["contact"]);
+  });
+
+  test("not-grid-flex placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="display:flow-root"><aside style="float:right;width:320px;height:480px">יצירת קשר</aside><div style="float:left;width:650px;height:1100px;padding-top:900px"><button data-testid="registration-open">להרשמה</button></div></div>`));
+    const { placement } = await screenChecks(page, "placement-not-grid-flex");
+    expect(placement.out).toHaveLength(0);
+  });
+
+  test("late-neighbor placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="display:grid;grid-template-columns:650px 320px;gap:32px"><div style="padding-top:1500px"><button data-testid="registration-open">להרשמה</button></div><aside style="align-self:start;margin-top:900px;height:50px">קשר</aside></div>`));
+    const { placement } = await screenChecks(page, "placement-late-neighbor");
+    expect(placement.out).toHaveLength(0);
+    expect(placement.metrics.keyActions[0]?.sideEmptyFrom).toBe(null);
+  });
+
+  test("empty-with-top placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="display:flex;gap:32px"><div style="width:650px;padding-top:1100px"><button data-testid="registration-open">להרשמה</button></div><aside style="align-self:start;width:320px;min-height:50px;margin-top:140px"></aside></div>`));
+    const { placement } = await screenChecks(page, "placement-empty-with-top");
+    expect(placement.out).toHaveLength(1);
+    expect(placement.metrics.keyActions[0]?.sideEmptyFrom).toBe(await page.locator("main aside").evaluate((el) => Math.round(el.getBoundingClientRect().top)));
+  });
+
+  test("scrolled-sticky placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="height:200px"></div><section style="position:sticky;top:0" data-testid="contact-card"><button>קשר</button></section><div style="height:1500px"></div>`));
+    await page.evaluate(() => window.scrollTo(0, 400));
+    expect(await page.evaluate(() => window.scrollY)).toBe(400);
+    const { placement } = await screenChecks(page, "placement-scrolled-sticky");
+    expect(placement.metrics.keyActions.map((a) => a.kind)).toEqual([]);
+    expect(placement.metrics.measured).toBe(false);
+  });
+
+  test("unscrolled-sticky placement", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(`<div style="height:200px"></div><section style="position:sticky;top:0" data-testid="contact-card"><button>קשר</button></section><div style="height:1500px"></div>`));
+    const { placement } = await screenChecks(page, "placement-unscrolled-sticky");
+    expect(placement.metrics.keyActions.map((a) => a.kind)).toEqual(["contact"]);
+    expect(placement.metrics.measured).toBe(true);
+  });
+
   test("a first screen with no control at all is flagged", async ({ page }) => {
     await load(page, doc(`<p>רק טקסט</p>`));
     const r = await screenChecks(page, "no-controls");

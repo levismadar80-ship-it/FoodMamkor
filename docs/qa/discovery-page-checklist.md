@@ -178,6 +178,16 @@ run (`states` in `report.json`), never as passed.
   zero; whether the main action stands out is *eyes* (Nielsen #6, recognition
   over recall; Material 3 one primary action per screen).
 
+- **On a computer, a main action below the first screen beside an empty column.**
+  *Script* (WARN, `placementChecks`): at 1024px and wider on the initial screen;
+  a visible grid or flex side column overlaps the main column in the first
+  screen by at least 24px. It has at least 120px of room and its content either
+  ends above the fold or is at least half a screen above the action. A scrolled
+  capture is not measured. This is a placement
+  prompt for the reviewer, not a tap, accessibility, or design verdict.
+  `report.json` keeps the placement measurement flag and `keyActions` coordinates.
+  To limit the existing four-width sweep to desktop, use `--widths 1024,1280`.
+
 ## What runs elsewhere, and is not repeated here
 
 Ready-made rule sets this list draws on: axe-core (running, in screenChecks),
