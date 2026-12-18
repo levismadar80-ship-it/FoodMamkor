@@ -8498,6 +8498,9 @@
           "step_away": "Want people who write while you are closed to get the link too? Paste it into «Away message» as well.",
           "when_sent": "WhatsApp sends the greeting to a customer who writes to you for the first time, or after a long break in the chat."
         },
+        "push_toggle": "Notify me about a new order, even when the site is closed. Works only on this device.",
+        "push_unavailable": "This browser does not support notifications. On iPhone: add the site to the Home Screen and open it from the new icon.",
+        "push_save_error": "Could not save the setting. Try again.",
         "bulk": {
           "select_many": "Select several orders",
           "select_row": "Select {name}'s order",
