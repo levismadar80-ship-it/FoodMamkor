@@ -169,8 +169,15 @@ export function packLinesOf(day) {
   for (const group of [...day.pickups, ...day.deliveries]) {
     for (const order of group.orders) {
       for (const item of order.items ?? []) {
-        const key = JSON.stringify([item.name, item.variant_name ?? "", item.options ?? [], item.price_unit ?? ""]);
-        const line = lines.get(key) ?? { packKey: key, name: item.name, variant_name: item.variant_name, options: item.options, price_unit: item.price_unit, confirmed: 0 };
+        // Keep distinct catalog products/variants separate even when their
+        // labels match; old lines without ids still group by their snapshot.
+        const productId = item.product_id ?? null;
+        const variantId = item.variant_id ?? null;
+        const key = JSON.stringify([productId, variantId, item.name, item.variant_name ?? "", item.options ?? [], item.price_unit ?? ""]);
+        const line = lines.get(key) ?? {
+          packKey: key, product_id: productId, variant_id: variantId, name: item.name, variant_name: item.variant_name,
+          options: item.options, price_unit: item.price_unit, confirmed: 0,
+        };
         line.confirmed += Number(item.qty) || 0;
         lines.set(key, line);
       }

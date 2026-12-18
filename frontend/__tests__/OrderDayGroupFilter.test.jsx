@@ -96,6 +96,32 @@ describe("filterToGroup / packLinesOf / placeCount", () => {
     expect(lines[2].options).toEqual([{ name: "אריזה", qty: 2 }]);
     expect(lines[3].price_unit).toBe("kg");
   });
+  it("does not merge identical labels across catalog identities, but merges the same and legacy identities", () => {
+    const line = { name: "לחם", variant_name: "קטן", price_unit: "unit", qty: 2 };
+    const make = (id, picks) => ({ id, items: picks });
+    const selected = filterToGroup({
+      count: 3,
+      pickups: [{ label: "נקודה", orders: [
+        make("first", [
+          { ...line, product_id: "p1", variant_id: "v1" },
+          { ...line, product_id: "p2", variant_id: "v2", qty: 3 },
+          { ...line, product_id: "p1", variant_id: "v3", qty: 4 },
+          line,
+        ]),
+        make("second", [
+          { ...line, product_id: "p1", variant_id: "v1", qty: 5 },
+          { ...line, product_id: null, variant_id: null, qty: 6 },
+        ]),
+      ] }],
+      deliveries: [{ label: "נקודה", orders: [make("outside", [{ ...line, product_id: "p1", variant_id: "v1", qty: 99 }])] }],
+    }, { kind: "point", label: "נקודה" });
+    const rows = packLinesOf(selected);
+    expect(rows.map(({ product_id, variant_id, confirmed }) => [product_id, variant_id, confirmed])).toEqual([
+      ["p1", "v1", 7], ["p2", "v2", 3], ["p1", "v3", 4], [null, null, 8],
+    ]);
+    expect(new Set(rows.map((row) => row.packKey)).size).toBe(4);
+  });
+
   it("0 groups: no places, no pack lines", () => {
     const none = groupDay([], "2026-12-04");
     expect(placeCount(none)).toBe(0);
