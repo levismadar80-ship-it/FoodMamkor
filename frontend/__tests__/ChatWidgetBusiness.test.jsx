@@ -100,7 +100,7 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: B.prompts.delivery }],
       producer_id: PRODUCER.id,
-    });
+    }, { timeout: 60000 });
   });
 
   it("closing the panel leaves no launcher behind and returns focus to the page's button", () => {
@@ -185,7 +185,7 @@ describe("MEH-3505: the business's questions on the page itself", () => {
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: B.prompts.delivery }],
       producer_id: PRODUCER.id,
-    });
+    }, { timeout: 60000 });
   });
 
   it("a page with one question shows that question and the send button, two buttons", () => {
@@ -244,7 +244,7 @@ describe("MEH-3505: the business's questions on the page itself", () => {
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: "יש חניה ליד?" }],
       producer_id: PRODUCER.id,
-    });
+    }, { timeout: 60000 });
     expect(field).toHaveValue("");
   });
 

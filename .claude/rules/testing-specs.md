@@ -94,7 +94,7 @@ run it locally: `npx playwright test <spec> --project=desktop
   PR adds a fetch to a page, grep the specs that stub that page and stub it too.
 - **Playwright's own best practices are linted (MEH-4707, Sapir 17/12).**
   `scripts/checks/e2e-playwright-lint-ratchet.mjs` runs eslint-plugin-playwright's
-  recommended set on all of `frontend/e2e`; the count only goes down. Wait for
+  recommended set on all of `frontend/e2e`, at zero findings: any new one fails. Wait for
   the outcome with a web-first assertion (`await expect(locator).toHaveCount(n)`,
   `toHaveAttribute`, `toBeHidden`), not `waitForTimeout` or a value read once
   (`expect(await loc.count()).toBe(n)`). A wait whose subject is time itself (a
@@ -165,6 +165,13 @@ run it locally: `npx playwright test <spec> --project=desktop
   callback free of side effects (it may run 20 more times).
   `WaitForLastCheck.test.js` goes red if a version stops waitFor or findBy*
   from reading the patched function.
+- **A failed vitest test reports sampled timer lateness**
+  (`frontend/__tests__/helpers/stall-report.js`, loaded by `setup.js`,
+  MEH-4365 follow-up). `[stall-report]` freezes the observation at failure
+  notification, including test/hook time, and does not diagnose its cause.
+  A callback may be late because JS blocked the loop, GC or runner scheduling.
+  A small sample does not prove the code was waiting; compare exact failing
+  evidence before rewriting a test. No timeout or retry changes.
 - **A shared test helper or a setup-file patch is written against the
   questions in `.claude/commands/adversarial-review.md` «Extra step for PRs
   that add a shared test helper»**, before the review, not after it.
