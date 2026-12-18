@@ -1,10 +1,16 @@
 /**
  * Module:   e2e-sticky (local ESLint plugin, run only on frontend/e2e)
  * Purpose:  `visible-before-click` — a click on a sticky or fixed control is
- *           preceded, in the same block, by a web-first visibility assertion
- *           on the same locator: `await expect(x).toBeVisible()` (or
- *           `toBeInViewport()`, or the house `expectSeen(x)` of
- *           e2e/flows/_seen.ts), with no scroll between the two.
+ *           preceded, in the same block, by a statement that is exactly
+ *           `await expect(x).toBeVisible(…)` (or `toBeInViewport`,
+ *           `expect.soft`, or the house `await expectSeen(x)` of
+ *           e2e/flows/_seen.ts), where `x` is the click's own locator
+ *           (`btn` also covers `btn.first()/.nth()/.last()`, never a child of
+ *           `btn`), with no scroll in any statement between the two.
+ *           Not a wait (PR #6794 review): an unawaited assertion; one inside a
+ *           callback, `.then`, `if` or any nested function; one bundled with
+ *           more work in its statement (`.then(scroll)`, `Promise.all`); one on
+ *           a parent locator.
  *
  *           Why (PR #6576, 18/12, spec 58 ~line 968): a test scrolled, then
  *           clicked the sticky header's location button before it had
@@ -33,11 +39,14 @@
  *             body is its own block), or on another spelling of the same
  *             locator (`expect(page.getByTestId("x"))` then `btn.click()`);
  *           - a scroll hidden in a helper between the assertion and the
- *             click (only `mouse.wheel`, `scrollTo/By`, `scrollIntoView*`,
- *             and End/PageDown/Home/PageUp/Space key presses are seen).
+ *             click (only `mouse.wheel`, `scroll/scrollTo/scrollBy(`,
+ *             `scrollIntoView*`, `scrollTop/Left =`, also inside
+ *             `page.evaluate`, and End/PageDown/Home/PageUp/Space key presses,
+ *             with or without Control/Meta/Shift/Alt, are seen).
  * Related:  scripts/checks/e2e-playwright-lint-ratchet.mjs (gates it, with
  *           a control snippet); e2e/playwright-recommended.eslint.config.mjs.
- * History:  MEH-3880 (creation, 18/12).
+ * History:  MEH-3880 (creation, 18/12; narrowed to awaited same-locator
+ *           statements after the PR #6794 review, 18/12).
  */
 
 /** data-testid values of sticky / fixed controls on pages that scroll. */
@@ -91,7 +100,7 @@ export const STICKY_PREFIXES = ["section-nav-pill-"];
 const CLICKS = new Set(["click", "tap", "dblclick"]);
 const VISIBLE = new Set(["toBeVisible", "toBeInViewport"]);
 const VISIBLE_HELPERS = new Set(["expectSeen"]);
-const SCROLL_RE = /\bmouse\s*\.\s*wheel\b|\bscroll(?:To|By|IntoView\w*)\b|\bpress\(\s*["'`](?:End|PageDown|PageUp|Home|Space)\b/;
+const SCROLL_RE = /\bmouse\s*\.\s*wheel\b|\bscroll(?:To|By|IntoView\w*)?\s*\(|\bscrollIntoView\w*\b|\bscroll(?:Top|Left)\s*[-+]?=(?!=)|\bpress\(\s*["'`](?:(?:Control|Meta|Shift|Alt)\+)*(?:End|PageDown|PageUp|Home|Space)\b/;
 
 export function isStickyTestId(value, isPrefixOnly = false) {
   if (typeof value !== "string") return false;
@@ -160,40 +169,53 @@ function stickyIn(node, scope, depth = 0) {
   return null;
 }
 
-/** `btn` for `btn.first().nth(0)`. */
-function rootIdentifier(node) {
+/** Calls that narrow a locator to one of its own matches, never to a descendant. */
+const NARROW = new Set(["first", "last", "nth"]);
+
+/**
+ * `btn` for `btn.first()` / `btn.nth(0).last()`: the identifier a target is
+ * built from by positional narrowing only. `bar.getByTestId("x")` or
+ * `nav.locator("a").first()` return null: a visible parent says nothing about
+ * a child control (PR #6794 review, case d).
+ */
+function narrowedRoot(node) {
   let n = node;
-  for (;;) {
-    if (n.type === "MemberExpression") n = n.object;
-    else if (n.type === "CallExpression" && n.callee.type === "MemberExpression") n = n.callee.object;
-    else if (n.type === "AwaitExpression") n = n.argument;
-    else break;
+  while (n.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed && NARROW.has(n.callee.property.name)) {
+    n = n.callee.object;
   }
-  return n.type === "Identifier" ? n.name : null;
+  return n.type === "Identifier" && n !== node ? n.name : null;
 }
 
 const norm = (s) => s.replace(/\s+/g, "");
 
-/** True when the subtree holds `expect(<target>).toBeVisible()` (not `.not`). */
-function hasVisibleAssertion(node, targets, sourceCode) {
-  if (!node || typeof node !== "object") return false;
-  if (node.type === "CallExpression" && node.callee.type === "MemberExpression" && !node.callee.computed && VISIBLE.has(node.callee.property.name)) {
-    const subject = node.callee.object;
-    if (subject.type === "CallExpression") {
-      const fn = subject.callee;
-      const isExpect = (fn.type === "Identifier" && fn.name === "expect") ||
-        (fn.type === "MemberExpression" && fn.object.type === "Identifier" && fn.object.name === "expect" && fn.property.name === "soft");
-      if (isExpect && subject.arguments[0] && targets.has(norm(sourceCode.getText(subject.arguments[0])))) return true;
-    }
+function isExpectCall(node) {
+  if (!node || node.type !== "CallExpression") return false;
+  const fn = node.callee;
+  return (fn.type === "Identifier" && fn.name === "expect") ||
+    (fn.type === "MemberExpression" && !fn.computed && fn.object.type === "Identifier" && fn.object.name === "expect" && fn.property.name === "soft");
+}
+
+/**
+ * True only for a statement that is, by itself, `await expect(<target>).toBeVisible(…)`
+ * (or `toBeInViewport`, `expect.soft`, or the house `await expectSeen(<target>, …)`).
+ * Not counted (PR #6794 review): an unawaited assertion (a); one inside a
+ * callback, `.then`, `if` or any nested function, which may run late or never
+ * (b); one chained or bundled with more work in the same statement, such as
+ * `.then(() => scroll)` or `Promise.all([…, scroll])` (c); one on another
+ * locator, a parent included (d).
+ */
+function isAwaitedVisibleWait(stmt, targets, sourceCode) {
+  if (!stmt || stmt.type !== "ExpressionStatement" || stmt.expression.type !== "AwaitExpression") return false;
+  const call = stmt.expression.argument;
+  if (!call || call.type !== "CallExpression") return false;
+  const callee = call.callee;
+  if (callee.type === "MemberExpression" && !callee.computed && VISIBLE.has(callee.property.name) && isExpectCall(callee.object)) {
+    const subject = callee.object.arguments[0];
+    return Boolean(subject) && targets.has(norm(sourceCode.getText(subject)));
   }
   // The house helper e2e/flows/_seen.ts polls "in the viewport, not covered": a stronger wait.
-  if (node.type === "CallExpression" && node.callee.type === "Identifier" && VISIBLE_HELPERS.has(node.callee.name) &&
-    node.arguments[0] && targets.has(norm(sourceCode.getText(node.arguments[0])))) return true;
-  for (const key of Object.keys(node)) {
-    if (SKIP.has(key)) continue;
-    const v = node[key];
-    const kids = Array.isArray(v) ? v : [v];
-    for (const kid of kids) if (kid && typeof kid.type === "string" && hasVisibleAssertion(kid, targets, sourceCode)) return true;
+  if (callee.type === "Identifier" && VISIBLE_HELPERS.has(callee.name) && call.arguments[0]) {
+    return targets.has(norm(sourceCode.getText(call.arguments[0])));
   }
   return false;
 }
@@ -222,8 +244,8 @@ const visibleBeforeClick = {
         if (!id) return;
 
         const targets = new Set([norm(sourceCode.getText(target))]);
-        // `expect(btn)` also covers `btn.first().click()`, when `btn` itself is the sticky locator.
-        const root = rootIdentifier(target);
+        // `expect(btn)` also covers `btn.first().click()`: positional narrowing of the same locator only.
+        const root = narrowedRoot(target);
         const rootIsLocator = root && stickyIn({ type: "Identifier", name: root }, scope);
         if (rootIsLocator) targets.add(root);
 
@@ -237,7 +259,7 @@ const visibleBeforeClick = {
         let why = "";
         if (Array.isArray(list)) {
           for (let i = list.indexOf(stmt) - 1; i >= 0; i -= 1) {
-            if (hasVisibleAssertion(list[i], targets, sourceCode)) return;
+            if (isAwaitedVisibleWait(list[i], targets, sourceCode)) return;
             if (SCROLL_RE.test(sourceCode.getText(list[i]))) {
               why = " after the last scroll";
               break;
