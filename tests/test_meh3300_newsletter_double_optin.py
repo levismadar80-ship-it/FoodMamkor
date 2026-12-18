@@ -21,6 +21,7 @@ from app.routers.marketing import (
     create_unsubscribe_token,
     decode_confirm_token,
 )
+from app.api_errors import detail_text
 
 CONFIRM_SENT = "שלחנו מייל לאישור. ההרשמה תושלם אחרי לחיצה על הקישור שבו."  # string 8
 CONFIRMED = "ההרשמה אושרה. נכתוב כשיש משהו ששווה לספר."  # string 12
@@ -52,7 +53,7 @@ class TestSignupSendsConfirmationOnly:
     def test_new_signup_mails_a_confirm_link_and_writes_nothing(self, client, db, mail):
         r = client.post("/newsletter", json={"email": "New.Reader@Gmail.com"})
         assert r.status_code == 201, r.text
-        assert r.json()["detail"] == CONFIRM_SENT
+        assert detail_text(r.json()["detail"]) == CONFIRM_SENT
         assert _count(db, "new.reader@gmail.com") == 0
         assert mail["syncs"] == []
         assert len(mail["sent"]) == 1
@@ -69,7 +70,7 @@ class TestSignupSendsConfirmationOnly:
         db.commit()
         r = client.post("/newsletter", json={"email": "old@gmail.com"})
         assert r.status_code == 201
-        assert r.json()["detail"] == CONFIRM_SENT  # no enumeration
+        assert detail_text(r.json()["detail"]) == CONFIRM_SENT  # no enumeration
         assert mail["sent"] == []
         assert mail["syncs"] == [("old@gmail.com", False)]  # back-fill, opt-out kept
 
@@ -104,7 +105,7 @@ class TestConfirm:
         token = create_confirm_token("reader@gmail.com")
         r = client.post("/newsletter/confirm", json={"token": token})
         assert r.status_code == 200, r.text
-        assert r.json()["detail"] == CONFIRMED
+        assert detail_text(r.json()["detail"]) == CONFIRMED
         assert _count(db, "reader@gmail.com") == 1
         assert mail["syncs"] == [("reader@gmail.com", True)]  # consent clears opt-out
         assert [s[0] for s in mail["sent"]] == ["reader@gmail.com"]  # welcome

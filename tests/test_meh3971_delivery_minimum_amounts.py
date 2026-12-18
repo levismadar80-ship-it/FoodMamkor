@@ -10,6 +10,7 @@ from app.models.models import DeliveryArea
 from app.services import product_order_delivery as delivery
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import Shop
+from app.api_errors import detail_text
 
 flag_on = route.flag_on
 sent = route.sent
@@ -61,7 +62,7 @@ def test_the_quote_route_carries_the_amounts(client, db, flag_on):
     )
     assert res.status_code == 409, res.text
     assert (
-        res.json()["detail"]
+        detail_text(res.json()["detail"])
         == "המינימום להזמנה במשלוח הוא 100\u00a0₪. חסרים עוד 72\u00a0₪."
     )
 

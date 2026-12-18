@@ -76,6 +76,7 @@ duplicate	2	דברו איתנו ←
 duplicate	2	דיווח על עסק
 duplicate	2	דקות
 duplicate	2	דרוש תיקון
+duplicate	2	האירוע לא נמצא.
 duplicate	2	האירועים שלי
 duplicate	2	האירועים שלכם
 duplicate	2	הבא ←
@@ -89,6 +90,7 @@ duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנת מקום (קישור)
+duplicate	2	החוויה לא נמצאה.
 duplicate	2	החוויות שלי
 duplicate	2	החזון שלנו — על מהמקור
 duplicate	2	החיוב פעיל
@@ -265,6 +267,7 @@ duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count} ביקורות
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
+duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
 duplicate	2	נמסר
 duplicate	2	נמסרה
 duplicate	2	נסי שוב
