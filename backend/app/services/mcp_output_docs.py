@@ -194,9 +194,19 @@ _BUYER_ORDER_FIELDS: Docs = {
         "handed: accepted and on its way to her. declined, cancelled, "
         "expired, no_show: closed."
     ),
+    "status_he": "The status in the words of her orders page; say this one to her.",
     "fulfilment": "pickup or delivery.",
-    "slot_start": "When the pickup or delivery window starts (ISO 8601 with a UTC offset; say it in Israel time).",
-    "slot_end": "When it ends (ISO 8601 with a UTC offset; say it in Israel time).",
+    "slot_start": "When the pickup or delivery window starts (ISO 8601, Israel time with its offset).",
+    "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
+    "time_coordinated": (
+        "True: she picked a day only («השעה בתיאום»); the business sets the "
+        "hour. agreed_start says it once set or proposed."
+    ),
+    "agreed_start": (
+        "The hand-over hour, start (ISO 8601, Israel time): agreed, or offered "
+        "in a change proposal; null until then."
+    ),
+    "agreed_end": "The hand-over hour, end (ISO 8601, Israel time); null until set.",
     "pickup_address": "Where to collect, for a pickup; null for a delivery.",
     "items": "What she ordered.",
     "items[].name": "The product.",
@@ -207,19 +217,31 @@ _BUYER_ORDER_FIELDS: Docs = {
     "items[].options[].qty": "How many of it on each unit.",
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
+    "items[].unit_price_agorot": "The same price as a number, in agorot.",
     "items[].price_is_estimate": (
         "True when the price depends on weight; the business sets the final price."
     ),
     "items[].note": "Her note on this item.",
     "total": f"The total, as text with a {_CUR} sign: the final one once set, else the estimate.",
+    "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
     "delivery_fee": f'The delivery fee, as text with a {_CUR} sign; null or "0 {_CUR}" for a pickup.',
-    "can_cancel": "True while she can still cancel (before the business's cutoff).",
-    "pickup_code": "The code she shows at pickup; null until confirmed.",
+    "delivery_fee_agorot": "The same, in agorot.",
+    "prepay_link": "The business's own link to pay ahead; null when it takes no payment ahead.",
+    "prepay_timing": "advance (pay all ahead) or deposit (a part ahead); null without a link.",
+    "can_cancel": (
+        "True while she can still cancel: always while it waits for the "
+        "business, and once confirmed until the business's cutoff."
+    ),
+    "pickup_code": (
+        "The code she says at the hand-over; set only while the order is "
+        "confirmed or ready, null before and after."
+    ),
     "business_note": "A note the business wrote to her.",
     "proposal": "The change the business offers; null unless change_proposed.",
     "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.total": f"The new total it offers, as text with a {_CUR} sign.",
+    "proposal.total_agorot": "The same, in agorot.",
     "proposal.note": "Why, in the business's words.",
     "orders_url": "Her orders page on Mehamakor.",
 }
@@ -448,6 +470,11 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "business_id_number": "The business's registration number, shown before ordering by law.",
         "min_order_ils": "Minimum order in shekels; null when none.",
         "cancel_cutoff_hours": "She can cancel up to this many hours before the time.",
+        "day_orders": (
+            "True: she picks a day only («השעה בתיאום»); each slot is a whole "
+            "day and the business sets the hour when it confirms."
+        ),
+        "lead_time_hours": "Orders must be sent at least this many hours before the slot.",
         "products": "What can be ordered.",
         "products[].id": "Pass as product_id to quote_order and send_order.",
         "products[].name": "Product name (Hebrew).",
@@ -460,6 +487,14 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].serve_hours": (
             "Served only between these hours ({start, end}, HH:MM Israel time): "
             "pick a slot that starts inside them; null: any hour."
+        ),
+        "products[].made_on_days": (
+            "The weekdays it is made (sunday … saturday): pick a slot on one "
+            "of them; null: every day."
+        ),
+        "products[].contains_alcohol": (
+            "True: alcohol. She must declare she is 18 or over (age_declared) "
+            "and pick a slot with alcohol_ok."
         ),
         "products[].variants": "Sizes or flavours; pass the chosen id as variant_id.",
         "products[].variants[].id": "Pass as variant_id.",
@@ -492,6 +527,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "slots[].pickup_point": "The pickup point's name; null for the main address.",
         "slots[].pickup_location_id": "Pass as pickup_location_id with this slot.",
         "slots[].delivery_zone": "Pass as delivery_zone_name with a delivery slot.",
+        "slots[].alcohol_ok": "False on a night hour: no order with alcohol on this slot.",
         "pickup_points": "Places to collect from.",
         "pickup_points[].id": "Its id (pickup_location_id).",
         "pickup_points[].label": "Its name.",
@@ -625,13 +661,28 @@ OUTPUT_DOCS: dict[str, Docs] = {
             ),
             "customer_name": "Her name, from her account.",
             "fulfilment": "pickup or delivery.",
-            "slot_start": "The time she picked.",
+            "slot_start": "The slot she picked, start (ISO 8601, Israel time).",
+            "slot_end": "Its end (ISO 8601, Israel time).",
+            "time_coordinated": "True: a day order; the business sets the hour when it confirms.",
+            "place": "The pickup point or delivery zone, when the business has more than one; null otherwise.",
+            "items": "Every line as the business will get it, priced now.",
+            "items[].text": "The line as one phrase (weight for weighed goods): say this.",
+            "items[].name": "The product.",
+            "items[].variant": "The size or flavour; null when none.",
+            "items[].qty": "How many (kilos, or steps of 100 g, for weighed goods).",
+            "items[].price_unit": "unit, kg or 100g.",
+            "items[].unit_price": f"Price of one, as text with a {_CUR} sign.",
+            "items[].unit_price_agorot": "The same, in agorot.",
+            "items[].price_is_estimate": "True when the price depends on weight.",
             "goods_ils": "Products total in shekels.",
+            "goods_agorot": "The same, in agorot.",
             "delivery_fee_ils": "Delivery fee in shekels.",
+            "delivery_fee_agorot": "The same, in agorot.",
             "total_ils": "What she will pay the business.",
+            "total_agorot": "The same, in agorot.",
             "total_is_estimate": "True when the final total depends on weight.",
             "will_send": "Exactly what confirm=true will send.",
-            "will_send.business": "The business's slug.",
+            "will_send.business": "The business's name.",
             "will_send.producer_id": "The business's id.",
             "will_send.items": "The cart.",
             "will_send.items[].product_id": "Product id.",
@@ -639,7 +690,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "will_send.items[].qty": "How many.",
             "will_send.items[].note": "Her note on the item.",
             "will_send.fulfilment": "pickup or delivery.",
-            "will_send.slot_start": "The time.",
+            "will_send.slot_start": "The slot start, Israel time with its offset.",
             "will_send.pickup_location_id": "Pickup point id, when one.",
             "will_send.delivery_city": "Delivery town.",
             "will_send.delivery_address": "Delivery address.",
