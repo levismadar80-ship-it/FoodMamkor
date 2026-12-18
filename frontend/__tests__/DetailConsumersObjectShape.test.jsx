@@ -143,6 +143,27 @@ describe("Hebrew-matching consumers accept the code", () => {
     expect(approveGateReason("לא ניתן לאשר בית עסק ללא תמונה")).toBe("photo");
   });
 
+  it.each([
+    ["known phone", {"code":"approval_phone_unverified"}, "phone"],
+    ["known photo", {"code":"approval_photo_missing"}, "photo"],
+    ["known license", {"code":"approval_license_missing"}, "license"],
+    ["legacy phone", "לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת.", "phone"],
+    ["legacy photo", "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות.", "photo"],
+    ["legacy license", "לא ניתן לאשר בית עסק ללא רישיון", "license"],
+    ["unknown ordinary", {"code":"some_new_gate"}, null],
+    ["inherited constructor", {"code":"constructor"}, null],
+    ["inherited toString", {"code":"toString"}, null],
+    ["inherited proto", {"code":"__proto__"}, null],
+    ["coerced array code", {"code":["approval_photo_missing"]}, null],
+    ["validation list", [{"msg":"Invalid"}], null],
+    ["null", null, null],
+    ["missing", undefined, null],
+    ["empty string", "", null],
+    ["unrelated legacy string", "פרט לא תקין", null],
+  ])("approveGateReason classifies %s without opening a preset for unknown input", (_name, detail, expected) => {
+    expect(approveGateReason(detail)).toBe(expected);
+  });
+
   it("reserveErrorKey reads the max-two code and the legacy sentence", () => {
     const err = (detail) => ({ response: { status: 409, data: { detail } } });
     expect(reserveErrorKey(err({ code: "rescue_max_two_bags", message: "x" }))).toBe("errors.max_two");

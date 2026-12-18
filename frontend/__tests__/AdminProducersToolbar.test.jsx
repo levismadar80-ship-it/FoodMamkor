@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 import AdminProducersToolbar from "@/app/[locale]/admin/producers/AdminProducersToolbar";
 
 // next-intl: identity-ish mock — the full dotted key comes back, so the
@@ -33,7 +33,6 @@ function renderToolbar(producerStatus = "all") {
   return { setProducerStatus };
 }
 
-afterEach(cleanup);
 
 // MEH-2466: the backend has accepted `?status=draft` since MEH-2100
 // (admin.py — "the new «טיוטות» option"), but the select never offered it, so

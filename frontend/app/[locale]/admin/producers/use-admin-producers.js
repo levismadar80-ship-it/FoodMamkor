@@ -19,8 +19,8 @@ import { CHANGES, decisionValue } from "./ProducerDecisionModal";
 const DEFAULT_PER_PAGE = 25;
 
 // MEH-1011 Chunk 2: map an approve-422 detail string to the request-changes
-// chip key. The license gate detail (MEH-971) contains "רישיון"; the photo
-// gate (MEH-799) doesn't — so "רישיון" present → license, else → photo.
+// chip key. The historical license gate (MEH-971) contains "רישיון"; the
+// photo gate (MEH-799) keeps its explicit approval-refusal sentence.
 // Pure + exported so the mapping is unit-testable without the hook.
 //
 // MEH-2299: the WhatsApp-verification gate (admin.py, MEH-2121) also answers
@@ -40,11 +40,13 @@ const GATE_CODES = {
 
 export function approveGateReason(detail) {
   if (detail && typeof detail === "object" && !Array.isArray(detail)) {
-    return GATE_CODES[detail.code] ?? null;
+    const { code } = detail;
+    return typeof code === "string" && Object.hasOwn(GATE_CODES, code) ? GATE_CODES[code] : null;
   }
-  const d = typeof detail === "string" ? detail : "";
-  if (d.includes("וואטסאפ")) return "phone";
-  return d.includes("רישיון") ? "license" : "photo";
+  if (typeof detail !== "string") return null;
+  if (detail.includes("וואטסאפ")) return "phone";
+  if (detail.includes("רישיון")) return "license";
+  return detail.includes("לא ניתן לאשר בית עסק ללא תמונה") ? "photo" : null;
 }
 
 // MEH-2209: the same gate, mapped to the decision modal's completion-group
