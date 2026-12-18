@@ -16,6 +16,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
+# MEH-4443: one browser push service request; a slow one is skipped.
+PUSH_TIMEOUT_S = 10
+
+
 def _no_redirect_session() -> requests.Session:
     """A requests session that refuses to follow a redirect, so a push
     service host can never bounce the POST to another address (SSRF)."""
@@ -68,6 +72,9 @@ def send_push_notification(
             data=json.dumps({"title": title, "body": body, "url": url}),
             vapid_private_key=settings.vapid_private_key,
             vapid_claims={"sub": settings.vapid_subject},
+            # MEH-4443: pywebpush passes timeout=None to requests (no limit),
+            # and fire_alerts sends while its DB transaction is open.
+            timeout=PUSH_TIMEOUT_S,
             requests_session=_no_redirect_session(),
         )
     except Exception as exc:

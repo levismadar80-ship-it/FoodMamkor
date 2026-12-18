@@ -185,7 +185,11 @@ inventory.
    saves bandwidth only: the handler still runs and still holds its slot.
    Every statement on the app's connections is cancelled after 15 s
    (`STATEMENT_TIMEOUT_MS` in `backend/app/database.py`, MEH-4223), so one
-   stuck query frees its slot instead of holding it; the migrations connect
+   stuck query frees its slot instead of holding it. A connection that sits
+   inside an open transaction doing nothing is closed after 10 minutes
+   (`IDLE_IN_TRANSACTION_TIMEOUT_MS`, MEH-4443), so a leaked session cannot
+   keep its row locks; every outside call that runs inside one is bounded
+   below that (AI 60 s a try, Cloudinary 60 s, web push 10 s). The migrations connect
    through their own engine and have no statement cap, but wait at most 5 s
    for a lock (MEH-4275, `backend/alembic/env.py`): on a busy table the deploy
    fails and retries rather than freezing the table's reads and writes.

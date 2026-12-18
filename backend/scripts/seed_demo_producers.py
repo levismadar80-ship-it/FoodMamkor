@@ -750,13 +750,15 @@ def _upload_hero(slug: str, url: str) -> str | None:
         import cloudinary
         import cloudinary.uploader
 
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
+        from app.cloudinary_utils import (
+            CLOUDINARY_TIMEOUT_S,
+            configure_cloudinary,
+        )  # MEH-4443
+
+        configure_cloudinary()
         result = cloudinary.uploader.upload(
             url,
+            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
             folder="demo",
             public_id=slug,
             overwrite=True,

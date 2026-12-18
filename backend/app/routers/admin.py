@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.utils.clock import israel_today
+from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
 from app.config import settings
 from app.services.image_mirror import schedule_mirror  # MEH-4190
 from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
@@ -473,13 +474,10 @@ def upload_story_card(
         import cloudinary
         import cloudinary.uploader
 
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
+        configure_cloudinary()
         result = cloudinary.uploader.upload(
             raw,
+            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
             folder=f"mehamakor/producers/{producer_id}",
             public_id="story-card",
             resource_type="image",
