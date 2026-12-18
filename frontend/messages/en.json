@@ -515,6 +515,8 @@
       "sold_out_day_out_of_range": "A product cannot be marked sold out for this day. Only today or the coming days.",
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
+      "text_too_long": "The save did not finish: one of the fields is longer than {max} characters. Shorten it and save again.",
+      "text_too_long_plain": "The save did not finish: one of the fields is too long. Shorten it and save again.",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "city_not_served": "The business doesn't deliver to this city",
       "order_destination_point_not_found": "Pickup point not found",
