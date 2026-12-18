@@ -26,7 +26,7 @@ const CACHE_KEY = MY_ORDERS_NAV_CACHE_KEY;
 const TTL_MS = 30 * 60 * 1000; // cleared by clearMyOrdersNavGate when it moves
 const CHANGED_EVENT = MY_ORDERS_CHANGED_EVENT;
 // MEH-3552: read by the api.js 401 interceptor (not an axios option).
-const PROBE_CONFIG = /** @type {import("axios").AxiosRequestConfig} */ ({ skipAuthRefresh: true });
+const PROBE_CONFIG = { skipAuthRefresh: true };
 
 /** @param {string} uid */
 function readCache(uid) {

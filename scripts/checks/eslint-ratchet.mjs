@@ -60,7 +60,7 @@ const REPO_ROOT = resolve(HERE, "..", "..");
 const FRONTEND_DIR = join(REPO_ROOT, "frontend");
 const BASELINE_PATH = join(HERE, "eslint-ratchet-baseline.tsv");
 // __tests__ joined on 15/12/2026 (MEH-4467) for the testing-library / vitest rules.
-const SCAN_DIRS = ["app", "components", "lib", "__tests__"];
+const SCAN_DIRS = ["app", "components", "lib", "hooks", "__tests__"];
 const MAX_BUFFER = 512 * 1024 * 1024;
 
 /** Exact rule ids, or a `prefix/` that gates every rule of that plugin. */
@@ -90,6 +90,7 @@ const GATED = [
   // scanned under __tests__/.
   "testing-library/",
   "vitest/",
+  "structural/",
 ];
 
 export function isGated(ruleId) {
@@ -108,6 +109,8 @@ export function aggregate(results, frontendDir = FRONTEND_DIR) {
     const rel = "frontend/" + relative(frontendDir, file.filePath).split(sep).join("/");
     for (const message of file.messages || []) {
       if (!isGated(message.ruleId)) continue;
+      // Hooks are newly scanned only for structural coverage; do not expand unrelated ratchets.
+      if (rel.startsWith("frontend/hooks/") && !message.ruleId.startsWith("structural/")) continue;
       const key = `${rel}\t${message.ruleId}`;
       out.set(key, (out.get(key) || 0) + 1);
     }
@@ -241,10 +244,28 @@ function selfTest() {
   if (agg.size !== 2 || agg.get("frontend/lib/x.js\teqeqeq") !== 1 || agg.get("frontend/lib/x.js\treact-hooks/refs") !== 1) {
     bad += 1; console.error("  self-test FAIL: aggregate must keep gated rules only (eqeqeq, react-hooks/refs) and drop id-length / null");
   }
+  const fatalFixtures = [
+    { filePath: join(FRONTEND_DIR, "hooks", "invalid.tsx"), messages: [{ fatal: true, line: 1, message: "bad TSX" }] },
+    { filePath: join(FRONTEND_DIR, "lib", "invalid.mjs"), messages: [{ fatal: true, line: 2, message: "bad module" }] },
+    { filePath: join(FRONTEND_DIR, "app", "invalid.js"), messages: [{ fatal: true, line: 3, message: "bad JS" }] },
+    { filePath: join(FRONTEND_DIR, "__tests__", "unrelated.ts"), messages: [{ fatal: true, message: "unrelated" }] },
+  ];
+  if (JSON.stringify(structuralParseFailures(fatalFixtures)) !== JSON.stringify(["hooks/invalid.tsx:1: bad TSX", "lib/invalid.mjs:2: bad module", "app/invalid.js:3: bad JS"])) {
+    bad += 1; console.error("  self-test FAIL: source parse failures must fail closed only within structural scope");
+  }
   if (bad) fail(`${bad} self-test case(s) failed; the comparator cannot be trusted.`);
-  console.log(`eslint-ratchet self-test PASS — ${cases.length + 1} case(s).`);
+  console.log(`eslint-ratchet self-test PASS — ${cases.length + 2} case(s).`);
   // The anchored case: the real ESLint, the real config, one real repo file.
   control(parseBaseline(readFileSync(BASELINE_PATH, "utf8")));
+}
+
+export function structuralParseFailures(results, frontendDir = FRONTEND_DIR) {
+  return results.flatMap(({ filePath, messages = [] }) => {
+    const rel = relative(frontendDir, filePath).split(sep).join("/");
+    if (!/^(app|components|lib|hooks)\/.+\.(js|jsx|mjs|tsx?)$/.test(rel)) return [];
+    return messages.filter(({ fatal }) => fatal)
+      .map(({ line, message }) => `${rel}:${line ?? "?"}: ${message}`);
+  });
 }
 
 function main() {
@@ -261,7 +282,9 @@ function main() {
 
   const results = captured ? JSON.parse(readFileSync(captured, "utf8")) : runEslint(SCAN_DIRS);
   const scanned = results.filter((r) => SCAN_DIRS.some((d) => relative(FRONTEND_DIR, r.filePath).split(sep)[0] === d));
-  if (scanned.length === 0) fail("ESLint returned 0 files under app/, components/, lib/, __tests__/ — nothing was linted, so nothing was checked.");
+  if (scanned.length === 0) fail("ESLint returned 0 files under app/, components/, lib/, hooks/, __tests__/ — nothing was linted, so nothing was checked.");
+  const fatal = structuralParseFailures(scanned);
+  if (fatal.length) fail(`could not parse structural source files:\n${fatal.join("\n")}`);
   const current = aggregate(scanned);
   const { risen, fallen, moved } = compare(baseline, current);
   const total = (rows) => [...rows.values()].reduce((a, b) => a + b, 0);

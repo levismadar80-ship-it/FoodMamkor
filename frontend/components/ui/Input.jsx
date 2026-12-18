@@ -5,6 +5,11 @@ import { forwardRef, useId } from "react";
 import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
 
+/** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
+const TYPE_DEFAULTS = {
+  email: { spellCheck: false, autoCapitalize: "none" },
+};
+
 /**
  * Input — labelled text field primitive (MEH-602).
  *
@@ -102,6 +107,13 @@ const Input = forwardRef(function Input({
   invalid = false,
   ...rest
 }, ref) {
+  // Vercel Web Interface Guidelines (15/12/2026 audit): an email field turns
+  // off spellcheck and autocapitalise. No autofill token by default: many
+  // email/tel fields hold someone else's details (an admin typing a
+  // business's phone, an invited staff member's email), where the browser
+  // would offer the user's own. A field for the user's own details sets
+  // autoComplete itself. A caller's prop still wins (spread before ...rest).
+  const typeDefaults = TYPE_DEFAULTS[type] || {};
   const autoId = useId();
   const inputId = id || autoId;
   const describedById = `${inputId}-desc`;
@@ -128,6 +140,7 @@ const Input = forwardRef(function Input({
         aria-invalid={hasError || undefined}
         aria-describedby={compactMessage ? describedById : undefined}
         className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${className}`.trim()}
+        {...typeDefaults}
         {...rest}
       />
     );
@@ -166,6 +179,7 @@ const Input = forwardRef(function Input({
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
         className,
       ].join(" ")}
+      {...typeDefaults}
       {...rest}
     />
   );

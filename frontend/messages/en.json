@@ -516,6 +516,8 @@
       "sold_out_day_out_of_range": "A product cannot be marked sold out for this day. Only today or the coming days.",
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
+      "text_too_long": "The save did not finish: one of the fields is longer than {max} characters. Shorten it and save again.",
+      "text_too_long_plain": "The save did not finish: one of the fields is too long. Shorten it and save again.",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "city_not_served": "The business doesn't deliver to this city",
       "order_destination_point_not_found": "Pickup point not found",
@@ -8234,6 +8236,7 @@
           "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires anyone selling at a distance to give the customer their name and business or ID number before the order, and to send them again in the confirmation. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear on the business page."
         },
         "preview_link": "How customers see it",
+        "ring_toggle": "Sound on a new order, while this page is open",
         "preview_banner": "Preview: this is how customers see the order. You can't send from here.",
         "preview_no_products": "No product is open for ordering yet, so customers won't see a way to order here.",
         "preview_no_slots": "There are no hand-over hours yet, so customers can't pick a time.",
