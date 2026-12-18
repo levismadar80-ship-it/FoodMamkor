@@ -69,7 +69,16 @@
  * the counter is not wired and the post-fix `0` is worth nothing.
  */
 import { appendFileSync } from "node:fs";
-import { test as base, expect, type Page, type Locator, type Route } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+  type Locator,
+  type Route,
+} from "@playwright/test";
 import {
   guardUnstubbedMe,
   stubCatalogConnectionsForFakeToken,
@@ -108,6 +117,47 @@ async function fulfillPlaceholder(route: Route): Promise<void> {
     contentType: "image/png",
     body: PLACEHOLDER_PNG,
   });
+}
+
+/**
+ * The three image routes, on a page or on a whole context. A spec that opens
+ * its own context (browser.newContext) does not get the `page` fixture, so it
+ * gets no stub unless it calls this, or opens the context with freshContext.
+ * Without it, every image on the page comes from the real hosts, and
+ * page.goto waits for them: the home page preloads its hero photo from
+ * img.mehamakor.co.il, and a stalled answer held the `load` event past the
+ * 30 s navigation timeout (69-viewport-parity, staging run 49671511906).
+ */
+async function stubImageHosts(on: Page | BrowserContext): Promise<void> {
+  await on.route("**/res.cloudinary.com/**", async (route) => {
+    record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
+    if (STUB_ENABLED) await fulfillPlaceholder(route);
+    else await route.continue();
+  });
+  // MEH-4190: our R2 copies are the same images on another host.
+  await on.route("**/img.mehamakor.co.il/**", async (route) => {
+    record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
+    if (STUB_ENABLED) await fulfillPlaceholder(route);
+    else await route.continue();
+  });
+  await on.route("**/_next/image**", async (route) => {
+    const target = new URL(route.request().url()).searchParams.get("url") || "";
+    if (!isCloudinaryUrl(target) && !target.startsWith(`${R2_IMAGE_HOST}/`)) {
+      // Unsplash and any other remotePattern host — untouched, always real.
+      await route.continue();
+      return;
+    }
+    record("next-image", STUB_ENABLED ? "stub" : "pass", target);
+    if (STUB_ENABLED) await fulfillPlaceholder(route);
+    else await route.continue();
+  });
+}
+
+/** browser.newContext with the image stub already on it. */
+export async function freshContext(browser: Browser, options?: BrowserContextOptions): Promise<BrowserContext> {
+  const ctx = await browser.newContext(options);
+  await stubImageHosts(ctx);
+  return ctx;
 }
 
 // `page` is deliberately NOT declared in the extend generic: an empty generic is
@@ -169,28 +219,7 @@ export const test = base.extend<{
     await stubHolidayHoursForFakeToken(page);
     // The products card's catalog-sync block (MEH-4425), «none connected» for a fake token.
     await stubCatalogConnectionsForFakeToken(page);
-    await page.route("**/res.cloudinary.com/**", async (route) => {
-      record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
-      if (STUB_ENABLED) await fulfillPlaceholder(route);
-      else await route.continue();
-    });
-    // MEH-4190: our R2 copies are the same images on another host.
-    await page.route("**/img.mehamakor.co.il/**", async (route) => {
-      record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
-      if (STUB_ENABLED) await fulfillPlaceholder(route);
-      else await route.continue();
-    });
-    await page.route("**/_next/image**", async (route) => {
-      const target = new URL(route.request().url()).searchParams.get("url") || "";
-      if (!isCloudinaryUrl(target) && !target.startsWith(`${R2_IMAGE_HOST}/`)) {
-        // Unsplash and any other remotePattern host — untouched, always real.
-        await route.continue();
-        return;
-      }
-      record("next-image", STUB_ENABLED ? "stub" : "pass", target);
-      if (STUB_ENABLED) await fulfillPlaceholder(route);
-      else await route.continue();
-    });
+    await stubImageHosts(page);
     await use(page);
     if (loadState) await enforceLoadGuard(page, loadState, testInfo, { browserName, mode: loadGuard });
   },
