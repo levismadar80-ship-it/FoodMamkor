@@ -6,7 +6,8 @@
 #           touches (Danger-style PR checks):
 #             rule 23 — UI change → a `Screenshots:` line (or `## Screenshots`) in the
 #                       body with an https link to the 375 + 1440 captures (MEH-3534:
-#                       screenshots are no longer committed)
+#                       screenshots are no longer committed), or `Screenshots: auto`
+#                       for the captures e2e.yml links on the PR (18/12/2026)
 #             rule 38 — UI change → a `Self-check:` line (or `## Self-check`) in the body
 #             rule 22 — Hebrew added to he.json → a `Copy approved:` line in the body
 #             rule 40 — no longer a per-PR label (MEH-4440, Sapir 13/12): the
@@ -221,8 +222,12 @@ answered() {
 # screenshots_linked BODY — rule 23 evidence: a `Screenshots: <https link>` line,
 # or a `## Screenshots` heading with an https link before the next heading.
 # A label with no link does not count: the reviewer has to be able to open it.
+# `Screenshots: auto` also counts (Topaz 18/12/2026): e2e.yml shard 1 captures
+# 390 WebKit + 1280 Chromium of the affected pages on the PR's own build and
+# links them in a PR comment (scripts/ci/pr-screenshots.mjs).
 screenshots_linked() {
   grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Screenshots:(\*\*)?.*https://[^[:space:])]+' <<<"$1" && return 0
+  grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Screenshots:(\*\*)?[[:space:]]*auto([^[:alnum:]]|$)' <<<"$1" && return 0
   awk 'tolower($0) ~ /^ {0,3}#{2,3}[[:blank:]]+screenshots[[:blank:]]*$/ {inside=1; next}
        /^ {0,3}#{1,3}[[:space:]]/ {inside=0}
        inside && /https:\/\/[^[:space:])]+/ {found=1}
@@ -337,7 +342,7 @@ check() {
       if grep -qx "screenshots" <<<"$incomplete"; then
         missing+=("rule 23: UI change ($ui) explicitly declares screenshots incomplete or missing the changed state")
       fi
-      screenshots_linked "$body" || missing+=("rule 23: UI change ($ui) but no 'Screenshots:' line with an https link to the 375 + 1440 captures (not committed since MEH-3534)")
+      screenshots_linked "$body" || missing+=("rule 23: UI change ($ui) but no 'Screenshots:' line with an https link to the 375 + 1440 captures, or 'Screenshots: auto' for the CI captures (not committed since MEH-3534)")
       if grep -qx "self-check" <<<"$incomplete"; then
         missing+=("rule 38: UI change ($ui) but Self-check evidence is explicitly pending or incomplete")
       fi
@@ -411,6 +416,9 @@ self_test() {
   run_case "completed reviewer mentions unrelated pending work" PASS $'Reviewer: Sonnet, no findings; CI pending\nFable: not needed — no open finding\nSecurity review: no findings' "run-e2e" "backend/app/auth.py" ""
   run_case "docs-only pending labels impose no review scopes" PASS $'Reviewer: pending\nSecurity review: pending\nFable: pending\nScreenshots: pending' "" "docs/README.md" ""
   run_case "completed review heading with resolved finding wording" PASS $'## Fresh reviewer (rule 5a)\nNo findings remain.\nMissing tests were added in the follow-up.' "run-e2e" "backend/app/main.py" ""
+  run_case "auto screenshots (CI captures) count for UI" PASS $'Self-check: done\nReviewer: Sonnet, no findings\nScreenshots: auto (CI)' "" "$ui" ""
+  run_case "auto screenshots declared pending still fails" FAIL $'Self-check: done\nReviewer: Sonnet, no findings\nScreenshots: pending, auto later' "" "$ui" ""
+  run_case "word starting with auto is not auto" FAIL $'Self-check: done\nReviewer: Sonnet, no findings\nScreenshots: automatic someday' "" "$ui" ""
   run_case "self-check pending on UI"            FAIL $'Screenshots: https://example.test/captures\nReviewer: Sonnet, no findings\n- **Self-check:** pending screenshots (390 + 1280)' "run-e2e" "$ui" ""
   run_case "self-check not yet done despite older complete declaration" FAIL "$good"$'\nSelf-check: not yet done (current head)' "run-e2e" "$ui" ""
   run_case "local self-check complete; hosted CI pending independently" PASS "$good"$'\nSelf-check: local checks complete; CI pending on head' "run-e2e" "$ui" ""
