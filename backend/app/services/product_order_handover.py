@@ -43,6 +43,10 @@ HANDOVER_REST_DETAIL = api_error_detail(
 HANDOVER_ORDER_DETAIL = api_error_detail(
     "order_handover_order", "שעת סיום המסירה צריכה להיות אחרי שעת ההתחלה"
 )
+HANDOVER_CLOCK_DETAIL = api_error_detail(
+    "order_handover_clock",
+    "שעת ההתחלה או הסיום לא קיימת ביום הזה בגלל מעבר השעון. צריך לבחור שעה אחרת",
+)
 HANDOVER_NIGHT_DETAIL = api_error_detail(
     "order_handover_night", "בהזמנה עם אלכוהול אי אפשר למסור בין 23:00 ל-07:00"
 )
@@ -69,6 +73,16 @@ def agreed_start(order: ProductOrder) -> datetime:
 def agreed_end(order: ProductOrder) -> datetime:
     """When the hand-over ends: the agreed hour, else the slot."""
     return order.handover_end or order.slot_end  # type: ignore[return-value]
+
+
+def _is_real_wall_time(local: datetime) -> bool:
+    """A spring-forward wall time can be constructed but will not roundtrip.
+
+    Compare the wall-clock values, not fold: an autumn repeated hour is real
+    on both folds, and the caller's existing fold choice stays unchanged.
+    """
+    roundtrip = local.astimezone(UTC).astimezone(ISRAEL_TZ)
+    return roundtrip.replace(tzinfo=None) == local.replace(tzinfo=None)
 
 
 def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's rule
@@ -99,6 +113,10 @@ def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's 
     start_utc = local_start.astimezone(UTC).replace(tzinfo=None)
     end_utc = local_end.astimezone(UTC).replace(tzinfo=None)
     if local_end <= local_start:
+        raise _handover_refusal(HANDOVER_ORDER_DETAIL)
+    if not (_is_real_wall_time(local_start) and _is_real_wall_time(local_end)):
+        raise _handover_refusal(HANDOVER_CLOCK_DETAIL)
+    if end_utc <= start_utc:
         raise _handover_refusal(HANDOVER_ORDER_DETAIL)
     if start_utc <= utc_now():
         raise _handover_refusal(HANDOVER_PASSED_DETAIL)
