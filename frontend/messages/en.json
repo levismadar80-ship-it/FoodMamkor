@@ -4959,7 +4959,7 @@
     "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
-    "contact_first_toast": "You can review a business up to 90 days after you contact it. Contact it with one of the buttons on this page, then write your review.",
+    "contact_first_toast": "You can review a business up to 90 days after you contact it. If you haven't yet, or it was longer ago, contact it with one of the buttons on this page, then write your review.",
     "loading": "Loading reviews…",
     "owner_only_eyebrow": "Only visible to you",
     "owner_empty_title": "First reviews come from happy customers",
