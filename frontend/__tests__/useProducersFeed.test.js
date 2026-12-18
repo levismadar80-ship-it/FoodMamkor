@@ -444,8 +444,8 @@ describe("useProducersFeed — MEH-4694 walks every /producers page", () => {
     expect(showToast.error).not.toHaveBeenCalled();
   });
 
-  it("stops after MAX_FEED_PAGES when the cursor never ends", async () => {
-    const { getAllProducerPages, MAX_FEED_PAGES } = await import(
+  it("rejects, not a partial list, when the cursor is still there after MAX_FEED_PAGES", async () => {
+    const { getAllProducerPages, MAX_FEED_PAGES, FeedIncompleteError } = await import(
       "@/app/[locale]/map/state/useProducersFeed"
     );
     let n = 0;
@@ -453,19 +453,112 @@ describe("useProducersFeed — MEH-4694 walks every /producers page", () => {
       n += 1;
       return Promise.resolve({ data: [{ id: n, name: `עסק ${n}` }], headers: { "x-next-cursor": `c${n}` } });
     });
-    const r = await getAllProducerPages({});
-    expect(r.data).toHaveLength(MAX_FEED_PAGES);
+    await expect(getAllProducerPages({})).rejects.toBeInstanceOf(FeedIncompleteError);
     expect(api.get).toHaveBeenCalledTimes(MAX_FEED_PAGES);
+  });
+
+  it("rejects when the server repeats a cursor (a loop), after one repeat", async () => {
+    const { getAllProducerPages, FeedIncompleteError } = await import(
+      "@/app/[locale]/map/state/useProducersFeed"
+    );
+    api.get.mockResolvedValue({ data: [{ id: 1, name: "עסק" }], headers: { "x-next-cursor": "same" } });
+    await expect(getAllProducerPages({})).rejects.toBeInstanceOf(FeedIncompleteError);
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps one row per business id when pages overlap", async () => {
+    const { getAllProducerPages } = await import("@/app/[locale]/map/state/useProducersFeed");
+    api.get.mockImplementation((url, config) => {
+      if (config?.params?.cursor === "c2") {
+        return Promise.resolve({ data: [{ id: 2, name: "שני" }, { id: 3, name: "שלישי" }], headers: {} });
+      }
+      return Promise.resolve({ data: [{ id: 1, name: "ראשון" }, { id: 2, name: "שני" }], headers: { "x-next-cursor": "c2" } });
+    });
+    const r = await getAllProducerPages({});
+    expect(r.data.map((p) => p.id)).toEqual([1, 2, 3]);
+  });
+
+  it("an incomplete feed is the error state: empty list, so a saved selection is kept", async () => {
+    api.get.mockImplementation((url) => {
+      if (url !== "/producers") return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: [{ id: 1, name: "עסק" }], headers: { "x-next-cursor": "same" } });
+    });
+    const { result } = renderHook(() => useProducersFeed());
+    await waitFor(() => expect(result.current.loadError).toBe(true));
+    expect(result.current.allProducers).toEqual([]);
+    expect(result.current.catalogSnapshot).toBeNull();
   });
 });
 
 describe("useProducersFeed — MEH-4694 a superseded walk stops", () => {
-  beforeEach(() => api.get.mockReset());
-  it("asks for no next page once shouldStop says a newer load owns the list", async () => {
-    const { getAllProducerPages } = await import("@/app/[locale]/map/state/useProducersFeed");
+  beforeEach(() => {
+    api.get.mockReset();
+    showToast.error.mockClear();
+  });
+  it("asks for no next page once shouldStop says a newer load owns the list, and rejects", async () => {
+    const { getAllProducerPages, FeedWalkStopped } = await import("@/app/[locale]/map/state/useProducersFeed");
     api.get.mockResolvedValue({ data: [{ id: 1, name: "עסק" }], headers: { "x-next-cursor": "c" } });
-    await getAllProducerPages({}, () => true);
+    await expect(getAllProducerPages({}, () => true)).rejects.toBeInstanceOf(FeedWalkStopped);
     expect(api.get).toHaveBeenCalledTimes(1);
+  });
+
+  it("a newer list load does not cut the snapshot short: the snapshot holds every page", async () => {
+    let releasePage2;
+    api.get.mockImplementation((url, config) => {
+      if (url !== "/producers") return Promise.resolve({ data: [] });
+      if (config?.params?.cursor === "c2") {
+        return new Promise((res) => { releasePage2 = () => res({ data: [{ id: 2, name: "שני" }], headers: { "x-next-cursor": "c3" } }); });
+      }
+      if (config?.params?.cursor === "c3") return Promise.resolve({ data: [{ id: 3, name: "שלישי" }], headers: {} });
+      if (config?.params?.category) return Promise.resolve({ data: [{ id: 1, name: "ראשון" }], headers: {} });
+      return Promise.resolve({ data: [{ id: 1, name: "ראשון" }], headers: { "x-next-cursor": "c2" } });
+    });
+    const { result } = renderHook(() => useProducersFeed());
+    await waitFor(() => expect(releasePage2).toBeTypeOf("function"));
+    await act(async () => { result.current.loadProducers({ category: "bakery" }); });
+    await act(async () => { releasePage2(); });
+    await waitFor(() => expect(result.current.catalogSnapshot).toHaveLength(3));
+    expect(result.current.allProducers.map((p) => p.id)).toEqual([1]);
+    expect(showToast.error).not.toHaveBeenCalled();
+  });
+
+  it("a superseded list walk is dropped silently: no toast, no error state", async () => {
+    let releasePage2;
+    api.get.mockImplementation((url, config) => {
+      if (url !== "/producers") return Promise.resolve({ data: [] });
+      if (config?.params?.cursor === "a2") {
+        return new Promise((res) => { releasePage2 = () => res({ data: [{ id: 9, name: "ט" }], headers: { "x-next-cursor": "a3" } }); });
+      }
+      if (config?.params?.lat) return Promise.resolve({ data: [{ id: 8, name: "ח" }], headers: { "x-next-cursor": "a2" } });
+      return Promise.resolve({ data: [{ id: 1, name: "ראשון" }], headers: {} });
+    });
+    const { result } = renderHook(() => useProducersFeed());
+    await waitFor(() => expect(result.current.allProducers).toHaveLength(1));
+    act(() => { result.current.loadArea({ lat: 32, lng: 35 }); });
+    await waitFor(() => expect(releasePage2).toBeTypeOf("function"));
+    await act(async () => { result.current.loadProducers({}); });
+    await act(async () => { releasePage2(); });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(api.get.mock.calls.some(([, c]) => c?.params?.cursor === "a3")).toBe(false);
+    expect(result.current.loadError).toBe(false);
+    expect(showToast.error).not.toHaveBeenCalled();
+  });
+
+  it("an unmounted walk asks for no further page", async () => {
+    let releasePage2;
+    api.get.mockImplementation((url, config) => {
+      if (url !== "/producers") return Promise.resolve({ data: [] });
+      if (config?.params?.cursor === "c2") {
+        return new Promise((res) => { releasePage2 = () => res({ data: [{ id: 2, name: "שני" }], headers: { "x-next-cursor": "c3" } }); });
+      }
+      return Promise.resolve({ data: [{ id: 1, name: "ראשון" }], headers: { "x-next-cursor": "c2" } });
+    });
+    const { unmount } = renderHook(() => useProducersFeed());
+    await waitFor(() => expect(releasePage2).toBeTypeOf("function"));
+    unmount();
+    await act(async () => { releasePage2(); });
+    expect(api.get.mock.calls.some(([, c]) => c?.params?.cursor === "c3")).toBe(false);
+    expect(showToast.error).not.toHaveBeenCalled();
   });
 });
 
