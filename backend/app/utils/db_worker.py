@@ -2,25 +2,72 @@
 
 import asyncio
 from collections.abc import Callable
+from contextvars import copy_context
+from functools import partial
 from threading import Lock
-from typing import ParamSpec, TypeVar
+from typing import TYPE_CHECKING, ParamSpec, TypeVar
 
 import anyio.to_thread
 from anyio import CancelScope, CapacityLimiter
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
 
 
-async def run_db_holder_worker(
+async def run_db_worker(
     fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
 ) -> _T:
-    """Offload a continuation already holding its request's DB connection.
+    """Keep a request Session alive on the asyncio executor lane."""
+    return await _run_db_worker(partial(fn, *args, **kwargs), use_anyio=False)
 
-    Use only after checkout, never to acquire another connection. A private
-    limiter (as in database._release_session) lets existing holders finish
-    even when the default AnyIO lane is full of checkout waiters.
+
+async def run_db_worker_anyio(
+    fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+) -> _T:
+    """Keep a request Session alive on the original Starlette/AnyIO lane."""
+    return await _run_db_worker(partial(fn, *args, **kwargs), use_anyio=True)
+
+
+async def run_db_worker_for_session(
+    session: "Session", fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+) -> _T:
+    """Route a sequential request-session step without taking a new checkout
+    on the lane that lets current connection holders finish.
+
+    FastAPI dependencies can already have opened the transaction before the
+    route starts. Session.in_transaction() is a local check; do not call this
+    while another worker is using the same Session. A callback that commits
+    then performs further queries must split those steps to route both.
     """
+    offload = run_db_worker if session.in_transaction() else run_db_worker_anyio
+    return await offload(fn, *args, **kwargs)
+
+
+async def run_db_read_snapshot(
+    session: "Session", fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+) -> _T:
+    """Run a scoped AUTHENTICATED read with no transaction boundary in fn.
+
+    The single-bind request Session already queried by auth may still own
+    its connection. Then keep its short read out of both shared lanes so
+    checkout waiters cannot hold the token it needs to finish. When auth
+    committed and left no transaction, keep first checkout on ordinary
+    AnyIO. Do not use with pending writes, a second bind, or a callback that
+    commits/reopens a transaction.
+    """
+    limiter = CapacityLimiter(1) if session.in_transaction() else None
+    return await _run_db_worker(
+        partial(fn, *args, **kwargs), use_anyio=True, limiter=limiter
+    )
+
+
+async def _run_db_worker(
+    call: Callable[[], _T], *, use_anyio: bool, limiter: CapacityLimiter | None = None
+) -> _T:
+    """Abandon queued work; drain started work before releasing the Session."""
     loop = asyncio.get_running_loop()
     finished: asyncio.Future[None] = loop.create_future()
     guard = Lock()
@@ -33,16 +80,20 @@ async def run_db_holder_worker(
                 raise asyncio.CancelledError
             started = True
         try:
-            return fn(*args, **kwargs)
+            return call()
         finally:
             # A Task that awaits AnyIO can itself be cancelled before the
             # thread finishes. Observe completion in the callable itself.
             loop.call_soon_threadsafe(finished.set_result, None)
 
-    # Shield the child so cancellation cannot close the Session mid-query.
-    worker = asyncio.create_task(
-        anyio.to_thread.run_sync(run, limiter=CapacityLimiter(1))
-    )
+    if use_anyio:
+        # None preserves the original AnyIO default limiter. Shield the child
+        # so cancelling this request does not cancel it while using the Session.
+        worker: asyncio.Future[_T] = asyncio.create_task(
+            anyio.to_thread.run_sync(run, limiter=limiter)
+        )
+    else:
+        worker = loop.run_in_executor(None, copy_context().run, run)
 
     try:
         return await asyncio.shield(worker)

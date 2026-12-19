@@ -19,6 +19,7 @@ import { detailToMessage, errorMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * The shared mapper turns every 5xx into «השרת לא זמין»; a 503 here is the
@@ -98,7 +99,7 @@ export default function GoogleProfileLink({ linked, onChange }) {
                 label={t("search_label")}
                 helperText={t("search_helper")}
                 value={query}
-                maxLength={120}
+                maxLength={SHARED.google_search_query_max}
                 onChange={(/** @type {any} */ e) => setQuery(e.target.value)}
                 data-testid="google-profile-query"
               />

@@ -48,7 +48,7 @@ from app.schemas.form_fill import (
     PricingFillOut,
 )
 from app.services import form_filler, pricing_reader
-from app.utils.db_worker import run_db_holder_worker
+from app.utils.db_worker import run_db_read_snapshot, run_db_worker_anyio
 
 router = APIRouter(tags=["producer-management"])
 
@@ -114,7 +114,7 @@ async def _draft(
     db: Session, user: User, form: str, text: str, producer_id: UUID | None = None
 ) -> FormFillOut:
     """Keep the Session alive for DB reads; the provider only gets plain choices."""
-    choices = await run_db_holder_worker(_draft_choices, db, user, form, producer_id)
+    choices = await run_db_read_snapshot(db, _draft_choices, db, user, form, producer_id)
     draft = await asyncio.to_thread(form_filler.fill, form, text, choices)
     if draft is None:
         _unavailable()
@@ -189,7 +189,9 @@ async def admin_read_post_image(
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> FormFillImageOut:
-    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the text route
+    # 404 «בית העסק לא נמצא», as the text route. MEH-4715: the read runs
+    # in the thread pool; this route stays async to await the upload.
+    await run_db_worker_anyio(_business, db, producer_id)
     return await _transcribe(file)
 
 

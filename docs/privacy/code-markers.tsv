@@ -193,7 +193,6 @@ npm:@phosphor-icons/react	none	icons, bundled
 npm:@sentry/nextjs	sentry	Sentry SDK in the browser and Next.js server
 npm:@t3-oss/env-nextjs	none	env validation
 npm:@vercel/speed-insights	infra	page speed metrics to Vercel
-npm:axios	none	HTTP client to our own API
 npm:framer-motion	none	animation
 npm:leaflet	osm	map tiles from OpenStreetMap
 npm:leaflet-defaulticon-compatibility	osm	map marker icons (no network of its own)

@@ -15,8 +15,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
 
 from app.auth import get_current_user
+
 from app.routers import form_fill, page_fill
 from app.schemas.page_fill import PageDraft
+from app.utils.db_worker import run_db_read_snapshot
 
 BUSINESS = "47f6b018-da12-44f5-a011-12b2daf7fb85"
 BODY = {"text": "A synthetic draft with enough words to submit."}
@@ -61,6 +63,9 @@ def test_text_draft_worker_lanes(monkeypatch, path, form, rows, choices, cancel)
         calls = []
 
         class ReadSession:
+            def in_transaction(self):
+                return True
+
             def get(self, *_args):
                 return object()
 
@@ -269,6 +274,10 @@ def test_text_draft_worker_preserves_authorization_and_provider_contract(
         user_role = "consumer"
 
         class ReadSession:
+            def in_transaction(self):
+                # An auth stub has not actually checked out this fake Session.
+                return False
+
             def get(self, _model, producer_id):
                 assert can_read and producer_id == business
                 return object() if exists else None
@@ -352,5 +361,42 @@ def test_text_draft_worker_preserves_authorization_and_provider_contract(
             assert failure.status_code == 503
             assert failure.json() == {"detail": form_fill.UNAVAILABLE_DETAIL}
             assert calls == [expected, expected]
+
+    asyncio.run(exercise())
+
+
+def test_snapshot_first_checkout_stays_on_default_anyio_lane():
+    async def exercise():
+        engine = create_engine(
+            "sqlite+pysqlite://",
+            poolclass=QueuePool,
+            pool_size=1,
+            max_overflow=0,
+            connect_args={"check_same_thread": False},
+        )
+        limiter = anyio.to_thread.current_default_thread_limiter()
+        limiter.total_tokens = 1
+        started = threading.Event()
+
+        def query(db: Session) -> int:
+            started.set()
+            return db.execute(text("SELECT 7")).scalar_one()
+
+        async def await_waiter(task):
+            while not task.done() and not limiter.statistics().tasks_waiting:
+                await asyncio.sleep(0)
+
+        try:
+            with Session(engine) as db:
+                assert not db.in_transaction()
+                async with limiter:
+                    task = asyncio.create_task(run_db_read_snapshot(db, query, db))
+                    await asyncio.wait_for(await_waiter(task), timeout=2)
+                    assert limiter.statistics().tasks_waiting == 1
+                    assert engine.pool.checkedout() == 0
+                    assert not started.is_set()
+                assert await asyncio.wait_for(task, timeout=2) == 7
+        finally:
+            engine.dispose()
 
     asyncio.run(exercise())
