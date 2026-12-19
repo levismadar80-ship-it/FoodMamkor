@@ -2,8 +2,10 @@
 # הכל»; again 16/12, «אני רוצה פתרון שורשי»).
 #
 # A thread that finished a PR (gates green, rule-5a reviewer done, evidence
-# lines in the body) adds the label `merge-queue`, last. Mergify merges it
-# into staging on its own.
+# lines in the body) adds the label `merge-queue`, last. Mergify queues it on
+# its own once the queue_conditions below are green (auto-queue, see
+# merge_protections_settings at the end; 18/12, Topaz: no more ticking the
+# "Queue this pull request" box by hand) and merges it into staging.
 #
 # TWO DOORS, TWO CHECK LISTS
 # - queue_conditions are read on the queued PR itself. Every required check
@@ -27,13 +29,28 @@
 # What the queue does NOT do: resolve a text conflict. A conflicting PR leaves
 # the queue; its own thread merges staging into it and pushes once.
 # Release PRs (staging -> main) are out of scope: base=staging only.
+#
+# DOCS-ONLY (Topaz 18/12, Anthropic's 16/12 guide: review by risk). A PR
+# whose every changed file is plain documentation is queued with no
+# merge-queue label, once every queue_condition check is green. "Plain
+# documentation" is an allowlist, nothing else: README.md, HANDOFF.md,
+# docs/CHANGELOG.md, and *.md under docs/features, docs/audits, docs/reports,
+# docs/research and docs/INCIDENTS (never a CLAUDE.md, AGENTS.md or SKILL.md
+# there). Not docs-only, so unchanged: CLAUDE.md, AGENTS.md, SECURITY.md,
+# .claude/, .github/, .mergify.yml, docs/decisions, docs/ci, docs/CONTEXT.md,
+# docs/STANDING_RULES.md, docs/RELEASE_CHECKLIST.md, runbooks and any config.
+# do-not-merge, draft and the E2E gate on the batch still apply.
 
 queue_rules:
   - name: staging
     queue_conditions:
       - base=staging
       - -draft
-      - label=merge-queue
+      - or:
+          - label=merge-queue
+          - and:  # docs-only PR (DOCS-ONLY below)
+              - '#files>0'
+              - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
       - label!=do-not-merge
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
@@ -51,12 +68,17 @@ queue_rules:
     max_checks_retries: 0
 
 ## Label automation applies only if the Workflow Automation product is enabled.
-## Without it, keep the eligibility label and request queueing explicitly.
+## It is not, so the auto-queue below (Merge Protections) does the queueing;
+## this rule stays as a fallback and queues into the same queue.
 pull_request_rules:
   - name: queue PRs labeled merge-queue
     conditions:
       - base=staging
-      - label=merge-queue
+      - or:
+          - label=merge-queue
+          - and:  # docs-only PR (DOCS-ONLY below)
+              - '#files>0'
+              - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
     actions:
       queue:
         name: staging
@@ -66,3 +88,36 @@ merge_queue:
   # 20-job cap (one self-hosted runner once the repo is private).
   mode: serial
   max_parallel_checks: 1
+  # Suppress queue-control and status-comment churn; queue checks and the
+  # dashboard still expose batch membership, checks and outcomes (MEH-4467).
+  queue_controls_comment: false
+  status_comments: none
+
+# AUTO-QUEUE (replaces the removed `autoqueue` option, Mergify 21/10/2026).
+# Needs the Merge Protections product turned on for this repo in the Mergify
+# dashboard. A PR that matches these conditions is queued by Mergify itself,
+# but only once the staging queue_conditions above also pass: every required
+# check green, not a draft, no do-not-merge. So a red, held or conflicting PR
+# stays out, and a PR without the merge-queue label is never touched.
+# Production (staging -> main) is not affected: base=staging only.
+merge_protections_settings:
+  auto_merge_conditions:
+    - base = staging
+    - or:
+        - label = merge-queue
+        - and:  # docs-only PR (DOCS-ONLY below)
+            - '#files > 0'
+            - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
+    - label != do-not-merge
+    - -draft
+
+# STAGING FIXES FIRST (18/12, Topaz: «תמנע מראש»). When staging itself is red,
+# every batch fails on the same test until the fix lands, and a fix that waits
+# behind those batches costs hours (#6826 waited behind #6838 on 18/12). A PR
+# with the label `staging-fix` goes to the front of the queue; it still needs
+# every queue and merge condition above, so nothing skips a check.
+priority_rules:
+  - name: staging fixes jump the queue
+    conditions:
+      - label=staging-fix
+    priority: high

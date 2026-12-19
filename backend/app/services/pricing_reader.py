@@ -31,7 +31,7 @@ from typing import Any
 from app.config import ai_fast_request_kwargs
 from app.services import ai_budget, ai_text
 from app.services.hebrew_numbers import digitize, hours_in  # REUSES: MEH-4554
-from app.services.menu_reader import _get_client  # REUSES: one client
+from app.services.menu_reader import _get_client, as_fast  # REUSES: one client
 
 logger = logging.getLogger(__name__)
 
@@ -268,7 +268,7 @@ def read(
 ) -> dict[str, Any] | None:
     """The draft, or None when the AI could not be asked (no key, ceiling,
     API error, refusal, cut off, bad JSON); the calculator stays manual."""
-    client = _get_client()
+    client = as_fast(_get_client())  # MEH-4717: 20 s, one retry
     if client is None or not ai_budget.allow("fast"):  # MEH-3498
         return None
     known = {k: (now or {}).get(k) for k in NOW_KEYS}

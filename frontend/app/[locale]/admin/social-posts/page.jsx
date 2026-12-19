@@ -12,6 +12,7 @@
  * POST /admin/social-posts/{id}/outcome. Table shape: whatsapp-failures/page.jsx.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -27,6 +28,7 @@ import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import PillTabs from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
+import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const STATUS_COLORS = {
@@ -120,7 +122,7 @@ function OutcomeForm({ row, onDone }) {
           size="sm"
           label={t("social_posts.fields.error")}
           required
-          maxLength={2000}
+          {...serverTextLimit(SHARED.field_max.SocialPostOutcomeIn.error)}
           value={error}
           onChange={(e) => setError(e.target.value)}
         />

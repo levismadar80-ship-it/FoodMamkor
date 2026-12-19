@@ -171,7 +171,6 @@ frontend/__tests__/BackFirstFrameMetric.test.jsx	testing-library/no-manual-clean
 frontend/__tests__/BackLinkGuard.test.js	security/detect-unsafe-regex	1
 frontend/__tests__/BackToTop.test.jsx	testing-library/no-unnecessary-act	2
 frontend/__tests__/BackToTop.test.jsx	testing-library/prefer-presence-queries	2
-frontend/__tests__/BadgeCardLabelFit.test.js	vitest/no-conditional-expect	1
 frontend/__tests__/BadgeCategoryGlyph.test.jsx	sonarjs/no-dead-store	1
 frontend/__tests__/BadgeCategoryGlyph.test.jsx	sonarjs/no-unused-vars	1
 frontend/__tests__/BadgeCategoryGlyph.test.jsx	testing-library/no-node-access	1
@@ -237,7 +236,6 @@ frontend/__tests__/CategoryRequestModal.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/CategoryRequestModal.test.jsx	testing-library/no-node-access	8
 frontend/__tests__/CategoryRequestModal.test.jsx	testing-library/no-unnecessary-act	2
 frontend/__tests__/CategorySelector.test.jsx	testing-library/no-node-access	1
-frontend/__tests__/CategorySelector.test.jsx	vitest/no-conditional-expect	1
 frontend/__tests__/CategorySelectorCap.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/CategoryTag.test.jsx	testing-library/no-container	1
 frontend/__tests__/CategoryTag.test.jsx	testing-library/no-node-access	2
@@ -269,8 +267,8 @@ frontend/__tests__/ChatWidgetPrint.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ChatWidgetPrint.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/ChatWidgetPrint.test.jsx	testing-library/no-manual-cleanup	1
 frontend/__tests__/ChipRowGateGuard.test.js	vitest/no-conditional-expect	1
-frontend/__tests__/ChipScrollRow.test.jsx	testing-library/no-container	10
-frontend/__tests__/ChipScrollRow.test.jsx	testing-library/no-node-access	19
+frontend/__tests__/ChipScrollRow.test.jsx	testing-library/no-container	7
+frontend/__tests__/ChipScrollRow.test.jsx	testing-library/no-node-access	16
 frontend/__tests__/ChipScrollRowEndEdgeScroll.test.jsx	testing-library/no-container	1
 frontend/__tests__/ChipScrollRowEndEdgeScroll.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/ChipScrollRowKeyboard.test.jsx	testing-library/no-node-access	8
@@ -459,7 +457,6 @@ frontend/__tests__/DraftSubmitBanner.test.jsx	design-system/no-html-button	1
 frontend/__tests__/DraftSubmitBanner.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/DraftSubmitBanner.test.jsx	testing-library/render-result-naming-convention	1
 frontend/__tests__/DraftSubmitBanner.test.jsx	vitest/no-conditional-expect	3
-frontend/__tests__/DraftSubmitBanner.test.jsx	vitest/no-identical-title	1
 frontend/__tests__/E2eTokenFreshness.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/EditAccordionCard.test.jsx	testing-library/no-node-access	5
 frontend/__tests__/EditAccordionCardPreview.test.jsx	testing-library/no-node-access	6
@@ -1536,7 +1533,6 @@ frontend/__tests__/ProducersEmptyCategoryPick.test.jsx	design-system/no-html-anc
 frontend/__tests__/ProducersFilterSheet.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/ProducersFilterSheet.test.jsx	design-system/no-html-button	1
 frontend/__tests__/ProducersFilterSheet.test.jsx	testing-library/no-node-access	6
-frontend/__tests__/ProducersFilterSheet.test.jsx	vitest/no-conditional-expect	1
 frontend/__tests__/ProductDescriptionSuggest.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/ProductGroupHours.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/ProductLeadDays.test.jsx	testing-library/no-node-access	2
@@ -1706,7 +1702,6 @@ frontend/__tests__/RescueDashboardBackLink.test.jsx	design-system/no-html-anchor
 frontend/__tests__/RescueDashboardTab.test.jsx	no-restricted-syntax	1
 frontend/__tests__/RescueDashboardTab.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/RescueDashboardTab.test.jsx	testing-library/no-unnecessary-act	6
-frontend/__tests__/RescueDataLayer.test.js	vitest/no-conditional-expect	2
 frontend/__tests__/RescueDayHours.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/RescueDayHours.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/RescueDayHours.test.jsx	sonarjs/no-unused-vars	1
@@ -1909,7 +1904,6 @@ frontend/__tests__/ToolsGroups.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ToolsGroups.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/ToolsRowsMeh4467.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ToolsRowsMeh4467.test.jsx	testing-library/no-node-access	2
-frontend/__tests__/TrustCopyMeh2527.test.js	vitest/no-conditional-expect	2
 frontend/__tests__/TypeScaleCodemod.test.js	security/detect-unsafe-regex	1
 frontend/__tests__/UiDialog.test.jsx	design-system/no-html-button	1
 frontend/__tests__/UiDialog.test.jsx	design-system/no-html-textarea	1
@@ -1963,11 +1957,9 @@ frontend/__tests__/filterTaxonomy.test.js	vitest/no-conditional-expect	1
 frontend/__tests__/fonts-are-local.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/helpers/time-of-day.js	testing-library/no-node-access	2
 frontend/__tests__/leaflet-inline-writers.test.js	sonarjs/super-linear-regex	2
-frontend/__tests__/location-schema-hours-phone.test.js	vitest/no-identical-title	1
 frontend/__tests__/organization-jsonld.test.js	sonarjs/super-linear-regex	2
 frontend/__tests__/recentlyViewed.test.js	no-restricted-syntax	7
 frontend/__tests__/sentryEnvironment.test.js	sonarjs/super-linear-regex	1
-frontend/__tests__/ssr-metadata-validation.test.js	vitest/no-conditional-expect	1
 frontend/__tests__/surfaceParity.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/title-pattern.test.js	testing-library/render-result-naming-convention	1
 frontend/__tests__/title-pattern.test.js	vitest/no-conditional-expect	6
@@ -2015,7 +2007,6 @@ frontend/__tests__/userLocation.test.js	no-restricted-syntax	6
 frontend/app/[locale]/about/AboutClient.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/about/for-businesses/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/about/process/AboutProcessClient.jsx	design-system/no-html-heading	3
-frontend/app/[locale]/about/process/AboutProcessClient.jsx	react-hooks/static-components	4
 frontend/app/[locale]/about/why-local/page.js	jsx-a11y/no-redundant-roles	1
 frontend/app/[locale]/admin/analytics/page.js	design-system/no-html-heading	5
 frontend/app/[locale]/admin/analytics/page.js	jsx-a11y/no-noninteractive-tabindex	1
@@ -2092,7 +2083,6 @@ frontend/components/AppleAuthButton.jsx	react-hooks/exhaustive-deps	1
 frontend/components/CalendarView.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	jsx-a11y/no-autofocus	1
-frontend/components/ChipScrollRow.jsx	react-hooks/refs	2
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
 frontend/components/EditAccordionCard.jsx	design-system/no-html-heading	1
 frontend/components/EventEntryRow.jsx	design-system/no-html-heading	1
@@ -2104,7 +2094,6 @@ frontend/components/FridayDeliveryStrip.jsx	design-system/no-html-heading	1
 frontend/components/GuideArticle.jsx	design-system/no-html-heading	1
 frontend/components/HeroSearch.jsx	@next/next/no-img-element	1
 frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
-frontend/components/InstallPrompt.jsx	react-hooks/refs	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/LocationModal.jsx	design-system/no-html-heading	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
@@ -2116,7 +2105,6 @@ frontend/components/PasswordInput.jsx	no-restricted-syntax	2
 frontend/components/PhoneVerifyCard.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProducerCard.jsx	design-system/no-html-heading	1
 frontend/components/ProducerOAuthButtons.jsx	no-restricted-syntax	1
-frontend/components/ProducerUpdatesButton.jsx	react-hooks/refs	1
 frontend/components/ProducerUpdatesButton.jsx	react-hooks/set-state-in-effect	2
 frontend/components/ProducersClient.jsx	design-system/no-html-heading	2
 frontend/components/ProductOrganizer.jsx	design-system/no-html-heading	2
@@ -2129,7 +2117,6 @@ frontend/components/RegistrationCta.jsx	design-system/no-html-heading	1
 frontend/components/RegistrationCta.jsx	sonarjs/super-linear-regex	1
 frontend/components/RegistrationMethodField.jsx	design-system/no-html-radio	1
 frontend/components/RegistrationOverlays.jsx	design-system/no-html-heading	1
-frontend/components/RegistrationOverlays.jsx	react-hooks/set-state-in-effect	1
 frontend/components/RemountWhenShown.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ReportButton.jsx	design-system/no-html-heading	1
 frontend/components/ReportInfoModal.jsx	design-system/no-html-heading	1
@@ -2137,7 +2124,6 @@ frontend/components/ReportInfoModal.jsx	jsx-a11y/no-autofocus	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-heading	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-radio	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
-frontend/components/SaveButton.jsx	react-hooks/refs	1
 frontend/components/StoryCardCanvas.jsx	sonarjs/super-linear-regex	1
 frontend/components/SupportContactSheet.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminAlcoholPanel.jsx	design-system/no-html-heading	1
@@ -2190,9 +2176,6 @@ frontend/components/public/ProductSheet.jsx	design-system/no-html-heading	1
 frontend/components/public/ProductVariantsBlock.jsx	design-system/no-html-heading	1
 frontend/components/public/RecipeCard.jsx	design-system/no-html-heading	1
 frontend/components/rescue/RescueList.jsx	react-hooks/set-state-in-effect	1
-frontend/components/ui/Popover.jsx	react-hooks/preserve-manual-memoization	1
-frontend/components/ui/Popover.jsx	react-hooks/refs	1
-frontend/components/ui/Tooltip.jsx	react-hooks/preserve-manual-memoization	1
 frontend/lib/buyer-order.js	no-restricted-syntax	1
 frontend/lib/map-view-state.js	sonarjs/no-unused-vars	2
 frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1

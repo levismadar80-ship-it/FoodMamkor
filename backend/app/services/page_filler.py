@@ -30,7 +30,10 @@ from app.schemas.schemas import _ALLOWED_CONTACT_METHODS
 from app.services import ai_budget, ai_text
 from app.services.description_writer import _TERMS
 from app.services.hebrew_numbers import digitize
-from app.services.menu_reader import _get_client  # REUSES: one Anthropic client
+from app.services.menu_reader import (  # REUSES: one Anthropic client
+    _get_client,
+    as_fast,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -223,7 +226,7 @@ def to_draft(data: dict[str, Any], source: str, allowed_ids: set[int]) -> PageDr
 
 def read_page(text: str, categories: list[tuple[int, str]]) -> PageDraft | None:
     """None means "could not read" (no key, API error, refusal, bad JSON)."""
-    client = _get_client()
+    client = as_fast(_get_client())  # MEH-4717: 20 s, one retry
     if client is None or not ai_budget.allow("fast"):  # MEH-3498
         return None
     prompt = _PROMPT.format(
