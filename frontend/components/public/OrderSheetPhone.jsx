@@ -26,6 +26,7 @@ import { detailToMessage } from "@/lib/errors";
 import { askPhoneCode } from "@/lib/order-sheet";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * @param {{
@@ -95,7 +96,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="[0-9]{6}"
-          maxLength={6}
+          maxLength={SHARED.one_time_code_digits}
           dir="ltr"
           value={code}
           onChange={(e) => onChange({ code: e.target.value.replace(/\D/g, "") })}
