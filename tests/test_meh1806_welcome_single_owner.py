@@ -92,7 +92,9 @@ def test_probe_counts_a_known_send():
     what the codebase actually writes, and every count below is worthless —
     which is the §3.0 failure shape: a plausible number instead of an error.
     """
-    assert _sends_in("register_producer") >= 1
+    # MEH-4715 moved the route's DB tail into helpers; the password-path
+    # send now lives in `_new_account_rows`.
+    assert _sends_in("_new_account_rows") >= 1
 
 
 def test_probe_does_not_count_prose_about_the_send():
@@ -126,7 +128,9 @@ def test_oauth_journey_dispatches_exactly_one_welcome():
     contradictory mails).
     """
     step_0 = _sends_in("register_producer_oauth")
-    step_2 = _sends_in("register_producer")
+    # MEH-4715: `register_producer` runs its DB tail in a worker thread, so
+    # the two sends live in its two helpers, one per journey.
+    step_2 = _sends_in("_upgrade_rows") + _sends_in("_new_account_rows")
 
     assert step_0 == 0, (
         "register_producer_oauth must dispatch no welcome — it is the producer "
