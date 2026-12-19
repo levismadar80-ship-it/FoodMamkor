@@ -9,6 +9,7 @@ frontend/__tests__/ExperienceByArrangementVisitor.test.jsx
 frontend/__tests__/ExperiencesNavGate.test.jsx
 frontend/__tests__/GroupBuyDeadlineParseGuard.test.js
 frontend/__tests__/HolidaysTableRunway.test.js
+frontend/__tests__/HomeNearMeRemembered.test.jsx
 frontend/__tests__/HomeRecentlyViewedTop.test.jsx
 frontend/__tests__/HomeReviewNudge.test.jsx
 frontend/__tests__/HomeWhatsOn.test.jsx
@@ -34,7 +35,6 @@ frontend/__tests__/OrderEstimateCopy.test.jsx
 frontend/__tests__/OrderSheet.test.jsx
 frontend/__tests__/OrderWeighedLine.test.jsx
 frontend/__tests__/OwnerInviteAcceptSignsIn.test.jsx
-frontend/__tests__/PrehydrationInputReplay.test.jsx
 frontend/__tests__/Prepay.test.jsx
 frontend/__tests__/ProductOrderGaps.test.jsx
 frontend/__tests__/RegisterDeliveryAxis.test.jsx
