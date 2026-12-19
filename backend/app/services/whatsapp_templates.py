@@ -505,6 +505,48 @@ class ProductOrderTomorrowV3(WhatsAppTemplate):
         ]
 
 
+class ProductOrderTomorrowV4(WhatsAppTemplate):
+    """v3 with a second quick-reply button «לא מסתדר לי» (Sapir 16/12, after
+    Tabit's «call me» and Square's confirm / reschedule). Button 0 carries
+    `payload` (arrive:<id>), button 1 `cant_payload` (cant:<id>); both come
+    back to services/product_order_arrival.py. A «לא מסתדר לי» does not
+    cancel: the business is emailed and decides.
+
+    Body: whatsapp_template_bodies.META_BODIES[name]; buttons META_BUTTONS.
+    """
+
+    name: ClassVar[str] = "product_order_tomorrow_v4"
+    meta_category: ClassVar[str] = "UTILITY"  # about her own order
+    business_name: str
+    fulfilment: str
+    starts: str
+    ends: str
+    link: str
+    # Not body parameters: the two buttons' payloads.
+    payload: str
+    cant_payload: str
+
+    def to_components(self) -> list[dict[str, object]]:
+        # REUSES: ProductOrderTomorrowV3.to_components, one button more.
+        body = [self.business_name, self.fulfilment, self.starts, self.ends, self.link]
+        buttons: list[dict[str, object]] = [
+            {
+                "type": "button",
+                "sub_type": "quick_reply",
+                "index": index,
+                "parameters": [{"type": "payload", "payload": payload}],
+            }
+            for index, payload in enumerate((self.payload, self.cant_payload))
+        ]
+        return [
+            {
+                "type": "body",
+                "parameters": [{"type": "text", "text": value} for value in body],
+            },
+            *buttons,
+        ]
+
+
 class ProductOrderCustomV1(WhatsAppTemplate):
     """To the business: a custom request («משהו שלא ברשימה?») waits for a price.
 
