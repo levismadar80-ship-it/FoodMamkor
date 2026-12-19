@@ -326,6 +326,10 @@ class OrderMenuOut(BaseModel):
     lead_time_hours: int
     # MEH-4012: "day" = the buyer picks a day; the hour is agreed on confirm.
     time_mode: str = "slots"
+    # True: the business confirms an order by itself when it is sent (a
+    # weighed line still waits for her). The order sheet and the AI ordering
+    # tools say so before the buyer sends.
+    auto_confirm: bool = False
     # MEH-3216: the seller's «מספר עוסק או ח״פ», for the order form's seller
     # line (distance-selling disclosure). Always set for a buyer:
     # takes_orders() needs it. MEH-3746: the owner's preview, readable before
@@ -333,6 +337,9 @@ class OrderMenuOut(BaseModel):
     business_id_number: str
     products: list[OrderMenuProductOut]
     slots: list[OrderMenuSlotOut]
+    # MEH-3216 follow-up: slots the business's cap per slot has filled; the
+    # order sheet shows them as «מלא». Ordering one answers 409 (SLOT_GONE).
+    full_slots: list[OrderMenuSlotOut] = []
     stock: list[OrderMenuStockOut] = []
     pickup_points: list[OrderMenuPointOut] = []
     # MEH-4561: pickup hours are set, but there is no pickup point and no main

@@ -97,7 +97,13 @@ def producer_by_id_for_viewer(
 ) -> Producer:
     """The business with `producer_id`, or 404 — also 404 for a non-public
     row unless the viewer is its owner or an admin."""
-    producer = _detail_query(db).filter(Producer.id == producer_id).first()
+    query = _detail_query(db).filter(Producer.id == producer_id)
+    if viewer is None:
+        # Anonymous readers cannot see non-public rows. Filter them before
+        # selectinload hydrates the five detail collections; the authenticated
+        # owner/admin carve-out below keeps its existing behavior.
+        query = query.filter(is_business())
+    producer = query.first()
     if not producer:
         raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
 

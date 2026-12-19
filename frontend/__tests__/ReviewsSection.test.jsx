@@ -576,6 +576,7 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
     // Back from sign-in, already contacted: the form is open with 4 stars.
     authState.user = { id: "u-9", producer_id: null };
     localStorage.setItem("contacted_p-1", "phone");
+    resendContactClick.mockClear();
     try {
       render(<ReviewsSection producerId="p-1" />);
       await screen.findByText("form_heading");
@@ -583,6 +584,10 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
       expect(picked).toHaveLength(4);
       expect(sessionStorage.getItem("review_draft_stars_p-1")).toBeNull();
       expect(screen.queryByTestId("reviews-write-row")).toBeNull();
+      // MEH-1426: opening the form re-sends the contact once, on its channel
+      // (MEH-4467: from the after-commit effect, not the render).
+      expect(resendContactClick).toHaveBeenCalledTimes(1);
+      expect(resendContactClick).toHaveBeenCalledWith("p-1", "phone");
     } finally {
       localStorage.removeItem("contacted_p-1");
     }

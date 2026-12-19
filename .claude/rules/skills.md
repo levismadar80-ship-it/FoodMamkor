@@ -40,7 +40,8 @@ none of these skills, also with no error. That was the state of Sapir's PC
 from March to 11/12: local sessions had only `.claude/commands/`, cloud
 sessions (Linux) had everything. `node scripts/check-skill-links.mjs` names
 every broken link and prints the fix; `frontend/scripts/postinstall.mjs` runs
-it on each local npm install / dev / build, and
+it on each local npm install / dev / build, `.claude/hooks/session-start.sh`
+puts its warning at the top of every local session, and
 `scripts/checks/skill-links-guard.sh` proves it goes red on a
 `core.symlinks=false` clone. CI cannot see the failure itself (Linux).
 
@@ -53,9 +54,17 @@ shared skill whose two copies differ.
 
 | Path | Role | Git mode | Count |
 |---|---|---|---|
-| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **87** |
-| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **87** |
+| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **84** |
+| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **84** |
 | `.claude/skills/<name>` | Real directory, or a symlink anywhere but `../../.agents/skills/<name>` — **fails Repo guards** (`[NOT-CANONICAL]`, MEH-1055) | — | **0** |
+
+_Counts re-measured 2026-12-19 (MEH-4731): 84 / 84 / 0, and `skills-lock.json`
+locks **84**. Removed, after no merged PR named them in 30 days and no other
+skill points to them: `grill-me` (duplicate of `grilling`), `ui-ux-pro-max`,
+`israeli-ui-design-system`, `hebrew-tailwind-preset` (the design system and
+Tailwind are set up; the impeccable set covers the rest) and
+`israeli-cyber-regulations` (for banks and INCD-regulated bodies). The sections
+below that name them are history._
 
 _Counts re-measured 2026-12-15 (MEH-4467, `web-design-guidelines` and
 `vercel-react-best-practices` added from vercel-labs/agent-skills): 87 / 87 / 0,
@@ -286,7 +295,14 @@ The lock file is now the trust anchor for skill content, not just metadata.
 **Algorithm** — `.claude/scripts/compute-skill-hash.sh`:
 
 1. `find` all regular files under the skill dir, excluding `.git/`,
-   `__pycache__/`, `.DS_Store`, `*.pyc`. Symlinks fail-loud.
+   `__pycache__/`, `.pytest_cache/`, `.DS_Store`, `*.pyc`. Symlinks fail-loud,
+   and so does any file in those cache paths that is not the cache of a `.py`
+   beside it (`<dir>/__pycache__/<name>.cpython-NNN[.opt-N].pyc` with
+   `<dir>/<name>.py`, or `<name>.pyc` next to `<name>.py`), since the hash
+   would never see it (MEH-4694). `.agents/skills/**` is `-text` in
+   `.gitattributes`, so a Windows checkout with `core.autocrlf` gets the bytes
+   as committed and the same hash as CI (before it, 89 of 89 differed); skill
+   `.sh` files stay `text eol=lf`.
 2. Sort byte-order: `LC_ALL=C sort -z` (NUL-delimited, locale-independent).
 3. Per-file digest = `sha256( <relpath>\0 + content + \0 )`.
 4. Final hash = `sha256` of the concatenated per-file digests.
@@ -317,8 +333,8 @@ themselves, symlinks (which are blocked outright by the symlink check).
 **When CI fails with `[HASH-DRIFT]`:** content changed without a lock
 update. Either revert the content or run the backfill.
 
-**When CI fails with `[HASH-COMPUTE]`:** symlinks present in the skill
-dir. Remove them or, if upstream legitimately needs one, add an explicit
+**When CI fails with `[HASH-COMPUTE]`:** symlinks, or Python cache files
+with no matching `.py` source (MEH-4694), present in the skill dir. Remove them or, if upstream legitimately needs one, add an explicit
 allowlist note before locking — `compute-skill-hash.sh` will not produce
 a hash for a skill containing symlinks.
 
@@ -474,7 +490,7 @@ must trust the URL they pass.
 
 ## ui-ux-pro-max sanitize patterns (MEH-398 + MEH-404)
 
-`.agents/skills/ui-ux-pro-max/scripts/_sanitize.py`'s `_sanitize_slug()` is the canonical filesystem-safe
+the `_sanitize.py` script of ui-ux-pro-max (the skill was removed 19/12/2026, MEH-4731; this section is history) `_sanitize_slug()` is the canonical filesystem-safe
 slug helper for ui-ux-pro-max. It runs on every CLI argument that becomes a
 directory name (e.g. `--project-name`, `--page` in `design_system.py`).
 
@@ -558,3 +574,10 @@ a `propose_skills` card (48 KB cap).
   references/sheet.md`; approved wordings: `.../references/messages.md`;
   anything about the page itself: `mehamakor-business-page`. Others point.
 - `scripts/checks/outreach-wording-guard.sh` scans `references/*.md` too.
+- **A `## Gotchas` section, from real failures (MEH-4731, 19/12/2026).**
+  Anthropic names it the most useful part of a skill
+  (claude.com/blog/lessons-from-building-claude-code-how-we-use-skills): one
+  line per mistake that actually happened, with its date or ticket, never a
+  guess. The next PR that fixes a failure in one of these skills adds the line
+  there, in the repo copy and on the same turn's `propose_skills` card. No
+  section is written ahead of a real failure.

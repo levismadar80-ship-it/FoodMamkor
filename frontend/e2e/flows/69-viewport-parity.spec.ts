@@ -1,4 +1,4 @@
-import { test, expect } from "./_cloudinary-stub";
+import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 
@@ -15,9 +15,11 @@ import { stableCatalog } from "./_stable-catalog";
  * phone footer folds its columns by design.
  *
  * HOW. The same path is opened in two fresh contexts, 390×844 with touch and
- * 1280×800, real backend, signed out. After the page is quiet the page is
- * scrolled to the bottom (lazy parts mount on scroll) and every painted
- * a[href], h1–h3, button and select in <main> is read as a key:
+ * 1280×800, real backend, signed out. Both contexts come from freshContext,
+ * which stubs the image hosts as the `page` fixture does: page.goto waits for
+ * `load`, and a stalled real photo once held it past 30 s. After the page is
+ * quiet the page is scrolled to the bottom (lazy parts mount on scroll) and
+ * every painted a[href], h1–h3, button and select in <main> is read as a key:
  * `link <path#hash>`, `h2 <text>`, `button <name>`, `select <name>`. The two
  * key sets must be equal, minus KNOWN.
  * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
@@ -110,15 +112,62 @@ const KNOWN: readonly Known[] = [
 ];
 
 type Side = "phone" | "desktop";
+type CatalogRow = { id: string; name: string; slug: string };
+type CardPair = { id: string; name: string; heading: string; link: string };
+type PageSample = { keys: string[]; pairs: CardPair[]; catalog: CatalogRow[] | null };
 
-async function readKeys(browser: Browser, path: string, side: Side): Promise<string[]> {
-  const ctx = await browser.newContext(
+// The backend, not the viewport, can change between the two real page reads.
+// Only a tagged, disappearing test record with BOTH of its own painted card
+// keys may be excluded. If either snapshot is unavailable or the pair is
+// malformed, keep the original difference and fail rather than guessing.
+function withoutTransientMapPair(
+  only: string[], own: PageSample, other: PageSample,
+): string[] {
+  if (!own.catalog || !other.catalog) return only;
+  const skip = new Set<string>();
+  for (const row of own.catalog) {
+    // Only the established per-run name marker, not the spec-only slugs.
+    if (!/^[a-z0-9-]+$/.test(row.slug) || stableCatalog([{ name: row.name }]).length ||
+        own.catalog.filter((r) => r.id === row.id).length !== 1 ||
+        other.catalog.some((r) => r.id === row.id || r.slug === row.slug)) continue;
+    const name = row.name.replace(/\s+/g, " ").trim();
+    const heading = `h3 ${name.slice(0, 60)}`;
+    const link = `link /${row.slug}`;
+    const matching = own.pairs.filter((c) => c.id === row.id && c.name === name && c.heading === heading && c.link === link);
+    if (matching.length !== 1 || !only.includes(heading) || !only.includes(link)) continue;
+    skip.add(heading);
+    skip.add(link);
+  }
+  return only.filter((key) => !skip.has(key));
+}
+
+async function readKeys(browser: Browser, path: string, side: Side): Promise<PageSample> {
+  const ctx = await freshContext(
+    browser,
     side === "phone"
       ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
       : { viewport: { width: 1280, height: 800 } },
   );
   try {
     const page = await ctx.newPage();
+    const catalogReads: Promise<CatalogRow[] | null>[] = [];
+    let catalogReadCount = 0;
+    if (path === "/map") {
+      page.on("response", (response) => {
+        const url = new URL(response.url());
+        if (url.origin !== new URL(page.url()).origin || url.pathname !== "/api/producers" ||
+            url.search || response.request().method() !== "GET" || !response.ok()) return;
+        catalogReadCount += 1;
+        if (catalogReadCount !== 1) return;
+        catalogReads.push(response.json().then((rows: unknown) => {
+          if (!Array.isArray(rows) || !rows.every((row) => row &&
+              typeof row.id === "string" && typeof row.name === "string" &&
+              typeof row.slug === "string")) return null;
+          // No other backend fields belong to this parity check.
+          return rows.map(({ id, name, slug }) => ({ id, name, slug }));
+        }).catch(() => null));
+      });
+    }
     const res = await page.goto(path);
     expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
     await page.locator("main").first().waitFor();
@@ -150,9 +199,11 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<str
       await page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
     }
     expect(more, `${path}: a list was still loading more after 40 rounds (${side})`).toBe(false);
-    return await page.evaluate(() => {
-      const norm = (s: string | null) => (s || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    const rendered = await page.evaluate(() => {
+      const fullName = (s: string | null) => (s || "").replace(/\s+/g, " ").trim();
+      const norm = (s: string | null) => fullName(s).slice(0, 60);
       const keys = new Set<string>();
+      const emitted = new Map<Element, string>();
       for (const main of document.querySelectorAll("main")) {
         for (const el of main.querySelectorAll<HTMLElement>("a[href], h1, h2, h3, button, select, [role=button], [role=tab]")) {
           // Leaflet draws its own zoom buttons and attribution links, and a
@@ -165,20 +216,43 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<str
           const box = el.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
           const tag = el.tagName.toLowerCase();
+          let key: string;
           if (tag === "a") {
             const url = new URL((el as HTMLAnchorElement).href, location.href);
-            keys.add(`link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}`);
+            key = `link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}`;
           } else if (/^h[1-3]$/.test(tag)) {
-            keys.add(`${tag} ${norm(el.innerText)}`);
+            key = `${tag} ${norm(el.innerText)}`;
           } else if (tag === "select") {
-            keys.add(`select ${norm(el.getAttribute("aria-label"))}`);
+            key = `select ${norm(el.getAttribute("aria-label"))}`;
           } else {
-            keys.add(`button ${norm(el.getAttribute("aria-label") || el.innerText)}`);
+            key = `button ${norm(el.getAttribute("aria-label") || el.innerText)}`;
           }
+          keys.add(key);
+          emitted.set(el, key);
         }
       }
-      return [...keys].sort();
+      const pairs: CardPair[] = [];
+      for (const card of document.querySelectorAll('[data-testid="map-card"]')) {
+        // MapCardList mounts the article directly inside div#card-${producer.id}.
+        const wrapper = card.parentElement;
+        if (!wrapper || wrapper.tagName !== "DIV" || !wrapper.id.startsWith("card-") || wrapper.id.length <= 5) continue;
+        const id = wrapper.id.slice(5);
+        const heads = card.querySelectorAll<HTMLElement>("h3");
+        const links = card.querySelectorAll('a[data-testid="map-chevron"]');
+        if (heads.length !== 1 || links.length !== 1) continue;
+        const heading = emitted.get(heads[0]);
+        const link = emitted.get(links[0]);
+        if (heading && link && [...emitted.values()].filter((key) => key === heading).length === 1 &&
+            [...emitted.values()].filter((key) => key === link).length === 1) {
+          pairs.push({ id, name: fullName(heads[0].innerText), heading, link });
+        }
+      }
+      return { keys: [...keys].sort(), pairs };
     });
+    // A second eligible response makes this sample ambiguous; never wait for
+    // its body and never suppress a parity difference on an ambiguous sample.
+    const catalog = catalogReadCount === 1 ? await catalogReads[0] : null;
+    return { ...rendered, catalog: catalogReadCount === 1 ? catalog : null };
   } finally {
     await ctx.close();
   }
@@ -189,14 +263,20 @@ function unexplained(keys: string[], knownAs: string, side: Side) {
 }
 
 async function expectSamePage(browser: Browser, path: string, knownAs = path) {
-  const phone = await readKeys(browser, path, "phone");
-  const desktop = await readKeys(browser, path, "desktop");
+  const phoneSample = await readKeys(browser, path, "phone");
+  const desktopSample = await readKeys(browser, path, "desktop");
+  const phone = phoneSample.keys;
+  const desktop = desktopSample.keys;
   // Control for the probe: a dead selector reads nothing at both widths and
   // the sets would be equal. Every page here has links in <main>.
   expect(phone.filter((k) => k.startsWith("link ")).length, `${path}: the phone read must find links`).toBeGreaterThan(0);
   expect(desktop.filter((k) => k.startsWith("link ")).length, `${path}: the desktop read must find links`).toBeGreaterThan(0);
-  const onlyPhone = unexplained(phone.filter((k) => !desktop.includes(k)), knownAs, "phone");
-  const onlyDesktop = unexplained(desktop.filter((k) => !phone.includes(k)), knownAs, "desktop");
+  let onlyPhone = unexplained(phone.filter((k) => !desktop.includes(k)), knownAs, "phone");
+  let onlyDesktop = unexplained(desktop.filter((k) => !phone.includes(k)), knownAs, "desktop");
+  if (path === "/map") {
+    onlyPhone = withoutTransientMapPair(onlyPhone, phoneSample, desktopSample);
+    onlyDesktop = withoutTransientMapPair(onlyDesktop, desktopSample, phoneSample);
+  }
   expect(onlyPhone, `${path}: shown on the phone and missing on desktop`).toEqual([]);
   expect(onlyDesktop, `${path}: shown on desktop and missing on the phone`).toEqual([]);
 }
@@ -206,6 +286,23 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
   test.beforeEach(({ browserName: _ }, info) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
     test.skip(info.project.name !== "desktop", "opens both widths itself; runs in the desktop project only");
+  });
+
+  test("map parity excludes only a complete disappeared tagged fixture", () => {
+    const fixture = { id: "temporary", name: "מחלבת הבדיקה dead-link e2e-mxtq3zrf-e1nc4", slug: "mehelevet-habdika-dead-link-e2e-mxtq3zrf" };
+    const stable = { id: "stable", name: "Stable shop", slug: "stable-shop" };
+    const pair = { id: fixture.id, name: fixture.name, heading: `h3 ${fixture.name}`, link: `link /${fixture.slug}` };
+    const stablePair = { id: stable.id, name: stable.name, heading: "h3 Stable shop", link: "link /stable-shop" };
+    const only = [pair.heading, pair.link, stablePair.heading, stablePair.link, "button Missing control"];
+    const own = { keys: only, pairs: [pair, stablePair], catalog: [fixture, stable] };
+    const other = { keys: [], pairs: [], catalog: [] };
+    expect(withoutTransientMapPair(only, own, other)).toEqual([stablePair.heading, stablePair.link, "button Missing control"]);
+    expect(withoutTransientMapPair(only, own, { ...other, catalog: [fixture] })).toEqual(only);
+    expect(withoutTransientMapPair(only, own, { ...other, catalog: null })).toEqual(only);
+    expect(withoutTransientMapPair(only, { ...own, pairs: [stablePair] }, other)).toEqual(only);
+    expect(withoutTransientMapPair([pair.heading], own, other)).toEqual([pair.heading]);
+    expect(withoutTransientMapPair(only, { ...own, pairs: [{ ...pair, link: stablePair.link }] }, other)).toEqual(only);
+    expect(withoutTransientMapPair(only, { ...own, pairs: [{ ...pair, id: stable.id }] }, other)).toEqual(only);
   });
 
   for (const path of PAGES) {

@@ -55,8 +55,9 @@ const scope = (page: Page) => page.locator("#main-content");
 
 /** The site URL the page itself advertises — the email body ends with it. */
 async function advertisedSiteUrl(page: Page): Promise<string> {
-  const href = await scope(page).getByTestId("share-email").getAttribute("href");
-  expect(href, "share-email must carry an href before it can be parsed").toBeTruthy();
+  const shareEmail = scope(page).getByTestId("share-email");
+  await expect(shareEmail, "share-email must carry an href before it can be parsed").toHaveAttribute("href", /\S/);
+  const href = await shareEmail.getAttribute("href");
   const raw = href ?? "";
   const body = new URLSearchParams(raw.slice(raw.indexOf("?") + 1)).get("body") ?? "";
   const m = body.match(/(https?:\/\/\S+)$/);

@@ -63,6 +63,36 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
     await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
   });
 
+  // 17/12: a download that fails is tried once more after a second. Measured
+  // in WebKit (iPhone 13) on a local build: the chat chunk is requested twice
+  // on load, and the launcher stayed away only when both failed. So the first
+  // two requests are dropped here; the launcher must still come, through the
+  // retry, with no give-up warning. Without the retry this case is red.
+  test("the first two downloads fail: the retry brings the launcher", async ({ page }) => {
+    const seen = { blocked: 0, served: 0, gaveUp: 0 };
+    page.on("console", (m) => {
+      if (m.text().includes("[optional-chunk] ChatWidget")) seen.gaveUp += 1;
+    });
+    await page.route(/\/_next\/static\/chunks\/[^/?]+\.js(?:\?|$)/, async (route) => {
+      const res = await route.fetch();
+      const body = await res.text();
+      if (body.includes(CHAT_MARKER)) {
+        if (seen.blocked < 2) {
+          seen.blocked += 1;
+          await route.abort("failed");
+          return;
+        }
+        seen.served += 1;
+      }
+      await route.fulfill({ response: res, body });
+    });
+    await page.goto("/producers", { waitUntil: "load" });
+    await expect(page.getByTestId("chat-launcher").first()).toBeAttached({ timeout: 15_000 });
+    expect(seen.blocked, "both downloads on load were dropped").toBe(2);
+    expect(seen.served, "the retry asked for the chunk again").toBeGreaterThan(0);
+    expect(seen.gaveUp, "optionalChunk gave up before the retry").toBe(0);
+  });
+
   test("control: nothing blocked, the launcher is there (the marker finds the chat chunk)", async ({ page }) => {
     await page.goto("/producers", { waitUntil: "load" });
     await expect(page.getByTestId("chat-launcher").first()).toBeAttached({ timeout: 15_000 });

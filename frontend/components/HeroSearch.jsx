@@ -24,6 +24,8 @@ import { avatarInitial } from "@/components/ui/Avatar";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
+import { useApi } from "@/lib/use-api";
+import { popularSearchCategories } from "@/lib/home-categories";
 import IconButton from "@/components/ui/IconButton";
 
 /**
@@ -35,7 +37,10 @@ import IconButton from "@/components/ui/IconButton";
  *   empty + focused + recent exist    → recent searches (🕐, localStorage)
  *   ≥2 chars typed                    → live autocomplete (producers / categories / cities)
  * MEH-3257: the "popular searches" fallback (empty + no recent) is gone —
- * one IP could steer it (Sapir 14/11). Empty + no recent shows no dropdown.
+ * one IP could steer it (Sapir 14/11).
+ * Sapir 13/12: empty + focused also offers five categories in a fixed order
+ * (lib/home-categories.js popularSearchCategories), under the recent ones.
+ * They come from /categories, read on the first focus, never from search logs.
  *
  * MEH-1684: the submit control is a CIRCLE (rounded-full) — it is the single
  * filled-primary control of the hero zone now that the "גלו בתי עסק" button is
@@ -146,6 +151,7 @@ export default function HeroSearch({
   srLabel,
   className = "",
   takeFocus = false,
+  leading = null,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -290,9 +296,19 @@ export default function HeroSearch({
 
   // Empty-state rows (recent searches) as keyboard-navigable options,
   // so the dropdown is one listbox model in both states (ARIA APG combobox).
+  // Sapir 13/12: five categories under the recent searches, read on the
+  // first focus only (no request for a visitor who never opens the search).
+  const { data: categoriesData } = useApi(isFocused || isOpen ? "/categories" : null);
+  const popular = useMemo(
+    () => popularSearchCategories(/** @type {{ id: number, name: string, slug?: string | null }[] | undefined} */ (categoriesData)),
+    [categoriesData]
+  );
   const emptyRows = useMemo(
-    () => recentSearches.map((q) => ({ kind: "recent", id: q, data: q })),
-    [recentSearches]
+    () => [
+      ...recentSearches.map((q) => ({ kind: "recent", id: q, data: q })),
+      ...popular.map((c) => ({ kind: "category", id: c.id, data: c })),
+    ],
+    [recentSearches, popular]
   );
 
   // Derived open/mode flags (used by both the keyboard handler and render).
@@ -300,7 +316,7 @@ export default function HeroSearch({
   const isAutocomplete = trimmed.length >= 2;
   const hasAutoResults = flatRows.length > 0;
   const showAutocomplete = isOpen && isAutocomplete;
-  const showEmpty = isOpen && !isAutocomplete && recentSearches.length > 0;
+  const showEmpty = isOpen && !isAutocomplete && emptyRows.length > 0;
   // The single set of rows the arrow keys + activedescendant address.
   const navRows = showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
 
@@ -390,6 +406,8 @@ export default function HeroSearch({
 
   return (
     <div ref={containerRef} className={`relative flex items-center gap-2 min-w-0 ${className}`}>
+      {/* Sapir 13/12: the home page's «איפה אתם?» rides at the pill's start. */}
+      {leading}
       {srLabel && (
         <label htmlFor={inputId} className="sr-only">
           {srLabel}
@@ -421,8 +439,11 @@ export default function HeroSearch({
         // INPUT, not on the wrapper — the dropdown is inset-x-0 against the
         // wrapper, so padding there would push it out of alignment with the
         // pill (logical prop: RTL start = right).
-        className="flex-1 min-w-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base focus-visible:ring-2 focus-visible:ring-primary rounded-full"
+        className="flex-1 min-w-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base rounded-full"
         autoComplete="off"
+        name="q"
+        enterKeyHint="search"
+        spellCheck={false}
         role="combobox"
         aria-expanded={showAutocomplete || showEmpty}
         aria-autocomplete="list"
@@ -584,6 +605,7 @@ export default function HeroSearch({
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl text-start"
           dir="rtl"
         >
+          {recentSearches.length > 0 && (
           <Section title={t("recent_heading")}>
             {recentSearches.map((q, i) => (
               <li
@@ -626,6 +648,25 @@ export default function HeroSearch({
               </li>
             ))}
           </Section>
+          )}
+          {popular.length > 0 && (
+            <Section title={t("section_categories")}>
+              {popular.map((c, j) => {
+                const i = recentSearches.length + j;
+                return (
+                  <Row
+                    key={`popular-${c.id}`}
+                    id={rowId(i)}
+                    active={i === highlightIdx}
+                    onSelect={() => navigate({ kind: "category", data: c })}
+                    onHover={() => setHighlightIdx(i)}
+                  >
+                    <span data-testid="hero-search-popular">{categoryLabel(tRoot, c)}</span>
+                  </Row>
+                );
+              })}
+            </Section>
+          )}
         </div>
       )}
     </div>
@@ -675,10 +716,12 @@ function Section({ title, children }) {
     <div className="py-1">
       {/* MEH-1103: uppercase/tracking-wider dropped (MEH-867 rule — Hebrew has
           no uppercase and letter-spacing harms RTL legibility). Refs MEH-1073 T10. */}
-      <div className="px-3 pt-2 pb-1 text-2xs font-semibold text-fg-muted">
+      <div className="px-3 pt-2 pb-1 text-2xs font-semibold text-fg-muted" aria-hidden="true">
         {title}
       </div>
-      <ul className="py-1">{children}</ul>
+      {/* Audit 14/12 (axe aria-required-children/-parent): the options sit in
+          a named group, which a listbox may hold; a plain list may not. */}
+      <ul role="group" aria-label={typeof title === "string" ? title : undefined} className="py-1">{children}</ul>
     </div>
   );
 }

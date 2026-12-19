@@ -36,7 +36,7 @@ from fastapi import HTTPException
 from sqlalchemy import ColumnElement, func, or_
 from sqlalchemy.orm import Session
 
-from app.models import Producer, User
+from app.models import Event, Producer, User
 from app.models.admin_ops import AdminAuditLog, OutreachLead
 from app.routers.admin_outreach import VALID_STATUSES, _with_matching_pages
 from app.services.admin_producer_reads import (
@@ -44,6 +44,7 @@ from app.services.admin_producer_reads import (
     admin_producer_or_404,
     admin_stats,
 )
+from app.services import mcp_admin_reads, mcp_apps_admin
 from app.services.mcp_admin_draft_sections import SECTION_HANDLERS, SECTION_TOOLS
 from app.services.mcp_admin_outward import OUTWARD_HANDLERS, OUTWARD_TOOLS
 from app.services.mcp_admin_scan import SCAN_HANDLERS, SCAN_TOOLS
@@ -112,6 +113,7 @@ def _business_row(p: Producer) -> dict[str, Any]:
         "id": str(p.id),
         "name": p.name,
         "status": status,
+        "status_he": mcp_admin_reads.status_he(status),
         "city": p.city,
         "kind": p.kind,
         "slug": slug,
@@ -132,9 +134,10 @@ def list_pending_businesses(
         recommended_review_due=False,
         freshness_stale=False,
     )
+    extras = mcp_admin_reads.queue_extras(ctx.db, rows)
     items = []
     for p in rows:
-        row = _business_row(p)
+        row = {**_business_row(p), **extras[p.id]}
         # Set on the instance by attach_aging / attach_has_owner.
         row["business_days_waiting"] = getattr(p, "business_days_waiting", None)
         row["has_owner"] = getattr(p, "has_owner", None)
@@ -159,11 +162,19 @@ def admin_search_businesses(
                 Producer.city.ilike(like, escape=LIKE_ESCAPE),
                 Producer.slug.ilike(like, escape=LIKE_ESCAPE),
                 Producer.phone.ilike(like, escape=LIKE_ESCAPE),
+                Producer.instagram.ilike(like, escape=LIKE_ESCAPE),
+                Producer.website.ilike(like, escape=LIKE_ESCAPE),
+                Producer.contact_email.ilike(like, escape=LIKE_ESCAPE),
             )
         )
+    total = q.count()
     limit = int(arguments.get("limit") or SEARCH_LIMIT)
     rows = q.order_by(Producer.created_at.desc()).limit(limit).all()
-    return {"count": len(rows), "businesses": [_business_row(p) for p in rows]}
+    return {
+        "count": len(rows),
+        "total": total,
+        "businesses": [_business_row(p) for p in rows],
+    }
 
 
 # The admin fields an assistant needs to answer about one business. A curated
@@ -201,6 +212,9 @@ def _json_value(value: Any) -> Any:
     return value
 
 
+_MAX_LISTED = 200
+
+
 def admin_get_business(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_admin_scope(ctx, "admin:read")
     producer_id = _business_uuid(arguments.get("business_id"), "business_id")
@@ -218,6 +232,34 @@ def admin_get_business(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str
     out["business_days_waiting"] = getattr(producer, "business_days_waiting", None)
     out["has_owner"] = getattr(producer, "has_owner", None)
     out["products_count"] = len(producer.products or [])
+    # The ids and links the draft edit tools take (16/12/2026): the logo, the
+    # gallery, and each product and event by id.
+    out["logo_url"] = producer.logo_url
+    gallery: Any = producer.images or []
+    out["images"] = [str(u) for u in gallery]
+    out["products"] = [
+        {"id": str(p.id), "name": p.name}
+        for p in sorted(producer.products or [], key=lambda p: str(p.name))[
+            :_MAX_LISTED
+        ]
+    ]
+    events = (
+        ctx.db.query(Event)
+        .filter(Event.producer_id == producer_id)
+        .order_by(Event.event_date)
+        .limit(_MAX_LISTED)
+        .all()
+    )
+    out["events"] = [
+        {
+            "id": str(e.id),
+            "title": e.title,
+            "event_date": _json_value(e.event_date),
+            "start_time": mcp_admin_reads.event_start_time(e),
+        }
+        for e in events
+    ]
+    out.update(mcp_admin_reads.business_extras(ctx.db, producer))
     # Whether the consent screenshot exists, not its address: the image is
     # someone's private chat and stays on /admin (Fable review 10/12, finding 7).
     out["has_consent_screenshot"] = bool(
@@ -277,6 +319,7 @@ def search_leads(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]
         data = row.model_dump(mode="json")
         item = {field: data.get(field) for field in LEAD_FIELDS}
         match = data.get("matching_draft")
+        item["status_he"] = mcp_admin_reads.lead_status_he(item.get("status"))
         item["matching_draft"] = (
             {"id": match["id"], "name": match["name"], "status": match["status"]}
             if match
@@ -352,6 +395,8 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "list_pending_businesses",
         "title": "Review queue",
+        # MEH-4612: hosts with MCP Apps draw the queue as cards (read-only).
+        "_meta": mcp_apps_admin.TOOL_META,
         "description": (
             "Businesses waiting for the admin's review, oldest first, with how "
             "many business days each has waited and whether an owner account "
@@ -365,7 +410,9 @@ TOOLS: list[dict[str, Any]] = [
         "title": "Find a business (admin)",
         "description": (
             "Search businesses in every status (drafts included) by name, city, "
-            "slug or phone. Returns ids for admin_get_business."
+            "slug, phone, Instagram, website or contact email (case-insensitive); "
+            "total is the number of matches before the limit. Returns ids for "
+            "admin_get_business."
         ),
         "inputSchema": {
             "type": "object",
@@ -454,6 +501,7 @@ ADMIN_SERVER = McpServer(
         **SCAN_HANDLERS,
     },
     instructions=INSTRUCTIONS,
+    ui_resources=mcp_apps_admin.ADMIN_UI_RESOURCES,
     server_info={
         "name": "mehamakor-admin",
         "title": "מהמקור — ניהול",

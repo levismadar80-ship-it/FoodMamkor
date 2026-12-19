@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { favoriteRow } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 // MEH-996 audit finding (family 4 — silent failure paths, MEH-977 class):
 // 1. FavoritesClient: the favorites fetch had `.catch(() => {})` +
@@ -62,19 +62,27 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import api from "@/lib/api";
+import { ensureFavoritesLoaded, resetFavoritesCache } from "@/lib/favorites-cache";
 import FavoritesClient from "@/app/[locale]/favorites/FavoritesClient";
 import AdminAnalyticsPage from "@/app/[locale]/admin/analytics/page";
 
-beforeEach(() => {
+beforeEach(async () => {
+  // MEH-4431: the shared favorites-cache loads once per session, from the same
+  // GET /users/me/favorites the page reads. The retry case queues two `…Once`
+  // answers for the PAGE's reads; it passed only when an earlier case had
+  // already settled the cache, and run first the cache's own read took one of
+  // them. Every case now starts with the cache settled (its load failed, as
+  // api.get's default does), the state a later visit in the session has.
+  api.get.mockReset();
+  resetFavoritesCache();
+  await ensureFavoritesLoaded();
   vi.clearAllMocks();
 });
 
 describe("failed data fetches surface an error, not a misleading state (MEH-996 family 4)", () => {
   it("FavoritesClient: fetch failure shows an error message, NOT the empty state", async () => {
     render(<FavoritesClient />);
-    await waitFor(() =>
-      expect(screen.getByText("error.generic")).toBeTruthy(),
-    );
+    expect(await screen.findByText("error.generic")).toBeTruthy();
     // The misleading "no favorites yet" state must NOT render on error.
     expect(screen.queryByText("favorites.empty_title")).toBeNull();
     expect(screen.queryByText("favorites.empty_cta")).toBeNull();
@@ -97,7 +105,7 @@ describe("failed data fetches surface an error, not a misleading state (MEH-996 
     fireEvent.click(retry);
 
     // error clears and the populated-list hint renders (favorites.length > 0)
-    await waitFor(() => expect(screen.getByText("favorites.list_alerts_hint")).toBeTruthy());
+    expect(await screen.findByText("favorites.list_alerts_hint")).toBeTruthy();
     expect(screen.queryByText("error.generic")).toBeNull();
     // the click triggered at least one more favorites fetch (the retry). Exact
     // count is not asserted: rendering ProducerCard also hydrates the shared
@@ -107,9 +115,7 @@ describe("failed data fetches surface an error, not a misleading state (MEH-996 
 
   it("admin/analytics: fetch failure shows an error message, NOT permanent loading", async () => {
     render(<AdminAnalyticsPage />);
-    await waitFor(() =>
-      expect(screen.getByText("admin.common.error_loading")).toBeTruthy(),
-    );
+    expect(await screen.findByText("admin.common.error_loading")).toBeTruthy();
     expect(screen.queryByText("admin.common.loading")).toBeNull();
   });
 });

@@ -71,12 +71,65 @@ function isOnScreen(node) {
 }
 
 /**
+ * One window scroll listener for every block that is still waiting to be
+ * shown (the home grid wraps each card in one, so N cards used to be N
+ * listeners and N debounce timers per scroll tick). It is added when the first
+ * block subscribes and removed when the last one leaves. Subscribers are
+ * grouped by their wait, and each group has ONE debounce timer, so a block's
+ * check still runs `waitMs` after the scroll stops, as before.
+ * @type {Map<number, { checks: Set<() => void>, id: ReturnType<typeof setTimeout> | undefined }>}
+ */
+const scrollGroups = new Map();
+/** @type {Set<() => void>} */
+const scrollListeners = new Set();
+const onSharedScroll = () => {
+  for (const [waitMs, group] of scrollGroups) {
+    clearTimeout(group.id);
+    group.id = setTimeout(() => {
+      for (const check of [...group.checks]) check();
+    }, waitMs);
+  }
+  for (const onScrolled of scrollListeners) onScrolled();
+};
+/**
+ * @param {number} waitMs
+ * @param {() => void} check run `waitMs` after scrolling stops
+ * @param {() => void} onScrolled run on every scroll tick (cancels the mount check)
+ * @returns {() => void} unsubscribe
+ */
+function subscribeScroll(waitMs, check, onScrolled) {
+  if (scrollListeners.size === 0) {
+    globalThis.addEventListener("scroll", onSharedScroll, { passive: true });
+  }
+  scrollListeners.add(onScrolled);
+  let group = scrollGroups.get(waitMs);
+  if (!group) {
+    group = { checks: new Set(), id: undefined };
+    scrollGroups.set(waitMs, group);
+  }
+  group.checks.add(check);
+  const joined = group;
+  return () => {
+    joined.checks.delete(check);
+    if (joined.checks.size === 0) {
+      clearTimeout(joined.id);
+      if (scrollGroups.get(waitMs) === joined) scrollGroups.delete(waitMs);
+    }
+    scrollListeners.delete(onScrolled);
+    if (scrollListeners.size === 0) {
+      globalThis.removeEventListener("scroll", onSharedScroll);
+    }
+  };
+}
+
+/**
  * MEH-4135: returns true once a block that is on screen (or was never
  * attached) has waited `waitMs` without being shown. Checked after mount and
  * again `waitMs` after each scroll stops, so a block whose observer is dead is
  * shown when it is scrolled to as well; a working observer has shown it by
  * then. Stops listening once the block is shown. The app-hydrated flag for the
- * head gate is components/RevealReady.jsx, which every page has.
+ * head gate is components/RevealReady.jsx, which every page has. The scroll
+ * listener is shared (subscribeScroll above).
  * @param {{ current: HTMLElement | null }} ref
  * @param {number} waitMs
  * @param {boolean} shown
@@ -91,15 +144,14 @@ function useRevealFailsafe(ref, waitMs, shown) {
       const node = ref.current;
       if (!node || isOnScreen(node)) setForced(true);
     };
-    const onScroll = () => {
-      clearTimeout(id);
-      id = setTimeout(check, waitMs);
-    };
+    // A scroll cancels this block's own mount check; the shared group timer
+    // runs `check` waitMs after the scroll stops.
+    const onScrolled = () => clearTimeout(id);
     id = setTimeout(check, waitMs);
-    globalThis.addEventListener("scroll", onScroll, { passive: true });
+    const unsubscribe = subscribeScroll(waitMs, check, onScrolled);
     return () => {
       clearTimeout(id);
-      globalThis.removeEventListener("scroll", onScroll);
+      unsubscribe();
     };
   }, [ref, waitMs, shown]);
   return forced;

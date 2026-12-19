@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
 
@@ -134,7 +135,7 @@ type Rec = { url: string; body: unknown };
 async function stubOverview(page: Page, profile: Record<string, unknown>, posts: Rec[] = []) {
   const json = (r: Route, s: number, b: unknown) =>
     r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/producers/me/dashboard", (r) =>
@@ -145,7 +146,7 @@ async function stubOverview(page: Page, profile: Record<string, unknown>, posts:
   // The three writers. Each records what left the browser; none reaches a server.
   for (const path of ["submit-for-review", "verify-phone", "verify-phone/confirm"]) {
     await page.route(`**/producers/me/${path}`, (r: Route) => {
-      if (r.request().method() !== "POST") return r.continue();
+      if (r.request().method() !== "POST") return r.fallback();
       posts.push({ url: path, body: r.request().postDataJSON() });
       return json(r, 200, path === "submit-for-review" ? { status: "pending" } : {});
     });
@@ -255,7 +256,7 @@ test.describe("Email confirmation from the draft", () => {
     await expect(cta(page)).toHaveCount(0);
     await expect(page.getByText("אמתו את כתובת המייל שלכם — כך נשמור על החשבון שלכם")).toHaveCount(0);
 
-    await row.getByRole("button", { name: "שלחו לי שוב" }).click();
+    await row.getByRole("button", { name: "שלחו לי שוב את מייל האישור" }).click();
     await expect(row.getByTestId("completeness-email-sent")).toHaveText("✓ נשלח!");
     expect(resends).toEqual(["POST"]);
   });

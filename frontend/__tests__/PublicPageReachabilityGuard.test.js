@@ -64,6 +64,8 @@ const LEGAL_FOOTER = ["/terms", "/privacy", "/accessibility"];
  *   redirect — only redirects; never in the sitemap
  */
 const ROUTES = {
+  // MEH-4615: linked from the home category row and the category pages' chip row.
+  "/categories": { kind: "indexed", linkedFrom: ["app/[locale]/home/HomeProducersGrid.jsx", "href={CATEGORIES_PAGE_PATH}"] },
   "": { kind: "home" },
   "/about": { kind: "indexed" },
   "/about/badges": { kind: "indexed" },
@@ -154,6 +156,7 @@ const ROUTES = {
   "/messages": { kind: "noindex" },
   "/my-group-buys": { kind: "redirect" }, // MEH-3698: → /my-orders (MEH-3609 page)
   "/my-orders": { kind: "noindex" }, // MEH-3525: signed-in only
+  "/cart": { kind: "noindex" }, // MEH-4069: browser-local carts
   "/newsletter/confirm": { kind: "noindex" }, // MEH-3300
   "/newsletter/unsubscribe": { kind: "noindex" },
   "/order/[id]": { kind: "noindex" },

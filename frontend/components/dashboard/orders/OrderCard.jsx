@@ -50,6 +50,7 @@ import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
+import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -270,6 +271,9 @@ function OrderHead({ order }) {
           {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
         </p>
       )}
+      {/* Sapir 15-16/12: what the buyer answered to the day-before WhatsApp. Its own
+          line under the time (not beside «מאושרת», which read as a second approval). */}
+      <OrderArrivalLine order={order} />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
         <StatusPill status={order.status} />
         <OrderMeta order={order} />

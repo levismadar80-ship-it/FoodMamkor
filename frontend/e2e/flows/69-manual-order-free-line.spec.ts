@@ -88,6 +88,7 @@ test.describe("manual order with a free line (MEH-4518)", () => {
       await expect(free).toHaveAttribute("data-count", "1");
       await expect.poll(() => shekels(bar)).toBe(menu + CAKE.price);
 
+      await expect(bar).toBeInViewport();
       await bar.click();
       const sheet = board.getByTestId("order-sheet");
       await expect(sheet).toBeVisible();

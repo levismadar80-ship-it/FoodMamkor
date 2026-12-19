@@ -76,6 +76,22 @@
 #     vacation/after-hours). The copy must equal what Meta holds, or the
 #     body-vs-class tests lie. Rewording means a new template version in WhatsApp
 #     Manager plus Sapir's word-for-word OK; until then these lines record it.
+#
+# ADDED 15/12/2026 (pickup confirm, PR #6638, Refs MEH-4467)
+#
+#   slash-gender · /ה   (services/whatsapp_template_bodies.py META_BUTTONS)
+#     The quick-reply button «אני מגיע/ה לאסוף» of product_order_tomorrow_v3,
+#     as Sapir approved it word for word (15/12 23:03) and as it was submitted
+#     to Meta. A button is first person, so the generic plural does not fit.
+#     Changing it is a template edit in WhatsApp Manager plus her OK.
+#
+# ADDED 16/12/2026 (pickup «לא מסתדר לי», PR #6668, Refs MEH-4467)
+#
+#   slash-gender · /ה ×2 (services/whatsapp_template_bodies.py)
+#     product_order_tomorrow_v4 repeats the same button «אני מגיע/ה לאסוף» and
+#     names it in its body line («אשרו בכפתור «אני מגיע/ה לאסוף»»). Approved
+#     by Sapir (16/12, «מאשרת») and submitted to Meta 15/12 23:21Z. The body
+#     quotes the button label, so it must match it.
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
@@ -99,6 +115,9 @@ backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
+backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
+backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
+backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
 frontend/messages/he.json	feminine-address	אלייך
 frontend/messages/he.json	licensed-term	מורשה

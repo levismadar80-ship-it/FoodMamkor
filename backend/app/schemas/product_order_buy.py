@@ -9,7 +9,8 @@ Does NOT: carry a price in any buyer request — the server reads every price
           address on the buyer view: that page opens with a token alone.
 Related:  app/routers/product_order_buyer.py, app/routers/
           product_order_business.py, app/models/product_orders.py
-History:  MEH-3263 (creation; stage 2b of MEH-3216)
+History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-4296 (BulkActionIn /
+          BulkActionOut: one move on several orders)
 """
 
 import re
@@ -19,6 +20,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.constants import PICKUP_CODE_PATTERN  # MEH-4443
 from app.limits import cap_list
 from app.models.product_orders import (
     PRODUCT_ORDER_CHANNELS,
@@ -116,7 +118,7 @@ class OrderCreateIn(BaseModel):
     )
     fulfilment: Fulfilment
     slot_start: datetime
-    customer_name: str = Field(..., max_length=120)
+    customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
     phone: str = Field(..., min_length=9, max_length=20)
     # MEH-3680: optional only for a logged-in buyer whose account phone is
     # verified and equals `phone`; create_order demands it from everyone else.
@@ -350,6 +352,12 @@ class BusinessOrderOut(_OrderOut):
     owner_note: str | None = None
     # MEH-3962: when the business marked the order paid; None = not marked.
     paid_at: datetime | None = None
+    # Sapir 15/12: the buyer tapped «אני מגיע/ה לאסוף»; None = not confirmed.
+    arrival_confirmed_at: datetime | None = None
+    # Sapir 16/12: when a reminder with the buttons went out; None = never.
+    arrival_asked_at: datetime | None = None
+    # Sapir 16/12: the buyer tapped «לא מסתדר לי»; None = not.
+    arrival_cant_at: datetime | None = None
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
@@ -479,6 +487,37 @@ class DeclineIn(NoteIn):
     )
 
 
+# MEH-4296: how many orders one bulk move may name. One business day's board
+# fits (the board pages open orders by 50); more is a second tap.
+BULK_ORDERS_MAX = 50
+BULK_ORDERS_DETAIL = f"אפשר לעדכן עד {BULK_ORDERS_MAX} הזמנות בפעם אחת"
+
+
+class BulkActionIn(BaseModel):
+    """MEH-4296: «אישור» or «מוכנה» on the orders the business ticked. Each
+    order goes through the same move as its own button, one by one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["confirm", "ready"]
+    order_ids: list[UUID] = Field(min_length=1, max_length=BULK_ORDERS_MAX)
+
+    @field_validator("order_ids", mode="before")
+    @classmethod
+    def _cap_ids(cls, value: Any) -> Any:
+        # MEH-3022: the Hebrew sentence before pydantic's English max_length.
+        return cap_list(value, BULK_ORDERS_MAX, BULK_ORDERS_DETAIL)
+
+
+class BulkActionOut(BaseModel):
+    """The orders that moved, as the board shows them, and how many of the
+    ticked ones were left as they were (a move not open to them now, a price
+    to set after weighing, an hour to agree: each needs its own card)."""
+
+    orders: list[BusinessOrderOut]
+    skipped: int
+
+
 class ProposeChangeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -515,4 +554,4 @@ class HandedIn(BaseModel):
 
     # The four digits the buyer says at the counter. Optional: a delivery has
     # no counter, and a buyer who lost her code is known by name and phone.
-    pickup_code: str | None = Field(default=None, pattern=r"^[0-9]{4}$")
+    pickup_code: str | None = Field(default=None, pattern=PICKUP_CODE_PATTERN)

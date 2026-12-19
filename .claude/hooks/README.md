@@ -8,7 +8,7 @@ fail-open when dependencies are missing.
 
 | File | Event | Trigger | Action |
 |------|-------|---------|--------|
-| `session-start.sh` | SessionStart | Every new session | Injects branch + HANDOFF context into Claude's context window |
+| `session-start.sh` | SessionStart | Every new session | Injects branch + HANDOFF context into Claude's context window; first, a «SKILLS NOT LOADED» warning when `scripts/check-skill-links.mjs` finds a `.claude/skills` link stored as a text file |
 | `check-rtl.sh` | PreToolUse | Edit / Write / MultiEdit | Blocks physical RTL classes (`left-*`, `right-*`, `ml-*`, `mr-*`, `pl-*`, `pr-*`) |
 | `check-bash-safety.sh` | PreToolUse | Bash | Blocks dangerous DDL (`DROP TABLE`, `DROP COLUMN`, `TRUNCATE`) and destructive filesystem commands (`rm -rf /`, `rm -rf ~`) |
 | `protect-lint-config.sh` | PreToolUse | Edit / Write / MultiEdit | MEH-442 + MEH-466: blocks edits to lint configs (`frontend/.eslintrc.*`, `frontend/eslint.config.*`), `.claude/settings.json`, and itself. For `backend/pyproject.toml` — **section-aware** (MEH-466): blocks only `[tool.ruff*]` section changes; allows `[project]` deps, `[dependency-groups]`, `[tool.uv]`, comments. Prevents AI from disabling MEH-441 lint guardrails. |
@@ -109,7 +109,7 @@ Measured with `time bash .claude/hooks/<script>.sh < sample.json`:
 
 | Hook | Typical runtime |
 |------|----------------|
-| `session-start.sh` | ~80ms |
+| `session-start.sh` | ~90ms (incl. the skill-links check, measured 16/12) |
 | `check-rtl.sh` | ~30ms |
 | `check-bash-safety.sh` | ~25ms |
 | `protect-lint-config.sh` | ~13ms (non-protected path); ~23ms (Write on backend/pyproject.toml); ~36ms (Edit on backend/pyproject.toml — MEH-466 section-aware) |
