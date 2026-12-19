@@ -6,6 +6,8 @@ paths:
   - "frontend/**/*.test.*"
   - "frontend/**/*.spec.*"
   - "frontend/playwright.config.*"
+  - "frontend/scripts/qa-*.mjs"
+  - "scripts/qa/**"
   - "frontend/vitest.config.*"
   - "scripts/checks/**"
 ---
@@ -190,3 +192,108 @@ run it locally: `npx playwright test <spec> --project=desktop
   the worker lands before React's next render (CI run 49590841875). Use
   `nextCall` + `untilCalled` (`frontend/__tests__/helpers/next-call.js`); it
   fails at the test timeout if the call never comes.
+
+---
+
+<!-- Moved from testing.md (MEH-4736): headings and text unchanged -->
+
+## A test runs the code; it does not read it as text (MEH-3531)
+
+A test that opens a source file and asserts a string is in it (`readFileSync`
+on `components/**`, `read_text()` on `backend/app/**`) breaks on every
+refactor and passes on most bugs; Google calls it a change-detector test.
+
+- **New test → behaviour.** Render, call, request, then assert what came out.
+  Read source text only where nothing runs it (a config shape, a registry
+  entry, a docs link) — and say so in one comment line.
+- **An existing source-text test that breaks** is replaced by a behavioural
+  test or by a lint rule, not patched to the new text.
+- A guard in `scripts/checks/` is source-text by nature and is not covered
+  here.
+
+---
+
+## Tests that pass for the wrong reason (MEH-3295)
+
+**A test input is never edited so the test passes (Sapir 10/12).** When a
+realistic input fails, the code is fixed. Adding a digit next to a time
+written in words («שעתיים וחצי, שעה 2.5») hid the pricing reader's bug
+from every run. A fixture that stands for what users write is copied from
+what a user wrote (workflow rule 47).
+
+A green test is evidence only if it would go red when the code broke. Four
+mechanical checks, then one rule for the threads:
+
+- **A vitest test with no `expect` fails** (`expect.requireAssertions`).
+  "Does not throw" is `expect(() => fn()).not.toThrow()`. Never switch it off.
+- **`scripts/checks/test-honesty-guard.sh`** (blocking; its header lists what
+  it fails). "Not raising is the behaviour" → `# no-assert: <reason>`.
+  `test-honesty-baseline.txt` only shrinks.
+- **Mutation testing on the money-and-permissions set** (`[tool.mutmut]
+  only_mutate` in `backend/pyproject.toml`). A PR that changes one of those
+  files runs `bash scripts/mutation/run.sh` (≈1 h) and pastes its table under
+  `## Mutation`; `mutation-guard.sh` fails without it, and since MEH-4448 also
+  fails a section with no `TOTAL |` line or with a VOID / INCOMPLETE verdict: a
+  run that did not run is fixed, never written up as «not measured». Every `NEW SURVIVOR` is
+  killed by a new test or explained in `backend/mutation-survivors.txt`.
+- **Property tests for pure money and date math** (Hypothesis,
+  `tests/test_meh3295_properties.py`). A new fee, rounding, cap or
+  business-day function gets a rule checked against an independent oracle,
+  not only examples.
+- A strict xfail or skip whose card is Done/Canceled has outlived its reason:
+  the weekly scan opens a card for it.
+
+---
+
+## A sweep of "every page" starts from the route table (design pass 3, 10/12)
+
+A design or QA pass that claims to cover the whole site takes its page list
+from the route table in `docs/FEATURES.md`, never from the menus or memory.
+The table is complete by construction (`features-route-guard.sh` fails a PR
+that adds a page without a row). Pages reached only from an email or WhatsApp
+link appear in no menu. On 10/12 a list built from the menus said «67 pages»
+and missed 37 of the 108 that were not the owner dashboard or `dev/`.
+
+- Every row gets a sample URL that was opened, or `skip <route> -- <reason>`.
+  `node scripts/qa/sweep-coverage.mjs <list>` names every route with neither
+  and exits 1. Its self-test: `node --test scripts/qa/sweep-coverage.test.mjs`.
+- The runner is `node scripts/qa/discovery-sweep.mjs --base <url>` (15/12):
+  it opens every row at 390, 768, 1024 and 1280, measures each screen and
+  compares the widths, writes that list
+  and `flagged.md`, and prints this coverage line. What it measures and what
+  the reader still checks by eye: `docs/qa/discovery-page-checklist.md`.
+- A page that answered 404 or showed the not-found page was not checked. A
+  local seed without that category, diet or region does not count as the page
+  working: seed it, or say which pages were not seen. Measured 10/12:
+  `/producers/bakery` was 404 locally (the seed has no «bakery»), and pass 2
+  counted it as checked.
+- The count in the reply comes from the tool's line («routes in
+  docs/FEATURES.md: N · covered … · not covered …»), not from the list's
+  length.
+
+## QA-artifacts screenshot size discipline (MEH-1156)
+
+### QA screenshots live outside the repo (MEH-3534 — the 2 MB-per-PR cap is now 0)
+
+Screenshots and recordings are **never committed**. 242 MB of them had reached
+the tip of staging by 20/11; the old ones are in history at the commit named in
+[docs/media-archive.md](../../docs/media-archive.md).
+
+- Capture into `qa-artifacts/MEH-XXXX/` as before (the `qa-*.mjs` scripts
+  write there; `.gitignore` keeps the images out), compress with
+  `node scripts/compress-qa-screenshots.mjs qa-artifacts/MEH-XXXX/` (from
+  `frontend/`; WebP q80, ≤ 1440 px), **read** them, then upload them to the
+  card's evidence folder `QA-evidence/MEH-XXXX` in the project Drive (parent
+  folder id `16cZYv36Y0EoMTCzggHXZU-d2xvPLn4MW`; Google Drive connector,
+  `create_file` with a file reference; Sapir's choice 21/11).
+- The PR body carries `Screenshots: <https link to that folder>` (or a
+  `## Screenshots` section with the links). `pr-evidence-guard.sh` checks it
+  for every UI PR (rule 23).
+- `scripts/checks/heavy-media-guard.sh` fails any image or video tracked
+  outside `frontend/public/`, `frontend/e2e/visual/`,
+  `logo/` and `docs/research/screenshots/2026-05/`. A new folder that the
+  product or a test really reads goes into its `ALLOW_RE`, with the reason.
+- Text evidence (`.md`, `.json`, `.log`) still goes in `qa-artifacts/MEH-XXXX/`.
+- No Drive connector in the session → say so in the PR body, describe what
+  each screenshot showed, and leave the `Screenshots:` line for the session
+  that can upload; never commit the images to get past the guard.
