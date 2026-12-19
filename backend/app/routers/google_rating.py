@@ -34,9 +34,10 @@ import threading
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -185,7 +186,7 @@ def get_google_rating(
         .first()
     )
     if row is None:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     place_id = row[0]
     # MEH-2886 chunk 3: the DB is done — give the connection back BEFORE the
@@ -291,7 +292,7 @@ def get_google_place_candidates(
         .first()
     )
     if row is None:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     name, city = row
     # MEH-2886 chunk 3: release the connection before the Google call (same
     # reason as get_google_rating above).
@@ -333,7 +334,7 @@ def put_google_place_id(
         .first()
     )
     if producer is None:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     producer.google_place_id = body.google_place_id  # type: ignore[assignment]
     db.commit()
     return GooglePlaceIdOut(google_place_id=producer.google_place_id)

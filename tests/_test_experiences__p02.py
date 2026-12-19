@@ -13,6 +13,7 @@ from _test_experiences__common import _make_experience  # noqa: F401
 from _test_experiences__common import _make_host  # noqa: F401
 from _test_experiences__common import _mock_moderation  # noqa: F401
 from _test_experiences__common import _payload  # noqa: F401
+from app.api_errors import detail_text
 
 # ---------- Owner-only editing ----------
 
@@ -328,7 +329,7 @@ class TestExperienceMinParticipants:
             headers=auth_header(host),
         )
         assert resp.status_code == 422
-        assert resp.json()["detail"] == "המינימום לא יכול להיות גדול מהמקסימום"
+        assert detail_text(resp.json()["detail"]) == "המינימום לא יכול להיות גדול מהמקסימום"
 
     def test_public_list_carries_min(self, client, db):
         host = _make_host(db)
