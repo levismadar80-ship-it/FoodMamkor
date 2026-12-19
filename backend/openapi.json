@@ -337,6 +337,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -389,6 +390,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -565,6 +567,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -888,6 +891,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -3287,6 +3291,53 @@
         "title": "BulkActionOut",
         "type": "object"
       },
+      "BulkOfferOut": {
+        "description": "A business's quantity price from one open group buy (Topaz 16/12):\none order of at least `min_units` pays `price_per_unit`. Set by\noffer_supply.attach_bulk_offers on GET /producers only.",
+        "properties": {
+          "group_buy_id": {
+            "format": "uuid",
+            "title": "Group Buy Id",
+            "type": "string"
+          },
+          "min_units": {
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price_per_unit": {
+            "title": "Price Per Unit",
+            "type": "string"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "group_buy_id",
+          "min_units",
+          "price_per_unit"
+        ],
+        "title": "BulkOfferOut",
+        "type": "object"
+      },
       "BusinessCustomerOut": {
         "description": "MEH-3561: one customer of the business, grouped by phone.",
         "properties": {
@@ -3805,7 +3856,6 @@
           "instagram": {
             "anyOf": [
               {
-                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -4472,6 +4522,7 @@
           "emoji": {
             "anyOf": [
               {
+                "maxLength": 10,
                 "type": "string"
               },
               {
@@ -4481,6 +4532,7 @@
             "title": "Emoji"
           },
           "name": {
+            "maxLength": 100,
             "title": "Name",
             "type": "string"
           },
@@ -4555,6 +4607,7 @@
           "emoji": {
             "anyOf": [
               {
+                "maxLength": 10,
                 "type": "string"
               },
               {
@@ -4564,6 +4617,7 @@
             "title": "Emoji"
           },
           "name": {
+            "maxLength": 100,
             "title": "Name",
             "type": "string"
           }
@@ -5382,6 +5436,7 @@
       "DeliveryAreaCreate": {
         "properties": {
           "city": {
+            "maxLength": 100,
             "title": "City",
             "type": "string"
           },
@@ -6290,6 +6345,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -6826,6 +6882,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -6990,6 +7047,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -8057,6 +8115,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -11820,6 +11879,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -14804,7 +14864,6 @@
           "instagram": {
             "anyOf": [
               {
-                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -15057,6 +15116,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -15068,6 +15128,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -17897,6 +17958,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -17931,6 +17993,7 @@
           },
           "delivery_area_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -17939,6 +18002,7 @@
           },
           "delivery_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -17972,6 +18036,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -17983,6 +18048,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -18033,6 +18099,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -18148,6 +18215,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -18249,6 +18317,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -18260,6 +18329,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -18335,6 +18405,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "business_days_waiting": {
             "default": 0,
@@ -19798,6 +19878,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -19885,6 +19966,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -19915,6 +19997,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -20036,6 +20119,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -20063,6 +20147,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -20210,6 +20295,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -20418,6 +20504,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -20623,6 +20710,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -20634,6 +20722,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -20872,6 +20961,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
@@ -21986,6 +22085,16 @@
             "title": "Avg Rating",
             "type": "number"
           },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -22740,6 +22849,7 @@
           "label": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -23285,6 +23395,7 @@
           "label": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -24029,6 +24140,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
@@ -25706,6 +25827,7 @@
           },
           "delivery_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -25945,6 +26067,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -26142,6 +26265,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -26229,6 +26353,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -26259,6 +26384,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -26380,6 +26506,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -26407,6 +26534,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -26542,6 +26670,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -26750,6 +26879,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -26955,6 +27085,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -26966,6 +27097,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -27334,6 +27466,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -28882,6 +29015,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {

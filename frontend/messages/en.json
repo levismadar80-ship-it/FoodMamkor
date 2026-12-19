@@ -1406,6 +1406,9 @@
         "overflow_aria": "Show {count} more badges",
         "overflow_heading": "More about this business"
       },
+      "bulk_unit_fallback": "units",
+      "bulk_offer": "Bulk price on {product}: from {units} {unit} in one order, {price} per unit",
+      "bulk_offer_no_product": "Bulk price: from {units} {unit} in one order, {price} per unit",
       "favorites_count_short": "{count, plural, one {1 saved} other {# saved}}"
     },
     "offer": {
