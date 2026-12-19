@@ -761,10 +761,11 @@ export default function ReviewsSection({
                       {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS) && (
                         <span
                           className="ms-2 text-sm font-normal text-fg-muted"
-                          dir="ltr"
                           data-testid="review-date"
                         >
-                          {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}
+                          {/* dir="ltr" on the date alone: on this span it made ms-2 a
+                              left margin, and the date touched the name (MEH-4605). */}
+                          <bdi dir="ltr">{formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}</bdi>
                         </span>
                       )}
                     </p>
