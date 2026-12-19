@@ -229,6 +229,8 @@ export default function Footer({ year }) {
     // popovers. The label repeats the page's approved H1 (about_badges.h1) —
     // its own key, because about_badges is a server-only namespace.
     { href: "/about/badges", label: t("nav.footer.badges") },
+    // MEH-4406: the shopper FAQ on /about (HubFaq, anchor #faq).
+    { href: "/about#faq", label: t("nav.footer.faq_shoppers") },
     // MEH-1160: reader-facing share page — the site-level viral loop.
     // MEH-2827 PR 5: /share became the «ספרו עלינו» section of /recommend
     // (/share 308s there too); the label is unchanged.

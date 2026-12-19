@@ -499,7 +499,6 @@ duplicate	4	נשמר ✓
 duplicate	4	ספרו עלינו
 duplicate	4	צמחוני
 duplicate	4	רכיבים
-duplicate	4	שאלות נפוצות
 duplicate	4	שומרת…
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
@@ -512,6 +511,7 @@ duplicate	5	נסו שוב
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
+duplicate	5	שאלות נפוצות
 duplicate	5	שולחים…
 duplicate	5	שומרים…
 duplicate	5	שליחה

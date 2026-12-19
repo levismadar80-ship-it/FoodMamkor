@@ -151,8 +151,12 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
   );
 }
 
-/** @param {{ updated?: string }} props  updated: the «עודכן» month, from lib/page-dates (MEH-4459) */
-export default function AboutPage({ updated }) {
+/**
+ * @param {{ updated?: string, faq?: import("react").ReactNode }} props
+ *   updated: the «עודכן» month, from lib/page-dates (MEH-4459).
+ *   faq: the shopper FAQ (server HubFaq, MEH-4406), shown before the close.
+ */
+export default function AboutPage({ updated, faq }) {
   const t = useTranslations("about.consumer");
   // MEH-534: cross-link label to the /about/process page (process namespace).
   const tProcess = useTranslations("process");
@@ -684,6 +688,11 @@ export default function AboutPage({ updated }) {
           </div>
         </FadeInSection>
       )}
+
+      {/* ======== 06b — Shopper FAQ (MEH-4406) ======== */}
+      {/* The questions a shopper asks before buying (Edentory's home FAQ, 14/12).
+          A server slot, so its FAQPage JSON-LD is in the first HTML. */}
+      {faq && <div className="bg-background pt-9 md:pt-14">{faq}</div>}
 
       {/* ======== 07 — Close (consumer-primary CTA · business demoted) ======== */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-primary text-background py-12 md:py-20 scroll-mt-24">
