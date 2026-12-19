@@ -149,6 +149,15 @@ touched (21/11):
 when the line is missing.
 
 ## Conventions specific to this dir
+- **Text limits come from the server, counted the way it counts** (MEH-4443).
+  A free-text field takes its cap from `lib/server-constants.json`
+  (`SHARED.field_max.<Schema>.<field>`, or a named scalar such as
+  `product_group_name_max`), never a number of its own, and spreads
+  `serverTextLimit(max)` from `lib/server-text-limit.js` instead of
+  `maxLength`: the server counts code points, HTML counts UTF-16 units. It
+  trims only the text an edit added, never text already there.
+  `scripts/checks/maxlength-literal-ratchet.sh` counts the `maxLength`
+  literals left; it does not see a number hidden in a constant.
 - **Imports**: `useAuth` from `@/lib/auth-context`, `api` from `@/lib/api`.
   Translations via `useTranslations` / `useLocale` from `next-intl` — the
   only i18n mechanism (see Gotchas). A page gets only the namespaces it reads
