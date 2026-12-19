@@ -228,6 +228,8 @@ class McpServer:
     validators: dict[str, Any] = field(init=False, repr=False, compare=False)
     # Tools marked readOnlyHint: their answers drop null fields (_compact).
     read_only: frozenset[str] = field(init=False, repr=False, compare=False)
+    # Tools an MCP Apps card draws: their text leaves out card-only fields.
+    card_tools: frozenset[str] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # MEH-2109: one compiled validator per tool, built once at import.
@@ -246,6 +248,15 @@ class McpServer:
                 tool["name"]
                 for tool in self.tools
                 if (tool.get("annotations") or {}).get("readOnlyHint") is True
+            ),
+        )
+        object.__setattr__(
+            self,
+            "card_tools",
+            frozenset(
+                tool["name"]
+                for tool in self.tools
+                if ((tool.get("_meta") or {}).get("ui") or {}).get("resourceUri")
             ),
         )
 
@@ -320,8 +331,31 @@ def compact_read_result(tool: str, payload: dict[str, Any]) -> dict[str, Any]:
 MAX_RESULT_BYTES = 20_000
 
 
-def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
-    text = json.dumps(payload, ensure_ascii=False)
+# Fields only the MCP Apps card draws (a photo, a map point). The model reads
+# the text; the card reads structuredContent, which keeps them (Topaz
+# 19/12/2026: a concise answer for the model, MCP Apps' content/structured
+# split). An image URL alone is ~130 bytes on every card.
+_CARD_ONLY_FIELDS = frozenset({"image", "lat", "lng"})
+
+
+def _without_card_fields(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: _without_card_fields(sub)
+            for key, sub in value.items()
+            if key not in _CARD_ONLY_FIELDS
+        }
+    if isinstance(value, list):
+        return [_without_card_fields(item) for item in value]
+    return value
+
+
+def _tool_result(
+    payload: dict[str, Any], *, is_error: bool, card: bool = False
+) -> dict[str, Any]:
+    text = json.dumps(
+        _without_card_fields(payload) if card else payload, ensure_ascii=False
+    )
     if len(text.encode()) > MAX_RESULT_BYTES:
         logger.warning("mcp result over budget bytes=%d", len(text.encode()))
     result: dict[str, Any] = {
@@ -381,7 +415,9 @@ def _run_tool(
         payload = server.handlers[name](ctx, arguments)
         if name in server.read_only:
             payload = compact_read_result(name, payload)
-        return _tool_result(payload, is_error=False), "ok"
+        return _tool_result(
+            payload, is_error=False, card=name in server.card_tools
+        ), "ok"
     except ToolInputError as exc:
         # A tool-level error the model can read and correct (spec: isError).
         return _tool_result({"error": str(exc)}, is_error=True), "input_error"

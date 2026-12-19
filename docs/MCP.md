@@ -754,9 +754,15 @@ large servers (GitHub, Cloudflare) did:
    Not the field list (that is the answer) and not the history (that is the
    code comment).
 
-Next ideas, not done: a `concise` answer mode for search (no image, no
-map point when no card is shown), and fewer default tools for clients
-without tool search.
+10. **Card fields stay out of the text.** A tool drawn as an MCP Apps card
+    sends `image`, `lat`, `lng` in `structuredContent` (the card) and not in
+    the text the model reads (`_CARD_ONLY_FIELDS`).
+11. **Fewer tools on request.** `?tools=read` on the server URL lists only
+    the read-only tools, `?tools=a,b` only those names (as GitHub's server
+    does), for a client without tool search. Calls still reach every tool.
+12. **Measure.** `scripts/mcp/agent_questions.py` prints the tokens each real
+    question cost, beside right/wrong (the eval step of Anthropic's
+    mcp-builder skill). Run it before and after a change to the tools.
 
 ## Decisions and why
 
