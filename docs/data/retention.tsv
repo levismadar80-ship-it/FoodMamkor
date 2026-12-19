@@ -29,3 +29,4 @@ product_order_destination_deliveries	keep:the record of which order copies went 
 product_option_groups	keep:the business's own add-on groups (menu text); deleted with the business (ON DELETE CASCADE)	backend/app/models/catalog.py
 product_option_links	keep:which dishes use which add-on group; deleted with the dish or the group (ON DELETE CASCADE)	backend/app/models/catalog.py
 ai_visibility_runs	keep:a business's AI-visibility test results, read by its insights card and the next run's comparison; rows go with the business (ON DELETE CASCADE)	backend/app/models/ai_visibility.py
+business_push_subscriptions	keep:one row per browser that hears new orders, while it is on; deleted when turned off, when the push service answers 404/410, and with the business or the account (ON DELETE CASCADE)	backend/app/services/business_push.py

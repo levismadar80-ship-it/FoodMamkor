@@ -28,6 +28,7 @@ from app.routers import (
     auth,
     auth_register_producer,
     auth_google_code,
+    business_push,  # MEH-4650
     business_suggestions,
     catalog_connections,  # ADR-044 phase 2
     category_requests,
@@ -260,6 +261,8 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_order_owner_add.router)  # MEH-4200
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
+    # MEH-4650: the owner's «new order» Web Push switch. Same flag.
+    app.include_router(business_push.router)
     # MEH-3962: the business's payment log on an order (deposit, balance).
     app.include_router(product_order_payments.router)
     # MEH-3962: «סיכום החודש», the owner's month and the accountant's file.

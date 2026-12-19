@@ -1,7 +1,7 @@
 """ai_visibility_runs: how 10 test businesses appear in Gemini and Claude answers
 
 Revision ID: d5b9f3c7e2a1
-Revises: b3e7d1a9c5f2
+Revises: c5c6b6e6da62
 Create Date: 2026-12-14 18:00:00.000000+00:00
 
 AI-visibility test (Sapir, 13/12/2026: «לפתוח»): for a business, the customer
@@ -19,7 +19,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "d5b9f3c7e2a1"
-down_revision: Union[str, None] = "b3e7d1a9c5f2"
+down_revision: Union[str, None] = "c5c6b6e6da62"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

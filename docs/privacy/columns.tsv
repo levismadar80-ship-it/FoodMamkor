@@ -1009,6 +1009,7 @@ product_order_payments.created_at	orders	when the business logged the payment
 product_order_payments.updated_at	orders	when the payment row last changed
 product_order_payments.created_by	orders	the owner or staff member who logged it
 product_orders.paid_at	orders	an order from a business
+product_orders.arrival_confirmed_at	orders	an order from a business (when the buyer confirmed she is coming to pick it up)
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
 producers.video_provider	business	a business page video link and its review state (MEH-339)
 producers.video_id	business	a business page video link and its review state (MEH-339)
@@ -1149,3 +1150,10 @@ producer_search_terms_monthly.clicked	cookies	a search typed on the site, counte
 producer_search_terms_monthly.contacted	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.created_at	not-personal	row creation time for business-level monthly search aggregates, no individual visitor data
 producer_search_terms_monthly.updated_at	not-personal	row update time for business-level monthly search aggregates, no individual visitor data
+business_push_subscriptions.id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.producer_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.user_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.endpoint	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.subscription	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.created_at	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.updated_at	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
