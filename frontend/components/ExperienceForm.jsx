@@ -42,6 +42,7 @@ import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -712,14 +713,15 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       />
       {!form.is_course && !form.by_arrangement && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input
+          <DateField
+            size="md"
             id="experience-date"
             label={t("field_date")}
-            type="date"
             value={form.event_date}
-            onChange={setField("event_date")}
+            onChange={(v) => setField("event_date")({ target: { value: v } })}
             required
-            error={fieldErrors.event_date}
+            helperText={fieldErrors.event_date}
+            invalid={Boolean(fieldErrors.event_date)}
           />
           <TimeOfDaySelect label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
         </div>

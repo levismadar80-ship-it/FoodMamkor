@@ -94,6 +94,11 @@ vi.mock("@/components/HolidayIcon", () => ({ default: () => null }));
 vi.mock("@/components/ProfileCompletenessCard", () => ({
   default: () => <div data-testid="completeness-card" />,
 }));
+// MEH-4463 (15/12): the questions customers ask, as their own card once the
+// checklist is gone. Its empty state is its own test (CustomerQuestionsCard).
+vi.mock("@/components/producer/CustomerQuestionsCard", () => ({
+  default: () => <div data-testid="questions-card" />,
+}));
 // Admin request-changes banner is out of scope (its position is pinned
 // elsewhere); stub so the test doesn't depend on its internals.
 vi.mock("@/app/[locale]/producer/dashboard/ChangesRequestedBanner", () => ({
@@ -224,5 +229,15 @@ describe("Producer dashboard — conditional card order (MEH-1134)", () => {
     // every state) before asserting the completeness card's absence.
     await screen.findByText("availability.heading");
     expect(screen.queryByTestId("completeness-card")).not.toBeInTheDocument();
+    // MEH-4463: the customer questions are not lost with the checklist.
+    expect(screen.getAllByTestId("questions-card")).toHaveLength(1);
+  });
+
+  it("approved + incomplete → the questions stay inside the checklist, no second card", async () => {
+    producerStatus = "approved";
+    profileFixture = incompleteProfile;
+    render(<ProducerDashboardPage />);
+    await screen.findByTestId("completeness-card");
+    expect(screen.queryByTestId("questions-card")).not.toBeInTheDocument();
   });
 });

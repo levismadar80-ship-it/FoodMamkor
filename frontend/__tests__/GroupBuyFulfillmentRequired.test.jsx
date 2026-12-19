@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 
 // MEH-2453 (MEH-2435 chunk 5) — "מתי ואיך מקבלים" is required on the create
 // form. MEH-2651 split it into two boxes, pickup and delivery; at least one is
@@ -60,7 +61,7 @@ async function openForm() {
   // The submit handler builds an ISO deadline, so the date must be a real one.
   // MEH-3955: a date field and 24-hour selects, not one datetime-local.
   const deadline = screen.getByTestId("gb-deadline");
-  fireEvent.change(deadline.querySelector('input[type="date"]'), { target: { value: "2099-01-01" } });
+  pickDate(deadline.querySelector('button[data-value]'), "2099-01-01");
   setTime(deadline.querySelector("[data-time-value]"), "12:00");
   return { pickup, delivery, form: pickup.closest("form") };
 }

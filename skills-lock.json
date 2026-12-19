@@ -181,11 +181,6 @@
       "sourceType": "github",
       "computedHash": "0ff5fb9b8e683a6bfca60d98a6cf67eb351c4645d7d1e867aabf2cfcf78a0cca"
     },
-    "hebrew-tailwind-preset": {
-      "source": "skills-il/localization",
-      "sourceType": "github",
-      "computedHash": "c6363f1fc0f9e7295c60ad91f6bf3983e4469b8932d879d7b1f729da4042839b"
-    },
     "israeli-accessibility-compliance": {
       "source": "skills-il/localization",
       "sourceType": "github",
@@ -201,11 +196,6 @@
       "sourceType": "github",
       "computedHash": "42db68da7941ae076dd2ab783a1386e76d10c5ca2c6140d132619f0a86a35f21"
     },
-    "israeli-cyber-regulations": {
-      "source": "skills-il/security-compliance",
-      "sourceType": "github",
-      "computedHash": "0d81b1355e4158f30c96ed8717e8403e69aeee4e2ad22b4cdda563c8c075e73d"
-    },
     "israeli-ecommerce-compliance": {
       "source": "skills-il/security-compliance",
       "sourceType": "github",
@@ -215,11 +205,6 @@
       "source": "skills-il/security-compliance",
       "sourceType": "github",
       "computedHash": "ff211148de907e3ecfde2c9f75ccbd037f6500e9407f27abf85d822704cd16c6"
-    },
-    "israeli-ui-design-system": {
-      "source": "skills-il/localization",
-      "sourceType": "github",
-      "computedHash": "03a197b658716b282eb0a7c8ff6ddc1ef4745270ea3c63cb373303d079139ee9"
     },
     "launch-strategy": {
       "source": "coreyhaines31/marketingskills",
@@ -356,11 +341,6 @@
       "sourceType": "github",
       "computedHash": "1e84bde5d1fa1c6a1e7fddc6b833dec7726ea58196ab6303464355927d902aef"
     },
-    "ui-ux-pro-max": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github",
-      "computedHash": "764d57cbb042b4744c1a939807edd5a31184105c3998b19f4e6aa18773b4f20d"
-    },
     "resolve-conflicts": {
       "source": "local",
       "sourceType": "local",
@@ -370,11 +350,6 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "cd2299d289c210e9f208a6a1234b6f4e6055cb51ec7cbd129f51500555721b10"
-    },
-    "grill-me": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "computedHash": "2fe9f18df4f8153f3f2e7d9523a0969002d2010a2a5fefbaffc1dfed006e5ff8"
     },
     "grilling": {
       "source": "mattpocock/skills",
