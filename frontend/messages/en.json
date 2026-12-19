@@ -770,6 +770,11 @@
     }
   },
   "common": {
+    "date_field": {
+      "choose": "Pick a date",
+      "clear": "Remove date",
+      "cancel": "Close"
+    },
     "weighed_line": {
       "kg": "{kg} kg {name}",
       "grams": "{grams} g {name}"
