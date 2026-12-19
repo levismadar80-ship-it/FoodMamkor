@@ -3412,6 +3412,30 @@
             "title": "Age Declared",
             "type": "boolean"
           },
+          "arrival_asked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Asked At"
+          },
+          "arrival_cant_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Cant At"
+          },
           "arrival_confirmed_at": {
             "anyOf": [
               {
@@ -12491,6 +12515,22 @@
         "title": "MyRestockRequestsOut",
         "type": "object"
       },
+      "MySlotAlertsOut": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/SlotAlertOut"
+            },
+            "title": "Alerts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alerts"
+        ],
+        "title": "MySlotAlertsOut",
+        "type": "object"
+      },
       "NameCheckOut": {
         "description": "GET /producer-name-check (MEH-3086) — at most three matches.",
         "properties": {
@@ -16007,6 +16047,30 @@
           "age_declared": {
             "title": "Age Declared",
             "type": "boolean"
+          },
+          "arrival_asked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Asked At"
+          },
+          "arrival_cant_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Cant At"
           },
           "arrival_confirmed_at": {
             "anyOf": [
@@ -24073,6 +24137,11 @@
           "shabbat_observant": {
             "title": "Shabbat Observant",
             "type": "boolean"
+          },
+          "slot_alerts_waiting": {
+            "default": 0,
+            "title": "Slot Alerts Waiting",
+            "type": "integer"
           },
           "slot_minutes": {
             "title": "Slot Minutes",
@@ -32834,6 +32903,33 @@
         "title": "ReviewsPage",
         "type": "object"
       },
+      "RunRequest": {
+        "description": "Up to MAX_BUSINESSES business slugs, each asked MAX_REPEATS times at most.",
+        "properties": {
+          "repeats": {
+            "default": 2,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "slugs": {
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Slugs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slugs"
+        ],
+        "title": "RunRequest",
+        "type": "object"
+      },
       "SavedEventOut": {
         "properties": {
           "category": {
@@ -33604,6 +33700,100 @@
           "consent"
         ],
         "title": "SheetConnectionCreate",
+        "type": "object"
+      },
+      "SlotAlertIn": {
+        "description": "One slot of the menu's `full_slots`: its start and place.",
+        "properties": {
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          }
+        },
+        "required": [
+          "start",
+          "fulfilment"
+        ],
+        "title": "SlotAlertIn",
+        "type": "object"
+      },
+      "SlotAlertOut": {
+        "properties": {
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          }
+        },
+        "required": [
+          "start",
+          "fulfilment"
+        ],
+        "title": "SlotAlertOut",
         "type": "object"
       },
       "SocialConsentIn": {
@@ -35183,6 +35373,80 @@
         "summary": "Protected Resource",
         "tags": [
           "oauth"
+        ]
+      }
+    },
+    "/admin/ai-visibility/runs": {
+      "get": {
+        "operationId": "list_runs_admin_ai_visibility_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Runs Admin Ai Visibility Runs Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Runs",
+        "tags": [
+          "admin-ai-visibility"
+        ]
+      },
+      "post": {
+        "operationId": "start_runs_admin_ai_visibility_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Start Runs Admin Ai Visibility Runs Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Start Runs",
+        "tags": [
+          "admin-ai-visibility"
         ]
       }
     },
@@ -49820,7 +50084,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {
@@ -56012,6 +56276,204 @@
         "summary": "Create Review Nested",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/producers/{producer_id}/slot-alert": {
+      "delete": {
+        "description": "Cancel. Only the caller's own request; none left is still 204.",
+        "operationId": "delete_slot_alert_producers__producer_id__slot_alert_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fulfilment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pickup",
+                "delivery"
+              ],
+              "title": "Fulfilment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zone_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zone Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Slot Alert",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "put": {
+        "description": "Ask for one email when this full time has room again. Idempotent.\n404 when the business takes no orders or the time is not on its menu,\n409 when the time is open (order it now) or at the caller's cap.",
+        "operationId": "put_slot_alert_producers__producer_id__slot_alert_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlotAlertIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Slot Alert",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/{producer_id}/slot-alerts/mine": {
+      "get": {
+        "description": "The full times of this business the caller waits for. Own rows only.",
+        "operationId": "get_my_slot_alerts_producers__producer_id__slot_alerts_mine_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySlotAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Slot Alerts",
+        "tags": [
+          "product-orders"
         ]
       }
     },

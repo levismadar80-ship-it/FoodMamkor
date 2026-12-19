@@ -2,7 +2,7 @@
 /**
  * Module:   HomeHolidayShelf
  * Purpose:  The home page's ONE seasonal section (MEH-3080, 11/12): the
- *           holiday's heading, its story as one line (HomeHolidayStory.jsx),
+ *           holiday's heading, its story after the businesses (HomeHolidayStory.jsx),
  *           the holiday shelf below and «עכשיו בעונה» (HomeSeasonalNow.jsx),
  *           under one heading, in one place. Each part keeps its own rule and
  *           hides alone; with no holiday the heading is «עכשיו בעונה»; with
@@ -221,8 +221,10 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
       )}
       <SectionHeading id="home-season-heading">{heading}</SectionHeading>
       {(shelfShown || shelfPending) && <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${holiday.key}.tagline`)}</p>}
-      <HomeHolidayStory story={headStory} />
       {shelfShown && <HolidayShelfRows holiday={holiday} rows={rows} result={result} intent={intent} />}
+      {/* Sapir 13/12: the story comes after the holiday's businesses, with a
+          small photo, so the businesses are not pushed down. */}
+      <HomeHolidayStory story={headStory} />
       {sentinel}
       <HomeSeasonalNow producers={seasonRows} withHeading={!!headHoliday} />
       {/* MEH-4406: the season hub gathers the businesses, recipes and holidays. */}

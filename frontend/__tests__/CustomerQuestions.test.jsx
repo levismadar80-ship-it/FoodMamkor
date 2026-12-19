@@ -68,7 +68,7 @@ describe("CustomerQuestions", () => {
     expect(screen.getByText(Q.title)).toBeTruthy();
   });
 
-  it("many missing: every one shown under its topic, filter questions first, each with hint and why", () => {
+  it("many missing: every one shown under its topic, filter questions first; only the first open one carries hint, why and actions", () => {
     render(<Card producer={producer(["allergens", "prices", "delivery_fee", "payment", "storage"])} />);
     const items = screen.getAllByTestId(/^customer-question-(?!dismiss|hidden|reasons)/);
     expect(items.map((el) => el.dataset.testid)).toEqual([
@@ -78,10 +78,23 @@ describe("CustomerQuestions", () => {
       "customer-question-payment",
       "customer-question-storage",
     ]);
-    for (const id of ["allergens", "prices", "storage"]) {
-      expect(screen.getByText(Q.items[id].hint)).toBeTruthy();
-      expect(screen.getByText(Q.why[id])).toBeTruthy();
-    }
+    expect(screen.getByText(Q.items.allergens.hint)).toBeTruthy();
+    expect(screen.getByText(Q.why.allergens)).toBeTruthy();
+    // MEH-4451: the two actions are said once, not under every row.
+    expect(screen.getAllByRole("button", { name: Q.ask_assistant })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: new RegExp(Q.answer) })).toHaveLength(1);
+    expect(screen.queryByText(Q.items.prices.hint)).toBeNull();
+    // Another row opens on tap, and the first closes: still one of each.
+    const toggle = screen.getByRole("button", { name: Q.items.storage.q });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(Q.items.storage.hint)).toBeTruthy();
+    expect(screen.queryByText(Q.items.allergens.hint)).toBeNull();
+    expect(screen.getAllByRole("button", { name: Q.ask_assistant })).toHaveLength(1);
+    // Closing the open one leaves none expanded.
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
   });
 
   it("counts «X מתוך Y» for the card and for each topic from the asked list", () => {
@@ -113,11 +126,36 @@ describe("CustomerQuestions", () => {
   it("«לנסח תשובה עם העוזרת» opens the owner assistant on that question", () => {
     openAssistant.mockReset();
     render(<Card producer={producer(["kosher", "payment"])} />);
-    const buttons = screen.getAllByRole("button", { name: Q.ask_assistant });
-    expect(buttons).toHaveLength(2);
-    fireEvent.click(buttons[1]);
-    expect(openAssistant).toHaveBeenCalledWith("q_payment");
+    expect(screen.getAllByRole("button", { name: Q.ask_assistant })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: Q.ask_assistant }));
+    expect(openAssistant).toHaveBeenCalledWith("q_kosher");
+    // Open the second row: its button asks about that question.
+    fireEvent.click(screen.getByRole("button", { name: PAY }));
+    fireEvent.click(screen.getByRole("button", { name: Q.ask_assistant }));
+    expect(openAssistant).toHaveBeenLastCalledWith("q_payment");
     expect(he.owner_assistant.prompts.q_payment).toBeTruthy();
+  });
+
+  it("keeps the remaining question actionable after closing the open one and hiding the other", async () => {
+    put.mockResolvedValueOnce({ data: { dismissed_hints: ["question:payment"], customer_questions_missing: ["kosher"] } });
+    render(<Card producer={producer(["kosher", "payment"])} />);
+    const toggle = screen.getByRole("button", { name: Q.items.kosher.q });
+    expect(toggle).toHaveAttribute("aria-controls", "customer-question-body-kosher");
+    expect(screen.getByRole("button", { name: Q.ask_assistant })).toBeVisible();
+    fireEvent.click(toggle);
+    expect(toggle).not.toHaveAttribute("aria-controls");
+    expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
+
+    notRelevant(1);
+    await screen.findByText(Q.hidden);
+    expect(screen.queryByRole("button", { name: Q.items.kosher.q })).toBeNull();
+    expect(screen.getByRole("button", { name: Q.ask_assistant })).toBeTruthy();
+    expect(screen.getByRole("link", { name: new RegExp(Q.answer) })).toBeTruthy();
+
+    put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["kosher", "payment"] } });
+    fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
+    expect(await screen.findByRole("button", { name: PAY })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
   });
 
   it("an unknown id from a newer server is skipped, not shown as a key", () => {

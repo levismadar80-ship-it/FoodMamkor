@@ -10,6 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -79,7 +80,7 @@ describe("MEH-1404 — event create form sends lat/lng", () => {
     const { container } = wrap(<NewEventPage />);
 
     fireEvent.change(container.querySelector("#title"), { target: { value: "סדנת אפייה" } });
-    fireEvent.change(container.querySelector("#event_date"), { target: { value: "2026-09-01" } });
+    pickDate(container.querySelector("#event_date"), "2026-09-01");
     // MEH-2013: city + category are required now. Fixture only — the subject
     // here is still lat/lng.
     fireEvent.change(container.querySelector("#category"), { target: { value: "שוק" } });
@@ -101,7 +102,7 @@ describe("MEH-1404 — event create form sends lat/lng", () => {
     const { container } = wrap(<NewEventPage />);
 
     fireEvent.change(container.querySelector("#title"), { target: { value: "סדנת אפייה" } });
-    fireEvent.change(container.querySelector("#event_date"), { target: { value: "2026-09-01" } });
+    pickDate(container.querySelector("#event_date"), "2026-09-01");
     // MEH-2013: city + category are required now. Fixture only — the subject
     // here is still lat/lng.
     fireEvent.change(container.querySelector("#category"), { target: { value: "שוק" } });
@@ -128,7 +129,7 @@ describe("MEH-1404 — experience create form sends lat/lng", () => {
     fireEvent.change(screen.getByPlaceholderText(N.field_description_placeholder), {
       target: { value: "תיאור מפורט של הסדנה שלנו שנמשך יותר מעשרים תווים בדיוק" },
     });
-    fireEvent.change(screen.getByLabelText(new RegExp(N.field_date)), { target: { value: "2026-09-01" } });
+    pickDate(screen.getByLabelText(new RegExp(N.field_date)), "2026-09-01");
     // MEH-2013: city + location_type are required now, so the form no longer
     // submits without them. Fixture only — the subject here is still lat/lng.
     fireEvent.click(screen.getByRole("button", { name: N.location_home }));

@@ -51,6 +51,7 @@
       "accessibility": "Accessibility",
       "contact": "Contact us",
       "recommend": "Recommend a business",
+      "how_it_works": "What you can do on the site",
       "cta_pitch": "Do you have a local food business?",
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor — Home page",
@@ -514,6 +515,9 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "slot_alert_not_on_menu": "This time is no longer open for orders. You can pick another time.",
+      "slot_alert_slot_open": "This time has opened up, and you can pick it now.",
+      "slot_alert_cap": "You can ask for updates on up to {max} times at once. To add another, cancel an update for a different time.",
       "sold_out_day_out_of_range": "A product cannot be marked sold out for this day. Only today or the coming days.",
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
@@ -645,7 +649,13 @@
       "social_post_day_taken": "Another post already holds that day — tell Claude",
       "post_no_business": "No business is linked to this account",
       "post_not_found": "This update was already deleted. Refresh the list.",
-      "post_organizer": "Updates are for businesses. Event organizers have the events page."
+      "post_organizer": "Updates are for businesses. Event organizers have the events page.",
+      "ai_visibility_no_keys": "Gemini and Claude are not connected to the site yet, so a test cannot run. To connect them, add their connection details in the site settings.",
+      "ai_visibility_running": "A test is already running. You can start a new one when it ends.",
+      "ai_visibility_not_found": "No published businesses found at these addresses: {slugs}. Only a business whose page is published can be tested; copy the address from the business page.",
+      "ai_visibility_over_limit_day": "The test would pass the daily limit of {models}. Try again in a few hours, or test fewer businesses or ask fewer times.",
+      "ai_visibility_over_limit_month": "The test would pass the monthly limit of {models}, which resets at the start of the month. Test fewer businesses or ask fewer times.",
+      "ai_visibility_over_limit_mixed": "The test would pass the daily limit of {day_models} and the monthly limit of {month_models}, which resets at the start of the month. Test fewer businesses or ask fewer times."
     }
   },
   "home": {
@@ -653,9 +663,6 @@
       "title": "Real Food, Straight From the Source",
       "subtitle": "Order directly from local businesses, for delivery or pickup.",
       "greeting": {
-        "morning": "Good morning",
-        "afternoon": "Good afternoon",
-        "evening": "Good evening",
         "shana_tova": "Shana tova",
         "chag": "Happy holiday",
         "chanuka": "Happy Hanukkah",
@@ -694,7 +701,6 @@
       "map_link": "View on map",
       "scoped_map_link": "View results on map",
       "filter_prefix": "Showing: businesses with",
-      "counter": "Showing {shown} of {total}",
       "filter_showing": "Showing:",
       "empty_heading": "No businesses found in this area — yet",
       "empty_subtext": "Try changing the filter, or explore businesses on the map",
@@ -782,6 +788,11 @@
     }
   },
   "common": {
+    "date_field": {
+      "choose": "Pick a date",
+      "clear": "Remove date",
+      "cancel": "Close"
+    },
     "weighed_line": {
       "kg": "{kg} kg {name}",
       "grams": "{grams} g {name}"
@@ -1333,6 +1344,13 @@
         "full_same_day": "This time is full. You can pick another time on this day.",
         "full_none": "This time is full, and no other time is open right now. You can contact the business and ask.",
         "all_full": "All the upcoming times are full. You can contact the business and ask.",
+        "day_full": "{day} · Full",
+        "day_full_short": "Full",
+        "full_day_other_days": "This day is full. Nearest open days:",
+        "full_day_none": "This day is full, and no other day is open right now. You can contact the business and ask.",
+        "slot_alert_ask": "Email me if a spot opens",
+        "slot_alert_waiting": "We'll email you if this time opens up.",
+        "slot_alert_cancel": "Cancel the update",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",
@@ -2296,6 +2314,7 @@
         "category_requests": "Category requests",
         "whatsapp_failures": "Undelivered messages",
         "analytics": "Analytics",
+        "ai_visibility": "Gemini and Claude visibility",
         "billing": "Billing",
         "audit_log": "Audit log",
         "social_posts": "Social posts",
@@ -4011,6 +4030,16 @@
             "On “Analytics”: monthly growth, popular categories, top cities, most-favourited businesses and a map."
           ]
         },
+        "ai_visibility": {
+          "q": "How do I check whether Gemini and Claude name a business?",
+          "steps": [
+            "Open “Gemini and Claude visibility” under “More”.",
+            "Paste the addresses of up to 10 businesses (the part after mehamakor.co.il/) and choose how many times to ask each question.",
+            "Press “Start test”. It takes about half an hour; refresh the page to see where it stands.",
+            "If one of them has reached its limit, the test runs with the other only, and a message says which limit: daily or monthly.",
+            "The result shows only to the business owners, on their insights page."
+          ]
+        },
         "billing": {
           "q": "Where do I see whether it is time to start charging businesses?",
           "steps": [
@@ -4146,6 +4175,32 @@
       "dates": "Posted {from}, shown until {to}",
       "deleted": "Update deleted",
       "delete_error": "Couldn't delete it"
+    },
+    "ai_visibility": {
+      "title": "Gemini and Claude visibility test",
+      "intro": "Asks Gemini and Claude up to 10 questions customers ask about each business, and checks whether the business is named in the answer. Up to 10 businesses at a time. A test takes about half an hour; refresh the page to see where it stands. The result shows only to the business owners, on their insights page.",
+      "slugs_label": "Business page addresses (the part after mehamakor.co.il/)",
+      "slugs_placeholder": "dana, kfar-cheese",
+      "repeats_label": "Times to ask each question",
+      "start": "Start test",
+      "started": "The test started. Refresh the page in a few minutes to see where it stands.",
+      "started_partial": "The test started with {ran} only, because {skipped} reached its {limit, select, day {daily} other {monthly}} question limit. You can test with it too once the limit resets.",
+      "load_error": "Could not load the list of tests. Refresh the page.",
+      "usage_month": "Questions sent this month (repeats included): Gemini — {gemini} of the {gemini_limit} allowed, Claude — {claude} of {claude_limit}.",
+      "usage_day": "Questions sent in the last 24 hours (repeats included): Gemini — {gemini} of the {gemini_limit} allowed, Claude — {claude} of {claude_limit}.",
+      "no_keys": "Neither Gemini nor Claude is connected yet, so a test cannot run. Their connection details are added in the site settings.",
+      "status": {
+        "running": "Test running",
+        "done": "Test done",
+        "failed": "The test did not finish. Run it again from the form above."
+      },
+      "error": {
+        "interrupted": "The test stopped midway, most likely because of a site update.",
+        "no_answers": "No answer came back, from Gemini or from Claude.",
+        "other": "Something went wrong during the test. If it keeps happening, ask for a technical check."
+      },
+      "model_line": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and named the business in {pct}% of the answers it gave",
+      "model_line_no_answers": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and returned no answer"
     }
   },
   "events": {
@@ -4513,6 +4568,17 @@
         "p6": "We invite you to get to know them with us.",
         "caption1": "Co-founder of Mehamakor. Software engineer by trade, studying nutritional medicine.",
         "caption3": "The criteria — we write them from what we ourselves look for in food."
+      },
+      "can_do": {
+        "heading": "What you can do here",
+        "items": {
+          "alerts": "Save a business to your favourites and get an update when it adds a new product, event or delivery area.",
+          "orders": "At businesses that take orders on the site, you can order, follow your order, and repeat it every week.",
+          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email.",
+          "waitlist": "No delivery to your city yet? Leave your email and hear from us when the business starts delivering there.",
+          "payment": "You pay the business directly. Mehamakor charges you nothing.",
+          "app": "You can add the site to your phone's home screen and open it like an app."
+        }
       },
       "parallax": {
         "quote": "Good food — not something we keep to ourselves"
@@ -5002,7 +5068,7 @@
     "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
-    "contact_first_toast": "To write a review, first contact the business with one of the buttons here.",
+    "contact_first_toast": "You can review a business up to 90 days after you contact it. If you haven't yet, or it was longer ago, contact it with one of the buttons on this page, then write your review.",
     "loading": "Loading reviews…",
     "owner_only_eyebrow": "Only visible to you",
     "owner_empty_title": "First reviews come from happy customers",
@@ -5839,6 +5905,7 @@
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
+          "ai_visibility": "<b>Gemini (by Google) and Claude (by Anthropic)</b> — to learn whether they name a business when customers ask about it, we send them questions built only from details already shown on its public page: the business name, city, type of business and product names. No customer or user detail is sent, and the result is shown only to the business owners.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b> — the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
           "resend": "<b>Resend</b> — an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
           "sentry": "<b>Sentry</b> — a service that records technical errors. When something on the site breaks, a technical report is sent to it so we can fix it.",
@@ -6034,6 +6101,7 @@
     }
   },
   "stories": {
+    "read_more": "Read the story",
     "items": {
       "gindi_farm": {
         "eyebrow": "Olive harvest season",
@@ -7196,6 +7264,28 @@
             "missing": "Your description is very short."
           }
         },
+        "ai_visibility": {
+          "title": "Does AI recommend you?",
+          "result": "We asked {total, plural, one {one question} two {two questions} other {# questions}} customers ask, {models, select, gemini {in Gemini} claude {in Claude} other {in Gemini and Claude}}, and you appeared in the answers to {hit} of them.",
+          "change_up": "{count, plural, one {You appeared in one more question than in the previous test} two {You appeared in two more questions than in the previous test} other {You appeared in # more questions than in the previous test}}",
+          "change_down": "{count, plural, one {You appeared in one question fewer than in the previous test} two {You appeared in two questions fewer than in the previous test} other {You appeared in # questions fewer than in the previous test}}",
+          "model": {
+            "gemini": "In Gemini you appeared in {hit} of {total, plural, one {one question} two {two questions} other {# questions}}",
+            "claude": "In Claude you appeared in {hit} of {total, plural, one {one question} two {two questions} other {# questions}}"
+          },
+          "example_hit": "A question where you were named:",
+          "example_miss": "A question where you were not named:",
+          "competitors": "Businesses named in the answers you were not in: {names}",
+          "steps_title": "What to fill in on your business page, because customers ask about it:",
+          "steps": {
+            "kosher": "Say whether the products are kosher, and under which supervision",
+            "prices": "Add prices to the products",
+            "delivery_fee": "Say where you deliver and what delivery costs",
+            "allergens": "Say which allergens the products contain",
+            "ingredients": "List the products' ingredients"
+          },
+          "action": "Fill them in on your business page"
+        },
         "search_terms": {
           "title": "What people searched when they found you",
           "tooltip": "The site searches that showed your business, and what happened next: how many opened your page and how many contacted you. A search made fewer than five times shows without numbers, so it cannot point to one person. Google searches never reach us.",
@@ -7221,6 +7311,7 @@
         "hidden": "Hidden. This question won't show again, not in the email either.",
         "row_hidden": "Hidden. This item won't show again.",
         "restore": "Bring back what you hid",
+        "hidden_only": "{count, plural, one {You hid one question that doesn't fit your business.} other {You hid # questions that don't fit your business.}}",
         "items": {
           "kosher": {
             "q": "Is it kosher?",
@@ -7942,6 +8033,7 @@
           "enabled": "Take orders on the site",
           "auto_confirm": "Confirm orders automatically, up to {count} per slot",
           "slot_cap": "Most orders per slot (required only for automatic approval)",
+          "slot_alerts_waiting": "{count, plural, one {One customer asked} other {# customers asked}} for an email when room opens in a time that filled up. If you can prepare more, raise «Most orders per slot» in the advanced settings.",
           "cutoff": "{hours, plural, =72 {Customers can cancel up to 3 days before the slot} =96 {Customers can cancel up to 4 days before the slot} =120 {Customers can cancel up to 5 days before the slot} =168 {Customers can cancel up to a week before the slot} one {Customers can cancel up to 1 hour before the slot} other {Customers can cancel up to {hours} hours before the slot}}",
           "cutoff_label": "Cancellation by customers",
           "shabbat": "No orders or messages on Shabbat and holidays",
@@ -8455,6 +8547,8 @@
         "manual_badge": "Added by you",
         "via_app_badge": "Ordered via an AI assistant ({app})",
         "arrival_confirmed": "Confirmed on WhatsApp they are coming to pick up",
+        "arrival_cant": "They tapped «Can't make it» on WhatsApp. Get back to them to rearrange.",
+        "arrival_unanswered": "No answer yet to the WhatsApp reminder",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -10450,6 +10544,11 @@
     "pantry": "Pantry",
     "care": "Care & home"
   },
+  "categories_page": {
+    "meta_description": "Every local food category on Mehamakor, by department, and how many businesses each one has.",
+    "count": "{count, plural, one {1 business} other {# businesses}}",
+    "empty": "No category has businesses yet."
+  },
   "category_pages": {
     "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly for delivery or pickup.",
     "h1": "{category} from local businesses",
@@ -10673,6 +10772,24 @@
       "follower_updates": {
         "label": "Updates to customers who saved you about a new product, event, recipe or group buy"
       },
+      "prepay_deposit": {
+        "label": "Payment in advance or a deposit, paid straight to you"
+      },
+      "staff_accounts": {
+        "label": "Staff accounts, to manage orders together"
+      },
+      "partner_stores": {
+        "label": "The shops that also sell your products"
+      },
+      "standing_orders": {
+        "label": "Standing orders: customers place the same order every week"
+      },
+      "restock_alerts": {
+        "label": "A \"Notify me when it's back\" button on sold-out products"
+      },
+      "weekly_summary": {
+        "label": "A weekly email with your page's numbers"
+      },
       "waitlist": {
         "label": "A waiting list: whoever waited gets an email when you reach their city"
       },
@@ -10802,6 +10919,10 @@
   },
   "pricing": {
     "link_full": "See the full price list",
+    "preview": {
+      "launch": "The page is free. There are also extra tools, like orders through the site. You turn them on only if you want, and if they ever cost anything, we will tell you in writing {noticeDays} days ahead.",
+      "billing": "The page is free, with no time limit. You pay only for orders that come through the site, and only for a month in which they reach ₪{threshold}."
+    },
     "link_short": "Price list",
     "link_footer": "Price list",
     "page": {

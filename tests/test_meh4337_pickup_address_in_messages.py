@@ -111,9 +111,9 @@ def test_a_delivery_names_no_address(db, monkeypatch):
 
 
 def test_the_day_before_reminder_names_the_address_too(db, monkeypatch):
-    """MEH-4343: the reminder carries the address in {{2}} (v3 since 15/12)."""
+    """MEH-4343: the reminder carries the address in {{2}} (v4 since 16/12)."""
     template = _whatsapp(db, monkeypatch, "day_before", "confirmed")
-    assert isinstance(template, wt.ProductOrderTomorrowV3)
+    assert isinstance(template, wt.ProductOrderTomorrowV4)
     assert template.fulfilment == "איסוף מהכתובת הרצל 12, רחובות"
 
 
