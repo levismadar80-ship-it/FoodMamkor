@@ -4,10 +4,12 @@
  *           `/api/producers/me` or `/api/producers/me/**` and no `page.route` of
  *           the spec answered it — instead of the call reaching the real backend,
  *           drawing a 401, failing the refresh and ending the session in silence.
- * Touches:  page.route() on the Playwright `page` fixture — no DOM, no app code.
+ * Touches:  page.route() for /me, context.route() for refresh and a passive
+ *           response event in the shared fixture; no DOM or app code.
  * Does NOT: touch a request that carries a REAL token (a JWT: storageState, the
  *           API login in flows/40, global-setup) — those calls are legitimate and
- *           pass through untouched. Does not touch any other /api path.
+ *           pass through untouched. Other paths are only observed for fake
+ *           tokens; a refresh is failed explicitly as documented below.
  * Related:  flows/_cloudinary-stub.ts (the shared `test` fixture that installs
  *           this, so every flows/** spec gets it by its existing import) ·
  *           frontend/lib/api.js:75-79 (the Bearer header this reads) ·
@@ -41,7 +43,7 @@
  * measured, the test ended ~140 ms in, its pending locator logging "Test ended"
  * — so the report's FIRST error is this message, not a locator timeout.
  */
-import type { Page, Route } from "@playwright/test";
+import type { BrowserContext, Page, Response, Route } from "@playwright/test";
 
 const ME_PATH = /\/api\/producers\/me(\/|$)/;
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -160,4 +162,74 @@ export async function stubCatalogConnectionsForFakeToken(page: Page): Promise<vo
       await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
     },
   );
+}
+
+const API_PATH = /^\/api\//;
+const REFRESH_PATH = "/api/auth/refresh";
+const MAX_REJECTED_PATHS = 20;
+
+function rejectedMessage(rejected: Set<string>, specFile: string): string {
+  const list = rejected.size ? [...rejected].map((r) => `    ${r}`).join("\n") : "    (none recorded)";
+  return (
+    `Unstubbed fake-token POST ${REFRESH_PATH}; refusing to end the fixture session.\n` +
+    `  Recently observed fake-token API 401s (diagnostics, not necessarily the cause):\n${list}\n` +
+    `  spec: ${specFile}\n` +
+    `  הוסיפו page.route (או context.route, אם הספק פותח לשונית נוספת) לנתיב הזה.\n` +
+    `  Stub the missing API call, or explicitly stub refresh if the test exercises expiry (MEH-4707).`
+  );
+}
+
+/**
+ * MEH-4707 — observe native /api responses, but intervene only at refresh.
+ *
+ * route.fetch()/fulfill() on every API call races APIResponse disposal during
+ * navigation and teardown, and needlessly replaces native network semantics.
+ * A context response event can record status and request metadata without
+ * reading, replaying, or disposing any response body. A 401 alone is allowed
+ * (skipAuthRefresh and intentional spec stubs can cause it).
+ *
+ * Only an unclaimed fake-token refresh fails, even if no 401 was observed yet.
+ * The list is context-local, bounded, and possibly includes another tab or a
+ * page stub; event timing is not required for the failure decision. Page
+ * routes and newer context routes still win. Closing this context removes the
+ * observer and ends its routes.
+ */
+export async function guardFakeToken401(context: BrowserContext, baseURL: string, specFile: string): Promise<void> {
+  const origin = new URL(baseURL).origin;
+  const rejected = new Set<string>();
+  const observe = (response: Response): void => {
+    if (response.status() !== 401) return;
+    const request = response.request();
+    const { origin: requestOrigin, pathname } = new URL(request.url());
+    if (requestOrigin !== origin || !API_PATH.test(pathname) || pathname === REFRESH_PATH) return;
+    if (!isFakeBearer(request.headers()["authorization"])) return;
+    const entry = `${request.method()} ${pathname}`;
+    rejected.delete(entry);
+    rejected.add(entry);
+    if (rejected.size > MAX_REJECTED_PATHS) rejected.delete(rejected.values().next().value!);
+  };
+
+  // Unlike a function matcher, a RegExp is serialized to Playwright's server,
+  // so it does not enable a catch-all BrowserContext interception pattern.
+  const escapedOrigin = origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const refreshUrl = new RegExp(`^${escapedOrigin}${REFRESH_PATH}(?:\\?.*)?$`);
+  await context.route(
+    refreshUrl,
+    async (route: Route) => {
+      const request = route.request();
+      if (request.method() !== "POST" || !isFakeBearer(request.headers()["authorization"])) {
+        await route.fallback();
+        return;
+      }
+      const msg = rejectedMessage(rejected, specFile);
+      await route.fulfill({
+        status: UNSTUBBED_STATUS,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: msg }),
+      });
+      throw new Error(msg);
+    },
+  );
+  context.on("response", observe);
+  context.once("close", () => context.off("response", observe));
 }

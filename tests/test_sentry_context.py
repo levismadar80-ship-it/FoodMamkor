@@ -82,11 +82,8 @@ def test_dispatch_sets_request_info_context_when_sdk_present(monkeypatch):
     tags (route + method) still bind.
     """
     fake_scope = MagicMock()
-    fake_cm = MagicMock()
-    fake_cm.__enter__ = MagicMock(return_value=fake_scope)
-    fake_cm.__exit__ = MagicMock(return_value=False)
     fake_sdk = MagicMock()
-    fake_sdk.configure_scope.return_value = fake_cm
+    fake_sdk.get_isolation_scope.return_value = fake_scope
     monkeypatch.setattr(mw, "_sentry_sdk", fake_sdk)
 
     client = TestClient(_build_app())
@@ -112,11 +109,8 @@ def test_dispatch_swallows_malformed_authorization_header(monkeypatch):
     set_user. The PII-guard fail-open contract from MEH-493 spec.
     """
     fake_scope = MagicMock()
-    fake_cm = MagicMock()
-    fake_cm.__enter__ = MagicMock(return_value=fake_scope)
-    fake_cm.__exit__ = MagicMock(return_value=False)
     fake_sdk = MagicMock()
-    fake_sdk.configure_scope.return_value = fake_cm
+    fake_sdk.get_isolation_scope.return_value = fake_scope
     monkeypatch.setattr(mw, "_sentry_sdk", fake_sdk)
 
     client = TestClient(_build_app())

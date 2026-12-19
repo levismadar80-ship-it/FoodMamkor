@@ -14,6 +14,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -161,7 +162,7 @@ describe("MEH-2932 · selection axis", () => {
     expect(screen.getByTestId(`event-saved-location-${STALL.id}`).checked).toBe(true);
 
     fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-12-07" } });
+    pickDate(document.getElementById("event_date"), "2026-12-07");
     setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
     fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
@@ -185,7 +186,7 @@ describe("MEH-2932 · selection axis", () => {
     await waitFor(() => expect(addressInput().value).toBe("הרצל 1"));
 
     fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-12-07" } });
+    pickDate(document.getElementById("event_date"), "2026-12-07");
     setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
     fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
@@ -256,7 +257,7 @@ describe("MEH-4423 · an «משוער» saved point lends the event its name and
     expect(cityInput().value).toBe("קריית טבעון");
 
     fireEvent.change(document.getElementById("title"), { target: { value: "סדנת לחם" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-12-07" } });
+    pickDate(document.getElementById("event_date"), "2026-12-07");
     setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
     fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));

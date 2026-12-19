@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
+import { signInAs } from "../_real-session";
 
 /**
  * Spec:     manual/dashboard-shell — MEH-1249 chunk 11a of 12
@@ -213,9 +214,7 @@ async function stubSession(page: Page, opts: SessionOpts = {}): Promise<void> {
     followers = 5,
   } = opts;
 
-  await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
-  });
+  await signInAs(page, role === "admin" ? "admin" : role === "consumer" ? "consumer" : "producer");
   await page.route("**/auth/me", (route) =>
     route.fulfill({
       status: 200,

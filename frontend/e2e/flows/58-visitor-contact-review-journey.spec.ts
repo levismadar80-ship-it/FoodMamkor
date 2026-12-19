@@ -44,7 +44,7 @@ test.describe("Visitor journey: contact → home asks for a review", () => {
     await page.goto("/");
     await expect(page.locator('[data-testid="home-cta"]')).toBeVisible({ timeout: 20_000 });
     await expect(
-      page.waitForSelector(NUDGE, { timeout: ABSENT_BOUND_MS }),
+      page.locator(NUDGE).first().waitFor({ timeout: ABSENT_BOUND_MS }),
       "a visitor who contacted no one was asked for a review",
     ).rejects.toThrow(/Timeout/);
 
@@ -129,7 +129,7 @@ test.describe("Visitor journey: contact → home asks for a review", () => {
     await page.goto("/");
     await expect(page.locator('[data-testid="home-cta"]')).toBeVisible({ timeout: 20_000 });
     await expect(
-      page.waitForSelector(NUDGE, { timeout: ABSENT_BOUND_MS }),
+      page.locator(NUDGE).first().waitFor({ timeout: ABSENT_BOUND_MS }),
       "home asked again about a business whose card was closed",
     ).rejects.toThrow(/Timeout/);
   });

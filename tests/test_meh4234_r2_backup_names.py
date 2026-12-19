@@ -62,6 +62,10 @@ def test_new_names_win_over_legacy(script, monkeypatch, caplog) -> None:
     assert cfg["R2_BACKUP_SECRET_ACCESS_KEY"] == "new-secret"
     assert cfg["R2_BACKUP_BUCKET"] == "new-bucket"
     assert "legacy name" not in caplog.text
+    # docs/ENVIRONMENT.md step (ב) waits for the NEW name in the log before
+    # the fallback is removed, so a run on the new names must say so.
+    assert "R2_BACKUP_ACCESS_KEY_ID read from R2_BACKUP_ACCESS_KEY_ID" in caplog.text
+    assert "new-key" not in caplog.text
 
 
 def test_legacy_names_still_run_the_backup(script, monkeypatch, caplog) -> None:

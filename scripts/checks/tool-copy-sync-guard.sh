@@ -24,6 +24,13 @@ cd "$REPO_ROOT" || exit 1
 PY="scripts/checks/lib/tool_copy_sync.py"
 
 if [ "${1:-}" = "--self-test" ]; then exec python3 "$PY" --self-test; fi
+. "scripts/checks/lib/merge-queue-batch.sh"
+# A Mergify batch PR: its body is Mergify's, so a member's own waiver line is
+# not in it; every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "tool-copy-sync-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
 
 pr_body() {
   if [ -n "${TOOL_COPY_PR_BODY+x}" ]; then printf '%s\n' "$TOOL_COPY_PR_BODY"; return 0; fi

@@ -14,7 +14,7 @@
  *           «משלוחים בלבד» as the fact line; MEH-4222 one shared line.
  */
 import { Fragment } from "react";
-import { ShoppingBag } from "@phosphor-icons/react";
+import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { fulfillmentTags } from "@/lib/fulfillment-tags";
 import { formatPrice } from "@/lib/utils";
 
@@ -132,7 +132,7 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
           className="flex items-center gap-1 text-xs font-semibold text-primary"
           data-testid="card-site-orders"
         >
-          <ShoppingBag size={14} weight="bold" aria-hidden="true" className="shrink-0" />
+          <BrandSeedGlyph size={14} aria-hidden="true" className="shrink-0" />
           {t("filter_axes.site_orders.label")}
         </p>
       )}

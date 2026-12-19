@@ -392,7 +392,9 @@ def _args_for(db, tool, draft):
     }[tool]
 
 
-ALL = sorted(sections.SECTION_HANDLERS)
+# The tools of chunk 3b-1; the edit, remove and pictures tools of 16/12 have
+# the same checks in tests/test_admin_mcp_draft_edits.py.
+ALL = sorted([ORDER, PRODUCT, EVENT, LINK])
 
 
 @pytest.mark.parametrize("tool", ALL)

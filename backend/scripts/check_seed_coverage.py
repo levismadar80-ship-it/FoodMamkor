@@ -360,6 +360,7 @@ EXEMPT_TABLES = {
     # unrolled day beneath it, for every producer, permanently. The seed writes
     # only at or below the watermark for that reason.
     "producer_analytics_daily": "MEH-2079 analytics roll-up — seeded only for the demo producer, staging only, never above the watermark; enforced by _seed_insights in seed_demo_business.py and pinned by tests/test_meh2801_seed_watermark.py, not by this gate (MEH-2801); may be empty elsewhere, so the gate must not require it",
+    "ai_visibility_runs": "AI-visibility test (13/12): a row is the real Gemini and Claude answers of an admin-started run; do not fabricate AI answers about a business in the demo seed. The owner card is hidden when there is no run, and AiVisibilityCard.test.jsx renders it from a fixture",
     "producer_agent_daily": "MEH-4610 assistant usage is written only after real assistant requests; do not fabricate customer activity in the demo seed",
     "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
     "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",
@@ -370,6 +371,9 @@ EXEMPT_TABLES = {
     # visitor asks to wait; the demo group is never full.
     "group_buy_waitlist": f"consumer action on a full group buy (MEH-3592); {_SEEDED_MAY_BE_EMPTY}",
     "favorite_alerts": "consumer action — item 11 (out of scope)",
+    # MEH-4650: a row is a real browser's Web Push subscription, made only when
+    # an owner turns the switch on; a seeded endpoint would be a fake push URL.
+    "business_push_subscriptions": "MEH-4650 a business browser's Web Push subscription, written only when the owner turns on new-order push; a seeded row would be a fake endpoint the outbox tries to push to",
     # MEH-1399 audit record — one row per checklist item an admin actually
     # ticked. Its own model says "an UNCHECKED item is the ABSENCE of a row,
     # not a row with a false flag" (models.py:2324), so a seed row here would
@@ -417,6 +421,7 @@ EXEMPT_TABLES = {
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
     "producer_order_destinations": "MEH-4424 extra order destinations — added by an admin at a business's written request; a seeded row would be a real phone or inbox that receives demo orders",
     "product_order_destination_deliveries": "MEH-4424 copies of an order owed to a destination, written at runtime only (same as product_order_notifications)",
+    "product_order_slot_alerts": "MEH-3216 follow-up «לעדכן אותי במייל אם יתפנה» — written only when a signed-in buyer taps the button on a full order time; a seeded row would email a real address when a demo time frees up",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",
     "product_order_repeats": "MEH-3933 weekly repeat orders — written only when a signed-in buyer asks for a repeat; a seeded row would make the hourly job place real orders",
     "product_order_payments": "MEH-3962 a business's payment log on an order — written only by an owner or staff at runtime; the demo seed has no orders to pay for",

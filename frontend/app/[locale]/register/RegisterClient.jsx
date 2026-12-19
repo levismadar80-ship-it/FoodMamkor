@@ -28,6 +28,7 @@ import { trackEvent } from "@/lib/analytics";
 import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
 import Button from "@/components/ui/Button";
+import { detailToMessage } from "@/lib/errors";
 
 /**
  * Module:   RegisterClient
@@ -184,7 +185,7 @@ function RegisterPageBody() {
         // on policy rejection. Map the first to the matching Hebrew string.
         setError(firstFailureMessage(detail.failures, tValidation));
       } else {
-        setError(typeof detail === "string" ? detail : t("error.generic"));
+        setError(detailToMessage(detail) || t("error.generic"));
       }
     } finally {
       setLoading(false);
