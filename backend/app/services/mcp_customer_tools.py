@@ -40,8 +40,8 @@ INSTRUCTIONS = (
     "is sent, cancelled or accepted before she agrees in the chat: call a "
     "write tool without confirm, show her the preview, and confirm only "
     "after her yes. "
-    "In a read tool's answer, a field missing from an item is null "
-    "(unknown or not set); [] still means none."
+    "In a read tool's answer, a field missing from an item has no "
+    "value; [] still means none."
 )
 
 

@@ -639,7 +639,7 @@ def test_get_business_lists_the_draft_products_events_logo_and_images(
             "title": "סדנה",
             "event_date": event.event_date.isoformat(),
         }
-    ]  # start_time null: left out of a read tool's answer
+    ]  # start_time null («none was set»): left out of a read tool's answer
 
 
 def test_get_business_with_an_unknown_id_is_a_tool_error(client, db, admin_on):

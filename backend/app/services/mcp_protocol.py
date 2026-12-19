@@ -21,6 +21,7 @@ History:  MEH-2109 (creation); owner MCP chunk A (03/12/2026): McpServer, so
 
 import json
 import logging
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -40,6 +41,7 @@ from app.services import (
     mcp_orders,
 )
 from app.services.mcp_directory import ToolInputError
+from app.services.mcp_output_docs import OUTPUT_DOCS
 
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.3.0"}
 # MEH-2109: the logo and site every server names in its serverInfo (MCP
@@ -72,8 +74,8 @@ INSTRUCTIONS = (
     "when, and quote_order prices a cart; the order itself is sent on the "
     "business page; the business confirms it (some automatically) and is "
     "paid directly. "
-    "In a read tool's answer, a field missing from an item is null "
-    "(unknown or not set); [] still means none."
+    "In a read tool's answer, a field missing from an item has no "
+    "value; [] still means none."
 )
 
 INVALID_REQUEST = -32600
@@ -259,35 +261,69 @@ def public_handlers() -> dict[str, Callable[[Any, dict[str, Any]], dict[str, Any
     return dict(_HANDLERS)
 
 
-def _compact(value: Any) -> Any:
-    """`value` without the null fields of the objects inside it. Lists keep
-    every item. [] stays: «none» (allergens: []) is not «unknown» (null)."""
+# A null that is an answer, not a gap: its line in OUTPUT_DOCS says so
+# (rule-5a review, 19/12). «spots_left: null» is «no limit», a free event's
+# price is null, a product with no available_days sells every day. These
+# stay in the answer; a null that only means «none / not stated» goes.
+_MEANINGFUL_NULL = re.compile(
+    r"no limit|no cap|free|already open|any hour|every day|general fee|"
+    r"surprise bag|סגור זמנית|main address|will be gone|removed|not declared|"
+    r"for once|one-off|by arrangement|one price|stars only|for a delivery|"
+    r"for a pickup|auto_confirm|always_open|not shown|unless it is live|"
+    r"several dates",
+    re.IGNORECASE,
+)
+
+
+def _null_means_something(docs: dict[str, str], path: str) -> bool:
+    """True when the field's doc gives its null a meaning of its own."""
+    return bool(_MEANINGFUL_NULL.search(docs.get(path, "")))
+
+
+def _compact(value: Any, docs: dict[str, str], prefix: str) -> Any:
+    """`value` without the null fields of the objects inside it, except a
+    field whose doc gives its null a meaning. Lists keep every item. []
+    stays: «none» (allergens: []) is not «not declared» (null)."""
     if isinstance(value, dict):
         out = {}
         for key, sub in value.items():
-            sub = _compact(sub)
-            if sub is not None:
+            path = f"{prefix}{key}"
+            sub = _compact(sub, docs, f"{path}.")
+            if sub is not None or _null_means_something(docs, path):
                 out[key] = sub
         return out
     if isinstance(value, list):
+        base = f"{prefix[:-1]}[]."
         return [
-            _compact(item) if isinstance(item, (dict, list)) else item for item in value
+            _compact(item, docs, base) if isinstance(item, (dict, list)) else item
+            for item in value
         ]
     return value
 
 
-def compact_read_result(payload: dict[str, Any]) -> dict[str, Any]:
+def compact_read_result(tool: str, payload: dict[str, Any]) -> dict[str, Any]:
     """A read-only tool's answer, lighter for the model (Topaz 19/12/2026):
     inside the answer, a null field is left out. A search of nine businesses
     was ~10 KB, much of it null on every card. The answer's own top-level
     fields always stay, so `results: []`, `next_offset: null` still read as
-    said. Never for a tool that writes: a preview's null is «will be cleared»
-    and must show (preview-then-apply)."""
-    return {key: _compact(sub) for key, sub in payload.items()}
+    said, and so does a null whose doc gives it a meaning (spots_left: null =
+    no limit). Never for a tool that writes: a preview's null is «will be
+    cleared» and must show (preview-then-apply)."""
+    docs = OUTPUT_DOCS.get(tool, {})
+    return {key: _compact(sub, docs, f"{key}.") for key, sub in payload.items()}
+
+
+# Topaz 19/12/2026: an answer the model reads is a cost on every call. Over
+# this, a tool needs paging or a tighter answer; tests/conftest.py fails any
+# tool call in the suite that goes over it, and production logs a warning.
+# Claude Code stops at 25,000 tokens; this keeps a wide margin under it.
+MAX_RESULT_BYTES = 20_000
 
 
 def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
     text = json.dumps(payload, ensure_ascii=False)
+    if len(text.encode()) > MAX_RESULT_BYTES:
+        logger.warning("mcp result over budget bytes=%d", len(text.encode()))
     result: dict[str, Any] = {
         "content": [{"type": "text", "text": text}],
         "isError": is_error,
@@ -344,7 +380,7 @@ def _run_tool(
         # JSON cannot hold (a date) is a crash, not an error with its text.
         payload = server.handlers[name](ctx, arguments)
         if name in server.read_only:
-            payload = compact_read_result(payload)
+            payload = compact_read_result(name, payload)
         return _tool_result(payload, is_error=False), "ok"
     except ToolInputError as exc:
         # A tool-level error the model can read and correct (spec: isError).
