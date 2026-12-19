@@ -14,6 +14,10 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 
+// MEH-4622: the picked card's open-now / offers / contact / heart row has its
+// own test (MapPickedCardExtras.test.jsx); here it is out of the way.
+vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({ default: () => null }));
+
 vi.mock("@/components/MapProducerCard", () => ({
   default: ({ producer }) => <div data-testid="map-producer-card">{producer.name}</div>,
 }));

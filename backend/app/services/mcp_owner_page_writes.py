@@ -83,6 +83,11 @@ _BUDGET_NAMESPACE = "mcp-owner-page-write"
 # store is per process; the app runs one worker (startup.py refuses more).
 _SPENT = "1/30minutes"
 _SPENT_NAMESPACE = "mcp-owner-page-token"
+# A tool whose dashboard route has its own limit (an AI check of the text
+# runs on every try) counts every confirm that reaches the save, refused or
+# not, as that route does: a refused confirm keeps its token, so without this
+# a client could replay it at the transport limit, one AI call each.
+_ATTEMPT_NAMESPACE = "mcp-owner-attempt"
 _EDIT_URL = "producer/dashboard/edit"
 
 # MCP argument → ProducerUpdate field, for update_page_details.
@@ -195,6 +200,21 @@ def _spend_budget(producer_id: Any) -> None:
         logger.warning("owner MCP write budget unavailable: %s", e)
 
 
+def _attempt_ok(attempts: tuple[str, str], producer_id: Any) -> bool:
+    """Count this try against the tool's own limit; False once it is used up.
+    A broken counter must not switch the tool off (logged)."""
+    tool, limit = attempts
+    try:
+        return bool(
+            limiter._limiter.hit(
+                parse_limit(limit), _ATTEMPT_NAMESPACE, tool, str(producer_id)
+            )
+        )
+    except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
+        logger.warning("owner MCP attempt limit unavailable: %s", e)
+        return True
+
+
 def _token_unspent(token: str) -> bool:
     """False once a save went through with this token."""
     try:
@@ -291,10 +311,25 @@ def _stale() -> ToolInputError:
     )
 
 
-def _apply(ctx: Any, token: Any, save: Callable[[BackgroundTasks], Any]) -> Any:
-    """Run one dashboard save, its errors as tool errors, then its pings."""
+def _apply(
+    ctx: Any,
+    token: Any,
+    save: Callable[[BackgroundTasks], Any],
+    attempts: tuple[str, str] | None = None,
+) -> Any:
+    """Run one dashboard save, its errors as tool errors, then its pings.
+
+    `attempts` is (tool, limit) for a tool whose dashboard route has a limit
+    of its own (group buys, recipes, review replies): every try counts."""
     db: Session = ctx.db
-    if not _budget_ok(ctx.session.producer.id):
+    producer_id = ctx.session.producer.id
+    if attempts is not None and not _attempt_ok(attempts, producer_id):
+        db.rollback()
+        raise ToolInputError(
+            f"Too many tries of {attempts[0]} in a short time (the dashboard "
+            f"allows {attempts[1]}). Try again later, or do it in the dashboard."
+        )
+    if not _budget_ok(producer_id):
         db.rollback()
         raise ToolInputError(
             "Too many changes from AI apps in the last hour. Try again later, "

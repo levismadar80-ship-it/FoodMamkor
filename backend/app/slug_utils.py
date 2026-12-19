@@ -21,7 +21,6 @@ _NOT_A_PAGE = frozenset(
     {
         # Old or planned paths, and words that read as site navigation.
         "auth",
-        "categories",
         "category",
         "dashboard",
         "logout",

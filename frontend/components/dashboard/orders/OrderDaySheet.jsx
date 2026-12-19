@@ -21,6 +21,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { orderLineName } from "@/lib/product-variants";
 import { addOnsText } from "@/lib/daily-stock-owner"; // MEH-4572
 import { isolate } from "@/lib/bidi";
+import useWeighedLine from "@/lib/use-weighed-line"; // MEH-3962
 import OrderDayRow, { PrintCheckbox } from "./OrderDayRow";
 import PrepToolLines, { hasToolLines } from "./PrepToolLines"; // MEH-4462
 
@@ -31,6 +32,7 @@ const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary
 /** @param {{ lines: any[] | null, tools: any, failed: boolean }} props  tools: the prep day (group_buys, bags) */
 function PackList({ lines, tools, failed }) {
   const t = useTranslations("dashboard.producer.orders");
+  const weighed = useWeighedLine();
   // The day's own lines, confirmed only. Not prepRows: its «all kinds» sum row
   // would read as more to pack next to the sizes it sums.
   const rows = (lines ?? []).filter((line) => line.confirmed > 0);
@@ -47,7 +49,7 @@ function PackList({ lines, tools, failed }) {
             <li key={`${line.product_id}-${line.variant_id}-${line.name}`} className="flex items-center gap-2" data-testid="order-day-pack-line">
               <PrintCheckbox />
               <span>
-                {t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}
+                {weighed({ price_unit: line.price_unit, qty: line.confirmed, name: isolate(orderLineName(line)) }) ?? t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}
                 {/* MEH-4572: the confirmed units' add-ons, to pack. */}
                 {addOnsText(line, "confirmed") && (
                   <span className="block text-xs text-fg-muted print:text-sm" data-testid="order-day-pack-add-ons">{addOnsText(line, "confirmed")}</span>

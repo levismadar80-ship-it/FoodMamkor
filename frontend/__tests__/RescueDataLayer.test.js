@@ -73,10 +73,14 @@ describe("fetchOffers — three different answers, never one", () => {
 
   it("the thrown error carries the issues, so a report can name the field", async () => {
     get.mockResolvedValue({ data: [validOffer({ qty_left: "two" })] });
-    await fetchOffers().catch((err) => {
-      expect(Array.isArray(err.issues)).toBe(true);
-      expect(JSON.stringify(err.issues)).toContain("qty_left");
-    });
+    // A fetch that resolves is a failure of this test, not a pass (a bare
+    // `.catch(cb)` runs no expect at all when nothing is thrown).
+    const err = await fetchOffers().then(() => null, (e) => e);
+    expect(err, "fetchOffers must reject on this payload").not.toBeNull();
+    expect(Array.isArray(err.issues)).toBe(true);
+    expect(err.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: [0, "qty_left"] })]),
+    );
   });
 
   it("rethrows a 500 rather than swallowing it", async () => {

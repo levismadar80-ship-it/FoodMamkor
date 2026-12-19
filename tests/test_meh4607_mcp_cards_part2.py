@@ -81,6 +81,8 @@ def test_the_view_writes_money_and_time_for_the_market():
             "locale": MARKET.locale,
             "tz": MARKET.time_zone,
             "symbol": MARKET.currency_symbol,
+            # MEH-4190: the photo host of the result cards (r2_image_url).
+            "img": f"https://img.{MARKET.site_domain}/",
         },
         ensure_ascii=False,
     )

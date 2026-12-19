@@ -82,7 +82,9 @@ def test_decide_template_vacation_wins_over_business_hours():
     )
     assert isinstance(template, VacationResponseHeV2)
     assert template.name == TEMPLATE_VACATION
-    assert template.return_date == "2026-06-01"
+    # «הודעתך ל{{1}} התקבלה» — a name, never the ISO date (bug until 9/12).
+    assert template.recipient == "מהמקור"
+    assert template.to_components()[0]["parameters"][0]["text"] == "מהמקור"
 
 
 def test_decide_template_vacation_ends_after_its_return_date():
@@ -179,7 +181,7 @@ def test_run_watchdog_vacation_active_sends_vacation_template(db):
     # MEH-672: second positional arg is now a typed template instance.
     assert isinstance(args[1], VacationResponseHeV2)
     assert args[1].name == TEMPLATE_VACATION
-    assert args[1].return_date == "2026-06-05"
+    assert args[1].recipient == "מהמקור"
     assert counters["sent_vacation"] == 1
     db.refresh(msg)
     assert msg.bot_replied is True

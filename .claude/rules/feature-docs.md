@@ -1,3 +1,10 @@
+---
+paths:
+  - "frontend/**"
+  - "backend/**"
+  - "docs/features/**"
+---
+
 # תיעוד פיצ'רים — קובץ אחד לכל פיצ'ר, מעודכן באותו PR
 
 ‏`docs/features/<slug>.md` מחזיק, לפיצ'ר אחד: **מה הוא עושה · routes · קבצים

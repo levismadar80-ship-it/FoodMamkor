@@ -25,6 +25,7 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // backend/app/limits.py MAX_TESTIMONIAL_IMAGES, read from the generated constants.
 const MAX = SHARED.max_testimonial_images;
@@ -38,7 +39,7 @@ function PraiseShot({ item, onDelete, busy }) {
     <li className="w-28 shrink-0" data-testid="testimonial-item" data-status={item.status}>
       {/* raw img: an uploaded preview that may be the local placeholder fallback (as AdminLogoField). */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={item.url} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
+      <img src={optimizeCloudinary(item.url, { width: 320 })} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
       <p className={`text-2xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
       <Button variant="text" size="sm" type="button" disabled={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
         {tProducer("manage_events.action_delete")}

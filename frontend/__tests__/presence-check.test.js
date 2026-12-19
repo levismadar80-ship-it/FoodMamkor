@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CATEGORY_MAX,
   QUESTIONS,
+  partBand,
   scoreBand,
   scorePresence,
 } from "@/lib/presence-check";
@@ -10,7 +11,11 @@ import {
 /** Every question answered with the answer at `pick` (first / last). */
 function answersAt(pick) {
   return Object.fromEntries(
-    QUESTIONS.map((q) => [q.id, (pick === "first" ? q.answers[0] : q.answers[q.answers.length - 1]).id]),
+    QUESTIONS.map((q) => {
+      // «no reviews yet» is neutral, not the worst answer: skip it for "last".
+      const scored = q.answers.filter((a) => !a.neutral);
+      return [q.id, (pick === "first" ? scored[0] : scored[scored.length - 1]).id];
+    }),
   );
 }
 
@@ -19,20 +24,27 @@ describe("presence check score", () => {
     expect(CATEGORY_MAX).toEqual({ found: 40, order: 40, trust: 20 });
   });
 
-  it("best answers everywhere: 100, no gaps, seven strengths", () => {
+  it("best answers everywhere: 100, no gaps, nine strengths", () => {
     const r = scorePresence(answersAt("first"));
     expect(r.score).toBe(100);
     expect(r.band).toBe("strong");
     expect(r.gaps).toEqual([]);
-    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "ai", "products", "ordering", "hours", "reviews"]);
+    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "reviews", "replies"]);
   });
 
-  it("worst answers everywhere: 0, seven gaps, no strengths, biggest loss first", () => {
+  it("worst answers everywhere: 0, nine gaps, no strengths, biggest loss first", () => {
     const r = scorePresence(answersAt("last"));
     expect(r.score).toBe(0);
     expect(r.band).toBe("weak");
     expect(r.strengths).toEqual([]);
-    expect(r.gaps.map((g) => g.fill)).toEqual(["reviews", "orders", "maps", "ai", "page", "products", "hours"]);
+    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "reviews", "maps", "products", "hours", "ai", "page", "details", "replies"]);
+  });
+
+  it("no reviews yet: replies keep full points and are neither a gap nor a strength", () => {
+    const r = scorePresence({ ...answersAt("first"), replies: "none_yet" });
+    expect(r.score).toBe(100);
+    expect(r.gaps).toEqual([]);
+    expect(r.strengths.map((s) => s.question)).not.toContain("replies");
   });
 
   it("one gap: only ordering by WhatsApp loses 9 points to the orders tool", () => {
@@ -44,11 +56,11 @@ describe("presence check score", () => {
 
   it("a typical home bakery: Instagram, WhatsApp orders, no prices", () => {
     const r = scorePresence({
-      type: "bakery", maps: "unsure", website: "social_only", ai: "unknown",
-      products: "no_prices", ordering: "whatsapp", hours: "partly", reviews: "few",
+      type: "bakery", maps: "unsure", website: "social_only", details: "unsure", ai: "unknown",
+      products: "no_prices", ordering: "whatsapp", hours: "partly", reviews: "few", replies: "sometimes",
     });
-    expect(r.categories).toEqual({ found: { score: 11, max: 40 }, order: { score: 19, max: 40 }, trust: { score: 10, max: 20 } });
-    expect(r.score).toBe(40);
+    expect(r.categories).toEqual({ found: { score: 12, max: 40 }, order: { score: 19, max: 40 }, trust: { score: 10, max: 20 } });
+    expect(r.score).toBe(41);
   });
 
   it("the business type is never scored", () => {
@@ -65,5 +77,9 @@ describe("presence check score", () => {
 
   it("bands: 80+ strong, 50-79 partial, under 50 weak", () => {
     expect([scoreBand(80), scoreBand(79), scoreBand(50), scoreBand(49)]).toEqual(["strong", "partial", "partial", "weak"]);
+  });
+
+  it("a part's band is its share of the part: 32/40 strong, 19/40 weak, 10/20 partial", () => {
+    expect([partBand({ score: 32, max: 40 }), partBand({ score: 19, max: 40 }), partBand({ score: 10, max: 20 })]).toEqual(["strong", "weak", "partial"]);
   });
 });

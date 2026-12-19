@@ -243,3 +243,19 @@ def test_a_past_or_cancelled_experience_does_not_block(client, db):
     _make_experience(db, owner, status="rejected")
     r, _ = _detach(client, producer, owner, admin)
     assert r.status_code == 200, r.text
+
+
+def test_her_orders_calendar_link_dies_with_her_access(client, db):
+    # MEH-3962: the private .ics link is the business's, not hers; a detached
+    # owner's phone calendar must not keep showing the next owner's orders.
+    from app.models.product_order_feeds import ProducerOrderFeed
+    from app.services import product_order_feed as feed
+
+    producer, owner, admin = _setup(db)
+    raw = feed.make_feed(db, producer.id)
+    assert feed.feed_for_token(db, raw) is not None
+    r, _ = _detach(client, producer, owner, admin)
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    assert feed.feed_for_token(db, raw) is None
+    assert db.get(ProducerOrderFeed, producer.id) is None

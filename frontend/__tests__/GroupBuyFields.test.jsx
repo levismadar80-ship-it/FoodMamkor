@@ -10,6 +10,7 @@ import { render, screen } from "@testing-library/react";
 import api from "@/lib/api";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.
 vi.mock("@/i18n/navigation", () => ({
@@ -103,7 +104,7 @@ describe("MEH-2472 — group buy card", () => {
     api.get.mockResolvedValue({
       data: [GB, { ...GB, id: "gb-2", title: "שמן זית", product_name: null }],
     });
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     const names = await screen.findAllByTestId("group-buy-product-name");
     expect(names).toHaveLength(1);
     expect(names[0]).toHaveTextContent("ארגז ירקות אורגני");

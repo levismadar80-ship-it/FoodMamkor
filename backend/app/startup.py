@@ -976,17 +976,23 @@ def _run_product_order_jobs() -> None:
         dispatch_copies_due as dispatch_destinations,
     )
     from app.services.product_order_outbox import dispatch_due
+    from app.services.product_order_slot_alerts import notify_freed
     from app.services.product_order_sweeper import expire_due
 
     # Each step on its own session and its own guard: an expiry that keeps
     # failing must not stop every message. MEH-4424: the business's extra
     # destinations go after the owner's own route, on the same tick.
-    for step in (expire_due, dispatch_due, dispatch_destinations):
+    # MEH-3216 follow-up: after expiry (which can free a full slot), the
+    # «לעדכן אותי אם יתפנה» emails are owed to the outbox.
+    for step in (expire_due, notify_freed, dispatch_due, dispatch_destinations):
         db = SessionLocal()
         try:
             if step is expire_due:
                 # MEH-4146: an expiry is the cron's own doing, not a request's.
                 with scheduled_job("product-orders-expiry"):
+                    step(db)
+            elif step is notify_freed:
+                with scheduled_job("product-orders-slot-alerts"):
                     step(db)
             else:
                 step(db)

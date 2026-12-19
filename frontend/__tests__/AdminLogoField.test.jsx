@@ -12,6 +12,7 @@ const post = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { post: (...a) => post(...a) } }));
 
 import AdminLogoField from "@/components/admin/AdminLogoField";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190: previews ask for the stored copy
 
 const L = he.dashboard.producer.logo;
 const JPEG = "data:image/jpeg;base64,/9j/4AAQ";
@@ -40,7 +41,7 @@ describe("AdminLogoField", () => {
   it("a logo: preview, replace, and remove clears it", () => {
     const onChange = vi.fn();
     wrap(<AdminLogoField url={URL1} onChange={onChange} />);
-    expect(screen.getByTestId("admin-logo-preview").getAttribute("src")).toBe(URL1);
+    expect(screen.getByTestId("admin-logo-preview").getAttribute("src")).toBe(optimizeCloudinary(URL1, { width: 320 }));
     expect(screen.getByText(L.replace_cta)).toBeTruthy();
     fireEvent.click(screen.getByTestId("admin-logo-remove"));
     expect(onChange).toHaveBeenCalledWith(null);

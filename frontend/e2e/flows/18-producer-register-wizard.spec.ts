@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * MEH-866 — producer-register wizard end-to-end (the rendered flow).
@@ -68,7 +69,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     // city: CitySearch (out of scope) owns the input; testid is on the parent
     // wrapper, so reach the role="combobox" input inside it.
     await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-    await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+    await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
     await page.getByTestId("register-details-next").click();
 
     // ── CATEGORY (frame 02) — pick a license-required card ──
@@ -89,7 +90,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await expect(page.getByTestId("register-frame-confirm")).toBeVisible({ timeout: 10_000 });
     // MEH-960: …and hidden on CONFIRM, so it doesn't double up with the
     // success-screen heading (the bug this guard fixes).
-    await expect(page.getByTestId("register-hero-heading")).not.toBeVisible();
+    await expect(page.getByTestId("register-hero-heading")).toBeHidden();
   });
 
   // MEH-886: assert the MEH-883 error-state a11y wirings on the real DOM —
@@ -109,7 +110,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     // make a bare getByRole("alert") ambiguous (strict-mode).
     await expect(page.getByTestId("register-frame-account").getByRole("alert")).toBeVisible(); // stepError
     await expect(page.getByTestId("register-frame-account")).toBeVisible(); // gate blocked
-    await expect(page.getByTestId("register-frame-details")).not.toBeVisible(); // did NOT silently advance
+    await expect(page.getByTestId("register-frame-details")).toBeHidden(); // did NOT silently advance
 
     // fix the email → advance to DETAILS
     await page.getByTestId("register-account-email").fill(`wizard+${Date.now()}@mehamakor.online`);
@@ -128,7 +129,7 @@ test.describe("Producer register wizard (5-frame)", () => {
 
     // advance DETAILS → CATEGORY, the submitting frame (MEH-3656)
     await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-    await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+    await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
     await page.getByTestId("register-details-next").click();
     await page.getByTestId("category-chip-1").click(); // MEH-984: stable testid (mock id 1 = license-required category)
 
@@ -136,7 +137,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await page.getByTestId("register-category-submit").click();
     await expect(page.getByTestId("register-frame-category").getByRole("alert")).toBeVisible(); // submit-gate error
     await expect(page.getByTestId("register-frame-category")).toBeVisible(); // still on CATEGORY (blocked)
-    await expect(page.getByTestId("register-frame-confirm")).not.toBeVisible(); // did NOT silently advance to CONFIRM
+    await expect(page.getByTestId("register-frame-confirm")).toBeHidden(); // did NOT silently advance to CONFIRM
   });
 
   // Sapir 22/11: signup asks no licence number — the dashboard does. A
@@ -156,7 +157,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await page.getByTestId("register-details-name").fill("העסק שלי");
     await page.getByTestId("register-details-phone").fill("0501234567");
     await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-    await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+    await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
     await page.getByTestId("register-details-next").click();
 
     // CATEGORY: pick a license-required category.

@@ -79,6 +79,7 @@ export default function ForgotPasswordClient() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t("auth.passwordRecovery.forgot.email_placeholder")}
+            aria-label={t("auth.passwordRecovery.forgot.email_placeholder")}
             required
             dir="ltr"
           />

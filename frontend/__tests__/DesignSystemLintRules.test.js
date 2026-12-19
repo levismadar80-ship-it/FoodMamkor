@@ -63,6 +63,12 @@ tester.run("no-html-time", rule("no-html-time"), {
   invalid: [bad("<input type='time' />"), bad("<Input type=\"time\" />"), bad("<Input type={'datetime-local'} />"), bad('<input type={"time"} />'), bad("<input type='TIME' />")],
 });
 
+// A native date field shows the phone's own format and picker; ui/DateField owns dates.
+tester.run("no-html-date", rule("no-html-date"), {
+  valid: ["<DateField value='2026-12-17' onChange={f} />", "<input type='time' />", "<Input type='datetime-local' />"],
+  invalid: [bad("<input type='date' />"), bad("<Input type=\"date\" />"), bad("<Input type={'date'} />"), bad("<input type='DATE' />")],
+});
+
 tester.run("no-html-anchor", rule("no-html-anchor"), {
   valid: ["<Link href='/'>בית</Link>"],
   invalid: [bad("<a href='https://x.example'>x</a>")],
@@ -112,14 +118,25 @@ describe("wired through the repo's eslint.config.mjs", () => {
     expect(await rulesIn(file)).not.toContain(ruleId);
   });
 
-  // admin/settings/ChecklistSettings.jsx is the real-file anchor: it holds
-  // MEH-4472's two raw 44px arrow buttons and raw headings (admin/recipes was,
-  // until its title moved to ui/PageTitle; Footer.jsx was, until the MEH-4467 button codemod
-  // moved its buttons to ui/Pressable). When they move, point this case at
-  // another file that still has both (the ratchet baseline lists them).
-  it("a page component with raw buttons and headings is counted (admin/ChecklistSettings)", async () => {
-    const found = await rulesIn("app/[locale]/admin/settings/ChecklistSettings.jsx");
+  // A page path is counted, not exempt. Since MEH-4467 (PR #6566) no page
+  // holds a raw <button> any more (the no-html-button ratchet is 0), so the
+  // button case lints a snippet under a real page's path: the config's
+  // file globs decide, exactly as for the file itself. Headings still have a
+  // real anchor: admin/settings/ChecklistSettings.jsx keeps raw headings
+  // (the ratchet baseline lists them); when they move, point it elsewhere.
+  const rulesInText = async (code, rel) => {
+    const [res] = await eslint.lintText(code, { filePath: path.resolve(__dirname, "..", rel) });
+    return res.messages.map((m) => m.ruleId).filter((r) => r?.startsWith("design-system/"));
+  };
+  it("a raw button in a page component is counted (snippet at admin/settings/ChecklistSettings.jsx)", async () => {
+    const found = await rulesInText(
+      "export default function X() { return <button type=\"button\" onClick={() => {}}>שמירה</button>; }\n",
+      "app/[locale]/admin/settings/ChecklistSettings.jsx",
+    );
     expect(found).toContain("design-system/no-html-button");
+  });
+  it("a page component with raw headings is counted (admin/ChecklistSettings)", async () => {
+    const found = await rulesIn("app/[locale]/admin/settings/ChecklistSettings.jsx");
     expect(found).toContain("design-system/no-html-heading");
   });
 }, 60_000);

@@ -119,7 +119,7 @@ export default function AdminExperiencesPage() {
       {/* Tabs */}
       <div className="flex gap-2 overflow-x-auto">
         {TAB_VALUES.map((value) => (
-          <button
+          <Pressable
             key={value}
             onClick={() => setTab(value)}
             className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
@@ -129,7 +129,7 @@ export default function AdminExperiencesPage() {
             }`}
           >
             {t(`experiences.tabs.${value}`)}
-          </button>
+          </Pressable>
         ))}
       </div>
 
