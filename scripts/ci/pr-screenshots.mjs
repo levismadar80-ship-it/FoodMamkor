@@ -131,6 +131,10 @@ async function signedInState(role) {
     const token = res.ok() ? (await res.json()).access_token : null;
     if (token) {
       state = await api.storageState();
+      // WebKit drops a Secure cookie on plain-http localhost (Chromium keeps
+      // it), and /admin checks the fingerprint cookie: the pilot's WebKit
+      // /admin capture ended on /login without this (#6888).
+      if (BASE.startsWith("http://")) state.cookies = state.cookies.map((c) => ({ ...c, secure: false, sameSite: c.sameSite === "None" ? "Lax" : c.sameSite }));
       state.origins = [{ origin: new URL(BASE).origin, localStorage: [{ name: "token", value: token }] }];
     } else {
       console.log(`pr-screenshots: sign-in as ${role} failed (HTTP ${res.status()}); its pages open signed out`);

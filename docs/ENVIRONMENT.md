@@ -265,9 +265,9 @@
 | `secrets.BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml` |
 | `secrets.BROWSERSTACK_USERNAME` | `iphone-real-device.yml` |
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml` |
-| `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml` |
+| `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `recurring-checks.yml` |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` +1 |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
