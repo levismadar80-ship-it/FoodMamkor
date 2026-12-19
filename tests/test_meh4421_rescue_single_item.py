@@ -175,7 +175,7 @@ class TestOnePointOneDay:
         assert _post(client, shop).status_code == 201
         r = _post(client, shop)
         assert r.status_code == 409
-        assert "סל פעיל" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "rescue_active_bag_exists"
 
     def test_items_are_capped_per_point_per_day(self, client, db, shop, rescue_on):
         for i in range(RESCUE_MAX_ITEMS_PER_POINT_DAY):

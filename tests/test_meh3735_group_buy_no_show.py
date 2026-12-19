@@ -28,10 +28,6 @@ BLOCK = (
     "זו אי-ההגעה השנייה ב-30 הימים האחרונים, ולכן כרגע אי אפשר להצטרף "
     "לקבוצות רכישה חדשות."
 )
-REFUSED = (
-    "כרגע אי אפשר להצטרף: היו שתי אי-הגעות ב-30 הימים האחרונים. "
-    "אם זו טעות, כתבו לנו."
-)
 
 
 @pytest.fixture
@@ -191,7 +187,7 @@ class TestMailAndBlock:
             f"/group-buys/{g3.id}/commit", json={"quantity": 1}, headers=auth_header(buyer)
         )
         assert r.status_code == 403
-        assert r.json()["detail"] == REFUSED
+        assert r.json()["detail"]["code"] == "group_buy_join_blocked_no_shows"
 
     def test_one_no_show_does_not_block(self, client, db, mails):
         producer, owner = _producer_user(db, email="b2-owner@example.com")
@@ -365,7 +361,7 @@ class TestCountingEdges:
         g = _make_group_buy(db, producer, min_participants=5)
         r = client.post(f"/group-buys/{g.id}/commit", json={"quantity": 1}, headers=auth_header(buyer))
         assert r.status_code == 403
-        assert r.json()["detail"] == REFUSED
+        assert r.json()["detail"]["code"] == "group_buy_join_blocked_no_shows"
 
     def test_no_shows_from_before_the_release_do_not_count(self, client, db, mails):
         producer, _ = _producer_user(db, email="e4-owner@example.com")

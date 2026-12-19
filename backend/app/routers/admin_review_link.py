@@ -26,6 +26,7 @@ from app.rate_limit import limiter
 from app.schemas.reviews import AdminReviewInviteLinkOut
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin/producers", tags=["admin"])
 logger = structlog.get_logger("admin_review_link")
@@ -45,11 +46,17 @@ def create_admin_review_link(
     route). A fresh call re-mints; earlier links keep working until expiry."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
+        )
     if producer.status != "approved":
         raise HTTPException(
             status_code=409,
-            detail="קישור לבקשת ביקורת זמין רק לעסק מאושר",
+            detail=api_error_detail(
+                "review_request_link_needs_approved",
+                "קישור לבקשת ביקורת זמין רק לעסק מאושר",
+            ),
         )
     # Read before minting so the shown date is never later than the token's exp.
     # Aware UTC, like share_links.py:85 — a naive value reaches the browser

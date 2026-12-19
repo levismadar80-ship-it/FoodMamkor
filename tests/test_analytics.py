@@ -34,6 +34,7 @@ from app.models.models import (
 )
 from app.utils.clock import utc_now
 from conftest import auth_header, make_category, make_producer, make_user
+from app.api_errors import detail_text
 
 
 # ============================================================
@@ -1164,7 +1165,7 @@ class TestViewBeaconEndpoint:
 
         r = client.post(f"/producers/{_uuid.uuid4()}/view", json={})
         assert r.status_code == 404
-        assert r.json()["detail"] == "בית עסק לא נמצא", (
+        assert detail_text(r.json()["detail"]) == "בית עסק לא נמצא", (
             "404 came from a missing route, not from the existence check"
         )
 

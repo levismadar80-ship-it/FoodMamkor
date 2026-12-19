@@ -155,6 +155,22 @@ describe("MEH-3026 — the gates the plain approve can still hit", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(toastMock.info).not.toHaveBeenCalled();
   });
+
+  it("a 422 with an unknown code and no text shows an error toast, not a crash or the blocked path", async () => {
+    apiMock.post.mockImplementation((url) =>
+      url.endsWith("/approve")
+        ? Promise.reject({ response: { status: 422, data: { detail: { code: "some_new_gate" } } } })
+        : Promise.resolve({ data: {} }),
+    );
+    mockApi([LICENSE_PENDING_ROW]);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+    await screen.findByText(BASE_ROW.name);
+    fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
+    expect(toastMock.info).not.toHaveBeenCalled();
+    expect(toastMock.success).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });
 
 describe("the soft checklist confirm keeps a plain approve a one-argument call", () => {

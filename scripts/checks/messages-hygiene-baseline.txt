@@ -48,6 +48,7 @@ duplicate	2	אישור הרשמה
 duplicate	2	אם המייל פנוי, נשלחה אליכם הודעת אימות. אם היא לא מגיעה, כדאי לבדוק בספאם.
 duplicate	2	אני רוצה להצטרף!
 duplicate	2	אנליטיקס
+duplicate	2	אפשר לשריין עד שני סלים.
 duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
@@ -60,6 +61,7 @@ duplicate	2	בחיפוש…
 duplicate	2	בחירת מוצר
 duplicate	2	ביטול שינויים
 duplicate	2	בישול ואפייה
+duplicate	2	בית העסק עצר את ההצטרפות לקבוצה הזאת
 duplicate	2	בית עסק לא נמצא
 duplicate	2	בית עסק מאומת
 duplicate	2	במחיקה…
@@ -76,6 +78,7 @@ duplicate	2	דברו איתנו ←
 duplicate	2	דיווח על עסק
 duplicate	2	דקות
 duplicate	2	דרוש תיקון
+duplicate	2	האירוע לא נמצא.
 duplicate	2	האירועים שלי
 duplicate	2	האירועים שלכם
 duplicate	2	הבא ←
@@ -89,6 +92,7 @@ duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנת מקום (קישור)
+duplicate	2	החוויה לא נמצאה.
 duplicate	2	החוויות שלי
 duplicate	2	החזון שלנו — על מהמקור
 duplicate	2	החיוב פעיל
@@ -265,6 +269,7 @@ duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count} ביקורות
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
+duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
 duplicate	2	נמסר
 duplicate	2	נמסרה
 duplicate	2	נסי שוב
@@ -313,6 +318,7 @@ duplicate	2	צפיות בעמוד
 duplicate	2	צפייה
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה בוטלה
+duplicate	2	קבוצת הרכישה לא נמצאה
 duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
@@ -323,6 +329,7 @@ duplicate	2	קפיצה לסעיף
 duplicate	2	ראש השנה
 duplicate	2	ראשית
 duplicate	2	רישיון ייצור, אם יש לכם. בלי רישיון העמוד עולה בלי תג «מאומת», ואפשר להוסיף אותו גם אחר כך
+duplicate	2	רק בית עסק מאושר יכול לפרסם סל הפתעה
 duplicate	2	רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF
 duplicate	2	רשימת בדיקה לפני אישור
 duplicate	2	שבועות

@@ -29,6 +29,7 @@ from uuid import uuid4
 from app.utils.clock import israel_today
 from conftest import auth_header, make_producer, make_user
 from app.utils.clock import utc_now
+from app.api_errors import detail_text
 
 # The structured 403 detail raised by require_verified_email /
 # require_verified_producer (auth.py). MEH-1164 sub-chunk B made this an
@@ -168,7 +169,7 @@ class TestRolePrecedence:
             "/events", json=_event_payload(), headers=auth_header(consumer)
         )
         assert resp.status_code == 403
-        assert resp.json()["detail"] == "Producer access required"
+        assert detail_text(resp.json()["detail"]) == "Producer access required"
 
 
 # ---------- regression: experiences already enforced, still blocks ----------

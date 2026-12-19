@@ -19,6 +19,7 @@ from app.models.producer_posts import ProducerPost
 from app.services import retention_purge
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 IMG = "https://example.com/bread.jpg"
 
@@ -293,7 +294,7 @@ def test_cap_counts_live_posts_only(client, db, monkeypatch):
         "/producers/me/posts", json={"body": "עוד אחד"}, headers=auth_header(user)
     )
     assert full.status_code == 409
-    assert "עדכונים" in full.json()["detail"]
+    assert "עדכונים" in detail_text(full.json()["detail"])
     # One expires: a slot opens.
     oldest = (
         db.query(ProducerPost).filter(ProducerPost.producer_id == producer.id).first()

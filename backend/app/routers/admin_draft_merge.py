@@ -41,6 +41,7 @@ from app.services.draft_merge_emails import send_owner_draft_merged
 from app.services.product_order_guards import refuse_delete_with_open_orders
 from app.services.review_conflicts import recompute_after_owner_linked
 from app.services.submission_gate import submission_missing_items
+from app.api_errors import api_error_detail
 
 logger = structlog.get_logger("mehamakor.admin_draft_merge")
 
@@ -62,7 +63,10 @@ def _lock(db: Session, producer_id: UUID) -> Producer:
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
     )
     if not producer:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
+        )
     return producer
 
 
@@ -80,19 +84,43 @@ def _owners(db: Session, producer_id: UUID) -> list[User]:
 def _check(db: Session, draft: Producer, target: Producer) -> User:
     """Every refusal, before the first write. Returns the owner."""
     if draft.id == target.id:
-        raise HTTPException(status_code=409, detail=SAME_ROW)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail("admin_draft_transfer_same_row", SAME_ROW),
+        )
     if draft.status != "draft" or _owners(db, draft.id):  # type: ignore[arg-type]
-        raise HTTPException(status_code=409, detail=NOT_A_DRAFT)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail("admin_draft_transfer_not_ownerless", NOT_A_DRAFT),
+        )
     if target.status not in ("draft", "pending"):
-        raise HTTPException(status_code=409, detail=TARGET_DECIDED)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_draft_transfer_target_approved", TARGET_DECIDED
+            ),
+        )
     # A test account never takes a real business, nor an organiser a producer.
     if draft.kind != target.kind or bool(draft.is_test) != bool(target.is_test):
-        raise HTTPException(status_code=409, detail=KIND_MISMATCH)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_draft_transfer_kind_mismatch", KIND_MISMATCH
+            ),
+        )
     owners = _owners(db, target.id)  # type: ignore[arg-type]
     if not owners:
-        raise HTTPException(status_code=409, detail=NO_OWNER)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail("admin_draft_transfer_target_no_owner", NO_OWNER),
+        )
     if len(owners) > 1:
-        raise HTTPException(status_code=409, detail=TOO_MANY_OWNERS)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_draft_transfer_target_many_owners", TOO_MANY_OWNERS
+            ),
+        )
     refuse_delete_with_open_orders(
         db, target.id
     )  # MEH-3262 — the delete would refuse too
@@ -102,7 +130,14 @@ def _check(db: Session, draft: Producer, target: Producer) -> User:
         .count()
     ) - len(policy.duplicate_draft_products(db, draft, target))
     if count > MAX_PRODUCTS:
-        raise HTTPException(status_code=409, detail=TOO_MANY_PRODUCTS)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_draft_transfer_too_many_products",
+                TOO_MANY_PRODUCTS,
+                max_products=MAX_PRODUCTS,
+            ),
+        )
     return owners[0]
 
 
@@ -128,7 +163,10 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
     # claim_producer locks user → producer for ONE producer; a claim of this
     # draft waits on the draft lock, then sees an owner and is refused (409).
     if draft_id == body.target_producer_id:
-        raise HTTPException(status_code=409, detail=SAME_ROW)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail("admin_draft_transfer_same_row", SAME_ROW),
+        )
     first, second = sorted((draft_id, body.target_producer_id), key=str)
     locked = {first: _lock(db, first), second: _lock(db, second)}
     draft, target = locked[draft_id], locked[body.target_producer_id]
