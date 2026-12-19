@@ -330,7 +330,12 @@ export function reserveErrorKey(error) {
   if (status === HTTP_NOT_FOUND) return "errors.gone";
   if (status === HTTP_UNPROCESSABLE) return "errors.blocked";
   if (status === HTTP_CONFLICT) {
-    if (typeof detail === "string" && detail.includes("שני סלים")) {
+    // MEH-1943: the code once the backend sends `{code, message, params}`;
+    // the Hebrew cue stays for the string shape until then.
+    if (
+      detail?.code === "rescue_max_two_bags" ||
+      (typeof detail === "string" && detail.includes("שני סלים"))
+    ) {
       return "errors.max_two";
     }
     return "errors.sold_out";

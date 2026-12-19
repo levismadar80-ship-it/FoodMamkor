@@ -231,11 +231,21 @@ _OWNER_ORDER_FIELDS: Docs = {
         "customer has not answered. confirmed, ready, handed: accepted. "
         "declined, cancelled, expired, no_show: closed."
     ),
+    "status_text": "The status in the dashboard's Hebrew words; say this one to her.",
     "fulfilment": "pickup or delivery.",
-    "slot_start": "When the window starts (ISO 8601 with a UTC offset; say it in Israel time).",
-    "slot_end": "When it ends (ISO 8601 with a UTC offset; say it in Israel time).",
+    "slot_start": "When the window starts (ISO 8601, Israel time with its offset).",
+    "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
+    "time_coordinated": (
+        "True: the customer picked a day only («השעה בתיאום»). Confirming or "
+        "proposing a change needs handover_from, the hour you agree."
+    ),
+    "agreed_start": "The hand-over hour you agreed, start (ISO 8601, Israel time); null until set.",
+    "agreed_end": "The agreed hour, end (ISO 8601, Israel time); null until set.",
     "customer_name": "The customer's name.",
     "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",
+    "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
+    "is_custom": "True for a custom request («בקשה אישית»): no lines, the customer's text is in the note, priced by your proposal.",
+    "paid": "True once you marked it paid in the dashboard.",
     "items": "What was ordered.",
     "items[]": "One line: quantity × product.",
     "items[].name": "The product.",
@@ -246,6 +256,7 @@ _OWNER_ORDER_FIELDS: Docs = {
     "items[].options[].qty": "How many of it on each unit.",
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
+    "items[].unit_price_agorot": "The same price as a number, in agorot.",
     "items[].price_is_estimate": "True when the price depends on weight.",
     "items[].price_unit": (
         "unit, kg or 100g. For kg, qty is kilos; for 100g, qty is steps of 100 g "
@@ -253,20 +264,29 @@ _OWNER_ORDER_FIELDS: Docs = {
     ),
     "items[].note": "The customer's note on this item.",
     "estimated_total": f"The total at ordering time, as text with a {_CUR} sign.",
+    "estimated_total_agorot": "The same, in agorot.",
     "final_total": f"The total you set, as text with a {_CUR} sign; null until set.",
-    "delivery_fee": f"Delivery fee, as text with a {_CUR} sign; null for a pickup.",
+    "final_total_agorot": "The same, in agorot; null until set.",
+    "delivery_fee": f'Delivery fee, as text with a {_CUR} sign; null or "0 {_CUR}" for a pickup or a free delivery.',
+    "delivery_fee_agorot": "The same, in agorot.",
+    "guests": "For a custom request: how many guests; null when not stated.",
+    "pickup_code_required": (
+        "True: the customer has a 4-digit code to say at the hand-over. The "
+        "code is not shown here or in the dashboard; she reads it from the customer."
+    ),
     "delivery_city": "Delivery town; null for a pickup.",
     "customer_note": "The customer's note on the order.",
-    "owner_note": "Your note to the customer.",
+    "owner_note": "Your private note on this order. The customer never sees it.",
     "proposal": "The change you offered; null unless change_proposed.",
     "proposal.slot_start": "Offered time, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "Offered time, end (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.total": f"Offered total, as text with a {_CUR} sign.",
+    "proposal.total_agorot": "The same, in agorot.",
     "proposal.note": "Your reason.",
-    "contact_details": "How to reach the customer, once the order is confirmed.",
+    "contact_details": "A fixed note: the customer's phone and address are not given here, only in the dashboard.",
     "created_at": "When it was ordered (ISO 8601 with a UTC offset; say it in Israel time).",
     "expires_at": "When a pending order expires if you do nothing (ISO 8601 with a UTC offset; say it in Israel time).",
-    "dashboard_url": "The order on your Mehamakor dashboard.",
+    "dashboard_url": "Your orders page on the Mehamakor dashboard (the list, not this one order).",
 }
 
 
@@ -492,6 +512,15 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "slots[].pickup_point": "The pickup point's name; null for the main address.",
         "slots[].pickup_location_id": "Pass as pickup_location_id with this slot.",
         "slots[].delivery_zone": "Pass as delivery_zone_name with a delivery slot.",
+        "full_times": (
+            "Times the business has no more room for (Israel time). They "
+            "cannot be ordered; offer her the open slots instead, or her own "
+            "check on the business page, which can email her if one frees up."
+        ),
+        "full_times[].start": "When the full window starts.",
+        "full_times[].end": "When it ends.",
+        "full_times[].fulfilment": "pickup or delivery.",
+        "full_times[].pickup_point": "The pickup point's name; null for the main address.",
         "pickup_points": "Places to collect from.",
         "pickup_points[].id": "Its id (pickup_location_id).",
         "pickup_points[].label": "Its name.",
@@ -671,6 +700,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
         {
             "will_apply": "Exactly what confirm=true will do.",
             "will_apply.final_total_agorot": "The final total you set, in agorot.",
+            "will_apply.handover_from": "The agreed hour, HH:MM Israel time; omitted for an hour order.",
+            "will_apply.handover_to": "Requested end, HH:MM. When omitted, tell the owner the effective end below.",
+            "will_apply.effective_handover_start": "Validated ISO start with Israel offset, for a day order.",
+            "will_apply.effective_handover_end": "Validated ISO end with Israel offset, including the next date if the default hour crosses midnight. Show this to the owner, but repeat only the original input arguments when confirming.",
         }
     ),
     "decline_order": _owner_write(
@@ -685,6 +718,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "will_apply.slot_start": "The new time you offer.",
             "will_apply.total_agorot": "The new total you offer, in agorot.",
             "will_apply.note": "Your reason.",
+            "will_apply.handover_from": "The agreed hour on the offered day, HH:MM Israel time; omitted for an hour order.",
+            "will_apply.handover_to": "Requested end, HH:MM. When omitted, tell the owner the effective end below.",
+            "will_apply.effective_handover_start": "Validated ISO start with Israel offset, for a day order.",
+            "will_apply.effective_handover_end": "Validated ISO end with Israel offset, including the next date if the default hour crosses midnight. Show this to the owner, but repeat only the original input arguments when confirming.",
         }
     ),
 }
@@ -722,6 +759,7 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
             "accepting_orders, or a pause/vacation state shown on the page."
         ),
         "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
+        "opening_hours": "Opening hours as she wrote them (Hebrew free text); null = not stated.",
         **_ORDER_WINDOW,
         "special_hours": ("Dates with their own order hours (holidays). Empty = none."),
         "special_hours[].date": "The date, YYYY-MM-DD.",

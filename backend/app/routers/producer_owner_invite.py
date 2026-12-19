@@ -129,7 +129,7 @@ from app.services.auth_emails import (
 )
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.password_policy import validate_password
-from app.utils.db_worker import run_db_worker
+from app.utils.db_worker import run_db_worker_for_session
 
 logger = structlog.get_logger(__name__)
 
@@ -886,8 +886,8 @@ async def accept_owner_invite(
     """
     # MEH-4715: every DB step runs in a thread, off the event loop. The route
     # is async only for HIBP and bcrypt, awaited between the two halves.
-    producer, farmer_stamp, invited_name = await run_db_worker(
-        _checks_before_password, db, body
+    producer, farmer_stamp, invited_name = await run_db_worker_for_session(
+        db, _checks_before_password, db, body
     )
 
     # MEH-306 / MEH-457: the full policy (deny-list + HIBP) is async and bcrypt
@@ -903,7 +903,8 @@ async def accept_owner_invite(
     # before its own existence lookup too (auth.py), for the neighbouring
     # reason that the two branches must take the same time.
     pwd_hash = await asyncio.to_thread(hash_password, body.password)
-    return await run_db_worker(
+    return await run_db_worker_for_session(
+        db,
         _claim_and_create,
         db,
         body,

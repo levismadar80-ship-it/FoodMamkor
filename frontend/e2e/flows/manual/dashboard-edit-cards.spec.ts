@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import { clickSaveAfterEdit } from "../_save-after-edit";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
@@ -123,7 +124,7 @@ type EditOpts = {
 
 async function stubEdit(page: Page, opts: EditOpts = {}): Promise<void> {
   const { profile: p = FULL, status = "approved", generate = { status: 200, body: { bio: "תיאור שנוצר על ידי AI" } }, puts } = opts;
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) =>
     r.fulfill({ status: 200, contentType: "application/json",
       body: JSON.stringify({ id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }) }));
