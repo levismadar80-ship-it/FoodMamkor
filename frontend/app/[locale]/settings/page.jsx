@@ -474,10 +474,8 @@ function PasswordChangeCard({ isOAuth }) {
         // current_hash); PasswordInput shows a "נבדק בשרת" pending tile
         // pre-submit so the user knows the check happens here.
         setError(firstFailureMessage(detail.failures, tValidation));
-      } else if (typeof detail === "string") {
-        setError(detail);
       } else {
-        setError(t("error_fallback"));
+        setError(detailToMessage(detail) || t("error_fallback"));
       }
     } finally {
       setSaving(false);

@@ -5,7 +5,8 @@
  * Purpose:  When the buyer taps a time the business's cap per slot has
  *           filled («מלא»), say so and offer the nearest open times on other
  *           days as pills, OpenTable's «other open times» pattern. One tap
- *           on an alternative picks it.
+ *           on an alternative picks it. Under them, «לעדכן אותי במייל אם
+ *           יתפנה» (OrderSheetSlotAlert.jsx).
  * Does NOT: decide which slots are full (backend product_order_menu.
  *           open_and_full_slots → menu.full_slots) or show the time row
  *           (OrderSheetSlots.jsx).
@@ -17,6 +18,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
+import OrderSheetSlotAlert from "@/components/public/OrderSheetSlotAlert";
 import PillChoice from "@/components/ui/PillChoice";
 import { dayLabel, israelDay, rangeEnds } from "@/lib/product-orders";
 
@@ -50,9 +52,13 @@ export function nearestOpen(open, wanted, count = ALTERNATIVES) {
  * offers only other days, each day's name said once (MEH-3216 follow-up:
  * the first draft listed «יום חמישי 17.12» three times over times the row
  * already showed).
- * @param {{ open: Slot[], wanted: string, onPick: (start: string) => void }} props
+ * `alert`: the full slot and its business, for «לעדכן אותי במייל אם יתפנה»
+ * (none in the owner's preview).
+ * `wholeDay`: a day-only business (MEH-4012) whose day is full: the
+ * alternatives are days, named by the day alone.
+ * @param {{ open: Slot[], wanted: string, onPick: (start: string) => void, wholeDay?: boolean, alert?: { producerId: string, slot: import("@/components/public/OrderSheetSlotAlert").SlotRef } }} props
  */
-export default function OrderSheetFullSlot({ open, wanted, onPick }) {
+export default function OrderSheetFullSlot({ open, wanted, onPick, wholeDay = false, alert }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
   const day = israelDay(wanted);
@@ -62,19 +68,21 @@ export default function OrderSheetFullSlot({ open, wanted, onPick }) {
     <div className="rounded-lg border border-border bg-surface p-3 space-y-2" role="status" data-testid="order-sheet-full">
       {near.length > 0 ? (
         <PillChoice
-          label={t("full_other_days")}
+          label={t(wholeDay ? "full_day_other_days" : "full_other_days")}
           value=""
           options={near.map((slot) => {
             const ends = rangeEnds(slot.start, slot.end);
             const name = dayLabel(slot.start, locale);
+            if (wholeDay) return { value: slot.start, label: name };
             return { value: slot.start, group: name, label: t("slot_time", ends), ariaLabel: t("slot", { day: name, ...ends }) };
           })}
           onChange={onPick}
           testId="order-sheet-full-nearest"
         />
       ) : (
-        <p className="text-sm text-text" data-testid="order-sheet-full-none">{t(sameDay ? "full_same_day" : "full_none")}</p>
+        <p className="text-sm text-text" data-testid="order-sheet-full-none">{t(wholeDay ? "full_day_none" : sameDay ? "full_same_day" : "full_none")}</p>
       )}
+      {alert && <OrderSheetSlotAlert producerId={alert.producerId} slot={alert.slot} />}
     </div>
   );
 }

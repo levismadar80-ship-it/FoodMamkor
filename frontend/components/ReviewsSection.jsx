@@ -671,7 +671,7 @@ export default function ReviewsSection({
           block it hugged the left edge while the number sat in the middle. */}
       {showSummary && (
         <div
-          className={showDistribution ? "flex items-center gap-6 mb-6" : "flex items-center gap-2.5 mb-6"}
+          className={showDistribution ? "flex items-center gap-6 mb-6" : "flex flex-wrap items-center gap-2.5 mb-6"}
           data-testid="reviews-summary"
         >
           {/* MEH-1337: with the bars, the number · stars · count stack into one
@@ -756,7 +756,7 @@ export default function ReviewsSection({
                     letter={avatarInitial(formatName(review.user_name, anonymousFallback), "")}
                   />
                   <div className="min-w-0">
-                    <p className="font-body-md font-semibold text-base text-text leading-snug">
+                    <p className="font-body-md font-semibold text-base text-text leading-snug [overflow-wrap:anywhere]">
                       {formatName(review.user_name, anonymousFallback)}
                       {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS) && (
                         <span

@@ -32,7 +32,7 @@ import { dayLabel, dayTile, israelDay, rangeEnds } from "@/lib/product-orders";
 // A week of days in view; more behind «ימים נוספים».
 const DAYS_SHOWN = 7;
 
-/** @typedef {{ start: string, end: string, full?: boolean }} Slot */
+/** @typedef {{ start: string, end: string, full?: boolean, fulfilment?: string, location_id?: string | null, zone_name?: string | null }} Slot */
 
 /**
  * The slots' days in order, each with its slots.
@@ -61,19 +61,29 @@ export function withFull(open, full) {
   return [...open, ...marked].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 }
 
+/** The full slot she tapped, as the server names it. @param {Slot[]} daySlots @param {string} start */
+function alertRef(daySlots, start) {
+  const slot = daySlots.find((s) => s.start === start);
+  return { start, fulfilment: slot?.fulfilment ?? "", location_id: slot?.location_id, zone_name: slot?.zone_name };
+}
+
 /**
- * @param {{ slots: Slot[], value: string, onChange: (v: string) => void, onOtherTime: () => void, dayOnly?: boolean, full?: Slot[] }} props
+ * @param {{ slots: Slot[], value: string, onChange: (v: string) => void, onOtherTime: () => void, dayOnly?: boolean, full?: Slot[], producerId?: string }} props
+ *   producerId: for «לעדכן אותי במייל אם יתפנה» on a full time; none in the
+ *   owner's preview.
  *   onChange: "" when a new day is picked that has more than one time.
  *   dayOnly: the business takes a day and agrees the hour (MEH-4012): the
  *   day row is always shown, under «באיזה יום?», and a day with one slot
  *   needs no time row.
  */
-export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false, full = [] }) {
+export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false, full = [], producerId }) {
   const t = useTranslations("producer.detail.order_sheet");
   const tDay = useTranslations("opening_hours"); // the same «היום» / «מחר» (messages-hygiene)
   const locale = useLocale();
-  // MEH-3216 follow-up: a day picks no hour, so a full day stays hidden there.
-  const days = slotDays(dayOnly ? slots : withFull(slots, full));
+  // MEH-3216 follow-up: full times stay in the row, marked «מלא»; a day whose
+  // every time is full is marked on the day row too (a day-only business, 15/12).
+  const days = slotDays(withFull(slots, full));
+  const dayFull = (/** @type {{ slots: Slot[] }} */ d) => d.slots.every((slot) => slot.full);
   const valueDay = value ? israelDay(value) : null;
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const [allDays, setAllDays] = useState(false);
@@ -91,6 +101,8 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
     setPicked(key);
     setWanted(null);
     const next = days.find((d) => d.key === key);
+    // A day-only business has no time row: a full day offers other days here.
+    if (dayOnly && next && dayFull(next)) setWanted(next.slots[0].start);
     // One time that day: that's her slot. Several, or a full one: she picks.
     if (key !== valueDay) onChange(next?.slots.length === 1 && !next.slots[0].full ? next.slots[0].start : "");
   };
@@ -120,7 +132,12 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
             label={t("day")}
             // MEH-4012: with no time row a day reads as chosen only once it is.
             value={dayOnly ? (valueDay ?? picked ?? "") : day.key}
-            options={shownDays.map((d) => ({ value: d.key, ...tile(d.slots[0]) }))}
+            options={shownDays.map((d) => ({
+              value: d.key,
+              ...tile(d.slots[0]),
+              // A day whose every time is full is marked on the day row too.
+              ...(dayFull(d) ? { top: t("day_full_short"), ariaLabel: t("day_full", { day: name(d.slots[0]) }), muted: true } : {}),
+            }))}
             onChange={pickDay}
             layout="strip"
             testId="order-sheet-day"
@@ -134,7 +151,8 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
           )}
         </div>
       )}
-      {dayOnly && (
+      {/* A full day has no hour to agree on: the block below says so. */}
+      {dayOnly && !(day && dayFull(day)) && (
         <p className="text-sm text-fg-muted" data-testid="order-sheet-day-only-hint">{t("day_only_hint")}</p>
       )}
       {timesShown && <PillChoice
@@ -151,8 +169,14 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         layout="grid"
         required
       />}
-      {timesShown && wanted && day.slots.some((slot) => slot.start === wanted && slot.full) && (
-        <OrderSheetFullSlot open={slots} wanted={wanted} onPick={pickNearest} />
+      {wanted && day.slots.some((slot) => slot.start === wanted && slot.full) && (
+        <OrderSheetFullSlot
+          open={slots}
+          wanted={wanted}
+          onPick={pickNearest}
+          wholeDay={dayOnly && dayFull(day)}
+          alert={producerId ? { producerId, slot: alertRef(day.slots, wanted) } : undefined}
+        />
       )}
       {!dayOnly && (
         <Button variant="text" size="sm" onClick={onOtherTime} className="underline" data-testid="order-sheet-other-time">

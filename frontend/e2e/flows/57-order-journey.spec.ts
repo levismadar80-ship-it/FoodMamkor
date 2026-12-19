@@ -133,11 +133,24 @@ test.describe("order journey (MEH-4084)", () => {
     // מסודרות»): every time button is as wide as the others, so the rows line up.
     const times = page.getByTestId("order-sheet-slot").getByRole("radio");
     await expect(times.first()).toBeVisible();
+    await pickDayWithTwoTimes(page);
     const widths = await times.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
     expect(widths.length).toBeGreaterThan(1);
     expect(new Set(widths).size, `time widths ${widths.join(",")}`).toBe(1);
   });
 });
+
+/**
+ * The seed closes at 20:00 Israel with an hour's lead, so in the evening today
+ * has one time left (batch #6889, 19/12). Move to the first day with two.
+ */
+async function pickDayWithTwoTimes(page: Page): Promise<void> {
+  const times = page.getByTestId("order-sheet-slot").getByRole("radio");
+  const days = page.getByTestId("order-sheet-day").getByRole("radio");
+  for (let i = 0; (await times.count()) < 2 && i < (await days.count()); i++) {
+    if (await days.nth(i).isEnabled()) await days.nth(i).click();
+  }
+}
 
 /** Clear the signed-in account's phone through the API the site itself calls. */
 async function clearAccountPhone(page: Page): Promise<void> {
