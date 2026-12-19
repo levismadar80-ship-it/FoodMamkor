@@ -19,7 +19,7 @@ import { join } from "node:path";
 const ROOT = join(__dirname, "..");
 const SURFACES = {
   "home closing band": "app/[locale]/home/HomeStaticBlocks.jsx",
-  "producers empty state": "components/ProducersClient.jsx",
+  "producers empty state": "components/ProducersCatalogEmptyState.jsx",
   "recommend owner line": "app/[locale]/recommend/RecommendClient.jsx",
   "consumer signup «יש לכם עסק?»": "app/[locale]/register/RegisterClient.jsx",
 };

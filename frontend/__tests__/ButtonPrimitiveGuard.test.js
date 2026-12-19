@@ -31,7 +31,6 @@ function recipeOf(cls) {
 // file → number of recipe-styled raw <button>s still allowed (ratchet, 06/11).
 const ALLOWED = {
   "app/[locale]/home/HomeProducersGrid.jsx": 1,
-  "components/ProducersClient.jsx": 2,
 };
 
 function walk(dir, out = []) {

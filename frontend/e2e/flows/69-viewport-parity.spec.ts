@@ -24,6 +24,8 @@ import { stableCatalog } from "./_stable-catalog";
  * key sets must be equal, minus KNOWN.
  * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
  * its first three items on desktop, with a «see all» link both widths share.
+ * A card's badge strip carries it too: how many pills fit depends on the
+ * card's width, and the rest sit behind «+N» at every width.
  *
  * NOT COVERED: text inside paragraphs, images, a signed-in visitor, pages
  * outside PAGES and the three per-record pages below.
@@ -107,6 +109,58 @@ const KNOWN: readonly Known[] = [
     // place) no longer have a same-named button on desktop.
     key: /^button (כל הקטגוריות|בשר ודגים|חלב וביצים|טיפוח ובית|ירקות ופירות|מאפים וקינוחים|מזווה)$/,
     reason: "Once the photo category row scrolls away, the phone pins a compact category chip row under the header (HomeProducersGrid.jsx, useScrolledPast); desktop keeps the photo row, which holds the same choices as links to each category page (ADR-046 row 5).",
+    card: "MEH-3080",
+  },
+  // Mobile discovery bar (preview, MEH-3080, 15/12). Each row below was opened
+  // at both widths before it was written; the reason names where the other
+  // width offers the same thing.
+  {
+    page: /^\/$/,
+    side: "phone",
+    key: /^button (בחרו עיר ?משלוח או איסוף|חפשו מוצר או בית עסק.*)$/,
+    reason: "The phone hero's area and search entries; desktop offers both in the top bar (site chrome, out of this spec): «בחירת עיר ואופן קבלה» and «חיפוש בתי עסק וערים».",
+    card: "MEH-3080",
+  },
+  {
+    page: /^\/$/,
+    side: "desktop",
+    key: /^button עיר ומשלוח$/,
+    reason: "Desktop's area row above the list; the phone hero's «בחרו עיר» entry (row above) opens the same picker.",
+    card: "MEH-3080",
+  },
+  {
+    page: /^\/(map|producers)$/,
+    side: "desktop",
+    key: /^button סינון$/,
+    reason: "On the phone the filter sheet opens from the top bar's filter icon (site chrome, out of this spec).",
+    card: "MEH-3080",
+  },
+  {
+    page: /^\/(map|producers)$/,
+    side: "desktop",
+    key: /^select מיון בתי עסק$/,
+    reason: "The same <select> on the phone, drawn as a «מיון» pill with the native control transparent on top of it (SortSelect.jsx), so the opacity check skips it.",
+    card: "MEH-3080",
+  },
+  {
+    page: /^\/events$/,
+    side: "desktop",
+    key: /^button (הכל|סוף השבוע|שוק|אחר)$/,
+    reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements).",
+    card: "MEH-3080",
+  },
+  {
+    page: /^\/group-buys$/,
+    side: "desktop",
+    key: /^button (פתוחות להצטרפות|הגיעו ליעד|הושלמו)$/,
+    reason: "On the phone the status choices sit in the top bar's «סינון» sheet, as /events does with its categories.",
+    card: "MEH-3080",
+  },
+  {
+    page: /^\/\[slug\]$/,
+    side: "desktop",
+    key: /^button קבלת עדכונים$/,
+    reason: "The phone's bell is on the photo; the read happens at the page's end, where the photo is under the top bar and its buttons are inert (ImageGallery.jsx data-chrome-clipped).",
     card: "MEH-3080",
   },
 ];

@@ -23,9 +23,22 @@ const SCAN = ["app", "components", "lib"];
 // key: "<file relative to frontend/>::<chips expression's first token>"
 const REGISTRY = {
   "app/[locale]/group-buys/GroupBuysClient.jsx::dropZeroChips": { gate: "dropZeroChips" },
+  "app/[locale]/group-buys/GroupBuysClient.jsx::NO_BUSINESS_FACETS": {
+    exempt: "The shared sheet renders no business facet chips; group status is gated separately.",
+  },
   "app/[locale]/events/EventsClient.jsx::gatedChips": { gate: "dropZeroChips" }, // categories: visibleCategoryChips; dates: dropZeroChips
-  "app/[locale]/home/HomeProducersGrid.jsx::rowChips": { gate: "visibleAxisChips" }, // gatedChips minus «משלוח» when a delivery city is set
-  "app/[locale]/home/HomeProducersGrid.jsx::sheetChips": { gate: "visibleAxisChips" },
+  // The one sheet's chips, written inline: deliveryChips / generalChips are
+  // sheetChips (withChipGroups(gatedChips)) split by key (15/12 preview merge).
+  "app/[locale]/home/HomeProducersGrid.jsx::<inline>": { gate: "visibleAxisChips" },
+  "app/[locale]/map/components/FilterChipsBar.jsx::serviceRailChips": { gate: "visibleToggleChips" }, // visibleToggleChips minus the chips already on
+  "app/[locale]/events/EventsClient.jsx::<inline>": {
+    exempt: "chips={[]}: the phone sheet on /events carries dates and «ניקוי הכל» only, no chips",
+  },
+  // Applied-filter pills: each one is a filter the visitor already chose, and
+  // its only action is removing it, which cannot lead to 0 results.
+  "app/[locale]/home/HomeProducersGrid.jsx::tagChips": { exempt: "applied filters (DiscoveryAppliedFilters), remove-only" },
+  "app/[locale]/map/components/FilterChipsBar.jsx::activeTags": { exempt: "applied filters (DiscoveryAppliedFilters), remove-only" },
+  "components/ProducersClient.jsx::activeChipDefs": { exempt: "applied filters (DiscoveryAppliedFilters), remove-only" },
   "components/ProducersClient.jsx::visibleChipDefs": { gate: "visibleAxisChips" },
   "components/ProducersClient.jsx::sheetChips": { gate: "visibleAxisChips" },
   // categories with no live business are dropped (visibleCategories, MEH-2131)

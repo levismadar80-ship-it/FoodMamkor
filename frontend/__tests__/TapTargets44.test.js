@@ -36,19 +36,20 @@ describe("filter chips are at least 44px tall", () => {
   it("the ✕ that clears the days is at least 44px wide", () => {
     const src = read("components/DeliveryDayRow.jsx");
     const at = src.indexOf('data-testid="delivery-day-clear"');
-    const cls = src.slice(at, at + 300).match(/className=\{`([^`]+)`/)[1];
-    expect(cls).toContain("min-w-11");
+    const variants = src.slice(at, at + 640).match(/className=\{sheetRow \? "([^"]+)" : `([^`]+)`/);
+    expect(variants?.[1]).toContain("min-w-11");
+    expect(variants?.[2]).toContain("min-w-11");
   });
 });
 
 describe("small controls get a 44px hit area", () => {
-  it("the card heart keeps its 34px circle and adds a 6px invisible ring (32px padding box + 12 = 44)", () => {
-    const src = read("components/ProducerCard.jsx");
+  it("the card heart is a 44px action button (size-touch), the shared photo-action shape", () => {
+    const src = read("components/CardHeart.jsx");
     const heart = src.slice(src.indexOf('data-testid="card-heart"'));
-    const cls = heart.match(/className="([^"]+)"/)[1];
-    expect(cls).toContain("w-[34px] h-[34px]");
-    expect(cls).toContain("before:absolute");
-    expect(cls).toContain("before:-inset-[6px]");
+    expect(heart.slice(0, 400)).toContain("BUSINESS_ACTION_BUTTON");
+    const shared = read("components/ui/overlay-icon-button.js");
+    const cls = shared.match(/BUSINESS_ACTION_BUTTON = "([^"]+)"/)[1];
+    expect(cls.split(/\s+/)).toContain("size-touch");
   });
 
   it("«טעות בפרטים» is a 44px-tall button that does not move the line", () => {

@@ -150,22 +150,7 @@ export const NAV_ITEMS = Object.freeze([
     note:
       "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer and from the show-on-map button beside the business list.",
   },
-  {
-    id: "about",
-    kind: "link",
-    href: "/about",
-    only: "mobile",
-    note: "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer.",
-    surfaces: {
-      // MEH-2965: on the pill «אודות» shares its slot with the hub entry
-      // below and gives it up while that gate is open. The Header shows both.
-      // `yieldsTo: <gate>` on a surface = "absent from this surface while
-      // <gate> is open"; the shell resolves it, as it does `dataGate`, and
-      // the cross-shell guard requires a `dataGate` item on the same surface
-      // to take the slot. With supply, /about is reached from the Footer.
-      bottomNav: { labelKey: "nav.about", audience: "all", yieldsTo: "listing-supply" },
-    },
-  },
+  // About has one public entry point in Footer, not a primary app tab.
   {
     id: "whatsOn",
     kind: "link",
@@ -201,9 +186,8 @@ export const NAV_ITEMS = Object.freeze([
     note:
       "Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
       "its link row; on desktop the hub is reached from the Footer. " +
-      "Both platforms MEH-2965 to MEH-3080. On the pill it takes the third slot from " +
-      "the about item (which declares `yieldsTo` on its bottomNav surface) while the " +
-      "gate is open, so the pill stays at four tabs. The Footer still links " +
+      "Both platforms MEH-2965 to MEH-3080. Until 15/12 it took the pill's third slot " +
+      "from the about item (`yieldsTo`); About is now reached from the Footer only. The Footer still links " +
       "/experiences separately and is untouched.",
   },
   {

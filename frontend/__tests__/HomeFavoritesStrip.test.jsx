@@ -3,7 +3,7 @@
 // removed drops the card, one bad row costs one card, logout clears).
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -27,13 +27,17 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
-  default: ({ alt, src }) => <img alt={alt} src={src} />,
+  default: ({ alt, src, onError }) => <img alt={alt} src={src} onError={onError} />,
 }));
 const apiGet = vi.fn();
-vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a) } }));
+const apiDelete = vi.fn();
+const { auth } = vi.hoisted(() => ({ auth: { user: null } }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth }));
+vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a), delete: (...a) => apiDelete(...a) } }));
 
 import {
   HomeFavoritesStrip,
+  HomeRecentlyViewed,
   FAVORITES_STRIP_MAX,
 } from "@/app/[locale]/home/HomeStaticBlocks";
 import {
@@ -65,6 +69,63 @@ describe("HomeFavoritesStrip", () => {
     const all = screen.getByTestId("home-favorites-all");
     expect(all.getAttribute("href")).toBe("/favorites");
     expect(screen.getAllByTestId("home-favorites-card")[0].getAttribute("href")).toBe("/biz-1");
+  });
+
+  it.each([
+    [HomeRecentlyViewed, "home-recent-card", "home-recent-card-image"],
+    [HomeFavoritesStrip, "home-favorites-card", "home-favorites-card-image"],
+  ])("uses photo contrast only while the strip card has its photo", (Strip, cardId, imageId) => {
+    const withPhoto = { ...producer(1), images: ["https://example.com/photo.jpg"] };
+    const blank = producer(2);
+    render(<Strip items={[withPhoto, blank]} />);
+    const [photoCard] = screen.getAllByTestId(cardId);
+    const [photoSurface, blankSurface] = screen.getAllByTestId("card-action-surface");
+    expect(photoSurface).toContainElement(photoCard);
+    expect(within(photoSurface).getAllByTestId("card-heart")).toHaveLength(1);
+    expect(within(blankSurface).getAllByTestId("card-heart")).toHaveLength(1);
+    expect(photoSurface).toContainElement(within(photoCard).getByTestId(imageId));
+    expect(photoSurface).toHaveAttribute("data-card-photo");
+    expect(blankSurface).not.toHaveAttribute("data-card-photo");
+    fireEvent.error(within(photoCard).getByRole("img"));
+    expect(photoSurface).not.toHaveAttribute("data-card-photo");
+    expect(within(photoCard).getByTestId(imageId)).toHaveAttribute("data-business-card-media");
+  });
+
+  it.each([false, true])("shares favorites across rails without nesting the heart (delete fails: %s)", async (fails) => {
+    const p = producer(1);
+    auth.user = { id: "buyer" };
+    resetFavoritesCache();
+    apiGet.mockResolvedValue({ data: [{ producer_id: p.id, producer: p }] });
+    if (fails) apiDelete.mockRejectedValueOnce(new Error("offline"));
+    else apiDelete.mockResolvedValueOnce({});
+    try {
+      render(<><HomeFavoritesStrip items={[p]} /><HomeRecentlyViewed items={[p]} /></>);
+      const link = screen.getByTestId("home-recent-card");
+      // Favorites renders first, then the recent rail: one surface each.
+      const [savedSurface, recentSurface] = screen.getAllByTestId("card-action-surface");
+      expect(savedSurface).toContainElement(screen.getByTestId("home-favorites-card"));
+      expect(recentSurface).toContainElement(link);
+      const recentHeart = within(recentSurface).getByTestId("card-heart");
+      const savedHeart = within(savedSurface).getByTestId("card-heart");
+      expect(link).not.toContainElement(recentHeart);
+      expect(link).toHaveAttribute("href", "/biz-1");
+      await waitFor(() => expect(recentHeart).toHaveAttribute("aria-pressed", "true"));
+      expect(savedHeart).toHaveAttribute("aria-pressed", "true");
+      expect(apiGet).toHaveBeenCalledTimes(1);
+      fireEvent.click(recentHeart);
+      expect(apiDelete).toHaveBeenCalledWith(`/users/me/favorites/${p.id}`);
+      expect(savedHeart).toHaveAttribute("aria-pressed", "false");
+      expect(recentHeart).toHaveAttribute("aria-pressed", "false");
+      // A failed delete rolls both hearts back; a kept one leaves them off.
+      const settled = fails ? "true" : "false";
+      await waitFor(() => expect(recentHeart).toHaveAttribute("aria-pressed", settled));
+      expect(savedHeart).toHaveAttribute("aria-pressed", settled);
+    } finally {
+      auth.user = null;
+      resetFavoritesCache();
+      apiGet.mockReset();
+      apiDelete.mockReset();
+    }
   });
 
   it("0 favorites + reserve (loading, had favorites) → same-height placeholder, no cards", () => {

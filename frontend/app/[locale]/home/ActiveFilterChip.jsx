@@ -1,9 +1,9 @@
 // @ts-check
 "use client";
 
-import { MapPin, X } from "@phosphor-icons/react";
+import { MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import Pressable from "@/components/ui/Pressable";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 
 /**
  * ActiveFilterChip — dismissible location-filter chip shown above the
@@ -35,32 +35,22 @@ import Pressable from "@/components/ui/Pressable";
  * The day chip that renders beside it is DeliveryDayRow, which MEH-1825 moved
  * to components/DeliveryDayRow.jsx so /producers mounts the same one.
  */
-export function ActiveFilterChip({ geoActive, cityActive, onClear }) {
+export function ActiveFilterChip({ geoActive, cityActive, cityIntent = "delivery", onClear }) {
   const t = useTranslations();
   if (!geoActive && !cityActive) return null;
 
   const label = geoActive
     ? t("home.producers.geo_chip")
-    : t("home.producers.city_chip", { city: cityActive });
+    // 15/12: «משלוח ל{city}» only for a delivery city. A pickup-near city
+    // (city_intent=nearby, e.g. «איסוף עצמי בלבד») is a place, not a promise
+    // of delivery: «עסקים באזור {city}», the chip's earlier wording.
+    : t(cityIntent === "nearby" ? "home.producers.city_chip_nearby" : "home.producers.city_chip", { city: cityActive });
 
   // MEH-2186: no longer varies. It used to append the full day set because the
   // visible label could drop day names; with the days gone there is nothing
   // for it to compensate for, so one string covers both forms.
   const ariaLabel = t("home.producers.clear_location_filter");
 
-  return (
-    <div className="mb-6" aria-live="polite">
-      <Pressable
-        type="button"
-        onClick={onClear}
-        aria-label={ariaLabel}
-        data-testid="location-filter-chip"
-        className="inline-flex items-center gap-1.5 bg-green-50 text-primary ps-3 pe-2 py-1 rounded-full text-sm hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        <MapPin size={14} weight="bold" aria-hidden="true" />
-        <span>{label}</span>
-        <X size={12} weight="bold" aria-hidden="true" />
-      </Pressable>
-    </div>
-  );
+  return <AppliedFilterPill label={label} onRemove={onClear} accessibleLabel={ariaLabel}
+    testId="location-filter-chip" leading={<MapPin size={14} weight="bold" aria-hidden="true" className="shrink-0" />} />;
 }

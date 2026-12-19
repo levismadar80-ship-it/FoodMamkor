@@ -1,5 +1,6 @@
 // @ts-check
 import { FILTER_AXES, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
+import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { CATEGORY_CHIPS } from "@/lib/map-chips";
 
 /**
@@ -18,8 +19,8 @@ import { CATEGORY_CHIPS } from "@/lib/map-chips";
  * Each surface passes the keys it renders: an axis the receiver does not offer
  * is dropped on read rather than applied invisibly (an active filter with no
  * chip to switch it off strands the visitor — the MEH-2131 carve-out reason).
- * Categories are NOT carried from home. /producers → /map carries the category
- * GROUP keys and the city since MEH-3075 (producersToMapQuery, at the end).
+ * List-to-map navigation sends the full public search scope, plus category
+ * groups for navigation and exact category ids for matching.
  *
  * MEH-2049: /map's OWN category selection and city do live in /map's URL (a
  * refresh, Back and a shared link keep them) — the second half of this file.
@@ -63,7 +64,7 @@ export function chipsToQuery(chips) {
 // both carry a city NAME — but NOT the same filter: /producers sends it as
 // delivery_city ("delivers here"), /map as near_city ("located in it OR
 // delivering to it"), or delivery_city with the משלוח chip on
-// (lib/map-city-params). A future list↔map hop that carries `city` must decide
+// (discoveryApiScope below). A future list↔map hop that carries `city` must decide
 // which question it is asking; it must not assume the result set is the same.
 // The category param is deliberately NOT /producers' `category`: that one
 // carries DB category ids, /map's selection is CATEGORY_CHIPS keys. Reusing the
@@ -111,6 +112,87 @@ function normalizeCity(value) {
   return (city.match(CITY_LETTER) || []).length >= 2 ? city : "";
 }
 
+const isCategoryId = (id) => /^\d{1,12}$/.test(id);
+const orderDateValue = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return "";
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : ""; // guard-ok: validates that the URL date is a real calendar date; no "today" is read
+};
+
+/** Read and write the same fulfillment modes on home, list and map. */
+export function discoveryFulfillmentMode(chips) {
+  return chips.has_delivery ? (chips.pickup_points ? "both" : "delivery") : chips.pickup_points ? "pickup" : "all";
+}
+export function discoveryFulfillmentChips(mode) {
+  return { has_delivery: mode === "delivery" || mode === "both", pickup_points: mode === "pickup" || mode === "both" };
+}
+
+export function readDiscoveryScope(query, { nearby = false } = {}) {
+  const get = (name) => getAll(query, name)[0] ?? "";
+  const city = normalizeCity(get(CITY_PARAM));
+  const marker = get("city_intent");
+  const intent = city ? ((marker === "nearby" || (nearby && marker !== "delivery")) && !isOn(get("has_delivery")) && !isOn(get("delivery")) ? "nearby" : "delivery") : "";
+  const orderDate = orderDateValue(get("order_date"));
+  const canonicalDays = getAll(query, "delivery_days");
+  const homeDays = getAll(query, "day");
+  const rawDays = canonicalDays.length ? canonicalDays : homeDays.length ? homeDays : getAll(query, "delivery_day").slice(0, 1);
+  const days = !orderDate && city && intent === "delivery"
+    ? [...new Set(rawDays)].filter((day) => DELIVERY_DAYS.includes(day)) : [];
+  const text = get("q").trim().slice(0, 200);
+  return { city, intent, days, orderDate, text, categoryIds: [...new Set(getAll(query, "category").filter(isCategoryId))] };
+}
+
+/** All consumers use the same committed query; viewport and GPS never belong here. */
+export function discoveryApiScope({ city, intent, days, orderDate, text, categoryIds }) {
+  return {
+    ...(city ? (intent === "nearby" ? { near_city: city } : { delivery_city: city }) : {}),
+    ...(city && intent === "delivery" && days?.length && !orderDate ? { delivery_days: days } : {}),
+    ...(orderDate ? { order_date: orderDate } : {}),
+    ...(text ? { q: text } : {}),
+    ...(categoryIds?.length ? { category: categoryIds } : {}),
+  };
+}
+
+export function writeDiscoveryScope(params, scope, { map = false } = {}) {
+  for (const key of ["city", "city_intent", "day", "delivery_day", "delivery_days", "order_date", "q", "category"]) params.delete(key);
+  if (scope.city) params.set("city", scope.city);
+  if (!map && scope.intent === "nearby" && scope.city) params.set("city_intent", "nearby");
+  if (map && scope.intent === "delivery" && scope.city && scope.explicitDelivery !== false) params.set("city_intent", "delivery");
+  if (scope.intent === "delivery" && scope.city && !scope.orderDate) {
+    for (const day of scope.days ?? []) params.append("delivery_days", day);
+  }
+  if (scope.orderDate) params.set("order_date", scope.orderDate);
+  if (scope.text) params.set("q", scope.text);
+  for (const id of scope.categoryIds ?? []) params.append("category", id);
+  return params;
+}
+
+export function discoveryListHref(scope, chips = {}) {
+  const params = new URLSearchParams(chipsToQuery(chips).replace(/^\?/, ""));
+  writeDiscoveryScope(params, scope);
+  const qs = params.toString();
+  return qs ? `/producers?${qs}` : "/producers";
+}
+
+/** Legacy helpers remain available to existing callers that only want delivery. */
+export function homeSearchDeliveryScope(search) {
+  const params = new URLSearchParams(search);
+  const { city, days } = readDiscoveryScope(params);
+  return { city, days, delivery: Boolean(chipsFromQuery(params, ["has_delivery"]).has_delivery) };
+}
+
+export function scopedHomeSearchHref(query, scope) {
+  const params = new URLSearchParams(chipsToQuery(scope.chips ?? {}).replace(/^\?/, ""));
+  if (!scope.city && scope.delivery) params.set("has_delivery", "1");
+  writeDiscoveryScope(params, { ...scope, intent: scope.intent || "delivery", text: query });
+  return `/producers?${params.toString()}`;
+}
+
+export function readHomeSearchScope(search) {
+  const query = new URLSearchParams(search);
+  return { ...readDiscoveryScope(query), ...homeSearchDeliveryScope(search), chips: chipsFromQuery(query, Object.keys(FILTER_AXES)) };
+}
+
 /** `{ categoryKeys, city }` from a URLSearchParams or a plain record, with
  *  invalid values already dropped. */
 export function mapFiltersFromQuery(query) {
@@ -133,18 +215,14 @@ export function writeMapFilters(searchParams, { categoryKeys = [], city = "" } =
   return searchParams;
 }
 
-/** MEH-3075 (Sapir 13/11) — the /producers → /map link. Carries what /map can
- *  show: the attribute chips, the category GROUPS (the six CATEGORY_CHIPS keys
- *  both surfaces show since MEH-2783; a key /map does not know is dropped by
- *  writeMapFilters), and the city. /producers' city asks "who delivers here"
- *  (delivery_city), so it travels WITH has_delivery=1 — the question /map asks
- *  with its משלוח chip on (lib/map-city-params) — and the visitor sees that
- *  chip lit instead of a wider "located in it OR delivering" set. Free-text
- *  search stays behind: /map has no text search to show it in. */
-export function producersToMapQuery({ chips = {}, categoryKeys = [], city = "" } = {}) {
-  const withCity = normalizeCity(city) ? { ...chips, has_delivery: true } : chips;
+/** List-to-map link. The legacy city option still lights the delivery chip.
+ * New callers supply the entire scope, with an explicit delivery intent that
+ * does not silently drop another selected service chip. */
+export function producersToMapQuery({ chips = {}, categoryKeys = [], city = "", scope = null } = {}) {
+  const withCity = !scope && normalizeCity(city) ? { ...chips, has_delivery: true } : chips;
   const params = new URLSearchParams(chipsToQuery(withCity).replace(/^\?/, ""));
   writeMapFilters(params, { categoryKeys: [...categoryKeys], city });
+  if (scope) writeDiscoveryScope(params, scope, { map: true });
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

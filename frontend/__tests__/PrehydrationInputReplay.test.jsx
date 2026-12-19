@@ -17,7 +17,7 @@ import { hydrateRoot as hydrate18, createRoot as create18 } from "react-dom/clie
 import * as React19 from "next/dist/compiled/react";
 import { renderToString as render19 } from "next/dist/compiled/react-dom/server.browser";
 import { hydrateRoot as hydrate19, createRoot as create19 } from "next/dist/compiled/react-dom/client";
-import { replayPrehydrationInput, restoreTypedBeforeSubmit, startPrehydrationCapture, stopPrehydrationCapture, onEarlyInput, SETTLE_MS } from "@/lib/replay-prehydration-input";
+import { replayPrehydrationInput, restoreTypedBeforeSubmit, startPrehydrationCapture, stopPrehydrationCapture, onEarlyInput, SETTLE_MS, typedBeforeHydration } from "@/lib/replay-prehydration-input";
 import { PREHYDRATION_CAPTURE_KEY, PREHYDRATION_CAPTURE_SCRIPT, PREHYDRATION_EVENT_MARK } from "@/lib/prehydration-capture-inline";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -709,5 +709,24 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     onEarlyInput({ target: input, isTrusted: true }); // a new keystroke after hydration
     expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
     input.remove();
+  });
+});
+
+// MEH-3080: ProducersClient keeps its in-page search while it holds text typed
+// before hydration; this is the read it makes on its first render.
+describe("typedBeforeHydration (MEH-3080)", () => {
+  it("returns the text typed into a field by its id, and nothing once she types after hydration", () => {
+    const field = document.createElement("input");
+    field.id = "typed-before-hydration-field";
+    document.body.append(field);
+    expect(typedBeforeHydration(field.id)).toBe("");
+    field.value = "לחם";
+    onEarlyInput({ target: field, isTrusted: true }); // React does not own it yet
+    expect(typedBeforeHydration(field.id)).toBe("לחם");
+    expect(typedBeforeHydration("no-such-field")).toBe("");
+    field["__reactProps$test"] = { value: "לחם" };
+    onEarlyInput({ target: field, isTrusted: true }); // a keystroke after hydration
+    expect(typedBeforeHydration(field.id)).toBe("");
+    field.remove();
   });
 });

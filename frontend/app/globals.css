@@ -524,20 +524,6 @@ html[data-home-filtered][data-home-city-filtered] [data-home-filter-reserve] {
   display: none !important;
 }
 
-/* MEH-3944: the same for the phone's «→ חזרה» (components/HistoryBackLink.jsx).
-   It is in the server HTML marked data-history-back-only, and the inline flags
-   script sets html[data-came-from-site] when a page of the site is behind this
-   one. A hard load with such a page behind (a reload, a plain link) so paints
-   the row at once, instead of adding it after hydration above the gallery
-   (52px down, CLS 0.154 on a phone). React drops the mark after its own read. */
-html:not([data-came-from-site]) [data-history-back-only],
-html[data-from-map] [data-map-replaces-back] [data-history-back-only] {
-  display: none;
-}
-/* The second selector: on the business page «חזרה למפה» takes the row's place
-   (MEH-3019, ProducerDetail.jsx renders one or the other), so a ?from=map load
-   with a page behind shows only the map link before paint too. */
-
 /* MEH-3878: while the route loader is on screen the site footer waits. On a
    first load the page itself arrives after the loader (React sends a large
    page as a later chunk and swaps it in at least 300ms after the first paint),
@@ -591,6 +577,13 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   }
   footer[data-site-footer] {
     padding-bottom: var(--bottom-inset);
+    /* MEH-3080: the reserve is a layout, never an animation. The reduced-motion
+       rule above gives every element a 0.01ms transition on `all`, which holds
+       the OLD padding for one frame whenever --bottom-inset changes with the
+       route (a business page has no pill and falls back to 72px, the list's
+       flat nav is 56px): Back from a business page showed the list 16px too
+       tall for a frame (spec 58, burn-in). */
+    transition-property: none;
   }
   /* MEH-4300: from md up the site footer also keeps a fixed 72px for the chat
      launcher (24px from the bottom + its 48px pill), which covered the
@@ -1080,6 +1073,19 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   }
 }
 
+/* Modal ownership outranks optional floating help. Hide rather than lower its
+   z-index: an anchored sheet can leave the launcher visible beside the panel.
+   CSS applies on the same paint as the dialog and restores chat on close.
+   Its own rule: written inside the custom cursor's selector list (as in the
+   preview branch) it hid the whole <html> whenever the custom cursor was on.
+   A dialog left open in a route the App Router keeps in a hidden Activity
+   subtree does not count (same exclusions as the home header rule below). */
+body:has([aria-modal="true"]:not(
+  [hidden], [hidden] *, [aria-hidden="true"], [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
+), dialog:modal) [data-yield-to-modal] {
+  display: none !important;
+}
+
 /* Custom cursor — only applied when <CustomCursor /> mounts. The HTML
    element gains `custom-cursor-on` which hides the native cursor across
    the whole document. Safety: if JS fails we never trigger this class, so
@@ -1546,4 +1552,172 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    it gets the old viewport height instead. */
 @supports not (min-height: 1svh) {
   .min-h-svh { min-height: 100vh; } /* svh-fallback */
+}
+
+/* Keep keyboard targets in the home results clear of the fixed chrome. */
+@media (max-width: 1023.98px) {
+  [data-home-discovery] :is(a, button, input, [tabindex]):focus-visible {
+    scroll-margin-block-start: calc(var(--chrome-top, 64px) + var(--home-controls-height, 54px) + 3rem);
+    scroll-margin-block-end: var(--bottom-inset, 5rem);
+  }
+}
+
+/* Plain surfaces use brand ink. On photos, one soft shade belongs to
+   the photo, not to each button. Icons use one light stroke, with no tile. */
+.business-action {
+  color: rgb(var(--color-primary));
+  isolation: isolate;
+}
+[data-business-actions] .business-action {
+  position: relative;
+}
+:root[data-theme="dark"] .business-action:not([data-business-actions="photo"] *) {
+  color: rgb(var(--ink-primary));
+}
+[data-business-actions="photo"] .business-action,
+[data-card-action-surface][data-card-photo] > .business-action[data-card-heart] {
+  color: #fff;
+}
+[data-business-photo]::after,
+[data-card-action-surface][data-card-photo] [data-business-card-media]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 84px;
+  background: linear-gradient(rgb(0 0 0 / .7), rgb(0 0 0 / .64) 32px, rgb(0 0 0 / .45) 55px, transparent);
+  pointer-events: none;
+  z-index: var(--z-decor);
+}
+@media (width >= 1024px) {
+  [data-business-photo="gallery"]::after { content: none; }
+}
+[data-business-actions="photo"] .business-action:focus-visible,
+[data-card-action-surface][data-card-photo] > [data-card-heart]:focus-visible {
+  outline-color: #fff;
+}
+
+/* Home's mobile brand lives on the photo. Reserve no flow space for the sticky
+   header in either state; the inner bar keeps its measured height and overlays
+   the page when needed. No background/height transition on the sticky element. */
+@media (width < 768px) {
+  [data-home-search-header] {
+    height: 0;
+    overflow: visible;
+  }
+  [data-home-search-header] > [data-chrome-track] {
+    background: theme("colors.background");
+  }
+  /* On the home route the hero/compact header already owns mobile filters.
+     Decide on first paint, not after the client toolbar registers: the
+     duplicate row otherwise disappears during hydration, moving the grid. */
+  body:has([data-home-search-header]) [data-home-filter-fallback],
+  body:has([data-discovery-chrome-route="/producers"]) [data-discovery-fallback="producers"],
+  body:has([data-discovery-chrome-route="/events"], [data-discovery-chrome-route="/experiences"]) [data-discovery-fallback="whats-on"],
+  body:has([data-discovery-chrome-route="/group-buys"]) [data-discovery-fallback="group-buys"],
+  body:has([data-discovery-chrome-route="/rescue"]) [data-discovery-fallback="rescue"],
+  body:has([data-discovery-chrome-route="/map"]) [data-discovery-fallback="map"] {
+    display: none;
+  }
+  /* App Router may keep a prior route mounted in a hidden Activity subtree.
+     Its saved hero state must not hide the active route's header on Back. */
+  body:has([data-home-search-entry][data-search-in-view="true"]:not(
+    [hidden], [hidden] *, [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
+  )) [data-home-search-header]
+    > [data-chrome-track]:not(:has(:focus-visible)) {
+    visibility: hidden;
+  }
+}
+
+
+/* The directory's duplicate search is owned by the global Header at every
+   breakpoint. Keep native GET search when Javascript never starts. */
+html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {
+  display: none;
+}
+
+/* The compact home categories overlay the results instead of inserting a
+   fresh row into the page at the scroll boundary. Animate only the paint. */
+[data-home-category-overlay] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+[data-home-category-overlay][data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-home-category-overlay] { transition: none; }
+}
+
+
+/* The receiving/ordering details sit right under the context line, with no
+   divider (Sapir 15/12: a flat white card with no rules inside). */
+[data-testid="producer-card"] [data-testid="card-logistics"] {
+  align-self: stretch;
+  justify-self: stretch;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* Align within each row only. Older browsers get the same card without the
+   alignment. The title and context flow as one block; only the photo
+   and the logistics row align with adjacent cards. */
+@supports (grid-template-rows: subgrid) {
+  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) >
+    :is([data-testid="producer-card"], [data-producer-card-cell]) {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    height: auto;
+  }
+  [data-testid="producers-grid"] > [data-producer-card-cell] > [data-testid="producer-card"] {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    height: auto;
+  }
+  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) [data-testid="card-body"] {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+}
+
+/* The no-photo name is decorative and repeated immediately below the tile.
+   A short tile (or larger text) may not fit it above the photo's badges.
+   Never compress a line until only the top of its letters is visible. */
+[data-card-name-container] {
+  container: producer-name / size;
+}
+@container producer-name (height < 1.25rem) {
+  [data-testid="card-name-plate"] { display: none; }
+}
+@media (min-width: 640px) {
+  @container producer-name (height < 1.5625rem) {
+    [data-testid="card-name-plate"] { display: none; }
+  }
+}
+
+/* The home hero's brand mark crops the flower from the original logo assets. */
+[data-logo-he-seed] { background: url('/logo.png') right center / auto 100% no-repeat; }
+[data-logo-he-seed][data-logo-on-photo], :root[data-theme="dark"] [data-logo-he-seed] {
+  background-image: url('/logo-dark.png');
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] [data-logo-he-seed] { background-image: url('/logo-dark.png'); }
+}
+
+
+/* A photo control under the sticky header must be present whole or absent,
+   not left behind as the bottom few pixels of a focusable button. */
+[data-gallery-actions][data-chrome-clipped] {
+  visibility: hidden;
+  pointer-events: none;
 }

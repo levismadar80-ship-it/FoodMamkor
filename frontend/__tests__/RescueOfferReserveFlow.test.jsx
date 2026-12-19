@@ -80,7 +80,6 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="mini-map" /> }));
 vi.mock("@/components/ShareButton", () => ({ default: () => null }));
-vi.mock("@/components/HistoryBackLink", () => ({ default: () => null }));
 vi.mock("@/components/RegistrationOverlays", () => ({
   useInView: () => true,
   StickyRegistrationBar: () => null,

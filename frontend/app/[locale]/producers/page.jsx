@@ -184,8 +184,13 @@ export default async function ProducersIndexPage(props) {
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = clampPage(requestedPage, totalPages);
 
+  // Phone: the sticky category rail + map/sort (ProducersClient's
+  // producers-sticky-controls) has the div below as its containing block. With
+  // a short result list it ended right after the cards while <main>
+  // (min-h-svh) went on, so the rail slid under the header over an empty page.
+  // max-md:min-h-svh keeps the rail pinned until <main> itself ends.
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 pb-8 pt-3 md:pt-8 max-md:min-h-svh">
       <Suspense fallback={<SkeletonProducerGrid count={8} />}>
         <ProducersClient
           initialItems={items}

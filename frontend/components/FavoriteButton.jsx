@@ -26,12 +26,14 @@ import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
 import { playSaveBloom } from "@/lib/save-bloom";
 import {
+  BUSINESS_ACTION_BUTTON,
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,
   overlayIconInk,
 } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
+import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
@@ -70,12 +72,13 @@ export default function FavoriteButton(props) {
   return <ProducerFavoriteButton key={props.producerId} {...props} />;
 }
 
-/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "inline" | "quiet", onFavorited?: () => void }} props */
+/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "inline" | "quiet", onFavorited?: () => void, businessAction?: boolean }} props */
 function ProducerFavoriteButton({
   producerId,
   producerName = "",
   variant = "default",
   onFavorited,
+  businessAction = false,
 }) {
   const t = useTranslations("favorites.button");
   // MEH-848: shared generic error copy (collapsed from favorites.button.error_generic).
@@ -197,7 +200,15 @@ function ProducerFavoriteButton({
       : "/";
 
   let button;
-  if (variant === "gallery") {
+  if (businessAction) {
+    const accessibleName = variant === "quiet" ? labelInName(t("quiet_label"), label) : label;
+    button = (
+      <Pressable type="submit" {...commonProps} aria-label={accessibleName}
+        title={accessibleName} className={BUSINESS_ACTION_BUTTON}>
+        <BusinessHeartGlyph filled={favorited} />
+      </Pressable>
+    );
+  } else if (variant === "gallery") {
     button = (
       <Pressable type="submit"
         {...commonProps}

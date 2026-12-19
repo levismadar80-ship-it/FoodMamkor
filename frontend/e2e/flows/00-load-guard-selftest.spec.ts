@@ -364,7 +364,8 @@ test.describe("load guard self-test (MEH-3809)", () => {
     test.skip(browserName !== "chromium", "layout-shift entries exist only in Chromium");
     const state = await installLoadGuard(page);
     await page.goto("/");
-    await expect(page.getByTestId("home-location-control")).toBeVisible({ timeout: 15_000 });
+    // The hero renders on both widths (the location control is phone-hidden since 15/12).
+    await expect(page.getByTestId("home-hero")).toBeVisible({ timeout: 15_000 });
     expect(state.ready.some((r) => r.supported), "observer never reported installed on /").toBe(true);
   });
 });

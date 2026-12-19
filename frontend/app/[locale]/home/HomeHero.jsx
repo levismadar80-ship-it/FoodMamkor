@@ -1,6 +1,12 @@
 // @ts-check
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
+import { CaretDown, MagnifyingGlass, MapPin, Package, Truck } from "@phosphor-icons/react";
+import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
+import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
+import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
@@ -73,7 +79,6 @@ export const HERO_END_ID = "home-hero-end";
 // (MEH-1690 keeps the gold out of the hero).
 // No display class here: globals.css decides which one shows (a display
 // utility would tie with [data-greeting-word] and could show them all).
-const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
 
 /**
  * Hero section — S14 "Photography + Texture" composition (MEH-788 Phase 3).
@@ -156,10 +161,9 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  *     It duplicated the claim the social-proof bar made immediately below,
  *     and under a search field the eye is looking for a hint about SEARCH, not
  *     a claim about the directory. Its gold seal was also the only
- *     accent-coloured mark above the fold. (ADR-046, 12/12: the band's own
- *     sentence, `home.trust.lead`, now sits in the hero under the value line
- *     as plain text with no seal, and the band below is gone, so nothing is
- *     said twice.)
+ *     accent-coloured mark above the fold. (ADR-046, 12/12, put the band's own
+ *     sentence in the hero as plain text; MEH-3080, 15/12, took it out again:
+ *     the hero is the title and one value sentence, ADR-046 row 2.)
  *   · the how-it-works text link. The block it pointed at (`#how-it-works`)
  *     was itself removed from home in MEH-2441, so there is no anchor left.
  * Neither the removed copy nor its message keys are quoted anywhere in this
@@ -169,11 +173,81 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-export function HomeHero() {
+/** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void} }} props */
+export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
+  const searchEntryLabel = t("home.hero.search_entry_label");
+  const heroSearchRef = useRef(null);
+  const [inView, setInView] = useState(true);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const toolbar = useDiscoveryToolbarState("/");
+  const examples = useSearchExamples(t);
+  const example = useRotatingSearchExample(examples, { paused: !inView || searchFocused || toolbar?.open });
+
+  useLayoutEffect(() => {
+    const node = heroSearchRef.current;
+    const header = document.querySelector("[data-home-search-header] [data-chrome-track]");
+    if (!node || !header || typeof IntersectionObserver === "undefined") return;
+    const media = window.matchMedia("(max-width: 767px)");
+    let observers = [];
+    let frame = 0;
+    let known = false;
+    const hold = 8;
+    const sync = () => {
+      if (!media.matches) { setInView(false); return; }
+      if (!node.getClientRects().length) return;
+      const height = Math.round(header.getBoundingClientRect().height);
+      const bottom = node.getBoundingClientRect().bottom;
+      if (!known) {
+        known = true;
+        setInView(bottom > height);
+      } else if (bottom <= height - hold) setInView(false);
+      else if (bottom >= height + hold) setInView(true);
+    };
+    const afterRestore = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        sync();
+      });
+    };
+    const measure = () => {
+      for (const observer of observers) observer.disconnect();
+      observers = [];
+      sync();
+      if (!media.matches) return;
+      const height = Math.round(header.getBoundingClientRect().height);
+      for (const inset of [height - hold, height + hold]) {
+        // Read current geometry, not the entry from a prior history view.
+        const observer = new IntersectionObserver(afterRestore, { rootMargin: `-${Math.max(0, inset)}px 0px 0px 0px` });
+        observer.observe(node);
+        observers.push(observer);
+      }
+    };
+    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    resize?.observe(header);
+    media.addEventListener?.("change", measure);
+    // WebKit can restore scroll after the route commits and skip across both
+    // intersection thresholds in one frame, including on a cached pageshow.
+    window.addEventListener("scroll", afterRestore, { passive: true });
+    window.addEventListener("popstate", afterRestore);
+    window.addEventListener("pageshow", afterRestore);
+    measure();
+    return () => {
+      for (const observer of observers) observer.disconnect();
+      resize?.disconnect();
+      media.removeEventListener?.("change", measure);
+      window.removeEventListener("scroll", afterRestore);
+      window.removeEventListener("popstate", afterRestore);
+      window.removeEventListener("pageshow", afterRestore);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately
        WITHOUT z-index/isolate — see the component docblock. */
+    <>
     <section
       className="relative w-full"
       aria-label={t("home.hero.main_label")}
@@ -214,7 +288,12 @@ export function HomeHero() {
           phone floor went from clamp(240px,36svh,290px) with pt-20 to
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
-      <div className="relative flex flex-col justify-end min-h-[clamp(156px,20svh,184px)] md:min-h-[clamp(300px,34svh,360px)] pt-5 pb-5 md:pt-14 md:pb-10">
+      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
+        <div className="relative mb-1 flex justify-start px-4 md:hidden" data-testid="home-photo-logo" aria-hidden="true">
+          <span aria-hidden="true" data-testid="home-hero-brand-mark" data-logo-he-seed="" data-logo-on-photo=""
+            className="block h-9 w-[26px] shrink-0" />
+        </div>
+
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
         <div className="px-4 md:px-12 text-white">
           <div className="max-w-2xl mx-auto text-center">
@@ -240,29 +319,6 @@ export function HomeHero() {
             <p className="mt-2 md:mt-3 text-sm md:text-body-lg text-green-50" data-testid="hero-value-line">
               {t("home.hero.subtitle")}
             </p>
-            {/* ADR-046 row 2: the one trust line sits right under the value
-                line, because trust works next to the promise it backs, not in
-                the middle of a list (Sapir 12/12). It needs no data, so it is
-                in the first HTML. */}
-            <p className="mt-1.5 md:mt-2 text-xs md:text-sm font-medium text-white text-balance" data-testid="trust-lead">
-              {t("home.trust.lead")}
-            </p>
-            {/* The greeting (small delight 7) or, in Friday mode, the Friday
-                line, as a small tag AFTER the value line. Every word is in the
-                server HTML; the flags script sets data-greeting and
-                data-friday-mode on <html> before the first paint and CSS shows
-                one (globals.css), or hides the whole line at night, so nothing
-                here changes after load (MEH-3860). */}
-            <p className="mt-2 md:mt-3" data-hero-tag="" data-testid="hero-greeting">
-              <span className={TAG_CLASS} data-friday-only="">{t("home.hero.friday_subtitle")}</span>
-              <span data-friday-off="">
-                {GREETING_KEYS.map((key) => (
-                  <span key={key} data-greeting-word={key} className={TAG_CLASS}>
-                    {t(`home.hero.greeting.${key}`)}
-                  </span>
-                ))}
-              </span>
-            </p>
           </div>
         </div>
 
@@ -271,5 +327,54 @@ export function HomeHero() {
         <span id={HERO_END_ID} hidden />
       </div>
     </section>
+    <div ref={heroSearchRef} data-home-search-entry data-search-in-view={String(inView)}
+      className="relative z-decor mx-auto mb-3 w-full max-w-md px-4 pt-1.5 md:hidden">
+      <div className="flex flex-col gap-1">
+      {discoveryEntry && (
+        <div data-testid="home-discovery-entry-scope">
+          <Pressable type="button" data-testid="home-entry-location" aria-haspopup="dialog" onClick={discoveryEntry.onPick}
+            className="focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt">
+            <MapPin size={16} aria-hidden="true" className="shrink-0 text-primary" />
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate">{discoveryEntry.loading ? t("home.location.searching") : discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : t("home.location.choose_locality"))}</span>
+              <CaretDown size={12} aria-hidden="true" className="shrink-0 text-primary" />
+            </span>
+            <span data-testid="home-entry-fulfillment-summary" className="ms-auto inline-flex shrink-0 items-center gap-1.5 font-medium text-fg-muted">
+              {discoveryEntry.fulfillment === "delivery" && <Truck size={16} aria-hidden="true" />}
+              {discoveryEntry.fulfillment === "pickup" && <Package size={16} aria-hidden="true" />}
+              {discoveryEntry.fulfillment === "delivery" ? t("home.location.fulfillment_delivery")
+                : discoveryEntry.fulfillment === "pickup" ? t("home.location.fulfillment_pickup")
+                : discoveryEntry.fulfillment === "both" ? [t("home.location.fulfillment_delivery"), t("home.location.fulfillment_pickup")].join(" + ")
+                : t("home.location.fulfillment_all")}
+            </span>
+          </Pressable>
+        </div>
+      )}
+      <div className="flex items-center gap-1.5">
+      <Pressable
+        type="button"
+        aria-haspopup="dialog"
+        // No aria-label: the name comes from the visible label below (the
+        // example line is aria-hidden). An aria-label that left out visible
+        // text failed WCAG 2.5.3 «label in name» (axe, serious).
+        onFocus={() => setSearchFocused(true)}
+        onBlur={() => setSearchFocused(false)}
+        data-testid="home-search-entry"
+        onClick={(event) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: event.currentTarget }))}
+        className="focus-ring flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-border bg-surface py-1 ps-4 pe-1.5 text-start text-sm font-medium text-text shadow-sm"
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{searchEntryLabel}</span>
+          <span aria-hidden="true" className="truncate text-xs font-normal text-fg-muted" data-testid="home-search-example">{example}</span>
+        </span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-action-primary text-white">
+          <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />
+        </span>
+      </Pressable>
+      <DiscoveryFilterButton toolbar={toolbar} testId="home-hero-filter-button" reserve />
+      </div>
+      </div>
+    </div>
+    </>
   );
 }

@@ -84,7 +84,7 @@ function cityKey(name) {
 }
 const STATIC_KEYS = new Set(STATIC_CITIES_SORTED.map(cityKey));
 
-/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestion?: string | null }} props */
+/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onClear?: () => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestion?: string | null, openOnFocus?: boolean, inlineSuggestions?: boolean }} props */
 export default function CitySearch({
   value,
   onChange,
@@ -93,9 +93,11 @@ export default function CitySearch({
   labelVisible = false,
   id,
   onSubmit,
+  onClear,
   onKnownChange,
   useBackend = true,
   className = "",
+  inlineSuggestions = false,
   // MEH-2592 C: a round field (the business page's delivery checker). Default
   // stays the rounded-sm field every form uses (MEH-3092).
   pill = false,
@@ -114,6 +116,7 @@ export default function CitySearch({
   // delivery checker). Sapir's choice, 25/11; Airbnb and Google Maps offer
   // recent places the same way.
   suggestion = null,
+  openOnFocus = true,
 }) {
   const t = useTranslations("search.city_search");
   const inputPlaceholder = placeholder ?? t("placeholder");
@@ -236,6 +239,12 @@ export default function CitySearch({
       // MEH-3867: Enter never submits the surrounding form. Without this, in
       // the admin «פרטי בסיס» form a city typed with no list open (an off-list
       // spelling, «תל-מונד») was saved with the whole business on Enter.
+      if (!openOnFocus && e.key === "ArrowDown" && matches.length > 0) {
+        e.preventDefault();
+        setHighlight(0);
+        setIsOpen(true);
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         onSubmit?.(value);
@@ -258,12 +267,15 @@ export default function CitySearch({
         onSubmit(value);
       }
     } else if (e.key === "Escape") {
+      // In a sheet, close the open combobox before closing its dialog.
+      if (inlineSuggestions) e.stopPropagation();
       setIsOpen(false);
     }
   };
 
   const handleClear = () => {
     emit("", false);
+    onClear?.();
     setHighlight(0);
     inputRef.current?.focus();
   };
@@ -308,7 +320,8 @@ export default function CitySearch({
             setIsOpen(true);
             setHighlight(0);
           }}
-          onFocus={() => setIsOpen(true)}
+          onFocus={openOnFocus ? () => setIsOpen(true) : undefined}
+          onClick={!openOnFocus ? () => { setHighlight(0); setIsOpen(true); } : undefined}
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted text-start"
@@ -362,7 +375,7 @@ export default function CitySearch({
           // 1010 clears panes:400, controls:1000 and the attribution:1001, and
           // stays BELOW the global header (Header.jsx:321, z-[1050]) so the header
           // still wins — matching the ledger in .claude/rules/rtl.md.
-          className="absolute z-autocomplete mt-1 w-full bg-surface border border-border rounded-md shadow-lg max-h-72 overflow-auto"
+          className={`${inlineSuggestions ? "relative max-h-40" : "absolute max-h-72"} z-autocomplete mt-1 w-full bg-surface border border-border rounded-md shadow-lg overflow-auto`}
         >
           {matches.map((city, idx) => (
             <li

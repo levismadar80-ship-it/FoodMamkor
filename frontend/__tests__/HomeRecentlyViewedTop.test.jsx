@@ -16,6 +16,7 @@ vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ alt, src }) => <img alt={alt} src={src} />,
 }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/hooks/useScrollAffordance", () => ({
   default: () => ({ scrollRef: { current: null }, canScrollStart: false, canScrollEnd: false }),
   ScrollArrows: () => null,
@@ -67,5 +68,17 @@ describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
   it("nothing stored → nothing on screen after mount", () => {
     const { container } = render(<HomeRecentlyViewed items={[]} settled />);
     expect(container.querySelector("section")).toBeNull();
+  });
+
+  it("a long mixed Hebrew/Latin name wraps to two lines instead of a one-line cut (15/12)", () => {
+    // Layout is not measured in jsdom, so this reads the rendered element's
+    // classes: one-line `truncate` cut «בדיקת הזמנות AI 13/12» mid-run.
+    store([{ id: 7, viewedAt: Date.now() }]);
+    const name = "בדיקת הזמנות AI 13/12";
+    render(<HomeRecentlyViewed items={[{ id: 7, slug: "x", name, city: "חיפה" }]} settled />);
+    const el = screen.getByText(name);
+    expect(el.className).toContain("line-clamp-2");
+    expect(el.className).not.toMatch(/\btruncate\b/);
+    expect(el.getAttribute("dir")).toBe("auto");
   });
 });

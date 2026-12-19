@@ -330,7 +330,7 @@ export function OrderWindowScheduleBlock({
                         {isToday && (
                           <span
                             data-testid={tid("today-chip")}
-                            className="rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs text-primary-dark"
+                            className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs text-primary-dark"
                           >
                             {t("today")}
                           </span>
@@ -510,7 +510,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                     {isToday && (
                       <span
                         data-testid="hours-table-today-chip"
-                        className="rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs font-normal text-primary-dark"
+                        className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs font-normal text-primary-dark"
                       >
                         {tWindow("today")}
                       </span>
@@ -667,7 +667,7 @@ export function ProducerHoursSection({ producer }) {
 
   if (table) {
     return (
-      <section className="mt-12" data-testid="producer-hours">
+      <section id="section-business-hours" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="producer-hours">
         <SectionHeading size="content" className="mb-3">{t("heading")}</SectionHeading>
         <HoursTable
           ordersMap={orderWindowAsHoursMap(orderWindow)}
@@ -682,7 +682,7 @@ export function ProducerHoursSection({ producer }) {
   }
 
   return (
-    <section className="mt-12" data-testid="producer-hours">
+    <section id="section-business-hours" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="producer-hours">
       <SectionHeading size="content" className="mb-3">{t("heading")}</SectionHeading>
       <div className="space-y-3">
         {hasOrders && (

@@ -54,7 +54,6 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("next/dynamic", () => ({ default: () => (props) => <div data-testid="mini-map" data-lat={props.lat} /> }));
 vi.mock("@/components/ShareButton", () => ({ default: () => <button type="button">share</button> }));
-vi.mock("@/components/HistoryBackLink", () => ({ default: () => null }));
 let inlineButtonInView = false;
 vi.mock("@/components/RegistrationOverlays", () => ({
   useInView: () => inlineButtonInView,

@@ -6,7 +6,6 @@ import SeedBurst from "@/components/brand/SeedBurst";
 import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
-import HistoryBackLink from "@/components/HistoryBackLink";
 import BackLink from "@/components/ui/BackLink";
 import { MagnifyingGlass, MapPin, Clock, Storefront, ShoppingCart, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -561,11 +560,6 @@ export default function GroupBuyDetailClient({ id }) {
           ONCE: on a phone, source order puts it right after the title; from lg
           the grid moves it to column 2 across both rows. */}
       <div className="max-w-6xl mx-auto px-4 py-6 md:py-8">
-        {/* MEH-2857 (Sapir 09/11): «→ חזרה» returns to wherever the visitor
-            came from (e.g. the business page) — the old fixed «→ חזרה לקבוצות
-            הרכישה» led to a list she had never seen. The breadcrumb says where
-            this page lives on the site; both use existing copy. */}
-        <HistoryBackLink />
         <Breadcrumb
           items={[
             { href: "/", label: tEvents("breadcrumb_home") },
@@ -574,7 +568,6 @@ export default function GroupBuyDetailClient({ id }) {
           ]}
           className="mb-4"
           // «→ חזרה» above shows on every width, so the component adds none.
-          phoneBack={false}
         />
 
         {funded && (

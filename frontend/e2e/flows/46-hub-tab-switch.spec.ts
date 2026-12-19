@@ -52,9 +52,25 @@ async function readSamples(page) {
 // user only ever sees one, so every locator and the marker address the
 // visible row; nothing here asserts how many hidden copies exist.
 const liveHub = (page: Page) => page.locator(HUB).filter({ visible: true });
-// MEH-3090: a hidden copy of the hub carries its own #events-city (empty), so
-// a bare #events-city can resolve to two inputs (strict-mode red, 375).
-const cityInput = (page: Page) => page.locator("#events-city").filter({ visible: true });
+// Desktop keeps its inline field; mobile must have exactly one entry, in the Header.
+const cityInput = (page: Page) => page.locator("#events-city, #events-city-mobile").filter({ visible: true });
+async function expectCity(page: Page, value: string) {
+  const mobile = await page.evaluate(() => matchMedia("(max-width: 767px)").matches);
+  if (mobile) {
+    const triggers = page.getByTestId("header-discovery-filters").filter({ visible: true });
+    await expect(triggers).toHaveCount(1);
+    await expect(cityInput(page)).toHaveCount(0);
+    await triggers.click();
+    const sheet = page.locator("#filter-sheet-panel");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator("#events-city-mobile")).toHaveValue(value);
+    await sheet.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(triggers).toBeFocused();
+  } else {
+    await expect(cityInput(page)).toHaveValue(value);
+  }
+}
 // MEH-3773: the hidden copy carries HubShell's <h1> too, so a bare "h1" can
 // resolve to two headings, one hidden (strict-mode red, run 45292234580, en,
 // mobile). The user reads one title; address the visible one.
@@ -127,7 +143,7 @@ for (const locale of ["he", "en"] as const) {
   test(`${locale}: Back restores the filters the URL carries`, async ({ page }) => {
     const city = "חיפה";
     const hub = await openHub(page, `${prefix}/events?city=${encodeURIComponent(city)}`);
-    await expect(cityInput(page)).toHaveValue(city);
+    await expectCity(page, city);
 
     await hub.locator('[data-tab-value="experiences"]').click();
     await expect(page).toHaveURL(new RegExp(`${prefix}/experiences$`));
@@ -139,7 +155,7 @@ for (const locale of ["he", "en"] as const) {
     await expect(page).toHaveURL(new RegExp(`${prefix}/events\\?city=`));
     await expect(hub.locator('[data-tab-value="events"]')).toHaveAttribute("aria-selected", "true");
     // The address bar and the list agree: the city filter is back in state.
-    await expect(cityInput(page)).toHaveValue(city);
+    await expectCity(page, city);
   });
 
   test(`${locale}: leaving the hub and coming Back lands on the tab the URL names`, async ({ page }) => {
@@ -195,8 +211,48 @@ for (const locale of ["he", "en"] as const) {
     await expect(page).toHaveURL(EVENTS_GROUP);
     const hub = liveHub(page);
     await expect(hub).toHaveCount(1, { timeout: 15_000 });
-    await expect(hub.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
+    // The events hub also carries its list/calendar view switch (its own
+    // tablist, `toolbar` in ListingHubTabs), so count the group tabs only.
+    await expect(hub.locator('[role="tab"][aria-selected="true"]:is([data-tab-value="events"], [data-tab-value="experiences"])')).toHaveCount(1);
     await expect(hub.locator('[data-tab-value="groupBuys"], [data-tab-value="rescue"]')).toHaveCount(0);
     await expect(liveH1(page)).toBeVisible();
+  });
+}
+
+
+// Deep links force a recoverable filtered state even when the seed is empty.
+test("mobile event and experience routes share one city filter and keep the view toggle", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/events", "/experiences"]) {
+    await openHub(page, `${route}?city=${encodeURIComponent("חיפה")}`);
+    await expectCity(page, "חיפה");
+    const calendar = page.locator('[role="tab"][data-tab-value="calendar"]').filter({ visible: true });
+    await calendar.click();
+    await expect(calendar).toHaveAttribute("aria-selected", "true");
+  }
+});
+
+// Contract across public discovery pages. Keep this set in step when a new
+// public listing gains filters. Rescue is gated, so its on/off cases are
+// exercised separately from this unconditional navigation set.
+// Home shows its own hero search at the top; the header bar (and its filter
+// button) takes over once the list is reached, so home scrolls to its cards first.
+const reachResults: Record<string, (page: Page) => Promise<void>> = {
+  "/": async (page) => {
+    await page.getByTestId("home-producers-grid").getByTestId("producer-card").nth(4)
+      .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  },
+};
+for (const route of ["/", "/producers", "/map", "/group-buys"]) {
+  test(`mobile discovery opens a single Header filter panel on ${route}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route);
+    await (reachResults[route] ?? (async () => {}))(page);
+    const trigger = page.getByTestId("header-discovery-filters").filter({ visible: true });
+    await expect(trigger).toHaveCount(1);
+    const panelId = await trigger.getAttribute("aria-controls");
+    expect(panelId).not.toBeNull();
+    await trigger.click();
+    await expect(page.locator(`#${panelId}`).filter({ visible: true })).toHaveCount(1);
   });
 }

@@ -45,8 +45,8 @@ vi.mock("@/app/[locale]/home/HomeCategoryGrid", () => ({ HomeCategoryGrid: () =>
 vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({
   // The stub renders the grid's old slots too, so a band or a location row
   // handed back into the grid would show up here and fail the tests below.
-  HomeProducersGrid: ({ afterFirstRow = null, locationControl = null }) => (
-    <div data-testid="grid-stub">{locationControl}{afterFirstRow}</div>
+  HomeProducersGrid: ({ afterFirstRow = null, locationControlProps = null }) => (
+    <div data-testid="grid-stub">{locationControlProps && <div data-testid="home-location-control" />}{afterFirstRow}</div>
   ),
 }));
 // MEH-1287 chunk B added a child to HomeClient. It is stubbed for the same
@@ -141,15 +141,14 @@ describe("ADR-046 — the trust line left the businesses grid", () => {
     }
   });
 
-  it("puts the one location control after the hero and before the businesses, outside the grid", () => {
+  it("puts the one location control after the hero and inside the discovery grid", () => {
     renderAt(30);
     const hero = screen.getByText(he.home.hero.subtitle);
     const control = screen.getByTestId("home-location-control");
     const grid = screen.getByTestId("grid-stub");
     expect(screen.getAllByTestId("home-location-control")).toHaveLength(1);
-    expect(grid.contains(control)).toBe(false);
+    expect(grid.contains(control)).toBe(true);
     expect(hero.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(control.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

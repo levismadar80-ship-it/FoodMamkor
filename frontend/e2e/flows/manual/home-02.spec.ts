@@ -3,7 +3,6 @@
 // ./_home-shared.ts.
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
-import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
@@ -15,7 +14,6 @@ import {
   isDesktop,
   desktopOnly,
   mobileOnly,
-  HERO,
   LOCATION,
   PROD,
   CTA,
@@ -49,7 +47,6 @@ import {
   gotoWithFeed,
   cards,
   gotoFixtureFeed,
-  nearMe,
   box,
   scaleX,
   columnCount,
@@ -58,7 +55,6 @@ import {
   GPS,
   grantGps,
   pinWeekdayNoon,
-  categoryRow,
 } from "./_home-shared";
 
 
@@ -244,14 +240,28 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 · task 11)", () => {
+  // MEH-3080 (preview, ADR-046 row 3): on desktop the location control above
+  // the list opens the delivery panel of the filter sheet; on a phone the
+  // hero's place row opens the location dialog. Both hold «קרוב אליי» and
+  // the city field. (The hero's and header's filter icons open the general
+  // filters, which hold no location.)
+  const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
+  const nearMe = (page: Page) =>
+    page.getByTestId(phone(page) ? "location-modal-near-me" : "home-delivery-near-me");
+  const openDeliveryPanel = (page: Page) =>
+    scope(page).getByTestId(phone(page) ? "home-entry-location" : "home-location-city").click();
+  const locationPanel = (page: Page) =>
+    phone(page) ? page.getByRole("dialog", { name: LOC_MODAL.title }) : page.locator("#filter-sheet-panel");
+
   // MT:1269:1 + MT:T11:1 — the button is in the one location control above
   //   the list (MEH-3080 11/12; it was in the hero chips row), with a glyph,
   //   and no location chip exists before it is pressed.
   test("the near-me button is in the location control and no location chip exists yet", async ({ page }) => {
     await gotoWithFeed(page);
+    await expect(nearMe(page)).toHaveCount(0);
+    await openDeliveryPanel(page);
     await expect(nearMe(page)).toBeVisible(FIRST_PAINT);
     await expect(nearMe(page)).toHaveText(LOCATION.near_me);
-    await expect(scope(page).getByTestId("home-location-control")).toContainText(LOCATION.label);
     await expect(nearMe(page).locator("svg")).toHaveCount(1);
     await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
   });
@@ -268,6 +278,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await grantGps(context);
     const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
     const chip = scope(page).getByTestId("location-filter-chip");
     await expect(chip).toBeVisible(FIRST_PAINT);
@@ -285,6 +296,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await grantGps(context);
     await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
     await expect(cards(page)).toHaveCount(2, FIRST_PAINT);
     await scope(page).getByTestId("location-filter-chip").click();
@@ -292,28 +304,29 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
   });
 
-  // MT:1269:4 + MT:T11:8 — a DENIED prompt (code 1) opens the city modal. The
-  //   row is explicit that it must not be an alert; asserted as the dialog
-  //   opening AND the failure toast staying away.
-  test("a denied prompt opens the city modal, not a toast", async ({ page }) => {
-    await installGeo(page, 1);
-    await gotoWithFeed(page);
-    await nearMe(page).click();
-    await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toBeVisible(FIRST_PAINT);
-    await expect(page.getByText(HERO.geo_failure, { exact: true })).toHaveCount(0);
-  });
-
-  // MT:1269:5 — a TECHNICAL failure (code 2) toasts and leaves the grid alone.
-  test("a technical geolocation failure toasts and does not change the grid", async ({ page }) => {
-    await installGeo(page, 2);
-    await gotoWithFeed(page);
-    await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    await nearMe(page).click();
-    await expect(page.getByText(HERO.geo_failure)).toBeVisible(FIRST_PAINT);
-    await expect(cards(page)).toHaveCount(PAGE_SIZE);
-    await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
-    await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toHaveCount(0);
-  });
+  for (const [code, message] of [[1, LOC_MODAL.geo_denied], [2, LOC_MODAL.geo_failure], [3, LOC_MODAL.geo_failure]] as const) {
+    test(`GPS error ${code} keeps the delivery panel and city choice available`, async ({ page }) => {
+      await installGeo(page, code);
+      await gotoWithFeed(page);
+      await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+      await openDeliveryPanel(page);
+      await nearMe(page).click();
+      const dialog = locationPanel(page);
+      await expect(dialog.getByText(message, { exact: true })).toBeVisible(FIRST_PAINT);
+      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
+      if (phone(page)) {
+        // The dialog moves focus to its city field so a city can be typed at once.
+        await expect(dialog.getByRole("combobox")).toBeFocused();
+      } else {
+        await expect(dialog.getByRole("alert")).toBeFocused();
+        // The sheet keeps the error itself: no second (city) dialog opens over it.
+        await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toHaveCount(0);
+      }
+      await expect(dialog.getByRole("combobox")).toBeEnabled();
+      await expect(cards(page)).toHaveCount(PAGE_SIZE);
+      await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
+    });
+  }
 
   // MT:1269:6 — the empty-grid guard: nothing at 15 km ⇒ ONE automatic retry at
   //   30 km ⇒ still nothing ⇒ the chip goes, every business is shown, and the
@@ -323,6 +336,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await grantGps(context);
     const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
     await expect(scope(page).getByTestId("geo-empty-notice")).toBeVisible(FIRST_PAINT);
     await expect(scope(page).getByTestId("geo-empty-notice")).toHaveText(PROD.geo_empty);
@@ -332,20 +346,19 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     expect(radii, "exactly one widening retry, 15 → 30 (use-home-page.js:66-67)").toEqual(["15", "30"]);
   });
 
-  // MT:1269:8 — a fix already in storage filters IMMEDIATELY, with no second
-  //   browser prompt. The COUNT is what makes this discriminate: a
-  //   "chip appears" assertion alone is green whether or not the browser was
-  //   asked again.
-  test("a stored fix filters immediately and never re-prompts the browser", async ({ page }) => {
-    await installGeo(page); // counts calls; no denial
-    await seedStorage(page, "user_location", JSON.stringify({ lat: GPS.latitude, lng: GPS.longitude }));
-    await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
+  test("a stored coordinate neither filters on load nor replaces a fresh explicit fix", async ({ page, context }) => {
+    await installGeo(page);
+    await grantGps(context);
+    await seedStorage(page, "user_location", JSON.stringify({ lat: 31.25, lng: 34.8 }));
+    const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    expect(await geoCalls(page), "no prompt before the click").toBe(0);
+    expect(await geoCalls(page)).toBe(0);
+    expect(seen.producers.some((u) => u.searchParams.has("lat"))).toBe(false);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
-    await expect(scope(page).getByTestId("location-filter-chip")).toBeVisible(FIRST_PAINT);
     await expect(cards(page)).toHaveCount(2);
-    expect(await geoCalls(page), "the cached fix is used INSTEAD of a prompt").toBe(0);
+    expect(await geoCalls(page)).toBe(1);
+    expect(seen.producers.find((u) => u.searchParams.has("lat"))?.searchParams.get("lat")).toBe(String(GPS.latitude));
   });
 
   // MT:1269:7 — choosing a city from the modal filters by it and raises the city
@@ -353,14 +366,21 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
   test("choosing a city from the modal raises the city chip, and its ✕ clears it", async ({ page }) => {
     await installGeo(page, 1); // denial is the documented route into the modal
     await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("delivery_city") ? [P1] : PRODUCERS));
+    await openDeliveryPanel(page);
     await nearMe(page).click();
-    const modal = page.getByRole("dialog", { name: LOC_MODAL.title });
+    const modal = locationPanel(page);
     await expect(modal).toBeVisible(FIRST_PAINT);
-    await modal.getByLabel(LOC_MODAL.search_label).fill(CITY);
+    await modal.getByRole("combobox").fill(CITY);
     await modal.getByRole("option", { name: CITY, exact: true }).first().click();
+    await page.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
     const chip = scope(page).getByTestId("location-filter-chip");
     await expect(chip).toBeVisible(FIRST_PAINT);
-    await expect(chip).toContainText(PROD.city_chip.replace("{city}", CITY));
+    // The phone modal keeps its default «משלוח או איסוף», so a town reads as
+    // the area («עסקים באזור …»); the desktop delivery panel is delivery-scoped.
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
+    const label = phone(page) ? PROD.city_chip_nearby : PROD.city_chip;
+    await expect(chip).toContainText(label.replace("{city}", CITY));
     await chip.click();
     await expect(chip).toHaveCount(0);
   });
@@ -382,8 +402,10 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
       });
     });
     await gotoWithFeed(page);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
-    const busy = scope(page).getByTestId("home-location-control").getByRole("button", { name: LOCATION.searching });
+    const busy = nearMe(page);
+    await expect(busy).toHaveText(LOC_MODAL.geo_loading);
     await expect(busy).toBeVisible(FIRST_PAINT);
     await expect(busy).toBeDisabled();
   });
@@ -392,9 +414,8 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
 // ════════════════════════════════════════════════════════════════════════════
 // Sapir 11/12 («כמו wolt»): ONE category row on home. The photo tiles sit at
 // the top of «בתי עסק מקומיים», one per department group of the chip row, and
-// a tap filters the grid in place (no navigation). The old «גלו לפי קטגוריה»
-// section of ten single-category links is gone.
-test.describe("manual › category tiles — photo, caption, filter in place (MEH-1224 · Sapir 11/12)", () => {
+// a tap opens the dedicated list. A separate directory exposes all groups.
+test.describe("manual › category tiles — photo, caption, result page (MEH-1224 · Sapir 11/12)", () => {
   const catCards = (page: Page) => scope(page).getByTestId("home-category-card");
   const open = async (page: Page) => {
     await consent(page);
@@ -472,67 +493,68 @@ test.describe("manual › category tiles — photo, caption, filter in place (ME
     for (const r of ratios) expect(r, "every image frame declares an aspect-ratio").not.toBe("auto");
   });
 
-  test("a tile opens its category page, /producers with the tile's categories (ADR-046 row 5)", async ({ page }) => {
+  test("a photo opens the dedicated filtered results, and Back returns home", async ({ page }) => {
     await open(page);
-    const tile = catCards(page).filter({ hasText: CAT_A.name }).first();
-    const href = new URL((await tile.getAttribute("href")) ?? "", page.url());
-    expect(href.pathname, "the tile links to the businesses page").toMatch(/\/producers$/);
-    // The ids are the group's, resolved from the categories the server page
-    // holds (not this spec's stubbed ids); categoryTiles' unit test pins
-    // which ids a group carries.
-    const ids = href.searchParams.getAll("category");
-    expect(ids.length, "with the tile's category ids").toBeGreaterThan(0);
-    for (const id of ids) expect(id).toMatch(/^\d+$/);
+    const tile = catCards(page).first();
+    await expect(tile).toBeVisible();
+    await expect(tile).toHaveAttribute("href", /\/producers\?(?:.*&)?category=/);
+    const href = await tile.getAttribute("href");
+    const expected = new URL(href!, page.url());
+    expect(expected.pathname).toMatch(/\/producers$/);
+    const categoryIds = expected.searchParams.getAll("category");
+    expect(categoryIds.length).toBeGreaterThan(0);
+    // The tiles come from the server's categories, which on a Vercel preview
+    // are the real ones, while the browser's catalog is the fixture. Once
+    // /producers completes the catalog snapshot, home offers only categories
+    // that catalog holds, so a fixture with other ids empties the shelf on
+    // Back. Give the fixture the ids the server drew (routes registered last
+    // win), so the shelf is judged on the Back, not on mismatched data.
+    const drawn = await catCards(page).evaluateAll((els) => els.flatMap((el) =>
+      new URL((el as HTMLAnchorElement).href).searchParams.getAll("category")));
+    await page.route("**/api/producers**", (route) => {
+      if (/\/api\/producers\/[0-9a-f-]{36}$/.test(route.request().url())) return route.fallback();
+      const body = PRODUCERS.map((p, i) => ({ ...p, categories: [{ ...(p.categories?.[0] ?? {}), id: drawn[i % drawn.length] }] }));
+      return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
+    });
     await tile.click();
-    await expect.poll(() => new URL(page.url()).pathname, { message: "the tap leaves home" }).toMatch(/\/producers$/);
-    expect(new URL(page.url()).searchParams.getAll("category").sort()).toEqual([...ids].sort());
+    await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/producers$/);
+    await expect.poll(() => new URL(page.url()).searchParams.getAll("category")).toEqual(categoryIds);
+    await page.goBack();
+    await expect(catCards(page).first()).toBeVisible();
   });
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-// MEH-2412 · MEH-3061 — the tiles are ONE row on a phone (swipeable) and on
-// desktop (equal grid cells, no sideways scroll).
-test.describe("manual › category tiles — one row on phone and desktop (MEH-2412 · MEH-3061)", () => {
-  const grid = (page: Page) => scope(page).getByTestId("home-category-grid");
-
-  const measure = async (page: Page) => {
+// A compact swipable shelf leaves room for results; the full grid opens on demand.
+test.describe("manual › category shelf and full directory", () => {
+  test("keeps the directory trigger outside horizontal scroll and never overflows the page", async ({ page }, info) => {
+    mobileOnly(info, "the narrow category shelf");
+    await page.setViewportSize({ width: 320, height: 750 });
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    await expect(grid(page).getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
-    await grid(page).scrollIntoViewIfNeeded();
-    return grid(page).evaluate((el) => {
-      const kids = [...el.children] as HTMLElement[];
-      const widths = kids.map((k) => k.getBoundingClientRect().width);
-      return {
-        n: kids.length,
-        rows: new Set(kids.map((k) => k.offsetTop)).size,
-        spread: Math.max(...widths) - Math.min(...widths),
-        height: el.getBoundingClientRect().height,
-        display: getComputedStyle(el).display,
-        overflows: el.scrollWidth > el.clientWidth + 1,
-      };
-    });
-  };
+    const shelf = scope(page).getByTestId("home-category-shelf");
+    const trigger = scope(page).getByTestId("home-all-categories");
+    await expect(shelf.getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
+    await expect(trigger).toBeVisible();
+    await expect(shelf.getByTestId("home-all-categories")).toHaveCount(0);
+    expect(await shelf.evaluate((el) => ({
+      row: new Set([...el.children].map((x) => x.getBoundingClientRect().top)).size,
+      documentFits: document.documentElement.scrollWidth <= window.innerWidth + 1,
+    }))).toEqual({ row: 1, documentFits: true });
 
-  test("on a phone the tiles are one small row of equal tiles", async ({ page }, info) => {
-    mobileOnly(info, "the swipe row is the phone layout");
-    const m = await measure(page);
-    expect(m.n).toBeGreaterThan(0);
-    expect(m.rows, "all tiles share one row").toBe(1);
-    expect(m.spread, "every tile is the same width").toBeLessThanOrEqual(1);
-    expect(m.height, "one small tile tall (76px tile + name)").toBeLessThanOrEqual(160);
-  });
-
-  test("on desktop the tiles are one grid row of equal cells with no sideways scroll", async ({ page }, info) => {
-    desktopOnly(info, "the grid row is the desktop layout");
-    const m = await measure(page);
-    expect(m.n).toBeGreaterThan(0);
-    expect(m.display).toBe("grid");
-    expect(m.rows, "all tiles share one row").toBe(1);
-    expect(m.spread, "every tile is the same width").toBeLessThanOrEqual(1);
-    expect(m.overflows, "no sideways scroll on desktop").toBe(false);
+    await trigger.click();
+    const directory = page.getByTestId("home-category-directory");
+    const grid = directory.getByTestId("home-category-directory-grid");
+    await expect(directory).toBeVisible();
+    await expect(grid).toHaveCSS("display", "grid");
+    expect(await grid.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await grid.getByTestId("home-category-directory-card").count())
+      .toBeGreaterThanOrEqual(await shelf.getByTestId("home-category-card").count());
+    await page.keyboard.press("Escape");
+    await expect(directory).toBeHidden();
+    await expect(trigger).toBeFocused();
   });
 });
 
@@ -600,8 +622,12 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
   });
 
   // MT:T9:9 + MT:T9:11 — the photo fills its frame with object-cover, and the
-  //   city line truncates rather than wrapping.
-  test("card photos are object-cover and the city line truncates", async ({ page }) => {
+  //   city line stays inside the card. DRIFT (preview train, MEH-3080 cards):
+  //   the place line is no longer one truncated row; the card's context line
+  //   (`card-context`) wraps a long city with overflow-wrap:anywhere, so the
+  //   whole name is readable. What is asserted is the claim under the old
+  //   row: nothing of the line spills out of the card.
+  test("card photos are object-cover and a long city stays inside the card", async ({ page }) => {
     // P5 — the deliberately over-long name and the one card carrying a photo —
     // exists only in the fixture, so this row needs the fixture to be what
     // rendered. `gotoFixtureFeed` both forces the client fetch and proves the
@@ -613,17 +639,16 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(long).toHaveCount(1);
     await long.scrollIntoViewIfNeeded();
     await expect(long.locator("img").first()).toHaveCSS("object-fit", "cover");
-    // The clipping element is the INNER `truncate` span, not the flex `<p>`
-    // around it — the row overflows inside, so measuring the wrapper reports
-    // scrollWidth === clientWidth and proves nothing. MEH-2440: the city now
-    // leads in the place line above the name (`card-place`), so that is the
-    // line the over-long city has to truncate in.
-    const line = long.getByTestId("card-place");
-    await expect(line).toHaveCSS("text-overflow", "ellipsis");
-    const inner = line.locator("span.truncate");
-    await expect(inner).toHaveCSS("text-overflow", "ellipsis");
-    const [scrollW, clientW] = await inner.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
-    expect(scrollW, "the long city line is genuinely being clipped").toBeGreaterThan(clientW);
+    const line = long.getByTestId("card-context");
+    await expect(line.getByTestId("card-place")).toContainText(String(P5.city));
+    // One line, like Wolt and Airbnb cards (15/12): a long city ends in «…»
+    // inside its own box instead of wrapping.
+    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", "ellipsis");
+    const [scrollW, clientW] = await line.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
+    expect(scrollW, "the long city line does not spill sideways").toBeLessThanOrEqual(clientW + 1);
+    const [lineBox, cardBox] = [await box(line), await box(long)];
+    expect(lineBox.x, "…and starts inside the card").toBeGreaterThanOrEqual(cardBox.x - 1);
+    expect(lineBox.x + lineBox.width, "…and ends inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
   });
 
   // MEH-2487 — the description under the card is at most two lines on desktop.
@@ -659,74 +684,66 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › the filter bar stays under the header on a phone (MEH-3080)", () => {
-  // Sapir 07/12, «כמו בדף כל בתי העסק»: the home filter bar, categories
-  // included, sticks under the header while the grid scrolls — the /producers
-  // bar (MEH-3075). Measured against the header's own bottom, so a bar that
-  // scrolled away with the page (the old row) reads as far above it.
-  // Sapir 11/12: while the photo tiles are on screen the bar carries NO
-  // category chips (they would repeat the tiles); once the tiles scroll away,
-  // the chips appear in the stuck bar, as Wolt's category row collapses.
-  test("after a scroll into the grid the bar sits at the header's bottom, with the category row in it", async ({ page }, info) => {
-    mobileOnly(info, "the bar is sticky below lg only; at lg+ it is plain flow");
-    await gotoWithFeed(page);
-    // 13/12 (#6472 burn-in, run 49140403650, 2 of 10): the scroll to the last
-    // card brings the mini-map near the screen, and it asks for the unfiltered
-    // catalog (lib/use-catalog-snapshot.js). The fixture answered it with
-    // categories 101/102, while the category list came from the server render
-    // (the real backend's ids), so no tile matched the catalog: the tiles went
-    // away and the chip row kept only «הכל» (`tilesBottom: null`, nth(1)
-    // detached). The catalog has to come from the backend the categories came
-    // from, as on the real site. Registered after the mocks, so it wins.
-    await page.route(
-      (u) => u.pathname.endsWith("/api/producers") && u.search === "",
-      (route) => route.continue(),
-    );
-    await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    const bar = scope(page).getByTestId("home-filter-bar");
-    await scope(page).getByTestId("home-category-grid").scrollIntoViewIfNeeded();
-    await expect(categoryRow(page), "no chips while the tiles are on screen").toHaveCount(0);
-    const topBefore = (await bar.boundingBox())!.y;
-    // Scroll so the last card is on screen: the bar's own place is far above.
-    await cards(page).last().scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY), { message: "control: the page must actually scroll" })
-      .toBeGreaterThan(topBefore);
-    const chromeTop = await page.evaluate(() =>
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 82,
-    );
-    await expect
-      .poll(async () => Math.round((await bar.boundingBox())!.y), { message: "bar top = header bottom" })
-      .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 1);
-    expect(Math.round((await bar.boundingBox())!.y)).toBeLessThanOrEqual(Math.ceil(chromeTop) + 1);
-    // The category chips ride inside the stuck bar, on screen.
-    await expect(categoryRow(page), "the chips take over once the tiles are gone").toHaveCount(1);
-    const box = (await categoryRow(page).boundingBox())!;
-    expect(box.y + box.height, "the category row is inside the viewport").toBeGreaterThan(0);
-    expect(box.y).toBeLessThan((page.viewportSize()?.height ?? 0) / 2);
-    // A tap on the stuck bar brings the results' top back under the header,
-    // so the reader is not left below a list that just got shorter.
-    // 13/12 (staging run 49052013199, iPhone/WebKit, first try only; 30 of 30
-    // locally): the chip was found, then detached, and the row never came back
-    // in 20 s, so the chips had left the bar (useScrolledPast read the tiles as
-    // on screen again). Not reproduced, so the tap waits for a still page, and
-    // a lost row says where the page and the tiles were instead of timing out.
-    const chip = categoryRow(page).getByRole("button").nth(1);
-    await layoutSettled(chip);
-    await chip.click().catch(async (error) => {
-      const state = await page.evaluate(() => ({
-        scrollY: Math.round(window.scrollY),
-        rows: document.querySelectorAll('#main-content [data-testid="home-category-row"]').length,
-        tilesBottom: Math.round(
-          document.querySelector('#main-content [data-testid="home-category-grid"]')?.getBoundingClientRect().bottom ?? NaN,
-        ),
-      }));
-      throw new Error(`the category chip could not be tapped: ${JSON.stringify(state)}, chromeTop=${chromeTop}`, { cause: error });
+test.describe("manual › search and discovery controls remain reachable on phones", () => {
+  for (const width of [320, 390]) {
+    test(`at ${width}px map stays in nav and compact categories appear only after scroll`, async ({ page }, info) => {
+      mobileOnly(info, "the bottom navigation is a phone surface");
+      await page.setViewportSize({ width, height: 844 });
+      await gotoWithFeed(page);
+      // Let the catalog and its localized category IDs come from the same source.
+      await page.route(
+        (url) => url.pathname.endsWith("/api/producers") && url.search === "",
+        (route) => route.continue(),
+      );
+      await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+      const bar = page.getByRole("banner");
+      const tools = page.getByTestId("home-hero-filter-button");
+      const stickyTools = page.getByTestId("header-discovery-filters");
+      const tiles = scope(page).getByTestId("home-category-grid");
+      await expect(tiles).toBeVisible(FIRST_PAINT);
+      await expect(scope(page).getByTestId("home-category-row")).toBeHidden();
+      await expect(bar).toHaveCSS("position", "sticky");
+      await expect(scope(page).getByTestId("home-filter-row")).toBeHidden();
+      await expect(tools).toBeVisible();
+      await expect(stickyTools).toBeHidden();
+      const search = page.getByTestId("home-search-entry");
+      const [field, filter] = await Promise.all([search.boundingBox(), tools.boundingBox()]);
+      expect(Math.abs(field!.y + field!.height / 2 - filter!.y - filter!.height / 2)).toBeLessThan(2);
+      await search.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(search).toBeFocused();
+      await expect(scope(page).getByTestId("home-map-link")).toBeHidden();
+      const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה", exact: true });
+      await expect(map).toBeVisible(FIRST_PAINT);
+      await expect(map).toHaveAttribute("href", /\/map(?:\?|$)/);
+      await cards(page).last().scrollIntoViewIfNeeded();
+      await expect(stickyTools).toBeVisible();
+      await expect(page.getByTestId("header-search-mobile")).toBeVisible();
+      await expect(scope(page).getByTestId("home-category-row")).toBeVisible();
+      const compact = scope(page).getByTestId("home-category-row");
+      await expect(scope(page).getByTestId("home-category-sticky")).toHaveCSS("position", "sticky");
+      await expect(scope(page).getByTestId("home-category-sticky")).toHaveCSS("height", "0px");
+      const barBox = (await bar.boundingBox())!;
+      const categoryBox = (await compact.boundingBox())!;
+      expect(categoryBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
+      // 03854beab (final preview design): the sticky filter icon opens the
+      // advanced «סינון» sheet, which holds no town or fulfilment; those live
+      // behind the sticky place button, as in the hero entry row.
+      await stickyTools.click();
+      const sheet = page.getByRole("dialog", { name: "סינון" });
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByRole("region", { name: "עיר ומשלוח" })).toHaveCount(0);
+      await expect(sheet.getByTestId("chip-pickup_points")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(stickyTools).toBeFocused();
+      const place = page.getByTestId("header-home-location");
+      await expect(place).toBeVisible();
+      await place.click();
+      await expect(page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(place).toBeFocused();
+      await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1);
     });
-    await expect
-      .poll(async () => Math.round((await scope(page).locator("#producers-grid").boundingBox())!.y), {
-        message: "the section's top returns to the header's bottom",
-      })
-      .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 2);
-  });
+  }
 });
