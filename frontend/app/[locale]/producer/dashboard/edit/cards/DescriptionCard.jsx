@@ -23,6 +23,10 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import SHARED from "@/lib/server-constants.json";
+
+// MEH-4443: what POST /producers/me/bio/generate accepts per question.
+const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 
@@ -81,12 +85,14 @@ function AssistForm({ t, assist }) {
         value={sells}
         onChange={setSells}
         placeholder={t("q_sell_placeholder")}
+        max={ASSIST_MAX.sells}
       />
       <AssistField
         label={t("q_area_label")}
         value={area}
         onChange={setArea}
         placeholder={t("q_area_placeholder")}
+        max={ASSIST_MAX.area}
         optional={t("optional")}
       />
       <AssistField
@@ -94,6 +100,7 @@ function AssistForm({ t, assist }) {
         value={special}
         onChange={setSpecial}
         placeholder={t("q_special_placeholder")}
+        max={ASSIST_MAX.special}
         optional={t("optional")}
       />
 
@@ -121,7 +128,7 @@ function AssistForm({ t, assist }) {
 
 // One structured question row. dir="auto" so Hebrew answers flow RTL (fixes the
 // old LTR source field's broken bidi).
-function AssistField({ label, value, onChange, placeholder, optional }) {
+function AssistField({ label, value, onChange, placeholder, optional, max }) {
   const fieldId = useId();
   return (
     <div className="space-y-1">
@@ -137,11 +144,11 @@ function AssistField({ label, value, onChange, placeholder, optional }) {
         id={fieldId}
         type="text"
         value={value}
-        onChange={(e) => onChange(e.target.value.slice(0, 200))}
+        onChange={(e) => onChange(e.target.value.slice(0, max))}
         placeholder={placeholder}
         className="w-full"
         dir="auto"
-        maxLength={200}
+        maxLength={max}
       />
     </div>
   );
