@@ -182,6 +182,15 @@ export default async function JoinPage({ params }) {
               <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
             </BusinessCtaLink>
           </span>
+          <BusinessCtaLink
+            href="/recommend?mine=1"
+            hideForProducer
+            data-testid="join-hero-draft-cta"
+            className="mx-auto mt-1 flex w-fit min-h-[44px] items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold text-primary focus-ring"
+          >
+            <span className="underline underline-offset-4">{t("draft.hero_cta")}</span>
+            <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
+          </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
         </header>
 

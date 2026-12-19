@@ -36,11 +36,12 @@ import { trackEvent } from "@/lib/analytics";
  * @param {string} props.href
  * @param {string} [props.className]
  * @param {import("react").ReactNode} props.children
+ * @param {boolean} [props.hideForProducer] Hide signup-only secondary actions for owners.
  * @param {string} [props.trackPlacement]
  * @param {(e: import("react").MouseEvent) => void} [props.onClick]
  * @param {any} [props.rest]
  */
-export default function BusinessCtaLink({ href, className, children, trackPlacement, onClick, ...rest }) {
+export default function BusinessCtaLink({ href, className, children, trackPlacement, onClick, hideForProducer = false, ...rest }) {
   const { user, loading } = useAuth();
   const t = useTranslations("account.menu");
 
@@ -50,6 +51,7 @@ export default function BusinessCtaLink({ href, className, children, trackPlacem
   // Producer: already owns a page — swap the join CTA for a dashboard link
   // (reuses the account-menu dashboard label; single owner, no new key).
   if (!loading && user?.role === "producer") {
+    if (hideForProducer) return null;
     return (
       <Link href="/producer/dashboard" className={className}>
         {t("dashboard")}
