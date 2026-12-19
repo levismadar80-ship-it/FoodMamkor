@@ -127,7 +127,7 @@ describe("MEH-3026 — the gates the plain approve can still hit", () => {
   it("a photo-gate 422 takes the existing blocked path, not a silent no-op", async () => {
     apiMock.post.mockImplementation((url) =>
       url.endsWith("/approve")
-        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק ללא תמונה." } } })
+        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות." } } })
         : Promise.resolve({ data: {} }),
     );
     mockApi([LICENSE_PENDING_ROW]);

@@ -10,6 +10,7 @@ import PasswordField from "@/components/ui/PasswordField";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import DateField from "@/components/ui/DateField";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -134,6 +135,8 @@ export default function DevComponentsPage() {
             <DevTimeRange />
             <Input inline size="xs" type="number" aria-label="Quantity" className="w-20" defaultValue="3" />
           </div>
+          {/* MEH-3958: the shared date field, empty and with a day. */}
+          <DevDates />
           <Select label="Region" defaultValue="center" helperText="Pick one">
             <option value="north">North</option>
             <option value="center">Centre</option>
@@ -255,6 +258,19 @@ function DevTimeRange() {
     <>
       <TimeOfDaySelect ariaLabel="From" value={from} onChange={setFrom} className="w-36" />
       <TimeOfDaySelect ariaLabel="Until" value={until} onChange={setUntil} className="w-36" />
+    </>
+  );
+}
+
+/** MEH-3958: the date field, empty and filled (was <Input type="date">). */
+function DevDates() {
+  const t = useTranslations("rescue.schedule");
+  const [opening, setOpening] = useState("");
+  const [until, setUntil] = useState("2026-12-24");
+  return (
+    <>
+      <DateField label={t("holiday_from")} value={opening} onChange={setOpening} testId="dev-date-empty" />
+      <DateField label={t("holiday_to")} required min="2026-12-01" max="2027-03-01" value={until} onChange={setUntil} testId="dev-date-filled" />
     </>
   );
 }

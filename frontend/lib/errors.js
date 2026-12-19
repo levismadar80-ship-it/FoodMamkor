@@ -239,7 +239,11 @@ export function defaultCodeResolver(t) {
   if (typeof t?.has !== "function") return undefined;
   return (code, params) => {
     const key = `api.${code}`;
-    return t.has(key) ? t(key, params) : null;
+    if (!t.has(key)) return null;
+    const translated = t(key, params);
+    // next-intl can hand back the qualified key after a formatting error
+    // (e.g. a legacy payload omitted an ICU argument) instead of throwing.
+    return translated === key || translated === `error.${key}` ? null : translated;
   };
 }
 
