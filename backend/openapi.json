@@ -3291,6 +3291,53 @@
         "title": "BulkActionOut",
         "type": "object"
       },
+      "BulkOfferOut": {
+        "description": "A business's quantity price from one open group buy (Topaz 16/12):\none order of at least `min_units` pays `price_per_unit`. Set by\noffer_supply.attach_bulk_offers on GET /producers only.",
+        "properties": {
+          "group_buy_id": {
+            "format": "uuid",
+            "title": "Group Buy Id",
+            "type": "string"
+          },
+          "min_units": {
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price_per_unit": {
+            "title": "Price Per Unit",
+            "type": "string"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "group_buy_id",
+          "min_units",
+          "price_per_unit"
+        ],
+        "title": "BulkOfferOut",
+        "type": "object"
+      },
       "BusinessCustomerOut": {
         "description": "MEH-3561: one customer of the business, grouped by phone.",
         "properties": {
@@ -18335,6 +18382,16 @@
             "title": "Avg Rating",
             "type": "number"
           },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "business_days_waiting": {
             "default": 0,
             "title": "Business Days Waiting",
@@ -20881,6 +20938,16 @@
             "title": "Avg Rating",
             "type": "number"
           },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -21993,6 +22060,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
@@ -24039,6 +24116,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
