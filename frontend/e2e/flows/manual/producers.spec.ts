@@ -745,6 +745,7 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
   //   row), so its absence here is a real assertion, not an empty catalog.
   test("the filter sheet's diet group offers «מתאים לצמחונים» second, in the locked order, and no whole-business pill", async ({ page }) => {
     await gotoFiltered(page);
+    await expect(scope(page).getByTestId("producers-filters-button")).toBeInViewport();
     await scope(page).getByTestId("producers-filters-button").click();
     const panel = page.locator("#filter-sheet-panel");
     await expect(panel).toBeVisible();
@@ -769,6 +770,7 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
     page,
   }) => {
     const { seen } = await gotoFiltered(page);
+    await expect(scope(page).getByTestId("producers-filters-button")).toBeInViewport();
     await scope(page).getByTestId("producers-filters-button").click();
     const panel = page.locator("#filter-sheet-panel");
     await panel.getByTestId("chip-vegetarian").click();
@@ -790,6 +792,7 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
         message: "the mount fetch after reload must carry vegetarian=true",
       })
       .toBe(true);
+    await expect(scope(page).getByTestId("producers-filters-button")).toBeInViewport();
     await scope(page).getByTestId("producers-filters-button").click();
     await expect(page.locator("#filter-sheet-panel").getByTestId("chip-vegetarian")).toHaveAttribute(
       "aria-checked",
