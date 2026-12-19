@@ -270,7 +270,7 @@ test.describe("order-window card — several ranges per day", () => {
     // (OrderWindowEditor.jsx:136-140), so a form-level alert carrying any other string
     // — a generic save_error, say — is a different code path and must read red here.
     await expect(alerts(page)).toHaveText([OVERLAP, OVERLAP]);
-    expect(puts.length, "a blocked save must not PUT").toBe(0);
+    expect(puts, "a blocked save must not PUT").toHaveLength(0);
   });
 
   // MT:MEH-1869:6 — touching ranges are a sequence, not an overlap.

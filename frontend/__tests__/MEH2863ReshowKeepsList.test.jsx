@@ -99,12 +99,12 @@ describe("/group-buys shown again (Back)", () => {
       url === "/group-buys/counts" ? Promise.resolve({ data: COUNTS }) : Promise.reject(new Error("down")),
     );
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "זכרון יעקב" } });
-    await waitFor(() => expect(screen.getByTestId("group-buys-error")).toBeTruthy());
+    expect(await screen.findByTestId("group-buys-error")).toBeTruthy();
 
     // the reload on reshow fails too: the page must still say it failed
     await act(async () => rerender(<Page mode="hidden" />));
     await act(async () => rerender(<Page mode="visible" />));
-    await waitFor(() => expect(screen.getByTestId("group-buys-error")).toBeTruthy());
+    expect(await screen.findByTestId("group-buys-error")).toBeTruthy();
     expect(screen.queryByTestId("group-buys-empty")).toBeNull();
   });
 });

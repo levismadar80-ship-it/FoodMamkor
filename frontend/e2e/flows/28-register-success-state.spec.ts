@@ -61,6 +61,18 @@ async function stubSession(page, roleRef: { current: string }) {
       }),
     }),
   );
+  // MEH-4467 (17/12): the DETAILS step checks the typed phone against the
+  // pages that exist (RegisterIdentityCheck, debounced POST). Unanswered, it
+  // reached the real backend with this fake token: 401, the refresh 401 too,
+  // and the page went to /login in the middle of the «onsite» tick (staging
+  // WebKit job 154032378071). The question here is which screen wins after
+  // submit, so the check answers «no page matches» (IdentityCheckOut).
+  // Spec 38 covers a match.
+  await page.route("**/producer-identity-check", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ match: null }) })
+      : route.fallback(),
+  );
   // Auth boot calls ensureFavoritesLoaded(); keep it from hitting the network.
   await page.route("**/favorites**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),

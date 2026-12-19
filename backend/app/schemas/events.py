@@ -79,7 +79,7 @@ class EventCreate(BaseModel):
     # MEH-4423: «מחיר בפנייה» — the API then stores price 0 (never «חינם»).
     price_on_request: bool = False
     max_participants: int | None = None
-    registration_url: str | None = None
+    registration_url: str | None = Field(default=None, max_length=500)
     registration_method: EventRegistrationMethod = "site_form"  # MEH-2763, MEH-4080
     # MEH-4082: «האירוע חוזר כל שבוע» — the last date; one event per week from
     # event_date to it, inclusive. Create only (EventUpdate has no such field).
@@ -157,7 +157,7 @@ class EventUpdate(BaseModel):
     # MEH-2469 — checked against the stored start in the route.
     end_time: time | None = None
     location: str | None = None
-    city: str | None = None
+    city: str | None = Field(default=None, max_length=100)
     lat: float | None = None
     lng: float | None = None
     image_url: str | None = None
@@ -165,7 +165,7 @@ class EventUpdate(BaseModel):
     price: int | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
     max_participants: int | None = None
-    registration_url: str | None = None
+    registration_url: str | None = Field(default=None, max_length=500)
     registration_method: EventRegistrationMethod | None = None  # MEH-2763, MEH-4080
     is_active: bool | None = None
 

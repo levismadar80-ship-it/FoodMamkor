@@ -384,7 +384,7 @@ test.describe("owner invite", () => {
     // The token leaves the address bar before anything else happens — the
     // MEH-2324 rule, and the reason this page exists in two route folders.
     await expect(page).toHaveURL(/\/owner-invite(\?.*)?$/, { timeout: 15_000 });
-    await expect(page.url()).not.toContain(token);
+    expect(page.url()).not.toContain(token);
 
     await expect(page.getByTestId("owner-invite-ready")).toBeVisible();
     await expect(page.getByTestId("owner-invite-title")).toContainText(business.name);
