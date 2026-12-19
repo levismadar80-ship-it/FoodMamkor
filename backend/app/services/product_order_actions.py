@@ -27,6 +27,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
 from app.api_errors import api_error_detail
 from app.models.models import Producer
 from app.models.product_orders import (
@@ -40,6 +41,7 @@ from app.services.product_order_handover import (
     agreed_end,
     agreed_start,
     answer_by,
+    handover_window,
     set_handover,
 )
 from app.services.product_order_menu import offered_slots
@@ -51,7 +53,7 @@ from app.services.product_order_state import (
 )
 from app.utils.clock import utc_now
 
-_ALL_CODES = 10_000
+_ALL_CODES = 10**PICKUP_CODE_DIGITS
 # How long the buyer has to answer a change the business proposed; the timer
 # that enforces it is stage 3.
 PROPOSAL_ANSWER_WINDOW = timedelta(hours=24)
@@ -148,7 +150,7 @@ def assign_pickup_code(db: Session, order: ProductOrder) -> None:
             status_code=status.HTTP_409_CONFLICT, detail=NO_CODES_DETAIL
         )
     while True:
-        code = f"{secrets.randbelow(_ALL_CODES):04d}"
+        code = f"{secrets.randbelow(_ALL_CODES):0{PICKUP_CODE_DIGITS}d}"
         if code not in in_use:
             order.pickup_code = code  # type: ignore[assignment]
             return
@@ -274,7 +276,7 @@ def _check_confirmable(
         detail = FINAL_TOTAL_TOO_HIGH_DETAIL
     if detail is not None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail
         )
 
 
@@ -318,6 +320,18 @@ def _observant(db: Session, producer_id: Any) -> bool:
     return bool(found)
 
 
+def preview_business_handover(
+    db: Session,
+    order: ProductOrder,
+    handover: tuple[time | None, time | None],
+    on_slot: datetime | None = None,
+) -> tuple[datetime, datetime] | None:
+    """Calculate the same handover as the write, without mutating the order."""
+    return handover_window(
+        order, *handover, _observant(db, order.producer_id), on_slot=on_slot
+    )
+
+
 def business_propose_change(  # noqa: PLR0913 — one argument per proposal field
     db: Session,
     order_id: Any,
@@ -338,7 +352,7 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
         # MEH-4390: accepting a proposal without a total (or a total of 0)
         # would confirm the request at 0 ₪ (buyer_accept_change).
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=CUSTOM_PROPOSAL_TOTAL_DETAIL,
         )
     now = utc_now()

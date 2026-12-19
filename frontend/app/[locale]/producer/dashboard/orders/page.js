@@ -28,6 +28,8 @@
  *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  *           · MEH-4375 (four tabs: הזמנות · מוצרים · הגדרות · הודעות ללקוחות;
  *           OrdersSections.jsx owns which is open)
+ *           · MEH-4651 (the ring toggle under the title)
+ *           · MEH-4650 (the «new order» Web Push switch under the header)
  *           · MEH-4464 (the owner's group buys and bags join «היום» /
  *           «הסתיימו»: lib/owner-tool-items.js)
  */
@@ -58,9 +60,12 @@ import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustom
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import WhatsAppGreetingCard from "@/components/dashboard/orders/WhatsAppGreetingCard";
 import StaffLeave from "@/components/dashboard/orders/StaffLeave";
+import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow"; // MEH-4650
 import { OrdersSectionTabs, SectionPanel, useOrdersSection } from "@/components/dashboard/orders/OrdersSections"; // MEH-4375
 import api from "@/lib/api";
 import useOrdersLive from "@/lib/use-orders-live";
+import { isRingOn, playOrderRing, setRingOn, unlockOrderRing } from "@/lib/order-ring"; // MEH-4651
+import Switch from "@/components/ui/Switch";
 import { useAuth } from "@/lib/auth-context";
 import { Link } from "@/i18n/navigation";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
@@ -152,6 +157,36 @@ export default function OrdersPage() {
     window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
   }, []);
   useOrdersLive(data?.orders ?? null, fresh);
+  // MEH-4651: read after mount (localStorage), so the server render stays "off".
+  const [ring, setRing] = useState(false);
+  useEffect(() => {
+    const on = isRingOn();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is unknown on the server; one sync after mount keeps hydration equal
+    setRing(on);
+    if (!on) return undefined;
+    // After a reload the browser holds audio until her next tap on the page:
+    // the first tap anywhere unlocks it, so the chime is not silent.
+    // Only these count as a gesture (pointerdown does not on a tablet), and
+    // the listener stays until the context really runs.
+    const UNLOCK_EVENTS = ["click", "touchend", "keydown"];
+    const stop = () => UNLOCK_EVENTS.forEach((e) => window.removeEventListener(e, unlock));
+    const unlock = () => {
+      unlockOrderRing().then((running) => {
+        if (running) stop();
+      });
+    };
+    UNLOCK_EVENTS.forEach((e) => window.addEventListener(e, unlock));
+    return stop;
+  }, []);
+  const toggleRing = () => {
+    const next = !ring;
+    // This click is the gesture the browser wants; the sample chime plays
+    // once the context runs.
+    const unlocked = unlockOrderRing();
+    setRingOn(next);
+    setRing(next);
+    if (next) unlocked.then((running) => running && playOrderRing());
+  };
 
   if (data && data.settings === null) notFound();
   // Until ordering is set up the settings are the first thing to do, so they
@@ -218,6 +253,13 @@ export default function OrdersPage() {
         </Link>
         </div>}
       </div>
+      {/* MEH-4651: under the title, where she looks first when she leaves the tab open. */}
+      <div className="flex items-center gap-3" data-testid="orders-ring-row">
+        <Switch checked={ring} onClick={toggleRing} aria-labelledby="orders-ring-label" data-testid="orders-ring-toggle" />
+        <span id="orders-ring-label" className="text-sm text-text">{t("ring_toggle")}</span>
+      </div>
+      {/* MEH-4650: this phone hears a new order by Web Push; owner and staff. */}
+      <OrdersPushRow />
       {staffOf && (
         <div className="flex flex-wrap items-center gap-x-3">
           <p data-testid="orders-staff-note" className="text-sm text-fg-muted">{t("staff_note", { name: staffOf.name })}</p>
@@ -235,7 +277,7 @@ export default function OrdersPage() {
       {data?.staff && (
         <>
           {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-          <OrderPrepList orders={data.orders} />
+          <OrderPrepList orders={data.orders} onChanged={replace} />
           <OrdersBoard orders={data.orders} onChanged={replace} tools={toolLists(data.tools)} handOver />
         </>
       )}
@@ -266,7 +308,7 @@ export default function OrdersPage() {
             )}
             <ManualOrderAdded orders={data.orders} />
             {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-            <OrderPrepList orders={data.orders} />
+            <OrderPrepList orders={data.orders} onChanged={replace} />
             {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
             <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
             {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}

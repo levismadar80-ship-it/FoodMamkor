@@ -387,6 +387,9 @@ ready.
 `CI_MODE=private`). Private runs on Sapir's `self-hosted` runner, with E2E only
 on a `run-e2e` PR, the nightly and a manual run: a PR without the label gets no
 E2E job and no `E2E gate` at all — that is the mode, not a broken trigger.
+A Mergify batch PR (`mergify/merge-queue/*`, MEH-4440) is treated as a ready
+`run-e2e` PR in both modes (`docs/ci/merge-queue-batches.patch.md`), so every
+batch runs the full E2E, WebKit core included.
 Shard counts and schedules: `.github/workflows/e2e.yml`.
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
 `frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging
@@ -478,6 +481,11 @@ and missed 37 of the 108 that were not the owner dashboard or `dev/`.
 - Every row gets a sample URL that was opened, or `skip <route> -- <reason>`.
   `node scripts/qa/sweep-coverage.mjs <list>` names every route with neither
   and exits 1. Its self-test: `node --test scripts/qa/sweep-coverage.test.mjs`.
+- The runner is `node scripts/qa/discovery-sweep.mjs --base <url>` (15/12):
+  it opens every row at 390, 768, 1024 and 1280, measures each screen and
+  compares the widths, writes that list
+  and `flagged.md`, and prints this coverage line. What it measures and what
+  the reader still checks by eye: `docs/qa/discovery-page-checklist.md`.
 - A page that answered 404 or showed the not-found page was not checked. A
   local seed without that category, diet or region does not count as the page
   working: seed it, or say which pages were not seen. Measured 10/12:
