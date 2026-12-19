@@ -25,6 +25,7 @@ Design notes:
 
 import json
 import logging
+import re
 from typing import Any
 from uuid import UUID
 
@@ -69,6 +70,11 @@ MAX_HISTORY_TURNS = 10
 # 400 + ~30%: Haiku 5.5's tokenizer counts the same text as ~30% more
 # tokens (MEH-2335), so this keeps the same answer length.
 MAX_OUTPUT_TOKENS = 520
+
+# MEH-4717: shorten transport phase timeouts and limit retries. This is not
+# an end-to-end request deadline (the optional intent call is separate).
+CHAT_TIMEOUT_S = 25.0
+CHAT_MAX_RETRIES = 1
 
 # Hebrew system prompt — scoped tightly to the site. The bot persona is
 # feminine, but it addresses users in neutral plural voice (MEH-940) per
@@ -177,6 +183,42 @@ def _strip_markdown(text: str) -> str:
     )
 
 
+# A conservative punctuation boundary, not a language parser. A bare
+# newline is not enough, and a period inside "3.5" or a hostname is not an end.
+_SENTENCE_END = re.compile(r"[.!?](?=\s|$)")
+
+
+def _whole_sentences(text: str) -> str:
+    """Retain the prefix through the last recognized sentence boundary."""
+    ends = [m.end() for m in _SENTENCE_END.finditer(text)]
+    return text[: ends[-1]].rstrip() if ends else ""
+
+
+def _api_messages(history: list[Any]) -> list[dict[str, str]]:
+    """The visitor's history in the Messages API shape: starts and ends with
+    the visitor's turn. ChatMessage.role is already user|assistant."""
+    api_messages = [{"role": m.role, "content": m.content} for m in history]
+    # First message must be user; if the trim left us with an
+    # assistant-first slice, drop it. (Shouldn't happen with a sane
+    # client, but defense in depth.)
+    while api_messages and api_messages[0]["role"] != "user":
+        api_messages.pop(0)
+    # MEH-4717: and it must end with the visitor's turn. A trailing assistant
+    # message is a prefill, which the fast model answers with a 400.
+    while api_messages and api_messages[-1]["role"] != "user":
+        api_messages.pop()
+    return api_messages
+
+
+def _reply_text(response: Any) -> str:
+    """The first text block. MEH-4717: when the token cap cut the answer,
+    only its full sentences."""
+    reply = next((b.text for b in response.content if b.type == "text"), "")
+    if getattr(response, "stop_reason", None) == "max_tokens":
+        reply = _whole_sentences(reply)
+    return reply
+
+
 # ---------- Anthropic client (lazy, mirrors home_product_moderation) ----------
 
 _client: Any = None
@@ -197,9 +239,12 @@ def _get_client() -> Any:
         # anthropic 1.0+ runs on httpx2 and raises TypeError at construction
         # on a plain httpx.Client — the fail-open path would hide that as a
         # silent "offline" chat. DefaultHttpxClient is the SDK's re-export.
+        # MEH-4717: a visitor waits on this reply. Shorten the SDK transport
+        # timeouts and allow one retry; this does not bound total elapsed time.
         _client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(),
+            http_client=anthropic.DefaultHttpxClient(timeout=CHAT_TIMEOUT_S),
+            max_retries=CHAT_MAX_RETRIES,
         )
         return _client
     except Exception as e:  # pragma: no cover — defensive
@@ -444,6 +489,11 @@ def _global_chat_allowed() -> bool:
 OFFLINE_REPLY = "העוזרת לא זמינה כרגע. נסו שוב בעוד כמה רגעים, או פנו אלינו דרך טופס יצירת הקשר באודות."
 
 
+COMPLETION_FAILURE_REPLY = (
+    "משהו השתבש בצד שלי. נסו שוב בעוד רגע. אם זה נמשך — דווחו לנו דרך טופס יצירת הקשר."
+)
+
+
 # ---------- endpoint ----------
 
 
@@ -472,15 +522,7 @@ def chat(
     # the UI guarantees it). Cap = 2 * MAX_HISTORY_TURNS messages.
     history = body.messages[-(MAX_HISTORY_TURNS * 2) :]
 
-    # Convert to the Messages API shape. ChatMessage.role is already
-    # restricted to user|assistant by Pydantic.
-    api_messages = [{"role": m.role, "content": m.content} for m in history]
-
-    # First message must be user; if the trim left us with an
-    # assistant-first slice, drop it. (Shouldn't happen with a sane
-    # client, but defense in depth.)
-    while api_messages and api_messages[0]["role"] != "user":
-        api_messages.pop(0)
+    api_messages = _api_messages(history)
     if not api_messages:
         raise HTTPException(status_code=400, detail="השיחה ריקה. כתבו הודעה ונסו שוב.")
 
@@ -512,18 +554,21 @@ def chat(
         )
     except Exception as e:  # pragma: no cover — network/quota
         logger.warning("chat completion failed: %s", e)
-        return ChatResponse(
-            reply="משהו השתבש בצד שלי. נסו שוב בעוד רגע. אם זה נמשך — דווחו לנו דרך טופס יצירת הקשר.",
-        )
+        return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
     log_cache_usage("chat", response)
 
-    # Pull the first text block out of the response.content list.
-    reply = next((b.text for b in response.content if b.type == "text"), "")
+    reply = _reply_text(response)
 
     # MEH-31/32: strip any leftover markdown so the UI (which doesn't
     # parse it) doesn't render literal asterisks / underscores.
     # MEH-3668: no emoji on the site (Sapir 22/11). The prompt asks; this enforces.
     reply = ai_text.strip_emoji(_strip_markdown(reply))
+    if getattr(response, "stop_reason", None) == "max_tokens" and not re.search(
+        r"[^\W_]", reply
+    ):
+        # A clipped answer without a usable complete prefix is a temporary
+        # generation failure, not evidence the visitor's question was unclear.
+        return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
     if not reply:
         # Empty response (or one made only of emoji) is not expected but
         # handle it gracefully. Checked after stripping, so it can't be "".

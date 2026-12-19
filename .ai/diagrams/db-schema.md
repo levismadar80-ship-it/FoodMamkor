@@ -351,6 +351,16 @@ erDiagram
         datetime created_at
     }
 
+    business_push_subscriptions {
+        uuid id PK
+        uuid producer_id FK "producers, CASCADE"
+        uuid user_id FK "users, CASCADE"
+        text endpoint "unique, one row per browser"
+        jsonb subscription
+        datetime created_at
+        datetime updated_at
+    }
+
     producer_customer_notes {
         uuid id PK
         uuid producer_id FK "CASCADE"
@@ -1064,6 +1074,7 @@ erDiagram
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
     producers ||--o| producer_order_feeds : "private calendar link, CASCADE (MEH-3962)"
+    producers ||--o{ business_push_subscriptions : "new-order Web Push devices, max 20, CASCADE (MEH-4650)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     producers ||--o{ producer_order_destinations : "extra order destinations (MEH-4424)"
     product_orders ||--o{ product_order_destination_deliveries : "messages owed to a destination, once per kind (MEH-4424)"

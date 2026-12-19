@@ -91,7 +91,7 @@ def add_payment(  # noqa: PLR0913 — one payment's fields
     day = paid_on or today
     if day > today:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=FUTURE_DAY_DETAIL
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=FUTURE_DAY_DETAIL
         )
     held = (
         db.query(ProductOrderPayment)

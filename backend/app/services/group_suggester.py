@@ -23,7 +23,7 @@ import json
 import logging
 from typing import Any
 
-from app.config import AI_MENU_MODEL
+from app.config import AI_MENU_MIN_MAX_TOKENS, AI_MENU_MODEL
 from app.services import ai_budget
 from app.services.menu_reader import (
     _get_client,
@@ -89,7 +89,7 @@ def _ask(names: list[str], existing: list[str], room: int) -> dict[str, Any] | N
     try:
         response = client.messages.create(
             model=AI_MENU_MODEL,
-            max_tokens=4000,
+            max_tokens=AI_MENU_MIN_MAX_TOKENS,  # MEH-4717
             output_config={"format": {"type": "json_schema", "schema": _SCHEMA}},
             messages=[{"role": "user", "content": prompt}],
         )

@@ -353,8 +353,13 @@ def list_experiences(
     if city:
         q = q.filter(func.lower(Experience.city) == city.lower())
     # MEH-4019: «בתיאום מראש» after the dated ones (its date is a placeholder).
+    # Keep identical ordering for the server's first paint and client refresh,
+    # even when two experiences share the same date or time.
     rows = q.order_by(
-        Experience.by_arrangement.asc(), Experience.event_date.asc()
+        Experience.by_arrangement.asc(),
+        Experience.event_date.asc(),
+        Experience.event_time.asc().nulls_last(),
+        Experience.id.asc(),
     ).all()
     counts = registered_counts(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
     return [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[call-overload]

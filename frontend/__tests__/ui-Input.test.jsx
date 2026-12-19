@@ -221,4 +221,29 @@ describe("ui/Input", () => {
       expect(screen.getByLabelText("mine")).not.toHaveAttribute("autocomplete");
     });
   });
+
+  // Vercel web interface guidelines (15/12/2026 audit): an email field has
+  // no spellcheck or autocapitalise, md and compact; no autofill token is
+  // added (the field may hold someone else's address); a caller's own
+  // value still wins.
+  it("email fields default spellcheck and autocapitalize off, no autofill token", () => {
+    for (const size of ["md", "sm"]) {
+      const { unmount } = render(
+        <>
+          <Input type="email" label="מייל" size={size} />
+          <Input type="tel" label="טלפון" size={size} />
+          <Input type="email" label="מייל עסק" size={size} spellCheck />
+          <Input type="text" label="שם" size={size} />
+        </>
+      );
+      const email = screen.getByLabelText("מייל");
+      expect(email).toHaveAttribute("spellcheck", "false");
+      expect(email).toHaveAttribute("autocapitalize", "none");
+      expect(email).not.toHaveAttribute("autocomplete");
+      expect(screen.getByLabelText("טלפון")).not.toHaveAttribute("autocomplete");
+      expect(screen.getByLabelText("מייל עסק")).toHaveAttribute("spellcheck", "true");
+      expect(screen.getByLabelText("שם")).not.toHaveAttribute("spellcheck");
+      unmount();
+    }
+  });
 });
