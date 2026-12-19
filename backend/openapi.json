@@ -3412,6 +3412,30 @@
             "title": "Age Declared",
             "type": "boolean"
           },
+          "arrival_asked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Asked At"
+          },
+          "arrival_cant_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Cant At"
+          },
           "arrival_confirmed_at": {
             "anyOf": [
               {
@@ -16007,6 +16031,30 @@
           "age_declared": {
             "title": "Age Declared",
             "type": "boolean"
+          },
+          "arrival_asked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Asked At"
+          },
+          "arrival_cant_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Cant At"
           },
           "arrival_confirmed_at": {
             "anyOf": [
