@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -114,7 +115,7 @@ describe("«יש לכם מודעה על קבוצת הרכישה?»", () => {
     }
     expect(screen.getByTestId("gb-city").value).toBe("זכרון יעקב");
     const deadline = screen.getByTestId("gb-deadline");
-    expect(deadline.querySelector('input[type="date"]').value).toBe("2099-11-26");
+    expect(dateValue(deadline.querySelector('button[data-value]'))).toBe("2099-11-26");
     expect(timeValue(deadline.querySelector("[data-time-value]"))).toBe("20:00");
   });
 
@@ -122,14 +123,14 @@ describe("«יש לכם מודעה על קבוצת הרכישה?»", () => {
     await openForm();
     fireEvent.change(label(F.title_label), { target: { value: "השם שלי" } });
     await fillFrom({ ...EMPTY, price_per_unit_group: 55 });
-    await waitFor(() => expect(screen.getByDisplayValue("55")).toBeInTheDocument());
+    expect(await screen.findByDisplayValue("55")).toBeInTheDocument();
     expect(label(F.title_label).value).toBe("השם שלי");
   });
 
   it("takes away «איך מקבלים» required-message once the post fills a note", async () => {
     await openForm();
     const deadline = screen.getByTestId("gb-deadline");
-    fireEvent.change(deadline.querySelector('input[type="date"]'), { target: { value: "2099-01-01" } });
+    pickDate(deadline.querySelector('button[data-value]'), "2099-01-01");
     fireEvent.submit(label(F.title_label).closest("form"));
     expect(await screen.findByText(F.fulfillment_required)).toBeInTheDocument();
     await fillFrom({ ...EMPTY, pickup_note: "איסוף מהמשק" });

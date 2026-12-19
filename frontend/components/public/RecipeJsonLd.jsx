@@ -12,7 +12,7 @@
  * Server-component-safe: pure props → string. No React hooks.
  */
 
-import { serializeJsonLd } from "@/lib/seo"; // MEH-1069: shared JSON-LD escaper
+import { serializeJsonLd, structuredImageUrl } from "@/lib/seo"; // MEH-1069: shared JSON-LD escaper; MEH-4190
 import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540: shared with RecipeDetail
 import { SITE_URL } from "@/lib/env";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
@@ -42,7 +42,7 @@ export function buildRecipeSchema({ recipe, producerName, canonicalUrl }) {
     "@type": "Recipe",
     name: recipe.title,
     description: recipe.description || undefined,
-    image: recipe.image_url || undefined,
+    image: structuredImageUrl(recipe.image_url) || undefined, // MEH-4190: the R2 copy
     author: producerName
       ? { "@type": "Organization", name: producerName }
       : undefined,

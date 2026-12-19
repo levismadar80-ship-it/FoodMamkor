@@ -21,6 +21,7 @@
  * Related:  frontend/components/CLAUDE.md «Shared components» (the owner table
  *           each message points at); eslint.config.mjs (wiring + ui/ exemption).
  * History:  MEH-3829 (creation, parent MEH-3826). MEH-3955: `no-html-time`.
+ *           Date pickers unified (15/12): `no-html-date`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -163,6 +164,10 @@ const HEADINGS = new Set(["h1", "h2", "h3"]);
 // attribute can make it 24-hour. Counts <input> and ui/Input alike, since
 // ui/Input passes `type` straight through.
 const CLOCK_TYPES = new Set(["time", "datetime-local"]);
+// A native date field shows the phone's own format (MM/DD/YYYY on an English
+// phone) and its own picker, different on every browser. ui/DateField is the
+// one owner. ui/Input passes `type` through, so both tags count.
+const isDateField = (node) => ["input", "Input"].includes(tagName(node) || "") && (literal(attr(node, "type")) || "").toLowerCase() === "date";
 const isClockField = (node) => ["input", "Input"].includes(tagName(node) || "") && CLOCK_TYPES.has((literal(attr(node, "type")) || "").toLowerCase());
 
 const plugin = {
@@ -176,6 +181,7 @@ const plugin = {
     "no-html-heading": elementRule("A hand-written <h1>–<h3>", "ui/Heading or ui/SectionHeading", (n) => HEADINGS.has(tagName(n))),
     "no-html-anchor": elementRule("A hand-written <a>", "ui/Link for a page of ours, ui/ExternalLink for another site, mailto: or tel: (codemod: scripts/codemods/external-link.mjs)", (n) => tagName(n) === "a"),
     "no-html-time": elementRule("A native time field (type=\"time\" or \"datetime-local\"), which shows AM/PM on an English phone", "ui/TimeOfDaySelect, or ui/DateTimeField for a date and a time", isClockField),
+    "no-html-date": elementRule("A native date field (type=\"date\"), which shows the phone's own date format and picker", "ui/DateField (ui/DateTimeField for a date and a time)", isDateField),
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
   },

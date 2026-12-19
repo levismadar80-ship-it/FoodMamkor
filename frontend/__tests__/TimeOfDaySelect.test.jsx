@@ -2,7 +2,8 @@
 // its date + time sibling (ui/DateTimeField): always 24-hour, an optional
 // field can be left empty, and the two selects are named from one field name.
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
 
@@ -99,13 +100,16 @@ describe("DateTimeField", () => {
     );
   }
 
+  // The date half is the box's one button with a value (DateField).
+  const dateButton = (box) => within(box).getAllByRole("button").find((b) => b.hasAttribute("data-value"));
+
   it("gives «YYYY-MM-DDTHH:MM» only once both halves are set, and keeps the date picked first", () => {
     const onValue = vi.fn();
     render(withIntl(<Form onValue={onValue} />));
     const box = screen.getByTestId("dt");
-    fireEvent.change(box.querySelector('input[type="date"]'), { target: { value: "2099-01-01" } });
+    pickDate(dateButton(box), "2099-01-01");
     expect(onValue).toHaveBeenLastCalledWith("");
-    expect(box.querySelector('input[type="date"]').value).toBe("2099-01-01");
+    expect(dateValue(dateButton(box))).toBe("2099-01-01");
     setTime(box.querySelector("[data-time-value]"), "12:30");
     expect(onValue).toHaveBeenLastCalledWith("2099-01-01T12:30");
   });
@@ -113,7 +117,7 @@ describe("DateTimeField", () => {
   it("an edit form's saved value fills both halves", () => {
     render(withIntl(<DateTimeField label="עד מתי" ariaLabel="עד מתי" value="2099-02-03T07:15" onChange={() => {}} testId="dt" />));
     const box = screen.getByTestId("dt");
-    expect(box.querySelector('input[type="date"]').value).toBe("2099-02-03");
+    expect(dateValue(dateButton(box))).toBe("2099-02-03");
     expect(timeValue(box.querySelector("[data-time-value]"))).toBe("07:15");
   });
 
@@ -121,14 +125,14 @@ describe("DateTimeField", () => {
     const { rerender } = render(withIntl(<DateTimeField label="עד מתי" ariaLabel="עד מתי" value="2099-02-03T07:15" onChange={() => {}} testId="dt" />));
     rerender(withIntl(<DateTimeField label="עד מתי" ariaLabel="עד מתי" value="" onChange={() => {}} testId="dt" />));
     const box = screen.getByTestId("dt");
-    expect(box.querySelector('input[type="date"]').value).toBe("");
+    expect(dateValue(dateButton(box))).toBe("");
     expect(timeValue(box.querySelector("[data-time-value]"))).toBe("");
   });
 
   it("a required field with a date and no time fails the browser's check, as datetime-local did", () => {
     render(withIntl(<Form onValue={() => {}} required />));
     const box = screen.getByTestId("dt");
-    fireEvent.change(box.querySelector('input[type="date"]'), { target: { value: "2099-01-01" } });
+    pickDate(dateButton(box), "2099-01-01");
     const hour = box.querySelector("[data-time-value] select");
     expect(hour.required).toBe(true);
     expect(hour.checkValidity()).toBe(false);
@@ -139,8 +143,10 @@ describe("DateTimeField", () => {
   it("the helper text describes both halves", () => {
     render(withIntl(<DateTimeField label="עד מתי" ariaLabel="עד מתי" helperText="לפי שעון ישראל" value="" onChange={() => {}} testId="dt" />));
     const box = screen.getByTestId("dt");
-    for (const el of [box.querySelector('input[type="date"]'), ...box.querySelectorAll("select")]) {
-      expect(document.getElementById(el.getAttribute("aria-describedby"))).toHaveTextContent("לפי שעון ישראל");
+    for (const el of [dateButton(box), ...within(box).getAllByRole("combobox")]) {
+      // The date button also lists its own shown-value span; the hint is one of its describers.
+      const texts = el.getAttribute("aria-describedby").split(" ").map((id) => document.getElementById(id)?.textContent);
+      expect(texts).toContain("לפי שעון ישראל");
     }
   });
 });

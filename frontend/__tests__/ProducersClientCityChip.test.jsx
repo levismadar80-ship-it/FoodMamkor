@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
@@ -238,16 +239,23 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
     const field = screen.getByTestId("order-date-field");
     // At 390 the row scrolls sideways: her tap moves focus (and the view) to the field.
     expect(document.activeElement).toBe(field);
-    expect(field).toHaveAttribute("min", "2026-12-01");
-    expect(field).toHaveAttribute("max", "2027-01-29");
-    fireEvent.change(field, { target: { value: "2026-12-24" } });
+    pickDate(field, "2026-12-24");
+    // The calendar keeps her inside today … today + 59.
+    fireEvent.click(field);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: /, 1 בדצמבר 2026$/ })).not.toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "עבור לחודש הקודם" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(within(dialog).getByRole("button", { name: "עבור לחודש הבא" }));
+    expect(within(dialog).getByRole("button", { name: /, 29 בינואר 2027$/ })).not.toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /, 30 בינואר 2027$/ })).toBeDisabled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
     expect(sentDates()).toContain("2026-12-24");
   });
 
   it("a shared link's date is read, fetched on load, and the clear brings the weekday chip back", () => {
     params = { order_date: "2026-12-24" };
     render(<ProducersClient {...PROPS} />);
-    expect(screen.getByTestId("order-date-field")).toHaveValue("2026-12-24");
+    expect(dateValue(screen.getByTestId("order-date-field"))).toBe("2026-12-24");
     expect(sentDates()).toContain("2026-12-24");
     fireEvent.click(screen.getByTestId("order-date-clear"));
     expect(window.location.search).not.toContain("order_date");

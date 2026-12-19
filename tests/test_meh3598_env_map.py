@@ -323,11 +323,11 @@ def render(
     def names(d: dict[str, list[str]]) -> list[tuple[str, ...]]:
         return [(f"`{k}`", _files(v)) for k, v in d.items()]
 
+    # No totals line: one line that every PR touching any env var would edit makes
+    # two independent PRs conflict only in a merge-queue batch (18/12, MEH-4467:
+    # a 4-PR batch ran 111 min and failed on a 30-vs-29 count). Per-variable rows
+    # sit on different lines, so independent additions merge cleanly.
     parts = [
-        f"{len(settings)} Settings fields · {len(literal)} direct backend reads · "
-        f"{len(site)} frontend (site) · {len(tooling)} frontend (tests and tooling) · "
-        f"{len(ops)} ops scripts · {len(workflows)} GitHub Actions.",
-        "",
         "### שרת: שדות `Settings` (`backend/app/config.py`)",
         "",
         *_table(

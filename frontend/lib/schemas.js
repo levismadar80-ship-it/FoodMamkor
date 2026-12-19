@@ -328,6 +328,17 @@ export const ProducerListSchema = z.object({
   has_open_group_buy: z.boolean().nullable().optional(),
   has_upcoming_event: z.boolean().nullable().optional(),
   has_listed_experience: z.boolean().nullable().optional(),
+  // Topaz 16/12: the quantity price from an open group buy (GET /producers only).
+  bulk_offer: z
+    .object({
+      group_buy_id: z.string(),
+      product_name: z.string().nullable().optional(),
+      unit: z.string().nullable().optional(),
+      min_units: z.number(),
+      price_per_unit: z.union([z.string(), z.number()]),
+    })
+    .nullable()
+    .optional(),
   // MEH-3216 stage 5b: whether the page offers «הוספה» (the route folds in
   // the site flag and the business's switch). MEH-4000: the list carries it
   // too, to gate the «הזמנה במהמקור» chip. Optional: older payloads lack it.

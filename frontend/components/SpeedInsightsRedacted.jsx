@@ -10,5 +10,7 @@ import { scrubClaimTokens } from "@/lib/claim-token";
 const redact = (event) => scrubClaimTokens(event);
 
 export default function SpeedInsightsRedacted() {
+  // The development SDK loads a remote debug script blocked by our CSP.
+  if (process.env.NODE_ENV === "development") return null;
   return <SpeedInsights beforeSend={redact} />;
 }

@@ -188,3 +188,22 @@ describe("MEH-4009 · MEH-4375 — the tab that opens first follows the setup", 
     expect(screen.getByTestId("customers-card").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-customers"));
   });
 });
+
+// MEH-3216 follow-up: buyers waiting for a full time. 0 → no line; 1 → «לקוח
+// אחד ביקש»; many → «# לקוחות ביקשו». In view with «מתקדם» closed.
+describe("buyers waiting for a full time", () => {
+  it("hides the waiting line for zero buyers", () => {
+    showCard({ ...SETTINGS, slot_alerts_waiting: 0 });
+    expect(screen.queryByTestId("orders-slot-alerts-waiting")).toBeNull();
+  });
+
+  it.each([
+    [1, "לקוח אחד ביקש"],
+    [4, "4 לקוחות ביקשו"],
+  ])("%i waiting", (count, words) => {
+    showCard({ ...SETTINGS, slot_alerts_waiting: count });
+    const line = screen.queryByTestId("orders-slot-alerts-waiting");
+    expect(line?.textContent).toContain(words);
+    expect(panel().hidden).toBe(true);
+  });
+});

@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
+import { openRowMenu } from "../_row-menu";
 // The seven Phase-1 items the stub serves (MEH-2954: test data, the product
 // reads them from the database).
 import { ADMIN_REVIEW_CHECKLIST_ITEMS } from "../_admin-review-checklist-items";
@@ -183,7 +185,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   const checks = new Map<string, Set<string>>(Object.entries(opts.checks ?? {}).map(([k, v]) => [k, new Set(v)]));
   const pendingCount = rows.filter((r) => r.status === "pending").length;
 
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "admin");
   await page.route("**/auth/me", (r) => json(r, ADMIN));
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
@@ -232,7 +234,7 @@ async function stubRejectedOwner(page: Page, reason: string, code: string): Prom
     phone: "050-1234567", categories: [{ id: 2, name: "לחמים ואפייה" }], images: [], locations: [], products: [],
     has_physical_location: true, offers_delivery: false, delivery_areas: [], short_description: "מאפייה שכונתית",
   };
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7, producer_rejection_reason: reason, producer_rejection_reason_code: code, producer_resubmission_count: 0 }));
   await page.route("**/users/me/favorites", (r) => json(r, []));
   await page.route("**/producers/me/dashboard", (r) => json(r, { producer: { id: 7, name: "מאפיית שקד", slug: null, status: "rejected", availability_state: "accepting_orders", vacation_until: null }, stats: {} }));
@@ -278,11 +280,8 @@ async function openQueue(page: Page): Promise<void> {
  * Pixel 5 profile: click → `aria-expanded="false"`, tap → `"true"`.
  */
 async function openKebab(page: Page, name: string): Promise<void> {
-  const btn = kebab(page, name);
-  await btn.scrollIntoViewIfNeeded();
-  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  // One open for every row menu; e2e/flows/_row-menu.ts says why each step is there.
+  await openRowMenu(kebab(page, name));
 }
 
 /** Opens the kebab and clicks «דחייה»; returns once the modal is up. */

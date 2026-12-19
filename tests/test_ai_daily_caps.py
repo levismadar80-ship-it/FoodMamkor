@@ -87,9 +87,18 @@ NOT_GENERATION = {
     # MEH-4238: admin-only certificate reading in the approval dialog
     # (require_admin, 20/minute); shares the global "menu" daily tier.
     "app.services.kashrut_cert_reader": "admin-only certificate reading, global menu tier",
+    # AI-visibility test (13/12/2026): admin-only (require_admin), at most 10
+    # businesses a batch, one batch at a time; hard day/month call limits summed
+    # from ai_visibility_runs (ai_visibility_runner.LIMITS), plus the global
+    # "fast" tier before every Claude call.
+    "app.services.ai_visibility_runner": "admin-only test, own hard call limits + global fast tier",
     # MEH-4124 v2: «ספרו במילים» on the public pricing calculator. No business
     # to key on (read before sign-up); per-IP 5/hour + 15/day, global ceiling.
     "app.services.pricing_reader": "public pricing calculator, per-IP + global ceiling MEH-3498",
+    # MEH-4341: a visitor's search that found nothing. No business to key on;
+    # /producers is per-IP limited, and the "search" tier of ai_budget caps
+    # it at 500 a day on top of the global "fast" ceiling.
+    "app.services.llm_query_fallback": "zero-result search, own 500/day ceiling + global fast tier",
 }
 
 # The reference route: capped per business per day since MEH-3401.

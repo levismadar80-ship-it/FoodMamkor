@@ -38,6 +38,8 @@ vi.mock("next-intl", () => ({
       "filter_axes.site_orders.label": "הזמנה במהמקור",
       "contact_cta.card_whatsapp_contact": heMessages.contact_cta.card_whatsapp_contact,
       "contact_cta.card_order_website": heMessages.contact_cta.card_order_website,
+      // MEH-4698: the quantity price line.
+      "producer.card.bulk_offer": `הנחת כמות על ${values.product}: מ-${values.units} ${values.unit} בהזמנה אחת, ${values.price} ליחידה`,
       // MEH-1547: +N overflow disclosure aria.
       "producer.card.badges.overflow_aria": `הצגת עוד ${values.count} תגיות`,
       // MEH-76 chunk 4 — S12 tier badge keys consumed by BadgeRow.
@@ -422,6 +424,19 @@ describe("ProducerCard — Phase B anatomy", () => {
     render(<ProducerCard producer={fullProducer} />);
     expect(screen.queryByText("₪40-80")).not.toBeInTheDocument();
     expect(screen.queryByText(/₪/)).not.toBeInTheDocument();
+  });
+
+  // MEH-4698: the one exception — the quantity price line for a big buyer.
+  it("a bulk offer: the only price on the card is inside its line", () => {
+    render(
+      <ProducerCard
+        producer={{ ...fullProducer, bulk_offer: { group_buy_id: "g", product_name: "קמח", unit: "שק", min_units: 10, price_per_unit: "80.00" } }}
+      />,
+    );
+    const line = screen.getByTestId("card-bulk-offer");
+    const card = screen.getByTestId("producer-card");
+    expect(line.textContent).toMatch(/₪/);
+    expect(card.textContent.replace(line.textContent, "")).not.toMatch(/₪/);
   });
 
   it("renders no price even when price_range is set", () => {
@@ -943,7 +958,7 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     const view = render(at(7));
     expect(screen.getByText("7 שמרו")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("card-heart"));
-    await waitFor(() => expect(screen.getByText("8 שמרו")).toBeInTheDocument());
+    expect(await screen.findByText("8 שמרו")).toBeInTheDocument();
     view.rerender(at(8));
     expect(screen.getByText("8 שמרו")).toBeInTheDocument();
     view.rerender(at(7));

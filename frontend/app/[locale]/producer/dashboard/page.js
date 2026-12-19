@@ -17,6 +17,7 @@ import { warnClosedDayOrders } from "@/lib/closed-day-orders"; // MEH-3770
 import { getUpcomingHoliday } from "@/lib/holidays";
 import HolidayIcon from "@/components/HolidayIcon";
 import ProfileCompletenessCard from "@/components/ProfileCompletenessCard";
+import CustomerQuestionsCard from "@/components/producer/CustomerQuestionsCard";
 import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
@@ -109,17 +110,26 @@ export default function ProducerDashboardPage() {
   // MEH-956: track a failed dashboard fetch separately from the not-yet-loaded
   // `null` so a 404 (or any non-2xx) renders a graceful state instead of the
   // loading text forever.
-  const [loadError, setLoadError] = useState(false);
+  // MEH-4467: a failure belongs to the read that failed (keyed on the `user`
+  // it ran for), so a re-read for a new user object starts clean without a
+  // reset inside the effect.
+  const [loadErrorFor, setLoadErrorFor] = useState(null);
+  const loadError = loadErrorFor !== null && loadErrorFor === user;
   const [analytics, setAnalytics] = useState(null);
   const [profile, setProfile] = useState(null);
   // MEH-1261 F2: analytics/profile fetch failures used to collapse into their
   // `null` loading states — analytics froze on "טעינת סטטיסטיקות…" forever
   // and the completeness card silently unmounted. Each section now tracks its
   // own error + retry attempt-counter and fails independently of the others.
-  const [analyticsError, setAnalyticsError] = useState(false);
+  // MEH-4467: same keying, on the user and the attempt: a retry (or a new
+  // user) shows no error until its own read fails.
   const [analyticsAttempt, setAnalyticsAttempt] = useState(0);
-  const [profileError, setProfileError] = useState(false);
+  const [analyticsFailed, setAnalyticsFailed] = useState(null);
+  const analyticsError =
+    analyticsFailed?.user === user && analyticsFailed?.attempt === analyticsAttempt;
   const [profileAttempt, setProfileAttempt] = useState(0);
+  const [profileFailed, setProfileFailed] = useState(null);
+  const profileError = profileFailed?.user === user && profileFailed?.attempt === profileAttempt;
   // MEH-3817: whether each read has answered at least once (see firstPaintReady).
   // MEH-3817: latched once the page has painted, so a later dip in
   // firstPaintReady (a retried profile resets welcome.ready for a render)
@@ -149,18 +159,17 @@ export default function ProducerDashboardPage() {
     // MEH-964 chunk 1A: the dashboard layout owns the redirect for
     // non-producers; guard here only so we never fetch without a producer.
     if (!user || user.role !== "producer") return;
-    // MEH-956: clear a prior error before re-fetching so a re-run (e.g. the
-    // `user` ref changing after a silent re-auth) starts clean — otherwise a
-    // stale loadError would keep the error card up even after a successful
-    // re-fetch populates `data` (the loadError branch precedes `!data`).
-    setLoadError(false);
+    // MEH-956: a re-run (e.g. the `user` ref changing after a silent
+    // re-auth) starts clean: loadError is keyed on the user it failed for.
     api.get("/producers/me/dashboard").then((r) => {
+      // A re-run for the same user (authLoading flipping back) clears it here.
+      setLoadErrorFor(null);
       setData(r.data);
       setVacationUntil(r.data?.producer?.vacation_until || "");
       setNoReturnDate(
         r.data?.producer?.availability_state === "on_vacation" && !r.data?.producer?.vacation_until,
       );
-    }).catch(() => setLoadError(true));
+    }).catch(() => setLoadErrorFor(user));
   }, [user, authLoading]);
 
   // MEH-1261 F2: analytics + profile fetch in their own effects so each can be
@@ -168,10 +177,15 @@ export default function ProducerDashboardPage() {
   // the other's data. Same auth guards as the dashboard fetch above.
   useEffect(() => {
     if (authLoading || !user || user.role !== "producer") return;
-    setAnalyticsError(false);
     api.get("/producers/me/analytics")
-      .then((r) => setAnalytics(r.data))
-      .catch(() => { setAnalytics(null); setAnalyticsError(true); })
+      .then((r) => {
+        setAnalyticsFailed(null);
+        setAnalytics(r.data);
+      })
+      .catch(() => {
+        setAnalytics(null);
+        setAnalyticsFailed({ user, attempt: analyticsAttempt });
+      })
       .finally(() => setAnalyticsAnswered(true));
   }, [user, authLoading, analyticsAttempt]);
 
@@ -185,10 +199,15 @@ export default function ProducerDashboardPage() {
 
   useEffect(() => {
     if (authLoading || !user || user.role !== "producer") return;
-    setProfileError(false);
     api.get("/producers/me")
-      .then((r) => setProfile(r.data))
-      .catch(() => { setProfile(null); setProfileError(true); })
+      .then((r) => {
+        setProfileFailed(null);
+        setProfile(r.data);
+      })
+      .catch(() => {
+        setProfile(null);
+        setProfileFailed({ user, attempt: profileAttempt });
+      })
       .finally(() => setProfileAnswered(true));
   }, [user, authLoading, profileAttempt]);
 
@@ -877,6 +896,11 @@ export default function ProducerDashboardPage() {
           21/07). The card now mounts ONLY in the completenessFirst slot above
           (pending OR incomplete), where the green collapse still gives value
           ("סיימת הכל, מחכים לאישור" while complete-but-pending). */}
+
+      {/* MEH-4463 (15/12): once approved AND complete the checklist is gone,
+          and with it the questions customers ask. They come back here, in
+          the same slot, only while one is still open on the page. */}
+      {!completenessFirst && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} />}
 
       {/* MEH-2884 (audit item 5): the separate «פעילות אחרונה» card is gone —
           it showed the same 7-day views/WhatsApp numbers as the strip above,

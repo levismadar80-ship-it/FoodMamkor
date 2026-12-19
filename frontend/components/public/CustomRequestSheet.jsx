@@ -23,6 +23,7 @@ import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
@@ -141,8 +142,8 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
           <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} onSignIn={signInForPhoto} />
         </FormPart>
         <FormPart n={2} title={t("section_when")} testId="custom-request-section-when">
-          <Input type="date" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(e) => set({ day: e.target.value })}
-            helperText={t("day_hint", { day: formatDate(bounds.min, locale) })} data-testid="custom-request-day" />
+          <DateField size="md" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(v) => set({ day: v })}
+            helperText={t("day_hint", { day: formatDate(bounds.min, locale) })} testId="custom-request-day" />
           <WayChoice ways={ways} value={form.fulfilment} onChange={(way) => set({ fulfilment: /** @type {"pickup" | "delivery"} */ (way) })} />
           {delivery && (
             <>

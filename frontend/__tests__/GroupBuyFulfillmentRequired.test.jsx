@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 
 // MEH-2453 (MEH-2435 chunk 5) — "מתי ואיך מקבלים" is required on the create
 // form. MEH-2651 split it into two boxes, pickup and delivery; at least one is
@@ -60,7 +61,7 @@ async function openForm() {
   // The submit handler builds an ISO deadline, so the date must be a real one.
   // MEH-3955: a date field and 24-hour selects, not one datetime-local.
   const deadline = screen.getByTestId("gb-deadline");
-  fireEvent.change(deadline.querySelector('input[type="date"]'), { target: { value: "2099-01-01" } });
+  pickDate(deadline.querySelector('button[data-value]'), "2099-01-01");
   setTime(deadline.querySelector("[data-time-value]"), "12:00");
   return { pickup, delivery, form: pickup.closest("form") };
 }
@@ -82,8 +83,11 @@ describe("pickup and delivery on the create form", () => {
     for (const box of [pickup, delivery]) {
       // Either may be blank on its own — the pair is what is required.
       expect(box).not.toBeRequired();
-      // Same cap as the server (GroupBuyCreate max_length=1000).
-      expect(box).toHaveAttribute("maxLength", "1000");
+      // Same cap as the server (GroupBuyCreate max_length=1000), counted in
+      // code points as Pydantic counts them, so no HTML maxlength (MEH-4443).
+      expect(box).not.toHaveAttribute("maxLength");
+      fireEvent.input(box, { target: { value: "🍎".repeat(1000) + "א" } });
+      expect(Array.from(box.value)).toHaveLength(1000);
       expect(box.getAttribute("aria-describedby")).toContain(helper.id);
     }
     expect(pickup).toHaveAttribute("placeholder", `${F}.pickup_placeholder`);

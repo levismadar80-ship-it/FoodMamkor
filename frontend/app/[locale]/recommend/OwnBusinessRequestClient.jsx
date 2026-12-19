@@ -19,6 +19,7 @@
  * error (form kept, message above the button; a 429 shows the same message).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
@@ -26,11 +27,16 @@ import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
 import CitySearch from "@/components/CitySearch";
 import ContactChannelFields from "@/components/ContactChannelFields";
+import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SeedBurst from "@/components/brand/SeedBurst";
 import api from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
+import serverConstants from "@/lib/server-constants.json";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
+
+// The server's cap (backend services/request_photos.py), read, never copied.
+const MAX_REQUEST_PHOTOS = serverConstants.max_request_photos;
 
 const CHANNELS = ["instagram", "website", "contact_email", "facebook"];
 const EMPTY = {
@@ -50,6 +56,9 @@ export default function OwnBusinessRequestClient() {
   const tContact = useTranslations("contact");
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
+  // «הכינו לי עמוד» waits while a photo is still uploading.
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
 
   const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
   const set = (field) => (e) => setField(field, e.target.value);
@@ -58,7 +67,7 @@ export default function OwnBusinessRequestClient() {
     e.preventDefault();
     setStatus("submitting");
     try {
-      await api.post("/business-suggestions", { ...form, own_business: true });
+      await api.post("/business-suggestions", { ...form, photo_urls: photos, own_business: true });
       // MEH-4406 item 4: the /join funnel's second exit (a sample page on
       // request, MEH-4399). No form content, only that it was sent.
       trackEvent("own_page_requested");
@@ -94,15 +103,16 @@ export default function OwnBusinessRequestClient() {
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              maxLength={200}
+              {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.name)}
               required
             />
             <div className="mt-4">
+              {/* Sapir 13/12 (MEH-4399): not required; the admin finds the
+                  city from the links when it is missing. */}
               <CitySearch
                 id="own-city"
-                label={t("field_city_label")}
+                label={t("own.field_city_label")}
                 labelVisible
-                required
                 value={form.city}
                 onChange={(next) => setForm((prev) => ({ ...prev, city: next }))}
               />
@@ -122,9 +132,26 @@ export default function OwnBusinessRequestClient() {
                 label={t("own.field_more_links_label")}
                 value={form.extra_links}
                 onChange={set("extra_links")}
-                maxLength={1000}
+                {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.extra_links)}
                 rows={3}
                 dir="ltr"
+              />
+            </div>
+            <div className="mt-4">
+              {/* Sapir 13/12 (MEH-4399): up to 3 photos, optional. The same
+                  picker as a review's, pointed at the request upload route
+                  (no account needed; only the admin sees them). */}
+              <p id="own-photos-label" className="mb-1.5 text-sm font-medium text-text">
+                {t("own.field_photos_label")}
+              </p>
+              <ReviewPhotoPicker
+                value={photos}
+                onChange={setPhotos}
+                onBusy={setPhotoBusy}
+                kind="request"
+                max={MAX_REQUEST_PHOTOS}
+                hint={t("own.field_photos_hint")}
+                labelledBy="own-photos-label"
               />
             </div>
             <div className="mt-4">
@@ -152,7 +179,7 @@ export default function OwnBusinessRequestClient() {
 
             <Button
               type="submit"
-              disabled={status === "submitting"}
+              disabled={status === "submitting" || photoBusy}
               data-testid="own-request-submit"
               variant="primary"
               size="lg"

@@ -11,9 +11,10 @@ import Image from "next/image";
 import { Clock, HeartStraight } from "@phosphor-icons/react";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
+import CardBulkOffer from "./CardBulkOffer"; // MEH-4698
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { optimizeCloudinary, previewPhotoUrl, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { highlightMatch } from "@/lib/highlight-match";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
@@ -30,6 +31,7 @@ import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import { cardBadges, badgeCount } from "@/lib/badges";
+import { playSaveBloom } from "@/lib/save-bloom";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import { deriveAvailability } from "@/lib/availability";
@@ -90,6 +92,7 @@ function CardHeart({ producer, onCountChange }) {
     if (!user) {
       if (guestSaved) return; // one-shot for guests per session
       setGuestSaved(true);
+      playSaveBloom(e.currentTarget);
       enqueueFavoriteOnLogin(producer.id);
       const nextPath =
         typeof window !== "undefined"
@@ -106,6 +109,8 @@ function CardHeart({ producer, onCountChange }) {
     }
 
     const next = !favorited;
+    // Seeds open from the heart on a save only; an unsave stays quiet.
+    if (next) playSaveBloom(e.currentTarget);
     setFavorited(next);
     setFavoritedLocal(producer.id, next);
     onCountChange?.(next ? 1 : -1);
@@ -321,6 +326,22 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-4467: the URL that failed, so a new imgSrc resets it by itself.
   const [failedImgSrc, setFailedImgSrc] = useState(/** @type {string | null} */ (null));
   const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
+  // A small blurred copy of the same photo under it while it loads, instead
+  // of an empty sand box (LQIP; lib/cloudinary.js previewPhotoUrl: our 320px
+  // R2 copy, no Cloudinary traffic). Lazy like the photo, so cards below the
+  // fold fetch nothing. Removed once the photo has loaded, so a photo with
+  // transparent parts never shows the blur through. Keyed by URL like
+  // failedImgSrc: a new photo gets its own preview without an effect.
+  const [loadedImgSrc, setLoadedImgSrc] = useState(/** @type {string | null} */ (null));
+  const imgPreview =
+    imgSrc && !imgError && loadedImgSrc !== imgSrc
+      ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.card })
+      : null;
+  // Same as the photo: eager on a first-screen card, else next/image's lazy.
+  // DO NOT scale the preview up to hide the blur's soft edge: a transform on
+  // it made Chromium report the photo above it as a layout shift (7 of 10
+  // phone loads of /producers, 0 of 10 without it, 15/12).
+  const previewLoading = imagePriority ? "eager" : undefined;
 
   const baseHref = producerPath(producer);
   const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
@@ -481,6 +502,18 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
           <div className="relative w-full aspect-square lg:aspect-[4/3] overflow-hidden bg-background">
+            {imgPreview && (
+              <Image
+                src={imgPreview}
+                alt=""
+                aria-hidden="true"
+                fill
+                unoptimized
+                data-blur-preview=""
+                className="object-cover blur-md"
+                loading={previewLoading}
+              />
+            )}
             {imgSrc && !imgError ? (
               <Image
                 src={imgSrc}
@@ -501,6 +534,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 // later: every photo on screen blinked on Back (iOS Safari).
                 {...(imageDecoding ? { decoding: imageDecoding } : {})}
                 onError={() => setFailedImgSrc(imgSrc)}
+                onLoad={() => setLoadedImgSrc(imgSrc)}
               />
             ) : (
               // MEH-2440 (Sapir, 27/10): canonical no-photo state is a typographic
@@ -560,7 +594,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   />
                 )}
                 <span
-                  className="relative font-headline-lg font-black text-2xl sm:text-3xl leading-[1.05] text-text line-clamp-3 [word-break:keep-all] [overflow-wrap:anywhere]"
+                  className="relative font-headline-lg font-bold text-2xl sm:text-3xl leading-[1.05] text-text line-clamp-3 [word-break:keep-all] [overflow-wrap:anywhere]"
                   data-testid="card-name-plate"
                   aria-hidden="true"
                 >
@@ -937,6 +971,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {!freeAbove && <OfferBadge offer={producer.active_offer} variant="chip" />}
         {/* /MEH-1823 */}
 
+        {/* MEH-4698 (Topaz 16/12): the quantity price for a big buyer, from a
+            group buy that still takes joins. Nothing without one. The one
+            price on a discovery card: an approved exception to MEH-1210. */}
+        <CardBulkOffer offer={producer.bulk_offer} t={t} />
+
         {localFavCount >= 5 && (
           <p className="flex items-center gap-1 text-xs text-fg-muted">
             {/* MEH-643/MEH-636: count heart recedes to fg-muted — never red. */}
@@ -948,7 +987,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
         {/* MEH-1210: price removed from discovery cards ("מגזין, לא marketplace")
             — exact prices are a marketplace signal; they stay at product level
-            inside /producer. The prior MEH-1142 price-only footer (mt-auto span)
+            inside /producer. One exception (MEH-4698): the quantity price
+            line for a business buyer (CardBulkOffer). The prior MEH-1142 price-only footer (mt-auto span)
             is gone; p-4 supplies the card's bottom padding. */}
       </div>
     </article>

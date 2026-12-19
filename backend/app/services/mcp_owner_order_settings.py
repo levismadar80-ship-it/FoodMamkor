@@ -1,0 +1,441 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner order settings PR)
+"""
+Module:   mcp_owner_order_settings
+Purpose:  Two tools of the owner MCP server for ordering on the site: read
+          the business's order settings (and whether customers can order
+          now, and if not why), and change them, including switching ordering
+          on and off. The change is preview, then confirm, like every other
+          owner write tool.
+Touches:  producer_order_settings (one row a business, the dashboard's own
+          write: same schema, same restock follow-up) · reads
+          producer_order_windows · the rate-limit store (the owner tools'
+          shared write budget, mcp_owner_page_writes).
+Does NOT: change the hand-over windows (the dashboard's «מועדי מסירה» card;
+          pickup points and delivery zones make that a separate tool), the
+          alcohol mark (admin only), or take a producer_id (the business
+          comes from the connection).
+Related:  routers/product_orders.py `put_my_order_settings` (the same save) ·
+          schemas/product_orders.py `ProducerOrderSettingsIn` (the checks) ·
+          services/product_order_menu.py `takes_orders` (when customers can
+          order) · services/mcp_owner_page_writes.py (the shared preview,
+          token and budget) · docs/MCP.md «Owner tools».
+History:  Sapir 13/12/2026 «שבית העסק יוכל לעשות הכל דרך הmcp» (refs MEH-2109).
+"""
+
+from __future__ import annotations
+
+from typing import Any, Callable
+
+from fastapi import BackgroundTasks
+from sqlalchemy.orm import Session
+
+from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
+from app.models.product_orders import (
+    CUSTOM_REQUEST_MAX_LEAD_DAYS,
+    PRODUCT_ORDER_HORIZON_MAX_DAYS,
+    PRODUCT_ORDER_HORIZON_MIN_DAYS,
+    PRODUCT_ORDER_MAX_CUTOFF_HOURS,
+    PRODUCT_ORDER_MAX_LEAD_HOURS,
+)
+from app.schemas.product_orders import (
+    MAX_AUTO_CONFIRM_SLOT_CAP,
+    MAX_MIN_ORDER_AGOROT,
+    ProducerOrderSettingsIn,
+)
+from app.services import product_restock
+from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_owner_orders import _orders_enabled
+from app.services.mcp_owner_page import _READ, _require
+from app.services.mcp_owner_page_writes import (
+    _CONFIRM,
+    _WRITE,
+    _apply,
+    _clear_list,
+    _confirm_flag,
+    _known_page_args,
+    _page_preview,
+    _page_token_ok,
+    _page_validated,
+    _require_write,
+    _stale,
+)
+from app.services.product_order_menu import takes_orders
+
+_ORDERS_URL = "producer/dashboard/orders"
+_WEEKDAYS = (
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+)
+
+# MCP argument → producer_order_settings column, one to one except the money
+# (shekels here, agorot in the row, like every other owner tool).
+SETTING_ARGS = (
+    "enabled",
+    "business_id_number",
+    "auto_confirm",
+    "auto_confirm_slot_cap",
+    "cancel_cutoff_hours",
+    "shabbat_observant",
+    "min_order_ils",
+    "slot_minutes",
+    "lead_time_hours",
+    "time_mode",
+    "horizon_days",
+    "custom_requests",
+    "custom_lead_days",
+)
+_COLUMNS = tuple(a for a in SETTING_ARGS if a != "min_order_ils") + (
+    "min_order_agorot",
+)
+
+
+def _ensure_orders() -> None:
+    if not _orders_enabled():
+        raise ToolInputError("Ordering is not switched on for Mehamakor yet.")
+
+
+def _stored_settings(db: Session, producer_id: Any) -> dict[str, Any]:
+    """The saved settings as the settings form holds them, or the defaults a
+    business that never saved has (ordering off)."""
+    from app.routers.product_orders import _defaults, _settings_row
+
+    row = _settings_row(db, producer_id)
+    source = _defaults(producer_id)
+    if row is not None:
+        source = {col: getattr(row, col) for col in _COLUMNS}
+    return {col: source.get(col) for col in _COLUMNS}
+
+
+def _agorot_to_ils(agorot: int | None) -> int | float | None:
+    if agorot is None:
+        return None
+    return agorot // 100 if agorot % 100 == 0 else agorot / 100
+
+
+def _settings_view(stored: dict[str, Any]) -> dict[str, Any]:
+    """What the owner reads: the form's fields, money in shekels."""
+    out = {k: v for k, v in stored.items() if k != "min_order_agorot"}
+    out["min_order_ils"] = _agorot_to_ils(stored["min_order_agorot"])
+    return {arg: out[arg] for arg in SETTING_ARGS}
+
+
+def _windows(db: Session, producer_id: Any) -> list[dict[str, Any]]:
+    rows = (
+        db.query(ProducerOrderWindow)
+        .filter(ProducerOrderWindow.producer_id == producer_id)
+        .order_by(ProducerOrderWindow.weekday, ProducerOrderWindow.start_time)
+        .all()
+    )
+    return [
+        {
+            "day": _WEEKDAYS[row.weekday],
+            "start": row.start_time.strftime("%H:%M"),
+            "end": row.end_time.strftime("%H:%M"),
+            "fulfilment": row.fulfilment,
+        }
+        for row in rows
+    ]
+
+
+def _order_blockers(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> list[str]:
+    """Each reason customers cannot order now, in words an assistant can
+    repeat. Empty when they can."""
+    from app.routers.product_orders import _settings_row
+
+    producer = ctx.session.producer
+    reasons: list[str] = []
+    if not stored["enabled"]:
+        reasons.append("Ordering is switched off in the settings.")
+    if not stored["business_id_number"]:
+        reasons.append(
+            "No business number (מספר עוסק or ת״ז, 9 digits): the order form "
+            "must show it, so ordering cannot be switched on without it."
+        )
+    if not windows:
+        reasons.append(
+            "No hand-over times yet: customers have no time to pick. Set them "
+            "in the dashboard, under orders."
+        )
+    if not reasons and not takes_orders(producer, _settings_row(ctx.db, producer.id)):
+        reasons.append(
+            "The page is not live on the site yet (or is marked as opening "
+            "soon), so customers cannot order from it."
+        )
+    return reasons
+
+
+def tool_get_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    if arguments:
+        raise ToolInputError("get_order_settings takes no arguments")
+    _require(ctx, "business:read")
+    _ensure_orders()
+    db: Session = ctx.db
+    producer_id = ctx.session.producer.id
+    stored = _stored_settings(db, producer_id)
+    windows = _windows(db, producer_id)
+    reasons = _order_blockers(ctx, stored, windows)
+    return {
+        "settings": _settings_view(stored),
+        "hand_over_times": windows,
+        "customers_can_order": not reasons,
+        "why_not": reasons,
+        "dashboard_url": site_url(_ORDERS_URL),
+    }
+
+
+# ------------------------------------------------------ update_order_settings
+
+
+def _merged(stored: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]:
+    """The whole form with the given fields changed: the save takes the whole
+    form, so a field the app did not send keeps its saved value."""
+    data = dict(stored)
+    for arg in SETTING_ARGS:
+        if arg not in arguments:
+            continue
+        value = arguments[arg]
+        if arg == "min_order_ils":
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, (int, float))
+            ):
+                raise ToolInputError(
+                    "min_order_ils must be a number of shekels; to have none, name it in clear"
+                )
+            agorot = None if value is None else round(value * 100)
+            if agorot is not None and not 0 <= agorot <= MAX_MIN_ORDER_AGOROT:
+                raise ToolInputError("min_order_ils is out of range")
+            data["min_order_agorot"] = agorot
+        else:
+            data[arg] = value
+    return data
+
+
+def _save_settings(
+    db: Session, producer_id: Any, body: ProducerOrderSettingsIn
+) -> dict[str, Any]:
+    """The dashboard PUT's own body (routers/product_orders.py
+    put_my_order_settings), without its HTTP layer."""
+    from app.routers.product_orders import _settings_row_for_write
+
+    row = _settings_row_for_write(db, producer_id)
+    for field, value in body.model_dump(exclude_unset=True).items():
+        setattr(row, field, value)
+    db.commit()
+    # Ordering may have just reopened: requests kept while it was off go out.
+    product_restock.take_due_for_producer(db, producer_id)
+    return _stored_settings(db, producer_id)
+
+
+def _lock_row(db: Session, producer_id: Any) -> None:
+    """Hold the saved row (if any) until the save commits, so no other save
+    lands between the token check and this one."""
+    db.query(ProducerOrderSettings).filter(
+        ProducerOrderSettings.producer_id == producer_id
+    ).with_for_update().first()
+
+
+# The three settings that may be empty; an app empties one by naming it in
+# `clear` (every input schema carries one plain type, MEH-2109 contract test).
+_CLEARABLE = ("business_id_number", "auto_confirm_slot_cap", "min_order_ils")
+
+
+def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known_page_args(arguments, set(SETTING_ARGS) | {"clear"})
+    _require_write(ctx)
+    cleared = _clear_list(arguments, _CLEARABLE)
+    arguments = {
+        **{k: v for k, v in arguments.items() if k != "clear"},
+        **{k: None for k in cleared},
+    }
+    _ensure_orders()
+    changed = sorted(a for a in SETTING_ARGS if a in arguments)
+    if not changed:
+        raise ToolInputError("Nothing to change: give at least one setting.")
+    db: Session = ctx.db
+    producer_id = ctx.session.producer.id
+    tool = "update_order_settings"
+    action = "Change the ordering settings: " + ", ".join(changed)
+    if arguments.get("enabled") is True:
+        action = "Switch ordering on" + (
+            f" and change {', '.join(c for c in changed if c != 'enabled')}"
+            if len(changed) > 1
+            else ""
+        )
+    elif arguments.get("enabled") is False:
+        action = "Switch ordering off (customers can no longer order on the site)"
+
+    def check(stored: dict[str, Any]) -> tuple[ProducerOrderSettingsIn, dict[str, Any]]:
+        # Validate now, so the owner never approves what the save would refuse.
+        body: ProducerOrderSettingsIn = _page_validated(
+            ProducerOrderSettingsIn, _merged(stored, arguments)
+        )
+        clean = {**stored, **body.model_dump(exclude_unset=True)}
+        return body, {arg: _settings_view(clean)[arg] for arg in changed}
+
+    args = {arg: arguments[arg] for arg in changed}
+    if not _confirm_flag(arguments):
+        stored = _stored_settings(db, producer_id)
+        _, after = check(stored)
+        before = {arg: _settings_view(stored)[arg] for arg in changed}
+        preview = _page_preview(
+            ctx, tool, action, args, before, after, bound=_settings_view(stored)
+        )
+        if arguments.get("enabled") is True and not _windows(db, producer_id):
+            preview["warning"] = (
+                "There are no hand-over times yet, so customers will not be "
+                "able to pick a time until she sets them in the dashboard."
+            )
+        return preview
+    _lock_row(db, producer_id)
+    stored = _stored_settings(db, producer_id)
+    if not _page_token_ok(
+        ctx, tool, args, _settings_view(stored), arguments.get("confirm_token")
+    ):
+        db.rollback()
+        raise _stale()
+    body, _ = check(stored)
+    saved: dict[str, Any] = _apply(
+        ctx,
+        arguments.get("confirm_token"),
+        lambda tasks: _save_with(tasks, db, producer_id, body),
+    )
+    windows = _windows(db, producer_id)
+    reasons = _order_blockers(ctx, saved, windows)
+    return {
+        "preview": False,
+        "applied": True,
+        "action": action,
+        "settings": _settings_view(saved),
+        "customers_can_order": not reasons,
+        "why_not": reasons,
+        "dashboard_url": site_url(_ORDERS_URL),
+    }
+
+
+def _save_with(
+    tasks: BackgroundTasks, db: Session, producer_id: Any, body: ProducerOrderSettingsIn
+) -> dict[str, Any]:
+    del tasks  # this save queues nothing after its response
+    return _save_settings(db, producer_id, body)
+
+
+_SETTING_PROPS: dict[str, Any] = {
+    "enabled": {
+        "type": "boolean",
+        "description": "Customers can order on the site. Needs business_id_number.",
+    },
+    "business_id_number": {
+        "type": "string",
+        "maxLength": 20,
+        "description": (
+            "Her business number (מספר עוסק / ח״פ) or ID number, 9 digits. "
+            "Shown to customers on the order form, as the law asks."
+        ),
+    },
+    "auto_confirm": {
+        "type": "boolean",
+        "description": "Approve orders by themselves, up to auto_confirm_slot_cap per time slot.",
+    },
+    "auto_confirm_slot_cap": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": MAX_AUTO_CONFIRM_SLOT_CAP,
+    },
+    "cancel_cutoff_hours": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": PRODUCT_ORDER_MAX_CUTOFF_HOURS,
+        "description": "Until how many hours before hand-over a customer may cancel.",
+    },
+    "shabbat_observant": {"type": "boolean", "description": "No orders on Shabbat."},
+    "min_order_ils": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": MAX_MIN_ORDER_AGOROT / 100,
+        "description": "Smallest order, in shekels. To have none, name it in clear.",
+    },
+    "slot_minutes": {
+        "type": "integer",
+        "minimum": 30,
+        "maximum": 120,
+        "enum": [30, 60, 120],
+        "description": "How long one hand-over slot is.",
+    },
+    "lead_time_hours": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": PRODUCT_ORDER_MAX_LEAD_HOURS,
+        "description": "How many hours ahead an order must be sent.",
+    },
+    "time_mode": {
+        "type": "string",
+        "enum": ["slots", "day"],
+        "description": "slots: the customer picks an hour. day: she picks only the day.",
+    },
+    "horizon_days": {
+        "type": "integer",
+        "minimum": PRODUCT_ORDER_HORIZON_MIN_DAYS,
+        "maximum": PRODUCT_ORDER_HORIZON_MAX_DAYS,
+        "description": "How many days ahead customers can order.",
+    },
+    "custom_requests": {
+        "type": "boolean",
+        "description": "Customers may send a personal request (something not on the menu).",
+    },
+    "custom_lead_days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": CUSTOM_REQUEST_MAX_LEAD_DAYS,
+    },
+    "clear": {
+        "type": "array",
+        "maxItems": len(_CLEARABLE),
+        "items": {"type": "string", "enum": list(_CLEARABLE)},
+        "description": "Settings to empty: no business number, no cap, no minimum.",
+    },
+}
+
+ORDER_SETTINGS_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "get_order_settings",
+        "title": "Ordering settings",
+        "description": (
+            "How customers order on her page: whether ordering is on, her "
+            "business number, auto-approval, minimum order, how far ahead, "
+            "the hand-over times, and whether customers can order right now "
+            "(with each reason if not)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+        "annotations": _READ,
+    },
+    {
+        "name": "update_order_settings",
+        "title": "Switch ordering on or off, or change how it works",
+        "description": (
+            "Change any of the ordering settings; the rest keep their saved "
+            "value. To switch ordering on, send enabled=true with her 9-digit "
+            "business_id_number (if not saved yet). Preview first, then "
+            "confirm. The hand-over times are set in the dashboard."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {**_SETTING_PROPS, **_CONFIRM},
+            "additionalProperties": False,
+        },
+        "annotations": {**_WRITE, "idempotentHint": True},
+    },
+]
+
+ORDER_SETTINGS_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
+    "get_order_settings": tool_get_order_settings,
+    "update_order_settings": tool_update_order_settings,
+}

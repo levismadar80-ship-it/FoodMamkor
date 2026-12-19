@@ -48,6 +48,7 @@ const SHARED_ANCHORS = /** @type {Record<string, string>} */ ({
   kashrut: "admin.producers.review.evidence.kashrut",
   hours: "producer.detail.hours.heading",
   delivery: "group_buys.delivery.heading",
+  "payment-info": "dashboard.producer.payment_info.heading",
   questions: "diet_pages.faq_heading",
   categories: "admin.producers.table.columns.categories",
   "contact-channels": "chat.pages.contact",

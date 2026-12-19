@@ -185,7 +185,7 @@ describe("«כמה ליום» field", () => {
   it("an invalid value says what is allowed", () => {
     render(wrap(<DailyLimitField id="x" label="כמה" value={null} unit="יחידות" busy={false} onSave={() => {}} />));
     fireEvent.change(screen.getByTestId("daily-limit-x"), { target: { value: "0" } });
-    expect(screen.getByTestId("daily-limit-error-x").textContent).toBe("מספר שלם מ-1 עד 999, או ריק בלי הגבלה");
+    expect(screen.getByTestId("daily-limit-error-x").textContent).toBe("מספר שלם בין 1 ל-999. אפשר להשאיר ריק כדי לא להגביל.");
     expect(screen.getByTestId("daily-limit-x").getAttribute("aria-describedby")).toBe("x-error");
   });
 

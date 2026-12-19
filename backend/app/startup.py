@@ -951,17 +951,23 @@ def _run_product_order_jobs() -> None:
         dispatch_copies_due as dispatch_destinations,
     )
     from app.services.product_order_outbox import dispatch_due
+    from app.services.product_order_slot_alerts import notify_freed
     from app.services.product_order_sweeper import expire_due
 
     # Each step on its own session and its own guard: an expiry that keeps
     # failing must not stop every message. MEH-4424: the business's extra
     # destinations go after the owner's own route, on the same tick.
-    for step in (expire_due, dispatch_due, dispatch_destinations):
+    # MEH-3216 follow-up: after expiry (which can free a full slot), the
+    # «לעדכן אותי אם יתפנה» emails are owed to the outbox.
+    for step in (expire_due, notify_freed, dispatch_due, dispatch_destinations):
         db = SessionLocal()
         try:
             if step is expire_due:
                 # MEH-4146: an expiry is the cron's own doing, not a request's.
                 with scheduled_job("product-orders-expiry"):
+                    step(db)
+            elif step is notify_freed:
+                with scheduled_job("product-orders-slot-alerts"):
                     step(db)
             else:
                 step(db)
@@ -1313,6 +1319,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import cloudinary_usage_alert
 
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
+    # MEH-4399: weekly delete of sample-page request photos past 60 days.
+    from app.services import request_photo_purge
+
+    request_photo_purge.register_request_photo_purge(followup_scheduler)
     # MEH-4190: nightly copy of stored images to R2, production only.
     from app.services import image_mirror
 
@@ -1396,6 +1406,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             issue,
             settings.frontend_url,
         )
+
+    # MEH-4637: refresh cached business pages after a public change.
+    from app.services import page_revalidate
+
+    page_revalidate.install()
 
     # MEH-1319: single-replica invariant guard. Log-only (never crashes) —
     # Railway's worker/replica count is Sapir-domain. Logged among the boot

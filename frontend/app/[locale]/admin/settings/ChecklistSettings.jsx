@@ -26,6 +26,7 @@
  * is local state plus one save, not a per-row API call.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
@@ -34,6 +35,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 const ICON = 16;
 
@@ -223,7 +225,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   (32px from md), stacked with no gap, so the hit areas meet but never
                   overlap. */}
               <div className="flex flex-col">
-                <button
+                <Pressable
                   type="button"
                   onClick={() => move(index, -1)}
                   disabled={index === 0}
@@ -231,8 +233,8 @@ export default function ChecklistSettings({ preload } = {}) {
                   className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
                 >
                   <ArrowUp size={ICON} weight="bold" aria-hidden="true" />
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   type="button"
                   onClick={() => move(index, 1)}
                   disabled={index === items.length - 1}
@@ -240,7 +242,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
                 >
                   <ArrowDown size={ICON} weight="bold" aria-hidden="true" />
-                </button>
+                </Pressable>
               </div>
 
               <div className="flex-1 space-y-2">
@@ -248,7 +250,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   label={t("item_label")}
                   value={item.label}
                   onChange={(e) => update(index, { label: e.target.value })}
-                  maxLength={300}
+                  {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.label)}
                   // Inline, on the row that is wrong, rather than one message
                   // under the button: the admin edits a list of up to a dozen
                   // items and «לכל סעיף חייב להיות טקסט» told her nothing about
@@ -260,7 +262,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   label={t("hint_label")}
                   value={item.hint}
                   onChange={(e) => update(index, { hint: e.target.value })}
-                  maxLength={300}
+                  {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.hint)}
                 />
                 <Checkbox
                   className="flex items-center gap-2 text-xs"

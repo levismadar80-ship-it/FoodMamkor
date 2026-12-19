@@ -1,0 +1,190 @@
+--- a/.github/workflows/pr-checks.yml
++++ b/.github/workflows/pr-checks.yml
+@@ -289,6 +289,68 @@
+               # reads every workflow's cron lines, tests/test_meh2952_is_test_guards.py
+               # reads .github/scripts. So any .github change still runs the backend legs.
+               - '.github/**'
++              # MEH-3694 (18/12): pytest also reads files outside backend/ and
++              # tests/. PR #6758 changed only frontend/package.json, pytest was
++              # skipped, and test_privacy_recipients.py went red on staging.
++              # Each line below is a file a test reads and a realistic PR can
++              # break; the test is named next to it. Measured by tracing every
++              # open() of a full pytest run (docs/ci/backend-filter-inputs.patch.md).
++              # Tests that walk ALL of frontend/ are not covered here (same doc,
++              # «Not covered»): adding frontend/** would run pytest on every UI PR.
++              - 'frontend/messages/*.json'              # 14 tests pin he/en strings, e.g. test_meh4210_consent_wording_pinned, test_privacy_recipients (privacy names)
++              - 'frontend/app/**/page.js*'              # test_site_pages_registry (backend page list = page files), test_owner_assistant (dashboard pages), test_privacy_column_ledger (privacy/page.js), test_public_cache_and_gzip (producers/page.jsx)
++              - 'frontend/app/sitemap.js'               # test_indexnow
++              - 'frontend/app/**/AdminDraftLinkAge.jsx'   # test_meh2496_claim_link_sent_at
++              - 'frontend/app/**/ImagesCard.jsx'          # test_meh2911_last_photo_guard
++              - 'frontend/lib/badges.js'                # test_meh4354_badge_registry
++              - 'frontend/lib/brand-profiles.js'        # test_meh297_admin_scan
++              - 'frontend/lib/business-features.js'     # test_meh3012_chat_feature_coverage, test_action_map_complete
++              - 'frontend/lib/dashboard-edit-anchors.js'  # test_owner_assistant
++              - 'frontend/lib/dietary-scope-conflict.js'  # test_meh3982_dietary_scope_conflict
++              - 'frontend/lib/owner-pages.js'           # test_owner_assistant
++              - 'frontend/lib/pricing.js'               # test_meh3179_pricing_mirror
++              - 'frontend/lib/product-price.js'         # test_meh2936_product_unit, test_meh3474_pack_unit, test_meh4423_price_units
++              - 'frontend/lib/producer-path.js'         # test_indexnow
++              - 'frontend/lib/site-region.js'           # test_meh4444_market
++              - 'frontend/lib/slug.js'                  # test_reserved_slugs_cover_site_routes
++              - 'frontend/lib/*.json'                   # ai-assistants, server-constants, signup-field-homes, static-routes, webmcp-search-tool (mirror tests)
++              - 'frontend/components/CategorySelector.jsx'   # test_shared_constants
++              - 'frontend/components/KashrutBadgeStrip.jsx'  # test_meh4354_badge_registry
++              - 'frontend/public/.well-known/**'        # test_meh2109_agent_site, test_meh2109_mcp_icons
++              - 'frontend/public/email-logo.png'        # test_email_logo
++              - 'frontend/public/logo-horizontal-he-no-tagline.svg'  # test_email_logo
++              - 'frontend/public/*.txt'                 # test_indexnow (IndexNow key file)
++              - 'frontend/tailwind.tokens.json'         # test_meh0000_email_frame
++              - 'frontend/Dockerfile'                   # test_meh4270_frontend_image
++              - 'docker-compose.yml'                    # test_meh4270_frontend_image
++              - '.env.example'                          # test_meh2134_approval_email_community
++              - '.railway/**'                           # test_meh3535_email_outbox
++              - 'frontend/e2e/golden/*.ts'              # test_golden_personas_seed (personas.ts), test_meh2952_is_test_guards (session.ts)
++              - 'docs/STATE_MACHINES.md'                # test_state_machines_doc_sync
++              - 'docs/ROUTE_ACCESS.md'                  # test_meh4454_route_access_map (generated)
++              - 'docs/ENVIRONMENT.md'                   # test_meh3598_env_map (generated)
++              - 'docs/JOBS.md'                          # test_meh3599_jobs_map (generated)
++              - 'docs/NOTIFICATIONS.md'                 # test_meh3594_notifications_map (generated)
++              - 'docs/CI_CATALOG.md'                    # test_ci_catalog (generated)
++              - 'docs/ARCHITECTURE.md'                  # test_meh3604_map_of_maps
++              - 'docs/DATA.md'                          # test_meh3604_map_of_maps
++              - 'docs/PRICING.md'                       # test_meh3179_pricing_mirror, test_meh3181_billing_summary
++              - 'docs/MIGRATIONS.md'                    # test_meh4275_migration_lock_timeout (runs the recipe in the doc)
++              - 'docs/analytics-events.tsv'             # test_meh4456_analytics_events
++              - 'docs/route-access-public.tsv'          # test_meh4454_route_access_map
++              - 'docs/env-registry.toml'                # test_meh4234_env_registry
++              - 'docs/mcp-tool-fingerprints.json'       # test_meh2109_mcp_contract
++              - 'docs/ci/*.tsv'                         # catalog.tsv, test-layers.tsv (test_ci_catalog)
++              - 'docs/data/retention.tsv'               # test_table_rules
++              - 'docs/release/action-map.md'            # test_action_map_complete
++              - 'docs/ops/recurring-checks.md'          # test_recurring_checks_drift
++              - 'frontend/e2e/webkit-core.txt'          # test_ci_catalog
++              - 'scripts/**/*.py'                       # script tests import a script by path (release/action_map, ci_catalog, test_related, code_index, mutation/*, ops/*, ios-sim/*, hooks/token_guard ...); test_meh3306 and test_meh2952 scan every .py here
++              - 'scripts/anonymize_restored_db.sql'     # test_restore_anonymize
++              - 'scripts/e2e/start-local-backend.sh'    # test_reset_staging
++              - 'scripts/checks/code-index-no-header-baseline.txt'  # test_meh3604_code_index
++              - '.claude/hooks/*.py'                    # test_agent_guardrails, test_pr_skills_gate, test_meh2952_is_test_guards
++              - '.claude/settings.json'                 # test_agent_guardrails (install_thread_settings reads it)
+             # MEH-3694 (Sapir 22/11): only THIS file. The frontend/backend jobs
+             # below are defined here, so an edit here can break them; an edit to
+             # e2e.yml, staging-health.yml or any other workflow cannot. Before,
+@@ -356,6 +418,7 @@
+               { R_BUILD: leg("Frontend build (Next.js)"),
+                 R_AI_SCAN: leg("AI artifact scan (build output)"),
+                 R_PYTEST: leg("Backend tests (pytest)"),
++                R_PYTEST_FE_READERS: leg("Frontend-reading tests (pytest, no DB)"),
+                 R_LINT_BACKEND: leg("Backend lint (ruff)"),
+                 R_SEED_COVERAGE: leg("Seed coverage contract (MEH-1706)"),
+                 R_BACKEND_MYPY: leg("Backend mypy (ratchet)"),
+@@ -368,6 +431,8 @@
+           if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY); fi
+           if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_BUILD R_AI_SCAN R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST); fi
+           if [ "$DEPS" = "true" ]; then need+=(R_PIP_AUDIT); fi
++          # MEH-3694: the no-DB leg runs only on a frontend-only stack (its `if:`).
++          if [ "$FE" = "true" ] && [ "$BE" != "true" ] && [ "$WF" != "true" ]; then need+=(R_PYTEST_FE_READERS); fi
+           first_missing() {
+             for k in "${need[@]}"; do
+               [ "$(jq -r --arg k "$k" '.[$k]' <<<"$prior")" = "missing" ] && { echo "$k"; return; }
+@@ -841,6 +906,60 @@
+           SMOKESHOW_GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+ 
+   # ─────────────────────────────────────────────
++  # JOB 2a: pytest-frontend-readers (MEH-3694, Sapir 18/12)
++  # Nine pytest files walk ALL of frontend/ source (new npm deps, outside
++  # hosts, env vars, ?from= tags, analytics events, module headers, test
++  # honesty …), so any UI PR can break them, while the `backend` filter keeps
++  # the full suite skipped on such a PR. This leg runs only those nine, with
++  # no Postgres: `--noconftest` skips tests/conftest.py, whose autouse
++  # fixtures build the schema; none of the nine uses a conftest fixture
++  # (measured 18/12: 61 passed in ~25 s with DATABASE_URL pointing at a
++  # closed port). When backend or workflows match, the full pytest leg runs
++  # these files anyway, so this one skips. The list and the reason:
++  # docs/ci/backend-filter-inputs.patch.md «Frontend-reading tests».
++  # ─────────────────────────────────────────────
++  pytest-frontend-readers:
++    name: Frontend-reading tests (pytest, no DB)
++    needs: changes
++    if: ${{ needs.changes.outputs.frontend == 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true' && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
++    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
++    timeout-minutes: 10
++
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++
++      - name: Set up uv
++        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
++        with:
++          version: "latest"
++          enable-cache: true
++          cache-dependency-glob: "backend/uv.lock"
++
++      - name: Install dependencies
++        run: uv sync --frozen
++        working-directory: backend
++
++      # DATABASE_URL points at a closed port on purpose: a test that starts
++      # needing the database fails here loudly instead of passing by luck.
++      - name: Run the nine frontend-reading tests (no database)
++        run: |
++          backend/.venv/bin/python -m pytest --noconftest \
++            tests/test_privacy_recipients.py \
++            tests/test_meh3604_code_index.py \
++            tests/test_meh4211_referrer_tags_allowlisted.py \
++            tests/test_meh4456_analytics_events.py \
++            tests/test_meh4459_launch_copy_blocker.py \
++            tests/test_meh3598_env_map.py \
++            tests/test_meh2952_is_test_guards.py \
++            tests/test_one_line_lists_guard.py \
++            tests/test_meh3295_test_honesty.py \
++            --tb=long --timeout=60
++        env:
++          PYTHONPATH: backend
++          SECRET_KEY: ci-test-secret-not-for-production
++          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:1/no-database
++
++  # ─────────────────────────────────────────────
+   # JOB 2b: seed-coverage (MEH-1706 chunk C)
+   # Runs backend/scripts/check_seed_coverage.py against the CI-local
+   # Postgres, seeded from scratch. Catches code drift — a surface added
+@@ -1274,6 +1393,7 @@
+       - build
+       - ai-artifact-scan
+       - pytest
++      - pytest-frontend-readers
+       - lint-backend
+       - seed-coverage
+       - env-drift
+@@ -1367,6 +1487,7 @@
+           R_BUILD: ${{ needs.build.result }}
+           R_AI_SCAN: ${{ needs.ai-artifact-scan.result }}
+           R_PYTEST: ${{ needs.pytest.result }}
++          R_PYTEST_FE_READERS: ${{ needs.pytest-frontend-readers.result }}
+           R_LINT_BACKEND: ${{ needs.lint-backend.result }}
+           R_SEED_COVERAGE: ${{ needs.seed-coverage.result }}
+           R_ENV_DRIFT: ${{ needs.env-drift.result }}
+@@ -1454,7 +1575,7 @@
+           # Only success / failure was carried over; `missing` fails check_ran.
+           if [ "$REUSE" = "true" ]; then
+             echo "Label / body event — heavy legs read from the earlier run of this commit: $PRIOR"
+-            for v in R_BUILD R_AI_SCAN R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT; do
++            for v in R_BUILD R_AI_SCAN R_PYTEST R_PYTEST_FE_READERS R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT; do
+               printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
+             done
+           fi
+@@ -1503,6 +1624,15 @@
+             echo "Frontend stack not touched — frontend checks not enforced."
+           fi
+ 
++          # MEH-3694: mirror the leg's own `if:`. On a frontend-only stack the
++          # full pytest leg is skipped, so the nine tests that read all of
++          # frontend/ must have run here. With backend or workflows touched
++          # the full suite ran them and this leg is `skipped` — not read.
++          if [ "$FRONTEND_TOUCHED" = "true" ] && [ "$BACKEND_TOUCHED" != "true" ] && [ "$WORKFLOWS_TOUCHED" != "true" ]; then
++            echo "Frontend-only stack — enforcing the frontend-reading pytest files:"
++            check_ran "Frontend-reading tests (pytest, no DB)" "$R_PYTEST_FE_READERS"
++          fi
++
+           if [ "$BACKEND_TOUCHED" != "true" ] && [ "$FRONTEND_TOUCHED" != "true" ] && [ "$WORKFLOWS_TOUCHED" != "true" ]; then
+             echo "Neither stack touched (docs-only) — only the stack-independent legs enforced."
+           fi

@@ -12,6 +12,7 @@ import uuid
 from typing import Any
 
 from sqlalchemy import (
+    and_,
     Boolean,
     CheckConstraint,
     Column,
@@ -44,6 +45,7 @@ class Product(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     name = Column(String(200), nullable=False)
     description = Column(Text)
@@ -182,6 +184,20 @@ class Product(Base):
     is_draft = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
+    # MEH-3926: the admin hid this product from a live page (wrong, duplicate
+    # or not fit to show), also on a page with an owner. NULL = shown. A
+    # hidden product is out of every public read exactly like a draft
+    # (Producer.products, search, ordering); the owner still sees it in her
+    # dashboard, marked, and cannot show it again herself. Only
+    # PUT /admin/producers/{id}/products/{product_id}/hidden sets it.
+    hidden_by_admin_at = Column(DateTime(timezone=True), nullable=True)
+
+    @classmethod
+    def on_public_page(cls) -> Any:
+        """MEH-3926: the SQL test for a product the public may see — not an
+        import draft (MEH-2312) and not hidden by the admin."""
+        return and_(cls.is_draft.is_(False), cls.hidden_by_admin_at.is_(None))
+
     # MEH-2312: the source store's image URL, kept for a future image import
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
     # DO NOT expose this in a public schema — it points at a third-party host.
@@ -205,6 +221,7 @@ class Product(Base):
         UUID(as_uuid=True),
         ForeignKey("catalog_connections.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # The item's id in the source (a SKU, a row id); unique per connection.
     external_id = Column(String(200), nullable=True)
@@ -536,6 +553,7 @@ class DeliveryArea(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     city = Column(String(100), nullable=False)
     min_order = Column(Integer)
@@ -765,6 +783,7 @@ class ProducerOffer(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     offer_type = Column(Text, nullable=False)
     # NULL together with threshold_unit = "no threshold"; > 0 when stated.

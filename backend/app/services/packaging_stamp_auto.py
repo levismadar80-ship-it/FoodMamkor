@@ -1,0 +1,121 @@
+# guard-ok: backend/pyproject.toml is edit-denied for this session; Sapir adds this file to [tool.mypy].files (MEH-4406 PR body).
+"""
+Module:   packaging_stamp_auto
+Purpose:  Approve a product's package stamp with no admin when the photo
+          plainly shows what the owner typed (Sapir 14/12/2026: «אוטומטי רק
+          כשהכול תואם»). Anything less stays 'pending' for the admin, as before.
+Touches:  products.packaging_stamp_status (pending → approved, one conditional
+          UPDATE) · Cloudinary over HTTPS and the Anthropic API (through
+          kashrut_cert_reader) · the admin's morning digest (AUTO section).
+Does NOT: reject: a doubtful reading leaves the stamp for the admin
+          (routers/admin_product_stamps.py), who still sees it in her list.
+          Does not touch the business's kashrut badge (ADR-022): a package
+          stamp is a product fact, never «כשר» for the business.
+Related:  services/packaging_stamp.py (owner writes → 'pending') ·
+          services/owner_page_writes.py (queues this after the save) ·
+          services/kashrut_cert_reader.py (fetch_cert_image, read_certificate).
+History:  MEH-4406 (creation, 14/12/2026).
+
+Fail-open toward review: no AI key, no budget, a photo that will not load or
+any error → nothing changes and the admin reviews it, exactly as before.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from typing import Any
+from uuid import UUID
+
+from app.services import admin_digest
+from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
+
+log = logging.getLogger(__name__)
+
+# The short words a stamp or an owner adds around the body's name.
+_FILLER = re.compile(r"^(בהשגחת|בהשגחה|השגחת|כשרות|תעודת)\s+")
+_MARKS = re.compile(r"[\"'״׳`.,:;()\-–־]")
+# Shorter than this, «contains» says nothing («בד» is in many names).
+MIN_NAME_LETTERS = 4
+
+
+def normalize_body(name: str | None) -> str:
+    """A kashrut body's name in one spelling: no quotes, dots or dashes, one
+    space between words, no leading «בהשגחת» / «כשרות», no «ה» on «רבנות»."""
+    text = _MARKS.sub(" ", name or "")
+    text = " ".join(text.split())
+    while True:
+        stripped = _FILLER.sub("", text)
+        if stripped == text:
+            break
+        text = stripped
+    return re.sub(r"(^|\s)הרבנות(\s|$)", r"\1רבנות\2", text)
+
+
+def bodies_match(typed: str | None, printed: str | None) -> bool:
+    """The owner's body and the printed one are the same body: equal after
+    normalize_body, or one holds the other whole (e.g. «בד״ץ העדה החרדית
+    ירושלים» and «בד"ץ העדה החרדית»), the shorter at least 4 letters."""
+    a, b = normalize_body(typed), normalize_body(printed)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    short, long_ = sorted((a, b), key=len)
+    letters = len(short.replace(" ", ""))
+    return letters >= MIN_NAME_LETTERS and f" {short} " in f" {long_} "
+
+
+def full_match(reading: dict[str, Any] | None, typed_body: str | None) -> bool:
+    """Everything agrees: the photo is a package stamp, a body is printed on
+    it, and it is the body the owner typed."""
+    if reading is None or reading.get("packaging_stamp") is not True:
+        return False
+    return bodies_match(typed_body, reading.get("issuer"))
+
+
+def auto_review_stamp(product_id: UUID, stamp_url: str, supervisor: str) -> bool:
+    """Background task queued after an owner save that left the stamp
+    'pending'. Returns True when it approved. Never raises."""
+    from app.config import settings
+    from app.database import SessionLocal
+    from app.models import Product
+
+    if not settings.anthropic_api_key:
+        return False  # nothing can read it: the admin reviews, as before
+    try:
+        image = fetch_cert_image(stamp_url)
+        reading = read_certificate(image, "") if image is not None else None
+        if not full_match(reading, supervisor):
+            return False
+        db = SessionLocal()
+        try:
+            # Only the exact photo and name that were read, still waiting:
+            # an owner edit in the meantime sent a new one to review.
+            updated = (
+                db.query(Product)
+                .filter(
+                    Product.id == product_id,
+                    Product.packaging_stamp_status == "pending",
+                    Product.packaging_stamp_url == stamp_url,
+                    Product.packaging_supervisor == supervisor,
+                )
+                .update(
+                    {"packaging_stamp_status": "approved"}, synchronize_session=False
+                )
+            )
+            if updated:
+                product = db.query(Product).filter(Product.id == product_id).first()
+                name = getattr(product, "name", "") if product else ""
+                admin_digest.defer_in(
+                    db,
+                    admin_digest.AUTO,
+                    f"חותמת כשרות על אריזה: {name} ({supervisor})",
+                )
+            db.commit()
+            return bool(updated)
+        finally:
+            db.close()
+    except Exception:  # noqa: BLE001 — a failed read leaves it for the admin
+        log.exception("[STAMP-AUTO] %s left for review", product_id)
+        return False

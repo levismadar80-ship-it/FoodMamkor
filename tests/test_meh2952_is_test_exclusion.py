@@ -22,6 +22,8 @@ they need their own GRANT revision first (MEH-2952, before chunk 4).
 from datetime import timedelta
 
 import pytest
+from fastapi import HTTPException
+from sqlalchemy import event
 
 from app.models import Experience, Favorite, FavoriteAlert, ProducerRecipe
 from app.config import settings
@@ -31,6 +33,7 @@ from app.routers.alerts import fire_alerts
 from app.data.cities import canonical_city
 from app.schemas.schemas import AlertContent
 from app.services import indexnow
+from app.services.producer_detail import producer_by_id_for_viewer
 from app.services.producer_listing import is_business_row
 from app.utils.clock import israel_today, utc_now
 from conftest import auth_header, make_producer, make_user
@@ -261,6 +264,48 @@ class TestThePage:
             ).status_code
             == 200
         )
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            ("approved", "producer", True),
+            ("hidden", "producer", False),
+            ("pending", "producer", False),
+            ("rejected", "producer", False),
+            ("draft", "producer", False),
+            ("approved", "organizer", False),
+        ],
+    )
+    def test_anonymous_id_miss_skips_detail_collections(self, db, pair, case):
+        # Performance contract for the anonymous pre-stream existence GET:
+        # a non-public row must be rejected without hydrating its detail
+        # collections. Keep an actual public control on the same service path.
+        control, hidden = pair
+        status, kind, is_test = case
+        hidden.status = status
+        hidden.kind = kind
+        hidden.is_test = is_test
+        db.commit()
+        control_id, hidden_id = control.id, hidden.id
+        db.expire_all()
+        connection = db.connection()
+        statements = []
+
+        def record(*args):
+            statement = args[2]
+            if statement.lstrip().upper().startswith("SELECT"):
+                statements.append(statement)
+
+        event.listen(connection, "before_cursor_execute", record)
+        try:
+            with pytest.raises(HTTPException) as rejected:
+                producer_by_id_for_viewer(db, hidden_id, None)
+            assert rejected.value.status_code == 404
+            assert len(statements) == 1
+        finally:
+            event.remove(connection, "before_cursor_execute", record)
+
+        assert producer_by_id_for_viewer(db, control_id, None).id == control_id
 
     def test_page_view_gate_agrees_with_the_get(self, client, db, pair):
         control, hidden = pair

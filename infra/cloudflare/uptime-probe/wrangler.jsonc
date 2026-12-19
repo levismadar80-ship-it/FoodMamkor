@@ -1,0 +1,13 @@
+{
+  // MEH-2202: production uptime probe on a Cloudflare cron (see worker.js header).
+  "name": "uptime-probe",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": false,
+  // :15 and :45, between the GitHub workflow's :00 and :30 ticks.
+  "triggers": { "crons": ["15,45 * * * *"] },
+  "vars": { "GITHUB_REPO": "levismadar80-ship-it/FoodMamkor" },
+  // Secret, set once: npx wrangler secret put GITHUB_TOKEN (or dashboard →
+  // Settings → Variables and Secrets).
+  "observability": { "enabled": true }
+}

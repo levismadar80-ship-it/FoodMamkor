@@ -41,6 +41,7 @@ from app.schemas.schemas import (
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
 from app.services.customer_questions import (
+    asked_questions,
     attach_customer_questions,
     missing_questions,
 )  # MEH-4463
@@ -82,11 +83,10 @@ from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: mov
 from app.services.owner_products import (  # MEH-3569
     apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
     own_product_or_404,
-    remove_synced_product,  # ADR-044 §7
-    synced_from_live_source,
 )
 from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
     create_owner_product,
+    delete_owner_product,
     set_owner_availability,
     update_owner_product,
 )
@@ -195,7 +195,9 @@ def set_dismissed_hint(
     value = set_dismissed(producer, data.key, data.dismissed)
     db.commit()
     return DismissHintOut(
-        dismissed_hints=value, customer_questions_missing=missing_questions(producer)
+        dismissed_hints=value,
+        customer_questions_missing=missing_questions(producer),
+        customer_questions_asked=asked_questions(producer),
     )
 
 
@@ -448,28 +450,5 @@ def delete_my_product(
     db: Session = Depends(get_db),
 ) -> None:
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
-
-    if synced_from_live_source(db, product):
-        # ADR-044 §7: a source keeps sending this item; deleting the row would
-        # bring it back as a new draft on the next sync. Hide it, keep the
-        # row and its photo.
-        remove_synced_product(product)
-        db.commit()
-        return
-
-    # MEH-375 (YF-2): capture image_url BEFORE db.delete; destroy after
-    # commit per the external-cleanup rule. Truthy guard skips the
-    # logger spam for products that never had an image.
-    old_image_url = product.image_url
-
-    db.delete(product)
-    db.commit()
-
-    if old_image_url:
-        from app.cloudinary_utils import destroy_image
-
-        destroy_image(
-            old_image_url,  # type: ignore[arg-type, unused-ignore]
-            context="producer_me.delete_my_product image",
-            db=db,  # MEH-3247
-        )
+    # Moved to services/owner_page_writes.py, shared with the owner MCP tool.
+    delete_owner_product(db, product)
