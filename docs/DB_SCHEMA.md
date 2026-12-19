@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-92 tables, 1141 columns.
+93 tables, 1151 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -90,6 +90,7 @@
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
+| `product_order_slot_alerts` | 10 | producers, users |
 | `product_orders` | 48 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
@@ -1890,6 +1891,29 @@
 - `ix_product_order_repeats_pickup_location_id` (pickup_location_id)
 - `ix_product_order_repeats_producer_state` (producer_id, state)
 - `ix_product_order_repeats_user_id` (user_id)
+
+### `product_order_slot_alerts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | cookies |
+| `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | cookies |
+| `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | cookies |
+| `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | cookies |
+| `location_key` | `VARCHAR(36)` | NOT NULL | app: `''` |  | cookies |
+| `zone_name` | `VARCHAR(40)` | NOT NULL | app: `''` |  | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
+
+**UNIQUE**
+
+- `uq_product_order_slot_alerts_user_slot`: (user_id, producer_id, slot_start, fulfilment, location_key, zone_name)
+
+**Indexes**
+
+- `ix_product_order_slot_alerts_producer_id` (producer_id)
 
 ### `product_orders`
 

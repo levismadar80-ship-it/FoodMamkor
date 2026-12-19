@@ -273,7 +273,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             (this arm returns early), so only ONE heart mounts per render.
             MEH-2671: top-end corner, order heart → share → bell. */}
         {producerId && (
-          <div className="absolute top-3 end-3 z-10 lg:hidden flex items-center gap-2">
+          <div className="absolute top-3 end-3 z-10 lg:hidden flex items-center gap-1">
             {/* MEH-2916: the phone's hero heart and share are the mobile twins
                 of the desktop row in ProducerHeader, and come out for the same
                 reason in the owner's preview — a shared link 404s for the
@@ -475,7 +475,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         components/ui/overlay-icon-button.js — a 32px face in a 44px hit area (MEH-3115) —
         so they match by construction rather than by copied class strings. */}
     {producerId && (
-      <div className="absolute top-3 end-3 z-20 lg:hidden flex items-center gap-2">
+      <div className="absolute top-3 end-3 z-20 lg:hidden flex items-center gap-1">
         {/* MEH-2964: the IMAGED arm's copy of the hero actions. The imageless
             arm above was gated when the preview shipped (MEH-2916) and this
             one was not — that card's probe fixture had `images: []`, so only
