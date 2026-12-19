@@ -465,6 +465,46 @@ class ProductOrderTomorrowV2(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderTomorrowV3(WhatsAppTemplate):
+    """To the buyer of a PICKUP order, the day before: v2's text plus a line
+    asking her to confirm, and a quick-reply button (META_BUTTONS) (Sapir
+    15/12, after Ontopo's day-before arrival confirmation). A tap comes back
+    to the webhook as a `button` message carrying `payload`, and
+    services/product_order_arrival.py marks the order «אישרו בוואטסאפ שיגיעו לאסוף».
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name]; the
+    button text is META_BUTTONS[name]. A delivery order keeps v2: the button
+    says «לאסוף».
+    """
+
+    name: ClassVar[str] = "product_order_tomorrow_v3"
+    meta_category: ClassVar[str] = "UTILITY"  # about her own order
+    business_name: str
+    fulfilment: str
+    starts: str
+    ends: str
+    link: str
+    # Not a body parameter: the quick-reply button's payload, the order id.
+    payload: str
+
+    def to_components(self) -> list[dict[str, object]]:
+        # REUSES: FavoriteAlertHeV1.to_components — a button param that is not
+        # a body param, so the base builder (all fields → body) is not used.
+        body = [self.business_name, self.fulfilment, self.starts, self.ends, self.link]
+        return [
+            {
+                "type": "body",
+                "parameters": [{"type": "text", "text": value} for value in body],
+            },
+            {
+                "type": "button",
+                "sub_type": "quick_reply",
+                "index": 0,
+                "parameters": [{"type": "payload", "payload": self.payload}],
+            },
+        ]
+
+
 class ProductOrderCustomV1(WhatsAppTemplate):
     """To the business: a custom request («משהו שלא ברשימה?») waits for a price.
 
