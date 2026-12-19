@@ -408,7 +408,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     UI: both gates green on the head · phone + desktop screenshots (rule 38
     sizes), compressed,
     **read** by CC, uploaded to the card's evidence folder and linked with a
-    `Screenshots:` line — never committed (MEH-3534, testing.md «QA
+    `Screenshots:` line — the `PR screenshots` job's artifact link counts
+    (rule 38) — never committed (MEH-3534, testing.md «QA
     screenshots live outside the repo») · VRT clean (add
     the `run-e2e` label to get the run, MEH-2779) or each re-baselined PNG
     reviewed · say when only Chromium covered it. Rules 22 and 30 and the
@@ -572,7 +573,16 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     screenshot sizes; with
     the protection-bypass headers of testing.md) — if no preview arrives
     (quota, cancelled, unreachable), from CC's own local production build, and
-    the PR says so; (3) every reviewer / CI-bot comment newer than the last push
+    the PR says so. **Automatic (Topaz 18/12/2026):** on every ready PR, `.github/workflows/pr-screenshots.yml`
+    captures these two sizes of the most-affected pages from the PR's own
+    build, keeps one PR comment linking them (`scripts/ci/pr-screenshots.mjs`;
+    pick pages with a `Screenshot pages: /a, /b` body line) and posts the
+    status `PR screenshots` on the head (green only for a 2xx shot that ended
+    on the asked page, in WebKit 390 and Chromium 1280; a dynamic page needs a
+    real URL on that line). Nobody captures by hand: the comment's artifact
+    link goes on the `Screenshots:` line. The status is not a queue condition
+    yet (rollout after a pilot, review on #6820); a VRT diff still fails its
+    own spec; (3) every reviewer / CI-bot comment newer than the last push
     answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
     answered; (5) every Hebrew string diffed against the card's approved table
     (generic UI copy excepted, rule 22).
