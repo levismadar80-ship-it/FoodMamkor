@@ -643,16 +643,19 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const history = searchSheet(page).getByTestId("hero-search-history");
     await expect(history).toBeVisible(FIRST_PAINT);
     await expect(history).toContainText(HERO_SEARCH.recent_heading);
-    await expect(history.getByRole("option"), "MAX_RECENT = 5 (HeroSearch.jsx:24)").toHaveCount(5);
-    await history.getByRole("option").first().click();
+    // Sapir 13/12: popular categories follow the recent ones in the same list.
+    const recent = history.getByRole("option").filter({ hasNot: page.getByTestId("hero-search-popular") });
+    await expect(recent, "MAX_RECENT = 5 (HeroSearch.jsx:24)").toHaveCount(5);
+    await recent.first().click();
     await expect(page).toHaveURL(new RegExp(`/producers\\?q=${encodeURIComponent(stored[0])}`));
   });
 
   // MT:MEH-99:2 — MEH-3257 (Sapir 14/11): «חיפושים פופולריים» is gone.
-  //   With no recent searches, focusing the empty field opens nothing and asks
-  //   the server for nothing. The stub still answers /search/trending with
-  //   rows, so a fetch that came back would render them and fail the count.
-  test("with no recent searches the empty field opens no dropdown", async ({ page }) => {
+  //   With no recent searches, focusing the empty field shows no recent rows
+  //   and asks the server for no trending searches. The stub still answers
+  //   /search/trending with rows, so a fetch that came back would render them.
+  //   Sapir 13/12: the list may hold popular categories (from /categories).
+  test("with no recent searches the empty field shows no recent or trending rows", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { trending: ["מחמצת", "עיזים"] });
@@ -663,7 +666,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await openSearch(page);
     await heroSearch(page).click();
     expect(await trendingCall, "no /search/trending request after focus").toBe("none");
-    await expect(searchSheet(page).getByTestId("hero-search-history")).toHaveCount(0);
+    const options = searchSheet(page).getByTestId("hero-search-history").getByRole("option");
+    await expect(options.filter({ hasNot: page.getByTestId("hero-search-popular") })).toHaveCount(0);
+    await expect(searchSheet(page).getByText(HERO_SEARCH.recent_heading)).toHaveCount(0);
   });
 
   // MT:MEH-99:3 + MT:MEH-99:8 — one character fires NOTHING; two characters fire

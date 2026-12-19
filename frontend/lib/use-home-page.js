@@ -11,6 +11,7 @@ import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewe
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getUserLocation, roundCoord } from "@/lib/user-location";
+import { rememberNearMe, rememberedNearMe } from "@/lib/home-near-me";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
@@ -389,7 +390,15 @@ export function useHomePage({
     // fetch that the server never made, so the skip is conditional on there
     // being no params — not merely on initialProducers being present.
     const serverCoversThisLoad = Boolean(initialProducers) && Object.keys(initParams).length === 0;
-    if (!serverCoversThisLoad) {
+    // Sapir 13/12: a visitor who left the page on «קרוב אליי» comes back to
+    // the businesses near her, from the fix she already gave (no prompt). Only
+    // with no filter in the URL. The server cannot know where she is, so the
+    // near list replaces the default one after load, in the same slot.
+    const nearMe = Object.keys(initParams).length === 0 ? rememberedNearMe() : null;
+    if (nearMe) {
+      setGeoFilter(nearMe);
+      loadProducersGeo(nearMe.lat, nearMe.lng, initChips, { allowExpansion: true, filtersState: initFilters, quiet: true });
+    } else if (!serverCoversThisLoad) {
       loadProducers(initParams);
     }
     // MEH-607: on error, set `{}` (not leave `null`) so statsLoaded flips
@@ -765,7 +774,7 @@ export function useHomePage({
   //     Sapir's decision, 26/08.
   // MEH-3080: `filtersState` is an option for the same stale-closure reason as
   // `chipsState`: a category tap calls this before setFilters has landed.
-  const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters } = {}) => {
+  const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters, quiet = false } = {}) => {
     setGeoLoading(true);
     setProducersLoading(true);
     const chipParams = buildChipParams(chipsState);
@@ -800,9 +809,15 @@ export function useHomePage({
           return;
         }
         // Empty even at the widened radius → abandon geo, show everything.
+        rememberNearMe(false);
         setGeoFilter(null);
-        loadProducers({ ...catParam, ...chipParams });
-        showToast.info(t("home.producers.geo_empty"));
+        // Sapir 13/12 (Wolt / Airbnb never leave an empty page): «כולם», but
+        // the nearest first (sort=distance has no radius, MEH-1829), so the
+        // top of the list is still the best answer to «קרוב אליי».
+        loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
+        // On a remembered «קרוב אליי» (mount, quiet) no toast pops on load:
+        // the inline notice below says the same thing without a tap to cause it.
+        if (!quiet) showToast.info(t("home.producers.geo_empty"));
         // MEH-1282 (GAP A): persist the outcome inline — the toast alone left
         // the final state indistinguishable from "nothing happened".
         setGeoEmptyNotice(true);
@@ -819,6 +834,7 @@ export function useHomePage({
   // (lat/lng are intentionally NOT persisted — over-engineering guard), and
   // scroll to the grid.
   const applyGeoFilter = ({ lat, lng }) => {
+    rememberNearMe(true);
     // MEH-1645: the day rides the city filter — geo mode clears both.
     const newFilters = { ...filters, delivery_city: "", delivery_days: [] };
     setFilters(newFilters);
@@ -832,24 +848,29 @@ export function useHomePage({
   // immediately; otherwise the click IS explicit consent, so we prompt the
   // browser directly. PERMISSION_DENIED (code 1) falls back to the existing
   // city modal; technical failures (codes 2/3) toast and stay put.
-  const handleNearMe = async () => {
+  // Sapir 14/12: the location screen stays open while the browser looks, and
+  // shows a denial in place. So the press reports how it ended: "ok", or
+  // "denied" / "failed". With `{ inPlace: true }` the caller shows the
+  // failure itself, and no second dialog or toast opens over it.
+  /** @param {{ inPlace?: boolean }} [opts] @returns {Promise<"ok" | "denied" | "failed">} */
+  const handleNearMe = async ({ inPlace = false } = {}) => {
     // MEH-1293: idempotence guard — if a geo filter is already active, another
     // near-me click must NOT re-fetch or re-write history (that was the
     // multi-click storm). Just re-scroll to the already-filtered grid. The
     // chip ✕ (handleClearLocation) stays the only reset path.
     if (geoFilter) {
       scrollToProducers();
-      return;
+      return Promise.resolve("ok");
     }
     const cached = getUserLocation();
     if (cached) {
       applyGeoFilter(cached);
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
-      return;
+      return Promise.resolve("ok");
     }
     if (!canLocate()) {
-      setLocationModalOpen(true);
-      return;
+      if (!inPlace) setLocationModalOpen(true);
+      return "failed";
     }
     setGeoLoading(true);
     // getDeviceFix keeps the (rounded) fix, so card distance labels light up
@@ -857,20 +878,25 @@ export function useHomePage({
     const fix = await getDeviceFix();
     if ("error" in fix) {
       setGeoLoading(false);
-      if (fix.error === "denied") setLocationModalOpen(true);
-      else showToast.info(t("home.hero.geo_failure"));
-      return;
+      const denied = fix.error === "denied";
+      if (!inPlace) {
+        if (denied) setLocationModalOpen(true);
+        else showToast.info(t("home.hero.geo_failure"));
+      }
+      return denied ? "denied" : "failed";
     }
     // MEH-3219 (B17): round before it is sent to the API.
     const latitude = roundCoord(fix.lat);
     const longitude = roundCoord(fix.lng);
     applyGeoFilter({ lat: latitude, lng: longitude });
     loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
+    return "ok";
   };
 
   const handleCitySelected = (city) => {
     setUserCity(city);
     // MEH-1269: an explicit city choice exits geo mode (chip swaps geo → city).
+    rememberNearMe(false);
     setGeoFilter(null);
     // MEH-1282: a city choice supersedes the empty-near-me notice.
     setGeoEmptyNotice(false);
@@ -970,6 +996,7 @@ export function useHomePage({
   // ✕. Clears both modes (mutually exclusive, so at most one is set) and
   // reloads keeping any category + chip filters intact.
   const handleClearLocation = () => {
+    rememberNearMe(false);
     setGeoFilter(null);
     // MEH-1282: clearing the location filter also clears the empty-near-me notice.
     setGeoEmptyNotice(false);
