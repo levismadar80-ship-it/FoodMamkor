@@ -770,6 +770,11 @@
     }
   },
   "common": {
+    "date_field": {
+      "choose": "בחירת תאריך",
+      "clear": "הסרת התאריך",
+      "cancel": "סגירה"
+    },
     "weighed_line": {
       "kg": "{kg} ק״ג {name}",
       "grams": "{grams} גרם {name}"
