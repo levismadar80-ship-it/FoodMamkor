@@ -43,6 +43,7 @@ from app.services.mcp_directory import (
     site_url,
 )
 from app.services.producer_listing import is_business
+from app.services.group_buy_pickup_text import is_delivery_only
 from app.utils.clock import israel_iso, israel_today
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -145,7 +146,13 @@ def _coord(value: Any) -> float | None:
 def _sign_up(method: str | None, url: str | None) -> dict[str, Any]:
     """How a person signs up, as the page offers it (MEH-2763 methods).
     site_form = on the item's own page (its url); external_url = the link."""
-    return {"method": method or "site_form", "url": url or None}
+    method = method or "site_form"
+    # The page follows the link only for external_url; a link left over from an
+    # earlier method is not shown there, so it is not handed to the agent either.
+    return {
+        "method": method,
+        "url": (url or None) if method == "external_url" else None,
+    }
 
 
 def _event_row(ev: Any) -> dict[str, Any]:
@@ -336,6 +343,12 @@ def _group_buy_pickup(data: dict[str, Any]) -> dict[str, Any] | None:
     """The pickup branch as public as the page makes it (location_out already
     drops the street of an approximate branch), its window and note; None for
     a buy with none of them (delivery only)."""
+    # A delivery-only buy (the same test as the page and the reminders) shows no
+    # pickup branch and no pickup window, even if one was saved.
+    if is_delivery_only(
+        data["pickup_note"], data["delivery_note"], data["fulfillment_note"]
+    ):
+        return None
     place = data["pickup_location"] or {}
     pickup = {
         "place": place.get("label"),
