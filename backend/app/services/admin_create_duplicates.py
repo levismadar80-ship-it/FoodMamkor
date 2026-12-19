@@ -51,14 +51,7 @@ def refuse_duplicate_create(db: Session, data: Any) -> None:
             text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
             {"k": LOCK_KEY},
         )
-    candidate = identity_of(
-        phones=[data.phone, data.secondary_phone],
-        emails=[data.contact_email],
-        instagram=data.instagram,
-        website=data.website,
-        facebook=data.facebook,
-    )
-    matches = identity_matches(db, candidate)
+    matches = duplicate_matches(db, data)
     if not matches:
         return
     raise HTTPException(
@@ -67,15 +60,29 @@ def refuse_duplicate_create(db: Session, data: Any) -> None:
             "code": DUPLICATE_CODE,
             "message": "נראה שכבר יש באתר עמוד לבית העסק הזה.",
             "total": len(matches),
-            "matches": [
-                {
-                    "id": str(m.producer_id),
-                    "name": m.name,
-                    "status": m.status,
-                    "owner_email": m.owner_email,
-                    "reasons": m.reasons,
-                }
-                for m in matches[:MAX_SHOWN]
-            ],
+            "matches": matches[:MAX_SHOWN],
         },
     )
+
+
+def duplicate_matches(db: Session, data: Any) -> list[dict[str, Any]]:
+    """The businesses that share a strong signal with `data`, strongest
+    first. Read-only and unlocked: the admin MCP preview shows them before
+    the confirm, and the create above checks again under its lock."""
+    candidate = identity_of(
+        phones=[getattr(data, "phone", None), getattr(data, "secondary_phone", None)],
+        emails=[getattr(data, "contact_email", None)],
+        instagram=getattr(data, "instagram", None),
+        website=getattr(data, "website", None),
+        facebook=getattr(data, "facebook", None),
+    )
+    return [
+        {
+            "id": str(m.producer_id),
+            "name": m.name,
+            "status": m.status,
+            "owner_email": m.owner_email,
+            "reasons": m.reasons,
+        }
+        for m in identity_matches(db, candidate)
+    ]

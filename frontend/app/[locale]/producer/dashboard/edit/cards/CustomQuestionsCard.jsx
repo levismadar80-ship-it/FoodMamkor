@@ -10,6 +10,7 @@
  *           its own file; the per-change history is in the comments below.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -22,6 +23,7 @@ import Input from "@/components/ui/Input";
 import { ViewOnPageLink } from "../cards";
 import { resolveProducerQuestions } from "@/lib/resolved-questions";
 import Button from "@/components/ui/Button";
+import SHARED from "@/lib/server-constants.json";
 
 // ============================================================
 // MEH-210 Phase 2: custom WhatsApp question chips
@@ -180,7 +182,7 @@ export function CustomQuestionsCard({
             key={i}
             type="text"
             value={q}
-            maxLength={80}
+            {...serverTextLimit(SHARED.custom_question_max)}
             onChange={(e) => {
               const updated = [...questions];
               updated[i] = e.target.value;

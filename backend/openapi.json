@@ -3291,6 +3291,53 @@
         "title": "BulkActionOut",
         "type": "object"
       },
+      "BulkOfferOut": {
+        "description": "A business's quantity price from one open group buy (Topaz 16/12):\none order of at least `min_units` pays `price_per_unit`. Set by\noffer_supply.attach_bulk_offers on GET /producers only.",
+        "properties": {
+          "group_buy_id": {
+            "format": "uuid",
+            "title": "Group Buy Id",
+            "type": "string"
+          },
+          "min_units": {
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price_per_unit": {
+            "title": "Price Per Unit",
+            "type": "string"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "group_buy_id",
+          "min_units",
+          "price_per_unit"
+        ],
+        "title": "BulkOfferOut",
+        "type": "object"
+      },
       "BusinessCustomerOut": {
         "description": "MEH-3561: one customer of the business, grouped by phone.",
         "properties": {
@@ -3732,7 +3779,7 @@
         "type": "object"
       },
       "BusinessSuggestionCreate": {
-        "description": "Public body for POST /business-suggestions (MEH-2633).\n\nA visitor suggesting a business that is not on Mehamakor yet. The row it\nproduces is an ordinary OutreachLead with source=\"community\" — nothing is\npublished, and the business still registers itself and passes manual\napproval + the licence check.\n\nField rules worth stating, because each one is a decision:\n\n- `city` is REQUIRED on a community suggestion; an own-business request\n  may leave it out (MEH-4399, `_require_one_contact`). REUSES `clean_display_city` (:259), so it gets the\n  same bleach + >=1-letter floor as the registration form's city; \"בת ים\"\n  and \"לוד\" clear a 1-letter floor where the >=3 used for names would not.\n- `instagram` / `phone` / `website`: at least ONE is required, enforced by\n  `_require_one_contact` below — without a way to reach the business the\n  suggestion is unactionable, which is the whole point of the queue. The\n  error text is the approved `<hebrew_copy>` string verbatim.\n- `company` is a HONEYPOT. No human sees it (Chunk B hides it from sighted\n  users AND from screen readers), so any value at all means a bot. The\n  router answers 201 and stores nothing — never a 4xx, which would tell\n  the bot what tripped it.\n- `suggester_email` is still ACCEPTED but IGNORED by the router since\n  MEH-2642: the stored address is the signed-in, verified account's only.\n  It stays in the schema so an old client does not 422. DO NOT wire it\n  back in — a typed address is unverified (MEH-2642). It is still\n  normalised through `_normalize_contact_email` (:342) and never echoed.\n\n`Field(max_length=…)` sits at field level on `instagram` / `suggester_name`\n/ `reason`, whose separate `@field_validator`s may return None. That is\nsafe, and deliberately NOT the Annotated form: an `AfterValidator` inside\nthe annotation would have the cap applied to the validator's OUTPUT and\nblow up with \"Unable to apply constraint 'max_length' to supplied value\nNone\" (the trap documented at :640-652). `suggester_email` carries no\nfield-level cap for the same reason in reverse — its validator is\nmode=\"before\", so a cap would land after it.",
+        "description": "Public body for POST /business-suggestions (MEH-2633).\n\nA visitor suggesting a business that is not on Mehamakor yet. The row it\nproduces is an ordinary OutreachLead with source=\"community\" — nothing is\npublished, and the business still registers itself and passes manual\napproval + the licence check.\n\nField rules worth stating, because each one is a decision:\n\n- `city` is REQUIRED on a community suggestion; an own-business request\n  may leave it out (MEH-4399, `_require_one_contact`). REUSES `clean_display_city` (:259), so it gets the\n  same bleach + >=1-letter floor as the registration form's city; \"בת ים\"\n  and \"לוד\" clear a 1-letter floor where the >=3 used for names would not.\n- `instagram` / `phone` / `website`: at least ONE is required, enforced by\n  `_require_one_contact` below — without a way to reach the business the\n  suggestion is unactionable, which is the whole point of the queue. The\n  error text is the approved `<hebrew_copy>` string verbatim.\n- `company` is a HONEYPOT. No human sees it (Chunk B hides it from sighted\n  users AND from screen readers), so any value at all means a bot. The\n  router answers 201 and stores nothing — never a 4xx, which would tell\n  the bot what tripped it.\n- `suggester_email` is still ACCEPTED but IGNORED by the router since\n  MEH-2642: the stored address is the signed-in, verified account's only.\n  It stays in the schema so an old client does not 422. DO NOT wire it\n  back in — a typed address is unverified (MEH-2642). It is still\n  normalised through `_normalize_contact_email` (:342) and never echoed.\n\n`Field(max_length=…)` sits at field level on `suggester_name`\n/ `reason` (`instagram` is capped after normalising, in its validator),\nwhose separate `@field_validator`s may return None. That is\nsafe, and deliberately NOT the Annotated form: an `AfterValidator` inside\nthe annotation would have the cap applied to the validator's OUTPUT and\nblow up with \"Unable to apply constraint 'max_length' to supplied value\nNone\" (the trap documented at :640-652). `suggester_email` carries no\nfield-level cap for the same reason in reverse — its validator is\nmode=\"before\", so a cap would land after it.",
         "properties": {
           "city": {
             "anyOf": [
@@ -13648,6 +13695,14 @@
             "title": "Cancel Cutoff Hours",
             "type": "integer"
           },
+          "full_slots": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderMenuSlotOut"
+            },
+            "title": "Full Slots",
+            "type": "array"
+          },
           "lead_time_hours": {
             "title": "Lead Time Hours",
             "type": "integer"
@@ -18335,6 +18390,16 @@
             "title": "Avg Rating",
             "type": "number"
           },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "business_days_waiting": {
             "default": 0,
             "title": "Business Days Waiting",
@@ -20881,6 +20946,16 @@
             "title": "Avg Rating",
             "type": "number"
           },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -21939,6 +22014,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 254,
                 "type": "string"
               },
               {
@@ -21993,6 +22069,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
@@ -24039,6 +24125,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
@@ -29344,6 +29440,95 @@
         "title": "ProposeChangeIn",
         "type": "object"
       },
+      "PushEndpoint": {
+        "additionalProperties": false,
+        "description": "Which browser: the body of DELETE.",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushEndpoint",
+        "type": "object"
+      },
+      "PushKeys": {
+        "additionalProperties": false,
+        "properties": {
+          "auth": {
+            "maxLength": 100,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+={0,2}$",
+            "title": "Auth",
+            "type": "string"
+          },
+          "p256dh": {
+            "maxLength": 200,
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9_-]+={0,2}$",
+            "title": "P256Dh",
+            "type": "string"
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "title": "PushKeys",
+        "type": "object"
+      },
+      "PushStatusOut": {
+        "properties": {
+          "subscribed": {
+            "title": "Subscribed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscribed"
+        ],
+        "title": "PushStatusOut",
+        "type": "object"
+      },
+      "PushSubscriptionIn": {
+        "additionalProperties": false,
+        "description": "The browser's subscription. `expirationTime` comes with toJSON() and\nis not kept (the push services send null, and a 410 says when it ends).",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "expirationTime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expirationtime"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeys"
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "title": "PushSubscriptionIn",
+        "type": "object"
+      },
       "RecoveryCodes": {
         "properties": {
           "recovery_codes": {
@@ -32563,6 +32748,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 254,
                 "type": "string"
               },
               {
@@ -53693,6 +53879,139 @@
           }
         ],
         "summary": "Put Product Ordering",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/push-subscription": {
+      "delete": {
+        "description": "Turn it off for this browser. Only a row of the caller's own business\nis removed; another business's browser is left as it is (204 either\nway, so the answer does not say whether the endpoint exists).",
+        "operationId": "remove_push_subscription_producers_me_push_subscription_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "get": {
+        "description": "Whether this browser hears this business's new orders.",
+        "operationId": "read_push_subscription_producers_me_push_subscription_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "endpoint",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Endpoint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "post": {
+        "description": "Turn on «התראה על הזמנה חדשה, גם כשהאתר סגור» for this browser.",
+        "operationId": "save_push_subscription_producers_me_push_subscription_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Push Subscription",
         "tags": [
           "product-orders"
         ]
