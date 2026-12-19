@@ -168,7 +168,7 @@ export default function ReviewInviteCard(p) {
       data-testid={testId || "reviews-write-hint"}
       data-mode={mode}
     >
-      <div className="flex items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-3.5">
         <span
           className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-background-alt text-fg-muted"
           aria-hidden="true"

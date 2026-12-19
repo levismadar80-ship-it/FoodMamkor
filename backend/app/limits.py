@@ -38,6 +38,9 @@ MAX_OPEN_GROUP_BUYS = 30
 MAX_STAFF = 5
 # MEH-4424: extra places a business's new orders go (ADR-045 §2).
 MAX_ORDER_DESTINATIONS = 5
+# MEH-4650: browsers (phones, computers) that hear a business's new orders by
+# Web Push — the owner's and her staff's, a few each.
+MAX_PUSH_DEVICES = 20
 # MEH-3617: sizes or flavours of ONE product (product_variants).
 MAX_VARIANTS_PER_PRODUCT = 10
 # MEH-4572: a business's add-on groups (product_option_groups), shared by its
@@ -114,6 +117,8 @@ _CAP_DETAIL = {
     # MEH-4569: same shape as the siblings (Sapir 13/11, generic copy 26/11).
     "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בעמוד. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
+    # MEH-4650: the 13/11 structure («אותו מבנה גם לשאר הסוגים»).
+    "push_devices": f"הגעתם ל-{MAX_PUSH_DEVICES} מכשירים עם התראות, וזה המקסימום. כדי להוסיף את המכשיר הזה, מכבים את ההתראות באחד המכשירים האחרים.",
     "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
 
@@ -155,6 +160,7 @@ CAPS = {
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
     "posts": MAX_LIVE_POSTS,
+    "push_devices": MAX_PUSH_DEVICES,
 }
 
 
@@ -190,6 +196,9 @@ OWNED_TABLE_CAPS = {
     # MEH-4569: live ones; an expired post is deleted 90 days after expiry by
     # the daily retention purge (services/retention_purge.py).
     "producer_posts": "posts",
+    # MEH-4650: one row per browser; a dead one is deleted when the push
+    # service answers 404/410.
+    "business_push_subscriptions": "push_devices",
 }
 
 OWNED_TABLE_EXEMPT = {
@@ -225,6 +234,7 @@ OWNED_TABLE_EXEMPT = {
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
     "social_posts": "system-written (MEH-3325): a row is made only when a consenting business is approved, at most one queued row per business (uq_social_posts_one_queued) and one queued or published post per Israel day (uq_social_posts_one_per_day); no route writes it",
+    "product_order_slot_alerts": "a buyer's requests, not the business's: at most MAX_OPEN_SLOT_ALERTS (10) per account (services/product_order_slot_alerts.py), one per slot, and each row is deleted when its email is owed or its slot begins (the 2-minute order tick)",
     "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order / product order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
 }
 

@@ -979,7 +979,7 @@ _EVENT_PROPS: dict[str, Any] = {
     "event_date": {"type": "string", "format": "date", "maxLength": 10},
     "event_time": _TIME,
     "end_time": _TIME,
-    "location": {"type": "string", "maxLength": 200},
+    "location": {"type": "string", "maxLength": 300},  # MEH-4443: events.location
     "city": {"type": "string", "maxLength": 100},
     "category": {"type": "string", "enum": sorted(VALID_CATEGORIES)},
     "price": {"type": "integer", "minimum": 0, "maximum": 100000},

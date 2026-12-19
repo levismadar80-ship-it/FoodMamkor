@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { pickDate, expectDate } from "../_pick-date";
 
@@ -177,8 +178,8 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   const unstubbed: string[] = [];
   let dashboardCalls = 0;
 
+  await signInAs(page, "admin");
   await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
     localStorage.setItem("cookieConsent", "essential");
   });
   await page.route((u) => /\/api\//.test(u.pathname), (r) => {

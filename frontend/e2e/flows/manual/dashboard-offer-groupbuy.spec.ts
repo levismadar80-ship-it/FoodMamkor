@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from "../_cloudinary-stub";
 import { pickDate } from "../_pick-date";
+import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import { setTime, timeField } from "../_time-select";
 
@@ -83,7 +84,7 @@ async function stubEdit(page: Page, opts: { profile?: Record<string, unknown>; w
   const writes = opts.writes;
   let lastPut: Record<string, unknown> = {};
   const json = (r: Route, s: number, b: unknown) => r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/api/group-buys**", (r) => json(r, 200, []));

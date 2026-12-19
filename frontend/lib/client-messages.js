@@ -132,6 +132,9 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
   "cart": ["cart", "common", "group_buys", "handover_choice", "map", "opening_hours"],
+  // MEH-4615: /categories, a server page; categoryLabel and the group headings
+  // read these (its loading / not-found screens sit under the same layout).
+  "categories": ["cuisine", "filter_axes", "kashrut", "map_category_chips"],
   "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.

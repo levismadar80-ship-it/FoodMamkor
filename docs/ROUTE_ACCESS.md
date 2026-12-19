@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-524 routes. admin: 170 · verified business owner: 11 · business owner: 105 · signed in: 98 · anyone (sign-in optional): 20 · anyone: 120
+530 routes. admin: 170 · verified business owner: 11 · business owner: 105 · signed in: 104 · anyone (sign-in optional): 20 · anyone: 120
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -425,6 +425,9 @@
 | PUT | `/producers/me/products/{product_id}` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/group` | business owner | 120 per 1 hour |
 | PUT | `/producers/me/products/{product_id}/ordering` | business owner | 120 per 1 hour |
+| DELETE | `/producers/me/push-subscription` | signed in | 30 per 1 hour |
+| GET | `/producers/me/push-subscription` | signed in | — |
+| POST | `/producers/me/push-subscription` | signed in | 30 per 1 hour |
 | GET | `/producers/me/recipes` | business owner | — |
 | POST | `/producers/me/recipes` | verified business owner | 10 per 1 hour |
 | DELETE | `/producers/me/recipes/{recipe_id}` | business owner | 60 per 1 hour |
@@ -473,6 +476,9 @@
 | GET | `/producers/{producer_id}/restock-requests/mine` | signed in | 120 per 1 minute |
 | GET | `/producers/{producer_id}/reviews` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/producers/{producer_id}/reviews` | signed in | 20 per 1 day |
+| DELETE | `/producers/{producer_id}/slot-alert` | signed in | 30 per 1 hour |
+| PUT | `/producers/{producer_id}/slot-alert` | signed in | 30 per 1 hour |
+| GET | `/producers/{producer_id}/slot-alerts/mine` | signed in | 120 per 1 minute |
 | POST | `/producers/{producer_id}/view` | anyone | 60 per 1 minute |
 | POST | `/producers/{producer_id}/whatsapp-click` | anyone | 10 per 1 minute |
 | GET | `/producers/{slug}/recipes` | anyone | 120 per 1 minute |

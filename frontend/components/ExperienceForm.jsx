@@ -383,7 +383,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       const detail = err?.response?.data?.detail;
       setFieldErrors((errs) => ({
         ...errs,
-        image_url: typeof detail === "string" && detail ? detail : t("error_image_upload"),
+        image_url: detailToMessage(detail) || t("error_image_upload"),
       }));
     } finally {
       setUploading(false);

@@ -370,6 +370,9 @@ EXEMPT_TABLES = {
     # visitor asks to wait; the demo group is never full.
     "group_buy_waitlist": f"consumer action on a full group buy (MEH-3592); {_SEEDED_MAY_BE_EMPTY}",
     "favorite_alerts": "consumer action — item 11 (out of scope)",
+    # MEH-4650: a row is a real browser's Web Push subscription, made only when
+    # an owner turns the switch on; a seeded endpoint would be a fake push URL.
+    "business_push_subscriptions": "MEH-4650 a business browser's Web Push subscription, written only when the owner turns on new-order push; a seeded row would be a fake endpoint the outbox tries to push to",
     # MEH-1399 audit record — one row per checklist item an admin actually
     # ticked. Its own model says "an UNCHECKED item is the ABSENCE of a row,
     # not a row with a false flag" (models.py:2324), so a seed row here would
@@ -417,6 +420,7 @@ EXEMPT_TABLES = {
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
     "producer_order_destinations": "MEH-4424 extra order destinations — added by an admin at a business's written request; a seeded row would be a real phone or inbox that receives demo orders",
     "product_order_destination_deliveries": "MEH-4424 copies of an order owed to a destination, written at runtime only (same as product_order_notifications)",
+    "product_order_slot_alerts": "MEH-3216 follow-up «לעדכן אותי במייל אם יתפנה» — written only when a signed-in buyer taps the button on a full order time; a seeded row would email a real address when a demo time frees up",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",
     "product_order_repeats": "MEH-3933 weekly repeat orders — written only when a signed-in buyer asks for a repeat; a seeded row would make the hourly job place real orders",
     "product_order_payments": "MEH-3962 a business's payment log on an order — written only by an owner or staff at runtime; the demo seed has no orders to pay for",

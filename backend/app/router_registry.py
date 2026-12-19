@@ -27,6 +27,7 @@ from app.routers import (
     auth,
     auth_register_producer,
     auth_google_code,
+    business_push,  # MEH-4650
     business_suggestions,
     catalog_connections,  # ADR-044 phase 2
     category_requests,
@@ -95,6 +96,7 @@ from app.routers import (
     product_order_buyer,
     product_order_offer,
     product_restock,  # MEH-4000 follow-up: «לעדכן אותי»
+    product_order_slot_alerts,  # MEH-3216 follow-up: «לעדכן אותי אם יתפנה»
     product_options,  # MEH-4572
     product_variants,
     product_orders,
@@ -252,6 +254,7 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_options.router)  # MEH-4572
     app.include_router(product_variants.router)
     app.include_router(product_restock.router)
+    app.include_router(product_order_slot_alerts.router)
     # MEH-3263: stage 2b — the order itself: the buyer sends and follows it,
     # the business acts on it. Same flag, same 404 while off.
     app.include_router(product_order_buyer.router)
@@ -259,6 +262,8 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_order_owner_add.router)  # MEH-4200
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
+    # MEH-4650: the owner's «new order» Web Push switch. Same flag.
+    app.include_router(business_push.router)
     # MEH-3962: the business's payment log on an order (deposit, balance).
     app.include_router(product_order_payments.router)
     # MEH-3962: «סיכום החודש», the owner's month and the accountant's file.

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 // The seven Phase-1 items, served by the stub (MEH-2954: test data).
 import { ADMIN_REVIEW_CHECKLIST_ITEMS } from "../_admin-review-checklist-items";
@@ -164,7 +165,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   const { reports = [], users = [], postDelayMs = 0, writes } = opts;
   let nextId = 900;
 
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "admin");
   await page.route("**/auth/me", (r) => json(r, ADMIN));
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
