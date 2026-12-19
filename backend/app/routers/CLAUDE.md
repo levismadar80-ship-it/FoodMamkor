@@ -45,8 +45,10 @@ new router:
   files — relocate via the same package.
 - **Error copy (MEH-1943)**: a new error a person reads is
   `detail=api_error_detail("<code>", "<עברית>", **params)` (`backend/app/api_errors.py`)
-  plus `error.api.<code>` in `frontend/messages/he.json` (same words) and `en.json`;
-  `errorMessage` renders the key, every other consumer the `message`.
+  plus `error.api.<code>` in `frontend/messages/he.json` and `en.json`. The site
+  renders the key for every `detailToMessage` call (`ApiErrorCopyBridge`); the
+  `message` is a plain fallback for MCP servers, API clients and server code, need
+  not equal he.json, and holds only `{name}` placeholders that `params` carries.
   `scripts/checks/backend-error-copy-guard.sh` fails a raw Hebrew detail that quotes a
   UI label, carries an English word or lists internal values, and a file whose count of
   raw Hebrew details rises above its baseline.

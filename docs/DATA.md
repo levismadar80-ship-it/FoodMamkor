@@ -1832,9 +1832,12 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > **MEH-1943 — the error contract for new errors.** A new error a person reads is
 > `detail = {code, message, params}`, built by `api_error_detail()` in
 > `backend/app/api_errors.py`. Its copy is `error.api.<code>` in
-> `frontend/messages/he.json` (the same words as `message`) and `en.json`;
-> `errorMessage()` in `frontend/lib/errors.js` renders that key, any other consumer
-> renders `message`. `scripts/checks/backend-error-copy-guard.sh` holds it. Codes
+> `frontend/messages/he.json` and `en.json`. The site resolves known keys with valid parameters through
+> `detailToMessage()` / `errorMessage()` (`frontend/lib/errors.js`, resolver
+> registered site-wide by `frontend/components/ApiErrorCopyBridge.jsx`, 16/12).
+> `message` is a plain fallback for the MCP servers, API clients and server code:
+> if website localization cannot format a key, it uses this fallback too. The
+> fallback need not equal he.json, and holds only `{name}` placeholders from `params`. `scripts/checks/backend-error-copy-guard.sh` holds it. Codes
 > today: badge_request_pending, distance_sort_needs_location,
 > email_change_needs_password, order_no_show_too_early,
 > order_paid_mark_not_payable, orders_on_behalf_needs_business_id, city_not_served,
