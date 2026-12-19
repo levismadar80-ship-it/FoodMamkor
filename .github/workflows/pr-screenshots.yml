@@ -185,6 +185,11 @@ jobs:
         if: steps.pages.outputs.ui == 'true'
         env:
           FRONTEND_DIR: ${{ github.workspace }}/app/frontend
+          # Signed-in pages open as the seeded demo accounts, as in the E2E run
+          # (e2e.yml, MEH-1528). The capture script comes from this workflow's
+          # revision (the ci/ checkout), never from the PR.
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
           CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ci/scripts/ci/pr-screenshots.mjs

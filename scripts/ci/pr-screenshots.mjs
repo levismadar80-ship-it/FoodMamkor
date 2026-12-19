@@ -103,6 +103,57 @@ const slug = (p) =>
 
 const manifest = [];
 
+// Signed-in pages (pilot on #6703, #6676, #6595, 19/12: every /admin and owner
+// dashboard capture ended on /login). The industry way, and the E2E suite's
+// (e2e/global-setup.ts, Playwright's auth guide): sign in once per role with a
+// seeded test account, keep its storageState, reuse it. Same accounts and
+// secrets as the E2E run; without the secret the page opens signed out, as
+// before, and the verdict still names the /login redirect.
+const ROLES = {
+  admin: { email: "demo-admin@example.com", passwordEnv: "DEMO_ADMIN_PASSWORD" },
+  producer: { email: "demo-owner@example.com", passwordEnv: "DEMO_OWNER_PASSWORD" },
+};
+function roleFor(route) {
+  if (route === "/admin" || route.startsWith("/admin/")) return "admin";
+  if (route === "/producer/dashboard" || route.startsWith("/producer/dashboard/")) return "producer";
+  return null;
+}
+const states = new Map();
+async function signedInState(role) {
+  if (states.has(role)) return states.get(role);
+  const { email, passwordEnv } = ROLES[role];
+  const password = process.env[passwordEnv];
+  let state;
+  if (password) {
+    const { request } = require("@playwright/test");
+    const api = await request.newContext({ baseURL: BASE });
+    const res = await api.post("/api/auth/login", { data: { email, password } });
+    const token = res.ok() ? (await res.json()).access_token : null;
+    if (token) {
+      state = await api.storageState();
+      state.origins = [{ origin: new URL(BASE).origin, localStorage: [{ name: "token", value: token }] }];
+    } else {
+      console.log(`pr-screenshots: sign-in as ${role} failed (HTTP ${res.status()}); its pages open signed out`);
+    }
+    await api.dispose();
+  } else {
+    console.log(`pr-screenshots: ${passwordEnv} not set; ${role} pages open signed out`);
+  }
+  states.set(role, state);
+  return state;
+}
+// The demo accounts are shared with the E2E run: a capture only reads. Any
+// write to the API is refused (refresh is how the session renews, so it
+// passes; logout would end the shared session, so it is refused too).
+async function blockWrites(context) {
+  await context.route(/\/api\//, (route) => {
+    const req = route.request();
+    if (req.method() === "GET" || req.method() === "HEAD" || req.method() === "OPTIONS") return route.continue();
+    if (/\/api\/auth\/refresh$/.test(new URL(req.url()).pathname)) return route.continue();
+    return route.abort();
+  });
+}
+
 async function shoot(browserType, name, contextOptions) {
   let browser;
   let used = browserType;
@@ -115,9 +166,21 @@ async function shoot(browserType, name, contextOptions) {
     browser = await chromium.launch();
     name += "-chromium";
   }
-  const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
-  const page = await context.newPage();
+  // One context per role: a public page opens signed out, an /admin or owner
+  // dashboard page as the seeded demo account (signedInState below).
+  const contexts = new Map();
+  const pageFor = async (route) => {
+    const role = roleFor(route);
+    if (!contexts.has(role)) {
+      const storageState = role ? await signedInState(role) : undefined;
+      const context = await browser.newContext({ locale: "he-IL", ...contextOptions, storageState });
+      if (role) await blockWrites(context);
+      contexts.set(role, await context.newPage());
+    }
+    return contexts.get(role);
+  };
   for (const p of pages) {
+    const page = await pageFor(p);
     // The HTTP status and the route the page ended on go in the manifest, so
     // a 404, a login redirect or a failed load cannot pass for the page
     // (review on #6820): the verdict accepts only a 2xx on the asked route.
