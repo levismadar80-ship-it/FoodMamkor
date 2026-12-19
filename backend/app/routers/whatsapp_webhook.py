@@ -48,6 +48,8 @@ from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
 from app.services import order_destination_verify
+from app.services import product_order_arrival
+from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
 
@@ -251,7 +253,9 @@ async def webhook_receive(
         )
         return Response(status_code=200)
 
-    counters = _process_entries(db, entries)
+    # MEH-4715: every insert, lookup and the opt-out reply (a sync call to
+    # Meta) run in the thread pool, off the event loop.
+    counters = await run_db_worker_anyio(_process_entries, db, entries)
     if any(counters.values()):
         logger.info(
             "[WEBHOOK] tick persisted=%d duplicates=%d failed=%d "
@@ -382,6 +386,7 @@ def _process_messages(
             # at-least-once, and "duplicate" means we already handled this id.
             _maybe_process_optout(db, message)
             _maybe_verify_order_destination(db, message)
+            _maybe_confirm_arrival(db, message)
         elif result == "duplicate":
             counters["duplicates"] += 1
         else:
@@ -481,6 +486,19 @@ def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> Non
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] order destination verify failed: %s", exc)
+
+
+def _maybe_confirm_arrival(db: Session, message: dict[str, Any]) -> None:
+    """Sapir 15/12: a tap on the pickup confirm button (product_order_tomorrow_v3)
+    arrives as a `button` message. Fail-open like the opt-out."""
+    try:
+        if (message.get("type") or "") != "button":
+            return
+        outcome = product_order_arrival.confirm_from_tap(db, message)
+        logger.info("[WEBHOOK] arrival tap: %s", outcome)
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] arrival tap failed: %s", exc)
 
 
 def _persist_message(db: Session, message: dict[str, Any]) -> str:

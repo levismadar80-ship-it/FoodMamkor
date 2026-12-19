@@ -638,6 +638,7 @@ def test_get_business_lists_the_draft_products_events_logo_and_images(
             "id": str(event.id),
             "title": "סדנה",
             "event_date": event.event_date.isoformat(),
+            "start_time": None,
         }
     ]
 

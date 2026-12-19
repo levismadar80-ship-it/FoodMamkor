@@ -37,6 +37,7 @@ import {
   GetOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfGetResponse as StateSchema,
   PutOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfPutResponse as SavedSchema,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
 
 const NOT_FOUND = 404;
@@ -117,7 +118,7 @@ function BusinessNumberField({ value, onChange }) {
       onChange={(e) => onChange(e.target.value)}
       inputMode="numeric"
       dir="ltr"
-      maxLength={20}
+      maxLength={SHARED.field_max.AdminOrdersOnBehalfIn.business_id_number}
       data-testid="orders-on-behalf-business-id"
     />
   );

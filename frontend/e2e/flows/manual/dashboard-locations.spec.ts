@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
@@ -79,7 +80,7 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<{ list: () => Loc[
   let rows: Loc[] = (opts.locations ?? [loc({ id: 1, is_primary: true, label: "החנות" })]).map((r) => ({ ...r }));
   const writes = opts.writes;
   const json = (r: Route, status: number, body: unknown) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/api/cities**", (r) => json(r, 200, []));
