@@ -244,12 +244,23 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const remaining = reachSlots.filter((open) =>
     !rejectedSlots.has(JSON.stringify([fulfilment, open.start, places.length ? open.location_id : ""])));
   const slots = places.length ? remaining.filter((open) => open.location_id === place) : remaining;
+  // MEH-3216 follow-up: the times her cap per slot has filled, through the
+  // same cuts (way, alcohol, the cart's days, city, place), shown as «מלא».
+  // Daily stock cuts them too, so a sold-out day never reads «מלא».
+  const fullMade = manual ? [] : stockSlots(cartSlots(slotsFor({ ...menu, slots: menu.full_slots ?? [] }, fulfilment, hasAlcohol), picks, byId).slots, menu, picks).slots;
+  const fullReach = byCity ? deliverySlotsForCity(fullMade, producer.delivery_areas, form.city) : fullMade;
+  // One open point (no chooser): only that point's full times, never another's.
+  const onePoint = fulfilment === "pickup" && !places.length && openSlots.length ? openSlots[0].location_id ?? null : undefined;
+  const fullSlots = places.length ? fullReach.filter((s) => s.location_id === place)
+    : onePoint !== undefined ? fullReach.filter((s) => (s.location_id ?? null) === onePoint) : fullReach;
   const pickupAvailable = delivery && ways.includes("pickup") && stockSlots(
     cartSlots(slotsFor(menu, "pickup", hasAlcohol), picks, byId).slots, menu, picks,
   ).slots.length > 0;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
-  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 && rejectedSlots.size === 0 ? slots[0].start : "";
+  // A lone open time beside full ones is hers to tap: picking it for her
+  // would pin the day row to it (MEH-3216 follow-up).
+  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 && rejectedSlots.size === 0 && (fullSlots.length === 0 || menu.time_mode === "day") ? slots[0].start : "";
   const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
   const currentAddress = normalizeDeliveryAddress(form);
@@ -353,8 +364,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
-            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby="order-delivery-city-only" />
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
+            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby="order-delivery-city-only" />
             <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>
             {canRememberAddress && (
               <Checkbox disabled={busy} checked={saveChoice === addressChoice} className="text-sm text-fg-muted"
@@ -377,7 +388,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             </Button>
           </div>
         ) : openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && pickupAvailable) ? (
-          <InlineMessage tone="info">{t("no_slots")}</InlineMessage>
+          <InlineMessage tone="info"><span data-testid="order-sheet-no-slots">{t(fullMade.length ? "all_full" : "no_slots")}</span></InlineMessage>
         ) : cityRefused ? (
           // MEH-4231: said where she typed the city, in place of times that
           // cannot reach it, with the cities it does reach and pickup.
@@ -396,7 +407,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <>
             <PlaceChoice places={places} value={place} onChange={(id) => set({ place: id, slot: "" })} />
             {(places.length === 0 || place) && (
-              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} />
+              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} full={fullSlots} />
             )}
           </>
         )}

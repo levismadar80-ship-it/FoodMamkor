@@ -13,6 +13,7 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -205,7 +206,8 @@ export default function OwnerInviteExistingAccount({
           data-testid="owner-invite-existing-code"
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={6}
+          // 6-digit code; the server (OwnerInviteExistingAccept.code) takes up to 12 so a pasted spaced code still arrives.
+          maxLength={SHARED.one_time_code_digits}
           dir="ltr"
           value={code}
           onChange={(e) => setCode(e.target.value)}
