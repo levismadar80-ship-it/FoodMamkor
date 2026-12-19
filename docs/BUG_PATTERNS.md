@@ -325,9 +325,11 @@ a 0-height `fixed; bottom: 0` probe. (2) Only layers carrying `vv-pin` are
 re-seated, and eight bottom sheets did not (filters, product, city, support,
 popover, both alert sheets, the map sheet).
 
-**Held by:** `scripts/checks/vv-pin-guard.sh` (Repo guards) fails a new
-bottom-anchored fixed layer without `vv-pin` or a `vv-pin-exempt: <reason>`.
-`MapBottomSheet.jsx` is the one exemption: the map controls ride its edge.
+**Held by:** a default since MEH-3531: `frontend/app/globals.css` pins every
+`fixed` layer with a base `bottom-…` class and every child of a `fixed inset-0
+items-end` backdrop, so a new layer needs no class
+(`frontend/__tests__/VvPinDefault.test.js` runs the selector on real elements).
+`MapBottomSheet.jsx` opts out with `.vv-pin-exempt`: the map controls ride its edge.
 A real-device signal: the `ios_viewport_drift` PostHog event (once per mount).
 
 
