@@ -548,6 +548,15 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "slots[].pickup_location_id": "Pass as pickup_location_id with this slot.",
         "slots[].delivery_zone": "Pass as delivery_zone_name with a delivery slot.",
         "slots[].alcohol_ok": "False on a night hour: no order with alcohol on this slot.",
+        "full_times": (
+            "Times the business has no more room for (Israel time). They "
+            "cannot be ordered; offer her the open slots instead, or her own "
+            "check on the business page, which can email her if one frees up."
+        ),
+        "full_times[].start": "When the full window starts.",
+        "full_times[].end": "When it ends.",
+        "full_times[].fulfilment": "pickup or delivery.",
+        "full_times[].pickup_point": "The pickup point's name; null for the main address.",
         "pickup_points": "Places to collect from.",
         "pickup_points[].id": "Its id (pickup_location_id).",
         "pickup_points[].label": "Its name.",

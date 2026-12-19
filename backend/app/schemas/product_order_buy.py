@@ -354,6 +354,10 @@ class BusinessOrderOut(_OrderOut):
     paid_at: datetime | None = None
     # Sapir 15/12: the buyer tapped «אני מגיע/ה לאסוף»; None = not confirmed.
     arrival_confirmed_at: datetime | None = None
+    # Sapir 16/12: when a reminder with the buttons went out; None = never.
+    arrival_asked_at: datetime | None = None
+    # Sapir 16/12: the buyer tapped «לא מסתדר לי»; None = not.
+    arrival_cant_at: datetime | None = None
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).

@@ -34,6 +34,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 |---|---|---|
 | Filled / outlined / destructive action | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill shape) |
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`) | `ui/Input.jsx` | `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
+| Screen whose fields hold someone else’s details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen; browser support varies) | `AdminAutofillScope` |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
@@ -128,7 +129,10 @@ feature already shows (allergens, a pickup time, a price with the regular price
 struck through), move that display to `ui/` with a row here **in the same PR**,
 and make both features use it. Don't copy it and don't write it again in your own
 words. `clone-ratchet` catches only near-verbatim copies, so a rewrite in different
-words passes it. Industry practice is to extract on the third use; here a feature's
+words passes it; `scripts/checks/one-owner-per-job.sh` (15/12) catches it for the
+jobs listed in `scripts/checks/one-owner-per-job.json` (site search, location, map
+markers, overlays, copy, upload, …) by the API each job needs. A new shared job gets a
+row there. Industry practice is to extract on the third use; here a feature's
 display is usually written inside its own file, where nobody searching `ui/` finds
 it, so two uses is the trigger. Known copies to fold the next time one of them is
 touched (21/11):
