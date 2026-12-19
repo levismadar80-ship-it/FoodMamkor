@@ -15,11 +15,14 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 vi.mock("next-intl", async () => {
   const he = (await import("../messages/he.json")).default;
+  const { createTranslator } = await vi.importActual("next-intl");
   const lookup = (p) => p.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
   const make = (ns) => {
     const fn = (key, vals) => {
       let s = lookup(ns ? `${ns}.${key}` : key) ?? `${ns}.${key}`;
-      if (typeof s === "string" && vals) for (const [k, v] of Object.entries(vals)) s = s.split(`{${k}}`).join(String(v));
+      if (typeof s === "string" && vals) {
+        s = createTranslator({ locale: "he", messages: { fixture: s } })("fixture", vals);
+      }
       return s;
     };
     fn.rich = fn;

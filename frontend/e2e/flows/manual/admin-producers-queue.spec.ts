@@ -259,7 +259,7 @@ test.describe("approvals queue — SLA counter", () => {
     await stubAdmin(page, { rows: [pending(1, { name: "חלה של שקד" }), pending(3, { name: "גבינות הגליל" }), row({ status: "approved", name: "יקב הכרמל" })] });
     await openQueue(page);
     await expect(summary(page)).toBeVisible();
-    await expect(summary(page)).toHaveText("2 ממתינים · הוותיק: 3 ימי עסקים");
+    await expect(summary(page)).toHaveText("שניים ממתינים · הוותיק: 3 ימי עסקים");
     await expect(summary(page)).toHaveAttribute("data-count", "2");
     await expect(summary(page)).toHaveAttribute("data-oldest", "3");
   });
@@ -401,7 +401,7 @@ test.describe("approvals queue — pending photo strip", () => {
     await openQueue(page);
     await expect(stripLabel(page)).toBeVisible();
     await expect(thumbs(page)).toHaveCount(4);
-    const more = page.getByLabel("עוד 2 תמונות");
+    const more = page.getByLabel("עוד שתי תמונות");
     await expect(more).toBeVisible();
     await expect(more).toHaveText("+2");
   });

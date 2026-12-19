@@ -302,6 +302,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const earnedBadges = badgeCount(producer, now);
   const shownBadges = useBadgesThatFit(badgeLineRef, earnedBadges);
   const hiddenBadges = earnedBadges - shownBadges;
+  const hiddenBadgesLabel = hiddenBadges > 0
+    ? t("producer.card.badges.overflow_aria", { count: hiddenBadges })
+    : "";
   // MEH-3321/3508: neither strip renders empty — the body's pill row would
   // still cost a gap in its flex column.
   const showTrust = (producer.trust_tier ?? 1) >= 4;
@@ -690,9 +693,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               trigger={
                 <Pressable
                   type="button"
-                  aria-label={t("producer.card.badges.overflow_aria", {
-                    count: hiddenBadges,
-                  })}
+                  aria-label={`+${hiddenBadges} · ${hiddenBadgesLabel}`}
                   data-testid="badge-overflow"
                   dir="ltr"
                   className="group inline-flex shrink-0 items-center justify-center min-h-[24px] min-w-[24px] focus:outline-none"

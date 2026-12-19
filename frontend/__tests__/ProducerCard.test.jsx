@@ -1074,7 +1074,7 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
     expect(chip.tagName).toBe("BUTTON");
     expect(chip).toHaveAttribute("aria-haspopup");
     expect(chip).toHaveAttribute("aria-expanded", "false");
-    expect(chip).toHaveAttribute("aria-label", "הצגת עוד 2 תגיות");
+    expect(chip).toHaveAttribute("aria-label", "+2 · הצגת עוד 2 תגיות");
   });
 
   // MEH-4300: the +N's hit area is its own 24×24 box (WCAG 2.5.8 AA), with no

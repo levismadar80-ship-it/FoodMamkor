@@ -256,7 +256,7 @@ test.describe("locations editor — the same-town label rule", () => {
     await openLocations(page);
     await startAdding(page, "חיפה");
     await saveBtn(page).click();
-    await expect(formError(page)).toHaveText(`כבר יש 2 מיקומים בחיפה. ${ACTION}`);
+    await expect(formError(page)).toHaveText(`כבר יש שני מיקומים בחיפה. ${ACTION}`);
   });
 
   // MT:MEH-1421:6 — the three-letter floor is part of the first message, not a later surprise.

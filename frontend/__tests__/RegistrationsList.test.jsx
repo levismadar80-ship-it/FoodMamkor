@@ -11,6 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import RegistrationsList from "@/components/RegistrationsList";
+import { heFmt } from "./helpers/he-format";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), patch: vi.fn() } }));
 
@@ -41,7 +42,7 @@ function open(details) {
   details.open = true;
 }
 
-const summaryText = (n) => L.summary.replace("{count}", String(n));
+const summaryText = (n) => heFmt(L.summary, { count: String(n) });
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -84,7 +85,7 @@ describe("RegistrationsList", () => {
     await waitFor(() => expect(screen.getAllByTestId("waitlist-row")).toHaveLength(2));
     expect(screen.getAllByTestId("registration-row")).toHaveLength(1);
     const section = screen.getByTestId("registrations-waitlist");
-    expect(section.textContent).toContain(L.waitlist.replace("{count}", "2"));
+    expect(section.textContent).toContain(heFmt(L.waitlist, { count: "2" }));
     expect(section.querySelector("ol")).not.toBeNull();
   });
 
@@ -108,7 +109,7 @@ describe("RegistrationsList", () => {
     open(renderList(5));
     await waitFor(() => expect(screen.getAllByTestId("registration-row")).toHaveLength(2));
     const parties = screen.getAllByTestId("registration-party");
-    expect(parties.map((p) => p.textContent)).toEqual([L.party.replace("{count}", "4")]);
+    expect(parties.map((p) => p.textContent)).toEqual([heFmt(L.party, { count: "4" })]);
   });
 
   it("MEH-3315 «הגיעו» / «לא הגיעו»: marks, shows pressed, a second tap clears", async () => {
