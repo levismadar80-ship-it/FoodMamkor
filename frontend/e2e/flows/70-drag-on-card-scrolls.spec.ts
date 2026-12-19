@@ -62,6 +62,7 @@ for (const path of ["/", "/producers"]) {
       return window.scrollY;
     });
     const real = await fingerDrag(page, from, -DRAG_PX);
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- a navigation must NOT start within the bound
     await page.waitForTimeout(NAV_BOUND_MS);
     expect(page.url(), "the drag opened a card").toBe(url);
     const after = await page.evaluate(() => ({ y: window.scrollY, clicks: (window as unknown as { __clicks: number }).__clicks }));

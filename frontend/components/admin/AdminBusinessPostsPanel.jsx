@@ -29,6 +29,7 @@ import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /** @param {{ producerId: string }} props */
 export default function AdminBusinessPostsPanel({ producerId }) {
@@ -80,7 +81,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
             <li key={p.id} className="py-3 flex flex-wrap items-start gap-3" data-testid="admin-business-post">
               {p.image_url && (
                 /* eslint-disable-next-line @next/next/no-img-element -- admin chrome, 48px */
-                <img src={p.image_url} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
+                <img src={optimizeCloudinary(p.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
               )}
               <div className="min-w-0 flex-1 basis-60">
                 <p className="text-sm whitespace-pre-line break-words">{p.body}</p>

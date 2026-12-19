@@ -38,6 +38,10 @@ from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS, _require
 from app.services.mcp_owner_page_writes import PAGE_WRITE_HANDLERS, PAGE_WRITE_TOOLS
 from app.services.mcp_owner_events import EVENT_HANDLERS, EVENT_TOOLS
 from app.services.mcp_owner_hours import HOURS_HANDLERS, HOURS_TOOLS
+from app.services.mcp_owner_group_buys import GROUP_BUY_HANDLERS, GROUP_BUY_TOOLS
+from app.services.mcp_owner_rescue import RESCUE_HANDLERS, RESCUE_TOOLS
+from app.services.mcp_owner_recipes import RECIPE_HANDLERS, RECIPE_TOOLS
+from app.services.mcp_owner_reviews import REVIEW_HANDLERS, REVIEW_TOOLS
 from app.services.mcp_owner_workshops import WORKSHOP_HANDLERS, WORKSHOP_TOOLS
 from app.services.mcp_owner_profile import PROFILE_HANDLERS, PROFILE_TOOLS
 from app.services.mcp_protocol import McpServer
@@ -45,12 +49,13 @@ from app.services.oauth_server import OwnerSession
 
 # What each producers.status means to the owner, in words an assistant can
 # repeat to her.
+# MEH-4611: Hebrew, as the output docs promise («The same, in Hebrew words»).
 _STATUS_TEXT = {
-    "draft": "Draft: not on the site yet. Send it for review from the dashboard when ready.",
-    "pending": "Waiting for review by Mehamakor. Not on the site yet.",
-    "approved": "Live on the site.",
-    "rejected": "Returned by the review. See the notes in the dashboard.",
-    "inactive": "Hidden from the site.",
+    "draft": "טיוטה: עוד לא באתר. כשהיא מוכנה, שולחים אותה לבדיקה מלוח הבקרה.",
+    "pending": "ממתין לבדיקה של מהמקור. עוד לא באתר.",
+    "approved": "מופיע באתר.",
+    "rejected": "הוחזר מהבדיקה. ההערות נמצאות בלוח הבקרה.",
+    "inactive": "מוסתר מהאתר.",
 }
 
 INSTRUCTIONS = (
@@ -120,6 +125,10 @@ TOOLS = [
     *HOURS_TOOLS,
     *EVENT_TOOLS,
     *WORKSHOP_TOOLS,
+    *GROUP_BUY_TOOLS,
+    *RESCUE_TOOLS,
+    *RECIPE_TOOLS,
+    *REVIEW_TOOLS,
     *ORDER_SETTINGS_TOOLS,
     *ORDER_TOOLS,
 ]
@@ -134,6 +143,10 @@ OWNER_SERVER = McpServer(
         **HOURS_HANDLERS,
         **EVENT_HANDLERS,
         **WORKSHOP_HANDLERS,
+        **GROUP_BUY_HANDLERS,
+        **RESCUE_HANDLERS,
+        **RECIPE_HANDLERS,
+        **REVIEW_HANDLERS,
         **ORDER_SETTINGS_HANDLERS,
         **ORDER_HANDLERS,
     },

@@ -148,7 +148,22 @@
 
 /* MEH-763: LTR-isolate numerals/ranges on RTL surfaces (counts, prices,
    distances, ratings) so digits + separators don't reorder under bidi. */
-.numeric { unicode-bidi: isolate; }
+.numeric { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+
+/* Vercel Web Interface Guidelines (15/12/2026 audit):
+   - a scroll inside a modal or sheet stops at its edge instead of scrolling
+     the page behind it (overscroll-behavior: contain), one rule for every
+     dialog rather than a class on each of the ~20 overlays;
+   - controls take a tap at once, without the double-tap-zoom wait. */
+:is([role="dialog"], [aria-modal="true"]),
+:is([role="dialog"], [aria-modal="true"]) :is(.overflow-y-auto, .overflow-auto, .overflow-y-scroll) {
+  overscroll-behavior: contain;
+}
+/* :where() keeps this at zero specificity, so a utility such as
+   `touch-none` (ProductOrganizer's drag handle) still wins. */
+:where(a, button, input, select, textarea, label, summary, [role="button"]) {
+  touch-action: manipulation;
+}
 
 /* The site focus ring (MEH-3060): a solid primary ring behind a white gap —
    the same look as inline `focus-visible:ring-2 ring-primary ring-offset-2`.
@@ -197,6 +212,21 @@ html[dir="rtl"] {
    Guard: e2e/flows/44-color-theme-choice.spec.ts */
 :root {
   color-scheme: only light;
+}
+
+/* MEH-3200: the first-paint value of --chrome-top, the bottom edge of the
+   sticky header. Header.jsx measures it on mount and sets it inline; until
+   then every `var(--chrome-top,82px)` used the 82px of the old floating pill,
+   so on a phone (flat 61px bar: py-2 + 44 + 1px hairline) a sticky bar sat
+   21px low before hydration. md+ keeps 82, the height the desktop rules were
+   written against. */
+:root {
+  --chrome-top: 61px;
+}
+@media (min-width: 768px) {
+  :root {
+    --chrome-top: 82px;
+  }
 }
 :root[data-theme="system"] {
   color-scheme: light dark;
@@ -398,8 +428,31 @@ h1, h2, h3 {
   font-family: var(--font-headline), var(--font-latin), 'Cormorant Garamond', serif;
 }
 
-/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Frank Ruhl Libre,
-   Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
+/* MEH-3080 (Sapir 15/12): Rubik is the site's type, for every text role.
+   The variables come from app/fonts.js (hebrew half, then the latin half that
+   carries the adjusted fallback, last). The rule below changes the family
+   only, never size, weight, tracking or line height, and it reaches the
+   shared text roles (portal sheets included). The logo lockups
+   ([data-logo-locale]) and code / order identifiers (.font-mono) keep their
+   own faces. `html` + `:is()` + `:not()` outrank the single-class Tailwind
+   font utilities, so a `font-headline-md` on an element still gets Rubik. */
+:root {
+  --font-ui: var(--font-rubik), var(--font-rubik-latin), "Rubik", system-ui, sans-serif;
+}
+html :is(
+  body, h1, h2, h3, h4, h5, h6,
+  .font-headline-display, .font-headline-lg, .font-headline-md,
+  .font-body-lg, .font-body-md, .font-body-sm, .font-label-md, .font-label-sm,
+  .font-english, .font-sans, .font-serif
+):not([data-logo-locale], [data-logo-locale] *, .font-mono) {
+  font-family: var(--font-ui);
+  /* Rubik ships upright only. An `italic` on a Latin island (.font-english)
+     must not make the browser fake a slant: it renders upright. */
+  font-synthesis-style: none;
+}
+
+/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Rubik, Frank Ruhl
+   Libre, Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
    slant. Emphasis on Hebrew is carried by colour or weight instead.
    Plain [dir] selectors on purpose, not :dir(rtl): the CSS minifier rewrites
    :dir() into :lang(he), which would also straighten the dir="ltr" islands.
@@ -565,7 +618,8 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   /* MEH-3343: <main> is min-h-svh so the footer never starts inside the
      first screen while a page streams (layout.js). /map has no footer and
      sizes its own shell to calc(100dvh - header), so the minimum only added
-     the header's height as a scroll (measured 82px in E2E). The id selector
+     the header's height as a scroll (measured 82px in E2E; 61px on a
+     phone since the flat header, MEH-3200). The id selector
      outranks the .min-h-svh utility. */
   #main-content:has([data-map-shell]) {
     min-height: 0;

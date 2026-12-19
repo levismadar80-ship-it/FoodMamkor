@@ -321,6 +321,368 @@ export async function axeChecks(page) {
 }
 
 /**
+ * Discovery-page checks (docs/qa/discovery-page-checklist.md): what the
+ * layout checks above cannot see, because each element is fine on its own and
+ * the problem is the page as a whole. Added 15/12/2026 after the home page
+ * showed its search twice and no review caught it.
+ *
+ * - Two search fields on one screen (HIGH): the 15/12 case.
+ * - The same label on two or three controls in <main>, less than one screen
+ *   apart (WARN): «חיפוש» twice, «הצגה במפה» twice. A control inside a
+ *   repeated item (li, article, a table row, role=listitem) is skipped, and
+ *   so is a label on four or more controls: «הוסיפו למועדפים» on every card
+ *   of a list is the list (staging /events, 15/12: ×6 on plain divs). A call
+ *   to action repeated at the bottom of a long page is the landing-page
+ *   pattern, not a duplicate (staging /join, 15/12: «מצטרפים» at y=398 and
+ *   y=4683), so two copies a screen or more apart are not reported.
+ * - The same heading text twice in <main> (WARN).
+ * - Layout shift (HIGH above 0.1, web.dev's «good» line): CLS as web.dev
+ *   scores it (largest session window) from the browser's buffered
+ *   layout-shift entries, shifts right after input excluded. Chromium only;
+ *   elsewhere `metrics.cls` is null (not measured), never a silent zero.
+ * - Controls in the first screen: a count, for the reviewer (`metrics`).
+ *   WARN only at 0: the first screen offers nothing to do. No upper line:
+ *   the header and nav alone are 15–25 controls (staging, 15/12), so a
+ *   count line would flag every page and mean nothing.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function discoveryChecks(page) {
+  return page.evaluate(async () => {
+    const out = [];
+    const H = window.innerHeight;
+    const docW = document.documentElement.scrollWidth;
+    // Also out: a copy the page hid from users (aria-hidden, inert) or moved
+    // off the page (a closed drawer pushed sideways).
+    const isVisible = (el) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      if (el.closest('[aria-hidden="true"],[inert]')) return false;
+      if (r.right <= 0 || r.left >= docW || r.bottom + scrollY <= 0) return false;
+      return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none" && s.opacity !== "0";
+    };
+    const norm = (t) => (t || "").replace(/\s+/g, " ").trim();
+    const label = (el) =>
+      norm(el.getAttribute("aria-label")) ||
+      norm(el.getAttribute("placeholder")) ||
+      norm(el.innerText || el.textContent) ||
+      norm(el.getAttribute("title")) ||
+      norm(el.getAttribute("value"));
+    const CONTROLS = 'a[href],button,input:not([type=hidden]),select,textarea,[role="button"],[role="link"],[role="tab"],[role="searchbox"],[role="combobox"]';
+    const REPEATED = 'li,article,tr,[role="listitem"],[role="row"],[role="option"]';
+
+    // 1 — more than one search field showing.
+    // The site's own search fields come in three shapes: type=search, a text
+    // combobox (HeroSearch.jsx: type=text role=combobox data-testid=hero-search)
+    // and a text field inside role=search. A city or address combobox is not
+    // a search field, so a combobox counts only with "search" in its test id
+    // or a search word in its name or placeholder.
+    const SEARCH_WORD = /search|חיפוש|חפש|מחפש/i;
+    const TEXTLIKE = ':is(input:not([type]),input[type="text"],input[type="search"])';
+    const searches = Array.from(
+      document.querySelectorAll(
+        `input[type="search"],[role="searchbox"],input[data-testid*="search" i],[role="search"] ${TEXTLIKE},input[role="combobox"]`,
+      ),
+    )
+      .filter((el) => el.getAttribute("role") !== "combobox" || el.closest('[role="search"]') ||
+        SEARCH_WORD.test(`${el.getAttribute("data-testid") || ""} ${label(el)}`))
+      .filter(isVisible);
+    const uniqueSearches = [...new Set(searches)];
+    if (uniqueSearches.length > 1) {
+      out.push({
+        severity: "HIGH",
+        checkName: "Search shown twice",
+        detail: `${uniqueSearches.length} visible search fields: ${uniqueSearches
+          .slice(0, 3)
+          .map((el) => `"${label(el).slice(0, 30)}" at y=${Math.round(el.getBoundingClientRect().top + scrollY)}`)
+          .join(" | ")}`,
+      });
+    }
+
+    // 2 — the same label on two controls in <main>.
+    const main = document.querySelector("main") || document.body;
+    const groups = new Map();
+    main.querySelectorAll(CONTROLS).forEach((el) => {
+      if (!isVisible(el) || el.closest(REPEATED)) return;
+      const l = label(el);
+      if (!l || l.length < 2) return;
+      if (!groups.has(l)) groups.set(l, []);
+      groups.get(l).push(el);
+    });
+    const pageY = (el) => el.getBoundingClientRect().top + scrollY;
+    const dupControls = [...groups.entries()].filter(([, els]) => {
+      if (els.length < 2 || els.length > 3) return false;
+      const ys = els.map(pageY).sort((p, q) => p - q);
+      return ys.some((y, i) => i > 0 && y - ys[i - 1] < H);
+    });
+    if (dupControls.length) {
+      out.push({
+        severity: "WARN",
+        checkName: "Same label on two controls",
+        detail: dupControls
+          .slice(0, 5)
+          .map(([l, els]) => `"${l.slice(0, 30)}" ×${els.length} (y=${els.map((e) => Math.round(e.getBoundingClientRect().top + scrollY)).join(",")})`)
+          .join(" | "),
+      });
+    }
+
+    // 3 — the same heading text twice in <main>.
+    const heads = new Map();
+    main.querySelectorAll("h1,h2,h3").forEach((h) => {
+      if (!isVisible(h) || h.closest(REPEATED)) return;
+      const t = norm(h.innerText);
+      if (!t) return;
+      heads.set(t, (heads.get(t) || 0) + 1);
+    });
+    const dupHeads = [...heads.entries()].filter(([, n]) => n > 1);
+    if (dupHeads.length) {
+      out.push({
+        severity: "WARN",
+        checkName: "Same heading twice",
+        detail: dupHeads.slice(0, 5).map(([t, n]) => `"${t.slice(0, 40)}" ×${n}`).join(" | "),
+      });
+    }
+
+    // 4 — layout shift, from the buffered entries, scored as web.dev's CLS:
+    // the largest session window (shifts less than 1 s apart, 5 s at most).
+    let cls = null;
+    const sources = [];
+    if ((PerformanceObserver.supportedEntryTypes || []).includes("layout-shift")) {
+      const entries = await new Promise((resolve) => {
+        let po = null;
+        const finish = (list) => {
+          if (po) po.disconnect();
+          resolve(list);
+        };
+        po = new PerformanceObserver((l) => finish(l.getEntries()));
+        po.observe({ type: "layout-shift", buffered: true });
+        // No entries at all: the callback never fires. A busy page can also
+        // deliver late, so the fallback waits a full second, not a frame.
+        setTimeout(() => finish(po.takeRecords()), 1000);
+      });
+      let best = 0, win = 0, start = -1, prev = -1;
+      for (const e of entries.filter((x) => !x.hadRecentInput).sort((x, y) => x.startTime - y.startTime)) {
+        if (start < 0 || e.startTime - prev > 1000 || e.startTime - start > 5000) {
+          win = 0;
+          start = e.startTime;
+        }
+        win += e.value;
+        prev = e.startTime;
+        best = Math.max(best, win);
+        for (const src of e.sources || []) {
+          if (sources.length < 3 && src.node && src.node.nodeType === 1) {
+            const n = src.node;
+            const c = typeof n.className === "string" ? n.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
+            sources.push(`${n.tagName.toLowerCase()}${c ? "." + c : ""} (${e.value.toFixed(3)})`);
+          }
+        }
+      }
+      cls = Math.round(best * 1000) / 1000;
+      if (cls > 0.1) {
+        out.push({
+          severity: "HIGH",
+          checkName: "Layout shift",
+          detail: `CLS ${cls} > 0.1 since load. Moved: ${sources.join(" | ") || "n/a"}`,
+        });
+      }
+    }
+
+    // 5 — controls in the first screen.
+    const firstScreen = Array.from(document.querySelectorAll(CONTROLS)).filter((el) => {
+      if (!isVisible(el)) return false;
+      const r = el.getBoundingClientRect();
+      return r.top + scrollY < H && r.bottom + scrollY > 0;
+    }).length;
+    if (firstScreen === 0) {
+      out.push({ severity: "WARN", checkName: "Nothing to do in the first screen", detail: `0 controls above y=${H}` });
+    }
+
+    return { out, metrics: { cls, firstScreenControls: firstScreen, searchFields: uniqueSearches.length } };
+  });
+}
+
+/**
+ * Where a page's main actions sit on a computer screen (WARN). Added 16/12/2026
+ * after the business page's AI-assistant entry sat ~1.6 screens down in the
+ * main column while the side column beside it was empty from y≈560: the
+ * phone/desktop parity check (spec 69) compares WHICH controls appear, never
+ * WHERE, so it could not see it.
+ *
+ * Runs at widths of 1024 and up only (below that the page is one column).
+ * A key action is found two ways, so a copy change cannot hide it:
+ * - by a stable test id (KEY_ACTION_IDS): the business contact card, the
+ *   on-site order button, the AI-assistant entry, the event/workshop sign-up
+ *   button, the /join button;
+ * - by its words (KEY_ACTION_LABEL): «להזמנה», «להרשמה», «אני רוצה
+ *   להצטרף», «לשריין…», «מצטרפים», «שליחת הודעה בוואטסאפ», «התקשרו»…
+ *   A control inside a repeated item (a card in a list) is not a page's main
+ *   action and is skipped; so is a fixed bar (it is always on screen). A
+ *   sticky side column is measured where it sits on load.
+ *
+ * It flags a key action whose top is below the first screen while a column
+ * beside it (a grid or flex sibling that does not overlap it sideways) has
+ * its last text, image, control or drawn box at least MIN_GAP px higher, and
+ * that end is inside the first screen or half a screen or more above the
+ * action: there was room for the action where the visitor already looks. NN/g's eye-tracking: the first screen gets 57% of
+ * viewing time, the second 17% (nngroup.com/articles/scrolling-and-attention).
+ * A key action below the fold with no column beside it is only listed in
+ * `metrics.keyActions`, for the reviewer: a long one-column page is a design
+ * choice, not a measurable fault.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function placementChecks(page) {
+  return page.evaluate(() => {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const MIN_DESKTOP = 1024;
+    const MIN_GAP = 120;
+    const MIN_COLUMN_W = 160;
+    const MIN_FIRST_SCREEN_OVERLAP = 24;
+    const out = [];
+    const keyActions = [];
+    if (W < MIN_DESKTOP || H <= 0 || window.scrollX !== 0 || window.scrollY !== 0) {
+      return { out, metrics: { keyActions, measured: false } };
+    }
+
+    const KEY_ACTION_IDS = [
+      ["contact", '[data-testid="contact-card"]'],
+      ["order", '[data-testid="site-order-cta"]'],
+      ["assistant", '[data-testid="business-chat-prompt"]'],
+      ["sign-up", '[data-testid="registration-open"]'],
+      ["join", '[data-testid="join-cta"]'],
+    ];
+    const KEY_ACTION_LABEL =
+      /^(להזמנה|הזמנה ב|להזמנת מקום|להרשמה|הרשמה ל|הרשמה בוואטסאפ|אני רוצה להצטרף|כניסה להצטרפות|להצטרף לרשימת|לשריין|מצטרפים|הצטרפו|שליחת הודעה בוואטסאפ|התקשרו|לשאול את)/;
+    const CONTROLS = 'a[href],button,[role="button"]';
+    const REPEATED = 'li,tr,[role="listitem"],[role="row"],[role="option"]';
+    const EXCLUDED = 'nav,[role="navigation"],[inert],[hidden],[aria-hidden="true"],[role="dialog"],dialog';
+    const inRepeatedItem = (el) => {
+      if (el.closest(REPEATED)) return true;
+      // A standalone event/business article can contain the page's action.
+      for (let item = el.closest("article"); item; item = item.parentElement?.closest("article")) {
+        if ([...(item.parentElement?.children || [])].some((other) => other !== item && other.matches("article"))) {
+          return true;
+        }
+      }
+      return false;
+    };
+    const norm = (t) => (t || "").replace(/\s+/g, " ").trim();
+    const isVisible = (el) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      if (r.width <= 1 || r.height <= 1 || s.visibility !== "visible" || s.display === "none") return false;
+      for (let n = el; n; n = n.parentElement) {
+        if (getComputedStyle(n).opacity === "0") return false;
+      }
+      return true;
+    };
+    const pinned = (el) => {
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        // Fixed only: a sticky column sits at its natural place on load, and
+        // that place is what the first screen shows.
+        if (getComputedStyle(n).position === "fixed") return true;
+      }
+      return false;
+    };
+    const pageTop = (el) => el.getBoundingClientRect().top;
+
+    const main = document.querySelector("main") || document.body;
+    const found = new Map();
+    const eligible = (el) => !found.has(el) && !el.closest(EXCLUDED) &&
+      isVisible(el) && !pinned(el) && !inRepeatedItem(el) &&
+      ![...found.keys()].some((outer) => outer.contains(el));
+    // querySelectorAll returns document order, so an eligible named container
+    // wins over a named descendant regardless of selector priority.
+    main.querySelectorAll(KEY_ACTION_IDS.map(([, sel]) => sel).join(",")).forEach((el) => {
+      if (!eligible(el)) return;
+      const [kind] = KEY_ACTION_IDS.find(([, sel]) => el.matches(sel));
+      found.set(el, kind);
+    });
+    main.querySelectorAll(CONTROLS).forEach((el) => {
+      if (!eligible(el)) return;
+      const l = norm(el.getAttribute("aria-label")) || norm(el.innerText || el.textContent);
+      if (KEY_ACTION_LABEL.test(l)) found.set(el, `"${l.slice(0, 30)}"`);
+    });
+
+    /** Bottom (page y) of the last text or image inside `col`. */
+    const contentBottom = (col) => {
+      let bottom = pageTop(col);
+      const walker = document.createTreeWalker(col, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || !n.parentElement || !isVisible(n.parentElement)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) if (r.height > 0) bottom = Math.max(bottom, r.bottom);
+      }
+      // Images and controls, and a drawn box (a card's background or border,
+      // a map tile pane): all of it is something on the screen.
+      const drawn = (el) => {
+        const s = getComputedStyle(el);
+        const bg = s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent";
+        return bg || s.backgroundImage !== "none" || parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderBottomWidth) > 0;
+      };
+      // The column itself too: an aside that carries the card's background.
+      [col, ...col.querySelectorAll("*")].forEach((el) => {
+        if (!isVisible(el)) return;
+        if (el.matches("img,svg,video,canvas,iframe,input,select,textarea,button") || drawn(el)) {
+          bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+        }
+      });
+      return bottom;
+    };
+
+    /** The columns beside `el`: siblings of one of its ancestors that sit next to it, not above or below. */
+    const besideColumns = (el) => {
+      for (let a = el; a && a !== document.body && a.parentElement; a = a.parentElement) {
+        const display = getComputedStyle(a.parentElement).display;
+        if (!/^(?:(?:inline-)?(?:grid|flex)|(?:inline|block) (?:grid|flex))$/.test(display)) continue;
+        if (!isVisible(a) || pinned(a)) continue;
+        const ra = a.getBoundingClientRect();
+        const sibs = [...a.parentElement.children].filter((s) => {
+          if (s === a || !isVisible(s) || pinned(s)) return false;
+          const position = getComputedStyle(s).position;
+          if (position === "absolute" || position === "fixed") return false;
+          const rs = s.getBoundingClientRect();
+          const apart = rs.right <= ra.left + 1 || rs.left >= ra.right - 1;
+          const sameBand = Math.min(H, rs.bottom, ra.bottom) - Math.max(0, rs.top, ra.top) >= MIN_FIRST_SCREEN_OVERLAP;
+          return apart && sameBand && rs.width >= MIN_COLUMN_W;
+        });
+        if (sibs.length) return sibs;
+      }
+      return [];
+    };
+
+    // One warning per kind: a row of cards with the same «להרשמה» button is
+    // one finding, not one per card.
+    const flagged = new Set();
+    for (const [el, kind] of found) {
+      const y = Math.round(pageTop(el));
+      const row = { kind, y, screens: Math.round((y / H) * 10) / 10, sideEmptyFrom: null };
+      if (y >= H) {
+        const cols = besideColumns(el);
+        if (cols.length) {
+          const sideBottom = Math.round(Math.max(...cols.map(contentBottom)));
+          row.sideEmptyFrom = sideBottom;
+          // Room beside it inside the first screen, or room that would lift
+          // it by half a screen or more (a side card that ends just past the
+          // fold, 1024×768 on the business page: 792 vs an action at 1303).
+          const gap = y - sideBottom;
+          if (gap >= MIN_GAP && (sideBottom < H || gap >= H / 2) && !flagged.has(kind)) {
+            flagged.add(kind);
+            out.push({
+              severity: "WARN",
+              checkName: "Main action below the first screen beside an empty column",
+              detail: `${kind} at y=${y} (${row.screens} screens down, first screen ${H}px); the column beside it is empty from y=${sideBottom} (${gap}px)`,
+            });
+          }
+        }
+      }
+      keyActions.push(row);
+    }
+    return { out, metrics: { keyActions, measured: true } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -331,11 +693,15 @@ export async function screenChecks(page, label = "") {
   const layout = await runLayoutChecks(page, label);
   const images = await imageChecks(page);
   const axe = await axeChecks(page);
+  const discovery = await discoveryChecks(page);
+  const placement = await placementChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
     ...images.noAlt.map((s) => `[HIGH] Image without alt: ${s}`),
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
+    ...discovery.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...placement.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement };
 }

@@ -3,6 +3,7 @@
 import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
+import { forwardReal } from "../_forward-real";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
@@ -535,8 +536,10 @@ export async function mockApi(
     // 48362357901), and the load guard failed the test. A runner with no
     // backend still gets a valid answer; its server shell then had no count
     // either (it reads the same missing backend), so 10 matches it.
+    // forwardReal reads the body at once (a fetched response read later can
+    // be disposed by then: flows/_forward-real.ts).
     const real = await route.fetch().catch(() => null);
-    if (real?.ok()) return route.fulfill({ response: real });
+    if (real?.ok() && (await forwardReal(route, real))) return;
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
@@ -754,6 +757,7 @@ export async function activeCategoryFixture(page: Page): Promise<{ id: string; n
       break; // No backend at all — handled as the fixture case below.
     }
     if (seeded !== undefined || status < 500) break;
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- backoff before retrying a 5xx from the seed read
     await page.waitForTimeout(2_000);
   }
   if (Array.isArray(seeded)) {
@@ -830,10 +834,16 @@ export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet
 export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
 /** Tap the header's search control for this viewport and wait for the focused field. */
 export async function openSearch(page: Page): Promise<void> {
-  await page
+  const trigger = page
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
-    .filter({ visible: true })
-    .click();
+    .filter({ visible: true });
+  // A tap that lands before the header hydrates has no handler yet, so the
+  // sheet never opens (WebKit core, staging 3b6468c, 18/12). Tap again until
+  // it does; a sheet that is already open is not tapped, so it never toggles shut.
+  await expect(async () => {
+    if (!(await searchSheet(page).isVisible())) await trigger.click();
+    await expect(heroSearch(page)).toBeVisible({ timeout: 2_000 });
+  }).toPass(FIRST_PAINT);
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark

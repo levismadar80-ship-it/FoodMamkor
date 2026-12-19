@@ -25,7 +25,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
 import { downloadCsv } from "@/lib/order-customers";
 import { loadMonth, paymentsCsv, shiftMonth } from "@/lib/order-month";
-import { shekelsText } from "@/lib/product-orders";
+import { ORDERS_CHANGED_EVENT, shekelsText } from "@/lib/product-orders";
 import useIsraelToday from "@/lib/use-israel-today";
 
 const MONTH_CHARS = 7; // "2026-12" out of "2026-12-09"
@@ -179,6 +179,14 @@ export default function OrderMonthCard() {
   const [failed, setFailed] = useState(/** @type {string | null} */ (null));
   const [attempt, setAttempt] = useState(0);
   const month = shiftMonth(current, -back);
+
+  // A payment or a change saved on the board reads the month again, so the
+  // accountant's file has today's deposit without a reload (spec 74).
+  useEffect(() => {
+    const again = () => setAttempt((n) => n + 1);
+    window.addEventListener(ORDERS_CHANGED_EVENT, again);
+    return () => window.removeEventListener(ORDERS_CHANGED_EVENT, again);
+  }, []);
 
   useEffect(() => {
     let live = true;

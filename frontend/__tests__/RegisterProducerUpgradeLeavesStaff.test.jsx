@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
@@ -253,7 +254,7 @@ beforeEach(() => {
 // of "מתחילים" (not an auto-skip-under-test flag) so every walk exercises the
 // production entry path before reaching frame 01.
 async function renderWizard() {
-  render(<RegisterProducerClient />);
+  render(<RegisterProducerClient />, { wrapper: FreshSwr });
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
 }
 
@@ -297,15 +298,38 @@ function selectReferral(value = "instagram") {
 describe("MEH-4138 upgrade banner: registering leaves the team", () => {
   it("a staff member is told which team she leaves", async () => {
     authState.user = { email: "dana@example.com", staff_of: { producer_id: "p-1", name: "מאפיית הגבעה" } };
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     const line = await screen.findByTestId("register-upgrade-leaves-staff");
     expect(line).toHaveTextContent("auth.register.producer.upgrade_banner.leaves_staff מאפיית הגבעה");
   });
 
   it("an account with no team shows no such line", async () => {
     authState.user = { email: "dana@example.com", staff_of: null };
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     await screen.findByText(/upgrade_banner\.attached_to_account/);
     expect(screen.queryByTestId("register-upgrade-leaves-staff")).toBeNull();
+  });
+});
+
+// MEH-4467: the jump past the account step when the sign-in resolves late now
+// happens during render (it was an effect keyed on isUpgrade). A sign-out and
+// a second sign-in mid-wizard must not move her back or skip anything.
+describe("MEH-4467 late sign-in jumps past the account step", () => {
+  it("guest → signed in → signed out → signed in keeps the details step", () => {
+    authState.user = null;
+    const { rerender } = render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    expect(screen.getByTestId("oauth")).toBeInTheDocument();
+    expect(screen.queryByTestId("city")).toBeNull();
+
+    authState.user = { email: "dana@example.com", staff_of: null };
+    rerender(<RegisterProducerClient />);
+    expect(screen.getByTestId("city")).toBeInTheDocument();
+    expect(screen.queryByTestId("oauth")).toBeNull();
+
+    authState.user = null;
+    rerender(<RegisterProducerClient />);
+    authState.user = { email: "dana@example.com", staff_of: null };
+    rerender(<RegisterProducerClient />);
+    expect(screen.getByTestId("city")).toBeInTheDocument();
   });
 });

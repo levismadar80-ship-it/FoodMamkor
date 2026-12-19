@@ -121,6 +121,19 @@ function allowedWidth(width) {
   return width - DEFAULT_MAX_WIDTH < 1920 - width ? DEFAULT_MAX_WIDTH : 1920;
 }
 
+// MEH-4190 (14/12): the link-preview copy (og:image), a 1200x630 JPEG the
+// backend writes beside the WebP copies (image_mirror.py OG_RATIO). JPEG
+// because not every chat app's preview reads WebP. Null when the URL is not a
+// plain versioned upload of our cloud: the caller keeps the Cloudinary
+// transformation it used before.
+/** @param {string} url */
+export function r2OgUrl(url) {
+  if (!url || typeof url !== "string") return null;
+  const m = PLAIN_UPLOAD.exec(url);
+  if (!m || /\.\.|\/\/|\/kashrut\//.test(m[1])) return null;
+  return `${R2_IMAGE_HOST}/og/w1200/${m[1]}`;
+}
+
 export function optimizeCloudinary(url, opts = {}) {
   if (!url || typeof url !== "string") return url;
   if (!isCloudinaryUrl(url)) return url;
@@ -160,6 +173,24 @@ export function optimizeCloudinary(url, opts = {}) {
   return url.replace("/upload/", `/upload/${parts.join(",")}/`);
 }
 
+// A small copy of a photo, shown softly while the full photo loads, so the
+// slot shows the photo at once instead of an empty box (LQIP). Big sites do
+// it two ways: a hash stored per image and decoded in the browser (Wolt's
+// BlurHash), or a small copy from the image host (Medium, Cloudinary's own
+// recipe). This is the second, and only from our R2 copies (MEH-4190): the
+// 320px copy the backend already writes for every stored photo (~7 KB), so
+// it costs no Cloudinary credit, no column and no migration. Null when the
+// photo has no R2 copy (an outside photo, or one already transformed): then
+// the caller shows no preview rather than send traffic to Cloudinary.
+// Used by ProducerCard (blurred, lib note 15/12) and ImageGallery (04/12).
+const PREVIEW_WIDTH = 320;
+
+/** @param {string | null | undefined} url @param {{aspectRatio?: string}} [opts] */
+export function previewPhotoUrl(url, opts = {}) {
+  const small = optimizeCloudinary(url, { aspectRatio: opts.aspectRatio, width: PREVIEW_WIDTH });
+  return typeof small === "string" && small.startsWith(`${R2_IMAGE_HOST}/`) ? small : null;
+}
+
 // MEH-1229: Per-surface producer-image aspect ratios — the single source of
 // truth for crop ratios across the site. Every producer / product / event
 // image delivery imports its ratio from here and passes it to
@@ -170,7 +201,9 @@ export function optimizeCloudinary(url, opts = {}) {
 //
 // Brand LOCK (05-photography-style + onboarding email #3): consistency here
 // means crop + f_auto/q_auto/dpr ONLY. No auto color-grade / filters — that
-// is a separate brand-book decision (brand-book-precedes-code).
+// is a separate brand-book decision (brand-book-precedes-code). The blur on
+// a card's loading preview (previewPhotoUrl) is not a filter on the photo:
+// it shows only until the photo itself has loaded, then it is removed.
 //
 // Surfaces that intentionally OPT OUT (full/intrinsic photo, no fixed crop) —
 // they still ship through optimizeCloudinary for f_auto,q_auto:

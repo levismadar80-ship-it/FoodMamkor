@@ -10,7 +10,7 @@
 // were updated in place — they encoded the uncapped default that caused
 // the suspension, not a behaviour worth preserving.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MAX_WIDTH, isCloudinaryUrl, optimizeCloudinary } from "@/lib/cloudinary";
+import { DEFAULT_MAX_WIDTH, isCloudinaryUrl, optimizeCloudinary, previewPhotoUrl } from "@/lib/cloudinary";
 
 const BASE = "https://res.cloudinary.com/demo/image/upload/v1/foo.jpg";
 const CAPPED =
@@ -215,5 +215,24 @@ describe("optimizeCloudinary — R2 copies (MEH-4190)", () => {
     expect(optimizeCloudinary(OURS, { aspectRatio: "16:9", width: 1280 })).toBe(
       "https://img.mehamakor.co.il/16x9/w1200/v1733/mehamakor/u/ab/cd.jpg"
     );
+  });
+});
+
+describe("previewPhotoUrl — the small copy shown while a photo loads", () => {
+  const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.jpg";
+  it("is our 320px R2 copy, in the asked crop", () => {
+    expect(previewPhotoUrl(RAW, { aspectRatio: "4:3" })).toBe(
+      "https://img.mehamakor.co.il/4x3/w320/v1796816473/mehamakor/u/a/b.jpg"
+    );
+    expect(previewPhotoUrl(RAW)).toBe("https://img.mehamakor.co.il/o/w320/v1796816473/mehamakor/u/a/b.jpg");
+  });
+  it("is null when there is no R2 copy, so nothing goes to Cloudinary", () => {
+    // another cloud, an already-transformed URL, an outside photo, nothing
+    expect(previewPhotoUrl("https://res.cloudinary.com/demo/image/upload/v1/foo.jpg")).toBeNull();
+    expect(previewPhotoUrl("https://res.cloudinary.com/dfzpscjks/image/upload/w_640/v1/a.jpg")).toBeNull();
+    expect(previewPhotoUrl("https://example.com/a.jpg")).toBeNull();
+    expect(previewPhotoUrl(null)).toBeNull();
+    // a crop R2 does not store
+    expect(previewPhotoUrl(RAW, { aspectRatio: "4:5" })).toBeNull();
   });
 });

@@ -338,6 +338,7 @@ export function ProfileTab() {
         {/* Refs MEH-4259: our emails to this address bounce (every account). */}
         <EmailBouncedBanner onSettings />
         <div>
+          {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- the account email: the line under it says how to change it (provider hint or the change form) */}
           <Input
             id="profile-email"
             type="email"
@@ -473,10 +474,8 @@ function PasswordChangeCard({ isOAuth }) {
         // current_hash); PasswordInput shows a "נבדק בשרת" pending tile
         // pre-submit so the user knows the check happens here.
         setError(firstFailureMessage(detail.failures, tValidation));
-      } else if (typeof detail === "string") {
-        setError(detail);
       } else {
-        setError(t("error_fallback"));
+        setError(detailToMessage(detail) || t("error_fallback"));
       }
     } finally {
       setSaving(false);

@@ -79,7 +79,7 @@ class EventCreate(BaseModel):
     # MEH-4423: «מחיר בפנייה» — the API then stores price 0 (never «חינם»).
     price_on_request: bool = False
     max_participants: int | None = None
-    registration_url: str | None = None
+    registration_url: str | None = Field(default=None, max_length=500)
     registration_method: EventRegistrationMethod = "site_form"  # MEH-2763, MEH-4080
     # MEH-4082: «האירוע חוזר כל שבוע» — the last date; one event per week from
     # event_date to it, inclusive. Create only (EventUpdate has no such field).
@@ -105,7 +105,7 @@ class EventCreate(BaseModel):
     @field_validator("location")
     @classmethod
     def _sanitize_location(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=200)
+        return sanitize_text(v, max_length=300)  # MEH-4443: events.location is 300
 
     # MEH-2013: twin of ExperienceCreate._require_city — min_length=1 alone
     # accepts "   ", which is city-less by the only meaning that matters.
@@ -157,7 +157,7 @@ class EventUpdate(BaseModel):
     # MEH-2469 — checked against the stored start in the route.
     end_time: time | None = None
     location: str | None = None
-    city: str | None = None
+    city: str | None = Field(default=None, max_length=100)
     lat: float | None = None
     lng: float | None = None
     image_url: str | None = None
@@ -165,12 +165,21 @@ class EventUpdate(BaseModel):
     price: int | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
     max_participants: int | None = None
-    registration_url: str | None = None
+    registration_url: str | None = Field(default=None, max_length=500)
     registration_method: EventRegistrationMethod | None = None  # MEH-2763, MEH-4080
     is_active: bool | None = None
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
     # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("is_active")
+    @classmethod
+    def _reject_null_flag(cls, v: bool | None) -> bool | None:
+        # MEH-4443 step C: the column becomes NOT NULL; null would be a 500.
+        # Omit the field to leave it unchanged.
+        if v is None:
+            raise ValueError("הערך חייב להיות true או false")
+        return v
+
     @field_validator("price")
     @classmethod
     def _non_negative_price(cls, v: int | None) -> int | None:
@@ -189,7 +198,7 @@ class EventUpdate(BaseModel):
     @field_validator("location")
     @classmethod
     def _sanitize_location(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=200)
+        return sanitize_text(v, max_length=300)  # MEH-4443: events.location is 300
 
     # MEH-1222: reject malformed image URLs at the write boundary.
     @field_validator("image_url")

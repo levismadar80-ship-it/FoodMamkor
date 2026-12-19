@@ -57,6 +57,7 @@ vi.mock("@/components/LoginPromptModal", () => ({
 import api from "@/lib/api";
 import { isFavorited, resetFavoritesCache } from "@/lib/favorites-cache";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
+import { nextCall, untilCalled } from "./helpers/next-call";
 
 const ALERTS_URL = `/users/me/favorites/${PID}/alerts`;
 
@@ -305,9 +306,15 @@ describe("MEH-2526 · ProducerUpdatesButton", () => {
     );
     window.scrollTo = vi.fn();
     mockUser.current = { id: "u1" };
+    // Awaits the PUT itself: this flow needs three renders after the
+    // favorites answer, and a polled 1 s waitFor lost them to one worker
+    // pause on CI (run 49590841875). See helpers/next-call.js.
+    const put = nextCall(api.put);
     renderButton();
 
-    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    const [url] = await untilCalled(put);
+    expect(url).toBe(ALERTS_URL);
+    expect(api.put).toHaveBeenCalledTimes(1);
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem("pending_action")).toBeNull();
   });

@@ -41,6 +41,7 @@ import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import WeekdayChips from "@/components/ui/WeekdayChips";
+import Pressable from "@/components/ui/Pressable";
 
 // Tomorrow is the strip's; the list starts the day after.
 const FIRST_LISTED = 2;
@@ -533,7 +534,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
               const skipped = skips.includes(day);
               return (
                 <li key={day}>
-                  <button
+                  <Pressable
                     type="button"
                     disabled={busy}
                     aria-pressed={skipped}
@@ -543,7 +544,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
                   >
                     {longDays[weekday]} {day.slice(8, 10)}/{day.slice(5, 7)}
                     {skipped && <span className="ms-1 no-underline">· {t("day_skipped")}</span>}
-                  </button>
+                  </Pressable>
                 </li>
               );
             })}

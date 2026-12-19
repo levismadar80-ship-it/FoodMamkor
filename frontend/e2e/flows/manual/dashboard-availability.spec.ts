@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
 
@@ -78,12 +79,12 @@ type Rec = { body: Record<string, unknown> };
 async function stubDashboard(page: Page, state: Avail, posts: Rec[] = []) {
   const json = (r: Route, s: number, b: unknown) =>
     r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   // The one favorites read the app makes (favorites-cache.js:47) — named exactly, not by substring.
   await page.route("**/users/me/favorites", (r) => json(r, 200, []));
   await page.route("**/producers/me/availability-state", (r: Route) => {
-    if (r.request().method() !== "POST") return r.continue();
+    if (r.request().method() !== "POST") return r.fallback();
     const body = r.request().postDataJSON() as Record<string, unknown>;
     posts.push({ body });
     state.availability_state = String(body.state);

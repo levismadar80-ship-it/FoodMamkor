@@ -672,6 +672,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/{producer_id}/delivery-waitlist": (
         d("not_content", "city", "a city from the list"),
     ),
+    "PUT /producers/{producer_id}/slot-alert": (
+        d(
+            "not_content",
+            "zone_name",
+            "MEH-3216: must equal a zone on the business's menu, else 404",
+        ),
+    ),
     # ── uploads ─────────────────────────────────────────────────────────
     "POST /upload/image": (d("gap", "<file>", IMAGES_GAP),),
     "POST /upload/avatar": (d("gap", "<file>", IMAGES_GAP),),

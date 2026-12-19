@@ -24,9 +24,11 @@ import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const SUPERVISOR_MAX = 120; // = backend schemas/packaging_stamp.py PACKAGING_SUPERVISOR_MAX
+const SUPERVISOR_MAX = SHARED.field_max.ProductCreate.packaging_supervisor;
 
 /**
  * The two stamp fields of the add / edit body: blank → null, so clearing
@@ -95,7 +97,7 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
       <div className="mt-2 flex items-center gap-3">
         {form.packaging_stamp_url && (
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm border border-border">
-            <Image src={form.packaging_stamp_url} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-cover" sizes="48px" />
+            <Image src={optimizeCloudinary(form.packaging_stamp_url, { width: 320 })} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-cover" sizes="48px" />
           </div>
         )}
         {/* MEH-2033: sr-only (not hidden) keeps the input in the tab order. */}

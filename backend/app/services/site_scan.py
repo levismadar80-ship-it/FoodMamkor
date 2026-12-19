@@ -398,6 +398,17 @@ def _link_host(link: str) -> str:
     return host
 
 
+# Mehamakor's own profiles, as frontend/lib/brand-profiles.js spells them
+# (instagram.com/mehamakor, facebook.com/mehamakor; the old handle
+# meha_makor, ours until 18/12/2026, stays ignored too). A page that links to
+# us, or our own business page that was scanned, is not the business's own
+# account (MEH-297, 14/12: the scan of a Mehamakor page returned our footer's
+# Facebook). tests/test_meh297_admin_scan.py reads brand-profiles.js and
+# fails when a profile there is not ignored here.
+_OWN_INSTAGRAM = frozenset({"mehamakor", "meha_makor"})
+_OWN_FACEBOOK = frozenset({"mehamakor"})
+
+
 def _read_link(scan: SiteScan, link: str, source: str) -> None:
     lower = link.lower()
     if lower.startswith("tel:"):
@@ -408,13 +419,25 @@ def _read_link(scan: SiteScan, link: str, source: str) -> None:
         return
     host = _link_host(link)
     if host == "chat.whatsapp.com":
-        scan.put("whatsapp_group", link[:500], source)
+        scan.put(
+            "whatsapp_group", link[:300], source
+        )  # MEH-4443: column is String(300)
     elif host in ("wa.me", "api.whatsapp.com", "web.whatsapp.com"):
         scan.put("whatsapp", _whatsapp_phone(link), source)
     elif host == "instagram.com":
-        scan.put("instagram", instagram_key(link), source)
-    elif host in ("facebook.com", "fb.com") and facebook_key(link):
-        scan.put("facebook", link.split("?", 1)[0][:500], source)
+        handle = instagram_key(link)
+        if handle not in _OWN_INSTAGRAM:
+            scan.put("instagram", handle, source)
+    elif host in ("facebook.com", "fb.com"):
+        page = facebook_key(link)
+        if page and page not in _OWN_FACEBOOK:
+            # MEH-297: a profile.php link is the id in its query; cutting the
+            # query left a link to no one (pri-teva's page, 14/12).
+            if page.startswith("id:"):
+                url = f"https://www.facebook.com/profile.php?id={page[3:]}"
+            else:
+                url = link.split("?", 1)[0]
+            scan.put("facebook", url[:200], source)  # MEH-4443: column is String(200)
 
 
 def read_html(url: str, html: str) -> SiteScan:

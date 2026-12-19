@@ -59,6 +59,7 @@ test.describe("GPS button on /map", () => {
     await gpsBtn.click();
 
     // Give geolocation a moment to resolve
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- the subject is an error that must NOT happen after the click; a bounded window, nothing to await
     await page.waitForTimeout(1500);
 
     expect(errors).toHaveLength(0);
