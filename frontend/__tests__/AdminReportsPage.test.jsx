@@ -157,6 +157,6 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
     apiMock.state.status = "inactive"; // what the reload will report after the toggle
     fireEvent.click(screen.getByText("השהה עסק"));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.getByTestId("report-page-hidden")).toBeInTheDocument());
+    expect(await screen.findByTestId("report-page-hidden")).toBeInTheDocument();
   });
 });

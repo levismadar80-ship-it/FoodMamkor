@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
+import { signInAs } from "../_real-session";
+import { openRowMenu } from "../_row-menu";
 
 /**
  * Spec:     manual/admin-recipes-kebab — MEH-1249 chunk 12d
@@ -177,7 +179,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   const recipesAwaitingReview = () => opts.pendingModeration ?? recipes.filter((x) => x.moderation_status === "pending").length;
 
   logRecipeReads(page);
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "admin");
   await page.route("**/auth/me", (r) => json(r, ADMIN));
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
@@ -306,11 +308,8 @@ async function openQueue(page: Page): Promise<void> {
 
 /** Scroll, settle a frame, click, assert open — AdminRowMenu shuts on the scroll a bare click() causes (12b). */
 async function openKebab(page: Page, name: string): Promise<void> {
-  const btn = kebab(page, name);
-  await btn.scrollIntoViewIfNeeded();
-  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  // One open for every row menu; e2e/flows/_row-menu.ts says why each step is there.
+  await openRowMenu(kebab(page, name));
 }
 
 // ── MT:MEH-997 — /admin/recipes ───────────────────────────────────────────
@@ -638,6 +637,7 @@ test.describe("approvals queue — delete dialog", () => {
     // and would WAIT for the item to re-enable — i.e. for the in-flight toggle
     // to finish — and then perform a real second toggle. The row's claim is
     // about a click that lands on the busy item, so the wait is bypassed.
+    // eslint-disable-next-line playwright/no-force-option -- see the comment above: the click must land on the busy item, not wait for it.
     await busy.click({ force: true });
     await expect(menu(page), "a no-op click must not close the menu either").toBeVisible();
     const second = await expect.poll(() => posts(writes, "/toggle-status").length, { timeout: 1_500 }).toBeGreaterThan(1).then(() => true).catch(() => false);

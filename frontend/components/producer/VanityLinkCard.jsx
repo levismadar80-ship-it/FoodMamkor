@@ -28,6 +28,7 @@ import Popover from "@/components/ui/Popover";
 import Link from "@/components/ui/Link";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
 // Google has a translation (it falls back to English otherwise).
@@ -79,7 +80,7 @@ export default function VanityLinkCard({ slug, takesOrders = false }) {
           data-testid="vanity-copy"
           className="flex-1 min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
         >
-          {copied ? t("copied") : t("copy_cta")}
+          <CopyLabel copied={copied} label={t("copy_cta")} copiedLabel={t("copied")} />
         </Pressable>
         <Pressable
           type="button"

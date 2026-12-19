@@ -2,7 +2,7 @@
 /**
  * Module:   HomeHolidayShelf
  * Purpose:  The home page's ONE seasonal section (MEH-3080, 11/12): the
- *           holiday's heading, its story as one line (HomeHolidayStory.jsx),
+ *           holiday's heading, its story after the businesses (HomeHolidayStory.jsx),
  *           the holiday shelf below and «עכשיו בעונה» (HomeSeasonalNow.jsx),
  *           under one heading, in one place. Each part keeps its own rule and
  *           hides alone; with no holiday the heading is «עכשיו בעונה»; with
@@ -54,6 +54,9 @@ import useActiveHoliday from "@/lib/use-active-holiday";
 import { storyForHoliday, STORIES } from "@/lib/stories";
 import HomeSeasonalNow, { SEASONAL_MIN_PRODUCERS } from "./HomeSeasonalNow";
 import HomeHolidayStory from "./HomeHolidayStory";
+
+/** MEH-4406: the season hub (app/[locale]/producers/season/page.js). */
+const SEASON_PAGE_PATH = "/producers/season";
 
 export { HOLIDAY_SHELF_MAX };
 /** Same preload distance as the «מה קורה» rows (HomeWhatsOn.jsx:70). */
@@ -218,10 +221,25 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
       )}
       <SectionHeading id="home-season-heading">{heading}</SectionHeading>
       {(shelfShown || shelfPending) && <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${holiday.key}.tagline`)}</p>}
-      <HomeHolidayStory story={headStory} />
       {shelfShown && <HolidayShelfRows holiday={holiday} rows={rows} result={result} intent={intent} />}
+      {/* Sapir 13/12: the story comes after the holiday's businesses, with a
+          small photo, so the businesses are not pushed down. */}
+      <HomeHolidayStory story={headStory} />
       {sentinel}
       <HomeSeasonalNow producers={seasonRows} withHeading={!!headHoliday} />
+      {/* MEH-4406: the season hub gathers the businesses, recipes and holidays. */}
+      <p className="mt-2">
+        <Link
+          prefetch={false}
+          {...intent(SEASON_PAGE_PATH)}
+          href={SEASON_PAGE_PATH}
+          data-testid="home-season-hub-link"
+          className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {tSeason("all_link")}
+          <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
+        </Link>
+      </p>
     </section>
   );
 }

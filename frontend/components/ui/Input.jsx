@@ -4,6 +4,12 @@
 import { forwardRef, useId } from "react";
 import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
+import { useScopedAutoComplete } from "./autofill-scope";
+
+/** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
+const TYPE_DEFAULTS = {
+  email: { spellCheck: false, autoCapitalize: "none" },
+};
 
 /**
  * Input — labelled text field primitive (MEH-602).
@@ -32,6 +38,9 @@ import { fieldClasses, FieldShell } from "./field";
  *
  * invalid: mark the field red (+ aria-invalid) with no message of its own, for
  *          a caller that renders the error text itself; `error` does both.
+ *
+ * autoComplete: inside an <AutofillScope> a field without a caller value
+ *          gets the standard "off" hint. A caller's own value always wins.
  *
  * Types  : text | email | tel | search (any native type passes through)
  * States : default | focus | error | success | disabled
@@ -102,12 +111,22 @@ const Input = forwardRef(function Input({
   invalid = false,
   ...rest
 }, ref) {
+  // Vercel Web Interface Guidelines (15/12/2026 audit): an email field turns
+  // off spellcheck and autocapitalise. No autofill token by default: many
+  // email/tel fields hold someone else's details (an admin typing a
+  // business's phone, an invited staff member's email), where the browser
+  // would offer the user's own. A field for the user's own details sets
+  // autoComplete itself. A caller's prop still wins (spread before ...rest).
+  const typeDefaults = TYPE_DEFAULTS[type] || {};
   const autoId = useId();
   const inputId = id || autoId;
   const describedById = `${inputId}-desc`;
   // MEH-3145: `invalid` marks the field (red border + aria-invalid) when the
   // caller renders the message itself and wires it with aria-describedby.
   const hasError = invalid || !!error;
+  // A caller's own autoComplete wins; the scope's hint only fills the gap.
+  const scopedAutoComplete = useScopedAutoComplete(type);
+  const autoComplete = rest.autoComplete ?? scopedAutoComplete;
   // MEH-1128 D1: error wins over success (a field can't be valid and invalid).
   const showSuccess = !hasError && !!success;
   const successMessage = showSuccess && successText;
@@ -128,7 +147,9 @@ const Input = forwardRef(function Input({
         aria-invalid={hasError || undefined}
         aria-describedby={compactMessage ? describedById : undefined}
         className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${className}`.trim()}
+        {...typeDefaults}
         {...rest}
+        autoComplete={autoComplete}
       />
     );
     if (inline && !label && !compactMessage) return compact;
@@ -166,7 +187,9 @@ const Input = forwardRef(function Input({
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
         className,
       ].join(" ")}
+      {...typeDefaults}
       {...rest}
+      autoComplete={autoComplete}
     />
   );
 

@@ -52,4 +52,4 @@ def test_docs_page_states_the_servers_result_cap(client, locale):
     }
     assert len(caps) == 1
     copy = json.loads((MESSAGES / f"{locale}.json").read_text(encoding="utf-8"))
-    assert str(caps.pop()) in copy["mcp_docs"]["sections"]["limits"]["body"]
+    assert str(caps.pop()) in copy["mcp_docs"]["sections"]["technical"]["limits"]

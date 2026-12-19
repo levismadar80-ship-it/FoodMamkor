@@ -6,7 +6,7 @@
  * (Sapir's screenshot, 6/11). Keys resolve against the real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import heMessages from "../messages/he.json";
 
@@ -40,7 +40,7 @@ describe("RescueTab — approval gate (MEH-2784)", () => {
     render(<RescueTab />);
     const banner = await screen.findByTestId("rescue-pending-banner");
     expect(banner.textContent).toContain("הכלי ייפתח אחרי שהעסק יאושר");
-    expect(banner.textContent).toContain("אנחנו בודקים את פרטי העסק, לרוב עד 3 ימי עסקים.");
+    expect(banner.textContent).toContain("אנחנו בודקות את פרטי העסק, לרוב עד 3 ימי עסקים.");
     expect(screen.getByText("אחרי האישור יופיע כאן טופס: כמה סלים, מחיר ושעות איסוף.")).toBeTruthy();
     expect(screen.queryByTestId("rescue-publish-tomorrow")).toBeNull();
   });
@@ -79,6 +79,6 @@ describe("RescueTab — approval gate (MEH-2784)", () => {
           : Promise.resolve({ data: [] }),
     );
     render(<RescueTab />);
-    await waitFor(() => expect(screen.getByTestId("rescue-publish-tomorrow")).toBeTruthy());
+    expect(await screen.findByTestId("rescue-publish-tomorrow")).toBeTruthy();
   });
 });

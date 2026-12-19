@@ -86,7 +86,7 @@ function mount(profile) {
 
 /** Waits for the page to hydrate, then opens the questions accordion. */
 async function openQuestionsCard() {
-  await waitFor(() => expect(screen.getByPlaceholderText(Q.placeholder_1)).toBeInTheDocument());
+  expect(await screen.findByPlaceholderText(Q.placeholder_1)).toBeInTheDocument();
   fireEvent.click(screen.getByTestId("accordion-questions"));
 }
 
@@ -137,7 +137,7 @@ describe("MEH-2207 — custom-questions channel notice", () => {
 
     // Pick phone in the contact card and DO NOT save.
     pickChannel(container, "phone");
-    await waitFor(() => expect(screen.getByTestId(NOTICE)).toBeInTheDocument());
+    expect(await screen.findByTestId(NOTICE)).toBeInTheDocument();
 
     // Nothing was persisted — this is the whole point of the case.
     expect(api.put).not.toHaveBeenCalled();

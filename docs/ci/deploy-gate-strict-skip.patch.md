@@ -118,6 +118,8 @@ self-test.
 - `cancelled` handling (MEH-1907's `is_cancelled` in `pr-checks.yml`) is not
   added here: `deploy.yml` has no concurrency group cancelling in-progress
   runs, so a `cancelled` there is a real cancellation, not a supersession.
+  (As of 09/12/2026, MEH-3200, a PR run is cancelled when a newer commit of the
+  same PR supersedes it; that `cancelled` lands only on the old head.)
 - `.claude/rules/testing.md` already carries the CI-aggregator instance of
   "a green with two possible causes is not a signal" (added by #2866);
   nothing to add.

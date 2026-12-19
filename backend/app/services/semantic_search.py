@@ -41,11 +41,32 @@ Which businesses count as close
 Gemini publishes no score scale, and on staging (07/12) every business scored
 above a fixed 0.55 for every query. So the cut is relative to each query: a
 business is kept when it stands out from the catalog for that text (at least
-one standard deviation above the mean score, and above MIN_SCORE). The spread
+one standard deviation above the mean score, and a raw score above
+MIN_SCORE). A relative cut alone always keeps someone, so with a centre the
+centred score must also clear a fixed floor, MIN_CENTRED_SCORE: a query that
+means nothing finds nothing (15/12). The floor is a tuned constant (staging:
+gibberish 0.017, weakest real query 0.045); the [SEMANTIC] log line carries
+best_centred and whether the floor decided, to re-tune it. The spread
 is measured over the whole catalog, before the SQL filters run, so a city or
 diet filter can still leave 0 when the best matches are elsewhere; rank()
 returns every business past the cut (up to RANK_CAP) so the filters see more
 than the TOP_K that is shown.
+
+Businesses that are close to everything
+---------------------------------------
+On staging (13/12) the same two businesses topped most queries, whatever the
+query (a meat farm for «ארוחת בוקר»). That is hubness: in high-dimensional
+embedding spaces a few vectors sit near the centre and come out near every
+query. The fix is centring (Suzuki et al., EMNLP 2013, «Centering Similarity
+Measures to Reduce Hubs»): a business is ranked by its score minus its
+similarity to a centre, so a business close to everything gains nothing.
+The centre is the mean of the category names embedded as queries (a bank of
+queries, as in «Balance Act», arXiv 2310.11612), not the mean of the
+businesses: in a catalog that is mostly cheese the businesses' mean IS cheese,
+and centring on it would push a cheese query toward the odd one out. The
+category list is the same whatever the catalog holds. The raw score still has
+to clear MIN_SCORE and the centred one MIN_CENTRED_SCORE; without a centre (fewer than _MIN_CENTRE_NAMES categories,
+a failed call) the raw score is used, as before.
 
 Fail-open: no key, a network error, a bad response or the daily cap → rank()
 returns [] and the search answers exactly as it did before this module.
@@ -58,6 +79,7 @@ import logging
 import math
 import threading
 from collections import OrderedDict
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Iterable
 
 import httpx
@@ -65,7 +87,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload, undefer
 
 from app.config import settings
-from app.models import Producer
+from app.models import Category, Producer
 from app.services.producer_listing import is_business
 from app.utils.clock import israel_today
 
@@ -101,14 +123,25 @@ TOP_K = 8
 RANK_CAP = 50
 MIN_SCORE = 0.55
 OUTLIER_SIGMAS = 1.0
+# The weakest centred score that counts as a match at all, whatever the
+# spread. The relative cut alone always keeps the top of the catalog, so a
+# query that means nothing (keyboard mash, «קךגחכךלחגכ») still showed 6–7
+# unrelated businesses on staging 15/12. Measured there: that query's best
+# centred score was 0.017; the weakest real query kept 0.045 (cuts of real
+# queries 0.032–0.077). Applies only with a centre: without one the score is
+# the raw one and MIN_SCORE is the floor.
+MIN_CENTRED_SCORE = 0.03
 # Below this many scored businesses the spread says nothing; the floor alone.
 _MIN_FOR_SPREAD = 5
+# Fewer category names than this make a poor centre: rank on the raw score.
+_MIN_CENTRE_NAMES = 5
 _DOC_MAX_CHARS = 2000
 _QUERY_CACHE_SIZE = 512
 
 _lock = threading.Lock()
 _query_cache: OrderedDict[str, tuple[float, ...]] = OrderedDict()
 _calls_today: dict[str, int] = {}
+_centre_cache: dict[tuple[str, ...], tuple[float, ...]] = {}
 
 
 def gemini_available() -> bool:
@@ -162,6 +195,24 @@ def _unit_vector(values: Iterable[float]) -> tuple[float, ...]:
     return tuple(v / norm for v in vec)
 
 
+_http: httpx.Client | None = None
+_http_lock = threading.Lock()
+
+
+def _http_client() -> httpx.Client:
+    """One connection pool for every embed call (MEH-4717). A visitor's search
+    used to open a new TLS connection to Google on each query; httpx.Client
+    is thread-safe and keeps the connection alive between calls."""
+    global _http
+    if _http is None:
+        with _http_lock:
+            if _http is None:
+                # Reuse connections, not provider cookies across searches.
+                jar = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+                _http = httpx.Client(cookies=jar)
+    return _http
+
+
 def embed_texts(
     texts: list[str], task_type: str, timeout: float = _QUERY_TIMEOUT_SECONDS
 ) -> list[tuple[float, ...]] | None:
@@ -181,7 +232,7 @@ def embed_texts(
         ]
     }
     try:
-        resp = httpx.post(
+        resp = _http_client().post(
             _URL,
             json=body,
             headers={"x-goog-api-key": settings.gemini_api_key},
@@ -290,8 +341,11 @@ def _dot(a: tuple[float, ...], b: list[float]) -> float:
 
 
 def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float]]:
-    """Live businesses that stand out for `text` (_score_cutoff), best first.
-    [] when the fallback is off or nothing stands out."""
+    """Live businesses that stand out for `text` (_score_cutoff), best first,
+    each with its centred score (small, can be negative; only for ordering).
+    [] when the fallback is off, nothing stands out, or nothing is close
+    enough to count (MIN_CENTRED_SCORE): a query that means nothing finds
+    nothing."""
     if not gemini_available() or not (text or "").strip():
         return []
     # The network call first, so no DB read is waiting on it.
@@ -303,44 +357,100 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
             is_business(), Producer.search_embedding.is_not(None)
         )
     ).all()
-    scored = [
-        (pid, _dot(query, vec))
+    vectors = [
+        (pid, vec)
         for pid, vec in stored
         if isinstance(vec, list) and len(vec) == DIMENSIONS
     ]
-    cut = _score_cutoff([score for _, score in scored])
-    kept = sorted((s for s in scored if s[1] >= cut), key=lambda s: s[1], reverse=True)
+    centre = _centre(db)
+    scored = _centred_scores(query, vectors, centre)
+    relative_cut = _score_cutoff([centred for _, _, centred in scored])
+    floored = centre is not None and relative_cut < MIN_CENTRED_SCORE
+    cut = MIN_CENTRED_SCORE if floored else relative_cut
+    kept = [
+        (pid, centred)
+        for pid, raw, centred in sorted(scored, key=lambda s: s[2], reverse=True)
+        if centred >= cut and raw >= MIN_SCORE
+    ]
     if scored:
         # Scores only, never the text: what tuning the cut needs (MEH-4369).
-        best = max(score for _, score in scored)
+        best = max(raw for _, raw, _ in scored)
+        best_centred = max(centred for _, _, centred in scored)
         logger.info(
-            "[SEMANTIC] scored=%d best=%.3f cut=%.3f kept=%d",
+            "[SEMANTIC] scored=%d best_raw=%.3f best_centred=%.3f cut_centred=%.3f floored=%d kept=%d",
             len(scored),
             best,
+            best_centred,
             cut,
+            floored,
             min(len(kept), top_k),
         )
     return kept[:top_k]
 
 
+def _centre(db: Session) -> tuple[float, ...] | None:
+    """The mean of the category names embedded as queries; one Gemini call per
+    category list per process. None when there are too few names or the call
+    fails (then rank() uses the raw score)."""
+    names = tuple(
+        sorted(
+            {
+                n.strip()
+                for (n,) in db.execute(select(Category.name)).all()
+                if n and n.strip()
+            }
+        )
+    )
+    if len(names) < _MIN_CENTRE_NAMES:
+        return None
+    with _lock:
+        if names in _centre_cache:
+            return _centre_cache[names]
+    vectors = embed_texts(list(names), "RETRIEVAL_QUERY")
+    if not vectors:
+        return None
+    centre = tuple(sum(column) / len(vectors) for column in zip(*vectors))
+    with _lock:
+        _centre_cache.clear()  # one category list at a time
+        _centre_cache[names] = centre
+    return centre
+
+
+def _centred_scores(
+    query: tuple[float, ...],
+    vectors: list[tuple[Any, list[float]]],
+    centre: tuple[float, ...] | None,
+) -> list[tuple[Any, float, float]]:
+    """(id, raw score, centred score) per business. The centred score is the
+    raw score minus the business's similarity to `centre`, which takes away
+    the head start of a business that is close to every query; without a
+    centre it is the raw score."""
+    scores = []
+    for pid, vec in vectors:
+        raw = _dot(query, vec)
+        scores.append((pid, raw, raw - _dot(centre, vec) if centre else raw))
+    return scores
+
+
 def _score_cutoff(scores: list[float]) -> float:
-    """The weakest score kept for one query: MIN_SCORE, raised to
-    mean + OUTLIER_SIGMAS × standard deviation once there are enough scores
-    for the spread to mean something."""
+    """The weakest centred score kept for one query: mean + OUTLIER_SIGMAS ×
+    standard deviation, once there are enough scores for the spread to mean
+    something. Below that only the raw MIN_SCORE floor applies (in rank())."""
     if len(scores) < _MIN_FOR_SPREAD:
-        return MIN_SCORE
+        return -math.inf
     mean = sum(scores) / len(scores)
     spread = math.sqrt(sum((s - mean) ** 2 for s in scores) / len(scores))
     if spread < 1e-9:
         # Every business equally close: nothing stands out, the 0 stays.
         return math.inf
-    return max(MIN_SCORE, mean + OUTLIER_SIGMAS * spread)
+    return mean + OUTLIER_SIGMAS * spread
 
 
 def _reset_for_tests() -> None:
     with _lock:
         _query_cache.clear()
         _calls_today.clear()
+        _centre_cache.clear()
 
 
 __all__ = [

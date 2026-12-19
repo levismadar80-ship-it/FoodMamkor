@@ -230,24 +230,22 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
       />
 
       <div className="flex gap-2 justify-end mt-4">
-        <Pressable type="button" onClick={onClose} className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
+        <Pressable type="button" onClick={onClose} className="min-h-touch px-4 rounded-full border border-border text-text text-sm hover:bg-green-50">
           {t("common.cancel")}
         </Pressable>
         {/* Label AND tone are derived from the chosen group, so the button can
             never advertise an outcome different from the one it performs. */}
-        <button
-          type="button"
+        <Button
+          variant={isReject ? "danger" : "primary"}
+          size="sm"
           onClick={onSubmit}
           disabled={!canSubmitDecision(value, freeText)}
           data-testid="decision-submit"
-          className={`px-4 py-2 rounded-sm text-white disabled:opacity-50 disabled:cursor-not-allowed ${
-            isReject ? "bg-danger-600 hover:bg-danger-700" : "bg-primary hover:opacity-90"
-          }`}
         >
           {isReject
             ? t("producers.decision.submit_reject")
             : t("producers.decision.submit_changes")}
-        </button>
+        </Button>
       </div>
     </>
   );

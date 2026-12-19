@@ -74,6 +74,8 @@ const STYLES = {
   numeric: { day: "2-digit", month: "2-digit", year: "numeric" },
   dayMonth: { day: "numeric", month: "long" },
   long: DEFAULT_OPTIONS,
+  // MEH-4406: a day in another year says which year (the season hub lists next December's Hanukkah in December).
+  longYear: { ...DEFAULT_OPTIONS, year: "numeric" },
   dateTime: { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   monthYear: { month: "long", year: "numeric" },
   dayMonthShort: { day: "numeric", month: "numeric" },
@@ -84,7 +86,7 @@ const NOON_UTC = 12;
 /**
  * @param {string|number|Date|null|undefined} value ISO instant, `YYYY-MM-DD`, epoch ms or Date.
  * @param {string} locale next-intl locale ("he" | "en") or a BCP-47 tag.
- * @param {"numeric"|"dayMonth"|"long"|"dateTime"|"monthYear"|"dayMonthShort"} [style]
+ * @param {"numeric"|"dayMonth"|"long"|"longYear"|"dateTime"|"monthYear"|"dayMonthShort"} [style]
  * @returns {string} "" for an empty or unparseable value.
  */
 export function formatDate(value, locale, style = "numeric") {

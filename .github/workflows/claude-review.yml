@@ -65,7 +65,7 @@ jobs:
       # upstream change land unannounced and un-reviewed in the one job whose
       # purpose IS review — the leading hypothesis for why this job has been
       # exiting at num_turns:1 repo-wide. Re-pin deliberately, never silently.
-      - uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
+      - uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # MEH-1844: `show_full_output: true` lived here as a temporary
@@ -148,9 +148,9 @@ jobs:
           # because every builder since 22/10 is claude-opus-5-5 (48 of the
           # last 60 staging commits declare it in `Builder-Model:`, none
           # declare Sonnet 5.5). Pinning the reviewer to the builder's model
-          # is maker == checker, which builder-model-guard.sh (blocking since
-          # 2026-08-17) reds on nearly every PR. If the builder model changes,
-          # re-check this pin against it — the guard parses it from this line.
+          # is maker == checker. builder-model-guard.sh enforced that until
+          # Sapir removed it on 16/12 (MEH-1668); keep the pin off the builder
+          # model by hand if the builder model changes.
           claude_args: "--model claude-sonnet-5-5 --allowed-tools Read,Glob,Grep,mcp__github__add_issue_comment"
           allowed_bots: "claude"
           prompt: |

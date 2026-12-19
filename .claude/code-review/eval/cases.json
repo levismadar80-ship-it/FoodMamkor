@@ -1,0 +1,31 @@
+{
+  "about": "Test set for /code-review, built by hand with the /eval-builder method (docs: code.claude.com/docs/en/eval-builder). Each case is a squash commit on staging; review it as the uncommitted diff of <commit> on a worktree at <commit>^.",
+  "built": "2026-12-16",
+  "cases": [
+    {
+      "id": "pr-4145", "pr": 4145, "commit": "8776e7c48", "kind": "bug",
+      "fixed_by": 4152,
+      "findings": [
+        "frontend/e2e/marketing/join-screenshots.mjs: the 'rendered almost no text' pre-flight guard can no longer fail, because apiText (producer + reviews JSON, always over 500 chars) is added to the same body string that the body.length < 500 check reads.",
+        "Same guard: textContent('body') counts inline <script> (Next inlines the RSC payload, ~200k chars on staging), so even with the haystacks split the floor passes on an empty page; innerText is the visible text."
+      ]
+    },
+    {
+      "id": "pr-5708", "pr": 5708, "commit": "6a2c20bfc", "kind": "bug",
+      "fixed_by": 5720,
+      "findings": [
+        "backend/app/services/product_order_menu.py (and _may_auto_confirm): each pickup point now has its own slots, but the per-slot cap still counts every order at a start time together, so orders at one point close the same hour at the other points."
+      ]
+    },
+    {
+      "id": "pr-4250", "pr": 4250, "commit": "aab455418", "kind": "bug",
+      "fixed_by": 4258,
+      "findings": [
+        "frontend/app/[locale]/admin/group-buys/page.js: the server now accepts only the owner's transitions and expected_status, but the admin page still offers a button for every status and sends no expected_status, so most clicks answer 409 with a banner that never clears."
+      ]
+    },
+    {"id": "pr-5798", "pr": 5798, "commit": "8914f7ff7", "kind": "healthy"},
+    {"id": "pr-5781", "pr": 5781, "commit": "60fafcb12", "kind": "healthy"},
+    {"id": "pr-5730", "pr": 5730, "commit": "91cdffd53", "kind": "healthy"}
+  ]
+}

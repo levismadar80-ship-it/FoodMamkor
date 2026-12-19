@@ -58,12 +58,14 @@
 - [ ] **תצוגת קישור ב-WhatsApp:** כשהשינוי נוגע לתצוגת קישור, משתמשים בשורת `WhatsApp link preview` מתוך שלב `Production smoke` ב-`post-deploy-checks.yml` על ה-SHA שנפרס. השלב מסומן `continue-on-error`, ולכן בודקים את השורה עצמה. אם לא התקבלה תוצאה והבדיקה נדרשת, מריצים `python scripts/checks/smoke_production.py`. תוצאת SKIP מתועדת ככזו.
 - [ ] **קוד OTP ב-WhatsApp:** הממשק מכוסה ב-E2E עם מספר בדיקה. המסירה: ה-thread שולח קוד ב-staging למספר אמיתי שלא ב-`OTP_TEST_NUMBERS`, וקורא את סטטוס המסירה מ-Meta (`OutboundMessage.status` = `delivered`/`read`, ‏`admin_whatsapp.py`)
 - [ ] **התחברות Google:** Claude ב-Chrome במחשב של ספיר (קובץ prompt ב-`/mnt/project-files/sapir-tasks/`). כולל הכפתור בתוך החלונית «רוצה לשמור?» בדף בית עסק: אחרי ההתחברות נשארים בדף והעסק שמור (MEH-3661). זו לא בדיקה שלה: היא רק מאשרת את כרטיס החיבור, כמו בכל משימת Chrome. אם המחשב לא זמין, השורה נרשמת «לא נבדק» ולא נשלחת אליה
+- [ ] **יומן ההזמנות (MEH-3962):** אחרי ה-deploy ל-main, ה-thread יוצר קישור בעסק בדיקה, מוסיף אותו ל-Google Calendar ב-«מכתובת URL» בחשבון בדיקה, ומחכה שהזמנת בדיקה תופיע (Google מושך כל כמה שעות; staging לא נגיש ל-Google בגלל ה-Deployment Protection). אחר כך «הפסקת הקישור»
 - [ ] **תמונת HEIC בביקורת (MEH-3034):** ה-thread מעלה ב-staging תמונת HEIC מאייפון עם מיקום ב-`/upload/review-photo`, מוריד את ה-JPEG ש-Cloudinary מגיש ובודק ב-`exiftool` שאין בו GPS ו-EXIF. רק כשהאזור השתנה
 
 **סיכון שנותר — לא נבדק בשום כלי** (נכתב ב-PR הגרסה כ«לא נבדק», ולא חוסם):
 
 - מקלדת iOS אמיתית והסרגל התחתון (MEH-2652). הלוגיקה מכוסה ב-`IosViewportPin.test.jsx`; המקלדת עצמה לא קיימת בשום סימולציה בלי Xcode. ראיה ממכשיר אמיתי: אירוע `ios_viewport_drift` ב-PostHog (MEH-3889)
 - «מרגיש חלק» באנימציה ובגלילה במכשיר אמיתי. המדד האוטומטי: Lighthouse ב-«Post-deploy checks»
+- הוספת יומן ההזמנות באנדרואיד (MEH-3962): באפליקציית Google Calendar אין הוספה מכתובת URL, אז הכפתור פותח את Google Calendar בדפדפן; אחרי ההוספה היומן מסתנכרן לאפליקציה. אין סימולציה לזה
 - חלון השיתוף של iOS/Android עצמו. הקריאה ל-`navigator.share` מכוסה ב-`share.spec.ts`
 - התחברות Apple: קוד ה-2FA נשלח למכשיר Apple. רלוונטי רק אם `NEXT_PUBLIC_APPLE_CLIENT_ID` מוגדר (ה-thread בודק ב-Vercel connector)
 - תצוגת המייל באפליקציית Gmail עצמה. ה-HTML מצולם ב-WebKit במקום

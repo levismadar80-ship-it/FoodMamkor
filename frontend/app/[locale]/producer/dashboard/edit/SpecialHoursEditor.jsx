@@ -44,10 +44,12 @@ import {
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useMountMoment } from "@/lib/use-client-store";
+import { useSeededState } from "@/lib/use-seeded-state";
 import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
@@ -73,15 +75,13 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
     [seed, today],
   );
   const seedPayload = useMemo(() => JSON.stringify(serializeSpecialHours(seedRows)), [seedRows]);
-  const [rows, setRows] = useState([]);
+  // Re-seed when the stored value (or the clock) changes under us — during
+  // render, not in an effect (MEH-4467). seedRows is memoised on [seed, today].
+  // Typed loosely, as the old useState([]) was: new rows (addRow) carry no asUsual.
+  const [rows, setRows] = useSeededState(seedRows, () => /** @type {any[]} */ (seedRows));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
-
-  // Re-seed when the stored value (or the clock) changes under us.
-  useEffect(() => {
-    setRows(seedRows);
-  }, [seedRows]);
 
   const current = serializeSpecialHours(rows);
   const dirty = JSON.stringify(current) !== seedPayload;
@@ -250,13 +250,14 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
               data-date={row.date || undefined}
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <Input inline size="xs"
-                  type="date"
+                <DateField
+                  size="xs"
+                  block={false}
                   value={row.date}
                   min={today ?? undefined}
-                  onChange={(e) => patchRow(i, { date: e.target.value })}
-                  aria-label={t("date_label")}
-                  data-testid={`special-hours-date-${i}`}
+                  onChange={(v) => patchRow(i, { date: v })}
+                  ariaLabel={t("date_label")}
+                  testId={`special-hours-date-${i}`}
                   className="numeric"
                 />
                 <Checkbox

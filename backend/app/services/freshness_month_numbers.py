@@ -26,6 +26,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4443
 from app.services.billing_summary import Month, summarize
 from app.services.product_order_month import month_product_orders
 from app.services.producer_insights import metric_count_between
@@ -133,7 +134,11 @@ def rows(
     the month before `month`; views and WhatsApp clicks carry it (MEH-4404)."""
     candidates = [
         ("הזמנות והרשמות דרך האתר", "bookings", str(n["bookings"])),
-        ("שווי ההזמנות", "value_agorot", f"{shekels_text(n['value_agorot'])} ₪"),
+        (
+            "שווי ההזמנות",
+            "value_agorot",
+            f"{shekels_text(n['value_agorot'])} {MARKET.currency_symbol}",
+        ),
         ("צפיות בעמוד", "profile_views", str(n["profile_views"])),
         ("קליקים בוואטסאפ", "whatsapp_clicks", str(n["whatsapp_clicks"])),
         ("קליקים על טלפון, אתר ועוד", "contact_clicks", str(n["contact_clicks"])),

@@ -498,18 +498,16 @@ def create_my_location(
     return loc
 
 
-@router.put("/locations/{location_id}", response_model=ProducerLocationOwnerOut)
-@limiter.limit("60/hour")
-def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2073 chunk 2 added the notify hop
-    # REUSES: backend/app/routers/producer_recipes.py:231 — same handler
-    # shape, same waiver, same reason (a DI signature is not complexity).
-    request: Request,
+def update_owner_location(
+    db: Session,
+    user: User,
     location_id: UUID,
     data: ProducerLocationUpdate,
     background_tasks: BackgroundTasks,
-    user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> ProducerLocationOwnerOut | ProducerLocation:
+) -> ProducerLocation:
+    """PUT /producers/me/locations/{id}, end to end. Moved verbatim out of the
+    route so the owner MCP tool (services/mcp_owner_hours.py) saves opening
+    hours through the same checks (refs MEH-2109, 13/12/2026)."""
     # MEH-2073 chunk 2 — see create_my_location above. Both the promote path
     # and a city edit on the row that is already primary move Producer.city.
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
@@ -605,6 +603,21 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
     db.refresh(loc)
     _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
     return loc
+
+
+@router.put("/locations/{location_id}", response_model=ProducerLocationOwnerOut)
+@limiter.limit("60/hour")
+def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2073 chunk 2 added the notify hop
+    # REUSES: backend/app/routers/producer_recipes.py:231 — same handler
+    # shape, same waiver, same reason (a DI signature is not complexity).
+    request: Request,
+    location_id: UUID,
+    data: ProducerLocationUpdate,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> ProducerLocationOwnerOut | ProducerLocation:
+    return update_owner_location(db, user, location_id, data, background_tasks)
 
 
 @router.delete("/locations/{location_id}", status_code=204)

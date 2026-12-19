@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -92,7 +93,7 @@ beforeEach(() => {
 describe("EventsClient experience category chip contrast (MEH-2069)", () => {
   it("uses the AA-passing bg-surface-card, not bg-accent/10", async () => {
     // MEH-2245: the experiences tab is the /experiences route → prop, not ?tab=.
-    render(<EventsClient initialTab="experiences" />);
+    render(<EventsClient initialTab="experiences" />, { wrapper: FreshSwr });
     const title = await screen.findByText(EXPERIENCE_TITLE);
     const chip = title.closest("a").querySelector("span.rounded-full");
     expect(chip).not.toBeNull();

@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyOrThrow } from "@/lib/clipboard";
 import Input from "@/components/ui/Input";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 /**
  * Module:   AdminLinkPanel
@@ -94,6 +95,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
             {t("url_label")}
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
+            {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- a link to copy: read-only stays focusable, labelled, and selects on focus */}
             <Input inline size="sm"
               id={`${testid}-url`}
               data-testid={`${testid}-url`}
@@ -109,7 +111,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
               onClick={copy}
               variant="primary" size="sm"
             >
-              {copied ? t("copied") : t("copy")}
+              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
           </div>
           <p className="text-xs text-muted mt-2" data-testid={`${testid}-expires`}>

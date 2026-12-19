@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-15 — קבוצות רכישה וסלים בתוך «הזמנות», והצוות מוסר קודים (PR #6102, #6108, #6112, #6114, #6162, #6547, #6560)
+
+**שורה אחת:** ‏`frontend/lib/owner-tool-items.js` בונה את פריטי קבוצות הרכישה והסלים ללוח ההזמנות; לצוות, `loadStaffToolItems` קורא רק נתיבים ש-`require_hand_over_access` פותח, ו-`ToolItemCard` עם `handOver` מציג את הקודים עם «נמסר» בלבד.
+
+**מה צריך לדעת לפני עבודה:** קודים בלבד, אף פעם לא זהות הקונה (MEH-1651), גם לא בתשובה של `POST /rescue/orders/{id}/handed`. הצוות מוסר בלבד; «לא הגיע», תשלום וביטול של סלים וקבוצות נשארים אצל הבעלים. בהזמנות מהאתר הצוות כן מבטל ומסמן ששולם (`require_order_access`).
+
+**הצעד הבא:** קבוצת רכישה שהאיסוף שלה התחיל ביום קודם לא מופיעה ב«היום». רעיון שלא התבקש: לשוניות `OrdersBoard` יעברו ל-`useTabsKeyboard` המשותף.
+
 ## 2026-12-08 — הודעות וואטסאפ על הזמנות: v2 לשינוי הזמנה, ונקודת האיסוף לבית העסק (PR #6008, #6018, #6038, #6004)
 
 **שורה אחת:** ‏`_buyer_template("change_proposed")` ב-`backend/app/services/product_order_outbox.py` בונה את `ProductOrderChangeV2` (UTILITY, ‏Meta אישרה ב-08/12). ההודעה לבית העסק על הזמנה חדשה מציינת את נקודת האיסוף מתוך `order.place_label`, דרך `business_pickup_place`.

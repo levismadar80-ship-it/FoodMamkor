@@ -51,7 +51,7 @@ describe("tool items on the orders board", () => {
     expect(screen.getByTestId("orders-tab-today").textContent).toContain("(2)");
     openTab("today");
     expect(screen.getByTestId("tool-card-group_buy").textContent).toContain("5 × ⁨קמח מלא⁩");
-    expect(screen.getByTestId("tool-card-bag").textContent).toContain("שוריינו 3 מתוך 5");
+    expect(screen.getByTestId("tool-card-bag").textContent).toContain("הוזמנו 3 מתוך 5");
     const links = screen.getAllByTestId("tool-card-link").map((a) => a.getAttribute("href"));
     expect(links).toEqual(["/producer/dashboard/group-buys?gb=g-1", "/producer/dashboard/rescue"]);
     // Two kinds, no site order: no «הזמנות מהאתר» chip.

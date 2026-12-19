@@ -112,7 +112,7 @@ describe("OrderBusinessLinks", () => {
   });
 });
 
-describe("the order page passes the pickup address only for a confirmed pickup", () => {
+describe("the order page offers navigation only for an agreed pickup at a verified street", () => {
   const ORDER = {
     id: "0a000000-0000-4000-8000-00000000000a", producer_id: ID, status: "confirmed", fulfilment: "pickup",
     slot_start: "2026-11-26T15:00:00Z", slot_end: "2026-11-26T16:00:00Z",
@@ -133,11 +133,29 @@ describe("the order page passes the pickup address only for a confirmed pickup",
     );
   };
 
-  it("confirmed pickup: the business block for this order's business, and nav to its address", async () => {
-    page({});
+  it("ready pickup: the business block and navigation to the verified street", async () => {
+    page({ status: "ready", pickup_navigation_address: "הנשיא 5, זכרון יעקב" });
     expect(await screen.findByTestId("order-business")).toBeTruthy();
     expect(api.get).toHaveBeenCalledWith(`/producers/${ID}`, undefined);
     expect(screen.getByTestId("order-nav")).toBeTruthy();
+  });
+
+  it("confirmed pickup: navigation too (a business may hand over without «מוכנה»)", async () => {
+    page({ status: "confirmed", pickup_navigation_address: "הנשיא 5, זכרון יעקב" });
+    expect(await screen.findByTestId("order-business")).toBeTruthy();
+    expect(screen.getByTestId("order-nav")).toBeTruthy();
+  });
+
+  it.each(["change_proposed", "cancelled"])("%s: never show navigation", async (status) => {
+    page({ status, pickup_navigation_address: "הנשיא 5, זכרון יעקב" });
+    expect(await screen.findByTestId("order-business")).toBeTruthy();
+    expect(screen.queryByTestId("order-nav")).toBeNull();
+  });
+
+  it("ready with just a city or older API: no city-centre navigation", async () => {
+    page({ status: "ready", pickup_address: "זכרון יעקב" });
+    expect(await screen.findByTestId("order-business")).toBeTruthy();
+    expect(screen.queryByTestId("order-nav")).toBeNull();
   });
 
   it("still pending: the business block, but no nav (the place is not confirmed)", async () => {

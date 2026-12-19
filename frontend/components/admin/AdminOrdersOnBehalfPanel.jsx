@@ -7,13 +7,15 @@
  *           save. The consent box is required on every save.
  * Touches:  GET/PUT /admin/producers/{id}/orders-on-behalf
  *           (backend/app/routers/admin_order_on_behalf.py).
- * Does NOT: set the business number, lead time or any other setting — the
- *           owner's tab (OrderSettingsCard.jsx) owns those; or change a
+ * Does NOT: change a saved business number, the lead time or any other
+ *           setting — the owner's tab (OrderSettingsCard.jsx) owns those. While
+ *           none is saved it asks for the number the owner gave; or change a
  *           delivery window (lib/orders-on-behalf.js carries them over). Renders
  *           nothing while site ordering is off (the routes answer 404).
  * Related:  AdminAlcoholPanel.jsx (the sibling panel, same load/hide shape),
  *           EventForm.jsx (the MEH-3873 consent box).
- * History:  MEH-4022 (creation — Irit Avivi, 29/11).
+ * History:  MEH-4022 (creation — Irit Avivi, 29/11); follow-up 14/12 (the
+ *           number field while none is saved, labels reused from the owner's tab).
  */
 "use client";
 
@@ -25,6 +27,7 @@ import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Heading from "@/components/ui/Heading";
+import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import WeekdayChips from "@/components/ui/WeekdayChips";
@@ -34,6 +37,7 @@ import {
   GetOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfGetResponse as StateSchema,
   PutOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfPutResponse as SavedSchema,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
 
 const NOT_FOUND = 404;
@@ -102,6 +106,24 @@ function ProductsLine({ state, openPriced, onOpenPriced }) {
   );
 }
 
+/** The owner's own label and help line (OrderSettingsCard), one copy. @param {{ value: string, onChange: (v: string) => void }} props */
+function BusinessNumberField({ value, onChange }) {
+  const t = useTranslations("dashboard.producer.orders.settings");
+  return (
+    <Input
+      id="orders-on-behalf-business-id"
+      label={t("business_id")}
+      helperText={t("business_id_help")}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      inputMode="numeric"
+      dir="ltr"
+      maxLength={SHARED.field_max.AdminOrdersOnBehalfIn.business_id_number}
+      data-testid="orders-on-behalf-business-id"
+    />
+  );
+}
+
 /** @param {{ checked: boolean, missing: boolean, onChange: (v: boolean) => void }} props */
 function ConsentBox({ checked, missing, onChange }) {
   const t = useTranslations("admin.producers.orders_on_behalf");
@@ -125,12 +147,14 @@ function ConsentBox({ checked, missing, onChange }) {
  * The PUT body. The week goes only when the admin changed the days or hours:
  * the panel shows one range, and re-sending it untouched would flatten an
  * owner's split or per-day hours into that range. Turning off sends no week.
- * @param {boolean} enabled @param {{ state: any, range: PickupRange | null, openPriced: boolean }} form
+ * The number goes only while none is saved and the admin typed one.
+ * @param {boolean} enabled @param {{ state: any, range: PickupRange | null, openPriced: boolean, number: string }} form
  */
-function bodyOf(enabled, { state, range, openPriced }) {
+function bodyOf(enabled, { state, range, openPriced, number }) {
   if (!enabled) return { enabled, owner_consent: true };
   const week = range ? { week: { windows: weekWithPickup(state.windows, range) } } : {};
-  return { enabled, owner_consent: true, ...week, open_priced_products: openPriced };
+  const typed = !state.has_business_id_number && number.trim() ? { business_id_number: number.trim() } : {};
+  return { enabled, owner_consent: true, ...week, open_priced_products: openPriced, ...typed };
 }
 
 /** @param {{ producerId: string, state: any, onSaved: (s: any) => void }} props */
@@ -142,6 +166,7 @@ function OrdersForm({ producerId, state, onSaved }) {
   // Already on: the owner may have closed a product on purpose (sold out), so
   // a later save does not re-open it unless the admin ticks the box.
   const [openPriced, setOpenPriced] = useState(!state.enabled);
+  const [number, setNumber] = useState("");
   const [consent, setConsent] = useState(false);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -151,7 +176,7 @@ function OrdersForm({ producerId, state, onSaved }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await api.put(`/admin/producers/${producerId}/orders-on-behalf`, bodyOf(enabled, { state, range: rangeEdited ? range : null, openPriced }));
+      const r = await api.put(`/admin/producers/${producerId}/orders-on-behalf`, bodyOf(enabled, { state, range: rangeEdited ? range : null, openPriced, number }));
       const parsed = SavedSchema.safeParse(r.data); // rule 19
       if (!parsed.success) throw new Error("unexpected response");
       onSaved(parsed.data);
@@ -169,6 +194,7 @@ function OrdersForm({ producerId, state, onSaved }) {
     <div className="space-y-4">
       <PickupFields range={range} onChange={(r) => { setRange(r); setRangeEdited(true); }} />
       <ProductsLine state={state} openPriced={openPriced} onOpenPriced={setOpenPriced} />
+      {!state.has_business_id_number && <BusinessNumberField value={number} onChange={setNumber} />}
       <ConsentBox checked={consent} missing={missing} onChange={onConsent} />
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => save(true)} loading={busy} disabled={range.days.length === 0} data-testid="orders-on-behalf-on">

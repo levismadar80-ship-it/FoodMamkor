@@ -121,7 +121,7 @@ describe("MEH-2029 · fonts are self-hosted", () => {
 
   it("every localFont() argument is a literal Turbopack can serialise", () => {
     const calls = extractLocalFontCalls(fontsSource);
-    expect(calls.length).toBe(6);
+    expect(calls.length).toBe(8); // MEH-3080: + Rubik hebrew, Rubik latin
     for (const call of calls) {
       const variable = /variable:\s*"([^"]+)"/.exec(call)?.[1] ?? "(unnamed)";
       expect({ variable, problems: findNonLiteralArguments(call) }).toEqual({
@@ -139,6 +139,9 @@ describe("MEH-2029 · fonts are self-hosted", () => {
     const stacks = [
       ...[...tailwind.matchAll(/\[\s*"[^"]+",\s*(\[[^\]]*])\s*]/g)].map((m) => m[1]),
       ...[...globals.matchAll(/font-family:([^;]*var\(--font[^;]*);/g)].map((m) => m[1]),
+      // MEH-3080: the Rubik stack is a custom property (--font-ui) that the
+      // text-role rule and the logo read; check its order too.
+      ...[...globals.matchAll(/--font-ui:([^;]*);/g)].map((m) => m[1]),
     ];
     // Same vacuous-pass guard: 4 tailwind families + 3 globals rules.
     expect(stacks.length).toBeGreaterThanOrEqual(7);
@@ -161,7 +164,7 @@ describe("MEH-2029 · the checkers discriminate", () => {
   // proves it handles shapes I imagined (MEH-1909).
   it("passes the real app/fonts.js", () => {
     const calls = extractLocalFontCalls(fontsSource);
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(8);
     expect(calls.flatMap((call) => findNonLiteralArguments(call))).toEqual([]);
     expect(Object.keys(readFallbackOwners(fontsSource)).sort()).toEqual([
       "--font-body",
@@ -170,6 +173,8 @@ describe("MEH-2029 · the checkers discriminate", () => {
       "--font-hebrew",
       "--font-hebrew-latin",
       "--font-latin",
+      "--font-rubik",
+      "--font-rubik-latin",
     ]);
   });
 

@@ -11,10 +11,12 @@ every name is still importable from app.schemas.schemas.
 
 import re
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from app.schemas.password import PasswordField
+from app.services.push_endpoint import is_push_service
 from app.services.sanitization import sanitize_text
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
@@ -65,8 +67,10 @@ class UserRoleUpdate(BaseModel):
 
 # Admin: Categories
 class CategoryIn(BaseModel):
-    name: SanitizedLabelField
-    emoji: str | None = None
+    name: SanitizedLabelField = Field(
+        max_length=100
+    )  # MEH-4443: categories.name is String(100); the shared type cuts at 200
+    emoji: str | None = Field(default=None, max_length=10)
 
 
 class CategoryCreate(CategoryIn):
@@ -189,6 +193,27 @@ class ProductHit(BaseModel):
     producer_slug: str | None = None
 
 
+class ProductCardOut(BaseModel):
+    """A product card on the search results page (GET /search/products).
+
+    `can_add`: one tap can put it in its business's cart (the business takes
+    site orders, the product needs no size, option or weight); otherwise the
+    card opens the business page. Prices are shekels, as on the product row.
+    """
+
+    id: UUID
+    name: str
+    image_url: str | None = None
+    price_min: Decimal | None = None
+    price_max: Decimal | None = None
+    price_unit: str | None = None
+    producer_id: UUID
+    producer_name: str
+    producer_slug: str | None = None
+    producer_city: str | None = None
+    can_add: bool = False
+
+
 class CategoryHit(BaseModel):
     id: int
     name: str
@@ -234,6 +259,16 @@ class AlertPrefsIn(BaseModel):
     notify_new_post: bool = True
     whatsapp_opt_in: bool = False
     push_subscription: dict[str, Any] | None = None
+
+    @field_validator("push_subscription")
+    @classmethod
+    def _a_push_service(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        # The server POSTs each alert to this endpoint: only a browser's push
+        # service, never a host the request chose (SSRF).
+        if value is not None and not is_push_service(value.get("endpoint")):
+            # The 422 handler maps this to the approved generic invalid-details copy.
+            raise ValueError("invalid push service endpoint")
+        return value
 
 
 class AlertPrefsOut(BaseModel):
