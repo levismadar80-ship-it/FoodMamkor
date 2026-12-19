@@ -6,6 +6,8 @@ paths:
   - "frontend/**/*.test.*"
   - "frontend/**/*.spec.*"
   - "frontend/playwright.config.*"
+  - "frontend/scripts/qa-*.mjs"
+  - "scripts/qa/**"
   - "frontend/vitest.config.*"
   - "scripts/checks/**"
 ---
@@ -193,47 +195,7 @@ run it locally: `npx playwright test <spec> --project=desktop
 
 ---
 
-<!-- Moved from testing.md (MEH-4736): headings unchanged -->
-
-## Clock-dependent tests seed from the Israel clock (MEH-2290 · MEH-2380)
-
-Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
-
----
-
-## `networkidle` is banned in specs (MEH-215)
-
-Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
-
----
-
-## E2E flake prevention — four shapes that kept staging red (MEH-2972)
-
-Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
-What a session does when it sees a flake applies to every session, so it stays here:
-
-**A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
-MEH-2972 workflow change on, a test that passes only on retry no longer fails a
-staging or nightly run; `e2e-report` prints a `::warning::` with the count
-instead. That trade only holds if every warning becomes a card — name the test
-and the line, and link the run.
-**A card is not the end: the session that sees a flake fixes it (Sapir 06/12,
-MEH-4365).** On a PR run, staging or the nightly, a test that passed only on
-retry is fixed at the root the same day by the session that saw it, unasked:
-reproduce it (`--repeat-each`, retries 0; a local copy of the CI stack when
-staging is out of reach), find the cause, fix the cause. More retries, a longer
-timeout or a skip is not a fix. A session that cannot do it asks for a fix
-thread the same day. Industry: GitHub files the issue itself and assigns the
-last author of the test (github.blog «Reducing flaky builds by 18x»);
-Atlassian's Flakinator quarantines and notifies the owning team.
-
----
-
-## vitest: a findBy* spends its 1 s on the work, not on a wall clock (MEH-4431)
-
-Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
-
----
+<!-- Moved from testing.md (MEH-4736): headings and text unchanged -->
 
 ## A test runs the code; it does not read it as text (MEH-3531)
 
@@ -280,63 +242,6 @@ mechanical checks, then one rule for the threads:
   not only examples.
 - A strict xfail or skip whose card is Done/Canceled has outlived its reason:
   the weekly scan opens a card for it.
-
----
-
-## Driving Playwright against staging from the CC sandbox — TLS **and** the protection bypass
-
-A harness pointed at staging needs both; either alone measures nothing.
-
-### 1. Cap TLS at 1.2
-
-`chromium.launch({ args: ["--ssl-version-max=tls1.2"] })` — sandbox only.
-Without it: `ERR_CONNECTION_CLOSED`/`RESET`, which reads like an outage.
-
-### 2. Send the Vercel Deployment Protection headers
-
-Once, from an API request, to get the bypass cookie (MEH-3607):
-`await scopeBypassToOrigin(context, BASE, { "x-vercel-protection-bypass":
-process.env.VERCEL_AUTOMATION_BYPASS_SECRET })` from
-`frontend/e2e/_bypass-scope.mjs`, once per browser context, before the first
-`goto`. It sends the secret once, from an API request with no redirects, and
-Vercel answers with a host-only `_vercel_jwt` cookie, so the browser never
-holds the secret. An API-only harness uses `request.newContext({ baseURL })`
-with the header, which reaches the target only. Control: `/he` → 200 with the
-cookie, 302 → `vercel.com/sso-api` without.
-
-**Never put the secret in a browser context's `extraHTTPHeaders`.** It goes to
-every host the page loads (map tiles, Cloudinary, analytics). A
-`route.fallback({ headers })` on the origin is not enough either, because the
-header follows a redirect to another origin (MEH-3607, reproduced 21/11).
-`scripts/checks/bypass-scope-guard.sh` (Repo guards) blocks the first form.
-`staging.mehamakor.online` answers 307 to `staging.mehamakor.co.il`, and the
-helper sets the cookie on the host where the redirects stop.
-Never write the secret to a file, commit, PR body or log.
-
-### 3. Log in as a seeded demo account — a screen behind login is checked, not skipped (MEH-3140)
-
-Staging carries three QA users, and their passwords are in every session's env:
-
-| Role | Account | Password env var |
-|---|---|---|
-| business owner (`/producer/dashboard`) | `demo-owner@example.com` | `DEMO_OWNER_PASSWORD` |
-| consumer | `demo-consumer@example.com` | `DEMO_CONSUMER_PASSWORD` |
-| admin (`/admin`) | `demo-admin@example.com` | `DEMO_ADMIN_PASSWORD` |
-
-Log in inside the same Playwright context (fill `/login`, or POST
-`/api/auth/login` as `frontend/e2e/global-setup.ts` does); a token fetched with
-curl fails the fingerprint check. `/auth/login` is 5/minute per IP, plus 10 failed attempts per address in 15 minutes (MEH-3372) — one login
-per role per run. Never write "I could not see the dashboard / admin": check it
-on the demo account, or say which step failed. If a login is refused, that is a
-finding to report (the E2E run logs in with the same three on every staging
-push). Staging only — the seed refuses production. Details:
-[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) «Staging QA auth fixtures».
-`DemoAccountsRuleSync.test.js` keeps this table equal to `global-setup.ts`.
-
-### Corollary — a Railway `000` from the sandbox is NOT an outage
-
-`*.up.railway.app` is egress-blocked here. Probe the backend through
-`staging.mehamakor.co.il/api/…` with the headers above.
 
 ---
 
