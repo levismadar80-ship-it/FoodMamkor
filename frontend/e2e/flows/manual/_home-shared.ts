@@ -840,10 +840,13 @@ export async function openSearch(page: Page): Promise<void> {
   // A tap that lands before the header hydrates has no handler yet, so the
   // sheet never opens (WebKit core, staging 3b6468c, 18/12). Tap again until
   // it does; a sheet that is already open is not tapped, so it never toggles shut.
+  // The sheet can be on screen a moment before its field mounts (WebKit core,
+  // home-03 smart search, 19/12): each try waits 5 s for the field, and the
+  // whole retry gets twice the first-paint budget.
   await expect(async () => {
     if (!(await searchSheet(page).isVisible())) await trigger.click();
-    await expect(heroSearch(page)).toBeVisible({ timeout: 2_000 });
-  }).toPass(FIRST_PAINT);
+    await expect(heroSearch(page)).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 2 * FIRST_PAINT.timeout });
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
