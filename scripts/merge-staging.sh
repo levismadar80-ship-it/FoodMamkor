@@ -80,7 +80,7 @@ if UPDATE_DB_SCHEMA_DOC=1 UPDATE_ENV_MAP=1 UPDATE_JOBS_MAP=1 UPDATE_MCP_FINGERPR
 else
   regen_failed+=("generated docs: the UPDATE_* pytest run (log /tmp/merge-staging-docs.log)")
 fi
-if ! { "$PY" scripts/release/action_map.py --write && "$PY" scripts/shared_constants.py; } >/tmp/merge-staging-maps.log 2>&1; then
+if ! { PYTHONPATH=backend:. "$PY" scripts/release/action_map.py --write && PYTHONPATH=backend:. "$PY" scripts/shared_constants.py; } >/tmp/merge-staging-maps.log 2>&1; then
   regen_failed+=("action map / shared constants (log /tmp/merge-staging-maps.log)")
 fi
 regen_files=(backend/openapi.json docs/DB_SCHEMA.md docs/ENVIRONMENT.md docs/JOBS.md
