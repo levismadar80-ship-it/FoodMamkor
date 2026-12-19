@@ -273,6 +273,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // MEH-4200: inside it, the owner adding an order quotes and sends.
   useQuote(needsCity || inert ? null : body, setAnswer, setQuoteError, onStale, manual);
   const quote = answer && answer.body === body ? answer.quote : null;
+  const confirmationKey = inert ? null : afterSendKey(menu, quote, manual);
   // Only a city refusal is dropped when the form moved on: another refusal
   // (a product sold out since the page loaded) still explains the change.
   const quoteError = quoteErrorAt && (quoteErrorAt.code !== "city_not_served" || quoteErrorAt.body === body) ? quoteErrorAt : null;
@@ -435,9 +436,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {!inert && (afterSendKey(menu, quote, manual) === "auto_after_send"
-          ? <AutoConfirmNote title={t("auto_title")} body={t("auto_after_send")} />
-          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(afterSendKey(menu, quote, manual))}</p>)}
+        {confirmationKey && (confirmationKey === "auto_after_send"
+          ? <AutoConfirmNote title={t("auto_title")} body={t(confirmationKey)} />
+          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
         <div className="flex gap-3">
           <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
@@ -476,10 +477,12 @@ function useQuote(body, setAnswer, setError, onStale, manual) {
 
 /** Who confirms the order, said before the buyer sends. A business that
  * confirms by itself (menu.auto_confirm) still confirms a weighed order by
- * hand, as the create path does (product_order_create._may_auto_confirm). */
+ * hand, as the create path does (product_order_create._may_auto_confirm).
+ * Until the current request is priced, neither message is known to apply. */
 function afterSendKey(menu, quote, manual) {
   if (manual) return "manual_after_send";
-  return menu.auto_confirm && !quote?.has_estimate ? "auto_after_send" : "after_send";
+  if (!menu.auto_confirm || quote?.has_estimate === true) return "after_send";
+  return quote?.has_estimate === false ? "auto_after_send" : null;
 }
 
 /** «שליחת הבקשה · 56 ₪» once the server priced what is on the form (MEH-3658).

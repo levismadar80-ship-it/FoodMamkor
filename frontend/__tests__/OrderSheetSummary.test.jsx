@@ -131,13 +131,16 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
   });
 
-  it("a business that confirms by itself says so before sending", async () => {
+  it("a business that confirms by itself says so only after the current fixed-price quote", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.auto_title + t.auto_after_send);
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
     pick("order-sheet-slot", FRI_10.start);
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.auto_title + t.auto_after_send);
+    const confirmation = screen.getByTestId("order-sheet-after-send");
+    expect(within(confirmation).getByText(t.auto_title)).toBeInTheDocument();
+    expect(within(confirmation).getByText(t.auto_after_send)).toBeInTheDocument();
   });
 
   it("a weighed order waits for the business even when it confirms by itself", async () => {
@@ -145,7 +148,24 @@ describe("OrderSheet summary (MEH-4004)", () => {
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
     pick("order-sheet-slot", FRI_10.start);
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
+    expect(screen.getByTestId("order-sheet-after-send")).toHaveTextContent(t.after_send);
+  });
+
+  it("removes the prior auto note when the quote request changes and keeps it hidden if the new quote fails", async () => {
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({ data: QUOTE })
+      .mockRejectedValueOnce({ response: { status: 422, data: { detail: "אין משלוח לעיר הזאת" } } });
+    renderSheet({ menu: { ...MENU, auto_confirm: true } });
+    await screen.findByText(t.auto_after_send);
+
+    pick("order-sheet-fulfilment", "delivery");
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
+
+    expect(await screen.findByText("אין משלוח לעיר הזאת")).toBeInTheDocument();
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
+    expect(screen.getByTestId("order-sheet-send")).toBeDisabled();
   });
 
   it("pickup: no breakdown (the total is on the button)", async () => {
