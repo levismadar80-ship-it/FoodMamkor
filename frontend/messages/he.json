@@ -667,7 +667,10 @@
         "chag": "חג שמח",
         "chanuka": "חנוכה שמח",
         "purim": "פורים שמח",
-        "tu_bishvat": "ט״ו בשבט שמח"
+        "tu_bishvat": "ט״ו בשבט שמח",
+        "morning": "בוקר טוב",
+        "afternoon": "צהריים טובים",
+        "evening": "ערב טוב"
       },
       "main_label": "דף הבית — גלו בתי עסק מקומיים",
       "search_area_label": "חיפוש בתי עסק",
@@ -729,7 +732,8 @@
       "region_fallback_header": "אין עדיין משלוחים ל{city} — בתי עסק שמגיעים לאזור {region}:",
       "region_fallback_header_days": "בינתיים — בתי עסק שמגיעים לאזור {region}:",
       "fallback_day_caption": "משלוח ל{city}: {days}",
-      "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
+      "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש",
+      "counter": "מציגים {shown} מתוך {total}"
     },
     "location": {
       "choose_locality": "בחרו עיר",

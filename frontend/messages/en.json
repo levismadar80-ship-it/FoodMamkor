@@ -667,7 +667,10 @@
         "chag": "Happy holiday",
         "chanuka": "Happy Hanukkah",
         "purim": "Happy Purim",
-        "tu_bishvat": "Happy Tu BiShvat"
+        "tu_bishvat": "Happy Tu BiShvat",
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
       },
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
@@ -729,7 +732,8 @@
       "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
       "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
       "fallback_day_caption": "Delivers to {city}: {days}",
-      "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
+      "fallback_day_caption_flexible": "Delivers to {city} by arrangement",
+      "counter": "Showing {shown} of {total}"
     },
     "location": {
       "choose_locality": "Choose a town",
