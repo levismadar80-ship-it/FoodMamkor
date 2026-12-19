@@ -800,6 +800,10 @@
       "page_aria": "Page {page}",
       "next": "Next →"
     },
+    "breadcrumb": {
+      "aria": "Breadcrumb navigation",
+      "home": "Home"
+    },
     "info_tooltip": {
       "trigger_aria": "More info"
     },
@@ -1060,7 +1064,6 @@
     "detail": {
       "loading_fresh": "Loading fresh businesses…",
       "not_found": "We couldn't find this business — yet",
-      "breadcrumb_home": "Home",
       "back_to_map": "Back to map",
       "google_rating": {
         "chip_count": "{count} reviews on <google></google>",
@@ -4156,7 +4159,6 @@
       "eyebrow_events": "EVENTS · Close to home",
       "eyebrow_experiences": "EXPERIENCES",
       "h1_experiences": "Food experiences & workshops",
-      "breadcrumb_home": "Home",
       "breadcrumb_events": "Events",
       "breadcrumb_experiences": "Experiences",
       "tab_events": "Events",
@@ -4222,7 +4224,6 @@
       "organized_by": "Organized by",
       "participants_limit": "Up to {n} participants",
       "free": "Free entry",
-      "breadcrumb_home": "Home",
       "breadcrumb_events": "Events",
       "organizer_line": "Organizer: {name}",
       "add_to_calendar": "Add to calendar",
@@ -4316,7 +4317,6 @@
       "waitlist_cta": "Join the waitlist on WhatsApp",
       "waitlist_message": "Hi! I'd like to join the waitlist for \"{title}\"",
       "spots_count": "{spots} of {max}",
-      "breadcrumb_home": "Home",
       "breadcrumb_experiences": "Experiences",
       "duration_minutes": "{count} min",
       "duration_hours": "{count, plural, one {# hour} other {# hours}}",
@@ -4842,7 +4842,6 @@
   "producers": {
     "distance_approx": "⁦about {n} km⁩",
     "breadcrumb": {
-      "home": "Home",
       "all": "All businesses",
       "search": "Search: {q}"
     },
@@ -5221,7 +5220,6 @@
   "favorites": {
     "alerts_aria": "Set up alerts",
     "bell_label": "Updates",
-    "breadcrumb_home": "Home",
     "breadcrumb_favorites": "Favorites",
     "title": "My favorites",
     "empty_title": "You haven't saved any businesses yet",

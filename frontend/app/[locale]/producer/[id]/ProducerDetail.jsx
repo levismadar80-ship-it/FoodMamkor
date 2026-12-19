@@ -233,11 +233,13 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       {/* Sapir 15/12 (MEH-3080, from her preview): no «→ חזרה» button on any
           page; the browser's Back and the site navigation do that, and the
           scroll / filter return logic is unchanged. «חזרה למפה» below stays:
-          it is a distinct action, shown only on an arrival from the map. */}
+          it is a distinct action, shown only on an arrival from the map.
+          The location trail (desktop only, components/Breadcrumb.jsx) is back
+          since 15/12; it draws nothing for a business with no category. */}
       <div data-testid="producer-breadcrumb-block">
         <Breadcrumb
+          className="mb-3"
           items={[
-            { href: "/", label: t("producer.detail.breadcrumb_home") },
             ...(primaryCategory
               ? [{ href: primaryCategoryHref, label: categoryLabel(t, primaryCategory) }]
               : []),
@@ -245,10 +247,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           ]}
         />
         {/* MEH-3836 put «חזרה למפה» at the end of the desktop trail's line, so
-            adding it late did not push the gallery. 13/12: no trail, so it is
-            its own row on every width; MEH-3856's pre-paint flag
-            (html[data-from-map], globals.css) has it in place from the first
-            paint, so nothing is added late. */}
+            adding it late did not push the gallery. Since 13/12 it is its own
+            row on every width, under the trail when there is one; MEH-3856's
+            pre-paint flag (html[data-from-map], globals.css) has it in place
+            from the first paint, so nothing is added late. */}
         {fromMap !== false && (
           <p
             className="mb-2"

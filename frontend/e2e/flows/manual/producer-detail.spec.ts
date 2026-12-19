@@ -420,24 +420,32 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
     await expect(header.getByTestId("signature-product-trigger")).toHaveCount(0);
   });
 
-  // MT:MEH-1146B:2 — no breadcrumb trail on any screen (Sapir 13/12,
-  // MEH-2615: «להוריד מכל הדפים»; the BreadcrumbList JSON-LD stays). The one
-  // way back is the shared «→ חזרה», on every width, and only when a page of
-  // the site is behind this one. Cells: arrival (direct / from inside the
-  // site) × project (desktop / mobile / webkit); the map arrival is the unit
-  // test's (__tests__/ProducerDetailBackLink.test.jsx).
-  test("direct arrival: no breadcrumb trail and no back button on either screen", async ({ page }) => {
+  // MT:MEH-1146B:2 — the location trail (MEH-3080, 15/12: back from Sapir's
+  // preview after the 13/12 removal) is desktop only, and there is no
+  // «→ חזרה» button on any width (Sapir 15/12). Cells: arrival (direct / from
+  // inside the site) × project (desktop / mobile / webkit); the map arrival is
+  // the unit test's (__tests__/ProducerDetailBackLink.test.jsx).
+  test("direct arrival: the trail on desktop only, no back button on either screen", async ({ page }, testInfo) => {
     const list = await catalog(page);
-    const target = list[0];
+    const target = pick(list, (p) => (p.categories?.length ?? 0) > 0, "a business with a category");
     const root = await openProducer(page, target.id);
     const block = root.getByTestId("producer-breadcrumb-block");
     await expect(block).toHaveCount(1, FIRST_PAINT);
 
-    // The trail is gone from the DOM, not hidden.
-    await expect(block.locator("nav")).toHaveCount(0);
-    // A visitor who landed here from outside (WhatsApp, Google) has nowhere
-    // inside the site to go back to: no button on either screen. The ?from=map
-    // return link (`back-to-map`) does not render without the param (MEH-1414).
+    const trail = block.getByTestId("breadcrumb-nav");
+    if (testInfo.project.name === "desktop") {
+      // «בית › category»; the business name is the h1, so it is not drawn.
+      await expect(trail).toBeVisible();
+      await expect(trail.getByRole("link").first()).toHaveAttribute("href", /^\/(he|en)?$/);
+      // The name is the h1; in the trail it is the sr-only current item only.
+      await expect(trail.locator("li.sr-only [aria-current=page]")).toHaveText(target.name);
+      await expect(trail.getByRole("link", { name: target.name, exact: true })).toHaveCount(0);
+    } else {
+      await expect(trail).toBeHidden();
+    }
+    // A visitor who landed here from outside (WhatsApp, Google): no button on
+    // either screen. The ?from=map return link (`back-to-map`) does not render
+    // without the param (MEH-1414).
     await expect(block.locator("button")).toHaveCount(0);
     await expect(block.getByTestId("history-back")).toHaveCount(0);
     await expect(block.getByTestId("back-to-map")).toHaveCount(0);
@@ -451,7 +459,6 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
     const root = await openProducer(page, list[0].id);
     const block = root.getByTestId("producer-breadcrumb-block");
     await expect(block).toHaveCount(1, FIRST_PAINT);
-    await expect(block.locator("nav")).toHaveCount(0);
     await expect(block.getByTestId("history-back")).toHaveCount(0);
     await expect(block.locator("button")).toHaveCount(0);
     await page.goBack();

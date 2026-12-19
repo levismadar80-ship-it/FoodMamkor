@@ -163,6 +163,13 @@ const KNOWN: readonly Known[] = [
     reason: "The phone's bell is on the photo; the read happens at the page's end, where the photo is under the top bar and its buttons are inert (ImageGallery.jsx data-chrome-clipped).",
     card: "MEH-3080",
   },
+  {
+    page: /^\/(events\/\[id\]|experiences\/\[id\]|group-buys\/\[id\]|\[slug\])$/,
+    side: "desktop",
+    key: /^link \/(events|experiences|group-buys)?$/,
+    reason: "The breadcrumb trail is desktop only (components/Breadcrumb.jsx, MEH-3080 15/12): on a phone it repeats the logo, the bottom nav and the h1, and the phone's own Back is the way back.",
+    card: "MEH-3080",
+  },
 ];
 
 type Side = "phone" | "desktop";

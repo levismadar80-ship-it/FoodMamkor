@@ -991,7 +991,6 @@ export default function ProducersClient({
     <>
       <Breadcrumb
         items={[
-          { href: "/", label: t("breadcrumb.home") },
           searchQ
             ? { href: "/producers", label: t("breadcrumb.all") }
             : { label: t("breadcrumb.all") },

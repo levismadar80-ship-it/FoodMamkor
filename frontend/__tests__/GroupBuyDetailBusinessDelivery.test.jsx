@@ -334,12 +334,23 @@ describe("pickup and delivery as two rows", () => {
 
 // MEH-2857 (Sapir 09/11): the fixed «→ חזרה לקבוצות הרכישה» top link led to a
 // list the visitor may never have seen. The «→ חזרה» button that replaced it
-// went on 15/12 (Sapir, MEH-3080). 13/12 (Sapir's
-// staging review): no «בית › קבוצות רכישה › …» trail either, on any width.
-describe("group buy page: no fixed list link and no trail (MEH-2857, 13/12)", () => {
-  it("no breadcrumb trail", async () => {
+// went on 15/12 (Sapir, MEH-3080). The page says where it lives instead:
+// «בית › קבוצות רכישה» on a computer (the trail came back 15/12, MEH-3080).
+describe("group buy page: location trail instead of the fixed list link (MEH-2857, MEH-3080)", () => {
+  // «בית» comes from the component; the title is for screen readers only (the
+  // h1 shows it).
+  it("breadcrumb has 3 items: home, the group-buys list, the title (unlinked, sr-only)", async () => {
     await renderPage();
-    expect(screen.queryByTestId("breadcrumb-nav")).toBeNull();
+    const nav = screen.getByTestId("breadcrumb-nav");
+    const items = nav.querySelectorAll("li");
+    expect(items).toHaveLength(3);
+    expect(items[0].querySelector("a")).toHaveAttribute("href", "/");
+    expect(items[0]).toHaveTextContent("common.breadcrumb.home");
+    expect(items[1].querySelector("a")).toHaveAttribute("href", "/group-buys");
+    expect(items[1]).toHaveTextContent("group_buys.list.hero_title");
+    expect(items[2].querySelector("a")).toBeNull();
+    expect(items[2]).toHaveTextContent(GB.title);
+    expect(items[2]).toHaveClass("sr-only");
   });
 
   it("the fixed «→ חזרה לקבוצות הרכישה» link is gone; direct landing shows no «→ חזרה»", async () => {

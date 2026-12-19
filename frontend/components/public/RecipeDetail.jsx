@@ -8,7 +8,7 @@
  * Sections (top → bottom):
  *   1. Hero image — edge to edge on a phone, framed on desktop; share +
  *      save circles in its corner, as on the business page (MEH-2558)
- *   2. «→ חזרה» when the visitor came from a page of the site
+ *   2. Breadcrumb: «בית › business» on a computer (the recipe itself for screen readers), nothing on a phone
  *   3. Eyebrow + title + description, then the business as an OwnerRow
  *   4. Prep / cook / servings as icon tiles
  *   5. Ingredients (tap to cross off) beside the steps from lg — the
@@ -40,6 +40,7 @@ import PrimaryContactButton from "@/components/PrimaryContactButton";
 import SaveButton from "@/components/SaveButton"; // MEH-2558
 import ShareButton from "@/components/ShareButton";
 import Seed from "@/components/brand/Seed"; // MEH-2844
+import Breadcrumb from "@/components/Breadcrumb"; // MEH-3080: one trail owner
 import { seedColorFor } from "@/lib/brand-seeds";
 import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540
 import { MAX_SERVINGS, MIN_SERVINGS, clampServings, scaleRecipeLine } from "@/lib/recipe-scale"; // MEH-3121
@@ -223,6 +224,13 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
       </div>
 
       <div className="px-4">
+        {/* MEH-3080 (15/12): the shared trail «בית › business», on a computer
+            only — the same component as every other page. */}
+        <Breadcrumb
+          className="mt-4"
+          items={[{ href: `/${producer.slug}`, label: producer.name }, { label: recipe.title }]}
+        />
+
         <header className="max-w-3xl">
           <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
           <PageTitle kind="page" className="mt-1">
