@@ -6,9 +6,10 @@ import { COLOR } from "./color-tokens";
  * Module:   qr
  * Purpose:  One owner for the URL a printed business QR code points at, and
  *           for the render options every QR surface uses.
- * Touches:  nothing — pure string/object builders. The `qrcode` package is
- *           called by the consumers, not here, so this file stays importable
- *           from a server component and from a test with no DOM.
+ * Touches:  nothing — pure string/object builders, plus renderQrSvg, which
+ *           loads the `qrcode` package only when it is called (MEH-4467), so
+ *           this file stays importable from a server component and from a
+ *           test with no DOM.
  * Does NOT: render a QR code, download anything, or count scans. Scan counting
  *           is explicitly out of scope (MEH-2785 over-engineering guard) and
  *           would be a backend + analytics change.
@@ -58,4 +59,16 @@ export const QR_RENDER_OPTIONS = {
 /** The file name a downloaded code gets, per extension. */
 export function qrFileName(producer, ext) {
   return `mehamakor-qr-${producer?.id ?? "business"}.${ext}`;
+}
+
+/**
+ * The SVG markup of the QR code for `url`. The `qrcode` package loads on the
+ * first call, not with the page (MEH-4467); both QR surfaces draw through here.
+ * @param {string} url
+ * @returns {Promise<string>}
+ */
+export function renderQrSvg(url) {
+  return import("qrcode").then(({ default: QRCode }) =>
+    QRCode.toString(url, { ...QR_RENDER_OPTIONS, type: "svg" }),
+  );
 }
