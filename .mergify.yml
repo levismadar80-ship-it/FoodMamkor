@@ -86,6 +86,17 @@ pull_request_rules:
     actions:
       queue:
         name: staging
+  # Sapir 19/12: once a PR is queued, the queue runs the full E2E before the
+  # merge (rule 40), so a run-e2e label only reruns it on every push.
+  - name: drop run-e2e from queued PRs
+    conditions:
+      - base=staging
+      - label=merge-queue
+      - label=run-e2e
+    actions:
+      label:
+        remove:
+          - run-e2e
 
 merge_queue:
   # Sapir 19/12: three batches tested side by side, so one failing batch no
