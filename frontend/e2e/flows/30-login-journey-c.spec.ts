@@ -277,7 +277,7 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
     // just not visible), so both halves are asserted explicitly and the
     // project name — which the product cannot move — is the switch.
     if (testInfo.project.name === "desktop") {
-      await expect(headerLogin).toBeVisible();
+      await expect(headerLogin).toBeInViewport();
       await headerLogin.click();
       await expectPath(page, "/login");
       await expect(page.getByRole("heading", { name: LOGIN_WELCOME })).toBeVisible();

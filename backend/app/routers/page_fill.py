@@ -27,7 +27,7 @@ from app.rate_limit import limiter
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
 from app.schemas.page_fill import PageFillIn, PageFillOut
 from app.services.page_filler import read_page
-from app.utils.db_worker import run_db_worker_anyio
+from app.utils.db_worker import run_db_read_snapshot
 
 router = APIRouter(tags=["producer-management"])
 
@@ -56,7 +56,7 @@ async def _answer(
 ) -> PageFillOut:
     # Guard the Session while reading; only plain text and category values
     # cross into the provider's original default-executor lane.
-    categories = await run_db_worker_anyio(_categories_for_draft, db, producer_id)
+    categories = await run_db_read_snapshot(db, _categories_for_draft, db, producer_id)
     draft = await asyncio.to_thread(read_page, body.text, categories)
     if draft is None:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)

@@ -25,3 +25,4 @@ cls-measure.yml	כלי ידני	מדידת קפיצות פריסה (CLS) של ד
 load-test.yml	כלי ידני	בדיקת עומס מול staging.	מי שהריצה	לא	active
 golden-path.yml	ניטור מתוזמן	שבעת חשבונות ה-golden path עוברים על staging: פעם בשבוע (שני 04:00 UTC) וידנית לפני גרסה. ריצה מתוזמנת שנכשלת פותחת ci-alert שמגיע ל-Linear.	ה-thread התורן (issue עם תווית ci-alert)	לא	active
 codeql.yml	ניטור מתוזמן	סריקת אבטחה של הקוד (CodeQL) ב-JavaScript/TypeScript, Python ו-GitHub Actions. רצה על כל PR ל-staging שנוגע בקוד (לא על שינויי מסמכים בלבד), אחרי כל מיזוג אליו, ופעם בשבוע (ראשון 03:17 UTC).	ה-thread שפתח את ה-PR; ממצא פתוח מופיע ב-Security, Code scanning	לא	active
+pr-screenshots.yml	שער מיזוג	ב-PR מוכן לבדיקה: מצלם את העמודים שהשתנו (טלפון 390 WebKit, מחשב 1280 Chromium) מהבנייה של ה-PR מול staging, מעלה ומקשר בתגובה, ומפרסם את הסטטוס «PR screenshots» (כללים 23, 38). גם השלמה ל-PR פתוח (התווית merge-queue או הרצה ידנית עם pr).	ה-thread שפתח את ה-PR	לא עדיין (יהיה תנאי תור אחרי פיילוט)	active

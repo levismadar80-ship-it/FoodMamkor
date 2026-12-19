@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import PillChoice from "@/components/ui/PillChoice";
 import { PAYMENT_METHODS } from "@/lib/order-payments";
 import { agorotFromInput } from "@/lib/product-orders";
@@ -64,14 +65,14 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
         data-testid="order-payment-amount"
       />
       <PillChoice label={t("method")} value={method} options={options} onChange={setMethod} testId="order-payment-method" />
-      <Input
+      <DateField
+        size="md"
         id={`pay-day-${orderId}`}
-        type="date"
         label={t("date")}
         value={day}
         max={today}
-        onChange={(event) => setDay(event.target.value)}
-        data-testid="order-payment-day"
+        onChange={setDay}
+        testId="order-payment-day"
       />
       <ActionRow>
         <Button size="sm" loading={busy} onClick={save} data-testid="order-payment-save">
