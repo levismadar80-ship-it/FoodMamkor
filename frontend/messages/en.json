@@ -7265,6 +7265,7 @@
         "hidden": "Hidden. This question won't show again, not in the email either.",
         "row_hidden": "Hidden. This item won't show again.",
         "restore": "Bring back what you hid",
+        "hidden_only": "{count, plural, one {You hid one question that doesn't fit your business.} other {You hid # questions that don't fit your business.}}",
         "items": {
           "kosher": {
             "q": "Is it kosher?",
