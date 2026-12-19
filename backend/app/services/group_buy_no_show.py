@@ -28,6 +28,7 @@ from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
 from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services.email import send_email
@@ -67,7 +68,7 @@ def new_code(taken: set[str]) -> str:
     """A 4-digit code not yet used in this group. `secrets`: the code is what
     stands between a stranger and someone else's order at the counter."""
     for _ in range(CODE_ATTEMPTS):
-        code = f"{secrets.randbelow(10000):04d}"
+        code = f"{secrets.randbelow(10**PICKUP_CODE_DIGITS):0{PICKUP_CODE_DIGITS}d}"
         if code not in taken:
             return code
     raise HTTPException(status_code=409, detail="נסו שוב בעוד רגע")
