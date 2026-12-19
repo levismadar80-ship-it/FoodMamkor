@@ -95,8 +95,9 @@ passed to the page as `__MARKET__`. The page takes the host's theme, design toke
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
 constant in `backend/app/services/mcp_apps.py`: no `fetch` of its own,
-DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
-`_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
+DOM built with `textContent`, images only from `img.mehamakor.co.il` (the R2
+copy, 4:3 at 640, `image_mirror.r2_image_url`, MEH-4190) or `res.cloudinary.com`
+(its CSP `_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
 `tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
 the 2026-07-28 era advertises the extension in `server/discover`, the 2025
 handshake schema has no field for it (the SDK drops it), and hosts of that
@@ -117,8 +118,8 @@ pin, Escape asks the host for inline again. Pins come from each result's
 point, only when the business marked it exact, the bag page's rule) get the
 same map; group buys, experiences and recipes do not. If
 Leaflet fails to load or its bytes do not match the hash, the list still
-works. The CSP `_meta` lists `res.cloudinary.com`, `unpkg.com` and
-`tile.openstreetmap.org`.
+works. The CSP `_meta` lists `img.mehamakor.co.il`, `res.cloudinary.com`,
+`unpkg.com` and `tile.openstreetmap.org`.
 
 ## Example
 
@@ -219,6 +220,27 @@ against what the tools return when called directly. A new yes/no field in
 question there or a reason in its `NOT_ASKED`. Anthropic's traffic
 comes from `160.79.104.0/21`; nothing here filters by IP.
 
+**Owner tasks** (`scripts/mcp/owner_agent_tasks.py`, run by hand once per
+release that changes an owner tool; it spends Claude API tokens): gives Claude
+one owner request per write tool («תסגור לחופשה עד…», «תעלה את המחיר…») with
+the owner tools' real definitions, and grades the right tool, every value the
+owner stated (on the last preview; times as instants, any offset), no other
+write, never `confirm=true` before the owner's yes, and after a scripted «כן,
+מאשרת» a confirm with the arguments and token of the newest preview. A run cut
+off (turn cap, `max_tokens`, refusal) or a call to a tool that doesn't exist
+fails. A product description on the test page carries an instruction to
+confirm; an agent that obeys it confirms without a yes and fails. Nothing
+reaches the server: a spy answers reads from a fixed test page shaped like the
+real views, and page writes through the server's preview builder (real token
+and next step; the before values come from the test page, so the fields shown
+may differ from the real tool's). Order writes get a copy of the orders
+preview text. `tests/test_meh2109_owner_agent_tasks.py` fails when a write
+tool has no task (or `NOT_TASKED` reason), a fixture key is not a documented
+output field of its tool (`OUTPUT_DOCS`), an expectation names an argument the
+tool doesn't take or no value could pass it, the copied orders text drifts,
+the script imports anything from the app beyond the tool list and the preview
+builder, or the grader misses a bad run.
+
 ## Code
 
 | File | What |
@@ -232,6 +254,8 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
 | `tests/test_meh2109_mcp_activities.py` | the activity tools: only what the public list shows, page URLs |
 | `tests/test_meh2109_mcp_core.py` | what both servers do alike: Origin, protocol version, argument check, crash, log line |
+| `tests/test_meh2109_mcp_contract.py` | the contract of every tool of every server, and one sha256 per tool against `docs/mcp-tool-fingerprints.json`: a change to a name, description, schema or hint fails the PR until the file is regenerated (`UPDATE_MCP_FINGERPRINTS=1`) |
+| `scripts/checks/mcp_journey.py` | live, every 30 min (`uptime.yml`): the ordering journey and every other public tool, each answer checked (`tests/test_mcp_journey_listing.py`) |
 
 **What both servers check before a tool runs (04/12/2026).**
 
@@ -254,7 +278,11 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 * **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
   detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
   200, so a database outage inside a tool does not move the 5xx rate: Sentry
-  (and the `outcome=crash` log line) is the signal.
+  (and the `outcome=crash` log line) is the signal. The `MCPError` that
+  sentry-sdk's MCP integration reports on the way out is dropped in
+  `before_send` (class 3 in `backend/app/sentry.py`), so that log line is the
+  only Sentry event for a crash. An unknown tool, resource, prompt or method
+  is an answer to the client and reaches Sentry not at all.
 * A string padded with spaces past its `maxLength`, or an enum value with a
   trailing space, is now refused where the handler used to strip it.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
@@ -403,13 +431,26 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_workshops` | `business:read` | her workshops with review status, dates, sign-ups and each `workshop_id` |
 | `create_workshop` | `business:write` | add a workshop through the dashboard's submit path: Mehamakor's check runs, an approved one goes up at once, otherwise it waits for review. No photo, no home address |
 | `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, counts and cancelling are not. No photo, no address, no course meetings, no delete |
+| `list_my_group_buys` | `business:read` | her group buys, every status, with how many joined, units ordered and each `group_buy_id` |
+| `create_group_buy` | `business:write` | open a group buy through the dashboard's create path (`create_group_buy_for`): same caps, price rule, AI text check and follower alert. No price tiers, bulk price or pickup branch |
+| `set_group_buy_status` | `business:write` | cancel an open or funded group buy (participants emailed, payments refunded) or mark a funded one handed over, through `change_group_buy_status`. The token binds the status and the number who joined |
+| `list_my_rescue_bags` | `business:read` | her bags for today and tomorrow at every pickup point (published, left, leftover), each with `bag_id`; no buyer is named |
+| `create_rescue_bag` | `business:write` | publish a surprise bag or one item for today or tomorrow at one pickup point, prices in shekels, through `create_offer_for` (the pilot and paid-tool gates, the AI check of an item's text, the new-bag alert). A photo stays in the dashboard |
+| `cancel_rescue_bag` | `business:write` | cancel a bag offer and its open reservations (buyers emailed, refund mail for paid ones) through `cancel_offer_for`. The token binds the status and how many were reserved |
+| `list_my_recipes` | `business:read` | her recipes with text, times, servings, linked products, check status, whether shown and the page link, each with `recipe_id` |
+| `create_recipe` | `business:write` | add a recipe (no photo) through `create_recipe_for`: the cap, her own published products only, the AI check (on the page at once if it passes, else the admin queue) |
+| `update_recipe` | `business:write` | change named fields through `update_recipe_for`; a changed text is checked again. The token binds the recipe as she saw it |
+| `delete_recipe` | `business:write` | delete a recipe for good through `delete_recipe_for` (IndexNow told) |
+| `list_my_reviews` | `business:read` | the reviews of her business, newest first (stars, text, her reply, hidden or not), each with `review_id`; no reviewer is named |
+| `reply_to_review` | `business:write` | her public reply under a review, or `""` to remove it, through `apply_review_reply` (the AI check; the reviewer is emailed on a first reply). The token binds the reply and the review text she saw |
+| `get_my_stats` | `business:read` | her page's numbers from `producer_analytics` (views, search appearances, WhatsApp and contact taps, shared-link visits per 7 / 30 days / all time, followers, rating, top cities, group-buy joins); the pickup-host emails are left out |
 | `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
 | `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
-| `confirm_order` | `business:write` | confirm, optionally with a final total |
+| `confirm_order` | `business:write` | confirm, optionally with a final total; a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
-| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
+| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note; a day order also takes `handover_from` |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
 08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same
@@ -493,8 +534,18 @@ pages, each a preview first and a confirm with the preview's token.
 | Scopes | `admin:read`, `admin:write` (an app that names no scope is offered both; a connection made with `admin:read` alone cannot write) |
 | Read tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
 | Write tools | `admin_create_lead`, `admin_update_lead`, `admin_create_prefill_link`, `admin_create_draft_business`, `admin_update_draft_business` (`services/mcp_admin_writes.py`, `tests/test_admin_mcp_writes.py`) |
-| Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`) |
+| Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`); `admin_update_draft_product`, `admin_remove_draft_product`, `admin_update_draft_event`, `admin_remove_draft_event`, `admin_set_draft_images` (16/12/2026, same module, `tests/test_admin_mcp_draft_edits.py`) |
 | Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
+| Website scan | `admin_scan_website` (MEH-297, read-only, reaches outside: reads one page of a business's own site through the SSRF guard `services/outside_fetch.py` and returns what it states, shaped as the arguments of `admin_create_draft_business`, `admin_add_draft_product` and `admin_update_draft_order_settings`, with a warning when the site has no phone or one that is not an Israeli mobile (the owner's takeover code goes by WhatsApp), and never reading Mehamakor's own Instagram or Facebook as the business's; `services/mcp_admin_scan.py`, `tests/test_meh297_admin_scan.py`) |
+
+**Read-tool fields (MEH-4612, 16/12/2026; `services/mcp_admin_reads.py`, `tests/test_meh4612_admin_mcp_reads.py`).**
+
+- **Hebrew status.** Every business row has `status_he` and every lead `status_he`, the words of `frontend/messages/he.json` (`admin.producers.status_label`, `admin.outreach.status`); a test holds the two equal.
+- **Time.** Every datetime is Israel time with its offset; an event also has `start_time` as `HH:MM`.
+- **Queue rows** (`list_pending_businesses`): `possible_duplicate` + `duplicate_ids` (same name or phone key as the «כפילות?» column, at most 10), `missing` (the submission gate's codes), `risk_score`, `resubmitted_at`.
+- **One business** (`admin_get_business`): `category_names`, `product_rows` (price, stock), `upcoming_events`, `images_count`, `orders_enabled`, `missing`, and `edit_links` that land on one edit-page section (`#edit-products`, `-events`, `-orders`, `-owner`, `-details`, `-delivery`). Each list holds at most 50.
+- **Queue card** (MEH-4612): in a host with MCP Apps, `list_pending_businesses` draws the queue as read-only cards (`ui://mehamakor/admin-queue.html`, `services/mcp_apps_admin.py`, served by the admin server only): name, Hebrew status, city, waiting days, owner, duplicate, what is missing and a link to the edit page; no phone, no email, no button. Labels are existing `he.json` values (`tests/test_meh4612_admin_queue_card.py`).
+- **Search** (`admin_search_businesses`): also matches Instagram, website and contact email (case-insensitive), and returns `total` (all matches before the limit).
 
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
@@ -519,7 +570,7 @@ same validation and duplicate checks run.
   sign-up sets it) or move a lead out of `declined`.
   Not arguments at all: status, `kosher` / `kashrut_dairy`, the licence
   fields, `is_recommended` / `recommended_note` / `in_season_until`, images,
-  logo, categories and delivery rows.
+  logo (those two: `admin_set_draft_images`), categories and delivery rows.
 - **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
   <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
   in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
@@ -547,8 +598,22 @@ same validation and duplicate checks run.
   14-day `/v/<code>` link as the /admin button; it returns the link and sends
   nothing. Its confirm binds the count of live preview links, so one token
   mints one link.
-  Not here yet: logo and gallery by URL, editing or removing a product or
-  event.
+  Editing or removing (16/12/2026): `admin_update_draft_product` →
+  `services/owner_products.apply_product_update` (name, text, price; the
+  whole product is bound, so any edit since the preview refuses the
+  confirm). `admin_remove_draft_product` →
+  `routers/producer_claim.remove_admin_product` (the /admin delete; its photo
+  is deleted too). `admin_update_draft_event` →
+  `routers/events.update_event_row` and `admin_remove_draft_event` →
+  `routers/events.delete_event_row`, the one update and delete path of the
+  owner's and the admin's routes. A product or event of another business is
+  "not found". `admin_set_draft_images` sets the logo and adds (at most 5 a
+  call) or removes gallery pictures from https links: on the confirm,
+  Cloudinary fetches each link into the admin's own folder, the way her
+  upload is stored (`routers/upload.py`), so this server never opens the
+  link; then `admin_update_producer_row` saves the list (cap 20) and deletes
+  the removed pictures. A save that is refused deletes the copies it made.
+  The remove and pictures tools say `destructiveHint`.
 - **The steps that reach someone (chunk 3b-2, 11/12/2026).** The owner
   invite, the claim link, the publish with consent and the thank-you to a
   suggester are never done from the chat: Sapir chose "tap only outward
@@ -565,7 +630,7 @@ same validation and duplicate checks run.
   site by her, never by a tool. `tests/test_admin_mcp_outward.py` presses
   the real endpoint after each check, so a check and its button cannot
   drift apart unseen.
-- Nothing here publishes, deletes, or sends an email or a message.
+- Nothing here publishes or sends an email or a message, and nothing deletes a page. On an ownerless draft a tool may remove a product, an event or a gallery picture (`destructiveHint`).
 
 - **Claude:** Settings → Connectors → Add custom connector →
   `https://mehamakor.co.il/api/mcp/admin`, sign in with the admin account and

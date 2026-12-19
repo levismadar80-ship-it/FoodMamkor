@@ -103,3 +103,15 @@ export function nextHolidayDay(key, today) {
   }
   return start ? plusDays(start, holidayEveDays(key)) : null;
 }
+
+/**
+ * Every holiday page with its next festival day, nearest first (MEH-4406, the
+ * season hub's list). A holiday whose next day is unknown is left out.
+ * @param {string} today Israel day "YYYY-MM-DD"
+ */
+export function holidaysByNextDate(today) {
+  return holidayPages()
+    .map((p) => ({ ...p, day: nextHolidayDay(p.key, today) }))
+    .filter((p) => p.day)
+    .sort((a, b) => String(a.day).localeCompare(String(b.day)));
+}

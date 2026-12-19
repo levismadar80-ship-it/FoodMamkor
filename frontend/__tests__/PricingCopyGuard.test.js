@@ -110,6 +110,12 @@ describe("PricingCopyGuard (MEH-3166)", () => {
   it.each([
     ["terms.sections.pricing.launch", ["noticeDays"]],
     ["terms.sections.pricing.dispute", ["disputeDays"]],
+    // MEH-4467: the notice period is defined with its length; the unpaid
+    // deadline names its own number, not the dispute window's.
+    ["terms.sections.pricing.nochoice", ["noticeDays"]],
+    // Four uses: the reminder window, the dispute deadline, our answer and
+    // the settling after the answer.
+    ["terms.sections.pricing.unpaid", Array(4).fill("unpaidDays")],
     ["terms.sections.pricing.early", ["earlyMonths", "noticeDays", "priceChangeDays", "subPercent"]],
     ["terms.sections.pricing.change", ["priceChangeDays"]],
     // MEH-3420: the launch joiner gets the subscription as a gift, so the
@@ -174,5 +180,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     expect(pick(/ב-(\d+) החודשים הראשונים של החיוב/, "launch joiner months")).toBe(list.launchJoinerMonths);
     expect(pick(/\*\*ערעור על ספירה:\*\* (\d+) יום/, "dispute days")).toBe(list.disputeDays);
     expect(pick(/\*\*שינוי במחירון:\*\* (\d+) יום/, "price change notice")).toBe(list.priceChangeNoticeDays);
+    // MEH-4467: the days to settle after the reminder (not on a price list).
+    expect(pick(/\*\*חיוב שלא שולם:\*\* תזכורת, ו-(\d+) יום להסדרה/, "unpaid settle days")).toBe(Number(pricingCopyValues().unpaidDays));
   });
 });

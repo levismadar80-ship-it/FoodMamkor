@@ -18,8 +18,8 @@
  *
  * Scaffolding mirrors __tests__/GroupBuyCancelModal.test.jsx.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import api from "@/lib/api";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
@@ -84,7 +84,6 @@ const openDialog = async () => {
 beforeEach(() => {
   api.delete.mockClear();
 });
-afterEach(cleanup);
 
 describe("GroupBuy cancel modal — keyboard + focus (MEH-2199)", () => {
   it("moves focus INTO the dialog when it opens", async () => {

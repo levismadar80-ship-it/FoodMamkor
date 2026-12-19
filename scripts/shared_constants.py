@@ -54,6 +54,7 @@ def build() -> dict[str, object]:
         product_order_buy,
         product_order_owner_add,
         product_options,
+        product_organize,
         recipes_outreach,
         site,
     )
@@ -67,6 +68,7 @@ def build() -> dict[str, object]:
         product_order_paid,
         request_photos,
         review_photos,
+        one_time_secret,
         share_links,
         submission_gate,
     )
@@ -115,6 +117,8 @@ def build() -> dict[str, object]:
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
         "current_price_list_version": pricing.CURRENT_PRICE_LIST_VERSION,
         "billing_phase": pricing.BILLING_PHASE,
+        # Terms §11 «unpaid»: days to settle after the reminder (MEH-4467).
+        "unpaid_settle_days": constants.UNPAID_SETTLE_DAYS,
         # Delivery 422s the dashboard resolves to its own copy: code → the
         # server's Hebrew sentence (he.json carries it word for word).
         "delivery_errors": {
@@ -154,7 +158,9 @@ def build() -> dict[str, object]:
         "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
-        "order_payment_methods": list(product_order_payments.PAYMENT_METHODS),  # MEH-3962
+        "order_payment_methods": list(
+            product_order_payments.PAYMENT_METHODS
+        ),  # MEH-3962
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
         # MEH-4320: numbers the orders guide quotes to businesses.
@@ -162,6 +168,7 @@ def build() -> dict[str, object]:
             product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
         ),
         "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
+        "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL,
         "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
@@ -198,6 +205,26 @@ def build() -> dict[str, object]:
         "claim_code_length": share_links.CODE_LENGTH,
         "latin_slug_max": LATIN_SLUG_MAX,
         "google_min_reviews": google_rating.MIN_REVIEWS,
+        # MEH-4443: the maxLength the server enforces on each request field
+        # the forms cap, {"<Schema>": {"<field>": n}}, read from the schema's
+        # JSON schema (FIELD_MAX_SPEC below). A form reads
+        # SHARED.field_max.<Schema>.<field>, never a number of its own.
+        "field_max": _field_max(),
+        # INSTAGRAM_MAX_LENGTH is a validator, not a Field limit, so the
+        # JSON schema does not show it.
+        "instagram_max": schemas.INSTAGRAM_MAX_LENGTH,
+        # Digits in the one-time code SMS/email (order phone check).
+        "one_time_code_digits": one_time_secret.CODE_DIGITS,
+        "product_name_max": _column_length("products", "name"),
+        # MEH-4443: caps a validator enforces, so no JSON schema shows them.
+        "person_name_max": schemas.PERSON_NAME_MAX,
+        "description_max": schemas.DESCRIPTION_MAX,
+        "custom_question_max": schemas.CUSTOM_QUESTION_MAX_LEN,
+        "pickup_code_digits": constants.PICKUP_CODE_DIGITS,
+        "google_search_query_max": google_rating.SEARCH_QUERY_MAX,
+        # The product-group name check (ProductGroupIn._clean_name), which the
+        # group forms save through; its Field cap (200) is looser.
+        "product_group_name_max": product_organize.MAX_GROUP_NAME,
     }
     body = dict(sorted(values.items()))
     return {
@@ -206,6 +233,109 @@ def build() -> dict[str, object]:
         "_sha256": _digest(body),
         **body,
     }
+
+
+# The request fields whose limit a form reads (MEH-4443): schema module ->
+# class -> fields. Each field must carry a maxLength in the class's JSON schema
+# (a limit kept in a validator does not show there; _schema_max_length stops
+# the build on such a field instead of writing a guess).
+FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
+    "app.schemas.producer": {
+        "ProducerUpdate": (
+            "website",
+            "whatsapp_group",
+            "facebook",
+            "external_order_form",
+            "reservation_url",
+            "contact_email",
+            "producer_license_number",
+            "secondary_phone_label",
+            "price_range",
+        ),
+        "ProducerAdminCreate": ("producer_license_number", "secondary_phone_label"),
+    },
+    "app.schemas.producer_video": {"VideoRejectIn": ("reason",)},
+    "app.schemas.social_posts": {"SocialPostOutcomeIn": ("error",)},
+    "app.schemas.admin_passkey": {"RegisterVerify": ("name",)},
+    "app.schemas.admin_review": {"AdminChecklistItemIn": ("label", "hint")},
+    "app.schemas.market_stands": {"MarketStandIn": ("label", "opening_hours")},
+    "app.schemas.registration": {
+        "ProducerRegister": ("referral_source_other",),
+        "DraftConsentPublishIn": ("consent_note",),
+    },
+    "app.schemas.group_buys_requests": {
+        "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
+        "GroupBuyCreate": ("pickup_note", "delivery_note"),
+        "CategoryRequestCreate": ("requested_name", "examples"),
+    },
+    "app.schemas.recipes_outreach": {
+        "BusinessSuggestionCreate": (
+            "name",
+            "website",
+            "reason",
+            "suggester_name",
+            "extra_links",
+        ),
+        "ProducerRecipeBase": ("title",),
+    },
+    "app.schemas.page_fill": {"PageFillIn": ("text",)},
+    "app.schemas.site": {"BioGenerateIn": ("sells", "area", "special")},
+    "app.schemas.form_fill": {"PricingFillIn": ("text",)},
+    "app.schemas.community": {
+        "ReviewReportCreate": ("details", "reporter_email"),
+        "ProducerInfoReportCreate": ("message", "reporter_email"),
+        "ReportCreate": ("reason",),
+    },
+    "app.schemas.reviews": {
+        "ReviewReplyUpdate": ("reply",),
+        "ReviewCreateNested": ("body",),
+    },
+    "app.schemas.product_variants": {"ProductVariantIn": ("name",)},
+    "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
+    "app.schemas.rescue": {
+        "RescueOfferCreate": ("item_name", "item_description"),
+    },
+    "app.schemas.product_describe": {"ProductDescribeIn": ("group",)},
+    "app.schemas.catalog": {
+        "ProductCreate": (
+            "packaging_supervisor",
+            "storage_info",
+            "gluten_detail",
+            "nuts_detail",
+        )
+    },
+    "app.schemas.admin_on_behalf": {"AdminOrdersOnBehalfIn": ("business_id_number",)},
+}
+
+
+def _field_max() -> dict[str, dict[str, int]]:
+    import importlib
+
+    out: dict[str, dict[str, int]] = {}
+    for module, classes in FIELD_MAX_SPEC.items():
+        mod = importlib.import_module(module)
+        for cls_name, fields in classes.items():
+            model = getattr(mod, cls_name)
+            out[cls_name] = {f: _schema_max_length(model, f) for f in fields}
+    return dict(sorted(out.items()))
+
+
+def _schema_max_length(model: type, field: str) -> int:
+    """The maxLength the server enforces on one field, from its JSON schema."""
+    prop = model.model_json_schema(mode="validation")["properties"][field]  # type: ignore[attr-defined]
+    for part in (prop, *prop.get("anyOf", [])):
+        if "maxLength" in part:
+            return int(part["maxLength"])
+    raise SystemExit(f"shared_constants: {model.__name__}.{field} has no max length")
+
+
+def _column_length(table: str, column: str) -> int:
+    from app.models.models import Base
+
+    length = Base.metadata.tables[table].c[column].type.length
+    if not length:
+        raise SystemExit(f"shared_constants: {table}.{column} has no length")
+    return int(length)
 
 
 def _digest(body: dict[str, object]) -> str:

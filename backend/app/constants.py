@@ -14,6 +14,14 @@ History:  MEH-530 (creation, 2026-05-15) — producer license-required
           categories + license format regex.
 """
 
+# MEH-4443: digits in every pickup code a customer shows at the counter
+# (product orders, rescue bags, group buys). The three generators, the request
+# and response patterns (PICKUP_CODE_PATTERN) and the dashboard's code box read
+# it. The columns are still CHAR(4) / String(4) with a CHECK of four digits, so
+# a longer code also needs a migration.
+PICKUP_CODE_DIGITS = 4
+PICKUP_CODE_PATTERN = rf"^[0-9]{{{PICKUP_CODE_DIGITS}}}$"
+
 # MEH-530: categories whose producers must declare a manufacturer license
 # (`producer_license_number`) when registering or being created. Stored as
 # Hebrew NAMES because category IDs are assigned by seed ordering — pinning
@@ -107,7 +115,30 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      the customer details are kept there (MEH-4424).
 #   v5 ("2026-12-v5") — MEH-4437: sections 12–14 on orders, group buys and
 #      registrations, reviews, and ordering through an AI assistant.
-TERMS_VERSION: str = "2026-12-v5"
+#   v6 ("2026-12-v6") — MEH-4467 (Sapir 15/12): §11 «nochoice» / «unpaid» name
+#      what a closed business cannot open (a paid registration, a group buy)
+#      instead of «all paid tools close»: product orders are not closed
+#      (capabilities.PAID_TOOL_ROUTES["product_orders"] is empty). §12.2 says an
+#      order binds once approved, by the business or automatically
+#      (product_order_create._may_auto_confirm). No re-consent: like v3–v5, the
+#      new string is stamped on the next acceptance only.
+#      Also v6, same release (MEH-4467, Sapir 15/12 «כן תכין»): §1 says the site
+#      passes requests and approves automatically in the business's name instead
+#      of «מציגה מידע בלבד / אינה מתווכת»; §11 «nochoice» first defines a track, the
+#      notice period and how written notice is given; «unpaid» gains
+#      UNPAID_SETTLE_DAYS (below) and a good-faith dispute; §12.2 says an
+#      automatic approval happens on sending. Not a v7: v6 was never released.
+TERMS_VERSION: str = "2026-12-v6"
+
+# Terms §11 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
+# the reminder about an unpaid charge until opening new paid bookings closes;
+# also the days to answer a good-faith dispute, and to settle after the answer.
+# Here and not in pricing.PRICE_LISTS: price list 1 is frozen, and this is a
+# deadline, not a price. Etsy restricts a shop for 5 days of nonpayment, then
+# suspends it (help.etsy.com/hc/en-us/articles/115015777048, read 15/12/2026);
+# 14 matches pricing dispute_days, the window a business already has. Nothing
+# reads it yet: the reminder is the switch blocker «terms11-unpaid-reminder».
+UNPAID_SETTLE_DAYS: int = 14
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the
 # conditional GROWER line to the licensing declaration («תוצרת שגידלתי בחלקתי

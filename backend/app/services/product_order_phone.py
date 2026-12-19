@@ -52,7 +52,7 @@ def canonical_phone(raw: str | None) -> str:
     phone = canonical_il_msisdn(raw)
     if phone is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=PHONE_INVALID_DETAIL,
         )
     return phone
@@ -134,7 +134,7 @@ def check_code(db: Session, phone: str, code: str) -> ProductOrderPhoneCode:
         .first()
     )
     wrong = HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=CODE_WRONG_DETAIL
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=CODE_WRONG_DETAIL
     )
     if (
         row is None

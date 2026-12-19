@@ -123,12 +123,12 @@ typography:
   headline-display:
     fontFamily: '"Frank Ruhl Libre", "David Libre", Georgia, serif'
     fontSize: 48px
-    fontWeight: 900
+    fontWeight: 700
     lineHeight: 1.2
   headline-lg:
     fontFamily: '"Frank Ruhl Libre", "David Libre", Georgia, serif'
     fontSize: 32px
-    fontWeight: 900
+    fontWeight: 700
     lineHeight: 1.25
   headline-md:
     fontFamily: '"Frank Ruhl Libre", "David Libre", Georgia, serif'
@@ -441,7 +441,22 @@ literal `id`/`name`/`placeholder`/`aria-label` names "city"/"address"/"עיר"/
 exception (e.g. an admin raw-coordinates override)? Mark it `// address-field-ok`
 + `eslint-disable-next-line`.
 
-Two families carry the whole system. **Frank Ruhl Libre** — a Hebrew serif —
+**Since 15/12/2026 (Sapir, MEH-3080) one family sets every text role on the
+site: Rubik** (Google's Rubik, OFL, self-hosted, Hebrew and Latin halves).
+`globals.css` owns it through one variable, `--font-ui`, and one rule that
+changes the family only: sizes, tracking and line heights below are
+unchanged. Headline weight moved from 900 to **700** with Rubik (Sapir asked
+15/12 why the titles looked heavier): 900 was right for a thin-stroked serif,
+and Rubik Black at the same number reads about twice as dark. So there is no
+`font-black` in product code; a heading is `font-bold` at most
+(`FontWeightCeiling.test.js`). The Hebrew logo is the five seeds + «מהמקור» in Rubik 800, live
+text (`LogoLockup.jsx`). Code and order identifiers (`.font-mono`) and the /en
+lockup keep their own faces. The families named in the rest of this section
+and in the token block above are what Rubik replaced; they stay declared for
+canvas images and OG cards, which draw their own text, and are not preloaded.
+Moving the token stacks themselves to Rubik, and deleting the rule, is a follow-up tracked on MEH-3080 (ADR-039, amendment 15/12).
+
+Before 15/12: two families carried the whole system. **Frank Ruhl Libre** — a Hebrew serif —
 for headlines, set at weight **900** for editorial gravitas (the canonical
 headline weight per CONTEXT.md §5 and BRAND.md §3). **DM Sans** for all body,
 labels, navigation and buttons. No more than three visible weights on one
@@ -583,6 +598,13 @@ color". Now: **green stays the only action colour**, and the logo's colours
 layer, not UI colours. Source of truth in code: `frontend/lib/brand-seeds.js`
 (shape, both colour sets, order, `seedColorFor`); components
 `components/brand/SeedMark.jsx` (the bloom) and `Seed.jsx` (one seed).
+One exception is a glyph, not a colour: `components/icons/BrandSeedGlyph.jsx`
+draws the five seeds as the icon of «הזמנה במהמקור» (site orders) on chips,
+the card line and the map card (Sapir 15/12, like Amazon's Prime mark). It is
+decorative (`aria-hidden`); the label beside it carries the meaning. On a
+pressed `<button aria-pressed>` chip its green seed turns cream. It is a
+separate file from SeedMark because it takes the Phosphor icon contract
+(`size`, `className`) and the pressed-chip CSS variable.
 
 | Seed | On light (cream) | On dark (`bg-primary`, footer) |
 |---|---|---|
@@ -644,11 +666,14 @@ Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.
 
-A box that must be at least one screen tall uses **`min-h-svh`** (`100svh`),
-never `min-h-screen` / `100vh`: on an iPhone 100vh is the height with Safari's
-toolbar hidden, so while the toolbar shows the box runs under it, and `dvh`
-resizes the box during a scroll. `scripts/checks/viewport-unit-guard.sh` fails
-a new one (MEH-4059).
+A box that must be at least one screen tall uses `100svh`, never `100vh`: on
+an iPhone 100vh is the height with Safari's toolbar hidden, so while the
+toolbar shows the box runs under it, and `dvh` resizes the box during a scroll.
+Since MEH-3531 `tailwind.config.js` maps `screen` heights to `100svh`, so
+`min-h-svh` and `min-h-screen` (also `h-screen`, `max-h-screen`) are the same,
+each with a `100vh` fallback for browsers without svh (`globals.css` for
+`min-h-svh`, a plugin in `tailwind.config.js` for the `-screen` classes).
+`scripts/checks/viewport-unit-guard.sh` fails a new `100vh` (MEH-4059).
 
 ## Elevation & Depth
 
@@ -783,7 +808,11 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Cards (ProducerCard et al.):** white `surface` on cream, `border` hairline,
   16px radius, 24px desktop padding. Captions and metadata use the `muted`
   foreground (`card-caption`). Loading uses `card-skeleton` (cream + `fg-muted`,
-  opacity-on-cream) — never a gray placeholder block.
+  opacity-on-cream) — never a gray placeholder block. While a card's photo
+  loads, its box shows a blurred small copy of that same photo (our 320px R2
+  copy, `previewPhotoUrl` in `lib/cloudinary.js`), removed once the photo is
+  in (Sapir 15/12/2026, Wolt/Airbnb pattern). It is the photo arriving, not a
+  decoration, so the «no blurred backgrounds» rule below does not apply to it.
   - **Hover (shipped spec — LOCKED):** name → `text-primary` · border →
     `border-primary` · image scale 1.02. **NO gold underline** — the
     `after:bg-accent` underline is a **nav-only** active indicator, deliberately
@@ -1024,7 +1053,9 @@ On any mobile viewport, at most **one** sticky top layer and **one** fixed
 bottom layer may be visible at once. Stacked chrome eats the reading area and
 reads as a rendering bug (the ghost-strip class). Rules:
 
-- **Top:** the global `Header` pill is the top layer. A page-level sticky
+- **Top:** the global `Header` bar is the top layer (MEH-3200: on a phone a
+  flat 61px bar, seed mark + search; from md the full-width bar with the logo
+  lockup). A page-level sticky
   element (e.g. the `/producer` section tab bar) attaches directly *below* it
   and the two read as one unit — never a second free-floating top bar.
 - **Bottom:** `StickyContactBar` and `BottomNav` must not co-stack. On
@@ -1535,7 +1566,7 @@ input belongs to the form-field primitives (MEH-3060). Guard:
 ## Small brand touches (Sapir 07/12/2026)
 
 Details a visitor meets without looking for them. Each one is quiet, uses the
-brand green, and costs no JavaScript where CSS can do it.
+brand's own colours, and costs no JavaScript where CSS can do it.
 
 - **Selected text** is a 22% tint of the green ink (`::selection` in
   `frontend/app/globals.css`); the text keeps its own colour, so contrast does
@@ -1548,6 +1579,11 @@ brand green, and costs no JavaScript where CSS can do it.
   article ends. CSS scroll-driven animation on the article's view timeline; a
   browser without support or with reduced motion enabled draws nothing. Guard:
   `frontend/e2e/flows/67-reading-progress.spec.ts`.
+- **Theme switch fades.** A pick in the theme picker repaints inside a view
+  transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
+  page and the logo fade across in 320 ms instead of jumping. None under
+  reduced motion; a browser without the View Transitions API just switches.
+  Guard: `frontend/__tests__/ThemeChoiceFade.test.js`.
 
 ## References
 

@@ -100,7 +100,7 @@ describe("the owner's card (MEH-3974)", () => {
 
   it("a range on a unit product says it is set on confirming, with no weighing", () => {
     card({ items: [RANGE], has_estimate: true });
-    expect(screen.getByText("מחיר משוער, נקבע באישור")).toBeInTheDocument();
+    expect(screen.getByText("מחיר משוער, הסופי ייקבע כשתאשרו")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("שקילה");
   });
 

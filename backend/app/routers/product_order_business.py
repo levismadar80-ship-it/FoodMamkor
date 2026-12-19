@@ -18,7 +18,9 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history);
           MEH-4034 (GET /customer-messages); MEH-3962 (POST /{id}/paid,
           GET ?payment=unpaid); MEH-4518 (GET /board: the whole board in one
-          read instead of ~15, which a few reloads pushed past 120/minute)
+          read instead of ~15, which a few reloads pushed past 120/minute);
+          MEH-4296 (POST /bulk: «אישור» or «מוכנה» on several ticked orders)
+          MEH-4296 (POST /sold-out: a product off every open order of a day)
 """
 
 from datetime import UTC, date, datetime, time, timedelta
@@ -40,6 +42,8 @@ from app.routers.product_orders import (
     require_product_orders_enabled,
 )
 from app.schemas.product_order_buy import (
+    BulkActionIn,  # MEH-4296
+    BulkActionOut,
     BusinessCustomersOut,
     BusinessOrderOut,
     BusinessOrdersOut,
@@ -55,6 +59,8 @@ from app.schemas.product_order_buy import (
 from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
 from app.services import product_options  # MEH-4572 chunk E
+from app.schemas.product_order_sold_out import SoldOutIn, SoldOutOut  # MEH-4296
+from app.services.product_order_sold_out import sold_out_for_day  # MEH-4296
 from app.services.product_order_customer_messages import customer_messages
 from app.services.product_order_customers import customer_order_counts, list_customers
 from app.services.product_order_history import order_history
@@ -277,7 +283,7 @@ def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
         or slot_to >= date.max
     ):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "orders_range_invalid",
                 "צריך לבחור תאריך התחלה ותאריך סיום, והסיום לא יכול להיות לפני ההתחלה",
@@ -285,7 +291,7 @@ def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
         )
     if (slot_to - slot_from).days >= MAX_RANGE_DAYS:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "orders_range_too_long",
                 "אפשר להציג עד {days} ימים בבת אחת",
@@ -358,6 +364,49 @@ def list_customer_messages(
 def _actor(access: OrderAccess) -> Actor:
     # A staff member moves the order for the business; the log keeps who did it.
     return Actor("business", access.user.id)  # type: ignore[arg-type]
+
+
+def _bulk_one(
+    db: Session, order_id: UUID, action: str, access: OrderAccess
+) -> ProductOrder | None:
+    """MEH-4296: one ticked order, through the same move as its own button.
+    A refusal (a move not open to it now, a price to set after weighing, an
+    hour to agree, an order not hers) rolls back this order alone."""
+    try:
+        with db.begin_nested():
+            own = _own_order_id(db, order_id, access)
+            if action == "confirm":
+                return actions.business_confirm(db, own, _actor(access), None)
+            return actions.business_simple_move(db, own, _actor(access), "ready", None)
+    except HTTPException:
+        return None
+
+
+# Declared before /{order_id}/… so the path is never read as an order id.
+@router.post("/bulk", response_model=BulkActionOut)
+@limiter.limit(_ACTION_LIMIT)
+def bulk_action(
+    request: Request,
+    response: Response,
+    body: BulkActionIn,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4296: «אישור» or «מוכנה» on the orders the business ticked. Every
+    order sends the same messages its own button would; the ones that could
+    not move are counted, not failed."""
+    ids = list(dict.fromkeys(body.order_ids))  # a repeated id counts once
+    moved = [
+        order
+        for order_id in ids
+        if (order := _bulk_one(db, order_id, body.action, access)) is not None
+    ]
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "orders": [business_view(db, o, owner=access.is_owner) for o in moved],
+        "skipped": len(ids) - len(moved),
+    }
 
 
 @router.post("/{order_id}/confirm", response_model=BusinessOrderOut)
@@ -530,3 +579,47 @@ def mark_order_paid(  # noqa: PLR0913
     record; the site moves no money."""
     own = _own_order_id(db, order_id, access)
     return _done(db, response, set_order_paid(db, own, body.paid), access)
+
+
+SOLD_OUT_MAX_DAYS_AHEAD = 90
+
+
+# MEH-4296: «נגמר» for a day, from «מה להכין». Every open order of that day
+# loses the product; one that held only it is closed with the usual message.
+@router.post("/sold-out", response_model=SoldOutOut)
+@limiter.limit(_ACTION_LIMIT)
+def sold_out_day(  # noqa: PLR0913
+    request: Request,
+    response: Response,
+    body: SoldOutIn,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    today = datetime.now(ISRAEL_TZ).date()
+    # Today or a day ahead, within a season: a far date has no orders and
+    # date.max would overflow the day bounds.
+    if not today <= body.day <= today + timedelta(days=SOLD_OUT_MAX_DAYS_AHEAD):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail(
+                "sold_out_day_out_of_range",
+                "אי אפשר לסמן שמוצר נגמר ליום הזה. אפשר רק להיום או לימים הקרובים.",
+            ),
+        )
+    result = sold_out_for_day(
+        db,
+        access.producer_id,
+        body.product_id,
+        body.day,
+        _actor(access),
+        mark_product=access.is_owner,
+    )
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    owner = access.is_owner
+    return {
+        "changed": [business_view(db, o, owner=owner) for o in result.changed],
+        "closed": [business_view(db, o, owner=owner) for o in result.closed],
+        "skipped": result.skipped,
+        "marked": owner,
+    }

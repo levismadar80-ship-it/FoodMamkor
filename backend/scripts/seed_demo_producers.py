@@ -35,6 +35,7 @@ import argparse
 import os
 import secrets
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 # Make `backend/` importable as package root when run directly.
@@ -775,6 +776,19 @@ def _upload_hero(slug: str, url: str) -> str | None:
         return None
 
 
+def _reviewer_password_hashes(count: int) -> list[str]:
+    # Bcrypt is deliberately expensive. Hash independent fixture passwords
+    # in two CPU workers; keep all database work on the calling thread.
+    # Each reviewer still has its own fresh random password and bcrypt salt.
+    def make_hash(_: int) -> str:
+        return hash_password(secrets.token_urlsafe(16))
+
+    if count < 2:
+        return [make_hash(i) for i in range(count)]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return list(pool.map(make_hash, range(count)))
+
+
 def _seed_one(db, biz: dict, confirm: bool) -> tuple[str, bool]:
     """Insert one demo business (+ its reviews). Idempotent: skips a slug that
     already exists. Returns (status_line, was_inserted)."""
@@ -907,11 +921,13 @@ def _seed_one(db, biz: dict, confirm: bool) -> tuple[str, bool]:
             synchronize_session=False
         )
 
-    for i, star in enumerate(stars):
+    reviewer_hashes = _reviewer_password_hashes(len(reviewer_emails))
+
+    for i, (star, password_hash) in enumerate(zip(stars, reviewer_hashes, strict=True)):
         reviewer = User(
             email=f"demo-{biz['slug']}-rev{i}@example.com",
             name=f"לקוחה {i + 1}",
-            password_hash=hash_password(secrets.token_urlsafe(16)),
+            password_hash=password_hash,
             role="consumer",
             email_verified=True,
         )
