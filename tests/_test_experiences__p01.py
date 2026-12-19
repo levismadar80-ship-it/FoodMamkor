@@ -10,7 +10,8 @@ from app.models.models import Experience
 from app.utils.clock import israel_today
 from conftest import auth_header
 from conftest import make_user
-from datetime import timedelta
+from datetime import time, timedelta
+from uuid import UUID
 from _test_experiences__common import _make_experience  # noqa: F401
 from _test_experiences__common import _make_host  # noqa: F401
 from _test_experiences__common import _mock_moderation  # noqa: F401
@@ -366,6 +367,38 @@ class TestExperienceCount:
 
 
 class TestExperienceListing:
+    def test_same_day_order_is_stable_across_public_reads(self, client, db):
+        host = _make_host(db)
+        day = israel_today() + timedelta(days=7)
+        # Insertion order deliberately conflicts with time and ID order. The
+        # arranged row has an earlier placeholder date, but still comes last.
+        cases = [
+            (6, "later", day, time(18), False),
+            (4, "same time, higher id", day, time(17), False),
+            (5, "no time", day, None, False),
+            (3, "same time, lower id", day, time(17), False),
+            (7, "next day", day + timedelta(days=1), time(9), False),
+            (1, "by arrangement", day - timedelta(days=1), None, True),
+            (2, "previous day", day - timedelta(days=1), time(19), False),
+        ]
+        for id_tail, title, date, at, arranged in cases:
+            _make_experience(
+                db,
+                host,
+                id=UUID(int=id_tail),
+                title=title,
+                status="approved",
+                event_date=date,
+                event_time=at,
+                by_arrangement=arranged,
+            )
+
+        expected = [str(UUID(int=i)) for i in (2, 3, 4, 6, 5, 7, 1)]
+        for _ in range(2):
+            response = client.get("/experiences")
+            assert response.status_code == 200, response.text
+            assert [row["id"] for row in response.json()] == expected
+
     def test_lists_only_approved(self, client, db):
         host = _make_host(db)
         _make_experience(db, host, title="Live", status="approved")

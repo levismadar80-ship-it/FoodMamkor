@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
+import { detailToMessage } from "@/lib/errors";
 // MEH-1176 F4: this was the last audited admin page NOT riding the MEH-228
 // double-submit hook — create/update/delete/page-save all lacked an
 // in-flight lock (and create/update/page-save swallowed errors silently).
@@ -109,15 +110,12 @@ function CategoriesEditor() {
       // MEH-1589: the MEH-1571 update_category guards return 422 with an
       // approved Hebrew detail string (license-rename block / name taken);
       // without this callback a blocked save looked like a dead button.
-      // Non-string detail (network/500/FastAPI validation list) falls back
-      // to the generic save error — never a blank screen.
+      // A detail with no text (network/500, a code-only object) falls back
+      // to the generic save error — never a blank screen (MEH-1943: the
+      // {code, message} object shape is shown like the string).
       (err) => {
         const detail = err?.response?.data?.detail;
-        showToast.error(
-          typeof detail === "string" && detail
-            ? detail
-            : t("content.categories.save_error"),
-        );
+        showToast.error(detailToMessage(detail) || t("content.categories.save_error"));
       },
     );
   // Open the confirm dialog; the DELETE call only fires from confirmRemove.

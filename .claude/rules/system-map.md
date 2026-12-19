@@ -1,3 +1,11 @@
+---
+paths:
+  - "backend/**"
+  - "frontend/**"
+  - "docs/SYSTEM_MAP.md"
+  - "docs/STATE_MACHINES.md"
+---
+
 # System map and state machines — keep them true
 
 Two documents describe the system as it runs:

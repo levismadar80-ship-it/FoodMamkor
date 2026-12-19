@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>מהמקור</title>
+<style>
+:root{color-scheme:light dark;--green:#2e6853;--cream:#F5F0E8;
+  --ink:var(--color-text-primary,#1f2a24);--muted:var(--color-text-secondary,#5b6660);
+  --line:var(--color-border-primary,rgba(46,104,83,.18));
+  --font:var(--font-sans,system-ui,-apple-system,"Segoe UI",Arial,sans-serif)}
+:root[data-theme=dark]{--cream:#24302a;--green-ink:#8cc5ad}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--cream:#24302a;--green-ink:#8cc5ad}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding-block:4px 8px;padding-inline:0;font-family:var(--font);color:var(--ink);background:transparent}
+.head{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--green-ink,var(--green))}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:var(--border-radius-lg,14px);background:var(--cream);border:1px solid var(--line);max-inline-size:480px}
+.name{margin:0;font-size:15px;font-weight:600;line-height:1.3}
+.meta{margin:0;font-size:13px;line-height:1.35;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-block-start:2px}
+.chip{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--green);color:var(--green-ink,var(--green))}
+.lack{margin:0;font-size:13px;line-height:1.4;color:var(--ink)}
+.edit,.edit:link,.edit:visited{display:inline-flex;align-items:center;align-self:flex-start;min-block-size:44px;font-size:13px;font-weight:600;color:var(--green-ink,var(--green));cursor:pointer;text-decoration:underline}
+.empty{margin:0;padding:12px;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<p class="head" id="head" hidden></p>
+<div class="list" id="list" aria-busy="true"></div>
+<script>
+(function(){
+  var L = __LABELS__;
+  var nextId = 1, pending = {};
+  function post(msg){ window.parent.postMessage(msg, "*"); }
+  function request(method, params){
+    var id = nextId++;
+    post({jsonrpc:"2.0", id:id, method:method, params:params});
+    return new Promise(function(resolve){ pending[id] = resolve; });
+  }
+  function notify(method, params){ post({jsonrpc:"2.0", method:method, params:params||{}}); }
+  function el(tag, cls, text){
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = String(text);
+    return n;
+  }
+  function fill(tpl, vars){
+    return String(tpl).replace(/\{(\w+)\}/g, function(_, k){ return vars[k] != null ? vars[k] : ""; });
+  }
+  function openLink(url){
+    if (typeof url === "string" && url.indexOf("https://") === 0) request("ui/open-link", {url:url});
+  }
+  function card(b){
+    var c = el("article", "card");
+    c.appendChild(el("h3", "name", b.name));
+    var meta = [b.status_he, b.city].filter(function(v){ return typeof v === "string" && v; });
+    if (meta.length) c.appendChild(el("p", "meta", meta.join(" · ")));
+    var chips = el("div", "chips");
+    if (b.kind === "organizer") chips.appendChild(el("span", "chip", L.organizer));
+    if (typeof b.business_days_waiting === "number")
+      chips.appendChild(el("span", "chip", fill(L.waiting, {days:b.business_days_waiting})));
+    if (b.has_owner === false) chips.appendChild(el("span", "chip", L.no_owner));
+    if (b.possible_duplicate === true) chips.appendChild(el("span", "chip", L.duplicate));
+    if (chips.childNodes.length) c.appendChild(chips);
+    if (Array.isArray(b.missing) && b.missing.length){
+      var words = b.missing.map(function(code){ return L["missing_" + code] || code; });
+      c.appendChild(el("p", "lack", fill(L.missing, {items:words.join(", ")})));
+    }
+    var url = b.admin_edit_url;
+    if (typeof url === "string" && url.indexOf("https://") === 0){
+      var a = el("a", "edit", L.edit);
+      a.href = url;
+      a.addEventListener("click", function(e){ e.preventDefault(); openLink(url); });
+      c.appendChild(a);
+    }
+    return c;
+  }
+  function show(data){
+    var list = document.getElementById("list"), head = document.getElementById("head");
+    list.textContent = "";
+    list.removeAttribute("aria-busy");
+    var rows = data && Array.isArray(data.businesses) ? data.businesses : [];
+    if (!rows.length){
+      head.hidden = true;
+      list.appendChild(el("p", "empty", L.empty));
+      return;
+    }
+    head.textContent = fill(L.pending_title, {count:rows.length});
+    head.hidden = false;
+    rows.forEach(function(b){ list.appendChild(card(b)); });
+  }
+  function applyHost(ctx){
+    if (!ctx) return;
+    var root = document.documentElement;
+    if (ctx.theme === "dark" || ctx.theme === "light"){
+      root.setAttribute("data-theme", ctx.theme);
+      root.style.colorScheme = ctx.theme;
+    }
+    var vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === "object"){
+      Object.keys(vars).forEach(function(k){
+        if (/^--[a-z0-9-]+$/.test(k) && typeof vars[k] === "string") root.style.setProperty(k, vars[k]);
+      });
+    }
+  }
+  window.addEventListener("message", function(ev){
+    if (ev.source !== window.parent) return;
+    var m = ev.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id != null && pending[m.id]){ pending[m.id](m.result); delete pending[m.id]; return; }
+    if (m.id != null && m.method){ post({jsonrpc:"2.0", id:m.id, result:{}}); return; }
+    if (m.method === "ui/notifications/host-context-changed" && m.params){ applyHost(m.params); return; }
+    if (m.method === "ui/notifications/tool-result" && m.params){ show(m.params.structuredContent); }
+  });
+  new ResizeObserver(function(){
+    notify("ui/notifications/size-changed", {height: document.documentElement.scrollHeight});
+  }).observe(document.body);
+  request("ui/initialize", {
+    appInfo:{name:"mehamakor-admin-queue", version:"1.0.0"},
+    appCapabilities:{},
+    protocolVersion:"2026-01-26"
+  }).then(function(result){
+    applyHost(result && result.hostContext);
+    notify("ui/notifications/initialized");
+  });
+})();
+</script>
+</body>
+</html>
