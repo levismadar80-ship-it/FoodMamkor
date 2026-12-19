@@ -45,6 +45,10 @@ WRAPPERS = (
 )
 
 
+# A push site whose reader is not a consumer (the default above).
+PUSH_AUDIENCE = {"services/business_push.py": "business"}  # MEH-4650
+
+
 def _channel(callee: str) -> str | None:
     # `add_task(send_email)` → the passed name is the channel.
     name = callee.split("(")[-1].rstrip(")")
@@ -83,7 +87,7 @@ def build_rows() -> list[tuple[str, str, list[str], str]]:
         audience.setdefault((file, func), group)
     for file, func in _push_sites():
         channels[(file, func)].add("push")
-        audience.setdefault((file, func), "consumer")
+        audience.setdefault((file, func), PUSH_AUDIENCE.get(file, "consumer"))
     order = ["email", "whatsapp", "push"]
     return [
         (file, func, [c for c in order if c in chans], audience[(file, func)])

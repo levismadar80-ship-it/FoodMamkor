@@ -24,10 +24,11 @@ import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const SUPERVISOR_MAX = 120; // = backend schemas/packaging_stamp.py PACKAGING_SUPERVISOR_MAX
+const SUPERVISOR_MAX = SHARED.field_max.ProductCreate.packaging_supervisor;
 
 /**
  * The two stamp fields of the add / edit body: blank → null, so clearing
