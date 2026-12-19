@@ -34,6 +34,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 |---|---|---|
 | Filled / outlined / destructive action | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill shape) |
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`) | `ui/Input.jsx` | `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
+| Screen whose fields hold someone else’s details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen; browser support varies) | `AdminAutofillScope` |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
