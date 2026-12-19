@@ -222,9 +222,11 @@ answered() {
 # screenshots_linked BODY — rule 23 evidence: a `Screenshots: <https link>` line,
 # or a `## Screenshots` heading with an https link before the next heading.
 # A label with no link does not count: the reviewer has to be able to open it.
-# `Screenshots: auto` also counts (Topaz 18/12/2026): e2e.yml shard 1 captures
-# 390 WebKit + 1280 Chromium of the affected pages on the PR's own build and
-# links them in a PR comment (scripts/ci/pr-screenshots.mjs).
+# `Screenshots: auto` (Topaz 18/12/2026) declares that the CI captures them:
+# e2e.yml shard 1 shoots 390 WebKit + 1280 Chromium of the affected pages on
+# the PR's own build. The line is only the request; the proof is the commit
+# status `PR screenshots` on the head (scripts/ci/pr-screenshots-verdict.py),
+# which .mergify.yml requires for a UI diff before the PR can queue.
 screenshots_linked() {
   grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Screenshots:(\*\*)?.*https://[^[:space:])]+' <<<"$1" && return 0
   grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Screenshots:(\*\*)?[[:space:]]*auto([^[:alnum:]]|$)' <<<"$1" && return 0

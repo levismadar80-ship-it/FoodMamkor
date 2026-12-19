@@ -11,8 +11,12 @@
 //           `Screenshot pages: /a, /b` overrides the derived pages), BASE_URL
 //           (default http://localhost:3000), OUT_DIR (default pr-screenshots),
 //           PR_SCREENSHOTS_DRY_RUN=1 (print the pages and stop).
-// Output:   OUT_DIR/*.jpg and OUT_DIR/pages.txt. Exit 0 with no files when the
-//           diff has no UI file (same test as pr-evidence-guard.sh is_ui_file).
+// Output:   OUT_DIR/*.jpg, OUT_DIR/pages.txt and OUT_DIR/manifest.json (one entry
+//           per shot: route, browser that really ran, viewport, file). e2e.yml
+//           turns the manifest into the `PR screenshots` status that Mergify
+//           requires; a Chromium fallback is recorded as chromium, never as
+//           webkit. Exit 0 with no files when the diff has no UI file (same
+//           test as pr-evidence-guard.sh is_ui_file).
 // Does NOT: compare against a baseline (the VRT specs do that), log in, or
 //           open anything but BASE_URL.
 //
@@ -69,13 +73,17 @@ const { chromium, webkit } = require("@playwright/test");
 mkdirSync(OUT, { recursive: true });
 const slug = (p) => (p === "/" ? "home" : p.slice(1).replace(/[^A-Za-z0-9]+/g, "-"));
 
+const manifest = [];
+
 async function shoot(browserType, name, contextOptions) {
   let browser;
+  let used = browserType;
   try {
     browser = await browserType.launch();
   } catch (e) {
     if (browserType === chromium) throw e;
     console.log(`pr-screenshots: ${name} browser unavailable (${e.message.split("\n")[0]}), using Chromium`);
+    used = chromium;
     browser = await chromium.launch();
     name += "-chromium";
   }
@@ -89,6 +97,7 @@ async function shoot(browserType, name, contextOptions) {
     }
     const file = path.join(OUT, `${slug(p)}-${name}.jpg`);
     await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 70 });
+    manifest.push({ route: p, browser: used.name(), viewport: page.viewportSize(), file: path.basename(file) });
     console.log(`pr-screenshots: ${file}`);
   }
   await browser.close();
@@ -102,3 +111,4 @@ await shoot(webkit, "phone-390", {
 });
 await shoot(chromium, "desktop-1280", { viewport: { width: 1280, height: 800 } });
 writeFileSync(path.join(OUT, "pages.txt"), pages.join("\n") + "\n");
+writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");

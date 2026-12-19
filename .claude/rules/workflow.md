@@ -575,10 +575,13 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (quota, cancelled, unreachable), from CC's own local production build, and
     the PR says so. **Automatic (Topaz 18/12/2026):** on a PR run, E2E shard 1
     captures these two sizes of the most-affected pages from the PR's own
-    build and keeps one PR comment linking them (`scripts/ci/pr-screenshots.mjs`;
-    pick pages with a `Screenshot pages: /a, /b` body line); the body then
-    says `Screenshots: auto` and nobody captures by hand. Required only when
-    the diff touches a UI file; a VRT diff still fails its own spec; (3) every reviewer / CI-bot comment newer than the last push
+    build, keeps one PR comment linking them (`scripts/ci/pr-screenshots.mjs`;
+    pick pages with a `Screenshot pages: /a, /b` body line) and posts the
+    status `PR screenshots` on the head; the body then says `Screenshots:
+    auto` and nobody captures by hand. The line is the request, the status is
+    the proof: `.mergify.yml` queues a UI diff only with that status green
+    (a Chromium fallback for the phone fails it). Required only when the diff
+    touches a UI file; a VRT diff still fails its own spec; (3) every reviewer / CI-bot comment newer than the last push
     answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
     answered; (5) every Hebrew string diffed against the card's approved table
     (generic UI copy excepted, rule 22).

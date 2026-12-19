@@ -56,6 +56,15 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=Staging health
       - check-success=@github-actions/Repo guards
+      # Rules 23/38 (review on #6820, 19/12/2026): a PR that changes a UI file
+      # (same test as pr-evidence-guard.sh is_ui_file) needs the commit
+      # status `PR screenshots` green on its head — the CI capture of
+      # e2e.yml shard 1, checked by scripts/ci/pr-screenshots-verdict.py.
+      # `Screenshots: auto` in the body is only the request; this is the proof.
+      # A PR with a `Screenshots:` link (hand capture) still needs it.
+      - or:
+          - check-success=PR screenshots
+          - -files~=^frontend/(app|components)/(?!.*(__tests__|\.test\.|\.spec\.)).*(?<!\.md)$
     merge_conditions:
       - check-success=Staging health
       - check-success=CI gate (required)
