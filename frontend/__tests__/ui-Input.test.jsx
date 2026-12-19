@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import { AutofillScope } from "@/components/ui/autofill-scope";
 
 // ui/Input is a labelled field primitive with helper/error slots (MEH-602).
 describe("ui/Input", () => {
@@ -162,6 +164,64 @@ describe("ui/Input", () => {
       unmount();
     }
   });
+  // AutofillScope (MEH-4467): inside it, a field holding someone else's details
+  // sends the standard HTML hint to the native element. Browser UI is separate.
+  describe("AutofillScope", () => {
+    const tokenOf = (label) => screen.getByLabelText(label).getAttribute("autocomplete");
+
+    it("inside a scope every size branch gets the standard off hint", () => {
+      render(
+        <AutofillScope>
+          <Input label="md" type="email" />
+          <Input label="sm" type="tel" size="sm" />
+          <Input label="inl" type="tel" inline />
+          <Textarea label="ta" />
+        </AutofillScope>,
+      );
+      for (const label of ["md", "sm", "inl", "ta"]) expect(tokenOf(label)).toBe("off");
+    });
+
+    it("outside a scope no autocomplete attribute is rendered", () => {
+      render(
+        <>
+          <Input label="a" type="email" />
+          <Textarea label="ta" />
+        </>,
+      );
+      expect(screen.getByLabelText("a")).not.toHaveAttribute("autocomplete");
+      expect(screen.getByLabelText("ta")).not.toHaveAttribute("autocomplete");
+    });
+
+    it("a caller's own autoComplete wins inside a scope", () => {
+      render(
+        <AutofillScope>
+          <Input label="a" type="email" autoComplete="email" />
+        </AutofillScope>,
+      );
+      expect(tokenOf("a")).toBe("email");
+    });
+
+    it("a password field keeps no token, so password managers still work", () => {
+      render(
+        <AutofillScope>
+          <Input label="pw" type="password" />
+        </AutofillScope>,
+      );
+      expect(screen.getByLabelText("pw")).not.toHaveAttribute("autocomplete");
+    });
+
+    it("others={false} opens a nested scope that is the person's own again", () => {
+      render(
+        <AutofillScope>
+          <AutofillScope others={false}>
+            <Input label="mine" type="email" />
+          </AutofillScope>
+        </AutofillScope>,
+      );
+      expect(screen.getByLabelText("mine")).not.toHaveAttribute("autocomplete");
+    });
+  });
+
   // Vercel web interface guidelines (15/12/2026 audit): an email field has
   // no spellcheck or autocapitalise, md and compact; no autofill token is
   // added (the field may hold someone else's address); a caller's own
