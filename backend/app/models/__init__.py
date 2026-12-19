@@ -62,6 +62,7 @@ from app.models.analytics import (  # noqa: E402
     ProducerAgentDaily,
     ProducerSearchTermMonthly,  # MEH-4613
 )
+from app.models.ai_visibility import AiVisibilityRun  # noqa: E402
 from app.models.product_orders import (
     PRODUCT_ORDER_ACTORS,
     PRODUCT_ORDER_FULFILMENTS,
@@ -183,4 +184,5 @@ __all__ = [
     "PRODUCT_ORDER_PAYMENT_STATUSES",
     "PRODUCT_ORDER_ACTORS",
     "PRODUCT_PRICE_UNITS",
+    "AiVisibilityRun",
 ]
