@@ -19,6 +19,7 @@
  *           review, 14/11).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
@@ -30,6 +31,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
+import SHARED from "@/lib/server-constants.json";
 
 const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
 
@@ -103,7 +105,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           id={`review-report-details-${reviewId}`}
           label={needsDetails ? t("details_required") : t("details_label")}
           required={needsDetails}
-          maxLength={1000}
+          {...serverTextLimit(SHARED.field_max.ReviewReportCreate.details)}
           rows={3}
           value={details}
           onChange={(/** @type {any} */ e) => setDetails(e.target.value)}
@@ -116,7 +118,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           type="email"
           label={tInfo("email_label")}
           autoComplete="email"
-          maxLength={254}
+          maxLength={SHARED.field_max.ReviewReportCreate.reporter_email}
           value={email}
           onChange={(/** @type {any} */ e) => setEmail(e.target.value)}
           className="text-start"
