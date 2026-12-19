@@ -49,7 +49,7 @@ import {
   serviceChip,
   locationModal,
   citySearchInput,
-  openCitySearchIfMobile,
+  openCitySearch,
   citySearchList,
   zoomIn,
   attribution,
@@ -103,6 +103,7 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     desktopOnly(info, "the width bug was desktop-only (mobile was already w-full — row 5, in the MEH-970 block)");
     await stubExternal(page);
     await gotoMap(page);
+    await openCitySearch(page, info);
     const input = citySearchInput(page, info);
     for (const city of ["ראשון לציון", "מעלה אדומים"]) {
       await input.fill(city);
@@ -121,14 +122,14 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     const clipped = await list.getByRole("option").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
     expect(clipped, "no option may be truncated").toBe(0);
     await list.getByRole("option", { name: "ראשון לציון", exact: true }).click();
-    await expect(input).toHaveValue("ראשון לציון");
+    await expect(page.getByTestId("map-bar-location")).toContainText("ראשון לציון");
   });
 
   test("mobile: the city search in the Area picker submits the selected option, not the prefix", async ({ page }, info) => {
     mobileOnly(info, "the phone city combobox is in the Area picker");
     const { catalog } = await gotoWithCatalog(page, info);
     await expect(citySearchInput(page, info)).toHaveCount(0);
-    await openCitySearchIfMobile(page, info);
+    await openCitySearch(page, info);
     const input = citySearchInput(page, info);
     const start = catalog.seen.length;
     await input.fill("זכ");
@@ -613,7 +614,7 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
   test("a copied /map?category_group=meat&city=… link restores both, and so does a reload", async ({ page }, info) => {
     await stubExternal(page);
     const catalog = await mockCatalog(page, byCategory);
-    const cityInput = page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#location-modal-city");
+    const cityInput = page.locator("#location-modal-city");
     const cityName = "חיפה";
 
     for (const step of ["first visit", "reload"]) {
@@ -635,7 +636,7 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
       // to the client-rendered one, so a strict id locator can see two. Read
       // the visible field, then wait for the DOM to settle on exactly one: a
       // second field that stays still fails.
-      await openCitySearchIfMobile(page, info);
+      await openCitySearch(page, info);
       await expect(cityInput.filter({ visible: true }), `${step}: the city is back in the field`).toHaveValue(cityName);
       await expect(cityInput, `${step}: one city field once the page settles`).toHaveCount(1);
       const url = new URL(page.url());
@@ -698,7 +699,7 @@ test("mobile: clearing a delivery city removes its days but keeps the keyword", 
   mobileOnly(info, "covers the delivery location inside the Area picker");
   const q = new URLSearchParams({ city: "חיפה", city_intent: "delivery", delivery_days: "שישי", q: "לחם" });
   const { catalog } = await gotoWithCatalog(page, info, `/map?${q}`);
-  await openCitySearchIfMobile(page, info);
+  await openCitySearch(page, info);
   await expect(locationModal(page)).toBeVisible();
   const seen = catalog.seen.length;
   await locationModal(page).getByRole("button", { name: he.modals.location.clear_location }).click();

@@ -664,13 +664,12 @@
       },
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
-      "geo_failure": "We couldn't detect your location — you can pick a city manually",
-      "search_entry_label": "Search for a product or business"
+      "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
       "delivery_scope": "Delivery to {city}",
       "placeholder": "Search fresh veggies, grass-fed beef…",
-      "sr_label": "Search businesses and cities",
+      "sr_label": "Search for a product or business",
       "submit": "Search",
       "placeholders": {
         "q1": "Try in Hebrew: לחם מחמצת",
@@ -716,8 +715,10 @@
       "day_chip_clear_aria": "Clear delivery-day filter",
       "day_option_aria": "Filter deliveries on {day}",
       "days_chip_more": "{day} +{count}",
-      "day_empty_suggestion": "No delivery to {city} on {day} right now",
-      "day_empty_clear_cta": "Remove day filter",
+      "day_in": "on {day}",
+      "day_or": "or",
+      "day_empty_suggestion": "No delivery to {city} {day} right now",
+      "day_empty_clear_cta": "Show all days",
       "clear_location_filter": "Remove location filter",
       "geo_empty": "No businesses found nearby, so showing all of them",
       "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
@@ -2057,8 +2058,7 @@
   "map": {
     "applied": {
       "list_view": "List",
-      "open_matching_list": "Show these results as a list",
-      "near_city": "Near {city}"
+      "open_matching_list": "Show these results as a list"
     },
     "client": {
       "loading_map": "Loading map…",
@@ -2074,10 +2074,6 @@
         "split_50_50": "50/50 view",
         "split_25_75": "25/75 view",
         "my_location": "Near me"
-      },
-      "city_search": {
-        "label": "Filter by city",
-        "placeholder": "Search city…"
       },
       "business_count": "{count, plural, =0 {No local businesses in your area} one {1 local business in your area} other {# local businesses in your area}}",
       "subhead": "{region}",
@@ -2121,7 +2117,6 @@
       "aria": {
         "remove": "Remove filter {label}"
       },
-      "clear_all": "× Clear all",
       "delivery_context_banner": "Businesses that deliver to {city}. The map pin is the business location — not the delivery area",
       "banner_dismiss_aria": "Close this explanation",
       "day_bridge_cta": "Filter by delivery day across all businesses"
@@ -4856,6 +4851,9 @@
       "label": "Search businesses",
       "placeholder": "Sourdough bread, goat cheese, organic vegetables",
       "submit": "Search"
+    },
+    "few_results": {
+      "hint": "Want to see more? You can remove the filter."
     },
     "discovery": {
       "result_count": "{count, plural, one {1 business} other {# businesses}}",
@@ -9361,7 +9359,7 @@
       "group_quality": "Source & quality",
       "group_service": "How you get it",
       "group_ordering": "How to order",
-      "apply": "Show {count} businesses",
+      "apply": "{count, plural, one {Show # business} other {Show # businesses}}",
       "apply_no_count": "Show results",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses"

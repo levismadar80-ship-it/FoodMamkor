@@ -103,15 +103,17 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     expect(screen.getByTestId("home-results-toolbar")).toHaveClass("hidden", "md:flex");
     expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
-    expect(screen.getByTestId("home-category-actions")).toContainElement(screen.getByTestId("home-map-link-inline"));
-    expect(screen.getByTestId("home-map-link-inline")).toHaveAttribute("href", "/map");
+    // Sapir 15/12: on a phone the map is the bottom nav's only; the shelf
+    // ends with «כל הקטגוריות» instead of a row of two pills.
+    expect(screen.queryByTestId("home-map-link-inline")).toBeNull();
+    expect(screen.getByTestId("home-category-actions")).toHaveClass("hidden", "md:flex");
     expect(screen.getByTestId("home-filter-bar")).toHaveClass("max-lg:sticky");
     expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
   });
 
   it("does not transfer a location the map cannot reproduce", () => {
     render(<HomeProducersGrid {...baseProps} filters={withCategory} geoActive />);
-    const href = new URL(screen.getByTestId("home-map-link-inline").getAttribute("href"), "https://fixture.invalid");
+    const href = new URL(screen.getByTestId("home-map-link").getAttribute("href"), "https://fixture.invalid");
     expect(href.pathname).toBe("/map");
     expect(href.searchParams.has("city")).toBe(false);
     expect(href.searchParams.has("lat")).toBe(false);
@@ -169,7 +171,6 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   it("offers the scoped map with the selected city, category and weekday", () => {
     const selected = { ...baseProps, filters: withCategory, cityActive: "חיפה" };
     const { rerender } = render(<HomeProducersGrid {...selected} />);
-    expect(screen.getByTestId("home-category-actions")).toContainElement(screen.getByTestId("home-map-link-inline"));
     const link = screen.getByTestId("home-map-link");
     const q = new URL(link.getAttribute("href"), "https://local.example").searchParams;
     expect(q.get("city")).toBe("חיפה");

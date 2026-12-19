@@ -64,7 +64,7 @@ import {
   locationModal,
   cityPicker,
   citySearchInput,
-  openCitySearchIfMobile,
+  openCitySearch,
   box,
   inside,
   hitTestIsSelf,
@@ -259,7 +259,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
   //   the sheet. Desktop: the same two rows + the tag strip once a filter is on.
   // MEH-2425: a lit service chip is NOT repeated as a "× איסוף עצמי" tag under
   //   it (Sapir 27/10 — the same filter in two places). The chip is its own
-  //   off switch; «× נקו הכל» is covered with sheet-only filters in the next test.
+  //   off switch; «נקו הכל» is covered with sheet-only filters in the next test.
   test("category row + service row + «סינון» with no count; a service chip lights itself and adds no count or tag", async ({ page }, info) => {
     await stubExternal(page);
     await gotoMap(page);
@@ -316,11 +316,11 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     await expect(sheetPanel(page).getByTestId("chip-vegan")).toHaveAttribute("aria-checked", "false");
     await expect(sheetPanel(page).getByTestId("chip-gluten_free")).toHaveAttribute("aria-checked", "true");
 
-    // MT:two-row:m8 — «× נקו הכל» resets every filter and the tag strip goes away.
+    // MT:two-row:m8 — «נקו הכל» resets every filter and the tag strip goes away.
     await page.keyboard.press("Escape");
     await expect(sheetPanel(page)).toHaveCount(0);
     const strip = shell.getByTestId("map-active-filter-tags");
-    await expect(strip.getByTestId("map-clear-all")).toHaveText(MF.clear_all);
+    await expect(strip.getByTestId("map-clear-all")).toHaveText(he.producers.filters.clear_all);
     await strip.getByTestId("map-clear-all").click();
     await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
     await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);
@@ -341,6 +341,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     await picker.getByRole("button", { name: LOC.popular_cities.jerusalem, exact: true }).click();
     await expect(cityPicker(page)).toHaveCount(0);
     await expect.poll(() => catalog.seen.slice(before).some((u) => u.searchParams.get("delivery_city") === "ירושלים")).toBe(true);
+    await openCitySearch(page, info);
     await expect(citySearchInput(page, info)).toHaveValue("ירושלים");
     await expect(serviceChip(shell, "has_delivery")).toHaveAttribute("aria-pressed", "true");
   });
@@ -387,7 +388,7 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await expect(bar.getByRole("button", { name: NM.aria })).toHaveCount(0);
     await expect(bar.getByTestId("map-filters-button")).toBeHidden();
     await expect(citySearchInput(page, info)).toHaveCount(0);
-    await openCitySearchIfMobile(page, info);
+    await openCitySearch(page, info);
     const panel = locationModal(page);
     await expect(panel.getByRole("combobox")).toBeVisible();
     await expect(citySearchInput(page, info)).toBeVisible();
@@ -713,7 +714,7 @@ test.describe("manual › filter chips two-row layout — scroll + geo fallback"
     await modal.getByRole("button", { name: LOC.popular_cities.haifa, exact: true }).click();
     await expect(locationModal(page)).toHaveCount(0);
     await expect.poll(() => catalog.seen.slice(before).some((u) => u.searchParams.get("near_city") === "חיפה")).toBe(true);
-    await openCitySearchIfMobile(page, info);
+    await openCitySearch(page, info);
     await expect(citySearchInput(page, info)).toHaveValue("חיפה");
   });
 

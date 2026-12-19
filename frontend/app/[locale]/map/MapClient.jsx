@@ -6,7 +6,7 @@ import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 
 import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
-import CitySearch from "@/components/CitySearch";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
@@ -753,8 +753,10 @@ export default function MapPage({ initialChipGate = null }) {
   const matchingListLink = listHref && <DiscoveryMapLink
     href={listHref} view="list" label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
   const visibleScopePills = Boolean(filters.urlCity || discovery.days.length || discovery.text || discovery.orderDate) && <>
-    {filters.urlCity && <AppliedFilterPill
-      label={scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : t("map.applied.near_city", { city: filters.urlCity })}
+    {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
+        header), which also clears it; only a delivery scope adds information. */}
+    {filters.urlCity && scopedDelivery && <AppliedFilterPill
+      label={t("home.search.delivery_scope", { city: filters.urlCity })}
       testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
     {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
@@ -1054,7 +1056,9 @@ export default function MapPage({ initialChipGate = null }) {
           </div>
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
-              <CitySearch id="map-city-search-desktop" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onClear={() => filters.handleCityFilter("")} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+              {/* MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its own. */}
+              <DiscoveryEntryRow city={filters.urlCity} showFulfillment={false}
+                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>

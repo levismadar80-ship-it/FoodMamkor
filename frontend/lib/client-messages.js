@@ -104,7 +104,7 @@ export const CORE_NAMESPACES = [
  * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
-  "(whats-on)": ["badges", "common", "events", "experiences", "favorites", "filters", "map", "product_price"],
+  "(whats-on)": ["badges", "common", "events", "experiences", "favorites", "filters", "home", "map", "product_price"], // home: DiscoveryEntryRow (MEH-3080)
   "/": ["badges", "common", "events", "experiences", "favorites", "filters", "group_buys", "holidays", "home", "map", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
   "[slug]": [
     "badges",
@@ -342,6 +342,8 @@ export const CORE_SUBTREES = {
     "hero.search_area_label", "search", "producers.delivery_any_destination",
     "location.city", "location.delivery_panel_title", "location.near_me",
     "location.compact_area", "location.fulfillment_and_area",
+    // The header's city button names a city-only page «בחרו עיר» (MEH-3080).
+    "location.choose_locality",
     // The same delivery-day control is used in home, list and map. Keep its
     // few labels available without shipping the whole home catalog to map.
     "producers.day_choose_city", "producers.day_chip_idle", "producers.days_chip_more",

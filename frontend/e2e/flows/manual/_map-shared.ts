@@ -452,8 +452,10 @@ export const legendRow = (shell: Locator, group: string) => shell.locator(`[data
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled — unscoped
 export const filtersButton = (shell: Locator) =>
   shell.getByTestId("map-filters-button").or(shell.page().getByTestId("header-discovery-filters")).filter({ visible: true });
-export async function openCitySearchIfMobile(page: Page, info: TestInfo) {
-  if (!isDesktop(info)) await page.getByTestId("header-discovery-location").click();
+/** Both widths pick the city in the location dialog (MEH-3080, Sapir 15/12):
+ * the phone opens it from the header, desktop from the list panel's row. */
+export async function openCitySearch(page: Page, info: TestInfo) {
+  await page.getByTestId(isDesktop(info) ? "map-bar-location" : "header-discovery-location").click();
 }
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
 /** A lit service filter, as each layout shows it. Desktop: the row-2 chip is its
@@ -472,8 +474,8 @@ export async function expectServiceOn(shell: Locator, info: TestInfo, key: "pick
 }
 export const locationModal = (page: Page) => page.getByRole("dialog", { name: LOC.title });
 export const cityPicker = (page: Page) => page.getByRole("dialog", { name: CP.heading });
-export const citySearchInput = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#location-modal-city");
-export const citySearchList = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop-listbox" : "#location-modal-city-listbox");
+export const citySearchInput = (page: Page, _info?: TestInfo) => page.locator("#location-modal-city");
+export const citySearchList = (page: Page, _info?: TestInfo) => page.locator("#location-modal-city-listbox");
 export const zoomIn = (shell: Locator) => shell.locator(".leaflet-control-zoom-in");
 export const attribution = (shell: Locator) => shell.locator(".leaflet-control-attribution");
 export const bottomSheet = (shell: Locator) => shell.getByTestId("map-bottom-sheet");

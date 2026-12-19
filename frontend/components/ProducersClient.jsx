@@ -12,18 +12,20 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import ChipScrollRow from "@/components/ChipScrollRow";
-import PromotedServiceChips from "@/components/PromotedServiceChips";
+import ProducersServiceRail from "@/components/ProducersServiceRail";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import LocationModal from "@/components/LocationModal";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
-import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import OrderDateRow, { initOrderDate } from "@/components/OrderDateRow"; // MEH-4074
+import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import BackToTop from "@/components/BackToTop";
+import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { useListReturn } from "@/lib/use-list-return";
 import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams } from "@/lib/producers-sort";
@@ -71,7 +73,7 @@ import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLi
 import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
-import { useMountMoment } from "@/lib/use-client-store";
+import { useHydrated, useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
@@ -113,6 +115,8 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
+  const stickyControlsRef = useRef(null); // MEH-3080: phone rail leaves on scroll down
+  const railHidden = useHideOnScrollDown({ containerRef: stickyControlsRef });
   const tGlobal = useTranslations();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
@@ -959,7 +963,11 @@ export default function ProducersClient({
     onOpen: () => setSheetOpen(true),
     open: sheetOpen,
     count: activeAttributeCount,
+    connectedOnServer: true,
   });
+  const hydrated = useHydrated();
+  // One-row desktop bar (MEH-3080): what left the bar for «סינון» is counted on it.
+  const sheetCount = activeNonServiceCount + (headerConnected ? Number(Boolean(chips.site_orders)) + Number(dayFilters.length > 0) + Number(Boolean(orderDate)) : 0);
   const products = useSearchProducts(searchQ); // drawn with the list, never after it
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
@@ -968,7 +976,26 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && liveTotal === 0;
   const showGrid = !listLoading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
+  const renderSort = (testId, full = false) => (
+    <SortSelect full={full} label={t("sort.label")} value={effectiveSort} onChange={handleSortChange} disabled={geoSortPending}
+      aria-busy={geoSortPending || undefined} aria-label={t("sort.aria_label")} data-testid={testId}>
+      <option value="newest">{t("sort.newest")}</option>
+      {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
+      {/* MEH-2616: never disabled; picking it without a fix asks for one (requestDistanceSort). */}
+      <option value={SORT_DISTANCE} data-testid={`${testId}-distance`}>{t("sort.distance")}</option>
+    </SortSelect>
+  );
+  // Sapir 15/12 (decision card): the list says where she is and how many,
+  // «בשר ודגים · 3 בתי עסק», like Etsy and Wolt category pages. No map button
+  // beside it on the phone: the bottom nav's «מפה» already keeps the filters.
+  const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
   const counterText = (() => {
+    const count = countText();
+    // Desktop names the category in the page heading, so its line keeps the
+    // count; the phone's heading is screen-reader only, so its line carries both.
+    return count && activeCategoryLabels.length ? <><span className="md:hidden">{activeCategoryLabels.join(" · ")} · </span>{count}</> : count;
+  })();
+  function countText() {
     if (!showGrid) return null;
     if (hasActiveChips) return t("discovery.result_count", { count: filteredItems?.length ?? 0 });
     // MEH-1483: baseItems (SSR page, or sorted page 1 when a non-default sort
@@ -981,7 +1008,7 @@ export default function ProducersClient({
     return loaded >= liveTotal
       ? t("discovery.result_count", { count: liveTotal })
       : t("discovery.showing_count", { loaded, total: liveTotal });
-  })();
+  }
 
   const activeRefinements = activeChipDefs.length + [categoryFilter.length, cityFilter, dayFilters.length, orderDate, searchQ].filter(Boolean).length;
   const showReset = activeRefinements > 1;
@@ -992,10 +1019,11 @@ export default function ProducersClient({
       <Breadcrumb
         items={[
           { href: "/", label: t("breadcrumb.home") },
-          searchQ
+          searchQ || activeCategoryLabels.length
             ? { href: "/producers", label: t("breadcrumb.all") }
             : { label: t("breadcrumb.all") },
-          ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }] : []),
+          ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }]
+            : activeCategoryLabels.length ? [{ label: activeCategoryLabels.join(" · ") }] : []),
         ]}
         className="mb-4"
       />
@@ -1007,11 +1035,15 @@ export default function ProducersClient({
             {t("title.search_results")}{" "}
             <span className="text-primary">&ldquo;{searchQ}&rdquo;</span>
           </>
-        ) : t("title.all")}
+        ) : activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
       </PageTitle>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
-      {(!headerConnected || fallbackHeld) && <form
+      {/* Server HTML keeps it for a visit without Javascript; CSS hides it
+          once the header search is there (html[data-reveal], globals.css).
+          Text typed into it before hydration keeps it until she submits
+          (fallbackHeld, MEH-4710). */}
+      {(!headerConnected || !hydrated || fallbackHeld) && <form
         role="search"
         onSubmit={handleSearchSubmit}
         data-discovery-search-fallback=""
@@ -1117,8 +1149,7 @@ export default function ProducersClient({
           Relocating achieves the card's §1 goal — fewer chips on the surface —
           without removing a single capability. Full rationale on MEH-1862.
 
-          The MEH-1186 micro-label is retired here: it read "סינון" above the
-          row, and the button it now sits beside says "סינון" too. */}
+ */}
       {/* MEH-2569: ONE row, home's (HomeProducersGrid.jsx, MEH-2537) — «סינון»
           leads (inline-start, sticky below lg), then the city chip, then the
           day chip that used to sit alone on the row below (MEH-1825/MEH-2186:
@@ -1136,7 +1167,7 @@ export default function ProducersClient({
           inset keeps the actions below the real (possibly resized) category
           rail. Above the phone breakpoint keep the original layout and
           tablet-only sticky filter bar. */}
-      <div className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background md:contents" data-testid="producers-sticky-controls">
+      <div ref={stickyControlsRef} data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
       <div
         className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
@@ -1162,6 +1193,7 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
+        {headerConnected && <div className="hidden md:flex shrink-0 md:w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" /></div>}
         {/* The phone sheet is portaled; when Header owns the mobile trigger
             this wrapper consumes no rail space. On desktop it anchors the panel. */}
         <div data-discovery-fallback="producers" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
@@ -1178,9 +1210,7 @@ export default function ProducersClient({
           >
             <Faders size={16} aria-hidden="true" />
             {t("filters.filter_label")}
-            {activeNonServiceCount > 0 && (
-              <span className="numeric">{` · ${activeNonServiceCount}`}</span>
-            )}
+            {sheetCount > 0 && <span className="numeric">{` · ${sheetCount}`}</span>}
           </Pressable>
           <FilterSheet
             open={sheetOpen}
@@ -1188,18 +1218,24 @@ export default function ProducersClient({
             chips={sheetChips}
             chipState={chips}
             onToggleChip={toggleChip}
-            resultCount={displayItems.length}
+            resultCount={hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
+            leading={headerConnected && <div className="md:hidden mt-4">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
-            beforeGroups={
-              <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
+            areaPickerOutside={headerConnected}
+            beforeGroups={headerConnected ? <div className="mt-4 space-y-3" data-testid="producers-sheet-when">
+              {/* The row's city control picks the city and delivery/pickup;
+                  the sheet keeps only «when» (MEH-3080: one city control). */}
+              {!orderDate && <DeliveryDayRow cityActive={cityFilter} daysActive={dayFilters} onSelectDay={handleDaySelected}
+                onClearDays={handleClearDays} inRow sheetRow />}
+              <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} />
+            </div> : <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
                 city={cityFilter} days={dayFilters} savedCity={savedUserCity}
                 cityInputId="producers-filter-city" fieldTestId="producers-location-filters"
                 onSelectCity={handleCitySelected}
                 onClearCity={cityFilter ? () => handleChipClick("city") : undefined}
-                onSelectDay={handleDaySelected} onClearDays={handleClearDays} />
-            }
+                onSelectDay={handleDaySelected} onClearDays={handleClearDays} />}
             align="start"
           />
         </div>
@@ -1226,47 +1262,11 @@ export default function ProducersClient({
             />
           </div>
         )}
-        {/* MEH-3075: the hairline /map's phone row draws between the categories
-            and the service chips (MEH-3062) — below lg; at lg+ the line break
-            after it starts the service chips' own line. */}
-        {categories.length > 0 && (
-          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
-        )}
-        {categories.length > 0 && (
-          <span aria-hidden="true" className="hidden lg:block lg:basis-full lg:h-0" data-testid="producers-filter-row-break" />
-        )}
-        {/* MEH-2598 (Sapir 29/10, «אחיד»): the same promoted service trio as
-            home and /map, between «סינון» and the city chip. `visibleChipDefs`
-            is the gated list, so on_site appears only once the catalog
-            carries it. */}
-        <PromotedServiceChips
-          chips={visibleChipDefs}
-          chipState={chips}
-          onToggle={toggleChip}
-          testIdPrefix="producers-promoted-chip"
-          activeElsewhereClass="hidden md:inline-flex"
-        />
-        {/* The city chip keeps ChipScrollRow (roving tab stop, toolbar
-            semantics, toggle visuals); one chip never overflows its own
-            scroller, so the rail is what scrolls. -mb-1 cancels that
-            scroller's pb-1, which would otherwise centre the chip 2px above
-            its neighbours. */}
-        <ChipScrollRow
-          variant="toggle"
-          chips={cityRowChips}
-          activeKeys={activeKeys}
-          onChipClick={handleChipClick}
-          className="shrink-0 -mb-1"
-        />
-        {!orderDate && <DeliveryDayRow
-          cityActive={cityFilter}
-          daysActive={dayFilters}
-          onSelectDay={handleDaySelected}
-          onClearDays={handleClearDays}
-          inRow
-          panelHost={dayPanelHost}
-        />}
-        <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} />
+        <ProducersServiceRail desktopInSheet={headerConnected} hasCategories={categories.length > 0}
+          visibleChipDefs={visibleChipDefs} chips={chips} toggleChip={toggleChip} cityRowChips={cityRowChips}
+          activeKeys={activeKeys} onChipClick={handleChipClick} orderDate={orderDate} orderDateEpoch={orderDateEpoch}
+          onOrderDate={handleOrderDate} cityFilter={cityFilter} dayFilters={dayFilters} onSelectDay={handleDaySelected}
+          onClearDays={handleClearDays} dayPanelHost={dayPanelHost} />
       </div>
       {/* MEH-3075: inside the sticky bar below lg, so a panel taller than the
           screen would be unreachable — cap it and let it scroll. */}
@@ -1274,38 +1274,29 @@ export default function ProducersClient({
 
       </div>
 
-      {/* One mount of each action; the phone wrapper pins both rows. */}
+      {/* One mount of each action; the phone wrapper pins both rows. MEH-3080
+          (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
+          drops this row like Airbnb / Wolt: the count rides «סינון»'s show
+          button and is the list's title line with the category (card 15/12 17:17), sort moves into the
+          sheet, and the map is in the bottom nav. */}
       {(counterText || hasActiveChips) && (
-        <div className="mb-3 text-sm max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1" data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
-            <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" aria-live="polite">
+            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite">
               <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
-            <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
-            <SortSelect
-              label={t("sort.label")}
-                value={effectiveSort}
-                onChange={handleSortChange}
-                disabled={geoSortPending}
-                aria-busy={geoSortPending || undefined}
-                aria-label={t("sort.aria_label")}
-                data-testid="producers-sort"
-            >
-                <option value="newest">{t("sort.newest")}</option>
-                {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
-                {/* MEH-2616: never disabled — picking it without a fix asks for
-                    one (requestDistanceSort). */}
-                <option value={SORT_DISTANCE} data-testid="producers-sort-distance">
-                  {t("sort.distance")}
-                </option>
-            </SortSelect>
+            <div className={headerConnected ? "contents max-md:hidden" : "contents"}>
+              {renderSort("producers-sort")}
+            </div>
           </div>
-
         </div>
       )}
       </div>
 
+      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
+          desktop instead of sitting beside the sort. */}
+      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
       {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
       {searchQ && !showFilterEmpty && !listLoading && !products.pending && <SearchProductRow cards={products.cards} />}
 
@@ -1349,6 +1340,15 @@ export default function ProducersClient({
             ))}
           </div>
 
+          {/* Sapir 15/12: a filter that leaves 1–3 businesses offers the way
+              out under them, as Etsy and Airbnb do, instead of half a screen. */}
+          {hasActiveChips && shownItems.length > 0 && shownItems.length <= 3 && (
+            <div className="mt-6 flex flex-col items-center gap-2 text-center" data-testid="producers-few-results">
+              <p className="text-sm text-fg-muted">{t("few_results.hint")}</p>
+              <Pressable type="button" onClick={clearAll} data-testid="producers-few-results-all"
+                className="focus-ring min-h-touch rounded-full border border-primary px-4 text-sm font-semibold text-primary">{t("title.all")}</Pressable>
+            </div>
+          )}
           {/* Infinite scroll — unfiltered mode only */}
           {!hasActiveChips && (
             <>

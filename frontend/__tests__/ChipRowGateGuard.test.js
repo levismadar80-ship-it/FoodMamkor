@@ -39,7 +39,14 @@ const REGISTRY = {
   "app/[locale]/home/HomeProducersGrid.jsx::tagChips": { exempt: "applied filters (DiscoveryAppliedFilters), remove-only" },
   "app/[locale]/map/components/FilterChipsBar.jsx::activeTags": { exempt: "applied filters (DiscoveryAppliedFilters), remove-only" },
   "components/ProducersClient.jsx::activeChipDefs": { exempt: "applied filters (DiscoveryAppliedFilters), remove-only" },
-  "components/ProducersClient.jsx::visibleChipDefs": { gate: "visibleAxisChips" },
+  // MEH-3080: the /producers rail moved to ProducersServiceRail; ProducersClient
+  // still gates the list (visibleAxisChips) and passes it down.
+  "components/ProducersServiceRail.jsx::visibleChipDefs": {
+    exempt: "pass-through: ProducersClient gates it (visibleChipDefs = visibleAxisChips)",
+  },
+  "components/ProducersClient.jsx::chips": {
+    exempt: "the rail's chip ON/OFF state object (chipState), not a row of chips",
+  },
   "components/ProducersClient.jsx::sheetChips": { gate: "visibleAxisChips" },
   // categories with no live business are dropped (visibleCategories, MEH-2131)
   "components/ProducersClient.jsx::categoryChips": { gate: "visibleCategories" },
@@ -52,7 +59,7 @@ const REGISTRY = {
   // «בתי עסק» and the open chip stay (MEH-3174 — was exempt under MEH-3128)
   "app/[locale]/favorites/FavoritesClient.jsx::shownFilters": { gate: "dropZeroChips" },
   // Not filters, or a pass-through of a row already gated upstream:
-  "components/ProducersClient.jsx::cityRowChips": {
+  "components/ProducersServiceRail.jsx::cityRowChips": {
     exempt: "the chosen city as one chip that opens the city picker — not a filter value",
   },
   "app/[locale]/home/HomeClient.jsx::chips": {
@@ -103,7 +110,7 @@ describe("every chip row hides chips with no results (MEH-3128)", () => {
   it("the scan sees the rows it must see (control: a dead scan would pass everything)", () => {
     // Anchored to real files: if the regex or the walk broke, these vanish.
     expect(sites).toContain("app/[locale]/events/EventsClient.jsx::gatedChips");
-    expect(sites).toContain("components/ProducersClient.jsx::visibleChipDefs");
+    expect(sites).toContain("components/ProducersClient.jsx::sheetChips");
   });
 
   it("a new chip row must be listed with its gate (or a reason it needs none)", () => {

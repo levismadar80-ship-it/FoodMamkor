@@ -19,13 +19,13 @@ import {
   Rows,
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import LocationModal from "@/components/LocationModal";
 import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
-import CitySearch from "@/components/CitySearch";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import FilterSheetSection from "@/components/FilterSheetSection";
-import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import { useUserCity } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
@@ -100,6 +100,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tFilters = useTranslations("filters");
+  const tLoc = useTranslations("home.location");
+  const [locationOpen, setLocationOpen] = useState(false);
   const tCat = useTranslations("events.categories");
   const tExpCat = useTranslations("events.experience_categories");
   const locale = useLocale();
@@ -353,13 +355,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // failed load, or the page claims a dataset it never received.
   const isZero = !busy && !loadError && events.length === 0;
   const datasetEmpty = isZero && !filtersActive;
-  const mobileFilters = useMobileDiscoveryPanel({
-    route: pathname || `/${initialTab}`,
-    filterLabel: tFilters("button"),
-    scopeLabel: city || undefined,
-    count: Number(Boolean(city)) + categories.length + Number(Boolean(when)),
-    enabled: !datasetEmpty,
-  });
   const filteredToZero = isZero && filtersActive;
 
   // MEH-3124: hide a category chip with no results here (a picked one stays).
@@ -411,24 +406,24 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       );
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
+  const mobileFilters = useMobileDiscoveryPanel({
+    route: pathname || `/${initialTab}`,
+    filterLabel: tFilters("button"),
+    scopeLabel: city || undefined,
+    locationLabel: city || tLoc("compact_area"), onLocation: () => setLocationOpen(true),
+    count: categories.length + Number(Boolean(when)),
+    enabled: !datasetEmpty,
+    // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty sheet.
+    filters: showChipRow || !settled,
+  });
   const appliedChips = gatedChips.filter((chip) => activeChipKeys.has(chip.key));
-
-  const renderCity = (id) => (
-    <CitySearch
-      id={id}
-      label={t("filter_city_label")}
-      value={city}
-      onChange={setCity}
-      placeholder={t("filter_city_placeholder")}
-      suggestion={savedCity}
-      inlineSuggestions={id === "events-city-mobile"}
-    />
-  );
 
   const discoveryToolbar = !datasetEmpty && (
           <div className="contents md:flex md:w-full md:flex-wrap md:items-center md:gap-3 md:pt-4" data-testid="events-discovery-toolbar">
               <div data-discovery-fallback="whats-on" className={`flex-1 max-md:col-span-2 max-md:row-start-2 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
-                {renderCity("events-city")}
+                {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
+                <DiscoveryEntryRow city={city || null} showFulfillment={false}
+                  onPick={() => setLocationOpen(true)} testId="events-bar-location" />
               </div>
               {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
               <div
@@ -487,6 +482,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   return (
     <div>
+      <LocationModal open={locationOpen} onClose={() => setLocationOpen(false)} savedCity={savedCity} currentCity={city}
+        onSelectCity={(next) => { setCity(next); setLocationOpen(false); }}
+        onClearLocation={city ? () => setCity("") : undefined} />
       {/* no breadcrumb on this list page — no other top-level list
           (/producers, /group-buys) carries one, and «בית › חוויות» on a
           first-level page only repeats the bottom nav. Detail pages keep theirs. */}
@@ -532,14 +530,11 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         chipState={{}}
         chips={[]}
         onToggleChip={() => {}}
-        onClearAll={resetFilters}
+        onClearAll={() => { setCategories(clearCategories); setWhen(null); }}
         resultCount={null}
         beforeGroups={<>
-        <FilterSheetSection title={t("filter_city_label")}>
-          {renderCity("events-city-mobile")}
-          {!city && <LocationCityShortcuts onPick={setCity}
-            cities={scopedCityShortcuts(!busy && !loadError ? events.map((row) => row.city) : [], savedCity)} />}
-        </FilterSheetSection>
+        {/* MEH-3080 (Sapir 15/12): the city is picked in the top bar's city
+            control only; the sheet keeps «when» and category. */}
         {showChipRow && <FilterSheetSection title={t("chips_aria")}>
           <div className="flex flex-wrap gap-2" data-testid="events-sheet-refinements">
             {gatedChips.filter((chip) => chip.key !== "all").map((chip) => {

@@ -185,11 +185,14 @@ describe("Header", () => {
     expect(symbol).toHaveClass("md:hidden");
     expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
     expect(symbol.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
-    expect(screen.getByTestId("header-search-mobile")).toHaveClass("flex-1");
+    // On home the phone search bar is the page's own (HomeHero, docks on
+    // scroll); the header leaves its copy out (Sapir 15/12, one search).
+    expect(screen.queryByTestId("header-search-mobile")).toBeNull();
     for (const path of ["/map", "/producers", "/about", "/events"]) {
       pathnameRef.current = path;
       rerender(<Header />);
       expect(screen.getByTestId("header-home-mobile-symbol")).toBeInTheDocument();
+      expect(screen.getByTestId("header-search-mobile")).toHaveClass("flex-1");
     }
     pathnameRef.current = "/register";
     rerender(<Header />);
@@ -264,7 +267,7 @@ describe("Header", () => {
     it("a navigation closes the sheet, and coming back does not reopen it", async () => {
       pathnameRef.current = "/";
       const { rerender } = render(<Header />);
-      fireEvent.click(screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })[1]);
+      fireEvent.click(screen.getByRole("button", { name: "חיפוש בתי עסק וערים" }));
       expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
       pathnameRef.current = "/producers";
       rerender(<Header />);
@@ -325,7 +328,8 @@ describe("Header", () => {
         expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
         expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
         expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
-        expect(screen.getByTestId("header-search-mobile")).toHaveClass("min-h-11");
+        if (path === "/") expect(screen.queryByTestId("header-search-mobile")).toBeNull();
+        else expect(screen.getByTestId("header-search-mobile")).toHaveClass("min-h-11");
       },
     );
 

@@ -15,12 +15,14 @@ import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
 import FilterSheet from "@/components/FilterSheet";
-import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
+import { discoveryFulfillmentMode, discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
@@ -434,12 +436,20 @@ export function HomeProducersGrid({
         data-home-filter-fallback=""
         data-testid="home-filter-bar">
       <div className="flex min-w-0 items-center gap-2" data-testid="home-filter-row">
-        {locationControl || <HomeLocationControl {...locationControlProps}
+        {/* MEH-3080 (Sapir 15/12): the same row as the phone hero, opening the
+            same location dialog. The desktop bar used to say «עיר ומשלוח» and
+            open a panel of its own. A test that passes its own control keeps it. */}
+        {locationControl || (unifiedMobile ? (
+          <div className="min-w-0 flex-1 md:max-w-md">
+            <DiscoveryEntryRow city={cityActive} near={geoActive} loading={Boolean(locationControlProps?.geoLoading)}
+              fulfillment={discoveryFulfillmentMode(chips)} onPick={onPickLocation} testId="home-bar-location" />
+          </div>
+        ) : <HomeLocationControl {...locationControlProps}
           onPickCity={() => openFilterPanel(true)} combined
           detailLabel={daysActive.length > 1 ? t("home.producers.days_chip_more", { day: daysActive[0], count: daysActive.length - 1 }) : daysActive[0]}
           daysLabel={daysActive.join(" · ")} deliveryActive={Boolean(chips?.has_delivery)}
           scopeLabel={cityActive ? (filters.cityIntent === "nearby" ? cityActive : t("home.search.delivery_scope", { city: cityActive })) : undefined}
-          expanded={Boolean(filterSheetOpen && deliveryPanel)} />}
+          expanded={Boolean(filterSheetOpen && deliveryPanel)} />)}
         <div className="relative shrink-0">
           <Pressable
             type="button"
@@ -500,14 +510,22 @@ export function HomeProducersGrid({
         {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0) && (
           <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="home-active-filter-summary" aria-live="polite">
             <ActiveFilterChip geoActive={geoActive} cityActive={cityActive} cityIntent={filters.cityIntent} onClear={onClearLocation} />
+            {/* Sapir 15/12: the day pill is the same AppliedFilterPill as every
+                other applied filter, and «נקו הכל» ends the row as on /producers
+                and /map (Airbnb, Etsy: one «clear all» beside the applied chips). */}
             {daysActive.length > 0 && (
-              <Pressable type="button" onClick={onClearDays} aria-label={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
-                className="min-h-touch px-3 border border-border rounded-md text-sm">
-                {daysActive.join(" · ")} ×
-              </Pressable>
+              <AppliedFilterPill label={daysActive.join(" · ")} onRemove={onClearDays}
+                accessibleLabel={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
+                testId="home-active-filter-days" />
             )}
             <DiscoveryAppliedFilters chips={tagChips} onRemove={onRemoveChip}
               pillTestId={(key) => `home-active-filter-${key}`} />
+            {(tagChips.length > 0 || daysActive.length > 0) && (
+              <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
+                className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition">
+                {t("producers.filters.clear_all")}
+              </Pressable>
+            )}
           </div>
         )}
       </div>
@@ -517,12 +535,6 @@ export function HomeProducersGrid({
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
         onClear={(key) => onCategorySelect(categoryRow.nextSelection(key))}
-        actions={categoryMapAction ? (
-          <span className="md:hidden">
-            <DiscoveryMapLink href={scopedMapHref}
-              label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")} testId="home-map-link-inline" />
-          </span>
-        ) : undefined}
         hrefFor={(key) => discoveryListHref({
           city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive,
           categoryIds: categoryRow.row.find((group) => group.key === key)?.ids ?? [],
@@ -643,7 +655,13 @@ export function HomeProducersGrid({
                 {/* MEH-2036: the full set reads out here — this is a
                     paragraph, not the width-constrained chip, so it never
                     truncates the way ActiveFilterChip's label does. */}
-                {t("home.producers.day_empty_suggestion", { day: daysActive.join(" · "), city: filters.delivery_city })}{" "}
+                {/* Sapir 15/12: «בראשון או בשני», not «בראשון · שני» (one preposition
+                    stuck to a dotted list). */}
+                {t("home.producers.day_empty_suggestion", {
+                  day: daysActive.map((day) => t("home.producers.day_in", { day }))
+                    .join(` ${t("home.producers.day_or")} `),
+                  city: filters.delivery_city,
+                })}{" "}
                 <Pressable
                   type="button"
                   onClick={onClearDays}

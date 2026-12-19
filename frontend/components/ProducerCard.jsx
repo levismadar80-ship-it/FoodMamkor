@@ -376,8 +376,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       className={[
         // Sapir 15/12: a flat white box on the cream page, with no border
         // line and no divider (components/ui/cardSurface.js owns the box).
-        // MEH-991 (CARD-22): pressed feedback per v4 spec — opacity .95 + scale .98.
-        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95 active:scale-[0.98]`,
+        // MEH-991 (CARD-22): pressed feedback is opacity .95 only. No scale (15/12):
+        // iOS holds :active while a finger scrolls the list, so one card sat 2%
+        // smaller than its row neighbour (Sapir's phone shot).
+        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95`,
         active ? "ring-2 ring-primary" : "",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}

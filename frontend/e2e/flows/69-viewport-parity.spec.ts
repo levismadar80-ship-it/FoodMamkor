@@ -117,15 +117,15 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/$/,
     side: "phone",
-    key: /^button (בחרו עיר ?משלוח או איסוף|חפשו מוצר או בית עסק.*)$/,
-    reason: "The phone hero's area and search entries; desktop offers both in the top bar (site chrome, out of this spec): «בחירת עיר ואופן קבלה» and «חיפוש בתי עסק וערים».",
+    key: /^button חפשו מוצר או בית עסק.*$/,
+    reason: "The phone hero's search entry; desktop has the same search, in the same words, in the top bar (site chrome, out of this spec).",
     card: "MEH-3080",
   },
   {
-    page: /^\/$/,
+    page: /^\/(producers|map|events|experiences|group-buys)$/,
     side: "desktop",
-    key: /^button עיר ומשלוח$/,
-    reason: "Desktop's area row above the list; the phone hero's «בחרו עיר» entry (row above) opens the same picker.",
+    key: /^button בחרו עיר.*$/,
+    reason: "Desktop's city row (DiscoveryEntryRow); the phone opens the same LocationModal from the top bar's «עיר» button (site chrome). 66-discovery-city-parity checks that each width has exactly one.",
     card: "MEH-3080",
   },
   {
@@ -145,7 +145,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/events$/,
     side: "desktop",
-    key: /^button (הכל|סוף השבוע|שוק|אחר)$/,
+    key: /^button (הכל|היום|מחר|סוף השבוע|שוק|אחר)$/,
     reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements).",
     card: "MEH-3080",
   },

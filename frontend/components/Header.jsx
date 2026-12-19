@@ -27,18 +27,18 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { MagnifyingGlass, MapPin, Sparkle } from "@phosphor-icons/react";
-import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import { Sparkle } from "@phosphor-icons/react";
+import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
+import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
-import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
@@ -180,8 +180,19 @@ export default function Header() {
   // One mobile shell. Routes can supply search scope and optional actions,
   // never a second logo, pill shape or header geometry.
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
-  const hasDiscoveryArea = fromHome || pathname === "/producers" || pathname === "/map"
+  // Every discovery page that hands the bar a city action shows the same
+  // city button (MEH-3080, 66-discovery-city-parity): events, experiences and
+  // group buys too, not only the business lists.
+  // Decided by the path, not by the page's registration, so the server HTML
+  // already holds the button and the search slot does not shrink when the
+  // page hydrates (58 «same search slot», MEH-3080). Known gap: events or
+  // experiences with nothing at all to list register no toolbar, so there the
+  // button opens nothing.
+  const hasDiscoveryArea = fromHome || ["/producers", "/map", "/events", "/experiences", "/group-buys"].includes(pathname)
     || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
+  // Events, experiences and group buys pick a city only (no delivery or
+  // pickup), so the button is named the way their desktop row is.
+  const cityOnlyArea = ["/events", "/experiences", "/group-buys"].includes(pathname);
   // Route-owned controls reserve their width even before their client lists register.
   const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
   const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
@@ -189,7 +200,11 @@ export default function Header() {
   // The header action stays short while the search sheet names its business scope.
   const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
   const searchActionLabel = [searchLabel ?? t("home.search.sr_label"), committedSearch].filter(Boolean).join(" · ");
-  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel);
+  // The phone pill shows the same words as the desktop field («חפשו מוצר או
+  // בית עסק»), and its name always contains what it shows (WCAG 2.5.3, axe
+  // label-content-name-mismatch; MEH-3080 review 15/12).
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel ?? t("home.search.sr_label"));
+  const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
       title={t("chat.business.find_ask")}
@@ -536,44 +551,13 @@ export default function Header() {
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
           <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
-            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
-                phone header): a labelled pill, not a bare magnifier, opening the
-                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            {/* At 200% text (MEH-2522) rem widths double: the area button is
-                capped in vw and the filter icon keeps a 44px box in px, so
-                the cluster fits 375px and the page never scrolls sideways. The
-                search field's own padding doubles too, so the area button
-                gives way (shrink, down to the 44px touch box) instead of the
-                icons spilling over the cart link (spec 71, 200% on 390px). */}
-            <div className="md:hidden flex min-w-0 flex-1 items-center h-11 rounded-full border border-border bg-surface"
-              data-mobile-discovery-cluster="">
-              {hasDiscoveryArea && (
-                <Pressable type="button" aria-haspopup="dialog" data-testid={fromHome ? "header-home-location" : "header-discovery-location"}
-                  aria-label={`${t("home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
-                  onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); requestDiscoveryLocation(pathname ?? "/"); }}
-                  className="focus-ring flex h-11 w-[min(4.875rem,24vw)] min-w-touch shrink items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
-                  <MapPin size={16} aria-hidden="true" className="shrink-0" />
-                  <span className="min-w-0 truncate">{mobileToolbar?.locationLabel || t("home.location.compact_area")}</span>
-                </Pressable>
-              )}
-              <Pressable
-                onClick={(e) => openSearch(e.currentTarget)}
-                aria-label={[searchActionLabel, mobileSearchScope].filter(Boolean).join(" · ")}
-                aria-haspopup="dialog"
-                className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
-                data-testid="header-search-mobile"
-              >
-                <SearchPillContent label={visibleSearchLabel ?? t("nav.search_label")} quiet context={fromHome ? undefined : mobileSearchScope} />
-              </Pressable>
-              <DiscoveryFilterButton toolbar={mobileToolbar} embedded reserve={reserveFilter} />
-            </div>
-            <HeaderCartLink />
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
                 MEH-1698 still holds: desktop is never without a switch —
                 NavRegistryParity counts the menu row. */}
 
+            <HeaderCartLink />
             {user ? (
               <UserMenu
                 user={user}
@@ -605,6 +589,29 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
+            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
+                phone header): a labelled pill, not a bare magnifier, opening the
+                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
+            {/* At 200% text (MEH-2522) rem widths double: the area button is
+                capped in vw and the filter icon keeps a 44px box in px, so
+                the cluster fits 375px and the page never scrolls sideways. */}
+            {/* One search bar on every page (Sapir 15/12): the same component
+                sits under the title on home and docks into this row on scroll,
+                so on home the header leaves it out (HomeHero renders it). */}
+            {!fromHome && (
+              <DiscoverySearchBar className="md:hidden flex-1"
+                showLocation={hasDiscoveryArea}
+                locationTestId="header-discovery-location"
+                locationLabel={mobileToolbar?.locationLabel || t("home.location.compact_area")}
+                locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
+                onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
+                searchTestId="header-search-mobile"
+                searchLabel={visibleSearchLabel ?? t("nav.search_label")}
+                searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
+                searchContext={mobileSearchScope}
+                onSearch={(target) => openSearch(target)}
+                toolbar={mobileToolbar} reserveFilter={reserveFilter} />
+            )}
             {assistantButton && <div className="md:hidden">{assistantButton}</div>}
           </div>
         </nav>
@@ -959,49 +966,9 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
 
 // MEH-3080: the header's search entry looks like a field (Airbnb's header
 // pill): a bordered pill holding the brand's filled magnifier and the words
-// «חיפוש בתי עסק וערים». aria-label repeats it, for md where only the circle shows.
+// «חפשו מוצר או בית עסק». aria-label repeats it, for md where only the circle shows.
 // MEH-3080 (Sapir 11/12): the desktop field in the middle of the bar — wider
 // and a touch taller than the phone pill, label start, magnifier end.
 const DESKTOP_SEARCH_CLASS =
   "w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm " +
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
-
-const COMPACT_SEARCH_CLASS =
-  "min-w-0 items-center justify-between gap-2 min-h-11 rounded-full " +
-  "ps-4 pe-3 focus-ring text-text";
-
-/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string }} props */
-function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "" }) {
-  if (quiet) return <>
-    <span className="min-w-0 text-start leading-tight">
-      <span className="block truncate text-base font-medium">{label}</span>
-      {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
-    </span>
-    <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
-  </>;
-  const icon = (
-    <span
-      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "size-[32px]"}`}
-      aria-hidden="true"
-    >
-      <MagnifyingGlass size={18} weight="bold" />
-    </span>
-  );
-  // MEH-3080: the desktop field reads like a text box (label at the start,
-  // quiet), with the green magnifier at its end; the phone pill keeps its
-  // icon-first, bold label.
-  if (iconEnd) {
-    return (
-      <>
-        <span className={`truncate text-base font-medium text-fg-muted ${labelClassName}`}>{label}</span>
-        {icon}
-      </>
-    );
-  }
-  return (
-    <>
-      {icon}
-      <span className={`truncate text-base font-semibold ${labelClassName}`}>{label}</span>
-    </>
-  );
-}
