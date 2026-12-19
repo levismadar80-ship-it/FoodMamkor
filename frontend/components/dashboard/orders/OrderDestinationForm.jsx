@@ -14,6 +14,7 @@
  * History:  MEH-4432 (creation, 08/12/2026)
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -25,6 +26,7 @@ import PillChoice from "@/components/ui/PillChoice";
 import ShareMessageActions from "@/components/ShareMessageActions";
 import { errorMessage } from "@/lib/errors";
 import { addDestination } from "@/lib/order-destinations";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * The owner's sentence for a refused call: a daily cap gets its own line
@@ -110,7 +112,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
         onChange={(e) => setAddress(e.target.value)}
         data-testid="destinations-address"
       />
-      <Input label={t("form.label_label")} placeholder={t("form.label_placeholder")} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} data-testid="destinations-label" />
+      <Input label={t("form.label_label")} placeholder={t("form.label_placeholder")} {...serverTextLimit(SHARED.field_max.OrderDestinationCreate.label)} value={label} onChange={(e) => setLabel(e.target.value)} data-testid="destinations-label" />
       {error && <InlineMessage>{error}</InlineMessage>}
       <ActionRow>
         <Button type="submit" size="sm" loading={busy} data-testid="destinations-submit">{t("form.submit")}</Button>

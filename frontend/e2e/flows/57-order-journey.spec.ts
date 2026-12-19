@@ -129,6 +129,13 @@ test.describe("order journey (MEH-4084)", () => {
     await expect(footer).toHaveCSS("position", "static");
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(footer).toHaveCSS("position", "sticky");
+    // MEH-4600: the times sit in equal columns (Sapir 15/12, «השעות לא
+    // מסודרות»): every time button is as wide as the others, so the rows line up.
+    const times = page.getByTestId("order-sheet-slot").getByRole("radio");
+    await expect(times.first()).toBeVisible();
+    const widths = await times.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+    expect(widths.length).toBeGreaterThan(1);
+    expect(new Set(widths).size, `time widths ${widths.join(",")}`).toBe(1);
   });
 });
 
