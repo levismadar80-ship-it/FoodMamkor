@@ -26,7 +26,7 @@
 | `routers/marketing.py` | `_send_newsletter_confirm` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_welcome` | מייל | בלי שורת עסק |
 | `routers/producer_claim.py` | `claim_producer` | מייל | בעלת העסק |
-| `routers/producer_owner_invite.py` | `accept_owner_invite` | מייל | בעלת העסק |
+| `routers/producer_owner_invite.py` | `_claim_and_create` | מייל | בעלת העסק |
 | `routers/producer_owner_invite_existing.py` | `accept_owner_invite_existing` | מייל | בעלת העסק |
 | `routers/report_info.py` | `report_producer_info` | מייל | בית עסק / מנהלת |
 | `routers/report_info.py` | `report_review` | מייל | בית עסק / מנהלת |
