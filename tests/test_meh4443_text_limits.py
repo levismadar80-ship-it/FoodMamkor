@@ -187,6 +187,33 @@ def test_a_too_long_value_answers_422_with_the_code():
     assert "3 תווים" in body["detail"]["message"]
 
 
+def test_a_client_asking_for_problem_json_gets_a_problem_document():
+    # MEH-2109: every 4xx comes as a problem document when the client asks.
+    import asyncio
+    import json
+
+    from starlette.requests import Request
+
+    from app.db_errors import data_error
+
+    exc = _real_data_error("22001")
+    request = Request(
+        {
+            "type": "http",
+            "method": "PUT",
+            "path": "/x",
+            "headers": [(b"accept", b"application/problem+json")],
+        }
+    )
+    response = asyncio.run(data_error(request, exc))
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = json.loads(response.body)
+    assert body["status"] == 422
+    assert body["code"] == "text_too_long"
+    assert body["params"] == {"max": 3}
+
+
 def test_any_other_data_error_still_goes_to_the_500_path():
     import asyncio
 

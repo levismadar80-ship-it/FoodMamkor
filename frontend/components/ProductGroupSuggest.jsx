@@ -13,6 +13,7 @@
  *           the suggestion is shown by name, not as a field.
  * History:  MEH-3478 (creation)
  */
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -21,6 +22,7 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import IconButton from "@/components/ui/IconButton";
+import SHARED from "@/lib/server-constants.json";
 
 /** @typedef {{ id: string, name: string }} Product */
 /** @typedef {{ id: string|null, name: string, product_ids: string[] }} Suggested */
@@ -94,7 +96,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
               ) : (
                 <Input inline size="xs"
                   value={g.name}
-                  maxLength={40}
+                  {...serverTextLimit(SHARED.product_group_name_max)}
                   aria-label={t("group_rename_aria", { name: g.original })}
                   onChange={(e) => setGroups((gs) => gs.map((x) => (x.key === g.key ? { ...x, name: e.target.value } : x)))}
                   className="flex-1 min-w-0 min-h-touch"
