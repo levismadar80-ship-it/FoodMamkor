@@ -79,9 +79,9 @@ def _render(template: wt.WhatsAppTemplate) -> str:
     body = META_BODIES[template.name]
     for number, field in enumerate(type(template).model_fields, start=1):
         body = body.replace("{{" + str(number) + "}}", str(getattr(template, field)))
-    # The quick-reply button (v3 «אני מגיע/ה לאסוף») shows under the text.
-    button = META_BUTTONS.get(template.name)
-    return f"{body}\n[{button}]" if button else body
+    # The quick-reply buttons (v3 / v4) show under the text, in their order.
+    buttons = META_BUTTONS.get(template.name, ())
+    return body + "".join(f"\n[{button}]" for button in buttons)
 
 
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:

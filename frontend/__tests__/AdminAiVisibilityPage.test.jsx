@@ -1,0 +1,118 @@
+/**
+ * /admin/ai-visibility, with the real he.json.
+ * Review item 8: a run names only the models it asked, in Latin script, with
+ * labelled numbers. Review item 5: when one model is over its limit the test
+ * starts with the other and the toast says which limit (daily or monthly).
+ * A failed run says what happened and what to do next.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+import Page from "@/app/[locale]/admin/ai-visibility/page";
+
+const apiMock = vi.hoisted(() => ({ runs: [], post: vi.fn() }));
+const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn() }));
+vi.mock("@/lib/api", () => ({
+  default: {
+    get: () =>
+      Promise.resolve({
+        data: {
+          usage: {
+            gemini: { day: 12, month: 40, day_limit: 400, month_limit: 4000 },
+            claude: { day: 120, month: 130, day_limit: 120, month_limit: 250 },
+          },
+          models: ["gemini", "claude"],
+          runs: apiMock.runs,
+        },
+      }),
+    post: (...a) => apiMock.post(...a),
+  },
+}));
+vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
+
+const run = (over = {}) => ({
+  id: "r1",
+  business: "דבש הרמה",
+  status: "done",
+  answers: 10,
+  gemini_calls: 10,
+  claude_calls: 0,
+  models: { gemini: { rate_pct: 30 } },
+  error: null,
+  created_at: "2026-12-15T08:00:00+00:00",
+  ...over,
+});
+
+const renderPage = () =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he}>
+      <Page />
+    </NextIntlClientProvider>,
+  );
+
+beforeEach(() => {
+  apiMock.runs = [];
+  apiMock.post.mockReset();
+  Object.values(toastMock).forEach((f) => f.mockReset());
+});
+
+describe("admin AI-visibility page", () => {
+  it("names only the model a run asked, with labelled numbers", async () => {
+    apiMock.runs = [run()];
+    renderPage();
+    const line = await screen.findByTestId("ai-visibility-run-gemini");
+    expect(line.textContent).toBe("Gemini נשאל 10 פעמים, והזכיר את העסק ב-30% מהתשובות שהחזיר");
+    expect(screen.queryByTestId("ai-visibility-run-claude")).toBeNull();
+    expect(screen.getByTestId("ai-visibility-run").textContent).not.toMatch(/קלוד|של גוגל/);
+  });
+
+  it("shows the day's and the month's usage, each labelled", async () => {
+    renderPage();
+    expect((await screen.findByTestId("ai-visibility-usage-day")).textContent).toContain(
+      "Claude — 120 מתוך 120",
+    );
+    expect(screen.getByTestId("ai-visibility-usage-month").textContent).toContain(
+      "Gemini — 40 מתוך 4000 המותרות",
+    );
+  });
+
+  it("a failed run says what happened and what to do next", async () => {
+    apiMock.runs = [run({ status: "failed", error: "interrupted", models: {} })];
+    renderPage();
+    const row = await screen.findByTestId("ai-visibility-run");
+    expect(row.textContent).toContain("אפשר להריץ אותה שוב");
+    expect(row.textContent).toContain("נעצרה באמצע");
+    expect(row.textContent).not.toContain("interrupted");
+    expect(screen.getByTestId("ai-visibility-run-gemini").textContent).toContain(
+      "ולא החזיר אף תשובה",
+    );
+  });
+
+  it("a start with one model over its daily limit says so", async () => {
+    apiMock.post.mockResolvedValue({
+      data: { started: ["x"], models: ["gemini"], skipped: [{ model: "claude", limit: "day" }] },
+    });
+    renderPage();
+    await screen.findByTestId("ai-visibility-usage");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: he.admin.ai_visibility.start }));
+    await waitFor(() => expect(toastMock.info).toHaveBeenCalled());
+    const msg = toastMock.info.mock.calls[0][0];
+    expect(msg).toContain("רק עם Gemini");
+    expect(msg).toContain("Claude הגיע למגבלה היומית");
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it("a start with one model over its monthly limit says monthly", async () => {
+    apiMock.post.mockResolvedValue({
+      data: { started: ["x"], models: ["claude"], skipped: [{ model: "gemini", limit: "month" }] },
+    });
+    renderPage();
+    await screen.findByTestId("ai-visibility-usage");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: he.admin.ai_visibility.start }));
+    await waitFor(() => expect(toastMock.info).toHaveBeenCalled());
+    expect(toastMock.info.mock.calls[0][0]).toContain("Gemini הגיע למגבלה החודשית");
+  });
+});

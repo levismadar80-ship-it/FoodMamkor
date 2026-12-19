@@ -163,3 +163,18 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+// MEH-4615: «כל הקטגוריות» sits beside the category row, and only with it.
+describe("HomeProducersGrid «כל הקטגוריות» link (MEH-4615)", () => {
+  it("links to /categories when the category row has tiles", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
+    expect(screen.getByTestId("home-category-grid")).toBeInTheDocument();
+    expect(screen.getByTestId("home-all-categories-link")).toHaveAttribute("href", "/categories");
+  });
+
+  it("is not drawn when there is no category row (no categories)", () => {
+    render(<HomeProducersGrid {...baseProps} categories={[]} filters={noCategory} />);
+    expect(screen.queryByTestId("home-category-grid")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-all-categories-link")).not.toBeInTheDocument();
+  });
+});
