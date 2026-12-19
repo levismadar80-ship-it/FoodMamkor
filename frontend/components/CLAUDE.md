@@ -50,7 +50,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | A button that is only an icon (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
 | Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
-| One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots, /join «fixed hours or by arrangement» | `ui/PillChoice.jsx` | — |
+| One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots, /join «fixed hours or by arrangement»; `layout="strip"` = one row of compact two-line tiles (the order sheet's days, MEH-4600) | `ui/PillChoice.jsx` | — |
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap — the owner's «סגנון מטבח» (MEH-4368) | `ui/ToggleChips.jsx` | — |
 | A button whose look is all the caller's (a row, a card, a custom chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
@@ -128,7 +128,10 @@ feature already shows (allergens, a pickup time, a price with the regular price
 struck through), move that display to `ui/` with a row here **in the same PR**,
 and make both features use it. Don't copy it and don't write it again in your own
 words. `clone-ratchet` catches only near-verbatim copies, so a rewrite in different
-words passes it. Industry practice is to extract on the third use; here a feature's
+words passes it; `scripts/checks/one-owner-per-job.sh` (15/12) catches it for the
+jobs listed in `scripts/checks/one-owner-per-job.json` (site search, location, map
+markers, overlays, copy, upload, …) by the API each job needs. A new shared job gets a
+row there. Industry practice is to extract on the third use; here a feature's
 display is usually written inside its own file, where nobody searching `ui/` finds
 it, so two uses is the trigger. Known copies to fold the next time one of them is
 touched (21/11):
@@ -149,6 +152,15 @@ touched (21/11):
 when the line is missing.
 
 ## Conventions specific to this dir
+- **Text limits come from the server, counted the way it counts** (MEH-4443).
+  A free-text field takes its cap from `lib/server-constants.json`
+  (`SHARED.field_max.<Schema>.<field>`, or a named scalar such as
+  `product_group_name_max`), never a number of its own, and spreads
+  `serverTextLimit(max)` from `lib/server-text-limit.js` instead of
+  `maxLength`: the server counts code points, HTML counts UTF-16 units. It
+  trims only the text an edit added, never text already there.
+  `scripts/checks/maxlength-literal-ratchet.sh` counts the `maxLength`
+  literals left; it does not see a number hidden in a constant.
 - **Imports**: `useAuth` from `@/lib/auth-context`, `api` from `@/lib/api`.
   Translations via `useTranslations` / `useLocale` from `next-intl` — the
   only i18n mechanism (see Gotchas). A page gets only the namespaces it reads

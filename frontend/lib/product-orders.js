@@ -33,6 +33,7 @@ import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a mone
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
+import { addDays } from "@/lib/order-date";
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -215,6 +216,29 @@ export function dayLabel(iso, locale = "he") {
   }).format(d);
   const [, month, day] = (israelDay(iso) ?? "").split("-");
   return `${weekday} ${Number(day)}.${Number(month)}`;
+}
+
+/**
+ * A day as a compact tile (MEH-4600): the short weekday above the date.
+ * `rel` is "today" / "tomorrow" on the Israel clock, so the caller can say
+ * «היום» / «מחר» instead of the weekday, as Wolt and Ontopo do.
+ * @param {string} iso
+ * @param {{ locale?: string, today?: string }} [opts] today: "YYYY-MM-DD", injectable
+ * @returns {{ weekday: string, date: string, rel: "today" | "tomorrow" | null }}
+ */
+export function dayTile(iso, { locale = "he", today = israelDay(new Date().toISOString()) ?? "" } = {}) {
+  const key = israelDay(iso);
+  if (!key) return { weekday: "", date: "", rel: null };
+  // "short" in Hebrew is «יום ג׳»: the tile keeps «ג׳» (and «שבת»).
+  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, { weekday: "short", timeZone: TZ })
+    .format(new Date(iso))
+    .replace(/^יום\s+/, "");
+  const [, month, date] = key.split("-");
+  /** @type {"today" | "tomorrow" | null} */
+  let rel = null;
+  if (key === today) rel = "today";
+  else if (today && key === addDays(today, 1)) rel = "tomorrow";
+  return { weekday, date: `${Number(date)}.${Number(month)}`, rel };
 }
 
 /**

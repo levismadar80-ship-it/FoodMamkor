@@ -18,11 +18,13 @@
 
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import SHARED from "@/lib/server-constants.json";
 import WhatsThis from "@/components/WhatsThis";
 
-// The server's caps (SanitizedUrlField 200, the Instagram column 100, an
-// address 254), so a long value stops while typing instead of a 422.
-const URL_MAX = 200;
+// MEH-4443: each field's cap is the server's own (lib/server-constants.json,
+// generated from ProducerUpdate: field_max), so a long value stops while typing instead
+// of a 422, and a changed server limit reaches the form with no second edit.
+const FIELD_MAX = SHARED.field_max.ProducerUpdate;
 
 /** Every field this component can draw, in the dashboard's order. */
 const CONTACT_CHANNEL_FIELDS = [
@@ -43,10 +45,10 @@ function fieldProps(t) {
   return {
     // MEH-1597: instagram has no validator, and ContactCard builds the URL
     // from a bare handle, so the placeholder is a handle on purpose.
-    instagram: { type: "text", maxLength: 100, label: t("field_instagram"), placeholder: t("instagram_placeholder") },
+    instagram: { type: "text", maxLength: SHARED.instagram_max, label: t("field_instagram"), placeholder: t("instagram_placeholder") },
     website: {
       type: "url",
-      maxLength: URL_MAX,
+      maxLength: FIELD_MAX.website,
       label: t("field_website"),
       placeholder: t("website_placeholder"),
       helperText: t("website_helper"),
@@ -54,18 +56,18 @@ function fieldProps(t) {
     // MEH-2626: the WhatsApp UPDATES link (group or channel).
     whatsapp_group: {
       type: "url",
-      maxLength: URL_MAX,
+      maxLength: FIELD_MAX.whatsapp_group,
       label: t("field_whatsapp_group"),
       placeholder: t("whatsapp_group_placeholder"),
       helperText: t("whatsapp_group_helper"),
     },
-    contact_email: { type: "email", inputMode: "email", maxLength: 254, label: t("field_email"), placeholder: t("email_placeholder") },
-    facebook: { type: "url", maxLength: URL_MAX, label: t("field_facebook"), placeholder: t("facebook_placeholder") },
-    external_order_form: { type: "url", maxLength: URL_MAX, label: t("field_external_order") },
+    contact_email: { type: "email", inputMode: "email", maxLength: FIELD_MAX.contact_email, label: t("field_email"), placeholder: t("email_placeholder") },
+    facebook: { type: "url", maxLength: FIELD_MAX.facebook, label: t("field_facebook"), placeholder: t("facebook_placeholder") },
+    external_order_form: { type: "url", maxLength: FIELD_MAX.external_order_form, label: t("field_external_order") },
     // MEH-4564: the table-booking link (Ontopo, Tabit…).
     reservation_url: {
       type: "url",
-      maxLength: URL_MAX,
+      maxLength: FIELD_MAX.reservation_url,
       label: t("field_reservation"),
       placeholder: t("reservation_placeholder"),
       helperText: t("reservation_helper"),
