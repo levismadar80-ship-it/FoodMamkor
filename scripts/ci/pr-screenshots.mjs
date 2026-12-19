@@ -10,7 +10,8 @@
 // Input:    env CHANGED_FILES (one path per line), PR_BODY (optional line
 //           `Screenshot pages: /a, /b` overrides the derived pages), BASE_URL
 //           (default http://localhost:3000), OUT_DIR (default pr-screenshots),
-//           PR_SCREENSHOTS_DRY_RUN=1 (print the pages and stop).
+//           PR_SCREENSHOTS_DRY_RUN=1 (print the pages and stop), FRONTEND_DIR
+//           (the checkout whose node_modules hold Playwright).
 // Output:   OUT_DIR/*.jpg, pages.txt, unresolved.txt (dynamic pages that need a
 //           real URL) and manifest.json: one entry per shot with the route,
 //           the HTTP status, the route the page ended on, the browser that
@@ -81,7 +82,9 @@ if (process.env.PR_SCREENSHOTS_DRY_RUN) {
   process.exit(0);
 }
 
-const require = createRequire(path.join(root, "frontend", "package.json"));
+// FRONTEND_DIR: the PR checkout whose build is captured; this script itself
+// may come from another checkout (the workflow's own revision).
+const require = createRequire(path.join(process.env.FRONTEND_DIR || path.join(root, "frontend"), "package.json"));
 const { chromium, webkit } = require("@playwright/test");
 
 mkdirSync(OUT, { recursive: true });

@@ -27,6 +27,12 @@
 #   current head, and posts the status only if that is still the head;
 # - a manual run with only `pages`: an exercise on the ref it runs on. It
 #   prints the verdict and the manifest and posts nothing.
+#
+# Two checkouts (review on #6820): the capture and verdict scripts come from
+# this workflow's own revision (`ci/`), the build from the exact PR head
+# (`app/`), so a PR head older than these scripts can still be captured. A
+# green status needs an explicit result: route detection ran and found no UI
+# file, or the capture passed the verdict. Anything else posts `failure`.
 name: PR screenshots
 
 on:
@@ -116,10 +122,19 @@ jobs:
           done
           { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the capture scripts (this workflow's revision)
         if: steps.pr.outputs.mode != 'skip'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+          sparse-checkout: scripts/ci
+
+      - name: Check out the PR head to build
+        if: steps.pr.outputs.mode != 'skip'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.pr.outputs.sha }}
+          path: app
 
       - name: Pages to capture
         id: pages
@@ -127,9 +142,10 @@ jobs:
         run: |
           set -euo pipefail
           out=$(CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" \
-            PR_SCREENSHOTS_DRY_RUN=1 node scripts/ci/pr-screenshots.mjs)
+            PR_SCREENSHOTS_DRY_RUN=1 node ci/scripts/ci/pr-screenshots.mjs)
           echo "$out"
-          if printf '%s\n' "$out" | grep -qE '^(/|unresolved )'; then echo "ui=true" >> "$GITHUB_OUTPUT"; fi
+          if printf '%s\n' "$out" | grep -qE '^(/|unresolved )'; then ui=true; else ui=false; fi
+          { echo "ui=$ui"; echo "detected=true"; } >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
         if: steps.pages.outputs.ui == 'true'
@@ -137,18 +153,18 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: app/frontend/package-lock.json
 
       - name: Cache Playwright browsers
         if: steps.pages.outputs.ui == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-webkit-${{ hashFiles('frontend/package-lock.json') }}
+          key: playwright-${{ runner.os }}-chromium-webkit-${{ hashFiles('app/frontend/package-lock.json') }}
 
       - name: Install, build and start the frontend
         if: steps.pages.outputs.ui == 'true'
-        working-directory: frontend
+        working-directory: app/frontend
         env:
           NEXT_TELEMETRY_DISABLED: "1"
           NEXT_PUBLIC_API_URL: ${{ env.API_URL }}
@@ -167,10 +183,11 @@ jobs:
       - name: Capture
         id: shots
         if: steps.pages.outputs.ui == 'true'
-        working-directory: frontend
+        env:
+          FRONTEND_DIR: ${{ github.workspace }}/app/frontend
         run: |
           set -euo pipefail
-          CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ../scripts/ci/pr-screenshots.mjs
+          CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ci/scripts/ci/pr-screenshots.mjs
 
       - name: Upload
         id: upload
@@ -188,25 +205,30 @@ jobs:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
           UI: ${{ steps.pages.outputs.ui }}
+          DETECTED: ${{ steps.pages.outputs.detected }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
           set -euo pipefail
           mkdir -p "$OUT_DIR"
           target="$RUN_URL"
-          if [ "$UI" != "true" ]; then
+          if [ "$DETECTED" != "true" ]; then
+            state=failure; desc="route detection did not run or failed; nothing was checked"
+          elif [ "$UI" = "false" ]; then
             state=success; desc="no UI file in the diff, no screenshots needed"
+          elif [ "$UI" != "true" ]; then
+            state=failure; desc="route detection gave no result"
           elif [ "$SHOTS_OUTCOME" != "success" ]; then
             state=failure; desc="the capture did not finish (${SHOTS_OUTCOME:-not run})"
           else
-            IFS='|' read -r state desc < <(python3 -I scripts/ci/pr-screenshots-verdict.py "$OUT_DIR")
+            IFS='|' read -r state desc < <(python3 -I ci/scripts/ci/pr-screenshots-verdict.py "$OUT_DIR")
             if [ "$state" = "success" ] && [ -z "$ARTIFACT_URL" ]; then
               state=failure; desc="the upload returned no artifact URL"
             fi
             if [ -n "$ARTIFACT_URL" ]; then target="$ARTIFACT_URL"; fi
           fi
           echo "PR screenshots: $state — $desc"
-          if [ "$MODE" = "exercise" ]; then
+          if [ "$MODE" = "exercise" ] || [ -z "$PR_NUMBER" ]; then
             cat "$OUT_DIR/manifest.json" 2>/dev/null || true
             exit 0
           fi
