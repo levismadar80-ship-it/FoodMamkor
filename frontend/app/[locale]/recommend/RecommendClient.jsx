@@ -40,6 +40,7 @@ import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
@@ -226,6 +227,9 @@ export default function RecommendClient() {
               still falls through to the server's 422 — the same behaviour
               every other CitySearch form in the repo has. Not changed here;
               it would mean editing the canonical component. */}
+          {/* MEH-4467: the form is about ANOTHER business (name, city, phone, Instagram);
+              the visitor's own name field sets autoComplete="name" and wins. */}
+          <AutofillScope>
           <form onSubmit={handleSubmit} data-testid="recommend-form" data-chat-hide="">
             <Input
               id="recommend-name"
@@ -376,6 +380,7 @@ export default function RecommendClient() {
 
             <PrivacyNotice />
           </form>
+          </AutofillScope>
           <ShareClient />
         </div>
       </div>
