@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from app.models import Product, ProducerRecipe
 from app.services import ai_budget, form_filler
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 URL = "/producers/me/ai-fill/recipe"
 RECIPE = (
@@ -219,7 +220,7 @@ def test_no_key_is_the_hebrew_503(client, db, monkeypatch):
     r = client.post(URL, json={"text": RECIPE}, headers=auth_header(user))
     assert r.status_code == 503
     assert (
-        r.json()["detail"]
+        detail_text(r.json()["detail"])
         == "לא הצלחנו לקרוא את הטקסט כרגע. אפשר למלא את הפרטים ידנית."
     )
 
@@ -230,7 +231,7 @@ def test_an_unknown_form_is_a_hebrew_404(client, db, monkeypatch):
     r = client.post(
         "/producers/me/ai-fill/nope", json={"text": RECIPE}, headers=auth_header(user)
     )
-    assert r.status_code == 404 and r.json()["detail"] == "הטופס לא נמצא"
+    assert r.status_code == 404 and detail_text(r.json()["detail"]) == "הטופס לא נמצא"
     assert calls == []
 
 

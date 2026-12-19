@@ -93,8 +93,9 @@ describe("AdminContentPage — category rename error surfacing (MEH-1589)", () =
   });
 
   it("falls back to the generic save error when the body has no string detail", async () => {
-    // FastAPI validation errors carry a LIST detail; network errors none at all.
-    apiMock.put.mockImplementationOnce(reject422([{ msg: "value_error" }]));
+    // A textless object detail (code only, MEH-1943) or none at all (network
+    // errors) has nothing to show; a Pydantic LIST now renders its msg.
+    apiMock.put.mockImplementationOnce(reject422({ code: "x" }));
     await renameTo("שם אחר");
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith("שמירת הקטגוריה נכשלה. נסו שוב."),
