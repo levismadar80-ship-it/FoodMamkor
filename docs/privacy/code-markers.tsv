@@ -204,6 +204,7 @@ npm:next-intl	none	translations
 npm:posthog-js	posthog	PostHog SDK, consent-gated
 npm:qrcode	none	draws QR codes in the browser
 npm:react	none	framework
+npm:react-day-picker	none	calendar date picker, bundled; sends nothing out
 npm:react-dom	none	framework
 npm:react-leaflet	osm	map tiles from OpenStreetMap
 npm:server-only	none	build marker

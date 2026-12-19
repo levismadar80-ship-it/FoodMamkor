@@ -71,6 +71,8 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
+| Faint map-contour drawing in a location screen's top corner (decorative) | `ui/MapContourMark.jsx` | — |
+| Full-screen sheet on a phone, panel under the top edge from md (portal, scrim, focus trap, Esc, scroll lock): the header search (the location window, `LocationModal.jsx`, opens over it) | `ui/FullScreenSheet.jsx` | — |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
 | A form field's label with a «?» that opens its explanation inline under it (dashboard forms, MEH-3740) | `FieldHelpLabel.jsx` | — |
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |
@@ -79,6 +81,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | «הוספה ליומן» for one timed slot (order / bag / group-buy pickup) | `ui/AddToCalendarButton.jsx` | — |
 | «לתשלום» to the business's own prepay link (new tab, host printed under it) — a bag and a group buy (MEH-3895) | `ui/PrepayButton.jsx` (the pill look comes from `buttonLook` in `ui/Button.jsx`) | `Prepay` |
 | A clock time on a 24-hour clock (hour + minute selects; `<input type="time">` shows AM/PM on an English iPhone) — every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`, MEH-3955) |
+| A calendar date («YYYY-MM-DD», a native `<input type="date">` shows the phone's own format): a field-like button that opens a Hebrew month calendar (React DayPicker) in `ui/Dialog` — every owner/admin date field | `ui/DateField.jsx` (its month grid, loaded on first open: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |
 | Styled text link · pill · h1–h4 · card shell | `ui/Link.jsx`, `ui/Badge.jsx`, `ui/Heading.jsx`, `ui/Card.jsx` | `CardRadiusGuard` (radius only) |
 | Link from an outside fact to its source (new tab, screen-reader hint; URLs in `lib/outside-sources.js`) | `ui/SourceLink.jsx` | `OutsideSources` |

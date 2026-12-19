@@ -18,7 +18,7 @@ import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import IconButton from "@/components/ui/IconButton";
-import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import PillChoice from "@/components/ui/PillChoice";
 import useIsraelToday from "@/lib/use-israel-today";
 import { israelToday } from "@/lib/israel-date";
@@ -46,7 +46,7 @@ export default function OrderDateRow({ value, onChange }) {
   // After her tap on «תאריך אחר» the field takes focus, which also scrolls it
   // into view: at 390 the row scrolls sideways and the field opened off screen.
   useEffect(() => {
-    if (asked) row.current?.querySelector(/** @type {"input"} */ ("input[type=date]"))?.focus();
+    if (asked) row.current?.querySelector(/** @type {"button"} */ ('[data-testid="order-date-field"]'))?.focus();
   }, [asked]);
   // «תאריך אחר» stays open while its field is in use, even on today's date (review of MEH-4074).
   const choice = otherOpen ? "other" : value === today ? "today" : value === tomorrow ? "tomorrow" : value ? "other" : "";
@@ -76,20 +76,21 @@ export default function OrderDateRow({ value, onChange }) {
         ]}
       />
       {choice === "other" && (
-        <Input
-          type="date"
+        <DateField
           size="sm"
-          inline
-          aria-label={t("pick")}
+          block={false}
+          ariaLabel={t("pick")}
+          clearable={false}
           value={value}
           min={today}
           max={addDays(today, ORDER_DATE_MAX_DAYS)}
-          onChange={(event) => {
-            // A typed date can pass min/max; the backend would 422 it (review of MEH-4074).
-            const typed = readOrderDate(event.target.value, today);
+          onChange={(picked) => {
+            // The calendar keeps her inside min/max; the check stays so a bad
+            // value never reaches the backend (review of MEH-4074).
+            const typed = readOrderDate(picked, today);
             if (typed) onChange(typed);
           }}
-          data-testid="order-date-field"
+          testId="order-date-field"
         />
       )}
       {choice && (
