@@ -549,6 +549,7 @@
       "order_handover_passed": "That hand-over time has passed. Choose a later time",
       "order_handover_rest": "That hand-over time falls on Shabbat or a holiday",
       "order_handover_order": "The end time must be after the start time",
+      "order_handover_clock": "Because the clocks change on this day, the selected time isn't available. Choose another time.",
       "order_handover_night": "An order with alcohol cannot be handed over between 23:00 and 07:00",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
       "order_payments_too_many": "You can log up to {max} payments on one order",
