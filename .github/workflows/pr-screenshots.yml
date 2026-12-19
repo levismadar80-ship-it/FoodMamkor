@@ -3,35 +3,45 @@
 # desktop screenshots. This job builds the PR's frontend against the Railway
 # staging backend (the same backend the nightly E2E uses), captures the
 # most-affected pages (scripts/ci/pr-screenshots.mjs: 390×844 WebKit + 1280
-# Chromium), uploads them, keeps one PR comment linking them, and posts the
-# commit status `PR screenshots` on the PR head.
+# Chromium), uploads them, keeps one PR comment with the artifact link, and
+# posts the commit status `PR screenshots` on the PR head.
 #
-# `Screenshots: auto` in the PR body only asks for this; the status is the
-# proof. .mergify.yml queues a UI diff only with the status green, and the
-# status is green only when scripts/ci/pr-screenshots-verdict.py finds every
-# shot (a Chromium fallback for the phone fails it) AND the upload returned an
-# artifact URL. A diff with no UI file gets a green status at once, no build.
+# The status is green only when scripts/ci/pr-screenshots-verdict.py finds,
+# for every page, a 2xx shot that ended on that page in both browsers (a
+# Chromium fallback, a 404, a login redirect, a dynamic page with no real URL
+# or two shots sharing a file fail it) AND the upload returned an artifact
+# URL. A diff with no UI file gets a green status at once, no build.
 #
-# Independent of the full E2E on purpose: under rule 40 the full E2E runs once
-# per merge-queue batch, and private CI runs it on a PR only with `run-e2e`, so
-# a status that only the PR's E2E posted would never arrive and the PR could
-# never queue. It runs in both CI modes and never on a Mergify batch (the
-# status is read on each queued PR). Label events do not start it: the status
-# belongs to the commit.
+# Rollout (review on #6820): the status is not a Mergify queue condition yet;
+# rule 23's `Screenshots:` link stays the gate, and the artifact link in this
+# job's comment is such a link. A follow-up PR makes the status required after
+# a pilot on an ordinary UI PR and a backfill of the open ones.
+#
+# Triggers:
+# - a ready PR to staging, on every new head (opened, synchronize, reopened,
+#   ready_for_review), in both CI modes; never on a Mergify batch;
+# - the `merge-queue` label, as a backfill: it runs only when the head has no
+#   green `PR screenshots` status yet;
+# - a manual run with `pr`: a backfill for one open PR. It checks that the PR
+#   is open, ready, targets staging and comes from this repo, captures its
+#   current head, and posts the status only if that is still the head;
+# - a manual run with only `pages`: an exercise on the ref it runs on. It
+#   prints the verdict and the manifest and posts nothing.
 name: PR screenshots
 
 on:
   pull_request:
     branches: [staging]
-    types: [opened, synchronize, reopened, ready_for_review]
-  # A manual run captures the pages named, on the ref it runs on, and prints
-  # the verdict and the manifest; it posts no status and no comment. It is how
-  # the capture is exercised on real pages, a 404 and a redirect included.
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   workflow_dispatch:
     inputs:
+      pr:
+        description: "Backfill: the number of an open PR to staging"
+        required: false
+        default: ""
       pages:
-        description: "Routes to capture, space-separated (e.g. / /no-such-page /admin)"
-        required: true
+        description: "Exercise (no pr): routes to capture, space-separated (e.g. / /no-such-page /admin)"
+        required: false
         default: "/"
 
 permissions:
@@ -40,44 +50,86 @@ permissions:
   statuses: write
 
 concurrency:
-  group: pr-screenshots-${{ github.event.pull_request.number || github.run_id }}
+  group: pr-screenshots-${{ github.event.pull_request.number || inputs.pr || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   capture:
     name: Capture PR screenshots
-    if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !startsWith(github.head_ref, 'mergify/merge-queue/') && github.actor != 'dependabot[bot]') }}
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+          (!github.event.pull_request.draft &&
+           !startsWith(github.head_ref, 'mergify/merge-queue/') &&
+           github.actor != 'dependabot[bot]' &&
+           (github.event.action != 'labeled' || github.event.label.name == 'merge-queue')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 25
     env:
       GH_TOKEN: ${{ github.token }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       OUT_DIR: ${{ github.workspace }}/pr-screenshots
       API_URL: https://foodmamkor-staging.up.railway.app
     steps:
+      - name: Resolve the PR
+        id: pr
+        env:
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          EVENT_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_ACTION: ${{ github.event.action }}
+          INPUT_PR: ${{ inputs.pr }}
+          INPUT_PAGES: ${{ inputs.pages }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -z "$INPUT_PR" ]; then
+            { echo "mode=exercise"; echo "sha=$GITHUB_SHA"; } >> "$GITHUB_OUTPUT"
+            printf 'Screenshot pages: %s\n' "$INPUT_PAGES" > /tmp/pr-body.txt
+            echo "frontend/app/manual-run" > /tmp/changed-files.txt
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            case "$INPUT_PR" in ''|*[!0-9]*) echo "::error::pr must be a number"; exit 1 ;; esac
+            number="$INPUT_PR"
+            info=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" \
+              --jq '[.state, .base.ref, .head.repo.full_name, .head.sha, .draft] | @tsv')
+            IFS=$'\t' read -r state base head_repo sha draft <<<"$info"
+            [ "$state" = "open" ] || { echo "::error::PR #$number is $state"; exit 1; }
+            [ "$base" = "staging" ] || { echo "::error::PR #$number targets $base, not staging"; exit 1; }
+            [ "$head_repo" = "$GITHUB_REPOSITORY" ] || { echo "::error::PR #$number comes from $head_repo"; exit 1; }
+            [ "$draft" = "false" ] || { echo "::error::PR #$number is a draft"; exit 1; }
+          else
+            number="$EVENT_PR"; sha="$EVENT_SHA"
+            if [ "$EVENT_ACTION" = "labeled" ]; then
+              have=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/status" \
+                --jq '[.statuses[] | select(.context == "PR screenshots")][0].state // ""')
+              if [ "$have" = "success" ]; then
+                echo "PR screenshots already green on ${sha:0:7}; nothing to backfill"
+                echo "mode=skip" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+            fi
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" --jq '.body // ""' > /tmp/pr-body.txt
+          : > /tmp/changed-files.txt
+          for page in 1 2 3; do
+            chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}/files?per_page=100&page=${page}" --jq '.[].filename')
+            [ -z "$chunk" ] && break
+            printf '%s\n' "$chunk" >> /tmp/changed-files.txt
+          done
+          { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pr.outputs.mode != 'skip'
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
 
       - name: Pages to capture
         id: pages
-        env:
-          PR_BODY: "${{ github.event_name == 'workflow_dispatch' && format('Screenshot pages: {0}', inputs.pages) || github.event.pull_request.body }}"
+        if: steps.pr.outputs.mode != 'skip'
         run: |
           set -euo pipefail
-          printf '%s' "$PR_BODY" > /tmp/pr-body.txt
-          CHANGED_FILES=""
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then CHANGED_FILES="frontend/app/manual-run"; fi
-          for page in 1 2 3; do
-            [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && break
-            chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" --jq '.[].filename')
-            [ -z "$chunk" ] && break
-            CHANGED_FILES+="$chunk"$'\n'
-          done
-          printf '%s' "$CHANGED_FILES" > /tmp/changed-files.txt
-          out=$(CHANGED_FILES="$CHANGED_FILES" PR_SCREENSHOTS_DRY_RUN=1 node scripts/ci/pr-screenshots.mjs)
+          out=$(CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" \
+            PR_SCREENSHOTS_DRY_RUN=1 node scripts/ci/pr-screenshots.mjs)
           echo "$out"
-          if printf '%s\n' "$out" | grep -q '^/'; then echo "ui=true" >> "$GITHUB_OUTPUT"; fi
+          if printf '%s\n' "$out" | grep -qE '^(/|unresolved )'; then echo "ui=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Set up Node.js
         if: steps.pages.outputs.ui == 'true'
@@ -130,8 +182,11 @@ jobs:
           retention-days: 30
 
       - name: Post the status and the comment
-        if: always()
+        if: always() && steps.pr.outcome == 'success' && steps.pr.outputs.mode != 'skip'
         env:
+          MODE: ${{ steps.pr.outputs.mode }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
           UI: ${{ steps.pages.outputs.ui }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
@@ -148,19 +203,24 @@ jobs:
             if [ "$state" = "success" ] && [ -z "$ARTIFACT_URL" ]; then
               state=failure; desc="the upload returned no artifact URL"
             fi
-            [ -n "$ARTIFACT_URL" ] && target="$ARTIFACT_URL"
+            if [ -n "$ARTIFACT_URL" ]; then target="$ARTIFACT_URL"; fi
           fi
           echo "PR screenshots: $state — $desc"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$MODE" = "exercise" ]; then
             cat "$OUT_DIR/manifest.json" 2>/dev/null || true
+            exit 0
+          fi
+          now=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)
+          if [ "$now" != "$HEAD_SHA" ]; then
+            echo "::notice::PR #$PR_NUMBER moved to ${now:0:7} during the run; no status posted for ${HEAD_SHA:0:7}"
             exit 0
           fi
           gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
             -f state="$state" -f context="PR screenshots" -f description="${desc:0:140}" -f target_url="$target" >/dev/null
           [ -s "$OUT_DIR/manifest.json" ] || exit 0
           marker='<!-- pr-screenshots (rules 23/38) -->'
-          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s" % (s["route"], s["browser"], s["viewport"]["width"]) for s in json.load(open(sys.argv[1]))))' "$OUT_DIR/manifest.json")
-          body=$(printf '%s\n**צילומי מסך אוטומטיים (כללים 23/38)** מהבנייה של ה-PR ב-`%s`, מול שרת ה-staging. סטטוס: %s — %s\n\nלהורדה: %s\n\n%s\n\nכדי לבחור עמודים אחרים: שורה `Screenshot pages: /a, /b` בגוף ה-PR.\n' \
+          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s, HTTP %s" % (s["route"], s["browser"], s["viewport"]["width"], s.get("status")) for s in json.load(open(sys.argv[1]))))' "$OUT_DIR/manifest.json")
+          body=$(printf '%s\n**צילומי מסך אוטומטיים (כללים 23/38)** מהבנייה של ה-PR ב-`%s`, מול שרת ה-staging. סטטוס: %s — %s\n\nלהורדה (לשורה `Screenshots:` בגוף ה-PR): %s\n\n%s\n\nכדי לבחור עמודים אחרים: שורה `Screenshot pages: /a, /b` בגוף ה-PR.\n' \
             "$marker" "${HEAD_SHA:0:7}" "$state" "$desc" "$target" "$shots")
           id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
             --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")

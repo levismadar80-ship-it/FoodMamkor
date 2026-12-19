@@ -11,12 +11,13 @@
 //           `Screenshot pages: /a, /b` overrides the derived pages), BASE_URL
 //           (default http://localhost:3000), OUT_DIR (default pr-screenshots),
 //           PR_SCREENSHOTS_DRY_RUN=1 (print the pages and stop).
-// Output:   OUT_DIR/*.jpg, OUT_DIR/pages.txt and OUT_DIR/manifest.json (one entry
-//           per shot: route, browser that really ran, viewport, file). The workflow
-//           turns the manifest into the `PR screenshots` status that Mergify
-//           requires; a Chromium fallback is recorded as chromium, never as
-//           webkit. Exit 0 with no files when the diff has no UI file (same
-//           test as pr-evidence-guard.sh is_ui_file).
+// Output:   OUT_DIR/*.jpg, pages.txt, unresolved.txt (dynamic pages that need a
+//           real URL) and manifest.json: one entry per shot with the route,
+//           the HTTP status, the route the page ended on, the browser that
+//           really ran, the viewport and the file. The workflow turns them
+//           into the `PR screenshots` status (scripts/ci/pr-screenshots-verdict.py).
+//           Exit 0 with no files when the diff has no UI file (same test as
+//           pr-evidence-guard.sh is_ui_file) and no `Screenshot pages:` line.
 // Does NOT: compare against a baseline (the VRT specs do that), log in, or
 //           open anything but BASE_URL.
 //
@@ -37,18 +38,23 @@ const files = (process.env.CHANGED_FILES || "").split("\n").map((f) => f.trim())
 const isUi = (f) =>
   /^frontend\/(app|components)\//.test(f) && !/__tests__|\.test\.|\.spec\.|\.md$/.test(f);
 
-// frontend/app/[locale]/(group)/producers/[slug]/page.js → /producers
+// frontend/app/[locale]/(group)/producers/page.js → { route: "/producers" }
+// frontend/app/[locale]/producer/[slug]/page.js → { dynamic: "/producer/[slug]" }:
+// a dynamic page has no URL without a real identifier, so it is never
+// replaced by its parent (review on #6820, 19/12); the PR names one with a
+// `Screenshot pages:` line, and until then the verdict fails.
 function routeOf(file) {
-  if (!file.startsWith("frontend/app/")) return "/";
+  if (!file.startsWith("frontend/app/")) return { route: "/" };
   const segs = file.slice("frontend/app/".length).split("/").slice(0, -1);
   const out = [];
   for (const s of segs) {
     if (s === "[locale]" || /^\(.*\)$/.test(s)) continue;
     if (s === "api") return null;
-    if (/^[[@_]/.test(s)) break;
+    if (/^[@_]/.test(s)) break;
+    if (s.startsWith("[")) return { dynamic: "/" + [...out, s].join("/") };
     out.push(s);
   }
-  return "/" + out.join("/");
+  return { route: "/" + out.join("/") };
 }
 
 const ui = files.filter(isUi);
@@ -61,10 +67,17 @@ if (ui.length === 0 && pages.length === 0) {
   console.log("pr-screenshots: no UI file in the diff — nothing to capture");
   process.exit(0);
 }
-if (pages.length === 0) pages = ui.map(routeOf).filter((p) => p !== null);
-pages = [...new Set(pages.length ? pages : ["/"])].slice(0, MAX_PAGES);
+let unresolved = [];
+if (pages.length === 0) {
+  const mapped = ui.map(routeOf).filter((m) => m !== null);
+  pages = mapped.filter((m) => m.route).map((m) => m.route);
+  unresolved = [...new Set(mapped.filter((m) => m.dynamic).map((m) => m.dynamic))];
+  if (pages.length === 0 && unresolved.length === 0) pages = ["/"];
+}
+pages = [...new Set(pages)].slice(0, MAX_PAGES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
   console.log(pages.join("\n"));
+  for (const u of unresolved) console.log(`unresolved ${u}`);
   process.exit(0);
 }
 
@@ -72,9 +85,18 @@ const require = createRequire(path.join(root, "frontend", "package.json"));
 const { chromium, webkit } = require("@playwright/test");
 
 mkdirSync(OUT, { recursive: true });
+writeFileSync(path.join(OUT, "unresolved.txt"), unresolved.map((u) => u + "\n").join(""));
 // localePrefix is "as-needed": Hebrew has no prefix, so the path is the route.
 const normRoute = (p) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
-const slug = (p) => (p === "/" ? "home" : p.slice(1).replace(/[^A-Za-z0-9]+/g, "-"));
+// One file name per route: every character but [A-Za-z0-9-/] is hex-escaped
+// after "_", then "/" becomes "__", so /food/a-b and /food/a/b differ.
+const slug = (p) =>
+  p === "/"
+    ? "home"
+    : p
+        .slice(1)
+        .replace(/[^A-Za-z0-9\-/]/g, (c) => "_" + c.charCodeAt(0).toString(16).padStart(2, "0"))
+        .replace(/\//g, "__");
 
 const manifest = [];
 
