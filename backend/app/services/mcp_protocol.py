@@ -71,7 +71,9 @@ INSTRUCTIONS = (
     "takes orders on the site, get_order_menu shows what can be ordered and "
     "when, and quote_order prices a cart; the order itself is sent on the "
     "business page; the business confirms it (some automatically) and is "
-    "paid directly."
+    "paid directly. "
+    "In a read tool's answer, a field missing from an item is null "
+    "(unknown or not set); [] still means none."
 )
 
 INVALID_REQUEST = -32600
@@ -102,7 +104,8 @@ TOOLS: list[dict[str, Any]] = [
             "which mean any of them. Returns at most 20 per call (next_cursor or next_offset gives the next page), each with its "
             "page URL. Text is Hebrew. takes_orders=true means the business "
             "takes orders on Mehamakor (see get_order_menu); walk_in_store "
-            "means a walk-in store with opening hours. The filters are the "
+            "means a walk-in store with opening hours (sells_on_site is its "
+            "older name, not ordering). The filters are the "
             "site's: diet marks, allergens, kashrut, cuisine, service, order "
             "date, open offers. Use them rather than guessing from text."
         ),
@@ -221,6 +224,8 @@ class McpServer:
     # MEH-2109: MCP Apps views (services/mcp_apps.py), uri -> (html, _meta).
     ui_resources: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
     validators: dict[str, Any] = field(init=False, repr=False, compare=False)
+    # Tools marked readOnlyHint: their answers drop null fields (_compact).
+    read_only: frozenset[str] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # MEH-2109: one compiled validator per tool, built once at import.
@@ -231,6 +236,15 @@ class McpServer:
                 tool["name"]: jsonschema_rs.validator_for(tool["inputSchema"])
                 for tool in self.tools
             },
+        )
+        object.__setattr__(
+            self,
+            "read_only",
+            frozenset(
+                tool["name"]
+                for tool in self.tools
+                if (tool.get("annotations") or {}).get("readOnlyHint") is True
+            ),
         )
 
 
@@ -243,6 +257,33 @@ def public_handlers() -> dict[str, Callable[[Any, dict[str, Any]], dict[str, Any
     """The public tools' handlers, for a server that also serves them (the
     customer server, MEH-2109 step 2b). A copy: nobody edits this one."""
     return dict(_HANDLERS)
+
+
+def _compact(value: Any) -> Any:
+    """`value` without the null fields of the objects inside it. Lists keep
+    every item. [] stays: «none» (allergens: []) is not «unknown» (null)."""
+    if isinstance(value, dict):
+        out = {}
+        for key, sub in value.items():
+            sub = _compact(sub)
+            if sub is not None:
+                out[key] = sub
+        return out
+    if isinstance(value, list):
+        return [
+            _compact(item) if isinstance(item, (dict, list)) else item for item in value
+        ]
+    return value
+
+
+def compact_read_result(payload: dict[str, Any]) -> dict[str, Any]:
+    """A read-only tool's answer, lighter for the model (Topaz 19/12/2026):
+    inside the answer, a null field is left out. A search of nine businesses
+    was ~10 KB, much of it null on every card. The answer's own top-level
+    fields always stay, so `results: []`, `next_offset: null` still read as
+    said. Never for a tool that writes: a preview's null is «will be cleared»
+    and must show (preview-then-apply)."""
+    return {key: _compact(sub) for key, sub in payload.items()}
 
 
 def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
@@ -301,7 +342,10 @@ def _run_tool(
     try:
         # The result is shaped inside the try: a handler that returns a value
         # JSON cannot hold (a date) is a crash, not an error with its text.
-        return _tool_result(server.handlers[name](ctx, arguments), is_error=False), "ok"
+        payload = server.handlers[name](ctx, arguments)
+        if name in server.read_only:
+            payload = compact_read_result(payload)
+        return _tool_result(payload, is_error=False), "ok"
     except ToolInputError as exc:
         # A tool-level error the model can read and correct (spec: isError).
         return _tool_result({"error": str(exc)}, is_error=True), "input_error"

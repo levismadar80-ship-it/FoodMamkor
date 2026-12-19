@@ -154,7 +154,7 @@ def test_product_shows_its_diet_ingredients_and_tells_unknown_allergens_from_non
         for p in _ok(client, "get_business", {"slug": "marks-plain"})["products"]
     }
     assert plain["קציצות בשר"]["allergens"] == []  # declared none
-    assert plain["עוגה"]["allergens"] is None  # not declared
+    assert "allergens" not in plain["עוגה"]  # not declared: left out, not []
     assert plain["עוגה"]["diet"] == []
 
 

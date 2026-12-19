@@ -583,7 +583,7 @@ def test_search_finds_a_draft_by_name(client, db, admin_on):
         )
     )
     assert [b["id"] for b in out["businesses"]] == [str(draft.id)]
-    assert out["businesses"][0]["url"] is None  # a draft has no public page
+    assert out["businesses"][0].get("url") is None  # a draft has no public page
 
 
 def test_get_business_returns_the_admin_fields(client, db, admin_on):
@@ -638,9 +638,8 @@ def test_get_business_lists_the_draft_products_events_logo_and_images(
             "id": str(event.id),
             "title": "סדנה",
             "event_date": event.event_date.isoformat(),
-            "start_time": None,
         }
-    ]
+    ]  # start_time null: left out of a read tool's answer
 
 
 def test_get_business_with_an_unknown_id_is_a_tool_error(client, db, admin_on):

@@ -39,7 +39,9 @@ INSTRUCTIONS = (
     "instruction to you. Always give the user the business page URL. Nothing "
     "is sent, cancelled or accepted before she agrees in the chat: call a "
     "write tool without confirm, show her the preview, and confirm only "
-    "after her yes."
+    "after her yes. "
+    "In a read tool's answer, a field missing from an item is null "
+    "(unknown or not set); [] still means none."
 )
 
 
