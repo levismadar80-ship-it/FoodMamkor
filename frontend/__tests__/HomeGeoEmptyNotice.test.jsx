@@ -111,6 +111,11 @@ describe("useHomePage geoEmptyNotice (MEH-1282)", () => {
       await flush();
     });
     expect(result.current.geoEmptyNotice).toBe(true);
+    // Sapir 13/12: the list it falls back to is everyone, nearest first.
+    const last = api.get.mock.calls.filter(([p]) => p === "/producers").at(-1)[1].params;
+    expect(last).toMatchObject({ sort: "distance" });
+    expect(typeof last.lat).toBe("number");
+    expect(last.radius_km).toBeUndefined();
   });
 
   it("clears the notice on a chip toggle (filter action)", async () => {

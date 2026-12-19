@@ -9,6 +9,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
+import oneOwner from "./eslint-rules/one-owner.mjs";
 import structural from "./eslint-rules/structural.mjs";
 import tsParser from "@typescript-eslint/parser";
 import testingLibrary from "eslint-plugin-testing-library";
@@ -289,6 +290,17 @@ export default [
     files: ["**/*.{js,jsx}"],
     plugins: { "react-runtime": reactRuntime },
     rules: { "react-runtime/ref-needs-forward-ref": "warn" },
+  },
+
+  // ── MEH-4467: one owner per UI job ──────────────────────────────────────
+  // The editor twin of scripts/checks/one-owner-per-job.sh: same job list,
+  // same matcher, so a second «near me» or site search is flagged while it is
+  // written. "warn" here; the guard blocks in CI and the `one-owner/` total
+  // is gated by scripts/checks/eslint-ratchet.mjs.
+  {
+    files: ["app/**/*.{js,jsx,mjs}", "components/**/*.{js,jsx,mjs}", "lib/**/*.{js,jsx,mjs}"],
+    plugins: { "one-owner": oneOwner },
+    rules: { "one-owner/no-second-owner": "warn" },
   },
 
   // AST coverage supplements the legacy guards until coverage/exception parity is proven.
