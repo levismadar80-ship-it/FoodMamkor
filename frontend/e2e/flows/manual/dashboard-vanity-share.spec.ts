@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
+import { signInAs } from "../_real-session";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
@@ -50,8 +51,8 @@ type ShareMode = "ok" | "refused" | "none";
 
 async function stub(page: Page, { share }: { share: ShareMode }) {
   const json = (r: Route, b: unknown) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
+  await signInAs(page, "producer");
   await page.addInitScript((ws) => {
-    localStorage.setItem("token", "e2e-token");
     localStorage.setItem("cookieConsent", "essential");
     const w = window as unknown as { __shared: unknown[]; __copied: string[] };
     w.__shared = [];
