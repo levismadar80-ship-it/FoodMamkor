@@ -24,6 +24,9 @@ const PILL =
   "inline-flex items-center justify-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
 const ON = "bg-primary text-white border-primary";
 const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
+// A choice that cannot be taken but still answers a tap (a full time slot:
+// the tap shows what is open instead). Dashed and faded, still 44px.
+const MUTED = "bg-surface text-fg-muted border-dashed border-border";
 // MEH-4600: a day tile, 48px wide (the date «21.12» fits) and 44px+ high.
 // On a 375-390 phone five whole tiles show and a cut-off sixth says the row
 // scrolls sideways, as on Ontopo.
@@ -60,7 +63,7 @@ function arrowStep(key, el) {
   return (key === "ArrowLeft") === rtl ? 1 : -1;
 }
 
-/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string }} PillOption */
+/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string, muted?: boolean }} PillOption */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -135,7 +138,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${look.button} ${on ? ON : OFF}`}
+                    className={`${look.button} ${on ? ON : option.muted ? MUTED : OFF}`}
                   >
                     {strip ? (
                       <>
