@@ -1,8 +1,6 @@
 // @ts-check
 "use client";
 
-import { createContext, useContext } from "react";
-
 /**
  * AutofillScope — says, once for a whole screen, "the fields in here hold
  * SOMEONE ELSE'S details" (MEH-4467).
@@ -21,6 +19,8 @@ import { createContext, useContext } from "react";
  * @param {{ others?: boolean, children?: import("react").ReactNode }} props
  *   `others={false}` opens a nested scope that is the person's own again.
  */
+import { createContext, useContext } from "react";
+
 const AutofillScopeContext = createContext(false);
 
 export function AutofillScope({ others = true, children }) {
