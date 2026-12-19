@@ -1,3 +1,4 @@
+import { errors, type Locator } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { seenState, expectSeen } from "./_seen";
 
@@ -23,7 +24,42 @@ async function load(page: Page, body: string) {
   await page.setContent(doc(body), { waitUntil: "load" });
 }
 
+/** Replace just the geometry IPC, not the locator or the polling assertion. */
+function withEvaluationError(target: Locator, error: Error, repeat = false): Locator {
+  let first = true;
+  return new Proxy(target, {
+    get(locator, key) {
+      const value = Reflect.get(locator, key);
+      if (key === "evaluate") {
+        return (...args: unknown[]) => {
+          if (first || repeat) {
+            first = false;
+            return Promise.reject(error);
+          }
+          return Reflect.apply(value, locator, args);
+        };
+      }
+      return typeof value === "function" ? value.bind(locator) : value;
+    },
+  });
+}
+
 test.describe("expectSeen self-test (MEH-4131)", () => {
+  test("a transient evaluation timeout is polled again before visibility passes", async ({ page }) => {
+    await load(page, `<p id="t">טקסט</p>`);
+    const target = withEvaluationError(page.locator("#t"), new errors.TimeoutError("synthetic evaluation timeout"));
+    await expectSeen(target, "transient sample");
+  });
+
+  test("permanent sampling timeout fails and other evaluation errors surface", async ({ page }) => {
+    await load(page, `<p id="t">טקסט</p>`);
+    const locator = page.locator("#t");
+    const timedOut = withEvaluationError(locator, new errors.TimeoutError("synthetic evaluation timeout"), true);
+    await expect(expectSeen(timedOut, "never sampled", 1_500)).rejects.toThrow(/not sampled before locator evaluation timed out/);
+    const broken = withEvaluationError(locator, new Error("synthetic browser evaluation failure"));
+    await expect(expectSeen(broken, "broken evaluation")).rejects.toThrow(/synthetic browser evaluation failure/);
+  });
+
   test("a plain visible block is seen", async ({ page }) => {
     await load(page, `<p id="t">טקסט</p>`);
     expect(await seenState(page.locator("#t"))).toBe("ok");
