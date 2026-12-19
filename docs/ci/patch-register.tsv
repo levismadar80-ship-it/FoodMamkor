@@ -118,6 +118,7 @@ ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:
 golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
 meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
 meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)
+postgres-mirror	applied	.github/workflows/pr-checks.yml	mirror.gcr.io/library/postgres	2026-12-16	MEH-4440 staging red: Docker Hub 429; applied 16/12 by the Chrome keeper (9aeb1bb5, 9186de33, 583dfc43), sha256 of all three files checked
 codeql-advanced	applied	.github/workflows/codeql.yml	languages: ${{ matrix.language }}	2026-12-16	committed by the Chrome keeper, 2fed1bab0 (sha256 checked); Default setup turned off 16/12
 e2e-smart-select	pending	.github/workflows/e2e.yml	scripts/ci/e2e-select-specs.mjs --base	2026-12-15	MEH-4467, Sapir 15/12 «smart tests only»; apply after the 16/12 release
 merge-queue-batches	applied	.github/workflows/pr-checks.yml	mergify/merge-queue/	2026-12-16	MEH-4440 batches, re-based 16/12 (13/12 copy on #6464 never merged); Chrome keeper applies on feature/meh-4440-merge-queue-batches-v2
