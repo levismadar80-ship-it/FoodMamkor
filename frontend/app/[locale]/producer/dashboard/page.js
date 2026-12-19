@@ -17,6 +17,7 @@ import { warnClosedDayOrders } from "@/lib/closed-day-orders"; // MEH-3770
 import { getUpcomingHoliday } from "@/lib/holidays";
 import HolidayIcon from "@/components/HolidayIcon";
 import ProfileCompletenessCard from "@/components/ProfileCompletenessCard";
+import CustomerQuestionsCard from "@/components/producer/CustomerQuestionsCard";
 import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
@@ -895,6 +896,11 @@ export default function ProducerDashboardPage() {
           21/07). The card now mounts ONLY in the completenessFirst slot above
           (pending OR incomplete), where the green collapse still gives value
           ("סיימת הכל, מחכים לאישור" while complete-but-pending). */}
+
+      {/* MEH-4463 (15/12): once approved AND complete the checklist is gone,
+          and with it the questions customers ask. They come back here, in
+          the same slot, only while one is still open on the page. */}
+      {!completenessFirst && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} />}
 
       {/* MEH-2884 (audit item 5): the separate «פעילות אחרונה» card is gone —
           it showed the same 7-day views/WhatsApp numbers as the strip above,
