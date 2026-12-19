@@ -18,11 +18,7 @@
       "what": "ask the device for its location",
       "owner": "frontend/lib/locate-city.js",
       "signal": "navigator\\??\\.\\s*geolocation|\\[[\"']geolocation[\"']\\]|[\"']geolocation[\"']\\s+in\\s+(window\\.)?navigator|\\bgeolocation\\b[^=]*\\}\\s*=\\s*(window\\.)?navigator",
-      "known": [
-        {
-          "file": "frontend/app/[locale]/map/MapClient.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "scroll-lock",
