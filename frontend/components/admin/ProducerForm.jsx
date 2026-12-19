@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -126,7 +127,7 @@ function ProducerLicenseField({ form, categories, update }) {
         id="admin-producer-license"
         value={form.producer_license_number}
         onChange={(e) => update("producer_license_number", e.target.value)}
-        maxLength={20}
+        maxLength={SHARED.field_max.ProducerAdminCreate.producer_license_number}
         inputMode="numeric"
         dir="ltr"
       />
@@ -606,7 +607,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.secondary_phone_label")}
             value={form.secondary_phone_label}
-            maxLength={30}
+            {...serverTextLimit(SHARED.field_max.ProducerAdminCreate.secondary_phone_label)}
             onChange={(e) => update("secondary_phone_label", e.target.value)}
           />
           <Input
