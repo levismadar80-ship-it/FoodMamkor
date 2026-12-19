@@ -20,7 +20,7 @@
 * `preloadGsiWhenIdle` ב-`frontend/lib/use-google-sign-in.js` טוען את הסקריפט של Google מראש, מ-`frontend/components/LoginPromptModal.jsx`: רק לאורחת שאישרה את כל העוגיות (`hasFullCookieConsent`, כמו האנליטיקס). בלי אישור, הבקשה ל-Google יוצאת רק כשהיא פותחת את החלונית בעצמה (MEH-3744).
 * `frontend/lib/post-auth-return.js` — הדף שממנו לקוחה נרשמה באימייל, כדי שקישור האימות יחזיר אותה אליו (24 שעות, localStorage, MEH-3661).
 * `frontend/lib/claim-return.js` — בעלת עסק שנרשמת במייל מדף השיוך: הקוד הקצר של הקישור (`/c/<code>`) נשלח עם ההרשמה ונוסף לקישור האימות במייל (`&claim=`), ודף האימות מחזיר אותה ל-`/claim` מכל דפדפן (MEH-3975).
-* `frontend/lib/prehydration-flags-inline.js` — סקריפט inline ראשון ב-`<head>`: מסמן `data-cookie-answered` / `data-has-token` / `data-friday-mode` / `data-from-map` (MEH-3856) / `data-came-from-site` (MEH-3944, «→ חזרה» מהציור הראשון) / `data-theme` (MEH-4353, ערכת הצבעים שנבחרה) / `data-greeting` (MEH-4418, הברכה בשורה שמתחת לכותרת דף הבית לפי שעה או חג; השומר: `frontend/__tests__/HomeGreetingBeforePaint.test.jsx`) על `<html>` לפני ה-hydration, וחוסם שליחה נייטיבית של טופס `data-no-native-submit` (הסיסמה לא תגיע ל-URL). `/login` נבנה סטטי עם הטופס ב-HTML (MEH-2233).
+* `frontend/lib/prehydration-flags-inline.js` — סקריפט inline ראשון ב-`<head>`: מסמן `data-cookie-answered` / `data-has-token` / `data-friday-mode` / `data-from-map` (MEH-3856) / `data-came-from-site` (MEH-3944, «→ חזרה» מהציור הראשון) / `data-theme` (MEH-4353, ערכת הצבעים שנבחרה) / `data-greeting` (MEH-4418, ברכת חג בשורה שמתחת לכותרת דף הבית, ביום רגיל אין ברכה (ספיר 13/12); השומר: `frontend/__tests__/HomeGreetingBeforePaint.test.jsx`) על `<html>` לפני ה-hydration, וחוסם שליחה נייטיבית של טופס `data-no-native-submit` (הסיסמה לא תגיע ל-URL). `/login` נבנה סטטי עם הטופס ב-HTML (MEH-2233).
 * `frontend/lib/stream-settled.js` — ה-`AuthProvider` מפרסם את מצב הכניסה הראשון רק אחרי שכל חלקי הדף שהגיעו בהזרמה נחשפו. עדכון מוקדם יותר גרם ל-React לזרוק את ה-HTML מהשרת ולצייר את הדף שוב בדפדפן, ליד עותק מוסתר (MEH-3718). השומר: `frontend/e2e/flows/52-streamed-page-hydrates.spec.ts`.
 * `backend/app/services/one_time_secret.py` — המקום היחיד שמייצר, שומר ובודק סוד חד-פעמי: קישור איפוס סיסמה, קישור אימות מייל, קוד טלפון וקוד הזמנת בעלים. במסד נשמר רק hash (MEH-4258).
 * `backend/app/routers/users_me.py` + `backend/app/services/email_change_guard.py` — שינוי מייל: דורש סיסמה, 5 סיסמאות שגויות לשעה לכל חשבון, ומנתק את שאר המכשירים (MEH-3104, MEH-3425).
@@ -29,6 +29,7 @@
 **Flags.** ‏`WEBAUTHN_RP_ID` + `WEBAUTHN_ORIGIN` — ריקים = מפתח הגישה כבוי (מקומי, תצוגות vercel.app). ‏OAuth מושבת בחן כשה-client id לא מוגדר (`tests/test_oauth_unconfigured.py`).
 
 **טסטים**
+* `frontend/__tests__/PendingAction.test.js` — צריכת כוונה חד-פעמית, תאימות לכוונה ישנה ללא חותמת זמן, ותוקף חצי השעה (כולל הגבול ושעה עתידית).
 * `tests/test_meh3372_login_per_email_limit.py` · `tests/test_auth.py` · `tests/test_expansion_auth_jwt.py` · `tests/test_auth_email_notify.py`
 * `tests/test_meh3104_email_change_hardening.py` · `tests/test_meh3425_email_change_followup.py`
 * `tests/test_one_time_secrets.py` — קישור האיפוס והאימות עובדים והשורה מחזיקה רק hash, 5 ניחושים שגויים מבטלים קוד, ושומר שמונה כל עמודה בשם token/code (MEH-4258). `tests/test_otp_confirm_concurrency.py` — ניחושים במקביל לא עוקפים את מגבלת ה-5.

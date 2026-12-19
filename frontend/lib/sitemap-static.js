@@ -28,6 +28,8 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "/producers", priority: 0.8, changeFrequency: "daily" },
   // MEH-4406: the season hub, one evergreen URL.
   { path: "/producers/season", priority: 0.6, changeFrequency: "daily" },
+  // MEH-4615: every category under its department group («כל הקטגוריות»).
+  { path: "/categories", priority: 0.7, changeFrequency: "daily" },
   { path: "/about", priority: 0.6, changeFrequency: "monthly" },
   // MEH-875: secondary indexable landing routes (all under app/[locale]/).
   { path: "/about/process", priority: 0.5, changeFrequency: "monthly" },

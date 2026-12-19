@@ -16,7 +16,13 @@
  *           Every question has «לא רלוונטי לעסק שלנו» in its ⋮ menu; the choice is
  *           kept on the server (hooks/useDismissedHints.js) with «ביטול» right
  *           after, and the card's own «להחזיר את מה שהסתרתם» brings it back.
- * History:  MEH-4463, 08/12/2026. Upgrades 15/12/2026 (Sapir 8-9/12, after
+ *           One open question shows its hint, its line and its two actions;
+ *           the others are a row with the question and a caret. «לנסח תשובה
+ *           עם העוזרת» and «לכתוב את התשובה בעצמכם» are said once on the
+ *           screen, not under every row (MEH-4451, e2e 68-repeated-copy).
+ * History:  MEH-4463, 08/12/2026. 15/12: also its own card for a live,
+ *           complete business, which never sees the checklist it sits in.
+ *           Upgrades 15/12/2026 (Sapir 8-9/12, after
  *           Booking's property page score and check.mole-ai): «X מתוך Y» not a
  *           percentage, a line on what each answer gets the business with no
  *           promised numbers, filter questions first, topics with a count, and
@@ -27,11 +33,12 @@ import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
-import { CaretLeft, Check } from "@phosphor-icons/react";
+import { CaretDown, CaretLeft, CaretUp, Check } from "@phosphor-icons/react";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 
 const EDIT_HUB = "/producer/dashboard/edit";
@@ -59,10 +66,14 @@ export const QUESTION_HREF = {
 const NOT_RELEVANT_REASONS = ["dont_have", "not_asked", "already_answered"];
 
 /**
- * @param {{ producer: any, dh: ReturnType<typeof import("@/hooks/useDismissedHints").default> }} props
+ * @param {{ producer: any, dh: ReturnType<typeof import("@/hooks/useDismissedHints").default>, standalone?: boolean }} props
+ *   `standalone`: the card of its own on a live, complete business's
+ *   dashboard (producer/CustomerQuestionsCard.jsx) — no top rule, an h2.
  */
-export default function CustomerQuestions({ producer, dh }) {
+export default function CustomerQuestions({ producer, dh, standalone = false }) {
   const t = useTranslations("dashboard.producer.questions");
+  // The question the owner opened; none picked → the first one listed.
+  const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   // The business page's «שאלות נפוצות» already asks «איך משלמים?» — one key.
   const tChips = useTranslations("whatsapp.question_chips");
   const question = (/** @type {string} */ id) => (id === "payment" ? tChips("payment_q") : t(`items.${id}.q`));
@@ -77,10 +88,19 @@ export default function CustomerQuestions({ producer, dh }) {
   // An older server sends no asked list: count only what is missing then.
   const asked = dh.askedQuestions?.length ? dh.askedQuestions.filter(known) : missing;
   const done = (/** @type {string[]} */ ids) => ids.filter((id) => !missing.includes(id)).length;
+  // The open questions in the order they are listed; one of them is expanded.
+  const listed = QUESTION_TOPICS.flatMap((topic) => asked.filter((id) => topic.questions.includes(id) && missing.includes(id)));
+  // A lone question has no toggle, so keep its actions visible. With a
+  // choice of questions, "" still means the owner explicitly closed the row.
+  const active = listed.length === 1 ? listed[0] : picked === "" ? null : picked && listed.includes(picked) ? picked : listed[0];
 
   return (
-    <section className="mt-6 border-t border-border pt-5" data-testid="customer-questions" aria-labelledby="customer-questions-title">
-      <Heading level={3} size={4} id="customer-questions-title">
+    <section
+      className={standalone ? "" : "mt-6 border-t border-border pt-5"}
+      data-testid="customer-questions"
+      aria-labelledby="customer-questions-title"
+    >
+      <Heading level={standalone ? 2 : 3} size={4} id="customer-questions-title">
         {t("title")}
       </Heading>
       <p className="text-sm text-fg-muted mt-1">{t("sub")}</p>
@@ -111,7 +131,15 @@ export default function CustomerQuestions({ producer, dh }) {
             {open.length > 0 && (
               <ul className="mt-2 space-y-4">
                 {open.map((id) => (
-                  <QuestionRow key={id} id={id} t={t} question={question(id)} onDismiss={() => dh.hide(`question:${id}`)} />
+                  <QuestionRow
+                    key={id}
+                    id={id}
+                    t={t}
+                    question={question(id)}
+                    expanded={id === active}
+                    onToggle={listed.length > 1 ? () => setPicked(id === active ? "" : id) : null}
+                    onDismiss={() => dh.hide(`question:${id}`)}
+                  />
                 ))}
               </ul>
             )}
@@ -133,29 +161,48 @@ export default function CustomerQuestions({ producer, dh }) {
 }
 
 /**
- * One unanswered question: what is missing, what the answer gets the
- * business, the assistant (the default way, Sapir 8/12), and the field.
- * @param {{ id: string, t: (k: string) => string, question: string, onDismiss: () => void }} props
+ * One unanswered question. Expanded: what is missing, what the answer gets
+ * the business, the assistant (the default way, Sapir 8/12), and the field.
+ * Not expanded: the question and a caret to open it. With one open question
+ * there is nothing to choose, so it has no caret (`onToggle` null).
+ * @param {{ id: string, t: (k: string) => string, question: string, expanded: boolean, onToggle: (() => void) | null, onDismiss: () => void }} props
  */
-function QuestionRow({ id, t, question, onDismiss }) {
+function QuestionRow({ id, t, question, expanded, onToggle, onDismiss }) {
+  const Caret = expanded ? CaretUp : CaretDown;
   return (
     <li data-testid={`customer-question-${id}`} className="flex items-start gap-2">
       <span className="flex flex-1 flex-col gap-1">
-        <span className="text-sm font-medium text-text">{question}</span>
-        <span className="text-xs text-fg-muted">{t(`items.${id}.hint`)}</span>
-        <span className="text-xs text-text">{t(`why.${id}`)}</span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-          <Button variant="outlined" size="sm" onClick={() => openOwnerAssistant(`q_${id}`)}>
-            {t("ask_assistant")}
-          </Button>
-          <Link
-            href={QUESTION_HREF[id]}
-            className="inline-flex w-fit items-center gap-1 min-h-touch text-sm text-primary font-medium focus-ring rounded"
+        {onToggle ? (
+          <Pressable
+            onClick={onToggle}
+            aria-expanded={expanded}
+            aria-controls={expanded ? `customer-question-body-${id}` : undefined}
+            className="flex min-h-touch w-full items-center justify-between gap-2 text-start text-sm font-medium text-text focus-ring rounded"
           >
-            {t("answer")}
-            <CaretLeft size={14} aria-hidden="true" className="shrink-0 ltr:rotate-180" />
-          </Link>
-        </span>
+            <span>{question}</span>
+            <Caret size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />
+          </Pressable>
+        ) : (
+          <span className="text-sm font-medium text-text">{question}</span>
+        )}
+        {expanded && (
+          <span id={`customer-question-body-${id}`} className="flex flex-col gap-1">
+            <span className="text-xs text-fg-muted">{t(`items.${id}.hint`)}</span>
+            <span className="text-xs text-text">{t(`why.${id}`)}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Button variant="outlined" size="sm" onClick={() => openOwnerAssistant(`q_${id}`)}>
+                {t("ask_assistant")}
+              </Button>
+              <Link
+                href={QUESTION_HREF[id]}
+                className="inline-flex w-fit items-center gap-1 min-h-touch text-sm text-primary font-medium focus-ring rounded"
+              >
+                {t("answer")}
+                <CaretLeft size={14} aria-hidden="true" className="shrink-0 ltr:rotate-180" />
+              </Link>
+            </span>
+          </span>
+        )}
       </span>
       <DismissHintMenu item={question} onDismiss={onDismiss} testId={`customer-question-dismiss-${id}`} />
     </li>

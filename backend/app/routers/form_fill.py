@@ -48,6 +48,7 @@ from app.schemas.form_fill import (
     PricingFillOut,
 )
 from app.services import form_filler, pricing_reader
+from app.utils.db_worker import run_db_read_snapshot, run_db_worker_anyio
 
 router = APIRouter(tags=["producer-management"])
 
@@ -99,12 +100,23 @@ def _unavailable() -> NoReturn:
     raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
 
 
-async def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
-    """Both routes' read: 404 on an unknown form, 503 when the AI is off."""
+def _draft_choices(
+    db: Session, user: User, form: str, producer_id: UUID | None
+) -> dict[str, list[tuple[str, str]]]:
+    if producer_id is not None:
+        _business(db, producer_id)  # same 404 as the admin's save
     if form not in form_filler.forms():
         _unknown_form()
-    choices = {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
-    # The SDK is sync: off the event loop, as page_fill.py does.
+    return {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
+
+
+async def _draft(
+    db: Session, user: User, form: str, text: str, producer_id: UUID | None = None
+) -> FormFillOut:
+    """Keep the Session alive for DB reads; the provider only gets plain choices."""
+    choices = await run_db_read_snapshot(
+        db, _draft_choices, db, user, form, producer_id
+    )
     draft = await asyncio.to_thread(form_filler.fill, form, text, choices)
     if draft is None:
         _unavailable()
@@ -142,8 +154,7 @@ async def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-in
     from its post (MEH-3873 / MEH-4181). No save, as on the owner's route."""
     if form not in ADMIN_FORMS:
         _unknown_form()
-    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the admin's save
-    return await _draft(db, admin, form, body.text)
+    return await _draft(db, admin, form, body.text, producer_id)
 
 
 # MEH-3751 follow-up (04/12): «או העלו צילום של המודעה». A photo (or PDF) of
@@ -180,7 +191,9 @@ async def admin_read_post_image(
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> FormFillImageOut:
-    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the text route
+    # 404 «בית העסק לא נמצא», as the text route. MEH-4715: the read runs
+    # in the thread pool; this route stays async to await the upload.
+    await run_db_worker_anyio(_business, db, producer_id)
     return await _transcribe(file)
 
 

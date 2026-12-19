@@ -14,6 +14,7 @@ import VerifyBanner from "@/components/VerifyBanner";
 import FooterSlot from "@/components/FooterSlot";
 import BottomNav from "@/components/BottomNav";
 import Toaster from "@/components/Toaster";
+import ApiErrorCopyBridge from "@/components/ApiErrorCopyBridge";
 import CookieBanner from "@/components/CookieBanner";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import IosViewportPin from "@/components/IosViewportPin";
@@ -371,6 +372,7 @@ export default async function LocaleLayout({ children, params }) {
                 <FooterSlot year={israelYearOf(renderedAt)} />
                 <BottomNav />
                 <Toaster />
+                <ApiErrorCopyBridge />
                 <CookieBanner />
                 <CustomCursor />
                 <Suspense fallback={null}><ChatWidgetLazy /></Suspense>

@@ -148,7 +148,22 @@
 
 /* MEH-763: LTR-isolate numerals/ranges on RTL surfaces (counts, prices,
    distances, ratings) so digits + separators don't reorder under bidi. */
-.numeric { unicode-bidi: isolate; }
+.numeric { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+
+/* Vercel Web Interface Guidelines (15/12/2026 audit):
+   - a scroll inside a modal or sheet stops at its edge instead of scrolling
+     the page behind it (overscroll-behavior: contain), one rule for every
+     dialog rather than a class on each of the ~20 overlays;
+   - controls take a tap at once, without the double-tap-zoom wait. */
+:is([role="dialog"], [aria-modal="true"]),
+:is([role="dialog"], [aria-modal="true"]) :is(.overflow-y-auto, .overflow-auto, .overflow-y-scroll) {
+  overscroll-behavior: contain;
+}
+/* :where() keeps this at zero specificity, so a utility such as
+   `touch-none` (ProductOrganizer's drag handle) still wins. */
+:where(a, button, input, select, textarea, label, summary, [role="button"]) {
+  touch-action: manipulation;
+}
 
 /* The site focus ring (MEH-3060): a solid primary ring behind a white gap —
    the same look as inline `focus-visible:ring-2 ring-primary ring-offset-2`.
@@ -754,9 +769,6 @@ html[data-friday-mode] [data-friday-off] {
 [data-greeting-word] {
   display: none;
 }
-html[data-greeting="morning"] [data-greeting-word="morning"],
-html[data-greeting="afternoon"] [data-greeting-word="afternoon"],
-html[data-greeting="evening"] [data-greeting-word="evening"],
 html[data-greeting="shana_tova"] [data-greeting-word="shana_tova"],
 html[data-greeting="chag"] [data-greeting-word="chag"],
 html[data-greeting="chanuka"] [data-greeting-word="chanuka"],
