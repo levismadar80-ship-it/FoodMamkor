@@ -56,6 +56,10 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=Staging health
       - check-success=@github-actions/Repo guards
+      # `PR screenshots` (.github/workflows/pr-screenshots.yml) is NOT a
+      # queue condition yet (review on #6820, 19/12/2026): it becomes one in
+      # a follow-up PR, after a pilot on an ordinary UI PR and a backfill of
+      # the open ones. Until then rule 23's `Screenshots:` link stays the gate.
     merge_conditions:
       - check-success=Staging health
       - check-success=CI gate (required)
