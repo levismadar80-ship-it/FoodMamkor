@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-107 send sites · 104 on a single channel.
+108 send sites · 105 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -26,7 +26,7 @@
 | `routers/marketing.py` | `_send_newsletter_confirm` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_welcome` | מייל | בלי שורת עסק |
 | `routers/producer_claim.py` | `claim_producer` | מייל | בעלת העסק |
-| `routers/producer_owner_invite.py` | `accept_owner_invite` | מייל | בעלת העסק |
+| `routers/producer_owner_invite.py` | `_claim_and_create` | מייל | בעלת העסק |
 | `routers/producer_owner_invite_existing.py` | `accept_owner_invite_existing` | מייל | בעלת העסק |
 | `routers/report_info.py` | `report_producer_info` | מייל | בית עסק / מנהלת |
 | `routers/report_info.py` | `report_review` | מייל | בית עסק / מנהלת |
@@ -54,6 +54,7 @@
 | `services/auto_reply_watchdog.py` | `run_watchdog` | וואטסאפ | בלי שורת עסק |
 | `services/billing_start_signal.py` | `send_billing_start_signal` | מייל | בלי שורת עסק |
 | `services/booking_cancellations.py` | `send_owner_delisted` | מייל | בעלת העסק |
+| `services/business_push.py` | `push_new_order` | push | בית עסק / מנהלת |
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |

@@ -16,6 +16,7 @@
     "availability_confirmed_at",
     "availability_state",
     "avg_rating",
+    "bulk_offer",
     "by_arrangement",
     "categories",
     "cert_badges",
@@ -112,6 +113,7 @@
     "availability_confirmed_at",
     "availability_state",
     "avg_rating",
+    "bulk_offer",
     "by_arrangement",
     "categories",
     "cert_badges",
@@ -239,6 +241,13 @@
       "threshold_unit",
       "threshold_value"
     ],
+    "ProducerDetailOut.bulk_offer": [
+      "group_buy_id",
+      "min_units",
+      "price_per_unit",
+      "product_name",
+      "unit"
+    ],
     "ProducerDetailOut.categories": [
       "emoji",
       "id",
@@ -351,6 +360,13 @@
       "starts_at",
       "threshold_unit",
       "threshold_value"
+    ],
+    "ProducerListOut.bulk_offer": [
+      "group_buy_id",
+      "min_units",
+      "price_per_unit",
+      "product_name",
+      "unit"
     ],
     "ProducerListOut.categories": [
       "emoji",

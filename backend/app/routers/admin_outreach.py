@@ -147,6 +147,36 @@ def _kinds(db: Session, ids: set[UUID]) -> dict[UUID, str | None]:
     return {pid: kind for pid, kind in rows}
 
 
+def existing_lead(
+    db: Session, name: str | None, city: str | None
+) -> OutreachLead | None:
+    """The lead with the same name and city (case-insensitive), if any: the
+    soft-unique rule of `create_lead`, shared with the admin MCP preview."""
+    name_n = _norm(name)
+    if not name_n:
+        return None
+    return (
+        db.query(OutreachLead)
+        .filter(func.lower(OutreachLead.name) == name_n)
+        .filter(func.lower(func.coalesce(OutreachLead.city, "")) == _norm(city))
+        .first()
+    )
+
+
+def lead_values(data: OutreachLeadCreate) -> dict[str, Any]:
+    """The values a new lead is saved with: trimmed, «@» dropped from
+    Instagram, empty as None. The admin MCP preview shows exactly these."""
+    return {
+        "name": data.name.strip(),
+        "phone": (data.phone or "").strip() or None,
+        "instagram": (data.instagram or "").strip().lstrip("@") or None,
+        "website": (data.website or "").strip() or None,
+        "city": (data.city or "").strip() or None,
+        "category": (data.category or "").strip() or None,
+        "notes": data.notes,
+    }
+
+
 @router.post("", response_model=OutreachLeadOut, status_code=201)
 def create_lead(
     data: OutreachLeadCreate,
@@ -156,36 +186,18 @@ def create_lead(
     """Create a lead. Soft-unique on (lower(name), lower(city)) — returns
     409 with the existing lead's id when a duplicate is detected so the
     admin can navigate to it instead of creating a near-duplicate."""
-    name_n = _norm(data.name)
-    city_n = _norm(data.city)
-    if name_n:
-        existing = (
-            db.query(OutreachLead)
-            .filter(func.lower(OutreachLead.name) == name_n)
-            .filter(func.lower(func.coalesce(OutreachLead.city, "")) == city_n)
-            .first()
+    existing = existing_lead(db, data.name, data.city)
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error": "duplicate_lead",
+                "existing_id": str(existing.id),
+                "message": "ליד עם שם + עיר זה כבר קיים",
+            },
         )
-        if existing:
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "error": "duplicate_lead",
-                    "existing_id": str(existing.id),
-                    "message": "ליד עם שם + עיר זה כבר קיים",
-                },
-            )
 
-    lead = OutreachLead(
-        name=data.name.strip(),
-        phone=(data.phone or "").strip() or None,
-        instagram=(data.instagram or "").strip().lstrip("@") or None,
-        website=(data.website or "").strip() or None,
-        city=(data.city or "").strip() or None,
-        category=(data.category or "").strip() or None,
-        notes=data.notes,
-        source="manual",
-        status="new",
-    )
+    lead = OutreachLead(**lead_values(data), source="manual", status="new")
     db.add(lead)
     db.commit()
     db.refresh(lead)

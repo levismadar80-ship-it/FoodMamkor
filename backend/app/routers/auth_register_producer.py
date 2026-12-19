@@ -88,6 +88,7 @@ from app.schemas.schemas import (
     RegisterAck,
 )
 from app.utils.clock import utc_now
+from app.utils.db_worker import run_db_worker
 from app.routers.auth import (
     _REGISTER_ACK_DETAIL,
     _set_fingerprint_cookie,
@@ -213,6 +214,49 @@ async def register_producer(
             detail="יש לאשר את הצהרת הרישוי כדי להמשיך",
         )
 
+    # MEH-4715: every DB step below runs in a thread, off the event loop.
+    # The route is async only for HIBP and bcrypt on the new-account path.
+    farmer_stamp = await run_db_worker(_registration_checks, db, data)
+
+    if upgrade_path:
+        return await run_db_worker(
+            _upgrade_rows,
+            db,
+            data,
+            (cast(User, current_user), method, farmer_stamp),
+            (response, background_tasks),
+        )
+
+    # ---- NON-UPGRADE PATH (MEH-328 OWASP anti-enumeration) -------------
+    # 422 cases below are body-shape validation, not enumeration:
+    if not data.email or not data.name or not data.password:
+        raise HTTPException(
+            status_code=422,
+            detail="מייל, שם וסיסמה הם שדות חובה",
+        )
+
+    # MEH-328: timing-equalised. Both branches run validate_password
+    # (HIBP) + hash_password (bcrypt) before the existence lookup so
+    # response time doesn't fork on collision.
+    result = await validate_password(data.password)
+    if not result.ok:
+        raise HTTPException(status_code=422, detail={"failures": result.failures})
+    # MEH-457: bcrypt blocks ~50-200ms; off-loop required because the
+    # handler is async (validate_password awaits HIBP). MEH-328: also
+    # computed unconditionally — discarded on the collision branches.
+    pwd_hash = await asyncio.to_thread(hash_password, data.password)
+    return await run_db_worker(
+        _new_account_rows,
+        db,
+        data,
+        (method, farmer_stamp, pwd_hash),
+        (response, background_tasks),
+    )
+
+
+def _registration_checks(db: Session, data: ProducerRegister) -> Any:
+    """The 422 checks that read the database, on both paths; returns the
+    grower-declaration stamp (MEH-4715: runs in a thread)."""
     # MEH-530: 422s with Hebrew copy if any selected category requires a
     # license and the body didn't supply one. Same input-validation
     # classification as the contact-method checks above.
@@ -238,301 +282,301 @@ async def register_producer(
     # MEH-4423 (review F3): a stand in a town with no known centre would have
     # no point on the map — refused here, before any row is written.
     market_stand_centroids(db, data.market_stands)
+    return farmer_stamp
 
-    if upgrade_path:
-        # ---- UPGRADE PATH (UNCHANGED in MEH-328) -----------------------
-        # Authenticated user upgrading to producer. No enumeration vector —
-        # the caller already proved control of the account. Still returns
-        # a token + whatsapp_sent so the dashboard flow keeps working.
-        # MEH-2322: lock and re-read the account row before the checks below —
-        # the same pattern as producer_claim.claim_producer. `current_user` was
-        # read before any lock, so this path and an owner-claim (or a second
-        # register) racing on one account would both see producer_id=None and
-        # the later commit would overwrite the earlier link, leaving one
-        # business owned by nobody. Lock order user → producer, as in the claim
-        # route, so the two cannot deadlock.
-        # DO NOT drop populate_existing() — without it the identity-mapped
-        # `current_user` comes back with its stale attributes.
-        user = (
-            db.query(User)
-            .filter(User.id == cast(User, current_user).id)  # upgrade_path ⇒ not None
-            .with_for_update()
-            .populate_existing()
-            .first()
-        )
-        if user is None:  # deleted between authentication and the lock
-            raise HTTPException(status_code=401, detail="משתמש לא נמצא")
-        # MEH-669: admin accounts must never self-upgrade to producer.
-        # Without this guard, line `user.role = "producer"` below silently
-        # demotes the admin and locks them out of /admin (vertical privilege
-        # loss — OWASP A01 Broken Access Control). Separation-of-duties:
-        # admins use a dedicated account, never their daily-work account.
-        if user.role == "admin":
-            raise HTTPException(
-                status_code=403,
-                detail="מנהלת מערכת לא יכולה להירשם כבית עסק. אנא צרי חשבון נפרד עם כתובת מייל אחרת.",
-            )
-        # Check both: producer_id (current link) and is_producer (durable flag).
-        # is_producer stays True even if an admin manually clears producer_id,
-        # preventing silent re-registration without an explicit admin reset.
-        if user.producer_id or user.is_producer:
-            raise HTTPException(status_code=409, detail="כבר יש עסק רשום בחשבון זה")
 
-        producer = Producer(
-            name=data.producer_name,
-            description=data.description,
-            short_description=data.short_description,
-            city=data.city,
-            address=data.address,
-            lat=data.lat,
-            lng=data.lng,
-            phone=data.phone,
-            instagram=data.instagram,
-            website=data.website,
-            external_order_form=data.external_order_form,  # MEH-2938
-            primary_contact_method=method,
-            contact_email=data.contact_email,
-            producer_license_number=data.producer_license_number,
-            # MEH-1471: self-reported attribution captured at the final
-            # registration step. Schema-validated (allowed-key set / bleach);
-            # persisted verbatim. NULL when the field is absent (upgrade path).
-            referral_source=data.referral_source,
-            referral_source_other=data.referral_source_other,
-            # MEH-759 (ADR-022 gate 2): stamp the binding declaration. Guard
-            # above guarantees declaration_accepted is True here.
-            declared_at=datetime.now(timezone.utc),
-            declaration_version=DECLARATION_VERSION,
-            **farmer_stamp,  # MEH-2923: grower declaration, its own record
-            # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
-            **consent_columns(data.social_consent, "register"),
-            # MEH-2100: registration creates a DRAFT, not a queue entry. The
-            # business is invisible to the admin review queue until the owner
-            # presses "שליחה לבדיקה" (POST /producers/me/submit-for-review),
-            # which is also where the 3-business-day SLA starts.
-            #
-            # This is the UPGRADE branch, and it is the one every OAuth signup
-            # lands on, so it is one of the creation sites that had to move
-            # together — the others are the new-email branch below and
-            # producer_queries.create_producer_with_relations (POST /producers,
-            # deleted by MEH-4139; admin create in admin.py starts approved/draft).
-            # Any site left writing a queue status would be a hole straight
-            # past the submit gate.
-            #
-            # The queue status this branch used to write, `pending_whatsapp`,
-            # was kept alive through the Expand phase (ADR-007) and then
-            # removed in MEH-2124 — the Contract phase — once it was confirmed
-            # that no row had ever held it.
-            status="draft",
-            # MEH-1838 chunk A: delivery shape, previously never captured at
-            # registration — every producer landed on the column defaults
-            # (physical-only) regardless of what the business actually is.
-            # delivery_cities is deliberately NOT written here — Phase 0 found
-            # MEH-903 A already retired that flat column (admin.py:427-429,
-            # :486-489 pop it out on both create and update); producer_listing.py
-            # :258's delivery-city match reads delivery_areas rows exclusively.
-            # The city list is instead folded into the delivery_areas write
-            # below, the same live mechanism admin.py/producer_me.py's own
-            # _apply_delivery_cities use for a flat city list.
-            # MEH-2460: organizer vs business (ADR-036); the schema already
-            # normalised an organizer's location/license fields.
-            kind=data.kind,
-            has_physical_location=data.has_physical_location,
-            offers_delivery=data.offers_delivery,
-            by_arrangement=data.by_arrangement,  # MEH-2447
-            delivery_nationwide=data.delivery_nationwide,
-            sells_at_markets=data.sells_at_markets,  # MEH-4423
-        )
-        db.add(producer)
-        db.flush()
-        # MEH-1297: payload order = stored order; position advances only on a
-        # valid category so it stays contiguous when an invalid id is skipped.
-        _pos = 0
-        for cid in data.category_ids:
-            cat = db.query(Category).filter(Category.id == cid).first()
-            if cat:
-                db.add(
-                    ProducerCategory(
-                        producer_id=producer.id, category_id=cid, position=_pos
-                    )
-                )
-                _pos += 1
-        # MEH-1921: the areas and the `offers_delivery` declaration are written
-        # by one owner — this loop used to omit the flag, so a business that
-        # registered WITH delivery areas was excluded from the משלוח chip by
-        # the MEH-1848 conjunct. Same call in the new-email branch below.
-        # MEH-1838 chunk A: data.delivery_cities (the new flat city-list field)
-        # is folded in here as bare DeliveryAreaCreate(city=...) rows — same
-        # shape _apply_delivery_cities (admin.py/producer_me.py) builds for the
-        # identical input, so a nationwide vs. city-list registration is
-        # visible to the same delivery_areas.any() match producer_listing.py
-        # uses for every other producer.
-        delivery_areas = list(data.delivery_areas) + [
-            DeliveryAreaCreate(city=c) for c in data.delivery_cities if c and c.strip()
-        ]
-        persist_registration_delivery_areas(db, producer, delivery_areas)
-        # MEH-1939 (MEH-1938 chunk 1): dual-write the primary branch location.
-        # This is the UPGRADE branch, and it is the one every OAuth signup
-        # lands on — `/auth/register/producer/oauth` creates a consumer and a
-        # token only, never a Producer (its docstring, :865-871), so the
-        # Google/Apple journey finishes here as an already-authenticated user.
-        # Both branches of this route therefore need the call; covering only
-        # the new-email one below would leave OAuth signups with no location.
-        create_primary_branch_location(db, producer)
-        create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
-        # Link producer to existing user, upgrade role + flag.
-        user.producer_id = producer.id
-        user.role = "producer"  # type: ignore[assignment]
-        user.is_producer = True  # type: ignore[assignment]
-        # MEH-3526: an owner is no longer someone else's order staff.
-        # MEH-4138: pending invites to the address end too, but only for a
-        # proven address; an unverified one ends them at verify_email.
-        end_staff_membership(
-            db, user.id, str(user.email) if user.email_verified else None
-        )
-        # MEH-1995: the upgrade path collects ToS consent exactly like the two
-        # account-creation paths — the checkbox renders in the STORY step with
-        # no isUpgrade condition and hard-gates submit
-        # (RegisterProducerClient.jsx:1553-1566, :1630-1633), and the flag rides
-        # the shared body object above `if (!isUpgrade)` (:572, :575). Missing
-        # this stamp meant a consent event that provably happened, and was
-        # transmitted, recorded as NULL — i.e. the DB asserting "no record" about
-        # an acceptance the user was *forced* to give. That is the exact evidence
-        # gap this ticket exists to close, so leaving it here would have shipped
-        # the bug inside its own fix. The sibling licensing declaration already
-        # stamps both paths (declared_at at :543 upgrade / :662 new), which is
-        # the house precedent this now matches.
-        #
-        # Guarded on the flag and never nulled: this user may already carry a
-        # consumer-registration consent, and an absent/False flag must leave that
-        # record intact rather than erase it. A True flag overwrites with the
-        # newer acceptance — which is an evidentiary gain, since terms_version
-        # then names the wording actually agreed to most recently.
-        if data.terms_accepted:
-            user.terms_accepted_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-            user.terms_version = TERMS_VERSION  # type: ignore[assignment]
-        mark_lead_registered(db, data.prefill_token)  # MEH-3026 F11
-        db.commit()
-        db.refresh(user)
-        # MEH-3258: she now owns a business — her reviews on it and on
-        # businesses sharing its categories leave the public rating.
-        recompute_after_owner_linked(db, user.id)
-        db.refresh(user)
-
-        # Capture producer primitives NOW — expire_on_commit=True means ORM
-        # attributes are expired after commit, and FastAPI closes the session
-        # before background tasks run.
-        p_name = producer.name
-        p_phone = producer.phone
-        p_id = producer.id
-        # MEH-2952: a test business or a test account → its sends are dropped.
-        p_test = bool(producer.is_test or user.is_test)
-        # MEH-2100: the ADMIN ping does NOT fire here any more. Registration
-        # now creates a draft, which is absent from the admin's default queue
-        # — so "בית עסק חדש … לאישור: /admin" would send her to a view the
-        # business is not in. The identical call now lives in
-        # producer_me.submit_for_review, i.e. at the moment it is true.
-        # Sapir's call, 16/08, after the CI reviewer raised the double-ping.
-        #
-        # notify_producer_registered (to the OWNER) stays: "we got your
-        # registration" is still accurate, and it is the message that tells
-        # her to go finish the profile.
-        background_tasks.add_task(
-            notify_producer_registered,
-            p_name,  # type: ignore[arg-type]
-            p_phone,  # type: ignore[arg-type]
-            test_cause=p_test,
-        )
-        # MEH-509 PR3: Anthropic-Haiku-backed risk score. Fail-open;
-        # signup is never blocked by Anthropic latency or errors.
-        background_tasks.add_task(score_producer, p_id)  # type: ignore[arg-type]
-        # MEH-3884: the admin hears about every existing business that shares a
-        # phone or an email with this one (owned or not, any status). The
-        # business is already created; this never blocks or fails signup.
-        queue_identity_alerts(
-            db,
-            background_tasks,
-            p_id,  # type: ignore[arg-type]
-            AlertContext("signup", test_cause=p_test),
-        )
-        # MEH-1553: no VERIFY email on the upgrade path. Verification is NOT
-        # enforced here — a logged-in but *unverified* consumer can still add
-        # producer capability (the guard above only requires a valid JWT).
-        # That unverified state is covered downstream by the verify banner
-        # (VerifyBanner.jsx) and the require_verified_producer dep (auth.py),
-        # not by this handler. That decision stands.
-        #
-        # MEH-1806 amendment: the WELCOME email now fires HERE, and this is the
-        # single place a producer welcome is sent on the OAuth journey.
-        #
-        # The omission was never argued. The comment above previously read "no
-        # verify/welcome email"; the commit that wrote it (d521ea5e) describes
-        # its own purpose as correcting a claim about *verification*, and
-        # nothing in it — or anywhere else — reasons about the welcome. It was
-        # carried along by the wording, not decided.
-        #
-        # It had a real cost: this is the branch every OAuth business owner
-        # lands on (register_producer_oauth creates the account, Step 2 upgrades
-        # it), so she got no email setting the "up to 3 business days for admin
-        # approval" expectation and no dashboard link. She did get the CONSUMER
-        # welcome from Step 0 — the wrong audience entirely — which is why the
-        # fix was not simply "add a send here": that Step 0 send is removed in
-        # the same change (see register_producer_oauth), leaving exactly one
-        # welcome per producer signup instead of two contradictory ones.
-        #
-        # The WhatsApp welcome is not a substitute — it fires only when a phone
-        # AND WhatsApp creds are configured, which is exactly the
-        # `whatsapp_expected` bool computed just below.
-        #
-        # Fires for consumer-upgrades too, not only OAuth ones: both just
-        # became producers, and the producer copy is correct for both. A
-        # long-standing consumer who upgrades keeps the consumer welcome she
-        # received at her own signup — that one was correct when it was sent,
-        # and this is a second, different event.
-        #
-        # Fail-open, like every other send — signup must never block on email.
-        background_tasks.add_task(
-            _send_welcome_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
-            "producer",
-            test_cause=p_test,
-        )
-
-        whatsapp_expected = bool(
-            p_phone
-            and settings.whatsapp_phone_number_id
-            and settings.whatsapp_access_token
-        )
-        fp = generate_fingerprint()
-        _set_refresh_cookie(response, user)
-        _set_fingerprint_cookie(response, fp)
-        return ProducerRegistrationResponse(
-            access_token=create_access_token(
-                user.id,  # type: ignore[arg-type]
-                user.token_version,  # type: ignore[arg-type]
-                fingerprint_hash=hash_fingerprint(fp),
-            ),
-            whatsapp_sent=whatsapp_expected,
-        )
-
-    # ---- NON-UPGRADE PATH (MEH-328 OWASP anti-enumeration) -------------
-    # 422 cases below are body-shape validation, not enumeration:
-    if not data.email or not data.name or not data.password:
+def _upgrade_rows(
+    db: Session,
+    data: ProducerRegister,
+    who: tuple[User, str, Any],
+    reply: tuple[Response, BackgroundTasks],
+) -> ProducerRegistrationResponse:
+    """UPGRADE PATH: a signed-in account becomes a business (MEH-4715: runs
+    in a thread)."""
+    current_user, method, farmer_stamp = who
+    response, background_tasks = reply
+    # ---- UPGRADE PATH (UNCHANGED in MEH-328) -----------------------
+    # Authenticated user upgrading to producer. No enumeration vector —
+    # the caller already proved control of the account. Still returns
+    # a token + whatsapp_sent so the dashboard flow keeps working.
+    # MEH-2322: lock and re-read the account row before the checks below —
+    # the same pattern as producer_claim.claim_producer. `current_user` was
+    # read before any lock, so this path and an owner-claim (or a second
+    # register) racing on one account would both see producer_id=None and
+    # the later commit would overwrite the earlier link, leaving one
+    # business owned by nobody. Lock order user → producer, as in the claim
+    # route, so the two cannot deadlock.
+    # DO NOT drop populate_existing() — without it the identity-mapped
+    # `current_user` comes back with its stale attributes.
+    user = (
+        db.query(User)
+        .filter(User.id == current_user.id)
+        .with_for_update()
+        .populate_existing()
+        .first()
+    )
+    if user is None:  # deleted between authentication and the lock
+        raise HTTPException(status_code=401, detail="משתמש לא נמצא")
+    # MEH-669: admin accounts must never self-upgrade to producer.
+    # Without this guard, line `user.role = "producer"` below silently
+    # demotes the admin and locks them out of /admin (vertical privilege
+    # loss — OWASP A01 Broken Access Control). Separation-of-duties:
+    # admins use a dedicated account, never their daily-work account.
+    if user.role == "admin":
         raise HTTPException(
-            status_code=422,
-            detail="מייל, שם וסיסמה הם שדות חובה",
+            status_code=403,
+            detail="מנהלת מערכת לא יכולה להירשם כבית עסק. אנא צרי חשבון נפרד עם כתובת מייל אחרת.",
         )
+    # Check both: producer_id (current link) and is_producer (durable flag).
+    # is_producer stays True even if an admin manually clears producer_id,
+    # preventing silent re-registration without an explicit admin reset.
+    if user.producer_id or user.is_producer:
+        raise HTTPException(status_code=409, detail="כבר יש עסק רשום בחשבון זה")
 
-    # MEH-328: timing-equalised. Both branches run validate_password
-    # (HIBP) + hash_password (bcrypt) before the existence lookup so
-    # response time doesn't fork on collision.
-    result = await validate_password(data.password)
-    if not result.ok:
-        raise HTTPException(status_code=422, detail={"failures": result.failures})
-    # MEH-457: bcrypt blocks ~50-200ms; off-loop required because the
-    # handler is async (validate_password awaits HIBP). MEH-328: also
-    # computed unconditionally — discarded on the collision branches.
-    pwd_hash = await asyncio.to_thread(hash_password, data.password)
+    producer = Producer(
+        name=data.producer_name,
+        description=data.description,
+        short_description=data.short_description,
+        city=data.city,
+        address=data.address,
+        lat=data.lat,
+        lng=data.lng,
+        phone=data.phone,
+        instagram=data.instagram,
+        website=data.website,
+        external_order_form=data.external_order_form,  # MEH-2938
+        primary_contact_method=method,
+        contact_email=data.contact_email,
+        producer_license_number=data.producer_license_number,
+        # MEH-1471: self-reported attribution captured at the final
+        # registration step. Schema-validated (allowed-key set / bleach);
+        # persisted verbatim. NULL when the field is absent (upgrade path).
+        referral_source=data.referral_source,
+        referral_source_other=data.referral_source_other,
+        # MEH-759 (ADR-022 gate 2): stamp the binding declaration. Guard
+        # above guarantees declaration_accepted is True here.
+        declared_at=datetime.now(timezone.utc),
+        declaration_version=DECLARATION_VERSION,
+        **farmer_stamp,  # MEH-2923: grower declaration, its own record
+        # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
+        **consent_columns(data.social_consent, "register"),
+        # MEH-2100: registration creates a DRAFT, not a queue entry. The
+        # business is invisible to the admin review queue until the owner
+        # presses "שליחה לבדיקה" (POST /producers/me/submit-for-review),
+        # which is also where the 3-business-day SLA starts.
+        #
+        # This is the UPGRADE branch, and it is the one every OAuth signup
+        # lands on, so it is one of the creation sites that had to move
+        # together — the others are the new-email branch below and
+        # producer_queries.create_producer_with_relations (POST /producers,
+        # deleted by MEH-4139; admin create in admin.py starts approved/draft).
+        # Any site left writing a queue status would be a hole straight
+        # past the submit gate.
+        #
+        # The queue status this branch used to write, `pending_whatsapp`,
+        # was kept alive through the Expand phase (ADR-007) and then
+        # removed in MEH-2124 — the Contract phase — once it was confirmed
+        # that no row had ever held it.
+        status="draft",
+        # MEH-1838 chunk A: delivery shape, previously never captured at
+        # registration — every producer landed on the column defaults
+        # (physical-only) regardless of what the business actually is.
+        # delivery_cities is deliberately NOT written here — Phase 0 found
+        # MEH-903 A already retired that flat column (admin.py:427-429,
+        # :486-489 pop it out on both create and update); producer_listing.py
+        # :258's delivery-city match reads delivery_areas rows exclusively.
+        # The city list is instead folded into the delivery_areas write
+        # below, the same live mechanism admin.py/producer_me.py's own
+        # _apply_delivery_cities use for a flat city list.
+        # MEH-2460: organizer vs business (ADR-036); the schema already
+        # normalised an organizer's location/license fields.
+        kind=data.kind,
+        has_physical_location=data.has_physical_location,
+        offers_delivery=data.offers_delivery,
+        by_arrangement=data.by_arrangement,  # MEH-2447
+        delivery_nationwide=data.delivery_nationwide,
+        sells_at_markets=data.sells_at_markets,  # MEH-4423
+    )
+    db.add(producer)
+    db.flush()
+    # MEH-1297: payload order = stored order; position advances only on a
+    # valid category so it stays contiguous when an invalid id is skipped.
+    _pos = 0
+    for cid in data.category_ids:
+        cat = db.query(Category).filter(Category.id == cid).first()
+        if cat:
+            db.add(
+                ProducerCategory(
+                    producer_id=producer.id, category_id=cid, position=_pos
+                )
+            )
+            _pos += 1
+    # MEH-1921: the areas and the `offers_delivery` declaration are written
+    # by one owner — this loop used to omit the flag, so a business that
+    # registered WITH delivery areas was excluded from the משלוח chip by
+    # the MEH-1848 conjunct. Same call in the new-email branch below.
+    # MEH-1838 chunk A: data.delivery_cities (the new flat city-list field)
+    # is folded in here as bare DeliveryAreaCreate(city=...) rows — same
+    # shape _apply_delivery_cities (admin.py/producer_me.py) builds for the
+    # identical input, so a nationwide vs. city-list registration is
+    # visible to the same delivery_areas.any() match producer_listing.py
+    # uses for every other producer.
+    delivery_areas = list(data.delivery_areas) + [
+        DeliveryAreaCreate(city=c) for c in data.delivery_cities if c and c.strip()
+    ]
+    persist_registration_delivery_areas(db, producer, delivery_areas)
+    # MEH-1939 (MEH-1938 chunk 1): dual-write the primary branch location.
+    # This is the UPGRADE branch, and it is the one every OAuth signup
+    # lands on — `/auth/register/producer/oauth` creates a consumer and a
+    # token only, never a Producer (its docstring, :865-871), so the
+    # Google/Apple journey finishes here as an already-authenticated user.
+    # Both branches of this route therefore need the call; covering only
+    # the new-email one below would leave OAuth signups with no location.
+    create_primary_branch_location(db, producer)
+    create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
+    # Link producer to existing user, upgrade role + flag.
+    user.producer_id = producer.id
+    user.role = "producer"  # type: ignore[assignment]
+    user.is_producer = True  # type: ignore[assignment]
+    # MEH-3526: an owner is no longer someone else's order staff.
+    # MEH-4138: pending invites to the address end too, but only for a
+    # proven address; an unverified one ends them at verify_email.
+    end_staff_membership(db, user.id, str(user.email) if user.email_verified else None)
+    # MEH-1995: the upgrade path collects ToS consent exactly like the two
+    # account-creation paths — the checkbox renders in the STORY step with
+    # no isUpgrade condition and hard-gates submit
+    # (RegisterProducerClient.jsx:1553-1566, :1630-1633), and the flag rides
+    # the shared body object above `if (!isUpgrade)` (:572, :575). Missing
+    # this stamp meant a consent event that provably happened, and was
+    # transmitted, recorded as NULL — i.e. the DB asserting "no record" about
+    # an acceptance the user was *forced* to give. That is the exact evidence
+    # gap this ticket exists to close, so leaving it here would have shipped
+    # the bug inside its own fix. The sibling licensing declaration already
+    # stamps both paths (declared_at at :543 upgrade / :662 new), which is
+    # the house precedent this now matches.
+    #
+    # Guarded on the flag and never nulled: this user may already carry a
+    # consumer-registration consent, and an absent/False flag must leave that
+    # record intact rather than erase it. A True flag overwrites with the
+    # newer acceptance — which is an evidentiary gain, since terms_version
+    # then names the wording actually agreed to most recently.
+    if data.terms_accepted:
+        user.terms_accepted_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        user.terms_version = TERMS_VERSION  # type: ignore[assignment]
+    mark_lead_registered(db, data.prefill_token)  # MEH-3026 F11
+    db.commit()
+    db.refresh(user)
+    # MEH-3258: she now owns a business — her reviews on it and on
+    # businesses sharing its categories leave the public rating.
+    recompute_after_owner_linked(db, user.id)
+    db.refresh(user)
+
+    # Capture producer primitives NOW — expire_on_commit=True means ORM
+    # attributes are expired after commit, and FastAPI closes the session
+    # before background tasks run.
+    p_name = producer.name
+    p_phone = producer.phone
+    p_id = producer.id
+    # MEH-2952: a test business or a test account → its sends are dropped.
+    p_test = bool(producer.is_test or user.is_test)
+    # MEH-2100: the ADMIN ping does NOT fire here any more. Registration
+    # now creates a draft, which is absent from the admin's default queue
+    # — so "בית עסק חדש … לאישור: /admin" would send her to a view the
+    # business is not in. The identical call now lives in
+    # producer_me.submit_for_review, i.e. at the moment it is true.
+    # Sapir's call, 16/08, after the CI reviewer raised the double-ping.
+    #
+    # notify_producer_registered (to the OWNER) stays: "we got your
+    # registration" is still accurate, and it is the message that tells
+    # her to go finish the profile.
+    background_tasks.add_task(
+        notify_producer_registered,
+        p_name,  # type: ignore[arg-type]
+        p_phone,  # type: ignore[arg-type]
+        test_cause=p_test,
+    )
+    # MEH-509 PR3: Anthropic-Haiku-backed risk score. Fail-open;
+    # signup is never blocked by Anthropic latency or errors.
+    background_tasks.add_task(score_producer, p_id)  # type: ignore[arg-type]
+    # MEH-3884: the admin hears about every existing business that shares a
+    # phone or an email with this one (owned or not, any status). The
+    # business is already created; this never blocks or fails signup.
+    queue_identity_alerts(
+        db,
+        background_tasks,
+        p_id,  # type: ignore[arg-type]
+        AlertContext("signup", test_cause=p_test),
+    )
+    # MEH-1553: no VERIFY email on the upgrade path. Verification is NOT
+    # enforced here — a logged-in but *unverified* consumer can still add
+    # producer capability (the guard above only requires a valid JWT).
+    # That unverified state is covered downstream by the verify banner
+    # (VerifyBanner.jsx) and the require_verified_producer dep (auth.py),
+    # not by this handler. That decision stands.
+    #
+    # MEH-1806 amendment: the WELCOME email now fires HERE, and this is the
+    # single place a producer welcome is sent on the OAuth journey.
+    #
+    # The omission was never argued. The comment above previously read "no
+    # verify/welcome email"; the commit that wrote it (d521ea5e) describes
+    # its own purpose as correcting a claim about *verification*, and
+    # nothing in it — or anywhere else — reasons about the welcome. It was
+    # carried along by the wording, not decided.
+    #
+    # It had a real cost: this is the branch every OAuth business owner
+    # lands on (register_producer_oauth creates the account, Step 2 upgrades
+    # it), so she got no email setting the "up to 3 business days for admin
+    # approval" expectation and no dashboard link. She did get the CONSUMER
+    # welcome from Step 0 — the wrong audience entirely — which is why the
+    # fix was not simply "add a send here": that Step 0 send is removed in
+    # the same change (see register_producer_oauth), leaving exactly one
+    # welcome per producer signup instead of two contradictory ones.
+    #
+    # The WhatsApp welcome is not a substitute — it fires only when a phone
+    # AND WhatsApp creds are configured, which is exactly the
+    # `whatsapp_expected` bool computed just below.
+    #
+    # Fires for consumer-upgrades too, not only OAuth ones: both just
+    # became producers, and the producer copy is correct for both. A
+    # long-standing consumer who upgrades keeps the consumer welcome she
+    # received at her own signup — that one was correct when it was sent,
+    # and this is a second, different event.
+    #
+    # Fail-open, like every other send — signup must never block on email.
+    background_tasks.add_task(
+        _send_welcome_email,
+        user.email,  # type: ignore[arg-type]
+        user.name,  # type: ignore[arg-type]
+        "producer",
+        test_cause=p_test,
+    )
+
+    whatsapp_expected = bool(
+        p_phone and settings.whatsapp_phone_number_id and settings.whatsapp_access_token
+    )
+    fp = generate_fingerprint()
+    _set_refresh_cookie(response, user)
+    _set_fingerprint_cookie(response, fp)
+    return ProducerRegistrationResponse(
+        access_token=create_access_token(
+            user.id,  # type: ignore[arg-type]
+            user.token_version,  # type: ignore[arg-type]
+            fingerprint_hash=hash_fingerprint(fp),
+        ),
+        whatsapp_sent=whatsapp_expected,
+    )
+
+
+def _new_account_rows(
+    db: Session,
+    data: ProducerRegister,
+    signup: tuple[str, Any, str],
+    reply: tuple[Response, BackgroundTasks],
+) -> RegisterAck:
+    """NON-UPGRADE PATH after the password checks (MEH-4715: runs in a
+    thread)."""
+    method, farmer_stamp, pwd_hash = signup
+    response, background_tasks = reply
 
     existing_user = user_by_email(db, data.email)
     if existing_user is None:
@@ -644,7 +688,7 @@ async def register_producer(
         # MEH-4104: a parallel signup with this email may have committed
         # since the lookup above. The rollback inside also drops the flushed
         # producer, so no ownerless business is left; same ack, not a 500.
-        if not commit_new_signup(db, data.email):
+        if not commit_new_signup(db, cast(str, data.email)):  # route 422s a missing one
             set_signup_marker(response, None)
             return RegisterAck(detail=_REGISTER_ACK_DETAIL)
         db.refresh(user)
