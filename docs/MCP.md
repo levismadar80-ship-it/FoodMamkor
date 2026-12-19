@@ -727,6 +727,49 @@ connection's account; no tool takes a user, a name or a phone.
   (both on the site).
 | Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
+## Token budget: rules for every tool (Topaz 19/12/2026)
+
+Every word a tool sends is paid for on every call. A new or changed tool
+follows these, from Anthropic's «Writing effective tools for agents» and what
+large servers (GitHub, Cloudflare) did:
+
+1. **The answer is the cost, not the description.** Claude Code sends the
+   model only `name`, `description` and `inputSchema`; `outputSchema` (our
+   field docs) never reaches it. So a field whose meaning matters goes in the
+   tool's `description` or in the answer itself, not only in
+   `mcp_output_docs.py`.
+2. **Size budget.** An answer stays under `MAX_RESULT_BYTES` (20 KB,
+   `services/mcp_protocol.py`). The test suite fails any tool call over it;
+   production logs `mcp result over budget`.
+3. **Page by default.** Lists take `limit` (small default) and return
+   `next_cursor` / `next_offset`; never «all rows».
+4. **Only fields the model acts on.** No internal ids it can't use, no image
+   sizes or MIME types, no copy of what an earlier field says.
+5. **Nulls.** A read tool (`readOnlyHint`) drops null fields inside its
+   answer. A null that is an answer («no limit», «free», «every day») stays:
+   its line in `mcp_output_docs.py` says so in words `_MEANINGFUL_NULL`
+   knows; add the word there if it is new. `[]` (none) is never dropped.
+6. **Write tools answer in full.** A preview's null means «will be cleared»
+   and must show; write tools are never compacted.
+7. **Short errors that say what to fix.** One sentence and the allowed
+   values; `ERROR_TEXT_MAX` caps the length.
+8. **Fewer, wider tools.** Before adding a tool, check whether an argument
+   on an existing one does it; a client without tool search loads every
+   definition up front.
+9. **Descriptions: what it does, when to use it, the one safety rule.**
+   Not the field list (that is the answer) and not the history (that is the
+   code comment).
+
+10. **Card fields stay out of the text.** A tool drawn as an MCP Apps card
+    sends `image`, `lat`, `lng` in `structuredContent` (the card) and not in
+    the text the model reads (`_CARD_ONLY_FIELDS`).
+11. **Fewer tools on request.** `?tools=read` on the server URL lists only
+    the read-only tools, `?tools=a,b` only those names (as GitHub's server
+    does), for a client without tool search. Calls still reach every tool.
+12. **Measure.** `scripts/mcp/agent_questions.py` prints the tokens each real
+    question cost, beside right/wrong (the eval step of Anthropic's
+    mcp-builder skill). Run it before and after a change to the tools.
+
 ## Decisions and why
 
 - **The route reads the body; the SDK gets it replayed (outage 07/12/2026).**
