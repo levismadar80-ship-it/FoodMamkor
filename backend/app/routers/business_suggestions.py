@@ -16,6 +16,8 @@ Related:  app/routers/category_requests.py:23 (the public-submit + admin-ping
 History:  MEH-2633 (creation, chunk A).
 """
 
+import logging
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -27,6 +29,8 @@ from app.rate_limit import limiter
 from app.schemas.schemas import BusinessSuggestionAck, BusinessSuggestionCreate
 from app.services.auth_notifications import notify_admin_new_business_suggestion
 from app.utils.clock import utc_now
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["business-suggestions"])
 
@@ -41,6 +45,7 @@ SELF_REQUEST_SOURCE = "self_request"
 OWN_REQUEST_NOTE = "ביקשו עמוד לדוגמה"
 EXTRA_LINKS_NOTE = "קישורים נוספים"
 CONTACT_EMAIL_NOTE = "מייל"
+PHOTOS_NOTE = "תמונות"
 
 # Prefix for the line appended to an existing lead's notes when a second
 # person suggests the same business. Hebrew copy per the card's <hebrew_copy>
@@ -238,8 +243,8 @@ def submit_business_suggestion(
 
 def _own_contacts_note(body: BusinessSuggestionCreate) -> str | None:
     """What the business sent that the lead has no column for: its email and
-    Facebook page (the dashboard's contact fields, Sapir 07/12) and the extra
-    links. A URL stays on a line of its own, so the admin list links it."""
+    Facebook page (the dashboard's contact fields, Sapir 07/12), the extra
+    links and the photos (MEH-4399). A URL stays on a line of its own, so the admin list links it."""
     lines = []
     if body.contact_email:
         lines.append(f"{CONTACT_EMAIL_NOTE}: {body.contact_email}")
@@ -247,6 +252,10 @@ def _own_contacts_note(body: BusinessSuggestionCreate) -> str | None:
     if links:
         lines.append(f"{EXTRA_LINKS_NOTE}:")
         lines.extend(links)
+    # MEH-4399: photos from POST /upload/request-photo, one URL per line.
+    if body.photo_urls:
+        lines.append(f"{PHOTOS_NOTE}:")
+        lines.extend(body.photo_urls)
     return "\n".join(lines) or None
 
 
@@ -280,6 +289,9 @@ def _update_existing_for_own_request(
     merged = f"{lead.notes}\n{note}" if lead.notes else note
     if len(merged) <= NOTES_MAX_LEN:
         lead.notes = merged  # type: ignore[assignment]
+    else:
+        # MEH-4399 review: the contacts and photos of this request are not kept.
+        log.warning("own-business request note dropped: lead %s notes full", lead.id)
 
 
 def _submit_own_business(
@@ -291,7 +303,16 @@ def _submit_own_business(
     are ignored: the person is the business, not a recommender, and nothing
     is owed to them but the page itself.
     """
-    existing = _find_existing_lead(db, _norm(body.name), _norm(body.city))
+    # MEH-4399 (security review): with no city, never match a lead. Name alone
+    # would reach admin-typed leads that have no city, and the existing-lead
+    # path fills a phone the lead lacks: a guessed name must not set where its
+    # /v/ link goes. A request without a city is always a new lead.
+    existing = (
+        _find_existing_lead(db, _norm(body.name), _norm(body.city))
+        if body.city
+        else None
+    )
+    city: str | None
     if existing is not None:
         _update_existing_for_own_request(existing, body)
         name = str(existing.name)

@@ -16,12 +16,12 @@ vi.mock("next-intl", () => ({
     if (ns === "whatsapp.question_chips") {
       return key === "source_line" ? "הגעתי דרך מהמקור" : key;
     }
-    if (key === "checker.yes_nationwide") return `כן! משלוחים לכל הארץ — כולל ${city}`;
+    if (key === "checker.yes_nationwide") return `כן, יש משלוחים לכל הארץ, כולל ${city}`;
     if (key === "checker.yes") return `כן, מגיעים ל${city}`;
     if (key === "checker.no") return `עדיין לא מגיעים ל${city}`;
     if (key === "coverage_cta.known_city") return "לשאול בוואטסאפ";
     if (key === "coverage_cta.prefill")
-      return `היי! אני מ${city} — אשמח לדעת אם יש אפשרות למשלוח לאזור`;
+      return `שלום, אני מ${city}. יש אפשרות למשלוח לאזור שלי?`;
     const map = {
       "checker.label": "מגיעים אלייך?",
       "checker.placeholder": "הקלידי עיר",
@@ -92,14 +92,14 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
   it("appears when a typed city is NOT served", async () => {
     setup();
     commitCity("נתניה");
-    await waitFor(() => expect(screen.getByTestId("coverage-request-cta")).toBeTruthy());
+    expect(await screen.findByTestId("coverage-request-cta")).toBeTruthy();
     expect(screen.getByTestId("coverage-request-cta").textContent).toBe("לשאול בוואטסאפ");
   });
 
   it("is absent when the typed city IS served", async () => {
     setup();
     commitCity("חיפה");
-    await waitFor(() => expect(screen.getByText("כן, מגיעים לחיפה")).toBeTruthy());
+    expect(await screen.findByText("כן, מגיעים לחיפה")).toBeTruthy();
     expect(screen.queryByTestId("coverage-request-cta")).toBeNull();
   });
 
@@ -114,9 +114,7 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
     commitCity("נתניה");
     // The negative verdict still renders — only the CTA is withheld, which is
     // what makes this an opt-out rather than a broken checker.
-    await waitFor(() =>
-      expect(screen.getByText("עדיין לא מגיעים לנתניה")).toBeTruthy(),
-    );
+    expect(await screen.findByText("עדיין לא מגיעים לנתניה")).toBeTruthy();
     expect(screen.queryByTestId("coverage-request-cta")).toBeNull();
   });
 
@@ -127,20 +125,20 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
     // carries no such key.
     setup();
     commitCity("נתניה");
-    await waitFor(() => expect(screen.getByTestId("coverage-request-cta")).toBeTruthy());
+    expect(await screen.findByTestId("coverage-request-cta")).toBeTruthy();
   });
 
   it("is absent for a nationwide YES", async () => {
     setup({ nationwide: true, excluded: ["אילת"], areas: [] });
     commitCity("נתניה");
-    await waitFor(() => expect(screen.getByText(/כן! משלוחים לכל הארץ/)).toBeTruthy());
+    expect(await screen.findByText(/כן, יש משלוחים לכל הארץ/)).toBeTruthy();
     expect(screen.queryByTestId("coverage-request-cta")).toBeNull();
   });
 
   it("appears for a city excluded from nationwide delivery", async () => {
     setup({ nationwide: true, excluded: ["אילת"], areas: [] });
     commitCity("אילת");
-    await waitFor(() => expect(screen.getByTestId("coverage-request-cta")).toBeTruthy());
+    expect(await screen.findByTestId("coverage-request-cta")).toBeTruthy();
   });
 
   // The count assert the card asks for.
@@ -153,7 +151,7 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
   it("prefills the city AND the locked attribution marker in the wa.me href", async () => {
     setup();
     commitCity("נתניה");
-    await waitFor(() => expect(screen.getByTestId("coverage-request-link")).toBeTruthy());
+    expect(await screen.findByTestId("coverage-request-link")).toBeTruthy();
     const href = screen.getByTestId("coverage-request-link").getAttribute("href");
     const text = decodeURIComponent(href.split("text=")[1]);
     // Asserted separately, not with `||`, so losing either one reds the test.
@@ -169,7 +167,7 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
   it("pings the whatsapp-click counter on click, WITH the city", async () => {
     setup();
     commitCity("נתניה");
-    await waitFor(() => expect(screen.getByTestId("coverage-request-link")).toBeTruthy());
+    expect(await screen.findByTestId("coverage-request-link")).toBeTruthy();
     screen.getByTestId("coverage-request-link").click();
     expect(ping).toHaveBeenCalledWith(7, "נתניה");
   });
@@ -177,7 +175,7 @@ describe("CoverageRequestCta on the checker's negative verdict (MEH-1675)", () =
   it("is absent when the producer has no WhatsApp channel", async () => {
     setup({ producer: { id: 7, phone: null } });
     commitCity("נתניה");
-    await waitFor(() => expect(screen.getByText(/עדיין לא מגיעים/)).toBeTruthy());
+    expect(await screen.findByText(/עדיין לא מגיעים/)).toBeTruthy();
     expect(screen.queryByTestId("coverage-request-cta")).toBeNull();
   });
 });
@@ -204,7 +202,7 @@ describe("saved user_city is offered, not filled in (MEH-1675 → MEH-3857)", ()
     await settle();
     fireEvent.focus(field());
     fireEvent.mouseDown(screen.getByRole("option", { name: "נתניה" }));
-    await waitFor(() => expect(screen.getByText("עדיין לא מגיעים לנתניה")).toBeTruthy());
+    expect(await screen.findByText("עדיין לא מגיעים לנתניה")).toBeTruthy();
     expect(screen.getByTestId("coverage-request-cta")).toBeTruthy();
   });
 
@@ -214,7 +212,7 @@ describe("saved user_city is offered, not filled in (MEH-1675 → MEH-3857)", ()
     await settle();
     fireEvent.focus(field());
     fireEvent.mouseDown(screen.getByRole("option", { name: "חיפה" }));
-    await waitFor(() => expect(screen.getByText("כן, מגיעים לחיפה")).toBeTruthy());
+    expect(await screen.findByText("כן, מגיעים לחיפה")).toBeTruthy();
     expect(screen.queryByTestId("coverage-request-cta")).toBeNull();
   });
 

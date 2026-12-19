@@ -84,7 +84,7 @@ describe("Insights tab — analytics fetch failure (MEH-1777)", () => {
     });
     renderPage(InsightsPage);
 
-    await waitFor(() => expect(screen.getByTestId("insights-load-error")).toBeInTheDocument());
+    expect(await screen.findByTestId("insights-load-error")).toBeInTheDocument();
     expect(screen.getByText(he.dashboard.producer.section_errors.analytics)).toBeInTheDocument();
     // The permanent-loading regression: this string must NOT be showing once
     // the error state has resolved.
@@ -103,7 +103,7 @@ describe("Insights tab — analytics fetch failure (MEH-1777)", () => {
     });
     renderPage(InsightsPage);
 
-    await waitFor(() => expect(screen.getByTestId("insights-load-error")).toBeInTheDocument());
+    expect(await screen.findByTestId("insights-load-error")).toBeInTheDocument();
     fireEvent.click(screen.getByText(he.dashboard.producer.section_errors.retry_cta));
 
     await waitFor(() => expect(screen.queryByTestId("insights-load-error")).not.toBeInTheDocument());
@@ -118,9 +118,7 @@ describe("Insights tab — analytics fetch failure (MEH-1777)", () => {
     });
     renderPage(InsightsPage);
 
-    await waitFor(() =>
-      expect(screen.getByText(he.dashboard.producer.analytics.top_cities_title)).toBeInTheDocument(),
-    );
+    expect(await screen.findByText(he.dashboard.producer.analytics.top_cities_title)).toBeInTheDocument();
     expect(screen.queryByTestId("insights-load-error")).not.toBeInTheDocument();
   });
 });
@@ -130,7 +128,7 @@ describe("Tools tab — dashboard fetch failure (MEH-1777)", () => {
     api.get.mockImplementation(() => Promise.reject(new Error("network")));
     renderPage(ToolsPage);
 
-    await waitFor(() => expect(screen.getByTestId("tools-load-error")).toBeInTheDocument());
+    expect(await screen.findByTestId("tools-load-error")).toBeInTheDocument();
     expect(screen.getByText(he.dashboard.producer.section_errors.tools)).toBeInTheDocument();
     expect(screen.queryByText(he.dashboard.producer.loading_data)).not.toBeInTheDocument();
   });
@@ -149,7 +147,7 @@ describe("Tools tab — dashboard fetch failure (MEH-1777)", () => {
     });
     renderPage(ToolsPage);
 
-    await waitFor(() => expect(screen.getByTestId("tools-load-error")).toBeInTheDocument());
+    expect(await screen.findByTestId("tools-load-error")).toBeInTheDocument();
     fireEvent.click(screen.getByText(he.dashboard.producer.section_errors.retry_cta));
 
     await waitFor(() => expect(screen.queryByTestId("tools-load-error")).not.toBeInTheDocument());
@@ -160,11 +158,9 @@ describe("Tools tab — dashboard fetch failure (MEH-1777)", () => {
     api.get.mockImplementation(() => Promise.resolve({ data: { producer: { id: "p1" } } }));
     renderPage(ToolsPage);
 
-    await waitFor(() =>
-      // MEH-3669: the tool titles sit inside a closed card now; the group
-      // heading is the first thing a loaded tab always renders.
-      expect(screen.getByText(he.dashboard.producer.quick_links.groups.offer_heading)).toBeInTheDocument(),
-    );
+    // MEH-3669: the tool titles sit inside a closed card now; the group
+    // heading is the first thing a loaded tab always renders.
+    expect(await screen.findByText(he.dashboard.producer.quick_links.groups.offer_heading)).toBeInTheDocument();
     expect(screen.queryByTestId("tools-load-error")).not.toBeInTheDocument();
   });
 });

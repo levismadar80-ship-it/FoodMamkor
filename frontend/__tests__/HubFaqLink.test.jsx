@@ -41,6 +41,7 @@ import HubFaqLink from "@/components/HubFaqLink";
 import HubFaq from "@/components/HubFaq";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import { HUB_FAQ } from "@/lib/hub-faq";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 const gb = (id) => ({ id, title: `g${id}`, status: "open", commits_count: 1, min_participants: 5, deadline: "2099-01-01T00:00:00", price: 10, group_price: 8, producer: { id: 1, name: "b" } });
 
@@ -53,7 +54,7 @@ describe("MEH-3949 · link above the /group-buys list", () => {
   ])("is there with %s, before the list", async (_, answer, shown) => {
     locale = "he";
     get.mockImplementation((url) => (url.includes("counts") ? Promise.resolve({ data: {} }) : answer()));
-    const { container } = render(<GroupBuysClient />);
+    const { container } = render(<GroupBuysClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(get).toHaveBeenCalled());
     const link = screen.getByTestId("hub-faq-link-list");
     expect(link.getAttribute("href")).toBe("/group-buys#faq");

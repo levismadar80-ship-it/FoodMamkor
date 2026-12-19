@@ -115,7 +115,7 @@ function OptionCard({ label, price, children, testId }) {
   return (
     <div className={`${CARD} flex flex-col gap-3 border-t-4 border-t-primary`} data-testid={testId}>
       <p className="text-sm font-medium text-fg-muted">{label}</p>
-      <p className="font-headline-lg text-3xl font-black leading-tight text-primary-dark">{price}</p>
+      <p className="font-headline-lg text-3xl font-bold leading-tight text-primary-dark">{price}</p>
       {children}
     </div>
   );

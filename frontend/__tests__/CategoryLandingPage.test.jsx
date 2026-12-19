@@ -47,6 +47,8 @@ import CategoryLandingPage, {
 import RegionOnlyLandingPage, {
   generateMetadata as regionMetadata,
 } from "@/app/[locale]/producers/region/[region]/page";
+import { buildCategoryGroups } from "@/lib/categories-page";
+import { categoryTotals } from "@/lib/landing-listing";
 import { REGION_PAGE_MIN, RESERVED_CATEGORY_SLUGS } from "@/lib/region-pages";
 
 const CAKES = { id: 3, slug: "cakes-desserts", name: "עוגות וקינוחים" };
@@ -99,6 +101,25 @@ describe("category page: the gate", () => {
     await expect(
       CategoryLandingPage({ params: Promise.resolve({ ...CAT_PARAMS, category: "no-such" }) }),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("directory and route share the 5-business gate when the first-page cache differs", async () => {
+    // The lean count remains cached at 5 while the 24-row listing is fresh at
+    // 4. The rendered cards must use the listing, not the cached count rows.
+    route((url) => url.includes("limit=24") ? REGION_PAGE_MIN - 1 : REGION_PAGE_MIN, [CAKES]);
+    const totals = await categoryTotals([CAKES], { directory: true });
+    expect(buildCategoryGroups([CAKES], totals)[0].tiles[0].href).toBe("/producers/cakes-desserts");
+    const ui = await CategoryLandingPage({ params: Promise.resolve(CAT_PARAMS) });
+    expect(ui.props.items).toHaveLength(REGION_PAGE_MIN - 1);
+    expect(await categoryMetadata({ params: Promise.resolve(CAT_PARAMS) })).toBeTruthy();
+
+    // On a fresh shared count under the threshold, the directory falls back
+    // to the filter list, and neither route nor metadata keeps an SEO page.
+    route((url) => url.includes("limit=24") ? REGION_PAGE_MIN : REGION_PAGE_MIN - 1, [CAKES]);
+    const refreshed = await categoryTotals([CAKES], { directory: true });
+    expect(buildCategoryGroups([CAKES], refreshed)[0].tiles[0].href).toBe("/producers?category=3");
+    await expect(CategoryLandingPage({ params: Promise.resolve(CAT_PARAMS) })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(categoryMetadata({ params: Promise.resolve(CAT_PARAMS) })).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it("asks the whole country: category only, no cities", async () => {
@@ -163,7 +184,8 @@ describe("chips point only at pages that pass", () => {
     });
     const ui = await CategoryLandingPage({ params: Promise.resolve(CAT_PARAMS) });
     expect(chipLinks(ui, "category-chips-regions").map((l) => l.href)).toEqual(["/producers/cakes-desserts/sharon"]);
-    expect(chipLinks(ui, "category-chips-categories").map((l) => l.href)).toEqual(["/producers/fruit"]);
+    // MEH-4615: the row ends with «כל הקטגוריות», a page that always answers 200.
+    expect(chipLinks(ui, "category-chips-categories").map((l) => l.href)).toEqual(["/producers/fruit", "/categories"]);
   });
 
   it("region page: its passing cells and the other passing regions; a sibling error drops the chip", async () => {
@@ -177,6 +199,17 @@ describe("chips point only at pages that pass", () => {
     expect(chipLinks(ui, "region-only-chips-categories").map((l) => l.href)).toEqual(["/producers/cakes-desserts/sharon"]);
     expect(chipLinks(ui, "region-only-chips-regions").every((l) => l.href.startsWith("/producers/region/"))).toBe(true);
     expect(chipLinks(ui, "region-only-chips-regions").map((l) => l.key)).not.toContain("sharon");
+  });
+
+  it("region page: a failed category list drops only the category chips, the page still renders", async () => {
+    route((href) => (href.includes(encodeURIComponent("נתניה")) || href.includes(SHARON_TOWN) ? 8 : 2));
+    const base = serverFetch.getMockImplementation();
+    serverFetch.mockImplementation((url) =>
+      String(url).includes("/categories") ? Promise.resolve(fail(503)) : base(url),
+    );
+    const ui = await RegionOnlyLandingPage({ params: Promise.resolve(REGION_PARAMS) });
+    expect(chipLinks(ui, "region-only-chips-categories")).toEqual([]);
+    expect(ui.props.items).toHaveLength(8);
   });
 });
 

@@ -29,7 +29,7 @@ meh-1603-merge-queue	dead	-	-	-	-
 meh-1868-knip-ratchet	applied	.github/workflows/pr-checks.yml	node ../scripts/checks/lint-ratchet.mjs --self-test	-	-
 meh-1868-mypy-ratchet	applied	.github/workflows/pr-checks.yml	scripts/mypy_baseline.py	-	-
 meh-1873-checkout-timeout	applied	.github/workflows/pr-checks.yml	timeout-minutes: 10	-	weak marker: the value is common in the file
-meh-1905-railway-healthcheck-path	applied	railway.json	/health/readiness	-	-
+meh-1905-railway-healthcheck-path	applied	.railway/railway.ts	/health/readiness	-	-
 meh-1907-cancelled-guard-f9	dead	-	-	-	wording of one error message only, no behaviour change; not applied (20/11)
 meh-1907-workflows-only-enforcement	applied	.github/workflows/pr-checks.yml	WORKFLOWS_TOUCHED: ${{ needs.changes.outputs.workflows }}	-	-
 meh-1910-ci-speedup	dead	-	-	-	PR-A/caches judged low value; other halves landed elsewhere
@@ -111,9 +111,18 @@ meh-4230-clarity-csp	applied	frontend/next.config.js	https://*.clarity.ms https:
 meh-4422-expected-tables-78	dead	-	-	-	superseded: the CI thread replaces the hand-kept EXPECTED_TABLES with a check against Base.metadata (scripts/ci/schema_tables.py)
 meh-4428-derived-table-count	applied	.github/workflows/pr-checks.yml	MEH-4428: the table set is DERIVED	2026-12-08	two web-editor commits (Claude in Chrome), 0bc1fb985 + f58328638
 migration-timing	pending	.github/workflows/migration-timing.yml	name: Migrations on a copy of staging	2026-12-08	new workflow; paste docs/ci/migration-timing.yml via the web editor (Claude in Chrome)
+deploy-pr-concurrency	applied	.github/workflows/deploy.yml	deploy-pr-{0}	2026-12-09	superseded PR runs cancel themselves; web-editor commit (Claude in Chrome), sha256 matched
 squawk	pending	.github/workflows/squawk.yml	name: squawk on new migrations	2026-12-08	new workflow; paste docs/ci/squawk.yml via the web editor (Claude in Chrome)
 meh-4467-token-guard-settings	pending	.claude/settings.json	scripts/hooks/token_guard.py	2026-12-09	Sapir approved 09/12 (card 1+2+3); commit via web editor (Claude in Chrome) after the token_guard PR merges
 ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:	2026-12-10	release-PR trigger + gate mode (Sapir 10/12); paste docs/ci/ios-safari-check.yml via the web editor (Claude in Chrome)
 golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
 meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
 meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)
+postgres-mirror	applied	.github/workflows/pr-checks.yml	mirror.gcr.io/library/postgres	2026-12-16	MEH-4440 staging red: Docker Hub 429; applied 16/12 by the Chrome keeper (9aeb1bb5, 9186de33, 583dfc43), sha256 of all three files checked
+codeql-advanced	applied	.github/workflows/codeql.yml	languages: ${{ matrix.language }}	2026-12-16	committed by the Chrome keeper, 2fed1bab0 (sha256 checked); Default setup turned off 16/12
+e2e-smart-select	pending	.github/workflows/e2e.yml	scripts/ci/e2e-select-specs.mjs --base	2026-12-15	MEH-4467, Sapir 15/12 «smart tests only»; apply after the 16/12 release
+merge-queue-batches	applied	.github/workflows/pr-checks.yml	mergify/merge-queue/	2026-12-16	MEH-4440 batches, re-based 16/12 (13/12 copy on #6464 never merged); Chrome keeper applies on feature/meh-4440-merge-queue-batches-v2
+recurring-checks	applied	.github/workflows/recurring-checks.yml	name: Recurring checks	2026-12-16	Sapir 16/12, workflow rule 49 + stage 4 (job ai_golden, v4 sha 4b80bd86, pasted 16/12 commit 6fbac24f); Chrome keeper pastes
+webkit-core-container	applied	.github/workflows/e2e.yml	mcr.microsoft.com/playwright:v	2026-12-18	MEH-4716, apt mirror stall timed out WebKit core; Chrome keeper applies
+backend-filter-readers	pending	.github/workflows/pr-checks.yml	docs/DB_SCHEMA.md	2026-12-18	MEH-4467: pytest skipped when package.json or privacy ledgers change, and full tests on every merge-queue batch (off switch BATCH_FULL_TESTS=off); apply docs/ci/backend-filter-readers.diff
+backend-filter-inputs	pending	.github/workflows/pr-checks.yml	# test_privacy_recipients.py:73 (npm deps vs docs/privacy/code-markers.tsv)	2026-12-18	MEH-3694; delta that applies AFTER backend-filter-readers: docs/ci/backend-filter-frontend-readers.diff (extra filter lines + no-DB pytest leg); final file /mnt/project-files/ci/pr-checks-after-readers.yml sha256 0a496c16…f451; Chrome keeper applies

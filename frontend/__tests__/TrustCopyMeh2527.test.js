@@ -55,11 +55,12 @@ describe("MEH-2527 trust copy", () => {
     const badge = he.terms.sections.verified.verified_badge_body;
     expect(badge).not.toContain("ראו תאריך תוקף בעמוד העסק");
     expect(badge).not.toContain("תאריך תוקף");
-    // If the withdrawal is mentioned at all, its condition must be mentioned too.
-    if (badge.includes("התג יורד")) {
-      expect(badge).toContain("אם נמסר לנו גם מועד הפקיעה");
-      expect(badge).toContain("לא נמסר מועד פקיעה");
-    }
+    // The withdrawal is mentioned today, and its condition must be mentioned
+    // with it. The mention is pinned (not an `if`), so rewording it away makes
+    // this go red instead of silently skipping the two checks below.
+    expect(badge).toContain("התג יורד");
+    expect(badge).toContain("אם נמסר לנו גם מועד הפקיעה");
+    expect(badge).toContain("לא נמסר מועד פקיעה");
   });
 
   // MEH-2636: §2 denied doing exactly what §5 and /about describe. Pin the
@@ -105,10 +106,14 @@ describe("MEH-2527 trust copy", () => {
   });
 
   // MEH-4459 (Sapir 08/12): a license is not required to join, so the FAQ
-  // asks no «why do you require a license» question.
-  it("business FAQ: no question that says a license is required", () => {
-    expect(he.about_business.faq.license).toBeUndefined();
-    expect(en.about_business.faq.license).toBeUndefined();
+  // asks no «why do you require a license» question. Sapir 13/12: the licence
+  // question is back, and its answer says the page goes up without one, and
+  // that the licence only adds the «מאומת» badge.
+  it("business FAQ: the licence question says a licence is not required", () => {
+    const { q, a } = he.about_business.faq.license;
+    expect(`${q} ${a}`).not.toMatch(/חובה|נדרש|דורש/);
+    expect(a).toContain("«מאומת»");
+    expect(en.about_business.faq.license.a).toContain("«Verified»");
   });
 
   it("dashboard FAQ: cities come only from signed-in visitors", () => {

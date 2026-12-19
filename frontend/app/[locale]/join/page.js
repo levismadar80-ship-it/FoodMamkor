@@ -109,11 +109,14 @@ const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4"
 // the same objection from a business that already sells online.
 // MEH-3869 (Sapir, 25/11): «will it bring me customers?» stops a registration
 // the way cost does, so it sits right after the two money questions.
-const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "integrations", "home", "branches", "revenue", "customers"];
+// Sapir 13/12 («מאשרת הכל»): the questions that stop a signup, money first and
+// the exit question near it (Wolt). price, updates, home, branches and revenue
+// moved to the full FAQ, which «לכל השאלות» links to.
+const FAQ_KEYS = ["cost", "license", "no_time", "integrations", "new_site", "orders", "customers", "leave", "google"];
 // MEH-3869: a question whose copy is the same word for word on the full FAQ
 // (/about/for-businesses) is read from there, so the text has one owner
 // (messages-hygiene-guard fails on a value held by two keys).
-const SHARED_FAQ = new Set(["new_site"]);
+const SHARED_FAQ = new Set(["new_site", "license"]);
 // MEH-2799 (Sapir, 07/11): the site's FAQ pattern — a <details> accordion
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.

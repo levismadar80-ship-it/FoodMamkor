@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Locator, Route } from "@playwright/test";
+import { openRowMenu } from "../_row-menu";
 
 /**
  * Spec:     manual/admin-users-reviews-categories — MEH-1249 chunk 12e
@@ -191,8 +193,8 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   const { deleteStatus = 200, delayMs = 0, holdRole, writes, listCalls } = opts;
   const unstubbed: string[] = [];
 
+  await signInAs(page, "admin");
   await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
     // The cookie banner is z-[1100] and sits over the lower rows on the Pixel 5;
     // a menu item under it is "intercepted" on click. Consent is incidental here.
     localStorage.setItem("cookieConsent", "essential");
@@ -311,7 +313,7 @@ const roleDialog = (page: Page, name?: string | RegExp) =>
 
 /** Two frames for a scroll from scrollIntoView/focus to land — AdminRowMenu
  *  closes on ANY scroll, so opening before it lands closes the menu again.
- *  Shared by `openKebab` and the keyboard open (MEH-2323). */
+ *  Used by the keyboard opens (MEH-2323); a click open goes through `openKebab`. */
 async function settleScroll(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 }
@@ -321,16 +323,9 @@ async function settleScroll(page: Page): Promise<void> {
  *  scrolls the row into view AFTER the menu opened. */
 async function openKebab(row: Locator): Promise<Locator> {
   const btn = kebab(row);
-  // MEH-3827 — centre it, not "if needed". Scrolling UP to a row, "if needed"
-  // parks the ⋮ at the viewport's top edge, under the sticky header + admin
-  // phone strip (44px links since MEH-3827). Playwright's click then finds the
-  // strip at the click point and scrolls again; that scroll lands after the
-  // open and closes the menu (measured on the preview: ⋮ at y=121, scrollY
-  // 701 → 155 after the pointerdown, aria-expanded stays "false").
-  await btn.evaluate((el: HTMLElement) => el.scrollIntoView({ block: "center" }));
-  await settleScroll(btn.page());
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  // MEH-3827's centring and the wait for the panel to stop moving now live in
+  // one helper, shared with the other row-menu specs: e2e/flows/_row-menu.ts.
+  await openRowMenu(btn);
   return btn;
 }
 
@@ -344,7 +339,7 @@ async function openUsers(page: Page): Promise<void> {
 async function expectNoWrite(writes: Rec[], method: string, why: string, ms = 2_500): Promise<void> {
   const start = writes.filter((w) => w.method === method).length;
   await sleep(ms);
-  expect(writes.filter((w) => w.method === method).length, why).toBe(start);
+  expect(writes.filter((w) => w.method === method), why).toHaveLength(start);
 }
 
 /** A native confirm() must never fire — any browser dialog is recorded and dismissed. */
@@ -939,7 +934,7 @@ test.describe("/admin/content — categories", () => {
     await expect(d.getByRole("button", { name: "ביטול" })).toBeDisabled();
     await expect(d).toHaveCount(0, { timeout: 10_000 });
     expect(writes).toEqual([{ method: "DELETE", url: "/admin/categories/5", body: null }]);
-    expect(listCalls.length, "the list was re-read after the delete").toBe(before + 1);
+    expect(listCalls, "the list was re-read after the delete").toHaveLength(before + 1);
     await expect(categoryRow(page, "דבש ומרקחות")).toHaveCount(0);
     await expect(categoryList(page).getByRole("listitem")).toHaveCount(2);
   });

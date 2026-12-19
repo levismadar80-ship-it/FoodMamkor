@@ -3,11 +3,12 @@
  * status «open» with no city (and its tab counts) at build/ISR time; the client
  * uses that once and fetches every later list as before. null = fetch, as before.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
@@ -55,7 +56,6 @@ beforeEach(() => {
     Promise.resolve({ data: url === "/group-buys/counts" ? COUNTS : [{ ...GB, id: "gb-from-client" }] }),
   );
 });
-afterEach(cleanup);
 
 describe("/group-buys server-first list (MEH-2233)", () => {
   it("the server HTML holds the cards, not the skeleton", () => {
@@ -70,7 +70,7 @@ describe("/group-buys server-first list (MEH-2233)", () => {
   });
 
   it("a seeded arrival shows the server's cards, then refreshes them without the skeleton", async () => {
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />, { wrapper: FreshSwr });
     expect(screen.getAllByTestId("group-buy-card")).toHaveLength(1);
     await waitFor(() => expect(listCalls()).toHaveLength(1));
     expect(listCalls()[0][1]).toEqual({ params: { status: "open" } });
@@ -81,7 +81,7 @@ describe("/group-buys server-first list (MEH-2233)", () => {
 
   it("a failed quiet refresh keeps the server's cards, with no error state", async () => {
     api.get.mockImplementation(() => Promise.reject(new Error("offline")));
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />, { wrapper: FreshSwr });
     await waitFor(() => expect(listCalls()).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 20));
     // the error state would replace the cards
@@ -89,14 +89,36 @@ describe("/group-buys server-first list (MEH-2233)", () => {
   });
 
   it("a server failure (null) fetches both, as before", async () => {
-    render(<GroupBuysClient initialItems={null} initialCounts={null} />);
+    render(<GroupBuysClient initialItems={null} initialCounts={null} />, { wrapper: FreshSwr });
     await waitFor(() => expect(listCalls()).toHaveLength(1));
     expect(listCalls()[0][1]).toEqual({ params: { status: "open" } });
     expect(countCalls()).toHaveLength(1);
   });
 
+  // MEH-4467: the list is a keyed read (useApi). A failed read with nothing on
+  // screen is the error state, not the empty one; retry reads again and shows
+  // the skeleton (not the error) while it waits.
+  it("a failed read shows the error state; retry shows the skeleton, then the cards", async () => {
+    let answer;
+    api.get.mockImplementation((url) =>
+      url === "/group-buys/counts" ? Promise.resolve({ data: COUNTS }) : Promise.reject(new Error("down")),
+    );
+    const { container } = render(<GroupBuysClient initialItems={null} initialCounts={null} />, { wrapper: FreshSwr });
+    expect(await screen.findByTestId("group-buys-error")).toBeInTheDocument();
+    api.get.mockImplementation((url) =>
+      url === "/group-buys/counts"
+        ? Promise.resolve({ data: COUNTS })
+        : new Promise((r) => { answer = r; }),
+    );
+    fireEvent.click(screen.getByText("errors.boundary.retry"));
+    await waitFor(() => expect(screen.queryByTestId("group-buys-error")).not.toBeInTheDocument());
+    expect(container.querySelectorAll(".h-64").length).toBe(3); // the skeleton
+    answer({ data: [GB] });
+    expect(await screen.findByTestId("group-buy-card")).toBeInTheDocument();
+  });
+
   it("a city typed after arrival fetches that city (the seed is used once)", async () => {
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />, { wrapper: FreshSwr });
     await waitFor(() => expect(listCalls()).toHaveLength(1)); // the quiet refresh
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
     await waitFor(() => expect(listCalls()).toHaveLength(2));

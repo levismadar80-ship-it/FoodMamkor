@@ -103,7 +103,8 @@ export const REGION_KEYS = REGIONS.map((r) => r.key);
  */
 // MEH-4285: "holiday" is the holiday-page segment, reserved the same way.
 // MEH-4406: "region" is the region-only page segment (/producers/region/<key>).
-export const RESERVED_CATEGORY_SLUGS = ["diet", "holiday", "region"];
+// MEH-4406: "season" is the season hub (/producers/season).
+export const RESERVED_CATEGORY_SLUGS = ["diet", "holiday", "region", "season"];
 
 /**
  * The cities whose businesses belong on a region's page.

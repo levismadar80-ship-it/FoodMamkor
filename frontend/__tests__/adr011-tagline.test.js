@@ -7,11 +7,12 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 
 /**
- * MEH-2364 — the ADR-011 tagline is one sentence rendered from four places:
+ * MEH-2364 — the ADR-011 tagline was one sentence rendered from four places:
  * SITE_DESCRIPTION (constants.js) and four he.json keys. Nothing tied them to
  * each other or to the ADR, so the next copy edit could move one and leave the
  * rest. The expected value is read from the ADR file itself, never retyped
  * here, so a test copy cannot drift together with the code.
+ * MEH-3200: the footer was its last surface; it now has none on the site.
  */
 const here = path.dirname(fileURLToPath(import.meta.url));
 const adr = readFileSync(
@@ -25,24 +26,22 @@ describe("ADR-011 tagline", () => {
     expect(locked).toBe("מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.");
   });
 
-  it("the footer still shows the locked line — its one remaining surface", () => {
-    expect(he.nav.footer.brand_tagline).toBe(locked);
+  // MEH-3200 (Sapir 12/12): the tagline left the footer, its last rendered
+  // surface. Its wording stays locked in the ADR (read above); the site no
+  // longer carries it, so no message key may hold it under another name.
+  it("no he.json or en.json key carries the tagline any more (MEH-3200)", () => {
+    expect(he.nav.footer.brand_tagline).toBeUndefined();
+    expect(en.nav.footer.brand_tagline).toBeUndefined();
+    expect(JSON.stringify(he)).not.toContain(locked);
   });
 
   // MEH-3080 (ADR-043 amendment 11/12): the footer's brand column is read by
-  // someone looking for food, so it carries the brand sentence; the tagline
-  // moved to the «לבתי עסק» group of the same footer (Footer.jsx).
+  // someone looking for food, so it carries the brand sentence, never the
+  // tagline (he + en).
   it("the footer brand line is the brand sentence, not the tagline (he + en)", () => {
     expect(he.nav.footer.brand_line).toBe(CANONICAL_SENTENCE);
     expect(he.nav.footer.brand_line).not.toBe(locked);
     expect(en.nav.footer.brand_line).toBe(en.seo.site.og_description);
-  });
-
-  // MEH-3080 review: the English tagline opens the «For businesses» group, so
-  // it speaks to an owner, as the Hebrew does («הבית הראשון של העסק שלך»).
-  it("the English tagline is the owner line, not a buyer line", () => {
-    expect(en.nav.footer.brand_tagline).toBe("Mehamakor: your business's first home online. Where the story begins.");
-    expect(en.nav.footer.brand_tagline).not.toBe(en.nav.footer.brand_line);
   });
 
   // MEH-3424 / ADR-043: each sentence has one job. The meta description (read

@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider, createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import MenuImport from "@/components/MenuImport";
@@ -17,6 +17,9 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
 
 const M = he.settings.products.menu_import;
+// The count strings are ICU plurals; format them with next-intl itself.
+const tMenu = createTranslator({ locale: "he", messages: he, namespace: "settings.products.menu_import" });
+const icu = (key, count) => tMenu(key, { count });
 // Prices arrive as strings: the API serialises Decimal ("32.00").
 const row = (name, price = "30.00", extra = {}) => ({ name, description: null, section: null, price_min: price,
   price_max: null, price_unit: "unit", uncertain: [], ...extra });
@@ -70,10 +73,10 @@ describe("MenuImport — review", () => {
   it("1 row found: the count line, one editable row, publish names the count", async () => {
     mount(0);
     await upload([row("לחם מחמצת", "32.00")]);
-    expect(screen.getByText(M.found.replace("{count}", "1"))).toBeInTheDocument();
+    expect(screen.getByText(icu("found", 1))).toBeInTheDocument();
     expect(screen.getAllByTestId("menu-row")).toHaveLength(1);
     expect(screen.getByDisplayValue("לחם מחמצת")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: M.publish.replace("{count}", "1") })).toBeEnabled();
+    expect(screen.getByRole("button", { name: icu("publish", 1) })).toBeEnabled();
   });
 
   it("many rows: each is a row, a removed one leaves the count", async () => {
@@ -82,7 +85,7 @@ describe("MenuImport — review", () => {
     expect(screen.getAllByTestId("menu-row")).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "מחקו ב" }));
     expect(screen.getAllByTestId("menu-row")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: M.publish.replace("{count}", "2") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: icu("publish", 2) })).toBeInTheDocument();
   });
 
   it("a row the model was unsure of says «כדאי לבדוק»", async () => {
@@ -95,7 +98,7 @@ describe("MenuImport — review", () => {
     mount(0);
     await upload([row("תות שדה", null, { uncertain: ["price"] })]);
     expect(screen.getByTestId("menu-row-no-price")).toHaveTextContent(M.no_price);
-    const publish = screen.getByRole("button", { name: M.publish.replace("{count}", "1") });
+    const publish = screen.getByRole("button", { name: icu("publish", 1) });
     expect(publish).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/מחיר מ-/, { selector: "input" }), { target: { value: "25" } });
     expect(publish).toBeEnabled();
@@ -106,7 +109,7 @@ describe("MenuImport — review", () => {
     mount(99);
     await upload([row("א"), row("ב")]);
     expect(screen.getByTestId("menu-cap")).toHaveTextContent(M.cap);
-    expect(screen.getByRole("button", { name: M.publish.replace("{count}", "2") })).toBeDisabled();
+    expect(screen.getByRole("button", { name: icu("publish", 2) })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "מחקו ב" }));
     expect(screen.queryByTestId("menu-cap")).toBeNull();
   });
@@ -115,7 +118,7 @@ describe("MenuImport — review", () => {
     const onPublished = mount(0);
     await upload([row("פטה", "18.00", { price_unit: "100g" })]);
     api.post.mockResolvedValueOnce({ data: { created: 1, skipped_duplicates: [] } });
-    fireEvent.click(screen.getByRole("button", { name: M.publish.replace("{count}", "1") }));
+    fireEvent.click(screen.getByRole("button", { name: icu("publish", 1) }));
     await waitFor(() => expect(onPublished).toHaveBeenCalledTimes(1));
     expect(api.post).toHaveBeenLastCalledWith("/producers/me/menu-import/publish", {
       products: [{ name: "פטה", description: null, price_min: 18, price_max: null, price_unit: "100g" }],
@@ -129,7 +132,7 @@ describe("MenuImport — review", () => {
     await upload([row("חלה", "20.00", { section: "לחמים" }), row("מיץ", "12.00")]);
     expect(screen.getByTestId("menu-sections-hint")).toHaveTextContent(M.sections_hint);
     api.post.mockResolvedValueOnce({ data: { created: 2, skipped_duplicates: [] } });
-    fireEvent.click(screen.getByRole("button", { name: M.publish.replace("{count}", "2") }));
+    fireEvent.click(screen.getByRole("button", { name: icu("publish", 2) }));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
     const sent = api.post.mock.calls[1][1].products;
     expect(sent[0].section).toBe("לחמים");
@@ -206,7 +209,7 @@ describe("MenuImport — review findings (18/11)", () => {
     mount(0);
     await upload([row("א")]);
     api.post.mockRejectedValueOnce({ response: { status: 500, data: {} } });
-    fireEvent.click(screen.getByRole("button", { name: M.publish.replace("{count}", "1") }));
+    fireEvent.click(screen.getByRole("button", { name: icu("publish", 1) }));
     expect(await screen.findByText(P.errors.save_failed)).toBeInTheDocument();
     expect(screen.queryByText(M.failed)).toBeNull();
     expect(screen.getAllByTestId("menu-row")).toHaveLength(1);
@@ -217,7 +220,7 @@ describe("MenuImport — review findings (18/11)", () => {
     await upload([row("א")]);
     const detail = "אפשר להוסיף עד 100 מוצרים.";
     api.post.mockRejectedValueOnce({ response: { status: 409, data: { detail } } });
-    fireEvent.click(screen.getByRole("button", { name: M.publish.replace("{count}", "1") }));
+    fireEvent.click(screen.getByRole("button", { name: icu("publish", 1) }));
     expect(await screen.findByText(detail)).toBeInTheDocument();
   });
 
@@ -226,7 +229,7 @@ describe("MenuImport — review findings (18/11)", () => {
     await upload([row("א", "0.50"), row("ב", "40.00", { price_max: "20.00" })]);
     const problems = screen.getAllByTestId("menu-row-problem").map((p) => p.textContent);
     expect(problems).toEqual([P.errors.price_min_too_low, P.errors.price_max_below_min]);
-    expect(screen.getByRole("button", { name: M.publish.replace("{count}", "2") })).toBeDisabled();
+    expect(screen.getByRole("button", { name: icu("publish", 2) })).toBeDisabled();
   });
 
   it("a unit the model was unsure of is flagged", async () => {

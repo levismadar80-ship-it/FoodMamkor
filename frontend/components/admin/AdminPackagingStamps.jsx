@@ -14,6 +14,7 @@
  * History:  MEH-4254 (creation).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -24,6 +25,8 @@ import { PendingProductStampsSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /** @typedef {{ product_id: string, product_name: string, producer_id: string, producer_name: string, supervisor: string, stamp_url: string }} StampRow */
 
@@ -94,14 +97,14 @@ function StampItem({ row, onDone, t }) {
   return (
     <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start" data-testid="admin-product-stamp-row">
       <div className="relative h-40 w-40 shrink-0 overflow-hidden rounded-sm border border-border">
-        <Image src={row.stamp_url} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-contain" sizes="160px" />
+        <Image src={optimizeCloudinary(row.stamp_url, { width: 320 })} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-contain" sizes="160px" />
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         <p className="text-sm text-text">
           <span className="font-medium">{row.product_name}</span>
           <span className="text-fg-muted"> · {row.producer_name}</span>
         </p>
-        <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+        <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} {...serverTextLimit(SHARED.field_max.ProductCreate.packaging_supervisor)} onChange={(e) => setName(e.target.value)} />
         <div className="flex gap-2">
           <Button size="sm" onClick={() => decide("approve")} disabled={busy || !name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}

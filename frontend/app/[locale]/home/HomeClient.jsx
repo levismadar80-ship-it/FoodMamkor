@@ -13,11 +13,11 @@ import {
   HomeCTA,
 } from "@/app/[locale]/home/HomeStaticBlocks";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
-import HomeLocationControl from "@/app/[locale]/home/HomeLocationControl";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
 import { useHomePage } from "@/lib/use-home-page";
+import { usePublishHomeLocation } from "@/lib/home-location-publisher";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
 
 import RescueHomeModule from "@/components/rescue/RescueHomeModule";
@@ -93,6 +93,17 @@ export default function HomeClient({
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats, initialProducersTotal, initialFeatured });
+  // Sapir 13/12 (option א): «איפה אתם?» inside the hero's search, and the
+  // same one in the header's search once it scrolls up (Header reads it).
+  // The saved city applies, or the picker opens (MEH-1643); with a list city
+  // in use the city tap opens the picker to change it.
+  const location = usePublishHomeLocation({
+    geoLoading, geoActive, cityActive, userCity,
+    onNearMe: handleNearMe,
+    onCity: handleDeliveryCta,
+    onPickCity: () => setLocationModalOpen(true),
+    onSelectCity: handleCitySelected,
+  });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();
 
@@ -109,26 +120,11 @@ export default function HomeClient({
   return (
     <div>
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
-          trust line, so a new visitor understands it in seconds. */}
-      <HomeHero />
-
-      {/* ADR-046 #3 location: the filter that changes everything under it,
-          so it comes before any list, at the top of the screen (Sapir 12/12).
-          The page's one location ask: the city button opens LocationModal or
-          applies the saved city; «קרוב אליי» is the browser's location. */}
-      <div className="max-w-7xl mx-auto px-4 pt-4 md:pt-6">
-        <HomeLocationControl
-          geoLoading={geoLoading}
-          geoActive={geoActive}
-          cityActive={cityActive}
-          userCity={userCity}
-          onNearMe={handleNearMe}
-          // The saved city applies, or the picker opens (MEH-1643); with a
-          // list city in use the tap opens the picker to change it.
-          onCity={handleDeliveryCta}
-          onPickCity={() => setLocationModalOpen(true)}
-        />
-      </div>
+          trust line, so a new visitor understands it in seconds.
+          ADR-046 #3 location: asked once, inside the hero's search
+          (HomeLocationChip, Sapir 13/12 option א), and carried up to the
+          header with the search (lib/home-location-store). */}
+      <HomeHero location={location} />
 
       {/* ADR-046 #4 personal rows: a returning visitor continues where they
           stopped (Amazon «Keep shopping for», Etsy «Jump back in»). Both rows

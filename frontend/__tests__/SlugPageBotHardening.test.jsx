@@ -125,6 +125,12 @@ describe("ProducerSlugPage fast-404 (no backend fetch on probes)", () => {
     expect(String(serverFetch.mock.calls[0][0])).toContain(
       "/producers/by-slug/meshek-tamar",
     );
+    // MEH-4637: every read the page makes sits under the "producers" tag, so
+    // a change to the business refreshes it (a read without the tag would
+    // stay stale for its whole cache lifetime).
+    for (const [, init] of serverFetch.mock.calls) {
+      expect(init?.next?.tags).toEqual(["producers"]);
+    }
   });
 
   // MEH-3819: the page arrives with its events, experiences and group buys,

@@ -30,6 +30,7 @@ from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
 from app.services.producer_listing import is_business_row
 from app.services.producer_images import first_image
+from app.services.image_mirror import r2_image_url  # MEH-4190
 from app.services.mcp_business_out import (
     delivery_extra,
     detail_extra,
@@ -109,7 +110,12 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "reviews_count": card.reviews_count,
         "verification": card.verification_tier,
         # MEH-2109: the MCP Apps card's thumbnail (services/mcp_apps.py).
-        "image": first_image(card.images) or card.logo_url,
+        # MEH-4190: our R2 copy (4:3, 640 wide), not the Cloudinary original.
+        "image": r2_image_url(first_image(card.images) or card.logo_url, "4x3", 640),
+        # The fullscreen map's pin: the point the site's own map shows (the
+        # primary producer_locations row), null without one.
+        "lat": round(card.lat, 5) if card.lat is not None else None,
+        "lng": round(card.lng, 5) if card.lng is not None else None,
         **summary_extra(card),
     }
 

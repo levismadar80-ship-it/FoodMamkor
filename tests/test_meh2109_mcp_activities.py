@@ -269,7 +269,7 @@ def rescue_on(monkeypatch):
     monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
 
 
-def _bag(db, producer, *, city="חיפה", qty_left=3):
+def _bag(db, producer, *, city="חיפה", qty_left=3, precision="exact"):
     location = ProducerLocation(
         producer_id=producer.id,
         kind="branch",
@@ -278,7 +278,7 @@ def _bag(db, producer, *, city="חיפה", qty_left=3):
         address="הנביאים 10",
         lat=32.794,
         lng=34.9896,
-        location_precision="exact",
+        location_precision=precision,
     )
     db.add(location)
     db.flush()
@@ -317,6 +317,38 @@ def test_search_rescue_bags_lists_bags_with_stock_in_pilot_towns(client, db, res
     assert found[0]["pickup"]["city"] == "חיפה"
     # The window is given in Israel time, with its offset, never naive UTC.
     assert found[0]["pickup"]["start"].endswith(("+02:00", "+03:00"))
+
+
+def test_search_rescue_bags_pin_only_an_exact_pickup_point(client, db, rescue_on):
+    # The fullscreen map pins a bag at its pickup point, by the bag page's
+    # rule: an approximate (home) point never leaves the API (MEH-829).
+    exact = _bag(db, _business(db, "מאפיית הנביאים", "neviim-bakery"))
+    home = _bag(db, _business(db, "מטבח הבית", "home-kitchen"), precision="approximate")
+
+    found = {r["url"]: r for r in _ok(client, "search_rescue_bags")["results"]}
+
+    assert (
+        found[f"{SITE}/rescue/{exact.id}"]["lat"],
+        found[f"{SITE}/rescue/{exact.id}"]["lng"],
+    ) == (32.794, 34.9896)
+    assert (
+        found[f"{SITE}/rescue/{home.id}"]["lat"],
+        found[f"{SITE}/rescue/{home.id}"]["lng"],
+    ) == (None, None)
+
+
+def test_search_events_carry_the_event_point_for_the_map(client, db):
+    biz = _business(db, "שוק האיכרים", "farmers-market")
+    _event(db, biz, "שוק חורף", lat=32.7940812, lng=34.989571)
+    _event(db, biz, "שוק בלי נקודה")
+
+    found = {e["title"]: e for e in _ok(client, "search_events")["results"]}
+
+    assert (found["שוק חורף"]["lat"], found["שוק חורף"]["lng"]) == (32.79408, 34.98957)
+    assert (found["שוק בלי נקודה"]["lat"], found["שוק בלי נקודה"]["lng"]) == (
+        None,
+        None,
+    )
 
 
 def test_search_rescue_bags_says_unavailable_while_the_pilot_is_off(

@@ -536,7 +536,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /business-suggestions": (
         d(
             "admin_review",
-            "city company extra_links facebook instagram name reason suggester_name website",
+            "city company extra_links facebook instagram name photo_urls reason suggester_name website",
             "a suggestion reaches only the admin",
         ),
     ),
@@ -672,6 +672,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/{producer_id}/delivery-waitlist": (
         d("not_content", "city", "a city from the list"),
     ),
+    "PUT /producers/{producer_id}/slot-alert": (
+        d(
+            "not_content",
+            "zone_name",
+            "MEH-3216: must equal a zone on the business's menu, else 404",
+        ),
+    ),
     # ── uploads ─────────────────────────────────────────────────────────
     "POST /upload/image": (d("gap", "<file>", IMAGES_GAP),),
     "POST /upload/avatar": (d("gap", "<file>", IMAGES_GAP),),
@@ -691,6 +698,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "<file>",
             "MEH-4271: a praise screenshot shows nowhere until an admin approves "
             "it in /admin/testimonials",
+        ),
+    ),
+    "POST /upload/request-photo": (
+        d(
+            "admin_review",
+            "<file>",
+            "a photo with a sample-page request (MEH-4399): only the admin "
+            "sees it, in the lead's notes; never shown on the site",
         ),
     ),
     "POST /upload/kashrut-cert": (

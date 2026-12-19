@@ -18,11 +18,12 @@ vi.mock("@/app/[locale]/recommend/RecommendClient", () => ({
   default: () => <div data-testid="community-form" />,
 }));
 vi.mock("@/components/CitySearch", () => ({
-  default: ({ id, label, value, onChange }) => (
+  default: ({ id, label, value, onChange, required }) => (
     <input
       data-testid="own-city-search"
       id={id}
       aria-label={label}
+      required={required}
       value={value}
       onChange={(e) => onChange(e.target.value, { known: true })}
     />
@@ -108,12 +109,55 @@ describe("OwnBusinessRequestClient", () => {
     expect(screen.getByLabelText(/recommend\.own\.field_phone_label/)).toBeRequired();
   });
 
+  it("the city is optional (Sapir 13/12, MEH-4399)", async () => {
+    render(<OwnBusinessRequestClient />);
+    const city = screen.getByTestId("own-city-search");
+    expect(city).not.toBeRequired();
+    expect(city).toHaveAccessibleName("recommend.own.field_city_label");
+    fireEvent.change(screen.getByLabelText(/recommend\.field_name_label/), {
+      target: { value: "המאפייה של רותי" },
+    });
+    fireEvent.change(screen.getByLabelText(/recommend\.own\.field_phone_label/), {
+      target: { value: "0521234567" },
+    });
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    await screen.findByTestId("own-request-success");
+    expect(api.post).toHaveBeenCalledWith(
+      "/business-suggestions",
+      expect.objectContaining({ city: "", own_business: true }),
+    );
+  });
+
+  it("uploads a photo to the request route and sends its URL; waits while it uploads", async () => {
+    const url = "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/requests/a.jpg";
+    let finish;
+    api.post.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve({ data: { url } }))),
+    );
+    render(<OwnBusinessRequestClient />);
+    fill();
+    expect(screen.getByRole("group", { name: "recommend.own.field_photos_label" })).toBeInTheDocument();
+    expect(screen.getByText("recommend.own.field_photos_hint")).toBeInTheDocument();
+    const file = new File(["x"], "p.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByTestId("review-photo-input"), { target: { files: [file] } });
+    expect(api.post).toHaveBeenCalledWith("/upload/request-photo", expect.any(FormData));
+    expect(screen.getByTestId("own-request-submit")).toBeDisabled();
+    finish();
+    await waitFor(() => expect(screen.getByTestId("own-request-submit")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    await screen.findByTestId("own-request-success");
+    expect(api.post).toHaveBeenLastCalledWith(
+      "/business-suggestions",
+      expect.objectContaining({ photo_urls: [url], own_business: true }),
+    );
+  });
+
   it("a failed post keeps the form and shows the error", async () => {
     api.post.mockRejectedValueOnce({ response: { status: 422 } });
     render(<OwnBusinessRequestClient />);
     fill();
     fireEvent.click(screen.getByTestId("own-request-submit"));
-    await waitFor(() => expect(screen.getByTestId("own-request-error")).toBeInTheDocument());
+    expect(await screen.findByTestId("own-request-error")).toBeInTheDocument();
     expect(screen.getByTestId("own-request-form")).toBeInTheDocument();
     expect(trackEvent).not.toHaveBeenCalledWith("own_page_requested");
   });

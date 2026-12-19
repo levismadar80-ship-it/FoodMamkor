@@ -256,6 +256,7 @@ export default function AdminReviewsPage() {
       <div className="flex flex-col md:flex-row gap-3">
         <Input inline size="md"
           placeholder={t("reviews.search_placeholder")}
+          aria-label={t("reviews.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="flex-1"

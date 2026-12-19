@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from html import escape as html_escape
 
+from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
@@ -122,7 +123,7 @@ def render_reservation_email(
         + _prepay_text(m.prepay, m.pickup_code, price)
         + "\n"
         if m.prepay
-        else f"הקוד שלכם: {m.pickup_code}. אומרים אותו באיסוף ומשלמים {price} ₪.\n"
+        else f"הקוד שלכם: {m.pickup_code}. אומרים אותו באיסוף ומשלמים {price} {MARKET.currency_symbol}.\n"
     )
     body = (
         f"{subject}\n\n"

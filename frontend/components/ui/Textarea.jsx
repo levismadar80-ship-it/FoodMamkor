@@ -3,6 +3,7 @@
 
 import { forwardRef, useId } from "react";
 import { fieldClasses, FieldShell } from "./field";
+import { useScopedAutoComplete } from "./autofill-scope";
 
 /**
  * Textarea — the shared <textarea> (MEH-3136).
@@ -56,6 +57,7 @@ const Textarea = forwardRef(function Textarea({
   const invalid = invalidProp || !!error;
   const message = error || helperText;
   const hasShell = !inline || !!label || !!message;
+  const scopedAutoComplete = useScopedAutoComplete();
 
   const el = (
     <textarea
@@ -67,6 +69,7 @@ const Textarea = forwardRef(function Textarea({
       rows={rows}
       ref={ref}
       {...rest}
+      autoComplete={rest.autoComplete ?? scopedAutoComplete}
     />
   );
 

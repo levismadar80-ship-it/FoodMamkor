@@ -104,7 +104,11 @@ describe("RecipeForm — native constraint matrix, red → green (MEH-2281)", ()
     await renderForm();
     expect(titleInput()).toBeRequired();
     expect(titleInput()).toHaveAttribute("minlength", "3");
-    expect(titleInput()).toHaveAttribute("maxlength", "200");
+    // Native maxlength counts UTF-16 units. Exercise the actual server boundary.
+    for (const char of ["א", "🍎"]) {
+      fireEvent.input(titleInput(), { target: { value: char.repeat(201) } });
+      expect(titleInput()).toHaveValue(char.repeat(200));
+    }
     expect(ingredientsInput()).toBeRequired();
     expect(ingredientsInput()).toHaveAttribute("minlength", "10");
     expect(instructionsInput()).toBeRequired();

@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
+import { pickDate, expectDate } from "../_pick-date";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
 // Unstubbed, it reaches Railway staging on a staging push, where ordering is on,
@@ -78,12 +80,12 @@ type Rec = { body: Record<string, unknown> };
 async function stubDashboard(page: Page, state: Avail, posts: Rec[] = []) {
   const json = (r: Route, s: number, b: unknown) =>
     r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   // The one favorites read the app makes (favorites-cache.js:47) — named exactly, not by substring.
   await page.route("**/users/me/favorites", (r) => json(r, 200, []));
   await page.route("**/producers/me/availability-state", (r: Route) => {
-    if (r.request().method() !== "POST") return r.continue();
+    if (r.request().method() !== "POST") return r.fallback();
     const body = r.request().postDataJSON() as Record<string, unknown>;
     posts.push({ body });
     state.availability_state = String(body.state);
@@ -137,7 +139,7 @@ test("«יציאה להפסקה» reveals the return-date input and «שמרו»
   await pauseButton(page).click();
   await expectPaused(page, false);
   await expect(dateInput(page)).toBeVisible();
-  await expect(dateInput(page)).toHaveValue("");
+  await expectDate(dateInput(page), "");
   await expect(saveVacation(page)).toBeVisible();
   // Inverted bounded wait: a POST that fires late is still a POST. The bound is far
   // above a click→request round-trip, so a healthy run pays it only here, on the
@@ -172,7 +174,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await stubDashboard(page, { availability_state: "accepting_orders", vacation_until: null }, posts);
   await openOverview(page);
   await pauseButton(page).click();
-  await dateInput(page).fill(until);
+  await pickDate(page, dateInput(page), until);
   await saveVacation(page).click();
   await expect(page.getByText(`נשמר — בהפסקה עד ${until}`)).toBeVisible();
   expect(posts.map((p) => p.body)).toEqual([{ state: "on_vacation", vacation_until: until }]);
@@ -180,7 +182,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await page.reload();
   await expect(page.getByTestId("producer-overview")).toBeVisible({ timeout: 15_000 });
   await expectPaused(page, true);
-  await expect(dateInput(page)).toHaveValue(until);
+  await expectDate(dateInput(page), until);
 });
 
 // MT:MEH-291:8 — «חזרה לקבל הזמנות» resumes and clears the vacation date.
@@ -189,7 +191,7 @@ test("«חזרה לקבל הזמנות» posts accepting_orders and clears the r
   await stubDashboard(page, { availability_state: "on_vacation", vacation_until: futureIso(5) }, posts);
   await openOverview(page);
   await expectPaused(page, true);
-  await expect(dateInput(page)).not.toHaveValue("");
+  await expect(dateInput(page)).not.toHaveAttribute("data-value", "");
   await resumeButton(page).click();
   await expectPaused(page, false);
   await expect(page.getByText("מצב הזמינות עודכן")).toBeVisible();

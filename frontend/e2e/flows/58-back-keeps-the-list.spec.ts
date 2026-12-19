@@ -31,7 +31,9 @@
  *           holds a frame of the business page. Waiting for its h1 only
  *           (DOM commit) let Back run before that page reached the screen,
  *           and list → business page → list read as a flash (5 of 80 local
- *           runs, CI 04–06/12).
+ *           runs, CI 04–06/12). 14/12: the tap waits until no next page of
+ *           the list is still to load near the card (a page that landed
+ *           after Back grew the held page height by 1085px, WebKit).
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
@@ -57,6 +59,8 @@ type BackFrame = {
  * prints the frames around it, so the red run says what flashed.
  */
 const UNDER_POINTS = [0.15, 0.3, 0.45, 0.6, 0.75];
+/** ProducersClient's IntersectionObserver rootMargin: a sentinel this close loads the next page. */
+const SENTINEL_MARGIN = 300;
 /** Frames printed either side of a flash. */
 const FLASH_CONTEXT_MS = 120;
 /** Frames recorded after Back; ~2 s at 60 fps. */
@@ -112,6 +116,7 @@ function framesAround(frames: BackFrame[], flashAt: number[]): string {
 
 test.describe("MEH-3987 Back to a list shows the list she left", () => {
   let slugs: string[] = [];
+
   test.beforeAll(async ({ request }) => {
     const res = await request.get("/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
@@ -137,6 +142,28 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
         .filter({ visible: true })
         .last();
       await link.scrollIntoViewIfNeeded();
+      // 14/12: the list is done loading before she leaves it. On /producers
+      // the last card of a page is within the sentinel's 300px margin, so
+      // scrolling to it fetches the next page. A tap while that fetch is out
+      // leaves the answer to land on the hidden kept page, and it is drawn
+      // after Back: more cards and no 100svh pad below them, the held page
+      // height 1085px taller (WebKit core, CI run 49240323461). So: scroll to
+      // the last card until the sentinel is out of reach of its margin or
+      // gone (no page left), then tap.
+      await expect
+        .poll(
+          async () => {
+            await link.scrollIntoViewIfNeeded();
+            return page.evaluate((margin) => {
+              const el = document.querySelector("[data-has-more]");
+              if (!el) return true;
+              const r = el.getBoundingClientRect();
+              return r.top > innerHeight + margin || r.bottom < -margin;
+            }, SENTINEL_MARGIN);
+          },
+          { message: "the list has no page left to load near the card she taps", timeout: 20_000, intervals: [250] },
+        )
+        .toBe(true);
       // Armed before the click: what she saw at the moment she left, and a
       // mark on the grid element itself. A list that is built again on Back
       // is a new element and does not carry the mark.

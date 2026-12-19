@@ -10,17 +10,20 @@
  *           its own file; the per-change history is in the comments below.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import WhatsThis from "@/components/WhatsThis";
 import Input from "@/components/ui/Input";
+import { AutofillScope } from "@/components/ui/autofill-scope";
 import { detailToMessage } from "@/lib/errors";
 import { ViewOnPageLink } from "../cards";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import SHARED from "@/lib/server-constants.json";
 import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
 import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
@@ -197,7 +200,7 @@ export function ContactChannelsCard({
       {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
       {/* MEH-1306: back-link to the public contact-card section. */}
-      <ViewOnPageLink producerId={profile?.id} status={profile?.status} anchor="section-contact" />
+      <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-contact" />
       {/* MEH-3999: the contact card as customers will see it, from the unsaved form. */}
       <ContactPreview producer={{ ...profile, ...form }} productsCount={productsCount} />
 
@@ -212,10 +215,13 @@ export function ContactChannelsCard({
         )}
         {/* MEH-3339: the second number never drives a button — call, WhatsApp
             and the sticky bar stay on the main number above. */}
+        {/* MEH-4467: a second number is often another person's (a partner, a shop), not the one saved in her browser. */}
+        <AutofillScope>
         <Input type="tel" inputMode="tel" dir="ltr" label={t("field_secondary_phone")} value={form.secondary_phone}
           placeholder={t("secondary_phone_placeholder")} helperText={t("secondary_phone_where")}
           onChange={(e) => upd("secondary_phone", e.target.value)} error={fieldError("secondary_phone")} />
-        <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} maxLength={30}
+        </AutofillScope>
+        <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} {...serverTextLimit(SHARED.field_max.ProducerUpdate.secondary_phone_label)}
           onChange={(e) => upd("secondary_phone_label", e.target.value)} />
         {/* MEH-4399: the channel value fields live in one component, shared
             with the «הכינו לי עמוד» form (MEH-1597 placeholders, MEH-2626

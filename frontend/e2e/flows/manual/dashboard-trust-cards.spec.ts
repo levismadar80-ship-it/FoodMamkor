@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { clickSaveAfterEdit } from "../_save-after-edit";
 import { layoutSettled } from "../_layout-settled";
 import { LICENSE_REQUIRED_CATEGORIES, PRODUCER_LICENSE_REGEX } from "../../../lib/license-required-categories";
@@ -106,7 +107,7 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   const p = opts.profile ?? BASE; const writes = opts.writes; let lastPut: Record<string, unknown> = {};
   const json = (r: Route, status: number, body: unknown) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   const rec = (r: Route) => { const req = r.request(); const path = new URL(req.url()).pathname.replace(/^.*\/api/, ""); let body: unknown = null; try { body = req.postDataJSON(); } catch { body = req.postData(); } writes?.push({ method: req.method(), url: path, body }); };
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
@@ -399,7 +400,7 @@ test.describe("business-name card", () => {
     await openAt(page, "business-name");
     const pending = page.getByTestId("name-change-pending");
     await expect(pending).toContainText("בקשה לשינוי שם ממתינה לאישור");
-    await expect(pending).toContainText("ביקשת לשנות את השם ל«מאפיית שקד ובנות»");
+    await expect(pending).toContainText("ביקשתם לשנות את השם ל«מאפיית שקד ובנות»");
     await expect(page.getByTestId("name-change-form")).toHaveCount(0);
     await expect(page.getByTestId("name-change-current")).toHaveText(BASE.name);
   });
