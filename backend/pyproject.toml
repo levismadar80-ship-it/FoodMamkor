@@ -48,10 +48,10 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "mutmut>=3.9.0",
+    "mutmut>=3.10.0",
     "mypy==2.4.1",
     "pip-audit>=2.10.1",
-    "hypothesis>=6.170.24",
+    "hypothesis>=6.170.43",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-rerunfailures>=16.7",
