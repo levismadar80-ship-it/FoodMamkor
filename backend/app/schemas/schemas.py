@@ -571,6 +571,9 @@ _INSTAGRAM_URL_PREFIX_RE = re.compile(
 )
 
 
+INSTAGRAM_MAX_LENGTH = 100
+
+
 def _normalize_instagram(value: str | None) -> str | None:
     if value is None:
         return None
@@ -580,6 +583,12 @@ def _normalize_instagram(value: str | None) -> str | None:
     stripped = _INSTAGRAM_URL_PREFIX_RE.sub("", stripped)
     stripped = stripped.split("?", 1)[0].split("#", 1)[0]
     stripped = stripped.strip("/").lstrip("@").strip()
+    # MEH-4443: producers.instagram / outreach_leads.instagram are
+    # String(INSTAGRAM_MAX_LENGTH). Checked after normalising, so a long pasted
+    # profile URL whose handle is short still saves; a longer value used to
+    # reach Postgres and fail the whole save with a 500.
+    if len(stripped) > INSTAGRAM_MAX_LENGTH:
+        raise ValueError("שם המשתמש באינסטגרם ארוך מדי")
     return stripped or None
 
 
@@ -618,7 +627,16 @@ def _url_scheme_validator(value: str | None) -> str | None:
 # server-side ceiling above the editor's is a value no UI can produce and no
 # reader expects.
 _MAX_CUSTOM_QUESTIONS = 5
-_CUSTOM_QUESTION_MAX_LEN = 80
+CUSTOM_QUESTION_MAX_LEN = 80
+_CUSTOM_QUESTION_MAX_LEN = CUSTOM_QUESTION_MAX_LEN
+
+# MEH-4443: caps the sanitized field types below enforce in a validator, so
+# a JSON schema does not show them. Named here so the forms read the same
+# number from server-constants.json.
+PERSON_NAME_MAX = 200
+DESCRIPTION_MAX = 2000
+# RFC 5321's path limit; email-validator refuses longer addresses anyway.
+EMAIL_MAX = 254
 
 
 def _custom_questions_validator(value: list[str] | None) -> list[str] | None:
@@ -779,7 +797,7 @@ def _sanitized_person_name(value: str) -> str:
     legitimate as a 2-letter given name ("תה"). Shared rather than copied so
     the two can never drift.
     """
-    cleaned = reject_emoji(sanitize_text(value, max_length=200))
+    cleaned = reject_emoji(sanitize_text(value, max_length=PERSON_NAME_MAX))
     if cleaned is None:
         raise ValueError("שם לא יכול להיות ריק")
     return cleaned
@@ -836,7 +854,7 @@ def _sanitized_description(value: str) -> str | None:
     floor: a description is optional prose, and an emptied one is legitimately
     None on every column that takes this type.
     """
-    return sanitize_text(value, max_length=2000)
+    return sanitize_text(value, max_length=DESCRIPTION_MAX)
 
 
 # MEH-1626 chunk 2. Two more types, each earning its place under the

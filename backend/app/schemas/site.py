@@ -67,8 +67,10 @@ class UserRoleUpdate(BaseModel):
 
 # Admin: Categories
 class CategoryIn(BaseModel):
-    name: SanitizedLabelField
-    emoji: str | None = None
+    name: SanitizedLabelField = Field(
+        max_length=100
+    )  # MEH-4443: categories.name is String(100); the shared type cuts at 200
+    emoji: str | None = Field(default=None, max_length=10)
 
 
 class CategoryCreate(CategoryIn):
