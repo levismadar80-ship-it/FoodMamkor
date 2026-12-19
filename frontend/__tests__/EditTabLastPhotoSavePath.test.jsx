@@ -97,9 +97,7 @@ describe("MEH-2911 — a 422 that arrives after the card loaded", () => {
 
     fireEvent.click(screen.getByText(I.save_cta));
 
-    await waitFor(() =>
-      expect(screen.getByTestId("images-last-photo-note")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("images-last-photo-note")).toBeTruthy();
     expect(screen.getByTestId("images-last-photo-note")).toHaveTextContent(
       I.last_photo,
     );

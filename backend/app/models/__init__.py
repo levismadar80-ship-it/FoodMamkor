@@ -1,5 +1,6 @@
 from app.models.catalog import ProductOptionGroup, ProductOptionLink  # MEH-4572
 from app.models.product_order_feeds import ProducerOrderFeed  # noqa: F401  MEH-3962: a business's private calendar link
+from app.models.product_order_slot_alerts import ProductOrderSlotAlert  # noqa: F401  MEH-3216 follow-up: «לעדכן אותי אם יתפנה»
 from app.models.models import (
     AdminSetting,
     AlertLog,
@@ -61,6 +62,7 @@ from app.models.analytics import (  # noqa: E402
     ProducerAgentDaily,
     ProducerSearchTermMonthly,  # MEH-4613
 )
+from app.models.ai_visibility import AiVisibilityRun  # noqa: E402
 from app.models.product_orders import (
     PRODUCT_ORDER_ACTORS,
     PRODUCT_ORDER_FULFILMENTS,
@@ -96,6 +98,9 @@ from app.models.producer_posts import ProducerPost  # noqa: E402,F401
 # MEH-4424: own module (ADR-045), registered here like holiday_hours
 # (models.py is at its 1500-line cap).
 import app.models.order_destinations  # noqa: E402,F401
+
+# MEH-4650: a business's browsers that hear a new order (Web Push).
+import app.models.business_push  # noqa: E402,F401
 
 __all__ = [
     "BillableEvent",
@@ -179,4 +184,5 @@ __all__ = [
     "PRODUCT_ORDER_PAYMENT_STATUSES",
     "PRODUCT_ORDER_ACTORS",
     "PRODUCT_PRICE_UNITS",
+    "AiVisibilityRun",
 ]

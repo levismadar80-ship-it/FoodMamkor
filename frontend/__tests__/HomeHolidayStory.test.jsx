@@ -48,17 +48,19 @@ const renderLine = (story, msgs = messages) =>
   );
 
 describe("HomeHolidayStory (MEH-3994, one line since MEH-3080)", () => {
-  it("a story: one line, its eyebrow and its title linking to the story, in Hebrew", () => {
+  // Sapir 13/12: a small cover and «לסיפור המלא» are back; the preview and
+  // a heading of its own stay on the story page, so the row stays short.
+  it("a story: one link with a small cover, eyebrow, title and «לסיפור המלא», in Hebrew", () => {
     renderLine(STORY);
-    const line = screen.getByTestId("home-holiday-story");
-    expect(line.tagName).toBe("P");
-    expect(screen.getByText(COPY.eyebrow)).toBeTruthy();
-    const link = screen.getByRole("link", { name: COPY.title });
+    const link = screen.getByTestId("home-holiday-story");
+    expect(link.tagName).toBe("A");
     expect(link.getAttribute("href")).toBe("/stories/oil-press");
-    // The cover and the preview stay on the story page: the line is short.
-    expect(line.querySelector("img")).toBeNull();
-    expect(line.textContent).not.toContain(COPY.preview);
-    expect(line.querySelector("h2, h3")).toBeNull();
+    expect(link.textContent).toContain(COPY.eyebrow);
+    expect(link.textContent).toContain(COPY.title);
+    expect(link.textContent).toContain(he.stories.read_more);
+    expect(link.querySelector("img")?.getAttribute("alt")).toBe(COPY.cover_alt);
+    expect(link.textContent).not.toContain(COPY.preview);
+    expect(link.querySelector("h2, h3")).toBeNull();
   });
 
   it("no story: renders nothing", () => {
@@ -86,7 +88,7 @@ describe("storyForHoliday — which story the line gets (MEH-3994)", () => {
     expect(story?.slug).toBe("gindi-farm");
     renderLine(story, he);
     const line = screen.getByTestId("home-holiday-story");
-    expect(line.querySelector('a[href$="/stories/gindi-farm"]')).not.toBeNull();
+    expect(line.getAttribute("href")).toMatch(/\/stories\/gindi-farm$/);
     expect(line.textContent).toContain("חמישה זנים, בית בד אחד");
   });
 });

@@ -247,6 +247,8 @@ builder, or the grader misses a bad run.
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
 | `tests/test_meh2109_mcp_activities.py` | the activity tools: only what the public list shows, page URLs |
 | `tests/test_meh2109_mcp_core.py` | what both servers do alike: Origin, protocol version, argument check, crash, log line |
+| `tests/test_meh2109_mcp_contract.py` | the contract of every tool of every server, and one sha256 per tool against `docs/mcp-tool-fingerprints.json`: a change to a name, description, schema or hint fails the PR until the file is regenerated (`UPDATE_MCP_FINGERPRINTS=1`) |
+| `scripts/checks/mcp_journey.py` | live, every 30 min (`uptime.yml`): the ordering journey and every other public tool, each answer checked (`tests/test_mcp_journey_listing.py`) |
 
 **What both servers check before a tool runs (04/12/2026).**
 
@@ -439,9 +441,9 @@ asks. The public server above is untouched and stays anonymous.
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
 | `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
-| `confirm_order` | `business:write` | confirm, optionally with a final total |
+| `confirm_order` | `business:write` | confirm, optionally with a final total; a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
-| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
+| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note; a day order also takes `handover_from` |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
 08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same
@@ -528,6 +530,15 @@ pages, each a preview first and a confirm with the preview's token.
 | Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`); `admin_update_draft_product`, `admin_remove_draft_product`, `admin_update_draft_event`, `admin_remove_draft_event`, `admin_set_draft_images` (16/12/2026, same module, `tests/test_admin_mcp_draft_edits.py`) |
 | Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
 | Website scan | `admin_scan_website` (MEH-297, read-only, reaches outside: reads one page of a business's own site through the SSRF guard `services/outside_fetch.py` and returns what it states, shaped as the arguments of `admin_create_draft_business`, `admin_add_draft_product` and `admin_update_draft_order_settings`, with a warning when the site has no phone or one that is not an Israeli mobile (the owner's takeover code goes by WhatsApp), and never reading Mehamakor's own Instagram or Facebook as the business's; `services/mcp_admin_scan.py`, `tests/test_meh297_admin_scan.py`) |
+
+**Read-tool fields (MEH-4612, 16/12/2026; `services/mcp_admin_reads.py`, `tests/test_meh4612_admin_mcp_reads.py`).**
+
+- **Hebrew status.** Every business row has `status_he` and every lead `status_he`, the words of `frontend/messages/he.json` (`admin.producers.status_label`, `admin.outreach.status`); a test holds the two equal.
+- **Time.** Every datetime is Israel time with its offset; an event also has `start_time` as `HH:MM`.
+- **Queue rows** (`list_pending_businesses`): `possible_duplicate` + `duplicate_ids` (same name or phone key as the «כפילות?» column, at most 10), `missing` (the submission gate's codes), `risk_score`, `resubmitted_at`.
+- **One business** (`admin_get_business`): `category_names`, `product_rows` (price, stock), `upcoming_events`, `images_count`, `orders_enabled`, `missing`, and `edit_links` that land on one edit-page section (`#edit-products`, `-events`, `-orders`, `-owner`, `-details`, `-delivery`). Each list holds at most 50.
+- **Queue card** (MEH-4612): in a host with MCP Apps, `list_pending_businesses` draws the queue as read-only cards (`ui://mehamakor/admin-queue.html`, `services/mcp_apps_admin.py`, served by the admin server only): name, Hebrew status, city, waiting days, owner, duplicate, what is missing and a link to the edit page; no phone, no email, no button. Labels are existing `he.json` values (`tests/test_meh4612_admin_queue_card.py`).
+- **Search** (`admin_search_businesses`): also matches Instagram, website and contact email (case-insensitive), and returns `total` (all matches before the limit).
 
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the

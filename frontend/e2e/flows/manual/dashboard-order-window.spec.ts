@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { clickSaveAfterEdit } from "../_save-after-edit";
 import { layoutSettled } from "../_layout-settled";
 import { expectTime, setTime, timeField } from "../_time-select";
@@ -102,7 +103,7 @@ async function stubEdit(page: Page, opts: EditOpts = {}): Promise<void> {
   const { profile: p = ONE_RANGE, puts } = opts;
   const status = "approved";
   let lastPut: Record<string, unknown> = {};
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) =>
     r.fulfill({ status: 200, contentType: "application/json",
       body: JSON.stringify({ id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }) }));
@@ -269,7 +270,7 @@ test.describe("order-window card — several ranges per day", () => {
     // (OrderWindowEditor.jsx:136-140), so a form-level alert carrying any other string
     // — a generic save_error, say — is a different code path and must read red here.
     await expect(alerts(page)).toHaveText([OVERLAP, OVERLAP]);
-    expect(puts.length, "a blocked save must not PUT").toBe(0);
+    expect(puts, "a blocked save must not PUT").toHaveLength(0);
   });
 
   // MT:MEH-1869:6 — touching ranges are a sequence, not an overlap.

@@ -17,6 +17,7 @@ set a «golden path» (Spotify engineering blog, 2020).
 | Step | Script | What it prints |
 |---|---|---|
 | Read a PR's CI | `bash scripts/ci/pr-ci-summary.sh <pr>` | one line of counts, each failed check with up to 25 error lines from its log, NOTE lines for older failed runs; exit 0 green, 1 failed, 2 running or cancelled, 3 could not read all checks |
+| Before closing a PR without merging it | `python scripts/pr/landed-check.py <pr> [<pr> …]` | per PR: REMAINING MATCH or REMAINING CARRIED #N (current merge-base-relative postimages only), or REVIEW NEEDED; exit 2 for matches requiring review, 1 if any result is inconclusive or errored. No verdict authorizes closure |
 | Check the PR body before opening the PR or editing its body | `bash scripts/pr/check-body.sh <body-file> [--title t] [--labels a,b]` | PASS / FAIL per guard that reads the body (Skills, Big sites, Reviewer, Closes…), with the guard's own message; ~5 s |
 | Everything CI would fail on, before a push | `bash scripts/prepush.sh [--body <file>]` | PASS / FAIL for guards, related tests, API contract and (with `--body`) the body guards, in parallel; only a failing step's last lines |
 | Set up a new page's paperwork | `python scripts/scaffold/new-page.py <route> "<what>" --section "<FEATURES heading>" [--feature <slug>]` | the route row in `docs/FEATURES.md`, the route in the feature doc, and the PR body lines a new page needs |
@@ -25,7 +26,9 @@ set a «golden path» (Spotify engineering blog, 2020).
 | Run every repo guard locally | `bash scripts/checks/run-all.sh` | each guard's verdict, the same as CI's «Repo guards» |
 | Check the frontend calls real routes | `python scripts/check_api_contract.py` | mismatches and orphans (testing.md) |
 | Change the same thing in more than 5 files | a codemod in `scripts/codemods/` | the files changed and the ones it could not change (STANDING_RULES, PR #6658) |
+| Move a mocked spec from the fake token to a real demo session | `node scripts/codemods/real-session.mjs [--dry] <spec>…` | changed / skipped per token line, role read from the spec's auth/me stub (MEH-4707) |
 | Check a page sweep covered every route | `node scripts/qa/sweep-coverage.mjs <list>` | routes with no URL and no skip reason |
+| See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731) |
 
 ## The rules
 
