@@ -566,3 +566,10 @@ a `propose_skills` card (48 KB cap).
   references/sheet.md`; approved wordings: `.../references/messages.md`;
   anything about the page itself: `mehamakor-business-page`. Others point.
 - `scripts/checks/outreach-wording-guard.sh` scans `references/*.md` too.
+- **A `## Gotchas` section, from real failures (MEH-4731, 19/12/2026).**
+  Anthropic names it the most useful part of a skill
+  (claude.com/blog/lessons-from-building-claude-code-how-we-use-skills): one
+  line per mistake that actually happened, with its date or ticket, never a
+  guess. The next PR that fixes a failure in one of these skills adds the line
+  there, in the repo copy and on the same turn's `propose_skills` card. No
+  section is written ahead of a real failure.
