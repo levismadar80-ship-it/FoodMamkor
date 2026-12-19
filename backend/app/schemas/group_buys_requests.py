@@ -307,9 +307,11 @@ class GroupBuyCreate(BaseModel):
         # `TypeError: can't compare offset-naive and offset-aware datetimes`
         # → 500 on real creates. Normalize aware → naive UTC at the boundary so
         # DB storage and comparisons stay in one (naive-UTC) world.
-        if v.tzinfo is not None:
-            v = v.astimezone(timezone.utc).replace(tzinfo=None)
-        return v
+        # MEH-4443 C3: the one world is now aware UTC (utc_now() is aware and
+        # the column reads back aware), so a naive value is taken as UTC.
+        if v.tzinfo is None:
+            return v.replace(tzinfo=timezone.utc)
+        return v.astimezone(timezone.utc)
 
 
 # MEH-3597: a pickup window longer than this is not a window.
@@ -317,10 +319,12 @@ PICKUP_WINDOW_MAX = timedelta(days=7)
 
 
 def _naive_utc(v: datetime | None) -> datetime | None:
-    """Aware → naive UTC, the one world of `deadline` (MEH-1454)."""
-    if v is not None and v.tzinfo is not None:
+    """Aware UTC, the one world of `deadline` (MEH-1454; aware since MEH-4443 C3)."""
+    if v is not None and v.tzinfo is None:
+        return v.replace(tzinfo=timezone.utc)
+    if v is not None:
         try:
-            v = v.astimezone(timezone.utc).replace(tzinfo=None)
+            v = v.astimezone(timezone.utc)
         except OverflowError as exc:  # year 9999 + an offset: 422, not 500
             raise ValueError("התאריך מחוץ לטווח") from exc
     return v

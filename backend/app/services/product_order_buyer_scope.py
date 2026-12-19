@@ -44,7 +44,7 @@ def _verified_at_naive_utc(user: User) -> datetime:
     """phone_verified_at in the naive-UTC shape product_orders.created_at has."""
     stamp: datetime = user.phone_verified_at  # type: ignore[assignment]
     if stamp.tzinfo is not None:
-        stamp = stamp.astimezone(timezone.utc).replace(tzinfo=None)
+        stamp = stamp.astimezone(timezone.utc)
     return stamp
 
 

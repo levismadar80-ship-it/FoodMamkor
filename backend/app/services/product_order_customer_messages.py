@@ -52,8 +52,6 @@ class CustomerMessage(TypedDict):
 def _sample_order(producer_id: object = None) -> ProductOrder:
     day = israel_today() + timedelta(days=1)
     start = datetime.combine(day, _SAMPLE_START, tzinfo=ISRAEL_TZ).astimezone(UTC)
-    # Stored slot times are naive UTC (outbox._local adds the zone back).
-    start = start.replace(tzinfo=None)
     return ProductOrder(
         id=SAMPLE_ORDER_ID,
         # MEH-4337: the business's own (her pickup address: _preview_place).
