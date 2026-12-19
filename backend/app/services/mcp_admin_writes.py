@@ -51,6 +51,8 @@ from app.routers.admin_outreach import (
     PREFILL_TTL_DAYS,
     VALID_STATUSES,
     create_lead,
+    existing_lead,
+    lead_values,
     mint_prefill_token,
     update_lead,
 )
@@ -58,6 +60,7 @@ from app.schemas.producer import ProducerAdminCreate, ProducerAdminUpdate
 from app.schemas.recipes_outreach import OutreachLeadCreate, OutreachLeadUpdate
 from app.services import admin_audit
 from app.services import mcp_confirm_token as confirm_token
+from app.services.admin_create_duplicates import MAX_SHOWN, duplicate_matches
 from app.services.admin_producer_writes import (
     admin_create_producer_row,
     admin_update_producer_row,
@@ -232,6 +235,54 @@ def _stale_preview() -> ToolInputError:
     )
 
 
+def _as_saved(data: Any, args: dict[str, Any]) -> dict[str, Any]:
+    """The given fields as the schema saves them (trimmed, cleaned, cut to
+    length), so the preview shows what the row will hold, not what was sent."""
+    dumped = data.model_dump(mode="json")
+    return {key: dumped.get(key, args[key]) for key in args}
+
+
+def _altered_warning(args: dict[str, Any], after: dict[str, Any]) -> str | None:
+    changed = [key for key in args if after.get(key) != args[key]]
+    if not changed:
+        return None
+    return (
+        "Saved differently from what was given (see `after`): "
+        + ", ".join(changed)
+        + ". Show the admin the saved values."
+    )
+
+
+def _joined(*parts: str | None) -> str | None:
+    text = " ".join(p for p in parts if p)
+    return text or None
+
+
+def _lead_admin_url() -> str:
+    return site_url("he/admin/outreach")
+
+
+def _admin_http_message(exc: HTTPException) -> str:
+    """The refusal text, keeping what the admin needs to act on it: the
+    existing lead or the matching businesses of a duplicate 409."""
+    message = _http_message(exc)
+    detail: dict[str, Any] = exc.detail if isinstance(exc.detail, dict) else {}
+    if detail.get("existing_id"):
+        return (
+            f"{message} Existing lead id: {detail['existing_id']} "
+            f"({_lead_admin_url()}). Update it with admin_update_lead."
+        )
+    matches = detail.get("matches") or []
+    if matches:
+        listed = "; ".join(
+            f"{m.get('name')} (id {m.get('id')}, {m.get('status')}, "
+            f"{site_url('he/admin/producers/' + str(m.get('id')) + '/edit')})"
+            for m in matches
+        )
+        return f"{message} Matches: {listed}"
+    return message
+
+
 @contextmanager
 def _audited(
     ctx: Any,
@@ -317,7 +368,7 @@ def _apply_write(  # noqa: PLR0913 — one save's whole context
             result = save(tasks)
     except HTTPException as exc:
         db.rollback()
-        raise ToolInputError(_http_message(exc)) from None
+        raise ToolInputError(_admin_http_message(exc)) from None
     except Exception:
         db.rollback()
         logger.exception("admin MCP write failed: %s", tool)
@@ -430,7 +481,30 @@ def admin_create_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     data = _page_validated(OutreachLeadCreate, args)
     tool = "admin_create_lead"
     if not confirm:
-        return _admin_preview(ctx, tool, "Add an outreach lead", args, None, args)
+        saved = lead_values(data)
+        after = {key: saved.get(key, args[key]) for key in args}
+        duplicate = existing_lead(ctx.db, data.name, data.city)
+        out = _admin_preview(
+            ctx,
+            tool,
+            "Add an outreach lead",
+            args,
+            None,
+            after,
+            warning=_joined(
+                "A lead with this name and city already exists: confirming "
+                "will be refused. Update that lead with admin_update_lead."
+                if duplicate
+                else None,
+                _altered_warning(args, after),
+            ),
+        )
+        if duplicate is not None:
+            out["duplicate_lead"] = {
+                **_lead_view(duplicate),
+                "admin_url": _lead_admin_url(),
+            }
+        return out
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, args, None, token):
         raise _stale_preview()
@@ -557,9 +631,31 @@ def admin_create_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
     data = _page_validated(ProducerAdminCreate, {**args, "as_draft": True})
     tool = "admin_create_draft_business"
     if not confirm:
-        return _admin_preview(
-            ctx, tool, "Create a draft business page (not public)", args, None, args
+        after = _as_saved(data, args)
+        matches = duplicate_matches(ctx.db, data)
+        out = _admin_preview(
+            ctx,
+            tool,
+            "Create a draft business page (not public)",
+            args,
+            None,
+            after,
+            warning=_joined(
+                "This looks like a business we already have (see "
+                "`duplicates`): confirming will be refused. Open the "
+                "existing page instead, or tell the admin."
+                if matches
+                else None,
+                _altered_warning(args, after),
+            ),
         )
+        if matches:
+            out["duplicates"] = [
+                {**m, "admin_edit_url": site_url(f"he/admin/producers/{m['id']}/edit")}
+                for m in matches[:MAX_SHOWN]
+            ]
+            out["duplicates_total"] = len(matches)
+        return out
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, args, None, token):
         raise _stale_preview()
@@ -596,12 +692,14 @@ def admin_update_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
     state = {**before, "updated_at": _version(producer)}
     bound = {"business_id": str(producer_id), **args}
     if not confirm:
-        warning = (
+        after = _as_saved(data, args)
+        warning = _joined(
             "The business already has a link to this draft (a preview or a "
             "claim link): it will see this change. Tell the admin before "
             "applying it."
             if _shared_with_business(ctx.db, producer)
-            else None
+            else None,
+            _altered_warning(args, after),
         )
         return _admin_preview(
             ctx,
@@ -609,7 +707,7 @@ def admin_update_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
             f"Edit the draft «{producer.name}»",
             bound,
             before,
-            args,
+            after,
             bound=state,
             warning=warning,
         )
@@ -672,6 +770,11 @@ def _draft_props() -> dict[str, Any]:
     props: dict[str, Any] = {key: _SHORT for key in DRAFT_FIELDS}
     for key in ("description", "owner_bio", "admin_notes", "short_description"):
         props[key] = _TEXT
+    # MEH-4443: these columns are String(100), narrower than _SHORT. Instagram
+    # keeps _SHORT: a pasted profile URL is longer than the handle it becomes,
+    # and the schema checks the length after normalising (_normalize_instagram).
+    for key in ("city", "price_range"):
+        props[key] = {"type": "string", "maxLength": 100}
     for key in (
         "has_delivery",
         "offers_delivery",
