@@ -54,7 +54,7 @@ export default function FilterChipsBar({
   // MEH-3062: the phone shell passes true — the category chips join the
   // «סינון» / service rail as ONE scrolling row instead of a row of their own
   // (Google Maps / Airbnb keep one chip row over the map). Order: «סינון»,
-  // categories, service chips (Sapir 13/11, option ב). Desktop (lg+) keeps
+  // service chips, categories (matching home). Desktop (lg+) keeps
   // the two rows.
   singleRow = false,
 }) {
@@ -94,7 +94,7 @@ export default function FilterChipsBar({
   // the origin row, which owns the spacing — so `inRow` drops the margin.
   // MEH-3062: one builder for both placements (own row on desktop, tail of the
   // service rail on the phone) so the two cannot drift (frontend.md MEH-2776).
-  const categoryRow = (className, trailing = null) => (
+  const categoryRow = (className, leading = null) => (
     <ChipScrollRow
       variant="category"
       chips={categoryChipsWithIcons}
@@ -103,8 +103,8 @@ export default function FilterChipsBar({
       activeKeys={new Set(chipState.categoryKeys)}
       onChipClick={onCategoryChipClick}
       className={className}
-      trailing={trailing}
-      trailingActive={!!trailing && !!litServiceKey}
+      leading={leading}
+      leadingActive={!!leading && !!litServiceKey}
     />
   );
   const tagStrip = (inRow) =>
@@ -198,8 +198,7 @@ export default function FilterChipsBar({
             />
     </>
   );
-  // MEH-3062: on the phone the service chips sit past the categories, often
-  // off screen. A chip that is NEWLY lit (sheet, tag strip, URL) scrolls into
+  // MEH-3062: on the phone the service chips share the scrollable row. A chip that is NEWLY lit (sheet, tag strip, URL) scrolls into
   // view so the change is visible; a re-render with the same lit set never
   // moves the rail (the previous set lives in a ref, not in the deps).
   const rowRef = useRef(null);
@@ -215,13 +214,12 @@ export default function FilterChipsBar({
     const el = rowRef.current?.querySelector(`[data-testid="map-service-chip-${fresh}"]`);
     el?.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "nearest" });
   }, [litServiceKey, singleRow]);
-  // MEH-3062: the service chips at the END of the phone row's scroller, after a
+  // MEH-3062: the service chips at the start of the phone row's scroller, before a
   // hairline that separates the two kinds of filter. No hairline when the gated
   // list carries no service chip.
   const hasServiceChips = (visibleToggleChips ?? []).some((c) => SERVICE_CHIP_KEYS.includes(c.key));
-  const serviceTrail = hasServiceChips ? (
+  const serviceLead = hasServiceChips ? (
     <>
-      <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
       {/* Named as its own group inside the category toolbar, so a screen
           reader does not announce משלוח / איסוף as categories (existing copy,
           the attribute rows' name). */}
@@ -233,6 +231,7 @@ export default function FilterChipsBar({
           testIdPrefix="map-service-chip"
         />
       </div>
+      <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
     </>
   ) : null;
 
@@ -244,21 +243,18 @@ export default function FilterChipsBar({
           gone; every attribute filter now lives only in FilterSheet. */}
       {singleRow ? (
         // MEH-3062 (phone): ONE row — «סינון», then the category toolbar, whose
-        // scroller also carries the service chips after the categories (Sapir
-        // 13/11, option ב). «סינון» sits OUTSIDE the scroller, so nothing slides
+        // scroller also carries the service chips before the categories. «סינון» sits OUTSIDE the scroller, so nothing slides
         // under it, and the row keeps ChipScrollRow's fades, arrows, wheel and
         // roving focus. map-service-row names this row so the service-chip
         // specs keep one anchor on both shells.
         <div ref={rowRef} data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
           <div className="relative shrink-0">{filtersControl}</div>
-          {categoryRow("flex-1", serviceTrail)}
+          {categoryRow("flex-1", serviceLead)}
         </div>
       ) : (
         <>
-          {/* MEH-1368: the scrollable category chips on a row of their own. */}
-          <div className="flex items-center gap-2 min-w-0">{categoryRow("flex-1")}</div>
           {/* MEH-2046 row 2: the two promoted service chips. The "סינון" trigger
-              moves down onto this line with them — it is passed as children rather
+              stays on this line with them — it is passed as children rather
               than rebuilt inside ServiceChipRow so the `relative` anchor below stays
               the element FilterSheet's md+ panel positions against. */}
           <ServiceChipRow chipState={chipState} onToggleChip={onToggleChipClick} chips={visibleToggleChips}>
@@ -273,6 +269,7 @@ export default function FilterChipsBar({
               {filtersControl}
             </div>
           </ServiceChipRow>
+          <div className="flex items-center gap-2 min-w-0">{categoryRow("flex-1")}</div>
         </>
       )}
       {/* MEH-2425: the MEH-2046 decision-8 line ("בתי עסק בתיאום אישי לא
