@@ -193,13 +193,69 @@ export type LoadGuardState = {
    *  X-Request-ID (and x-railway-request-id through Railway's edge). Printed
    *  next to a failure, never a failure by itself. */
   apiErrors?: { method: string; path: string; status: number; madeBy: string }[];
+  /** MEH-3879 follow-up: every chunk request the page made, and the status it
+   *  got (null = none yet). Read only to word a ChunkLoadError that is not
+   *  excused, so the red says what happened to that request (13/12: one on
+   *  WebKit, PR 6450 run 49138360457, with no failed request on record). */
+  chunkRequests?: { path: string; status: number | null }[];
+  /** MEH-3879 follow-up: the indexes in `errors` of the errors the old page
+   *  raised while the main frame was on its way to the next page (its
+   *  navigation request had left and the new document had not committed).
+   *  Indexes, not texts: the same text raised earlier while the page stayed
+   *  is not excused. Measured 14/12 on WebKit 27.2: a chunk script the old
+   *  page added just as a `goto` began is cancelled before its request is
+   *  ever reported, and its ChunkLoadError lands in this window. */
+  leavingErrors?: number[];
   shifts: Shift[];
   ready: Ready[];
 };
 
 /** Install the probes on a page. Call before the first navigation. */
 export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
-  const state: LoadGuardState = { errors: [], shifts: [], ready: [], failedRequests: [], pending: [], apiErrors: [] };
+  const state: LoadGuardState = { errors: [], shifts: [], ready: [], failedRequests: [], pending: [], apiErrors: [], chunkRequests: [], leavingErrors: [] };
+  // True from the main frame's navigation request until the new document
+  // commits (or the navigation fails and the old page stays).
+  let leaving = false;
+  const mainNavigation = (r: Request) => r.isNavigationRequest() && r.frame() === page.mainFrame();
+  page.on("request", (r) => {
+    if (mainNavigation(r)) leaving = true;
+  });
+  page.on("framenavigated", (f) => {
+    if (f === page.mainFrame()) leaving = false;
+  });
+  // A navigation that commits nothing leaves the old page in place: a 204/205
+  // answer or a download (reviewer finding: otherwise the flag stays up).
+  page.on("response", (r) => {
+    if ((r.status() === 204 || r.status() === 205) && mainNavigation(r.request())) leaving = false;
+  });
+  page.on("download", () => {
+    leaving = false;
+  });
+  const recordError = (e: string) => {
+    state.errors.push(e);
+    if (leaving) state.leavingErrors?.push(state.errors.length - 1);
+  };
+  const chunkPath = (url: string): string | null => {
+    try {
+      const p = new URL(url).pathname;
+      return p.startsWith("/_next/static/chunks/") ? p : null;
+    } catch {
+      return null;
+    }
+  };
+  page.on("request", (r) => {
+    const path = chunkPath(r.url());
+    if (path) state.chunkRequests?.push({ path, status: null });
+  });
+  // Pushed to `pending` like requestfailed, so teardown waits for it.
+  const recordFinished = async (r: Request) => {
+    const path = chunkPath(r.url());
+    if (!path) return;
+    const status = (await r.response().catch(() => null))?.status() ?? null;
+    const open = state.chunkRequests?.find((c) => c.path === path && c.status === null);
+    if (open) open.status = status;
+  };
+  page.on("requestfinished", (r) => state.pending?.push(recordFinished(r)));
   page.on("response", (r) => {
     if (r.status() < 500) return;
     let path = r.url();
@@ -212,7 +268,10 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
     if (!path.startsWith("/api/")) return;
     state.apiErrors?.push({ method: r.request().method(), path, status: r.status(), madeBy: apiErrorSource(r.headers()) });
   });
-  page.on("requestfailed", (r) => state.pending?.push(recordFailed(r)));
+  page.on("requestfailed", (r) => {
+    if (mainNavigation(r)) leaving = false;
+    state.pending?.push(recordFailed(r));
+  });
   const recordFailed = async (r: Request) => {
     let path = r.url();
     try {
@@ -223,10 +282,13 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
     const errorText = r.failure()?.errorText ?? "";
     const status = (await r.response().catch(() => null))?.status() ?? null;
     state.failedRequests?.push({ path, errorText, status });
+    // Chromium reports a chunk that got a 404 here and not as finished.
+    const open = state.chunkRequests?.find((c) => c.path === path && c.status === null);
+    if (open && status !== null) open.status = status;
   };
-  page.on("pageerror", (e) => state.errors.push(`pageerror: ${e?.message ?? String(e)}`));
+  page.on("pageerror", (e) => recordError(`pageerror: ${e?.message ?? String(e)}`));
   page.on("console", (m) => {
-    if (m.type() === "error") state.errors.push(`console.error: ${m.text()}`);
+    if (m.type() === "error") recordError(`console.error: ${m.text()}`);
   });
   await page.exposeBinding("__loadGuardShift", (_src, s: Shift) => {
     state.shifts.push(s);
@@ -241,7 +303,7 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
     };
     if (window.top !== window) return; // main frame only
     const doc = performance.timeOrigin;
-    const describe = (n: Node | null | undefined): string => {
+    const nodeName = (n: Node | null | undefined): string => {
       if (!n || n.nodeType !== 1) return "";
       const el = n as Element;
       const testid = el.getAttribute("data-testid");
@@ -265,7 +327,7 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
           const rect = (r?: DOMRectReadOnly) =>
             r ? `y${Math.round(r.y)} h${Math.round(r.height)} w${Math.round(r.width)}` : "?";
           const named = (e.sources || [])
-            .map((s) => ({ name: describe(s.node), from: rect(s.previousRect), to: rect(s.currentRect) }))
+            .map((s) => ({ name: nodeName(s.node), from: rect(s.previousRect), to: rect(s.currentRect) }))
             .filter((s) => s.name)
             .slice(0, 3);
           const src = named.length
@@ -326,10 +388,52 @@ function maxSessionCls(shifts: readonly Shift[]): { value: number; worst: Shift[
  *  engine, and WebKit's cancel wording is not measured. */
 const CHUNK_LOAD_ERROR = /^ChunkLoadError: Failed to load chunk (\/\S+) from module \d+$/;
 
+/** What the guard saw of a chunk's requests, for the message of a
+ *  ChunkLoadError that is not excused. */
+function chunkHistory(index: number, text: string, state: LoadGuardState): string {
+  const m = CHUNK_LOAD_ERROR.exec(text);
+  if (!m) return "";
+  const when = (state.leavingErrors ?? []).includes(index) ? "raised while leaving the page" : "raised while the page stayed";
+  const asked = (state.chunkRequests ?? []).filter((c) => c.path === m[1]);
+  const failed = (state.failedRequests ?? []).filter((f) => f.path === m[1]);
+  const parts = [
+    asked.length === 0
+      ? "the page made no request for it that Playwright saw"
+      : `requested ${asked.length}×, answered ${asked.map((c) => c.status ?? "no response recorded").join(", ")}`,
+    ...failed.map((f) => `failed: ${f.errorText || "(no reason)"}, status ${f.status ?? "none"}`),
+  ];
+  return ` (that chunk: ${parts.join("; ")}; ${when})`;
+}
+
 function isCancelledChunk(text: string, state: LoadGuardState): boolean {
   const m = CHUNK_LOAD_ERROR.exec(text);
   if (!m) return false;
   return (state.failedRequests ?? []).some((f) => f.path === m[1] && (f.status === null || (f.status >= 200 && f.status < 300)));
+}
+
+/** MEH-3879 follow-up (14/12): a ChunkLoadError the old page raised while the
+ *  test was already taking it to the next page, for a chunk that no request
+ *  showed missing (never requested, still open, or answered 2xx). WebKit cancels the script before its request is reported, so
+ *  `isCancelledChunk` has no failed request to go on. Reproduced 14/12 on
+ *  WebKit 27.2 (playwright 1.65.1): a script added 5-200 ms before a `goto`
+ *  fired its error with no `request` event in 15 of 45 runs, every time after
+ *  the navigation request and before `framenavigated`. Real case: CI runs
+ *  49203219464 and 49203227333 (producer-detail.spec.ts:471, chunk
+ *  3gcttu1y6z72_.js, "no request that Playwright saw"). The requests are
+ *  recorded per tab, not per document, so the next page asking for the same
+ *  chunk with a 200 is on record too: CI run 49240323461 (:557, the same
+ *  chunk, "requested 1×, answered 200") went red on the first version of this
+ *  rule, which excused only a chunk never requested. A chunk that is really
+ *  missing got a 404 (or a 5xx from a broken server), so it is never excused.
+ *  A 304 is the same file answered from the revalidated cache (Chromium records
+ *  the next page's request that way), so it counts as a 2xx. Excusing these is
+ *  safe: a chunk that is really broken fails again for the next page, after it
+ *  commits and outside the leaving window, where this rule does not apply. */
+function isChunkLeftBehind(index: number, text: string, state: LoadGuardState): boolean {
+  const m = CHUNK_LOAD_ERROR.exec(text);
+  if (!m || !(state.leavingErrors ?? []).includes(index)) return false;
+  const path = m[1].replace(/[?#].*$/, ""); // the recorder keeps pathnames only
+  return (state.chunkRequests ?? []).every((c) => c.path !== path || c.status === null || (c.status >= 200 && c.status < 300) || c.status === 304);
 }
 
 /** Every reason this test's pages fail the guard. Empty = clean. */
@@ -341,16 +445,16 @@ export function loadGuardFailures(
   const known = opts.known ?? KNOWN_CLS;
   const out: string[] = [];
 
-  for (const e of state.errors) {
+  for (const [index, e] of state.errors.entries()) {
     const text = e.replace(/^(pageerror|console\.error): /, "");
     if (HYDRATION.test(text)) {
       out.push(`hydration mismatch — ${e}`);
       continue;
     }
-    if (isCancelledChunk(text, state)) continue;
+    if (isCancelledChunk(text, state) || isChunkLeftBehind(index, text, state)) continue;
     const kind = e.startsWith("pageerror: ") ? "pageerror" : "console";
     if (allow.some((a) => (a.kind ?? "console") === kind && (!a.browser || a.browser === opts.browserName) && a.pattern.test(text))) continue;
-    out.push(e);
+    out.push(e + chunkHistory(index, text, state));
   }
 
   if (opts.cls !== false && opts.browserName === "chromium" && opts.navigated) {
@@ -396,14 +500,20 @@ export async function enforceLoadGuard(
   if (failures.length === 0) return;
   await testInfo.attach("load-guard.json", {
     body: JSON.stringify(
-      { failures, errors: state.errors, failedRequests: state.failedRequests, apiErrors: state.apiErrors, shifts: state.shifts },
+      { failures, errors: state.errors, failedRequests: state.failedRequests, chunkRequests: state.chunkRequests, apiErrors: state.apiErrors, shifts: state.shifts },
       null,
       2,
     ),
     contentType: "application/json",
   });
-  // A test that already failed keeps its own error as the headline.
-  if (testInfo.status !== "passed") return;
+  // A test that already failed keeps its own error as the headline. The
+  // problems still go to the job log: the attachment cannot be read from a
+  // sandbox (artifact downloads are blocked), and a hydration error is often
+  // the cause of the headline (MEH-4710: spec 17's lost search).
+  if (testInfo.status !== "passed") {
+    console.log(`Load guard (MEH-3809), test already failed — ${failures.length} problem(s):\n- ${failures.join("\n- ")}`);
+    return;
+  }
   throw new Error(
     `Load guard (MEH-3809) — ${failures.length} problem(s) while this test's pages loaded:\n- ` +
       failures.join("\n- ") +

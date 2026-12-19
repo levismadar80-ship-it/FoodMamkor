@@ -231,7 +231,12 @@ class TestRecord:
         assert rows[0].actor_id == admin.id
         assert rows[0].target_id == str(producer.id)
         assert rows[0].details == {
-            "after": {"owner_consent": True, "enabled": True, "opened_products": 2}
+            "after": {
+                "owner_consent": True,
+                "enabled": True,
+                "opened_products": 2,
+                "business_id_set": False,
+            }
         }
 
     def test_get_reads_the_state_and_creates_no_row(self, client, db, flag_on):

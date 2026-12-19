@@ -78,8 +78,10 @@ and `/en` stayed broken._
 
 ### 3 · Hard stops (closed list — everything else is autonomous)
 
-1. **LOCK** (magazine-not-marketplace · zero commissions · manual approval ·
-   licensing only · the forbidden phrases) — never, not even indirectly
+1. **LOCK** (magazine-not-marketplace · manual approval · the forbidden
+   phrases) — never, not even indirectly. «Zero commissions» was lifted by
+   ADR-042 (14/11) and «licensing only» by the ADR-022 amendments (21/11,
+   24/11); noted 11/12 (MEH-4604)
 2. **Destructive data** — `DROP`, deleting/rewriting rows, running a downgrade
    on staging
 3. **`main` / production deploy / release**

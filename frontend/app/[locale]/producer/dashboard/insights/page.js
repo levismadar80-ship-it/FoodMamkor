@@ -41,7 +41,8 @@ import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
 import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
 import SearchTermsCard from "@/components/producer/SearchTermsCard";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
-import AiGapsCard from "@/components/producer/AiGapsCard";
+import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
+import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -213,6 +214,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
     agent_appearances,
     search_terms,
     agent_gaps,
+    // AI-visibility test: null for every business not in the test → hidden.
+    ai_visibility,
     // Absent on an older payload → the line stays hidden.
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
@@ -230,7 +233,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         className="inline-flex gap-1 rounded-full bg-background-alt p-1"
       >
         {PERIODS.map((p) => (
-          <button
+          <Pressable
             key={p}
             type="button"
             aria-pressed={period === p}
@@ -241,7 +244,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
             }`}
           >
             {tp(p)}
-          </button>
+          </Pressable>
         ))}
       </div>
       {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
@@ -301,6 +304,10 @@ function DeepAnalyticsSection({ analytics, profile }) {
       <TrafficSourcesCard sources={traffic_sources} period={period} />
       <AiAppearancesCard appearances={agent_appearances} period={period} />
       <AiGapsCard gaps={agent_gaps} opened={agent_appearances?.last_30d?.opened ?? 0} />
+      <AiVisibilityCard
+        visibility={ai_visibility}
+        gapsCardShown={shownGapKeys(agent_gaps).length > 0}
+      />
       <SearchTermsCard terms={search_terms} />
 
       {/* Row 2: static cards (followers, reviews) */}
@@ -434,7 +441,7 @@ function PickupHostsCard({ data }) {
             <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
+              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current [overflow-wrap:anywhere]"
             >
               {row.email}
             </ExternalLink>

@@ -320,6 +320,7 @@ test.describe("MEH-2189 — archetype x channel primary-CTA matrix", () => {
     await mailCta.click({ noWaitAfter: true });
     // Give any stray beacon a bounded window to arrive (inverted wait — the
     // spec asserts something did NOT happen, so it must not depend on quiet).
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- inverted wait: a stray beacon must NOT arrive (see above)
     await page.waitForTimeout(1_500);
     expect(
       beacons,
@@ -356,20 +357,27 @@ test.describe("MEH-2189 — archetype x channel primary-CTA matrix", () => {
     ).toHaveCount(1);
   });
 
-  test("contact sheet :: 16 screenshots, 8 pages x 2 viewports", async ({ page }) => {
-    for (const { slug, method } of MATRIX) {
-      for (const [label, width, height] of [
-        ["375", 375, 812],
-        ["1440", 1440, 900],
-      ] as const) {
+  // One test per page x viewport, not one test for all 16. As a single test it
+  // ran 16 page loads back to back inside one 45 s budget, and WebKit (iPhone
+  // 13) sat right at that budget: run 49171139649 timed out at 50.4 s and
+  // passed on retry at 41.1 s. Each test now does one load and one screenshot,
+  // so a slow page fails on its own name and Playwright can spread the 16
+  // across workers.
+  for (const { slug, method } of MATRIX) {
+    for (const [label, width, height] of [
+      ["375", 375, 812],
+      ["1440", 1440, 900],
+    ] as const) {
+      test(`contact sheet :: ${method} :: ${slug} @ ${label}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
-        await page.goto(url(slug), { waitUntil: "domcontentloaded" });
+        const resp = await page.goto(url(slug), { waitUntil: "domcontentloaded" });
+        expect(resp?.status() ?? 0, `${url(slug)} answers below 400`).toBeLessThan(400);
         await page.waitForLoadState("load");
         await page.screenshot({
           path: `${ARTIFACT_DIR}/${method}-${slug}-${label}.png`,
           fullPage: false,
         });
-      }
+      });
     }
-  });
+  }
 });

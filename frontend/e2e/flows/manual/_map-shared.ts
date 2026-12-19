@@ -418,6 +418,34 @@ export const markerOf = (shell: Locator, p: Producer) => shell.locator(`.leaflet
 export const primaryMarkers = (shell: Locator) => shell.locator(".leaflet-marker-icon:not(.mehamakor-marker-secondary):not(.mehamakor-cluster)");
 export const secondaryMarkers = (shell: Locator) => shell.locator(".leaflet-marker-icon.mehamakor-marker-secondary");
 export const mapCanvas = (shell: Locator) => shell.locator(".leaflet-container");
+
+/**
+ * The zooms of the tiles in the map's CURRENT level, as a sorted
+ * comma-separated string ("no tiles" when it holds none).
+ *
+ * Leaflet keeps one `.leaflet-tile-container` per zoom level and gives the
+ * current level the highest z-index (GridLayer `_updateLevels`: maxZoom for
+ * the current zoom, lower the further a level is from it). The levels a
+ * flight passed through stay in the DOM under it until Leaflet prunes them,
+ * and on a slow WebKit frame that prune can be skipped (MEH-4331, measured
+ * 15/12: the map at 13 with every z13 tile opaque, plus z8/z9/z11/z12
+ * levels left below it for 10 s; 6 of 70 local runs). Counting every
+ * `img.leaflet-tile` read those leftovers as "the camera stopped between
+ * levels". The top level is where the camera is.
+ */
+export function currentTileZooms(shell: Locator): Promise<string> {
+  return mapCanvas(shell).evaluate((root) => {
+    const levels = [...root.querySelectorAll<HTMLElement>(".leaflet-tile-container")];
+    const top = levels.reduce<HTMLElement | null>(
+      (best, el) => (!best || Number(el.style.zIndex) > Number(best.style.zIndex) ? el : best),
+      null,
+    );
+    const zs = [...(top?.querySelectorAll<HTMLImageElement>("img.leaflet-tile") ?? [])].map(
+      (e) => /\/(\d+)\/\d+\/\d+\.png/.exec(e.src)?.[1] ?? "?",
+    );
+    return [...new Set(zs)].sort().join(",") || "no tiles";
+  });
+}
 // MEH-3076: a legend row is a group, found by its key (data-group) so the
 // helper reads the same in /he and /en.
 export const legendRow = (shell: Locator, group: string) => shell.locator(`[data-testid="map-legend-row"][data-group="${group}"]`);
@@ -440,6 +468,19 @@ export async function box(l: Locator): Promise<Box> {
 }
 export const inside = (a: Box, b: Box, tol = 1) =>
   a.x >= b.x - tol && a.y >= b.y - tol && a.x + a.width <= b.x + b.width + tol && a.y + a.height <= b.y + b.height + tol;
+
+/** What is painted at the centre of `l`: "" when it is `l` itself, else the
+ *  element that covers it (tag, test id, class), so a red names the culprit. */
+export function hitTestCulprit(l: Locator): Promise<string> {
+  return l.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (hit && (hit === el || el.contains(hit))) return "";
+    if (!hit) return "nothing (the centre is off screen)";
+    const testId = hit.closest("[data-testid]")?.getAttribute("data-testid") ?? "-";
+    return `${hit.tagName.toLowerCase()} in [data-testid=${testId}] .${String(hit.className).slice(0, 60)}`;
+  });
+}
 
 /** Is the point at the centre of `l` painted by `l` (or a descendant)? — a hit-test, not a z-index read. */
 export function hitTestIsSelf(l: Locator): Promise<boolean> {
@@ -498,6 +539,7 @@ async function revealMarkerAboveSheet(page: Page, shell: Locator, marker: Locato
     // of the map for the deepest pin (Ashkelon, 20/11 run 44797982552), where
     // markercluster's `removeOutsideVisibleBounds` takes the marker out of the
     // DOM and every later read times out on a locator that no longer exists.
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- lets markercluster settle between pans (see above); nothing in the DOM to await
     await page.waitForTimeout(120);
     await page.mouse.up();
     await expect(marker, "the marker must still be on the map after the drag — it left the visible map, and markercluster removed it").toHaveCount(1);

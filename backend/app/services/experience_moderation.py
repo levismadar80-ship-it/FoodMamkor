@@ -34,6 +34,7 @@ from typing import Any
 
 import structlog
 
+from app.market import MARKET  # MEH-4443
 from app.config import AI_FAST_MODEL
 from app.services.moderation_common import (
     approved,
@@ -78,7 +79,7 @@ def _build_prompt(payload: dict[str, Any]) -> tuple[str, str]:
     if payload.get("price_on_request"):
         price_str = "מחיר בפנייה"
     else:
-        price_str = "חינם" if not price else f"₪{price}"
+        price_str = "חינם" if not price else f"{MARKET.currency_symbol}{price}"
     location_type = payload.get("location_type") or ""
     max_participants = payload.get("max_participants") or ""
     fields = {

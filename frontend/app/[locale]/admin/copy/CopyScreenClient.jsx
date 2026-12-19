@@ -84,7 +84,7 @@ function GroupBlock({ group, all, open }) {
             <li key={r.key} className="px-4 py-2 flex flex-col gap-0.5">
               <span
                 dir="ltr"
-                className="font-mono text-xs text-muted break-all text-end"
+                className="font-mono text-xs text-muted [overflow-wrap:anywhere] text-end"
               >
                 {r.key}
               </span>

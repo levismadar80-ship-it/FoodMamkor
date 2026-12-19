@@ -81,7 +81,7 @@ describe("HomeHero (MEH-1476 — surprise-me removed)", () => {
   // MEH-1690: "how it works" left the hero zone entirely (it lives only in the
   // HomeStaticBlocks section it used to scroll to), so this no longer asserts
   // its presence. MEH-3080 (first screen) moved near-me out of the hero too,
-  // into the one location control above the list (HomeLocationControl.test).
+  // into the one location control above the list (HomeLocationChip.test).
   it("no longer renders the surprise-me button, near-me or how-it-works", () => {
     render(<HomeHero {...heroProps} />);
     expect(screen.queryByText("home.hero.surprise_me")).not.toBeInTheDocument();

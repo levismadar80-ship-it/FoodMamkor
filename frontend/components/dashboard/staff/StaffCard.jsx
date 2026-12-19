@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
+import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { loadSettings } from "@/lib/product-orders";
@@ -35,7 +36,7 @@ function StaffRow({ row, onRemove, onResend, busy }) {
   return (
     <li data-testid="staff-row" className="flex flex-wrap items-center justify-between gap-2 py-3">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-text break-all" dir="ltr">{row.email}</p>
+        <p className="text-sm font-medium text-text [overflow-wrap:anywhere]" dir="ltr">{row.email}</p>
         <p data-testid="staff-row-status" className="text-xs text-fg-muted">{t(statusKey)}</p>
       </div>
       <div className="flex gap-2">
@@ -98,6 +99,8 @@ function InviteForm({ onSend, busy, full }) {
   return (
     <form onSubmit={submit} className="flex flex-col sm:flex-row sm:items-end gap-3" data-testid="staff-invite-form">
       <div className="flex-1">
+        {/* MEH-4467: the invited person's email, not the owner's own. */}
+        <AutofillScope>
         <Input
           type="email"
           label={t("email_label")}
@@ -108,6 +111,7 @@ function InviteForm({ onSend, busy, full }) {
           required
           data-testid="staff-email"
         />
+        </AutofillScope>
       </div>
       <Button type="submit" loading={busy} disabled={busy} data-testid="staff-invite-submit">
         {t("invite")}

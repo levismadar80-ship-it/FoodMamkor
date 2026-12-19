@@ -26,7 +26,7 @@ import { X } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
-import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import { formatDate } from "@/lib/format-date";
 import AvailabilityStillRight from "./AvailabilityStillRight";
 
@@ -105,22 +105,20 @@ function VacationForm({
         <label htmlFor="vacation-until" className="text-sm text-fg-muted whitespace-nowrap">
           {t("availability.vacation_return_label")}
         </label>
-        <Input
-          inline
+        <DateField
           size="sm"
+          block={false}
           id="vacation-until"
-          type="date"
           value={vacationUntil}
           // MEH-1983: Israel's today; the server checks against israel_today().
           min={today}
           disabled={noReturnDate}
-          onChange={(event) => {
-            setVacationUntil(event.target.value);
+          onChange={(v) => {
+            setVacationUntil(v);
             clearDateError();
           }}
-          dir="ltr"
-          aria-invalid={dateError ? "true" : undefined}
-          aria-describedby={dateError ? "vacation-until-error" : undefined}
+          invalid={Boolean(dateError)}
+          describedBy={dateError ? "vacation-until-error" : undefined}
         />
         {vacationUntil && !noReturnDate && (
           <IconButton

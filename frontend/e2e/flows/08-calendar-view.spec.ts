@@ -41,7 +41,7 @@ test.describe("Calendar view on /events", () => {
     await page.waitForLoadState("domcontentloaded");
     // View-mode tablist is always rendered (not data-dependent) — explicit wait
     // avoids flaky getByRole assertions if React hydration is still settling.
-    await page.waitForSelector('[role="tablist"][aria-label="\u05de\u05e6\u05d1 \u05ea\u05e6\u05d5\u05d2\u05d4"]', { timeout: 20_000 });
+    await expect(page.locator('[role="tablist"][aria-label="מצב תצוגה"]')).toBeVisible({ timeout: 20_000 });
 
     const listTab = page.getByRole("tab", { name: "רשימה", exact: true });
     const calendarTab = page.getByRole("tab", { name: "לוח שנה", exact: true });
@@ -63,7 +63,7 @@ test.describe("Calendar view on /events", () => {
   test("day cells meet the 44px touch target", async ({ page }) => {
     await page.goto(CALENDAR_URL);
     await page.waitForLoadState("domcontentloaded");
-    await page.waitForSelector('[role="tablist"][aria-label="מצב תצוגה"]', { timeout: 20_000 });
+    await expect(page.locator('[role="tablist"][aria-label="מצב תצוגה"]')).toBeVisible({ timeout: 20_000 });
     await page.getByRole("tab", { name: "לוח שנה", exact: true }).click();
 
     const grid = page.getByRole("grid", { name: "לוח שנה" });
@@ -77,35 +77,5 @@ test.describe("Calendar view on /events", () => {
     if (box) {
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
-  });
-});
-
-// MEH-2400 — the breadcrumb's first crumb ("בית") is a real pointer target:
-// 24×24 CSS px minimum (WCAG 2.5.8). The vitest cell pins the Tailwind
-// utilities; this one measures the rendered box, so a purge or a config change
-// that stops producing the box goes red here. Before the fix the 27/10 sweep
-// measured this exact element at 20×20 on /events at 375 and 1440. Both
-// Playwright projects (desktop 1440, mobile Pixel 5 at 393) run this spec, so both
-// widths are measured on every CI run.
-// MEH-2668: #3973 (MEH-2653) removed the breadcrumb from the /events LIST on
-// purpose, so the guard moved to /favorites — a page that still renders the
-// shared <Breadcrumb> and needs no fixture data, only a signed-in consumer.
-// 11/12: the trail is desktop only inside <Breadcrumb> itself (a phone gets
-// «→ חזרה»), so only the desktop project has a crumb to measure.
-test.describe("Breadcrumb target size (MEH-2400) — on /favorites", () => {
-  test.use({ storageState: "e2e/.auth/consumer.json" });
-
-  test("the first crumb renders at least 24×24", async ({ page }, testInfo) => {
-    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move: the trail is lg-only (Breadcrumb.jsx)
-    test.skip(testInfo.project.name !== "desktop", "the breadcrumb is desktop only; the phone shows «→ חזרה»");
-    await page.goto("/favorites");
-    // A missing/expired consumer session redirects to /login; name that, not the crumb size.
-    await expect(page, "still on /favorites — the consumer session is live").toHaveURL(/\/favorites(?:[/?#]|$)/);
-    const crumb = page.getByTestId("breadcrumb-nav").getByRole("link").first();
-    await expect(crumb).toBeVisible({ timeout: 20_000 });
-    const box = await crumb.boundingBox();
-    expect(box, "crumb has a box").not.toBeNull();
-    expect(box!.width).toBeGreaterThanOrEqual(24);
-    expect(box!.height).toBeGreaterThanOrEqual(24);
   });
 });

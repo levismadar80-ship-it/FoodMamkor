@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * MEH-2923 chunk 1 — reproduce the pilot finding, NO fix.
@@ -41,7 +42,7 @@ async function reachStory(page) {
   await page.getByTestId("register-details-name").fill("משק הבדיקה");
   await page.getByTestId("register-details-phone").fill("0501234567");
   await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-3488: proves the pick landed
-  await page.getByTestId("register-fulfilment-onsite").check();
+  await checkSettled(page.getByTestId("register-fulfilment-onsite"));
   await page.getByTestId("register-details-next").click();
   await expect(page.getByTestId("register-frame-category")).toBeVisible();
   await page.getByTestId("category-chip-3").click();
@@ -86,15 +87,18 @@ test.describe("MEH-2923 grower declaration — 2 of 3 boxes on «ירקות»", 
       const boxes = await page.getByTestId("register-frame-category").locator(DECLARATIONS).all();
       for (const [i, cb] of boxes.entries()) if (i !== skip) await cb.check();
       await page.getByTestId("register-category-submit").click();
-      await page.waitForTimeout(1500);
-      const confirm = await page.getByTestId("register-frame-confirm").isVisible();
       const alert = page.getByTestId("register-frame-category").getByRole("alert");
-      const alertText = (await alert.count()) ? await alert.first().innerText() : "";
+      await expect(alert.first()).toBeVisible();
+      // The bug was a LATE advance to the confirm screen and a late POST, so
+      // the check needs a window after the alert, not just its first frame.
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- a late advance to confirm must NOT happen within the window
+      await page.waitForTimeout(1500);
+      await expect(page.getByTestId("register-frame-confirm"), "reached the inbox-check screen").toBeHidden();
+      const confirm = false; // the line above held it hidden after the window
+      const alertText = await alert.first().innerText();
       await page.screenshot({ path: `test-results/meh-2923-skip-${skip + 1}.png`, fullPage: false });
       console.log(`MEH-2923 skip#${skip + 1}: confirm=${confirm} posts=${posts.length} alert="${alertText}" body=${posts[0] || ""}`);
-      expect(confirm, "reached the inbox-check screen").toBe(false);
       expect(posts, "POST /auth/register/producer fired").toHaveLength(0);
-      await expect(alert.first()).toBeVisible();
     });
   }
 

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
+import { registerPosts } from "./helpers/register-post";
 
 /**
  * MEH-1838 chunk B — the delivery axis on producer registration,
@@ -157,7 +159,7 @@ beforeEach(() => {
 });
 
 async function renderWizard() {
-  render(<RegisterProducerClient />);
+  render(<RegisterProducerClient />, { wrapper: FreshSwr });
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
 }
 
@@ -184,8 +186,8 @@ async function advanceAndSubmit() {
   fireEvent.click(await screen.findByTestId("pick-category"));
   screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
   fireEvent.click(screen.getByText(`${K}.actions.submit`));
-  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-  return api.post.mock.calls[0][1];
+  await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+  return registerPosts(api.post)[0][1];
 }
 
 describe("MEH-2640 — one question, the right two booleans in the POST body", () => {
@@ -241,7 +243,7 @@ describe("MEH-2640 — one question, the right two booleans in the POST body", (
 });
 
 describe("MEH-2640 — the question is required, and the gate can actually fire", () => {
-  it("neither ticked → the advance is BLOCKED before any request (MEH-2939)", async () => {
+  it("neither ticked → the advance is BLOCKED before any registration request (MEH-2939)", async () => {
     await renderWizard();
     await fillAccountToDetails();
     fillDetailsFields();
@@ -253,7 +255,7 @@ describe("MEH-2640 — the question is required, and the gate can actually fire"
     // this reason.
     expect(screen.getByTestId("register-frame-details")).toBeInTheDocument();
     expect(screen.queryByTestId("register-frame-category")).not.toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(registerPosts(api.post)).toHaveLength(0);
     expect(screen.getByTestId("register-fulfilment-error")).toHaveTextContent(
       `${K}.fields.fulfilment.required`,
     );
@@ -395,7 +397,7 @@ describe("MEH-4006 — «when» from a saved draft, and switching back", () => {
       "producer_registration_draft",
       JSON.stringify({ v: 2, savedAt: Date.now() - 60_000, step: 2, form: { producer_name: "העסק שלי", fulfilment: "arranged+delivery" } }),
     );
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
     await waitFor(() => expect(screen.getByTestId("register-fulfilment-onsite")).toBeChecked());
     expect(screen.getByTestId("register-fulfilment-delivery")).toBeChecked();

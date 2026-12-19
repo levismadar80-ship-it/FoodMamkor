@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app import pricing
+from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.services import billing_summary
 from app.services.billing_summary import Month
@@ -52,7 +53,7 @@ def build_email(view: dict[str, Any]) -> tuple[str, str]:
     subject = "מהמקור - הגיע הזמן להתחיל לגבות"
     body = (
         f"בחודש {view['month']} היו {count} בתי עסק עם הזמנות בתשלום "
-        f"של {threshold:,} ₪ ומעלה, {view['start_billing_months']} חודשים ברצף "
+        f"של {threshold:,} {MARKET.currency_symbol} ומעלה, {view['start_billing_months']} חודשים ברצף "
         f"או יותר (הסף להתחלה: {view['start_billing_businesses']} בתי עסק).\n\n"
         f"לפי סעיף 11 בתנאים, החיוב מתחיל רק {notice_days} יום אחרי הודעה "
         "בכתב לבתי העסק.\n"

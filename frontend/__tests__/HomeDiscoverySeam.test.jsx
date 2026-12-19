@@ -80,6 +80,18 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.queryByText(/heading_category/)).not.toBeInTheDocument();
   });
 
+  // Sapir 12/12: the heading is not shown on screen, in either variant; it
+  // stays an h2 for screen readers, and the map link is the row's only
+  // visible item.
+  it.each([
+    ["no category", noCategory],
+    ["one category", withCategory],
+  ])("the h2 is screen-reader only (%s); the map link is not", (_label, filters) => {
+    render(<HomeProducersGrid {...baseProps} filters={filters} />);
+    expect(screen.getByRole("heading", { level: 2 }).className.split(/\s+/)).toContain("sr-only");
+    expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
+  });
+
   // Sapir 11/12: the heading no longer names the category (it broke onto two
   // lines on a phone); the lit tile is the mark. One id, a multi-id group and
   // two groups all keep the default heading, with the right tiles lit.
@@ -96,23 +108,38 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     });
   }
 
-  it("C — a tile tap hands the whole group; a lit tile drops its group (Sapir 11/12)", () => {
+  it("C — a tile opens its category page with the whole group (ADR-046 row 5, 13/12)", () => {
     const onCategorySelect = vi.fn();
-    const { rerender } = render(
-      <HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />,
-    );
-    // The photo tiles are the filter; the chip row waits until they scroll
-    // away (no IntersectionObserver here, so it never shows).
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />);
+    // No category active: the chip row waits until the tiles scroll away (no
+    // IntersectionObserver here, so it never shows).
     expect(screen.queryByRole("button", { name: /^chip:/ })).not.toBeInTheDocument();
     const tiles = () => screen.getAllByTestId("home-category-card");
     expect(tiles().map((t) => t.dataset.key)).toEqual(["dairy", "bread"]);
-    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
-    // The bread tile carries both of its categories.
+    // The bread tile carries both of its categories, as a link, not a filter.
+    const href = new URL(tiles()[1].getAttribute("href"), "https://x");
+    expect(href.pathname).toMatch(/\/producers$/);
+    expect(href.searchParams.getAll("category")).toEqual(["4", "5"]);
     fireEvent.click(tiles()[1]);
-    expect(onCategorySelect).toHaveBeenLastCalledWith(["4", "5"]);
-    // Many selected: tapping the lit bread tile drops only its ids.
-    rerender(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
-    fireEvent.click(tiles()[1]);
+    expect(onCategorySelect).not.toHaveBeenCalled();
+  });
+
+  const tiles2 = () => screen.getAllByTestId("home-category-card");
+
+  it("C — a home ?category= URL lights its tiles; a lit tile is a pressed button that clears its group, and no chip row is added", () => {
+    const onCategorySelect = vi.fn();
+    render(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
+    // 13/12: a chip row shown for an old ?category= link moved the desktop
+    // page 56px after hydration (CLS 0.134); the lit tile clears it instead.
+    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+    const lit = tiles2().filter((t) => t.dataset.active === "true");
+    expect(lit).toHaveLength(2);
+    for (const t of lit) {
+      expect(t.tagName).toBe("BUTTON");
+      expect(t.getAttribute("aria-pressed")).toBe("true");
+    }
+    const bread = lit.find((t) => t.dataset.key === "bread");
+    fireEvent.click(bread);
     expect(onCategorySelect).toHaveBeenLastCalledWith(["3"]);
   });
 
@@ -134,5 +161,20 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(
       screen.queryByRole("button", { name: /home\.producers\.clear_filter/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+// MEH-4615: «כל הקטגוריות» sits beside the category row, and only with it.
+describe("HomeProducersGrid «כל הקטגוריות» link (MEH-4615)", () => {
+  it("links to /categories when the category row has tiles", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
+    expect(screen.getByTestId("home-category-grid")).toBeInTheDocument();
+    expect(screen.getByTestId("home-all-categories-link")).toHaveAttribute("href", "/categories");
+  });
+
+  it("is not drawn when there is no category row (no categories)", () => {
+    render(<HomeProducersGrid {...baseProps} categories={[]} filters={noCategory} />);
+    expect(screen.queryByTestId("home-category-grid")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-all-categories-link")).not.toBeInTheDocument();
   });
 });

@@ -51,6 +51,7 @@ import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import ExternalLink from "@/components/ui/ExternalLink";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 
 const BTN =
@@ -284,7 +285,7 @@ function resolveAction({ method, phone, url, isFull, waitlistHref, title, intere
 function ActionLink({ action, label, testId, onClick }) {
   const external = action.kind !== "phone";
   return (
-    <a
+    <ExternalLink
       href={action.href}
       onClick={onClick}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
@@ -292,7 +293,7 @@ function ActionLink({ action, label, testId, onClick }) {
       data-testid={testId}
     >
       {label}
-    </a>
+    </ExternalLink>
   );
 }
 
@@ -405,7 +406,7 @@ export default function RegistrationCta(props) {
 
   const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} onDone={setDone} />;
   const question = formAction && action.questionHref && (
-    <a
+    <ExternalLink
       href={action.questionHref}
       onClick={() => {
         trackChannelClick(props.producerId, action.questionExternal ? "whatsapp" : "phone");
@@ -416,7 +417,7 @@ export default function RegistrationCta(props) {
       data-testid="registration-question"
     >
       {t("question")}
-    </a>
+    </ExternalLink>
   );
 
   return (

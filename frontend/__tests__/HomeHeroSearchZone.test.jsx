@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
-import { PAGE_SIZE } from "@/lib/use-home-page";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 import he from "../messages/he.json";
 
@@ -95,13 +94,28 @@ function filledPrimaryControls(container) {
 }
 
 describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
-  // MEH-3080 (Sapir 11/12, Airbnb): the search field moved to the header's
-  // search sheet; the hero keeps no field and no filled-primary control.
-  it("holds NO search field and NO filled-primary control (search is in the header)", () => {
+  // Sapir 13/12 (Fiverr, decision card): the big search is back at the top of
+  // the hero, as in production 1.5.46, with its rotating examples. Its circular
+  // submit is the zone's one filled-primary control (MEH-1684).
+  it("holds ONE search field, with the rotating examples, and ONE filled-primary control (its submit)", () => {
     const { container } = render(<HomeHero {...baseProps} />);
-    expect(screen.queryByRole("search")).toBeNull();
-    expect(screen.queryByTestId("hero-search")).toBeNull();
-    expect(filledPrimaryControls(container)).toHaveLength(0);
+    const zone = screen.getByRole("search");
+    // The hero's <section> has no accessible name, so no role query reaches it.
+    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- see above
+    expect(container.querySelector("section").contains(zone)).toBe(true);
+    expect(screen.getAllByTestId("hero-search")).toHaveLength(1);
+    expect(screen.getByTestId("hero-search").getAttribute("placeholder")).toBe(he.home.search.placeholders.q1);
+    const filled = filledPrimaryControls(container);
+    expect(filled).toHaveLength(1);
+    expect(filled[0]).toBe(screen.getByTestId("hero-search-submit"));
+  });
+
+  it("comes after the title, the value line, the trust line and the greeting", () => {
+    render(<HomeHero {...baseProps} />);
+    const zone = screen.getByRole("search");
+    for (const id of ["hero-value-line", "trust-lead", "hero-greeting"]) {
+      expect(screen.getByTestId(id).compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 
   it("holds 0 occurrences of the solid \"גלו בתי עסק\" control anywhere in the zone", () => {
@@ -117,16 +131,31 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
 });
 
 describe("MEH-1684 — the zone speaks one affordance language", () => {
-  // MEH-3080 (first screen, 11/12): the page asked for a location three
-  // times (two hero chips and a timed banner). It asks once now, in the
-  // control above the list (HomeLocationControl.test.jsx carries the old
-  // chips' wiring assertions). Absence pinned here so the chips cannot creep
-  // back into the hero.
-  it("holds NO location buttons: the one location control is above the list", () => {
+  // MEH-3080 (11/12): the page asked for a location three times (two hero
+  // chips and a timed banner). It asks once, in LocationModal, which
+  // ADR-046 (12/12) places right under the hero (HomeSectionOrderAdr.test.js
+  // holds that order; HomeLocationChip.test.jsx the choices' wiring).
+  // Absence pinned here so a second ask cannot creep into the hero itself.
+  // Sapir 13/12 (decision card, option א): «איפה אתם?» sits inside the
+  // search, at its start, as on Airbnb («Where»); the same pair goes up to
+  // the header with the search (Header.test.jsx).
+  it("with the page's location, the search holds the location chip at its start, before the field", () => {
+    const location = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" };
+    render(<HomeHero {...baseProps} location={location} />);
+    const zone = screen.getByRole("search");
+    const chip = screen.getByTestId("home-location-chip");
+    expect(zone.contains(chip)).toBe(true);
+    expect(chip).toHaveTextContent("משלוח לחיפה");
+    expect(chip.compareDocumentPosition(screen.getByTestId("hero-search")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByTestId("home-location-chip")).toHaveLength(1);
+  });
+
+  it("holds NO location buttons of its own: no chips row, no delivery CTA", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    // The one button is the search submit.
+    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("hero-search-submit")]);
     expect(screen.queryByText("קרוב אליי")).toBeNull();
   });
 
@@ -140,6 +169,20 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(screen.queryByText("כל בית עסק נבדק ואושר ידנית")).not.toBeInTheDocument();
     // The accent token is the gold; nothing above the fold may carry it here.
     expect(container.querySelectorAll(".text-accent")).toHaveLength(0);
+  });
+
+  // ADR-046 (Sapir 12/12): the one trust line, «בלי מתווך באמצע…», sits right
+  // under the value line, as plain text: no seal, no gold, no count.
+  it("puts the one trust line right under the value line, and nothing between them", () => {
+    const { container } = render(<HomeHero {...baseProps} />);
+    const value = screen.getByTestId("hero-value-line");
+    const trust = screen.getByTestId("trust-lead");
+    expect(container.querySelector("section").contains(trust)).toBe(true);
+    expect(trust.textContent).toBe(he.home.trust.lead);
+    expect(value.nextElementSibling).toBe(trust);
+    expect(trust.compareDocumentPosition(screen.getByTestId("hero-greeting")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("trust-count")).toBeNull();
+    expect(trust.querySelector("svg, img")).toBeNull();
   });
 
   it('no longer renders "איך זה עובד" in the hero zone', () => {
@@ -328,54 +371,53 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
   });
 });
 
-// MEH-3080 (11/12): on wide screens, real business photos under the centred
-// welcome. Built from the producers the server already read, so it is in the
-// first HTML and nothing moves after load; hidden under md (the phone's first
-// screen stays short).
-describe("MEH-3080 — the hero photo row (md and up)", () => {
-  const mk = (id, img = `https://res.cloudinary.com/x/image/upload/v1/p${id}.jpg`) => ({
-    id,
-    slug: `biz-${id}`,
-    name: `עסק ${id}`,
-    images: img ? [img] : [],
-  });
-  // The grid's first page (8 cards, all with photos), just below the hero:
-  // the row never repeats them (review of PR #6408).
-  const firstPage = Array.from({ length: PAGE_SIZE }, (_, i) => mk(100 + i));
-
-  it("shows nothing when fewer than 3 businesses after the grid's first page have a photo", () => {
-    render(<HomeHero {...baseProps} producers={[...firstPage, mk(1), mk(2), mk(3, null), mk(4, null)]} />);
+// 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
+// hero renders no business link at any width.
+describe("ADR-046 row 2 — the hero links to no business", () => {
+  it("renders no photo row and no business link", () => {
+    const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
+    expect(container.querySelectorAll("a[href]")).toHaveLength(0);
+  });
+});
+
+// Sapir 13/12 (Fiverr): the header's search shows on home only once the hero's
+// search has scrolled up out of view. HomeHero says so on <html>
+// (data-hero-search-past), which Header's CSS reads (Header.test.jsx).
+describe("hero search hands over to the header search on scroll", () => {
+  let observers;
+  beforeEach(() => {
+    observers = [];
+    globalThis.IntersectionObserver = class {
+      constructor(cb) {
+        this.cb = cb;
+        observers.push(this);
+      }
+      observe(el) {
+        this.el = el;
+      }
+      disconnect() {}
+    };
+  });
+  afterEach(() => {
+    delete globalThis.IntersectionObserver;
+    delete document.documentElement.dataset.heroSearchPast;
   });
 
-  it("shows nothing when only the grid's first page has photos", () => {
-    render(<HomeHero {...baseProps} producers={firstPage} />);
-    expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-  });
+  const report = (o, bottom, isIntersecting) =>
+    act(() => o.cb([{ isIntersecting, boundingClientRect: { bottom }, rootBounds: { top: 0 } }]));
 
-  it("shows nothing with no producers at all", () => {
-    render(<HomeHero {...baseProps} />);
-    expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-  });
-
-  it("shows 3 when exactly 3 have photos, skipping the ones without and the grid's first page", () => {
-    render(<HomeHero {...baseProps} producers={[...firstPage, mk(1), mk(2, null), mk(3), mk(4)]} />);
-    const links = screen.getAllByTestId("hero-photo");
-    expect(links.map((a) => a.textContent)).toEqual(["עסק 1", "עסק 3", "עסק 4"]);
-  });
-
-  it("caps at 4, each one a link to its business page", () => {
-    render(<HomeHero {...baseProps} producers={[...firstPage, ...[1, 2, 3, 4, 5, 6].map((i) => mk(i))]} />);
-    const links = screen.getAllByTestId("hero-photo");
-    expect(links).toHaveLength(4);
-    for (const a of links) expect(a.getAttribute("href")).toMatch(/biz-\d$/);
-  });
-
-  it("is hidden on phones and a grid from md", () => {
-    render(<HomeHero {...baseProps} producers={[...firstPage, ...[1, 2, 3, 4].map((i) => mk(i))]} />);
-    const cls = screen.getByTestId("hero-photo-row").className.split(/\s+/);
-    expect(cls).toContain("hidden");
-    expect(cls).toContain("md:grid");
-    expect(screen.getByTestId("hero-photo-row")).toHaveAttribute("aria-label", he.home.hero.photos_label);
+  it("marks <html> while the search is above the screen, and clears it when it comes back or the hero leaves", () => {
+    const { unmount } = render(<HomeHero {...baseProps} />);
+    const o = observers.find((x) => x.el && x.el.contains(screen.getByTestId("hero-search")));
+    expect(o, "the hero search zone is observed").toBeTruthy();
+    expect(document.documentElement.hasAttribute("data-hero-search-past")).toBe(false);
+    report(o, -10, false);
+    expect(document.documentElement.hasAttribute("data-hero-search-past")).toBe(true);
+    report(o, 200, true);
+    expect(document.documentElement.hasAttribute("data-hero-search-past")).toBe(false);
+    report(o, -10, false);
+    unmount();
+    expect(document.documentElement.hasAttribute("data-hero-search-past")).toBe(false);
   });
 });

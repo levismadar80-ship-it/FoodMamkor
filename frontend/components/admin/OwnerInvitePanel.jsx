@@ -15,6 +15,7 @@ import Input from "@/components/ui/Input";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
 import ExternalLink from "@/components/ui/ExternalLink";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 /**
  * Module:   OwnerInvitePanel
@@ -321,6 +322,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             {t("url_label")}
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
+            {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- a link to copy: read-only stays focusable, labelled, and selects on focus */}
             <Input inline size="sm"
               id="owner-invite-url"
               data-testid="owner-invite-url"
@@ -331,7 +333,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
               className="flex-1 min-w-0"
             />
             <Button type="button" data-testid="owner-invite-copy" onClick={copy} variant="primary" size="sm">
-              {copied ? t("copied") : t("copy")}
+              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
             <Button
               type="button"

@@ -353,8 +353,13 @@ def list_experiences(
     if city:
         q = q.filter(func.lower(Experience.city) == city.lower())
     # MEH-4019: «בתיאום מראש» after the dated ones (its date is a placeholder).
+    # Keep identical ordering for the server's first paint and client refresh,
+    # even when two experiences share the same date or time.
     rows = q.order_by(
-        Experience.by_arrangement.asc(), Experience.event_date.asc()
+        Experience.by_arrangement.asc(),
+        Experience.event_date.asc(),
+        Experience.event_time.asc().nulls_last(),
+        Experience.id.asc(),
     ).all()
     counts = registered_counts(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
     return [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[call-overload]
@@ -544,6 +549,7 @@ def submit_experience_for(
         host.producer_id,
         price=data.price_per_person,
         method=data.registration_method,
+        on_request=data.price_on_request,  # MEH-4423
     )
 
     verdict = validate_experience(data.model_dump(mode="json"))
@@ -881,6 +887,8 @@ def update_experience_row(
         ),
         was_price=ex.price_per_person,
         was_method=ex.registration_method,
+        on_request=payload.get("price_on_request", ex.price_on_request),  # MEH-4423
+        was_on_request=ex.price_on_request,
         was_running=capabilities.is_running(ex.is_active, ex.event_date),
         date=payload.get("event_date", ex.event_date),
         was_date=ex.event_date,

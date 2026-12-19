@@ -41,7 +41,7 @@ from app.data.cities import canonical_city, city_variants
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import ON_VACATION
-from app.services.cert_badges import attach_page_badges
+from app.services.cert_badges import attach_page_badges, in_season_now_clause
 from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
 from app.services.producer_queries import (
     attach_badge_fields,
@@ -929,9 +929,9 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # the table. Asserted in both directions in the chunk-B tests.
     in_season = filters.get("in_season")
     if in_season is not None:
-        season_cond = Producer.in_season_until.is_not(None) & (
-            Producer.in_season_until >= israel_today()
-        )
+        # MEH-4406: the editor's mark OR the category's calendar season, the
+        # same rule as the card's «בעונה» badge (cert_badges.SEASON_MONTHS).
+        season_cond = in_season_now_clause()
         q = q.filter(season_cond if in_season else ~season_cond)
         count_q = count_q.filter(season_cond if in_season else ~season_cond)
 
@@ -1220,7 +1220,7 @@ def _token_search_filter(db: Session, token: str) -> ColumnElement[bool]:
         db.query(Product)
         .filter(
             Product.producer_id == Producer.id,
-            Product.is_draft.is_(False),  # MEH-2312: drafts are not searchable
+            Product.on_public_page(),  # MEH-2312 drafts, MEH-3926 hidden
             _any(Product.name, Product.description),
         )
         .exists()

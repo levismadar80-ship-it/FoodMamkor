@@ -3,6 +3,8 @@
 import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
+import { forwardReal } from "../_forward-real";
+import { hydrated } from "../_hydrated";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
@@ -159,12 +161,12 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `hero-search` · `hero-search-submit` · `hero-search-dropdown` ·
  *           `hero-search-history` (inside `header-search-sheet` since
- *           MEH-3080) · `home-location-control` · `home-location-near-me` ·
- *           `home-location-city` (the hero chips moved there, MEH-3080 11/12) ·
- *           `trust-lead` · `trust-count` · `trust-count-value` · `trust-count-skeleton` · `home-filter-row` ·
+ *           MEH-3080) · `home-location-chip` (Sapir 13/12) · `location-modal-near-me` ·
+ *           `location-modal-saved-city` (the one location window, Sapir 14/12) ·
+ *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
- *           `geo-empty-notice` · `producers-counter` · `day-empty-suggestion` ·
+ *           `geo-empty-notice` · `day-empty-suggestion` ·
  *           `region-fallback` · `fallback-day-caption` · `empty-generic` ·
  *           `producer-card` · `location-line` · `chip-<key>` ·
  *           `chip-subtext-<key>` · `friday-delivery-strip` · `cookie-banner` ·
@@ -535,8 +537,10 @@ export async function mockApi(
     // 48362357901), and the load guard failed the test. A runner with no
     // backend still gets a valid answer; its server shell then had no count
     // either (it reads the same missing backend), so 10 matches it.
+    // forwardReal reads the body at once (a fetched response read later can
+    // be disposed by then: flows/_forward-real.ts).
     const real = await route.fetch().catch(() => null);
-    if (real?.ok()) return route.fulfill({ response: real });
+    if (real?.ok() && (await forwardReal(route, real))) return;
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
@@ -587,7 +591,8 @@ export async function gotoHome(page: Page, path = "/"): Promise<void> {
   await page.goto(path);
   // Count gates first (they RETRY; the strict checks the tests run would throw
   // instead of waiting if a stray copy ever landed INSIDE the landmark).
-  await expect(scope(page).getByTestId("home-location-control")).toHaveCount(1, FIRST_PAINT);
+  // Sapir 13/12: the one location ask is the chip at the start of the hero's search.
+  await expect(scope(page).getByTestId("home-location-chip")).toHaveCount(1, FIRST_PAINT);
   await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1, FIRST_PAINT);
 }
 
@@ -643,12 +648,14 @@ export const cards = (page: Page) => scope(page).getByTestId("producer-card");
  */
 export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
 /**
- * Sapir 11/12: the photo tiles at the top of the businesses section are the
- * home category filter (the chips above appear only once they scroll away).
- * A lit tile is aria-pressed; a second tap clears it.
+ * The photo tiles at the top of the businesses section open their category
+ * page (ADR-046 row 5, 13/12). A home URL that still carries ?category= lights
+ * its tile (data-active), and the category chips above the grid clear it.
  */
 const categoryTiles = (page: Page) => scope(page).getByTestId("home-category-card");
-export const litTiles = (page: Page) => categoryTiles(page).and(page.locator('[aria-pressed="true"]'));
+export const litTiles = (page: Page) => categoryTiles(page).and(page.locator('[data-active="true"]'));
+/** 13/12: a lit tile is a pressed button, and a tap clears its category. */
+export const litTileButton = (page: Page) => litTiles(page).and(page.locator('button[aria-pressed="true"]'));
 
 // ── the SSR first paint, and how these rows get out from under it ───────────
 // Read the ⚠️ block in the file header first; this is the machinery it names.
@@ -752,6 +759,7 @@ export async function activeCategoryFixture(page: Page): Promise<{ id: string; n
       break; // No backend at all — handled as the fixture case below.
     }
     if (seeded !== undefined || status < 500) break;
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- backoff before retrying a 5xx from the seed read
     await page.waitForTimeout(2_000);
   }
   if (Array.isArray(seeded)) {
@@ -821,22 +829,86 @@ export async function settledBackgroundColor(l: Locator): Promise<string> {
 export const promotedChip = (page: Page, key: string) => scope(page).getByTestId(`home-promoted-chip-${key}`);
 export const filtersButton = (page: Page) => scope(page).getByTestId("home-filters-button");
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled to <body> — unscoped
-export const counter = (page: Page) => scope(page).getByTestId("producers-counter");
 // MEH-3080 (Sapir 11/12, Airbnb): the search field lives in the header's
 // search sheet, portalled to <body> — open it first with openSearch().
 export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet");
 export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
-/** Tap the header's search control for this viewport and wait for the focused field. */
+/**
+ * Tap the header's search control for this viewport and wait for the focused field.
+ *
+ * The control must be hydrated before the tap (flows/_hydrated.ts, the same
+ * gate flows/02 uses on it). `gotoHome` gates on markup that is in the server
+ * HTML, so it can return before React owns the header; a tap that lands before
+ * React's root listeners are attached has no handler and is lost, so the sheet
+ * never mounts ("element(s) not found" for 15 s) and the retry passes. Seen on
+ * WebKit core, run 50321834856 (home-03 «arrow keys walk the flat row list»).
+ * Reproduced in Chromium at 8x CPU throttle: 3 of 8 taps lost, 0 of 16 with
+ * this gate.
+ */
 export async function openSearch(page: Page): Promise<void> {
-  await page
+  // Scroll until the hero has set <html data-hero-search-past> (a late layout
+  // shift can move the hero after one scroll; the header pill is invisible
+  // until the attribute is there).
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const hero = document.querySelector('[data-testid="home-hero"]');
+          if (!hero) return true;
+          window.scrollTo(0, hero.getBoundingClientRect().bottom + window.scrollY + 40);
+          return document.documentElement.hasAttribute("data-hero-search-past");
+        }),
+      { message: "the header search shows once the hero search has scrolled away", ...FIRST_PAINT },
+    )
+    .toBe(true);
+  // The home page publishes its location after hydration, and only then does
+  // the header wrap the search button in the pill that carries «איפה אתם?»
+  // (desktop: the button is re-parented, so it is a new element; phone: its
+  // label moves into PhoneSearchLines). A click that starts before that lands
+  // on a button that is replaced under the cursor, Playwright retries with a
+  // scroll, the hero comes back into view and the header search hides again
+  // (home-03:710, CI run 50171109292). Wait for the finished header first.
+  // When the page has no location chip of its own the header never gets one.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const pageHasChip = !!document.querySelector('[data-testid="home-hero"] [data-testid="home-location-chip"]');
+          if (!pageHasChip) return true;
+          const phone = document.querySelector('[data-testid="header-search-mobile"]');
+          const desktop = document.querySelector('[data-testid="header-search"]');
+          const isVisible = (el: Element | null) => !!el && (el as HTMLElement).offsetParent !== null && getComputedStyle(el).visibility !== "hidden";
+          if (isVisible(phone)) return !phone!.hasAttribute("aria-label");
+          return !!desktop?.parentElement?.querySelector('[data-testid="home-location-chip"]');
+        }),
+      { message: "the header search has its location chip (the page published its location)", ...FIRST_PAINT },
+    )
+    .toBe(true);
+  const opener = page
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
-    .filter({ visible: true })
-    .click();
+    .filter({ visible: true });
+  await hydrated(opener, "the header search control");
+  // The header is sticky: wait for the control before the click (MEH-3880).
+  await expect(opener).toBeInViewport();
+  await opener.click();
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
-// MEH-3080 (11/12): near-me lives in the one location control above the list.
-export const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
+// Sapir 13/12: «איפה אתם?» is a chip at the start of the hero's search; its
+// panel (a sheet on phones, portalled to <body>) holds the two choices.
+export const locationChip = (page: Page) => scope(page).getByTestId("home-location-chip");
+export const nearMe = (page: Page) => page.getByTestId("location-modal-near-me");
+/** Open the hero's location chip, when its panel is not open yet. */
+export async function openLocation(page: Page): Promise<void> {
+  if (await nearMe(page).isVisible()) return;
+  await locationChip(page).click();
+  await expect(nearMe(page)).toBeVisible(FIRST_PAINT);
+}
+/** «קרוב אליי» from the hero's location chip. */
+export async function pressNearMe(page: Page): Promise<void> {
+  await openLocation(page);
+  await nearMe(page).click();
+}
 
 export type Box = { x: number; y: number; width: number; height: number };
 export async function box(l: Locator): Promise<Box> {

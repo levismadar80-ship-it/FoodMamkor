@@ -52,7 +52,9 @@ from app.services.producer_me_writes import (  # MEH-3475
 )
 from app.services.producer_queries import (
     attach_badge_fields,
+    create_market_stand_locations,  # MEH-4423
     create_primary_branch_location,
+    market_stand_centroids,  # MEH-4423
     upsert_primary_branch_location,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
@@ -227,6 +229,8 @@ def admin_create_producer_row(
     # MEH-3883: a business we already have (phone, email, IG, website,
     # Facebook) answers 409 with the list, before anything is written.
     refuse_duplicate_create(db, data)
+    # MEH-4423 (review F3): an unknown stand town is a 422 before any write.
+    market_stand_centroids(db, data.market_stands)
     slug = (
         _slugify(data.slug)
         if data.slug
@@ -331,6 +335,7 @@ def admin_create_producer_row(
     # REUSES: backend/app/services/producer_queries.py:449 — the same call, in
     # the same position (after flush, before commit), on the public-create path.
     create_primary_branch_location(db, producer)
+    create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
 
     db.commit()
     db.refresh(producer)

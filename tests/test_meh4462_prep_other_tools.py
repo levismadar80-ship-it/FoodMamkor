@@ -135,9 +135,25 @@ def test_another_business_is_never_listed(client, db, flag_on):
 def test_no_buyer_or_code_in_the_list(client, db, flag_on):
     shop = Shop(db)
     gb = _group(db, shop.producer, 1, units=(4,))
-    body = str(_prep(client, shop))
-    assert "900" not in body and "pickup_code" not in body and "user_id" not in body
+    days = _prep(client, shop)
+    body = str(days)
+    # A substring "900" also matches a random UUID or a timestamp (flaky in CI,
+    # PR #6469): look for the codes as whole values instead.
+    codes = {c.pickup_code for c in gb.commits}
+    assert codes and not codes & set(_leaf_values(days))
+    assert "pickup_code" not in body and "user_id" not in body
     assert str(gb.commits[0].user_id) not in body
+
+
+def _leaf_values(node):
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from _leaf_values(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _leaf_values(value)
+    else:
+        yield str(node)
 
 
 def test_nobody_joined_or_reserved_is_no_line(client, db, flag_on):
