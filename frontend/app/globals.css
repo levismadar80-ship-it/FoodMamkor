@@ -769,9 +769,6 @@ html[data-friday-mode] [data-friday-off] {
 [data-greeting-word] {
   display: none;
 }
-html[data-greeting="morning"] [data-greeting-word="morning"],
-html[data-greeting="afternoon"] [data-greeting-word="afternoon"],
-html[data-greeting="evening"] [data-greeting-word="evening"],
 html[data-greeting="shana_tova"] [data-greeting-word="shana_tova"],
 html[data-greeting="chag"] [data-greeting-word="chag"],
 html[data-greeting="chanuka"] [data-greeting-word="chanuka"],

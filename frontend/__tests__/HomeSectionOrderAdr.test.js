@@ -163,9 +163,11 @@ describe("guard self-test", () => {
   const read = readHomeComponent;
 
   it("fails when two sections swap (the train 11 move: trust/location below the list)", () => {
-    const moved = clientSrc.replace("<HomeLocationControl", "<MovedAway").replace(
+    // Since Sapir 13/12 the location rides in the hero's search, so the
+    // train-11 move is the hero (with it) going below the list.
+    const moved = clientSrc.replace("<HomeHero ", "<MovedAway ").replace(
       "<RescueHomeModule",
-      "<HomeLocationControl /><RescueHomeModule",
+      "<HomeHero /><RescueHomeModule",
     );
     const problems = compare(adr, renderedOrder(moved), read);
     expect(problems.some((p) => /order differs/.test(p))).toBe(true);
