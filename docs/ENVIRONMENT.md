@@ -168,7 +168,7 @@
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
-| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +9 |
+| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +10 |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |
 | `SENTRY_DSN` | `next.config.js`, `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ENV` | `sentry.edge.config.js`, `sentry.server.config.js` |
@@ -281,7 +281,7 @@
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +17 |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +18 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->

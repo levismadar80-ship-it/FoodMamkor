@@ -48,10 +48,10 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "mutmut>=3.9.0",
+    "mutmut>=3.10.0",
     "mypy==2.4.1",
     "pip-audit>=2.10.1",
-    "hypothesis>=6.170.24",
+    "hypothesis>=6.170.43",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-rerunfailures>=16.7",
@@ -200,6 +200,11 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/models/ai_visibility.py",  # AI-visibility test
+    "app/routers/admin_ai_visibility.py",
+    "app/schemas/ai_visibility.py",
+    "app/services/ai_visibility.py",
+    "app/services/ai_visibility_runner.py",
     "app/services/push_endpoint.py",  # favourite-alert and order push: only real push services
     "app/models/business_push.py",  # MEH-4650
     "app/routers/business_push.py",  # MEH-4650
@@ -289,6 +294,7 @@ files = [
     "app/services/mcp_admin_tools.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_writes.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_reads.py",  # MEH-4612 admin MCP reads
+    "app/services/mcp_apps_admin.py",  # MEH-4612 admin queue card
     "app/services/mcp_admin_draft_sections.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_outward.py",  # MEH-2109 admin MCP
     "app/services/mcp_activities.py",  # MEH-2109

@@ -188,6 +188,8 @@ class Settings(BaseSettings):
     # (services/semantic_search.py, gemini-embedding-001, free tier). Make it
     # in an AI Studio project WITHOUT billing so it cannot be charged. Empty =
     # the fallback is off and search behaves exactly as before (fail-open).
+    # Also read by services/ai_visibility_runner.py (the AI-visibility test,
+    # Google-grounded answers on the same free tier).
     gemini_api_key: str = ""
 
     # MEH-54: VAPID keys for Web Push notifications. Generate with:

@@ -28,7 +28,7 @@ env:EDGE_PROXY_SECRET	none	shared secret between our own frontend and backend
 env:EMAIL_FROM_ADDRESS	resend	sender address of emails sent through Resend
 env:ENV	none	environment name
 env:FRONTEND_URL	none	our own site address
-env:GEMINI_API_KEY	google	search-by-meaning: business text and unmatched search words go to Gemini
+env:GEMINI_API_KEY	google	search-by-meaning: business text and unmatched search words go to Gemini; the AI-visibility test's questions (public business-page details, row google_ai_visibility)
 env:GOOGLE_CLIENT_ID	google	Google sign-in
 env:GOOGLE_CLIENT_SECRET	google	Google sign-in
 env:GOOGLE_PLACES_API_KEY	google	Places lookups (business ratings, address)
@@ -135,7 +135,7 @@ host:evil.example	none	an attacker example in a validation comment
 host:faq.whatsapp.com	none	links
 host:fb.watch	none	video link pattern
 host:gemini.google.com	ai_clients	an AI assistant the user connects (MCP origin)
-host:generativelanguage.googleapis.com	google	search-by-meaning (Gemini)
+host:generativelanguage.googleapis.com	google	search-by-meaning and the AI-visibility test (Gemini)
 host:github.com	none	links
 host:graph.facebook.com	meta	WhatsApp Cloud API; brand posts on Mehamakor's own Instagram/Facebook (MEH-3324)
 host:images.unsplash.com	none	stock photos on the home page; the browser's request carries nothing of ours
