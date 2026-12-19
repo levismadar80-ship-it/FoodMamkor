@@ -674,6 +674,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "producer.is_test or owner.is_test or buyer.is_test (_compose)",
     ),
+    # MEH-4467: the reply to a «אני מגיע/ה לאסוף» tap (inside the 24-hour window).
+    ("services/product_order_arrival.py", "_reply", "send_text"): (
+        1,
+        CON,
+        "producer.is_test or owner.is_test or buyer.is_test (order_people)",
+    ),
     ("routers/producer_me_review.py", "_send_whatsapp_otp", "send_template"): (
         1,
         OWN,
