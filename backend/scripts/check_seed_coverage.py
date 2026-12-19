@@ -421,6 +421,7 @@ EXEMPT_TABLES = {
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
     "producer_order_destinations": "MEH-4424 extra order destinations — added by an admin at a business's written request; a seeded row would be a real phone or inbox that receives demo orders",
     "product_order_destination_deliveries": "MEH-4424 copies of an order owed to a destination, written at runtime only (same as product_order_notifications)",
+    "product_order_slot_alerts": "MEH-3216 follow-up «לעדכן אותי במייל אם יתפנה» — written only when a signed-in buyer taps the button on a full order time; a seeded row would email a real address when a demo time frees up",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",
     "product_order_repeats": "MEH-3933 weekly repeat orders — written only when a signed-in buyer asks for a repeat; a seeded row would make the hourly job place real orders",
     "product_order_payments": "MEH-3962 a business's payment log on an order — written only by an owner or staff at runtime; the demo seed has no orders to pay for",

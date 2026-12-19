@@ -49,6 +49,7 @@
       "accessibility": "Accessibility",
       "contact": "Contact us",
       "recommend": "Recommend a business",
+      "how_it_works": "What you can do on the site",
       "cta_pitch": "Do you have a local food business?",
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor — Home page",
@@ -512,6 +513,9 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "slot_alert_not_on_menu": "This time is no longer open for orders. You can pick another time.",
+      "slot_alert_slot_open": "This time has opened up, and you can pick it now.",
+      "slot_alert_cap": "You can ask for updates on up to {max} times at once. To add another, cancel an update for a different time.",
       "sold_out_day_out_of_range": "A product cannot be marked sold out for this day. Only today or the coming days.",
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
@@ -549,6 +553,7 @@
       "order_handover_passed": "That hand-over time has passed. Choose a later time",
       "order_handover_rest": "That hand-over time falls on Shabbat or a holiday",
       "order_handover_order": "The end time must be after the start time",
+      "order_handover_clock": "Because the clocks change on this day, the selected time isn't available. Choose another time.",
       "order_handover_night": "An order with alcohol cannot be handed over between 23:00 and 07:00",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
       "order_payments_too_many": "You can log up to {max} payments on one order",
@@ -1315,6 +1320,13 @@
         "full_same_day": "This time is full. You can pick another time on this day.",
         "full_none": "This time is full, and no other time is open right now. You can contact the business and ask.",
         "all_full": "All the upcoming times are full. You can contact the business and ask.",
+        "day_full": "{day} · Full",
+        "day_full_short": "Full",
+        "full_day_other_days": "This day is full. Nearest open days:",
+        "full_day_none": "This day is full, and no other day is open right now. You can contact the business and ask.",
+        "slot_alert_ask": "Email me if a spot opens",
+        "slot_alert_waiting": "We'll email you if this time opens up.",
+        "slot_alert_cancel": "Cancel the update",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",
@@ -4527,6 +4539,17 @@
         "caption1": "Co-founder of Mehamakor. Software engineer by trade, studying nutritional medicine.",
         "caption3": "The criteria — we write them from what we ourselves look for in food."
       },
+      "can_do": {
+        "heading": "What you can do here",
+        "items": {
+          "alerts": "Save a business to your favourites and get an update when it adds a new product, event or delivery area.",
+          "orders": "At businesses that take orders on the site, you can order, follow your order, and repeat it every week.",
+          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email.",
+          "waitlist": "No delivery to your city yet? Leave your email and hear from us when the business starts delivering there.",
+          "payment": "You pay the business directly. Mehamakor charges you nothing.",
+          "app": "You can add the site to your phone's home screen and open it like an app."
+        }
+      },
       "parallax": {
         "quote": "Good food — not something we keep to ourselves"
       },
@@ -5013,7 +5036,7 @@
     "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
-    "contact_first_toast": "To write a review, first contact the business with one of the buttons here.",
+    "contact_first_toast": "You can review a business up to 90 days after you contact it. If you haven't yet, or it was longer ago, contact it with one of the buttons on this page, then write your review.",
     "loading": "Loading reviews…",
     "owner_only_eyebrow": "Only visible to you",
     "owner_empty_title": "First reviews come from happy customers",
@@ -7962,6 +7985,7 @@
           "enabled": "Take orders on the site",
           "auto_confirm": "Confirm orders automatically, up to {count} per slot",
           "slot_cap": "Most orders per slot (required only for automatic approval)",
+          "slot_alerts_waiting": "{count, plural, one {One customer asked} other {# customers asked}} for an email when room opens in a time that filled up. If you can prepare more, raise «Most orders per slot» in the advanced settings.",
           "cutoff": "{hours, plural, =72 {Customers can cancel up to 3 days before the slot} =96 {Customers can cancel up to 4 days before the slot} =120 {Customers can cancel up to 5 days before the slot} =168 {Customers can cancel up to a week before the slot} one {Customers can cancel up to 1 hour before the slot} other {Customers can cancel up to {hours} hours before the slot}}",
           "cutoff_label": "Cancellation by customers",
           "shabbat": "No orders or messages on Shabbat and holidays",
@@ -8475,6 +8499,8 @@
         "manual_badge": "Added by you",
         "via_app_badge": "Ordered via an AI assistant ({app})",
         "arrival_confirmed": "Confirmed on WhatsApp they are coming to pick up",
+        "arrival_cant": "They tapped «Can't make it» on WhatsApp. Get back to them to rearrange.",
+        "arrival_unanswered": "No answer yet to the WhatsApp reminder",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -10458,6 +10484,11 @@
     "pantry": "Pantry",
     "care": "Care & home"
   },
+  "categories_page": {
+    "meta_description": "Every local food category on Mehamakor, by department, and how many businesses each one has.",
+    "count": "{count, plural, one {1 business} other {# businesses}}",
+    "empty": "No category has businesses yet."
+  },
   "category_pages": {
     "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly for delivery or pickup.",
     "h1": "{category} from local businesses",
@@ -10681,6 +10712,24 @@
       "follower_updates": {
         "label": "Updates to customers who saved you about a new product, event, recipe or group buy"
       },
+      "prepay_deposit": {
+        "label": "Payment in advance or a deposit, paid straight to you"
+      },
+      "staff_accounts": {
+        "label": "Staff accounts, to manage orders together"
+      },
+      "partner_stores": {
+        "label": "The shops that also sell your products"
+      },
+      "standing_orders": {
+        "label": "Standing orders: customers place the same order every week"
+      },
+      "restock_alerts": {
+        "label": "A \"Notify me when it's back\" button on sold-out products"
+      },
+      "weekly_summary": {
+        "label": "A weekly email with your page's numbers"
+      },
       "waitlist": {
         "label": "A waiting list: whoever waited gets an email when you reach their city"
       },
@@ -10810,6 +10859,10 @@
   },
   "pricing": {
     "link_full": "See the full price list",
+    "preview": {
+      "launch": "The page is free. There are also extra tools, like orders through the site. You turn them on only if you want, and if they ever cost anything, we will tell you in writing {noticeDays} days ahead.",
+      "billing": "The page is free, with no time limit. You pay only for orders that come through the site, and only for a month in which they reach ₪{threshold}."
+    },
     "link_short": "Price list",
     "link_footer": "Price list",
     "page": {

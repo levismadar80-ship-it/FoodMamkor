@@ -262,6 +262,9 @@ REPLACE_TABLES = frozenset(
         "producer_review_checks",
         "product_orders",
         "product_order_repeats",
+        # MEH-3216: buyers waiting for one of her full order times, keyed
+        # by her business and her pickup points, like her orders.
+        "product_order_slot_alerts",
         "producer_customer_notes",
         "producer_reviews",
         "favorites",

@@ -41,6 +41,7 @@ from app.services.product_order_handover import (
     agreed_end,
     agreed_start,
     answer_by,
+    handover_window,
     set_handover,
 )
 from app.services.product_order_menu import offered_slots
@@ -231,6 +232,11 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
         )
         order.slot_start = order.proposed_slot_start
         order.slot_end = order.proposed_slot_end
+        # MEH-4467: the buyer's answer to the old time's reminder no longer
+        # holds; the new time's reminder asks again.
+        order.arrival_asked_at = None  # type: ignore[assignment]
+        order.arrival_confirmed_at = None  # type: ignore[assignment]
+        order.arrival_cant_at = None  # type: ignore[assignment]
     if order.is_custom and not order.proposed_total_agorot:
         # MEH-4390: never confirm a custom request without a price (a second
         # wall behind business_propose_change).
@@ -317,6 +323,18 @@ def _observant(db: Session, producer_id: Any) -> bool:
         .scalar()
     )
     return bool(found)
+
+
+def preview_business_handover(
+    db: Session,
+    order: ProductOrder,
+    handover: tuple[time | None, time | None],
+    on_slot: datetime | None = None,
+) -> tuple[datetime, datetime] | None:
+    """Calculate the same handover as the write, without mutating the order."""
+    return handover_window(
+        order, *handover, _observant(db, order.producer_id), on_slot=on_slot
+    )
 
 
 def business_propose_change(  # noqa: PLR0913 — one argument per proposal field

@@ -5,10 +5,13 @@ from collections.abc import Callable
 from contextvars import copy_context
 from functools import partial
 from threading import Lock
-from typing import ParamSpec, TypeVar
+from typing import TYPE_CHECKING, ParamSpec, TypeVar
 
 import anyio.to_thread
-from anyio import CancelScope
+from anyio import CancelScope, CapacityLimiter
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
@@ -28,7 +31,42 @@ async def run_db_worker_anyio(
     return await _run_db_worker(partial(fn, *args, **kwargs), use_anyio=True)
 
 
-async def _run_db_worker(call: Callable[[], _T], *, use_anyio: bool) -> _T:
+async def run_db_worker_for_session(
+    session: "Session", fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+) -> _T:
+    """Route a sequential request-session step without taking a new checkout
+    on the lane that lets current connection holders finish.
+
+    FastAPI dependencies can already have opened the transaction before the
+    route starts. Session.in_transaction() is a local check; do not call this
+    while another worker is using the same Session. A callback that commits
+    then performs further queries must split those steps to route both.
+    """
+    offload = run_db_worker if session.in_transaction() else run_db_worker_anyio
+    return await offload(fn, *args, **kwargs)
+
+
+async def run_db_read_snapshot(
+    session: "Session", fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+) -> _T:
+    """Run a scoped AUTHENTICATED read with no transaction boundary in fn.
+
+    The single-bind request Session already queried by auth may still own
+    its connection. Then keep its short read out of both shared lanes so
+    checkout waiters cannot hold the token it needs to finish. When auth
+    committed and left no transaction, keep first checkout on ordinary
+    AnyIO. Do not use with pending writes, a second bind, or a callback that
+    commits/reopens a transaction.
+    """
+    limiter = CapacityLimiter(1) if session.in_transaction() else None
+    return await _run_db_worker(
+        partial(fn, *args, **kwargs), use_anyio=True, limiter=limiter
+    )
+
+
+async def _run_db_worker(
+    call: Callable[[], _T], *, use_anyio: bool, limiter: CapacityLimiter | None = None
+) -> _T:
     """Abandon queued work; drain started work before releasing the Session."""
     loop = asyncio.get_running_loop()
     finished: asyncio.Future[None] = loop.create_future()
@@ -49,9 +87,11 @@ async def _run_db_worker(call: Callable[[], _T], *, use_anyio: bool) -> _T:
             loop.call_soon_threadsafe(finished.set_result, None)
 
     if use_anyio:
-        # The original run_in_threadpool lane used AnyIO's default limiter.
-        # Shield the child so cancelling this request does not cancel it.
-        worker: asyncio.Future[_T] = asyncio.create_task(anyio.to_thread.run_sync(run))
+        # None preserves the original AnyIO default limiter. Shield the child
+        # so cancelling this request does not cancel it while using the Session.
+        worker: asyncio.Future[_T] = asyncio.create_task(
+            anyio.to_thread.run_sync(run, limiter=limiter)
+        )
     else:
         worker = loop.run_in_executor(None, copy_context().run, run)
 

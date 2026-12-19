@@ -305,7 +305,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
       setError(detailToMessage(res?.data?.detail) || t("failed"));
-      if (res?.status === CONFLICT && res.data?.detail === SLOT_GONE_DETAIL) {
+      const slotGone = res?.data?.detail?.code === "order_slot_gone" || res?.data?.detail === SLOT_GONE_DETAIL;
+      if (res?.status === CONFLICT && slotGone) {
         const rejected = JSON.stringify([fulfilment, slot, place]);
         setRejectedSlots((old) => new Set([...old, rejected]));
         setForm((old) => old.slot === slot ? { ...old, slot: "" } : old);
@@ -406,7 +407,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <>
             <PlaceChoice places={places} value={place} onChange={(id) => set({ place: id, slot: "" })} />
             {(places.length === 0 || place) && (
-              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} full={fullSlots} />
+              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} full={fullSlots} producerId={manual || inert ? undefined : producer.id} />
             )}
           </>
         )}

@@ -235,6 +235,7 @@ OWNED_TABLE_EXEMPT = {
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
     "social_posts": "system-written (MEH-3325): a row is made only when a consenting business is approved, at most one queued row per business (uq_social_posts_one_queued) and one queued or published post per Israel day (uq_social_posts_one_per_day); no route writes it",
     "ai_visibility_runs": "system-written by the admin-only test (POST /admin/ai-visibility/runs): at most MAX_BUSINESSES (10) per batch, one batch at a time (409 while one runs), and the hard day/month call limits in services/ai_visibility_runner.py LIMITS",
+    "product_order_slot_alerts": "a buyer's requests, not the business's: at most MAX_OPEN_SLOT_ALERTS (10) per account (services/product_order_slot_alerts.py), one per slot, and each row is deleted when its email is owed or its slot begins (the 2-minute order tick)",
     "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order / product order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
 }
 

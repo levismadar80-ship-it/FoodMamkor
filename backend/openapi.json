@@ -3412,6 +3412,30 @@
             "title": "Age Declared",
             "type": "boolean"
           },
+          "arrival_asked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Asked At"
+          },
+          "arrival_cant_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Cant At"
+          },
           "arrival_confirmed_at": {
             "anyOf": [
               {
@@ -12491,6 +12515,22 @@
         "title": "MyRestockRequestsOut",
         "type": "object"
       },
+      "MySlotAlertsOut": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/SlotAlertOut"
+            },
+            "title": "Alerts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alerts"
+        ],
+        "title": "MySlotAlertsOut",
+        "type": "object"
+      },
       "NameCheckOut": {
         "description": "GET /producer-name-check (MEH-3086) — at most three matches.",
         "properties": {
@@ -16007,6 +16047,30 @@
           "age_declared": {
             "title": "Age Declared",
             "type": "boolean"
+          },
+          "arrival_asked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Asked At"
+          },
+          "arrival_cant_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Cant At"
           },
           "arrival_confirmed_at": {
             "anyOf": [
@@ -24073,6 +24137,11 @@
           "shabbat_observant": {
             "title": "Shabbat Observant",
             "type": "boolean"
+          },
+          "slot_alerts_waiting": {
+            "default": 0,
+            "title": "Slot Alerts Waiting",
+            "type": "integer"
           },
           "slot_minutes": {
             "title": "Slot Minutes",
@@ -33631,6 +33700,100 @@
           "consent"
         ],
         "title": "SheetConnectionCreate",
+        "type": "object"
+      },
+      "SlotAlertIn": {
+        "description": "One slot of the menu's `full_slots`: its start and place.",
+        "properties": {
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          }
+        },
+        "required": [
+          "start",
+          "fulfilment"
+        ],
+        "title": "SlotAlertIn",
+        "type": "object"
+      },
+      "SlotAlertOut": {
+        "properties": {
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          }
+        },
+        "required": [
+          "start",
+          "fulfilment"
+        ],
+        "title": "SlotAlertOut",
         "type": "object"
       },
       "SocialConsentIn": {
@@ -56113,6 +56276,204 @@
         "summary": "Create Review Nested",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/producers/{producer_id}/slot-alert": {
+      "delete": {
+        "description": "Cancel. Only the caller's own request; none left is still 204.",
+        "operationId": "delete_slot_alert_producers__producer_id__slot_alert_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fulfilment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pickup",
+                "delivery"
+              ],
+              "title": "Fulfilment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zone_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zone Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Slot Alert",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "put": {
+        "description": "Ask for one email when this full time has room again. Idempotent.\n404 when the business takes no orders or the time is not on its menu,\n409 when the time is open (order it now) or at the caller's cap.",
+        "operationId": "put_slot_alert_producers__producer_id__slot_alert_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlotAlertIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Slot Alert",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/{producer_id}/slot-alerts/mine": {
+      "get": {
+        "description": "The full times of this business the caller waits for. Own rows only.",
+        "operationId": "get_my_slot_alerts_producers__producer_id__slot_alerts_mine_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySlotAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Slot Alerts",
+        "tags": [
+          "product-orders"
         ]
       }
     },

@@ -10,7 +10,7 @@ import { producerCompleteness } from "@/lib/producer-completeness";
 import { clampPage } from "@/lib/pagination";
 import { exportProducersToCSV } from "@/lib/admin-producers-export";
 import { useAdminAction } from "@/lib/use-admin-action";
-import { errorMessage } from "@/lib/errors";
+import { detailToMessage, errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { useDecisionFlow } from "./use-reject-flow";
 import { CHANGES, decisionValue } from "./ProducerDecisionModal";
@@ -18,22 +18,28 @@ import { CHANGES, decisionValue } from "./ProducerDecisionModal";
 // Default rows-per-page on the admin producers table (MEH-23 pagination).
 const DEFAULT_PER_PAGE = 25;
 
-// MEH-1011 Chunk 2: map an approve-422 detail string to the request-changes
-// chip key. The license gate detail (MEH-971) contains "רישיון"; the photo
-// gate (MEH-799) doesn't — so "רישיון" present → license, else → photo.
-// Pure + exported so the mapping is unit-testable without the hook.
-//
-// MEH-2299: the WhatsApp-verification gate (admin.py, MEH-2121) also answers
-// 422, and its detail carries neither cue — so it fell through to "photo" and
-// the admin was offered a request asking the owner to upload a photo that was
-// not missing. It maps to "phone" now, checked FIRST because it is the most
-// specific cue. There is no request-changes chip for it on purpose: the owner
-// verifies the number herself in the dashboard, so the handler surfaces the
-// backend's own instruction instead of composing a mail.
+// MEH-1011 / MEH-2299 / MEH-1943: only exact approval-gate codes or
+// exact historical wire-protocol detail sentences identify the gate. These
+// legacy strings are not UI copy; the modal's text comes from message keys.
+// A phone gate surfaces the backend instruction, not a request-changes chip.
+const GATE_CODES = {
+  approval_phone_unverified: "phone",
+  approval_photo_missing: "photo",
+  approval_license_missing: "license",
+};
+
 export function approveGateReason(detail) {
-  const d = detail || "";
-  if (d.includes("וואטסאפ")) return "phone";
-  return d.includes("רישיון") ? "license" : "photo";
+  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+    const { code } = detail;
+    return typeof code === "string" && Object.hasOwn(GATE_CODES, code) ? GATE_CODES[code] : null;
+  }
+  // The final-period check also excludes a trailing newline (JS $ can
+  // match before a final newline). Never infer a gate from a keyword alone.
+  if (typeof detail !== "string" || !detail.endsWith(".")) return null;
+  if (/^לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ\. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "phone";
+  if (/^לא ניתן לאשר בית עסק בקטגוריה הדורשת (?:רישיון יצרן|רישיון ייצור) ללא מספר רישיון\. אמתי את הרישיון, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "license";
+  if (/^לא ניתן לאשר בית עסק ללא תמונה\. בקשי מבעלת העסק להעלות תמונה אחת לפחות\.$/.test(detail)) return "photo";
+  return null;
 }
 
 // MEH-2209: the same gate, mapped to the decision modal's completion-group
@@ -176,24 +182,33 @@ function useProducerActions(loadAllProducers, deps) {
         if (detail?.code === "slug_required" || detail?.code === "slug_taken") {
           // slug_taken (409): the typed address belongs to another business;
           // the dialog reopens on the free variant the server proposes.
-          if (detail.code === "slug_taken") showToast.error(detail.message);
+          if (detail.code === "slug_taken") showToast.error(detailToMessage(detail) || errorMessage(err, tError));
           setSlugPrompt({ producer, suggested: detail.suggested || "" });
           return;
         }
         // Any other refusal ends the address step: the dialog would otherwise
         // stay open over the request-changes modal or the toast below.
         setSlugPrompt(null);
-        if (err?.response?.status === 422 && typeof detail === "object" && detail?.message) {
+        if (
+          err?.response?.status === 422 && detail && typeof detail === "object" &&
+          !Array.isArray(detail) && !approveGateReason(detail) && detailToMessage(detail)
+        ) {
           // A typed address was refused (slug_not_latin, …): say why, keep the dialog.
-          showToast.error(detail.message);
+          showToast.error(detailToMessage(detail));
           return;
         }
         if (err?.response?.status === 422) {
           const reason = approveGateReason(err.response.data?.detail);
+          if (!reason) {
+            // A 422 that is neither a known gate nor has text (e.g. {code} with
+            // no message): no preset chip exists for it, so a plain toast.
+            showToast.error(errorMessage(err, tError));
+            return;
+          }
           if (reason === "phone") {
             // MEH-2299: the backend detail already says what to do (ask the
             // owner to verify, or override). No preset fits, so no modal.
-            showToast.error(err.response.data.detail);
+            showToast.error(detailToMessage(err.response.data.detail) || errorMessage(err, tError));
             return;
           }
           openDecision(producer, {
