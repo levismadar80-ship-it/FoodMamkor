@@ -128,7 +128,10 @@ feature already shows (allergens, a pickup time, a price with the regular price
 struck through), move that display to `ui/` with a row here **in the same PR**,
 and make both features use it. Don't copy it and don't write it again in your own
 words. `clone-ratchet` catches only near-verbatim copies, so a rewrite in different
-words passes it. Industry practice is to extract on the third use; here a feature's
+words passes it; `scripts/checks/one-owner-per-job.sh` (15/12) catches it for the
+jobs listed in `scripts/checks/one-owner-per-job.json` (site search, location, map
+markers, overlays, copy, upload, …) by the API each job needs. A new shared job gets a
+row there. Industry practice is to extract on the third use; here a feature's
 display is usually written inside its own file, where nobody searching `ui/` finds
 it, so two uses is the trigger. Known copies to fold the next time one of them is
 touched (21/11):
