@@ -27,7 +27,7 @@ dependencies = [
     "resend==2.56.2",
     "structlog==26.1.0",
     "asgi-correlation-id==5.0.1",
-    "sentry-sdk[fastapi]==2.77.0",
+    "sentry-sdk[fastapi]==3.0.2",
     "apscheduler~=3.11",
     "webauthn==3.0.1",
     "pillow==13.0.0",
