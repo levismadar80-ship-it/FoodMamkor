@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
+import { pickDate, expectDate } from "../_pick-date";
 
 /**
  * Spec:     manual/admin-dashboard-analytics — MEH-1249 chunk 12g
@@ -354,7 +355,7 @@ test.describe("/admin/settings — vacation mode", () => {
     await expect(vacationSave(page), "nothing dirty yet").toBeDisabled();
     await vacationSwitch(page).click();
     await expect(vacationSwitch(page)).toHaveAttribute("aria-checked", "true");
-    await returnDate(page).fill("2026-10-01");
+    await pickDate(page, returnDate(page), "2026-10-01");
     await expect(vacationSave(page)).toBeEnabled();
     await vacationSave(page).click();
     await expect(page.getByText("מצב חופשה הופעל עד 2026-10-01")).toBeVisible();
@@ -365,7 +366,7 @@ test.describe("/admin/settings — vacation mode", () => {
     // AdminShell saw no user and pushed /login over the goto.
     await openSettings(page);
     await expect(vacationSwitch(page), "the reload reads the persisted state back").toHaveAttribute("aria-checked", "true");
-    await expect(returnDate(page)).toHaveValue("2026-10-01");
+    await expectDate(returnDate(page), "2026-10-01");
     await vacationSwitch(page).click();
     await expect(returnDate(page), "the date field hides with the toggle off").toHaveCount(0);
     await vacationSave(page).click();
@@ -386,12 +387,12 @@ test.describe("/admin/settings — vacation mode", () => {
     await stubAdmin(page, { writes });
     await openSettings(page);
     await vacationSwitch(page).click();
-    await expect(returnDate(page)).toHaveValue("");
+    await expectDate(returnDate(page), "");
     await expect(vacationSave(page)).toBeDisabled();
     const warn = page.getByText("חובה לציין תאריך חזרה כשמצב חופשה מופעל");
     await expect(warn).toBeVisible();
     await expect(warn).toHaveClass(/text-danger-600/);
-    await returnDate(page).fill("2026-10-01");
+    await pickDate(page, returnDate(page), "2026-10-01");
     await expect(warn).toHaveCount(0);
     await expect(vacationSave(page)).toBeEnabled();
     expect(writes, "nothing was sent while the form was invalid").toEqual([]);

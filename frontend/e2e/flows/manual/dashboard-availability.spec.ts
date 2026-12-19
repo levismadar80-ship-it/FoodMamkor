@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
+import { pickDate, expectDate } from "../_pick-date";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
 // Unstubbed, it reaches Railway staging on a staging push, where ordering is on,
@@ -137,7 +138,7 @@ test("«יציאה להפסקה» reveals the return-date input and «שמרו»
   await pauseButton(page).click();
   await expectPaused(page, false);
   await expect(dateInput(page)).toBeVisible();
-  await expect(dateInput(page)).toHaveValue("");
+  await expectDate(dateInput(page), "");
   await expect(saveVacation(page)).toBeVisible();
   // Inverted bounded wait: a POST that fires late is still a POST. The bound is far
   // above a click→request round-trip, so a healthy run pays it only here, on the
@@ -172,7 +173,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await stubDashboard(page, { availability_state: "accepting_orders", vacation_until: null }, posts);
   await openOverview(page);
   await pauseButton(page).click();
-  await dateInput(page).fill(until);
+  await pickDate(page, dateInput(page), until);
   await saveVacation(page).click();
   await expect(page.getByText(`נשמר — בהפסקה עד ${until}`)).toBeVisible();
   expect(posts.map((p) => p.body)).toEqual([{ state: "on_vacation", vacation_until: until }]);
@@ -180,7 +181,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await page.reload();
   await expect(page.getByTestId("producer-overview")).toBeVisible({ timeout: 15_000 });
   await expectPaused(page, true);
-  await expect(dateInput(page)).toHaveValue(until);
+  await expectDate(dateInput(page), until);
 });
 
 // MT:MEH-291:8 — «חזרה לקבל הזמנות» resumes and clears the vacation date.
@@ -189,7 +190,7 @@ test("«חזרה לקבל הזמנות» posts accepting_orders and clears the r
   await stubDashboard(page, { availability_state: "on_vacation", vacation_until: futureIso(5) }, posts);
   await openOverview(page);
   await expectPaused(page, true);
-  await expect(dateInput(page)).not.toHaveValue("");
+  await expect(dateInput(page)).not.toHaveAttribute("data-value", "");
   await resumeButton(page).click();
   await expectPaused(page, false);
   await expect(page.getByText("מצב הזמינות עודכן")).toBeVisible();
