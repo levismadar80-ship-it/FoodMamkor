@@ -29,6 +29,7 @@ from app.models.models import Event, GroupBuy
 from app.services import admin_digest
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 MODERATE = "app.services.approved_edit_moderation.moderate"
 NOTIFY = "app.services.approved_edit_moderation.notify_admin_content_edit"
@@ -121,7 +122,7 @@ class TestEventCreate:
         with patch(MODERATE, return_value="REJECTED"), patch(NOTIFY) as ping:
             resp = _post_event(client, user)
         assert resp.status_code == 422, resp.text
-        assert "הנחיות הקהילה" in resp.json()["detail"]
+        assert "הנחיות הקהילה" in detail_text(resp.json()["detail"])
         assert db.query(Event).count() == 0
         ping.assert_not_called()
 

@@ -19,6 +19,7 @@ from app.routers import chat
 from app.schemas.schemas import ChatRequest
 from app.services import ai_budget, ai_text
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 DESCRIBE_URL = "/producers/me/product-description/suggest"
 DESCRIBE_BODY = {
@@ -124,7 +125,7 @@ def test_an_owner_tool_over_the_ceiling_is_a_hebrew_503_without_a_model_call(
     second = client.post(DESCRIBE_URL, json=DESCRIBE_BODY, headers=auth_header(user))
     assert second.status_code == 503
     assert (
-        second.json()["detail"] == "לא הצלחנו להציע תיאור הפעם. אפשר לכתוב אותו ידנית."
+        detail_text(second.json()["detail"]) == "לא הצלחנו להציע תיאור הפעם. אפשר לכתוב אותו ידנית."
     )
     assert len(calls) == 1  # the refused request never reached the model
 

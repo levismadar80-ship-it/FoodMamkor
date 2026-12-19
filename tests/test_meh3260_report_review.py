@@ -16,6 +16,7 @@ import pytest
 from tests.conftest import auth_header, make_producer, make_user
 from app.models.models import ProducerReview
 from app.services import review_reports
+from app.api_errors import detail_text
 
 
 @pytest.fixture(autouse=True)
@@ -88,7 +89,7 @@ def test_review_of_another_business_is_404(client, db):
     with patch("app.routers.report_info.send_email") as send:
         r = _post(client, other, review)
     assert r.status_code == 404
-    assert r.json()["detail"] == "ביקורת לא נמצאה"
+    assert detail_text(r.json()["detail"]) == "ביקורת לא נמצאה"
     send.assert_not_called()
 
 
@@ -175,7 +176,7 @@ def test_unknown_business_is_404(client, db):
             },
         )
     assert r.status_code == 404
-    assert r.json()["detail"] == "בית עסק לא נמצא"
+    assert detail_text(r.json()["detail"]) == "בית עסק לא נמצא"
     send.assert_not_called()
 
 

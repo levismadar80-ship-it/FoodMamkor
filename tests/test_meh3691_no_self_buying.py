@@ -18,6 +18,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401
 )
 from test_group_buys_api import _make_group_buy, _producer_user
 from tests.conftest import auth_header
+from app.api_errors import detail_text
 
 OWN_ORDER_DETAIL = "אי אפשר להזמין מבית עסק בבעלות החשבון הזה"
 OWN_GROUP_DETAIL = "אי אפשר להצטרף לקבוצת הרכישה של בית עסק בבעלות החשבון הזה"
@@ -42,7 +43,7 @@ def test_an_owner_cannot_order_from_her_own_business(client, db, flag_on):
     shop = Shop(db)
     res = _order(client, shop, _verified(db, shop.owner))
     assert res.status_code == 403, res.text
-    assert res.json()["detail"] == OWN_ORDER_DETAIL
+    assert detail_text(res.json()["detail"]) == OWN_ORDER_DETAIL
     assert db.query(ProductOrder).count() == 0
 
 
@@ -61,7 +62,7 @@ def test_an_owner_cannot_join_her_own_group_buy(client, db):
         f"/group-buys/{gb.id}/commit", json={"quantity": 1}, headers=auth_header(owner)
     )
     assert res.status_code == 403, res.text
-    assert res.json()["detail"] == OWN_GROUP_DETAIL
+    assert detail_text(res.json()["detail"]) == OWN_GROUP_DETAIL
     assert db.query(GroupBuyCommit).count() == 0
 
 
@@ -106,7 +107,7 @@ def test_an_owner_cannot_wait_for_a_place_in_her_own_group(client, db):
         f"/group-buys/{gb.id}/waitlist", json={"quantity": 1}, headers=auth_header(owner)
     )
     assert res.status_code == 403, res.text
-    assert res.json()["detail"] == OWN_GROUP_DETAIL
+    assert detail_text(res.json()["detail"]) == OWN_GROUP_DETAIL
     assert db.query(GroupBuyWaitlist).count() == 0
 
 

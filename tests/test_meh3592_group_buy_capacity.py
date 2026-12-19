@@ -64,7 +64,7 @@ def test_units_cap_refuses_a_join_past_it_and_names_what_is_left(client, db, mai
     _member(db, gb, "a@example.com", quantity=8)
     r = _join(client, gb, make_user(db, email="b@example.com"), quantity=3)
     assert r.status_code == 400
-    assert "2" in r.json()["detail"]
+    assert r.json()["detail"]["params"] == {"units_left": 2}
     assert _join(client, gb, make_user(db, email="c@example.com"), quantity=2).status_code == 201
 
 
@@ -85,7 +85,7 @@ def test_owner_can_stop_joins_and_a_join_is_then_refused(client, db, mail):
     r = client.patch(f"/group-buys/{gb.id}/settings", json={"joins_open": False}, headers=auth_header(owner))
     assert r.status_code == 200 and r.json()["joins_closed"] is True
     r = _join(client, gb, make_user(db, email="a@example.com"))
-    assert r.status_code == 400 and r.json()["detail"] == capacity.JOINS_CLOSED
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "group_buy_joining_paused"
     client.patch(f"/group-buys/{gb.id}/settings", json={"joins_open": True}, headers=auth_header(owner))
     assert _join(client, gb, make_user(db, email="b@example.com")).status_code == 201
 
@@ -147,7 +147,7 @@ def test_last_day_leave_that_drops_below_goal_is_refused(client, db, mail):
     a = _member(db, gb, "a@example.com")
     _member(db, gb, "b@example.com")
     r = client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(a))
-    assert r.status_code == 400 and r.json()["detail"] == capacity.LAST_CALL_REFUSED
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "group_buy_last_call_cancel_refused"
     assert db.query(GroupBuyCommit).filter_by(group_buy_id=gb.id).count() == 2
 
 
@@ -271,7 +271,7 @@ def test_stranger_gets_404_on_a_hidden_group(client, db):
 def test_cap_below_the_goal_is_refused(client, db):
     gb, owner = _group(db, min_participants=4)
     r = client.patch(f"/group-buys/{gb.id}/settings", json={"max_participants": 3}, headers=auth_header(owner))
-    assert r.status_code == 400 and "4" in r.json()["detail"]
+    assert r.status_code == 400 and r.json()["detail"]["params"] == {"min_participants": 4}
 
 
 def test_a_quantity_decrease_offers_the_waitlist(client, db, mail):

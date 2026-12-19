@@ -9,6 +9,7 @@ import uuid
 from conftest import auth_header, make_producer, make_user
 from app.models.models import ProducerReview
 from app.services import ai_text, reply_writer
+from app.api_errors import detail_text
 
 
 def _setup(db, stars=4, body="היה טעים מאוד"):
@@ -68,7 +69,7 @@ def test_anyone_but_the_owner_gets_the_reply_routes_404(client, db, monkeypatch)
     consumer = make_user(db, email=f"c{uuid.uuid4().hex[:6]}@example.com")
     for who in (other_owner, admin, consumer):
         r = client.post(_url(review), headers=auth_header(who))
-        assert r.status_code == 404 and r.json()["detail"] == "ביקורת לא נמצאה"
+        assert r.status_code == 404 and detail_text(r.json()["detail"]) == "ביקורת לא נמצאה"
     missing = f"/reviews/{uuid.uuid4()}/reply/suggest"
     assert client.post(missing, headers=auth_header(owner)).status_code == 404
 
@@ -78,7 +79,7 @@ def test_no_key_or_failed_call_is_a_hebrew_503(client, db, monkeypatch):
     monkeypatch.setattr(ai_text, "_get_client", lambda: None)
     r = client.post(_url(review), headers=auth_header(owner))
     assert r.status_code == 503
-    assert r.json()["detail"] == "לא הצלחנו להציע תשובה הפעם. אפשר לכתוב אותה ידנית."
+    assert detail_text(r.json()["detail"]) == "לא הצלחנו להציע תשובה הפעם. אפשר לכתוב אותה ידנית."
 
 
 def test_a_promise_is_dropped_even_when_the_review_asks_for_it(client, db, monkeypatch):

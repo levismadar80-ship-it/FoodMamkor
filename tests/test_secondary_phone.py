@@ -6,6 +6,7 @@ both, and the main phone (+ its verification) is untouched by the second one.
 """
 
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _owner(db, **kw):
@@ -161,7 +162,7 @@ def test_admin_put_label_without_number_is_422(client, db):
         headers=auth_header(make_user(db, role="admin")),
     )
     assert resp.status_code == 422
-    assert "מספר" in resp.json()["detail"]
+    assert "מספר" in detail_text(resp.json()["detail"])
 
 
 def test_admin_create_keeps_the_second_number(client, db):

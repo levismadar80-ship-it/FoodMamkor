@@ -22,6 +22,8 @@ import PageHeader from "@/components/ui/PageHeader";
 
 export default function EditRecipePage() {
   const t = useTranslations("recipes.edit");
+  // One home for the sentence: the server's `recipe_not_found` text (MEH-1943).
+  const tApi = useTranslations("error.api");
   const router = useRouter();
   const params = useParams();
   const recipeId = params?.id;
@@ -38,7 +40,7 @@ export default function EditRecipePage() {
     api
       .get(`/producers/me/recipes/${recipeId}`)
       .then((r) => setRecipe(r.data))
-      .catch(() => setError(t("not_found")));
+      .catch(() => setError(tApi("recipe_not_found")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading, recipeId]);
 
