@@ -22,6 +22,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -73,9 +74,7 @@ function fillEverythingElse() {
   fireEvent.change(document.getElementById("experience-description"), {
     target: { value: "סדנה בת שלוש שעות להכנת גבינות עיזים מחלב טרי מהרפת שלנו" },
   });
-  fireEvent.change(document.getElementById("experience-date"), {
-    target: { value: "2026-09-01" },
-  });
+  pickDate(document.getElementById("experience-date"), "2026-09-01");
 }
 
 beforeEach(() => {

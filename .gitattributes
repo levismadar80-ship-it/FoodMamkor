@@ -25,3 +25,29 @@ docs/MANUAL_TESTING.md merge=union
 # a clone that never ran the script) git ignores these and merges as text.
 frontend/messages/*.json merge=json3
 backend/openapi.json merge=regen
+
+# MEH-4694: skills are hashed byte for byte (.claude/scripts/compute-skill-hash.sh)
+# against the lock CI computes. With core.autocrlf on Windows, git rewrote line
+# endings on checkout, so the same commit hashed differently there. -text keeps
+# the bytes exactly as committed on every platform (14 skill files are CRLF in
+# the repo, so eol=lf would change their locked hashes instead).
+.agents/skills/** -text
+# A skill's shell script still commits as LF (a CRLF shebang breaks Git Bash).
+# Every skill .sh is LF today, so this changes no locked hash.
+.agents/skills/**/*.sh text eol=lf
+# MEH-4440 (Sapir 19/12, merges done smarter): append-only registers keep both
+# sides, the same class as CHANGELOG. Same caveat: add rows, never edit a row
+# in place expecting a clean three-way merge.
+docs/ci/patch-register.tsv merge=union
+docs/data/retention.tsv merge=union
+docs/privacy/columns.tsv merge=union
+# MEH-4440: generated docs are kept from this branch during the merge, then
+# scripts/merge-staging.sh rebuilds them from the merged code (as openapi.json).
+docs/DB_SCHEMA.md merge=regen
+docs/ENVIRONMENT.md merge=regen
+docs/JOBS.md merge=regen
+docs/NOTIFICATIONS.md merge=regen
+docs/ROUTE_ACCESS.md merge=regen
+docs/mcp-tool-fingerprints.json merge=regen
+docs/release/action-map.md merge=regen
+frontend/lib/server-constants.json merge=regen

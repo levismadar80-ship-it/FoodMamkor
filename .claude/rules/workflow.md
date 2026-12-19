@@ -408,7 +408,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     UI: both gates green on the head · phone + desktop screenshots (rule 38
     sizes), compressed,
     **read** by CC, uploaded to the card's evidence folder and linked with a
-    `Screenshots:` line — never committed (MEH-3534, testing.md «QA
+    `Screenshots:` line — the `PR screenshots` job's artifact link counts
+    (rule 38) — never committed (MEH-3534, testing.md «QA
     screenshots live outside the repo») · VRT clean (add
     the `run-e2e` label to get the run, MEH-2779) or each re-baselined PNG
     reviewed · say when only Chromium covered it. Rules 22 and 30 and the
@@ -572,7 +573,16 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     screenshot sizes; with
     the protection-bypass headers of testing.md) — if no preview arrives
     (quota, cancelled, unreachable), from CC's own local production build, and
-    the PR says so; (3) every reviewer / CI-bot comment newer than the last push
+    the PR says so. **Automatic (Topaz 18/12/2026):** on every ready PR, `.github/workflows/pr-screenshots.yml`
+    captures these two sizes of the most-affected pages from the PR's own
+    build, keeps one PR comment linking them (`scripts/ci/pr-screenshots.mjs`;
+    pick pages with a `Screenshot pages: /a, /b` body line) and posts the
+    status `PR screenshots` on the head (green only for a 2xx shot that ended
+    on the asked page, in WebKit 390 and Chromium 1280; a dynamic page needs a
+    real URL on that line). Nobody captures by hand: the comment's artifact
+    link goes on the `Screenshots:` line. The status is not a queue condition
+    yet (rollout after a pilot, review on #6820); a VRT diff still fails its
+    own spec; (3) every reviewer / CI-bot comment newer than the last push
     answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
     answered; (5) every Hebrew string diffed against the card's approved table
     (generic UI copy excepted, rule 22).
@@ -670,7 +680,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Any feature an owner fills or a customer sees on a business page, an email or a card (MEH-4423) | `business-type-check` — walk it through the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`, blocking) |
     | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
     | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
-    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22, except generic UI copy) |
+    | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22, except generic UI copy); a string with a number in it also `hebrew-i18n` (ICU `one`/`two`/`other`, «שני ימים» not «2 יום»; `MessagesPluralForms.test.js` fails a count string that reads wrong with 1) |
     | A new or changed business guide (`/about/for-businesses/guides`) | read `docs/guides/WRITING_GUIDES.md` first (shape, no second guide on one topic); `hebrew-content-writer`, `clarify` |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |

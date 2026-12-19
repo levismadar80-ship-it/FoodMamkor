@@ -51,8 +51,6 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 26 direct backend reads · 27 frontend (site) · 28 frontend (tests and tooling) · 40 ops scripts · 20 GitHub Actions.
-
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
 | משתנה | טיפוס | ברירת מחדל | ההערה שמעל השדה |
@@ -169,7 +167,7 @@
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
-| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +9 |
+| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +10 |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |
 | `SENTRY_DSN` | `next.config.js`, `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ENV` | `sentry.edge.config.js`, `sentry.server.config.js` |
@@ -185,10 +183,12 @@
 |---|---|
 | `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs` +1 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
+| `DEMO_CONSUMER_PASSWORD` | `e2e/flows/_persona-shared.ts` |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +2 |
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
+| `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
@@ -210,6 +210,7 @@
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +2 |
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
+| `WEBKIT_CORE_WORKFLOW` | `__tests__/WebkitCoreImage.test.js` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
 
 ### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)
@@ -226,8 +227,8 @@
 | `DATABASE_URL` | `scripts/audit_orphans.py`, `scripts/backup_production_db.py`, `scripts/normalize_delivery_days.py` |
 | `DATABASE_URL_PRODUCTION` | `scripts/restore_from_backup.py` |
 | `DEMO_ADMIN_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +3 |
+| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
+| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +4 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
@@ -249,7 +250,7 @@
 | `R2_BUCKET_NAME` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_ENDPOINT` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_SECRET_ACCESS_KEY` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
-| `RAILWAY_ENVIRONMENT` | `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py`, `backend/scripts/seed_demo_producers.py` +1 |
+| `RAILWAY_ENVIRONMENT` | `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py`, `backend/scripts/seed_demo_producers.py` +2 |
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
@@ -279,7 +280,7 @@
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +17 |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +18 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->

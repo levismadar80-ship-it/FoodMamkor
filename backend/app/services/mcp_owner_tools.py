@@ -49,12 +49,13 @@ from app.services.oauth_server import OwnerSession
 
 # What each producers.status means to the owner, in words an assistant can
 # repeat to her.
+# MEH-4611: Hebrew, as the output docs promise («The same, in Hebrew words»).
 _STATUS_TEXT = {
-    "draft": "Draft: not on the site yet. Send it for review from the dashboard when ready.",
-    "pending": "Waiting for review by Mehamakor. Not on the site yet.",
-    "approved": "Live on the site.",
-    "rejected": "Returned by the review. See the notes in the dashboard.",
-    "inactive": "Hidden from the site.",
+    "draft": "טיוטה: עוד לא באתר. כשהיא מוכנה, שולחים אותה לבדיקה מלוח הבקרה.",
+    "pending": "ממתין לבדיקה של מהמקור. עוד לא באתר.",
+    "approved": "מופיע באתר.",
+    "rejected": "הוחזר מהבדיקה. ההערות נמצאות בלוח הבקרה.",
+    "inactive": "מוסתר מהאתר.",
 }
 
 INSTRUCTIONS = (

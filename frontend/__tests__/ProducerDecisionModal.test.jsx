@@ -388,7 +388,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
   it("(g) an approve-422 photo gate opens the modal preselected + chip-prefilled, and one click sends", async () => {
     apiMock.post.mockImplementation((url) =>
       url.endsWith("/approve")
-        ? Promise.reject({ response: { status: 422, data: { detail: "חסרה תמונה ראשית" } } })
+        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות." } } })
         : Promise.resolve({ data: {} }),
     );
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
@@ -413,7 +413,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
   it("(g′) the licence gate preselects missing_docs and keeps the more specific chip text", async () => {
     apiMock.post.mockImplementation((url) =>
       url.endsWith("/approve")
-        ? Promise.reject({ response: { status: 422, data: { detail: "חסר מספר רישיון" } } })
+        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת." } } })
         : Promise.resolve({ data: {} }),
     );
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
@@ -423,6 +423,26 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(radio(dialog, "changes:missing_docs").checked).toBe(true));
     expect(textbox(dialog)).toHaveValue("חסר מספר רישיון יצרן");
+  });
+
+  it.each([
+    ["unrelated license text", "העדכון של מספר הרישיון לא נשמר."],
+    ["unrelated photo text", "שגיאה: לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות."],
+    ["unknown code carrying the photo gate message", { code: "some_new_gate", message: "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות." }],
+  ])("an approve-422 with %s shows an error and never opens request-changes", async (_name, detail) => {
+    apiMock.post.mockImplementation((url) =>
+      url.endsWith("/approve")
+        ? Promise.reject({ response: { status: 422, data: { detail } } })
+        : Promise.resolve({ data: {} }),
+    );
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+    await screen.findByText("מאפיית הבוקר");
+    fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(typeof detail === "string" ? detail : detail.message));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(toastMock.info).not.toHaveBeenCalled();
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
   });
 
   // --- (#19) the required-field affordance ---------------------------------

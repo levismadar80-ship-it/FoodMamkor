@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -31,6 +32,7 @@ import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStan
 import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import Textarea from "@/components/ui/Textarea";
 import { EMPTY_PRODUCER_FORM, formFromInitial, seedFromInitial } from "@/components/admin/producer-form-initial";
 import {
@@ -126,7 +128,7 @@ function ProducerLicenseField({ form, categories, update }) {
         id="admin-producer-license"
         value={form.producer_license_number}
         onChange={(e) => update("producer_license_number", e.target.value)}
-        maxLength={20}
+        maxLength={SHARED.field_max.ProducerAdminCreate.producer_license_number}
         inputMode="numeric"
         dir="ltr"
       />
@@ -142,13 +144,12 @@ function ProducerLicenseField({ form, categories, update }) {
           "no expiry". No `min` (unlike vacation_until): a past date is
           legitimate input when the licence has already lapsed. */}
       <div className="mt-3">
-        <Input
+        <DateField
+          size="md"
           id="admin-producer-license-expires"
-          type="date"
           label={t("producers.form.fields.license_expires_at")}
           value={form.license_expires_at}
-          onChange={(e) => update("license_expires_at", e.target.value)}
-          dir="ltr"
+          onChange={(v) => update("license_expires_at", v)}
         />
         <p className="text-xs text-fg-muted mt-1">
           {t("producers.form.fields.license_expires_at_hint")}
@@ -606,7 +607,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.secondary_phone_label")}
             value={form.secondary_phone_label}
-            maxLength={30}
+            {...serverTextLimit(SHARED.field_max.ProducerAdminCreate.secondary_phone_label)}
             onChange={(e) => update("secondary_phone_label", e.target.value)}
           />
           <Input
@@ -947,13 +948,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               by itself, so nobody has to remember to clear it at the end of a
               season. No `min` — re-reading an old season is legitimate. */}
           <div>
-            <Input
+            <DateField
+              size="md"
               id="admin-producer-in-season-until"
-              type="date"
               label={t("producers.form.fields.in_season_until")}
               value={form.in_season_until}
-              onChange={(e) => update("in_season_until", e.target.value)}
-              dir="ltr"
+              onChange={(v) => update("in_season_until", v)}
             />
             <p className="text-xs text-fg-muted mt-1">
               {t("producers.form.fields.in_season_until_hint")}
@@ -1291,27 +1291,25 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           ))}
         </div>
         {form.availability_state === "on_vacation" && (
-          <Input
-            type="date"
+          <DateField
+            size="md"
             label={t("producers.form.fields.vacation_until")}
             value={form.vacation_until}
             // MEH-1983: Israel's today, not UTC's — the server validates
             // vacation_until against israel_today().
             min={today}
-            onChange={(e) => update("vacation_until", e.target.value)}
-            dir="ltr"
+            onChange={(v) => update("vacation_until", v)}
           />
         )}
         {/* MEH-4571: «נפתח בקרוב». No `min`: a past date is simply open, and
             the form resubmits it on every save. */}
         <div className="mt-3">
-          <Input
-            type="date"
+          <DateField
+            size="md"
             label={tAvail("opening_date_label")}
             helperText={t("producers.form.fields.opening_date_hint")}
             value={form.opening_date}
-            onChange={(e) => update("opening_date", e.target.value)}
-            dir="ltr"
+            onChange={(v) => update("opening_date", v)}
           />
         </div>
       </Section>
