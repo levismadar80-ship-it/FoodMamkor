@@ -1,0 +1,328 @@
+{
+  "_doc": "One file owns each UI job. A second file that does the job fails scripts/checks/one-owner-per-job.sh. `known` = copies that existed on 15/12/2026; it only shrinks (fold the copy into the owner, then delete its line). Findings and fold plan: docs/audits/2026-12-duplicate-components.md.",
+  "jobs": [
+    {
+      "id": "site-search",
+      "what": "search businesses and products from a free-text box (suggestions from /search, results at /producers?q=)",
+      "owner": "frontend/components/HeroSearch.jsx",
+      "signal": "\\.get\\(\\s*[\"'`](/api)?/search[\"'`?]|fetch\\(\\s*[\"'`](/api)?/search\\?|router\\.(push|replace)\\(\\s*`(/\\$\\{[^}]+\\})?/producers\\?q=",
+      "known": [
+        {
+          "file": "frontend/components/admin/AdminProductSourcePicker.jsx",
+          "note": "admin picks the source business of a product; same endpoint, own list. Could reuse HeroSearch's suggestion fetch."
+        }
+      ]
+    },
+    {
+      "id": "geolocation",
+      "what": "ask the device for its location",
+      "owner": "frontend/lib/locate-city.js",
+      "signal": "navigator\\??\\.\\s*geolocation|\\[[\"']geolocation[\"']\\]|[\"']geolocation[\"']\\s+in\\s+(window\\.)?navigator|\\bgeolocation\\b[^=]*\\}\\s*=\\s*(window\\.)?navigator",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/map/MapClient.jsx"
+        },
+        {
+          "file": "frontend/components/MapComponent.jsx"
+        },
+        {
+          "file": "frontend/components/ProducersClient.jsx"
+        },
+        {
+          "file": "frontend/lib/use-home-page.js"
+        }
+      ]
+    },
+    {
+      "id": "scroll-lock",
+      "what": "lock page scroll behind an overlay",
+      "owner": "frontend/components/ui/Dialog.jsx",
+      "signal": "(body|documentElement)\\.style\\.overflow|classList\\.(add|toggle)\\(\\s*[\"'`]overflow-hidden",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/map/MapClient.jsx"
+        },
+        {
+          "file": "frontend/components/ui/FullScreenSheet.jsx"
+        },
+        {
+          "file": "frontend/components/Lightbox.jsx"
+        },
+        {
+          "file": "frontend/components/LocationModalDialog.jsx"
+        },
+        {
+          "file": "frontend/components/LoginPromptModal.jsx"
+        },
+        {
+          "file": "frontend/components/MiniMap.jsx"
+        },
+        {
+          "file": "frontend/components/public/ProductSheet.jsx"
+        },
+        {
+          "file": "frontend/components/RegistrationOverlays.jsx"
+        }
+      ]
+    },
+    {
+      "id": "modal-overlay",
+      "what": "a dimmed full-screen overlay for a dialog or sheet",
+      "owner": "frontend/components/ui/Dialog.jsx",
+      "signal": "fixed inset-0[^\"`]*bg-(black|ink)/|bg-(black|ink)/\\d+[^\"`]*fixed inset-0",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx"
+        },
+        {
+          "file": "frontend/components/AccountSheet.jsx"
+        },
+        {
+          "file": "frontend/components/FilterSheet.jsx"
+        },
+        {
+          "file": "frontend/components/ui/FullScreenSheet.jsx"
+        },
+        {
+          "file": "frontend/components/Lightbox.jsx"
+        },
+        {
+          "file": "frontend/components/LocationModalDialog.jsx"
+        },
+        {
+          "file": "frontend/components/LoginPromptModal.jsx"
+        },
+        {
+          "file": "frontend/components/ProductsSection.jsx"
+        },
+        {
+          "file": "frontend/components/public/ProductSheet.jsx"
+        },
+        {
+          "file": "frontend/components/SupportContactSheet.jsx"
+        },
+        {
+          "file": "frontend/components/ui/Popover.jsx"
+        }
+      ]
+    },
+    {
+      "id": "map-marker",
+      "what": "draw a business marker on a Leaflet map",
+      "owner": "frontend/components/MapComponent.jsx",
+      "signal": "divIcon\\(|L\\.marker\\(|new L\\.Icon\\b",
+      "known": [
+        {
+          "file": "frontend/components/HomepageMiniMap.jsx"
+        },
+        {
+          "file": "frontend/components/MiniMap.jsx"
+        }
+      ]
+    },
+    {
+      "id": "map-tiles",
+      "what": "the map tile source",
+      "owner": "frontend/components/MapComponent.jsx",
+      "signal": "tile\\.openstreetmap\\.org|basemaps\\.cartocdn|\\{s\\}\\.tile\\.|api\\.mapbox\\.com/styles|tile\\.thunderforest",
+      "known": [
+        {
+          "file": "frontend/components/HomepageMiniMap.jsx"
+        },
+        {
+          "file": "frontend/components/MiniMap.jsx"
+        }
+      ]
+    },
+    {
+      "id": "distance",
+      "what": "distance between two coordinates (haversine)",
+      "owner": "frontend/lib/distance.js",
+      "signal": "Math\\.(atan2|asin)\\(\\s*Math\\.sqrt",
+      "known": [
+        {
+          "file": "frontend/lib/map-chips.js"
+        }
+      ]
+    },
+    {
+      "id": "combobox",
+      "what": "a type-ahead list with arrow-key focus (aria-activedescendant)",
+      "owner": "frontend/components/CitySearch.jsx",
+      "signal": "aria-activedescendant|role=[\"'{`]+combobox",
+      "known": [
+        {
+          "file": "frontend/components/AddressSearch.jsx",
+          "note": "found by the rule-5a review: role=combobox without aria-activedescendant, the 4th copy the audit already named"
+        },
+        {
+          "file": "frontend/components/CitiesAutocomplete.jsx"
+        },
+        {
+          "file": "frontend/components/HeroSearch.jsx"
+        }
+      ]
+    },
+    {
+      "id": "popular-cities",
+      "what": "the popular-cities chips of the city picker",
+      "owner": "frontend/components/PopularCityChips.jsx",
+      "signal": "POPULAR_CITIES\\s*=",
+      "known": []
+    },
+    {
+      "id": "favorite-toggle",
+      "what": "save or unsave a business or item for the signed-in user",
+      "owner": "frontend/components/FavoriteButton.jsx",
+      "signal": "\\.(post|delete|put)\\(\\s*[`\"']/users/me/(favorites|saved)",
+      "known": [
+        {
+          "file": "frontend/components/AlertPrefsPanel.jsx"
+        },
+        {
+          "file": "frontend/components/ProducerCard.jsx"
+        },
+        {
+          "file": "frontend/components/ProducerUpdatesButton.jsx"
+        },
+        {
+          "file": "frontend/components/SaveButton.jsx"
+        },
+        {
+          "file": "frontend/lib/auth-context.js"
+        }
+      ]
+    },
+    {
+      "id": "otp-field",
+      "what": "the one-time code input",
+      "owner": "frontend/components/PhoneVerifyCard.jsx",
+      "signal": "one-time-code",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/admin/settings/PasskeySettings.jsx"
+        },
+        {
+          "file": "frontend/app/[locale]/claim/ClaimPhoneCode.jsx"
+        },
+        {
+          "file": "frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx"
+        },
+        {
+          "file": "frontend/app/[locale]/owner-invite/OwnerInviteExistingAccount.jsx"
+        },
+        {
+          "file": "frontend/components/PasskeyRecoveryPanel.jsx"
+        },
+        {
+          "file": "frontend/components/public/OrderSheetPhone.jsx"
+        }
+      ]
+    },
+    {
+      "id": "copied-state",
+      "what": "the «הועתק» flip after copying",
+      "owner": "frontend/components/ui/CopyButton.jsx",
+      "signal": "set\\w*Copied\\w*\\(",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/admin/producers/ReviewEvidence.jsx"
+        },
+        {
+          "file": "frontend/components/ReviewCardCanvas.jsx",
+          "note": "caption copy (setCaptionCopied); found when the signal widened to set*Copied*"
+        },
+        {
+          "file": "frontend/components/StoryCardCanvas.jsx",
+          "note": "caption copy (setCaptionCopied); found when the signal widened to set*Copied*"
+        },
+        {
+          "file": "frontend/components/admin/AdminLinkPanel.jsx"
+        },
+        {
+          "file": "frontend/components/admin/OwnerInvitePanel.jsx"
+        },
+        {
+          "file": "frontend/components/dashboard/google-profile/GoogleProfileGuide.jsx"
+        },
+        {
+          "file": "frontend/components/producer/FeedPostCanvas.jsx"
+        },
+        {
+          "file": "frontend/components/producer/LinkEverywhere.jsx"
+        },
+        {
+          "file": "frontend/components/producer/RequestReviewCard.jsx"
+        },
+        {
+          "file": "frontend/components/producer/VanityLinkCard.jsx"
+        }
+      ]
+    },
+    {
+      "id": "image-upload",
+      "what": "upload an image and track busy / error",
+      "owner": "frontend/components/admin/useGalleryUpload.js",
+      "signal": "\\.post\\(\\s*[`\"'](/api)?/upload(/|[\"'`])|fetch\\(\\s*[`\"'](/api)?/upload(/|[\"'`])",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx"
+        },
+        {
+          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx"
+        },
+        {
+          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"
+        },
+        {
+          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx"
+        },
+        {
+          "file": "frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx"
+        },
+        {
+          "file": "frontend/app/[locale]/settings/page.jsx"
+        },
+        {
+          "file": "frontend/components/admin/AdminKashrutPanel.jsx"
+        },
+        {
+          "file": "frontend/components/admin/AdminLogoField.jsx"
+        },
+        {
+          "file": "frontend/components/admin/AdminOwnerStoryFields.jsx"
+        },
+        {
+          "file": "frontend/components/admin/AdminProductImageButton.jsx"
+        },
+        {
+          "file": "frontend/components/admin/PublishWithConsentPanel.jsx"
+        },
+        {
+          "file": "frontend/components/dashboard/PackagingStampField.jsx"
+        },
+        {
+          "file": "frontend/components/dashboard/RescueItemFields.jsx"
+        },
+        {
+          "file": "frontend/components/EventForm.jsx"
+        },
+        {
+          "file": "frontend/components/ExperienceForm.jsx"
+        },
+        {
+          "file": "frontend/components/ProductsSection.jsx"
+        },
+        {
+          "file": "frontend/components/public/CustomRequestPhoto.jsx"
+        },
+        {
+          "file": "frontend/components/RecipeForm.jsx"
+        },
+        {
+          "file": "frontend/components/ReviewPhotoPicker.jsx"
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createElement } from "react";
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463 (15/12): a live business with a complete page never sees the setup
@@ -43,7 +43,6 @@ describe("CustomerQuestionsCard", () => {
     put.mockReset();
     window.localStorage.clear();
   });
-  afterEach(cleanup);
 
   it("renders nothing when every question is answered", () => {
     const { container } = render(<CustomerQuestionsCard producer={producer([], ["payment"])} />);

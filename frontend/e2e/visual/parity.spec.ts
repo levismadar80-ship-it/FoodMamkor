@@ -672,9 +672,9 @@ test.describe("Visual parity — MEH-991", () => {
   test("home", async ({ page }) => {
     await preparePage(page);
     await page.goto("/");
-    // MEH-3080: the hero has no chips any more; the one location control
-    // above the business list is the first block the server renders after it.
-    await expect(page.getByTestId("home-location-control")).toBeVisible({ timeout: 20_000 });
+    // Sapir 13/12: the one location ask is the chip at the start of the
+    // hero's search, server-rendered with the hero.
+    await expect(page.locator("#main-content").getByTestId("home-location-chip")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.
@@ -685,8 +685,10 @@ test.describe("Visual parity — MEH-991", () => {
     // the row keeps a named copy assertion rather than losing one.
     // MEH-3080 (first screen): the hero chips were removed; the near-me button
     // now lives in the one location control, so the guard follows it there.
+    // Sapir 14/12: «קרוב אליי» is inside the one location window now, so the
+    // guard names what the page itself draws: the location chip's label.
     await expectCopy(page, "home.hero.title");
-    await expectCopy(page, "home.location.near_me");
+    await expectCopy(page, "home.location.label");
     // The hero photo reached the page through the cache (image-cache.ts).
     const images = imageRouteStats(page);
     expect(

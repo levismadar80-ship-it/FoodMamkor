@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -11,6 +12,7 @@ import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import { isLatinSlug, normaliseLatinSlug } from "@/lib/slug";
 import ExternalLink from "@/components/ui/ExternalLink";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * Module:   PublishWithConsentPanel
@@ -121,7 +123,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
             id="consent-publish-note"
             data-testid="consent-publish-note"
             placeholder={t("note_placeholder")}
-            maxLength={500}
+            {...serverTextLimit(SHARED.field_max.DraftConsentPublishIn.consent_note)}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="w-full min-h-touch"
@@ -176,7 +178,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
             label={t("slug_label")}
             helperText={t("slug_hint")}
             dir="ltr"
-            maxLength={60}
+            maxLength={SHARED.latin_slug_max}
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             data-testid="consent-publish-slug"
