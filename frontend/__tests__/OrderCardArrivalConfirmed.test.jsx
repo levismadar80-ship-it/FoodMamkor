@@ -56,3 +56,39 @@ describe("order card: the buyer confirmed she is coming", () => {
     expect(screen.queryByTestId("order-arrival-confirmed")).toBeNull();
   });
 });
+
+// Sapir 16/12: «לא מסתדר לי» on the v4 reminder, and a reminder with buttons
+// that got no answer yet. One line at most; «לא מסתדר לי» wins.
+describe("order card: what the buyer answered to the reminder", () => {
+  const NOW = new Date().toISOString();
+  const LINES = ["order-arrival-cant", "order-arrival-confirmed", "order-arrival-unanswered"];
+  /** The answer lines on screen now, in LINES order. */
+  const visibleLines = () => LINES.filter((id) => screen.queryByTestId(id) !== null);
+
+  it("asks the business to call back after «לא מסתדר לי»", () => {
+    show({ arrival_asked_at: NOW, arrival_cant_at: NOW });
+    expect(visibleLines()).toEqual(["order-arrival-cant"]);
+    expect(screen.getByTestId("order-arrival-cant").textContent).toBe("לחצו בוואטסאפ «לא מסתדר לי». כדאי לחזור אליהם לתיאום.");
+  });
+
+  it("shows «לא מסתדר לי» over a confirm, if both came through", () => {
+    show({ arrival_asked_at: NOW, arrival_cant_at: NOW, arrival_confirmed_at: NOW });
+    expect(visibleLines()).toEqual(["order-arrival-cant"]);
+  });
+
+  it("says no answer yet once a reminder with buttons went out", () => {
+    show({ arrival_asked_at: NOW });
+    expect(visibleLines()).toEqual(["order-arrival-unanswered"]);
+    expect(screen.getByTestId("order-arrival-unanswered").textContent).toBe("עוד לא ענו לתזכורת בוואטסאפ");
+  });
+
+  it("says nothing when no reminder with buttons went out", () => {
+    show({});
+    expect(visibleLines()).toEqual([]);
+  });
+
+  it.each(["cancelled", "no_show", "handed", "pending"])("says nothing of «לא מסתדר לי» once the order is %s", (status) => {
+    show({ status, arrival_asked_at: NOW, arrival_cant_at: NOW });
+    expect(visibleLines()).toEqual([]);
+  });
+});

@@ -34,10 +34,10 @@
  * render that opened the dialog: a caller must close and reopen, not swap
  * what the dialog is about while it stays open.
  */
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 const FOCUSABLE =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), [href], input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function useDialogFocus(ref, open, fallback) {
   useEffect(() => {
@@ -95,13 +95,25 @@ export default function useDialogFocus(ref, open, fallback) {
  * the focused button and a panel onKeyDown would stop hearing Escape.
  * Pass `open = false` while a request is in flight to hold the dialog.
  */
+// Open dialogs, oldest first. Escape closes only the newest one, so a
+// dialog opened from inside another (a date calendar inside a form sheet)
+// never takes its parent down with it (MEH-3958).
+/** @type {symbol[]} */
+const escapeStack = [];
+
 export function useDialogEscape(open, onClose) {
+  const close = useEffectEvent(onClose);
   useEffect(() => {
     if (!open) return undefined;
+    const token = Symbol("dialog");
+    escapeStack.push(token);
     const onKey = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && escapeStack[escapeStack.length - 1] === token) close();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      escapeStack.splice(escapeStack.indexOf(token), 1);
+    };
+  }, [open]);
 }

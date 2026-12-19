@@ -9,6 +9,7 @@
 import dynamic from "next/dynamic";
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
+import { useHydrated } from "@/lib/use-client-store";
 import { ThemeIcon, ThemePreview, THEME_CARD_OPTION } from "@/components/ThemePicker";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
 // router dropped the /en prefix (the search button pushed /en readers to the
@@ -185,6 +186,8 @@ export default function Header() {
   const router = useRouter();
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  // The SSR button must not promise a click before React can open the sheet.
+  const searchReady = useHydrated();
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
 
@@ -495,6 +498,7 @@ export default function Header() {
           <SearchWithLocation location={homeLocation} className={`hidden md:flex h-12 ${PILL_FRAME}${homeSearchGate}`}>
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
+              disabled={!searchReady}
               aria-label={t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
               className={homeLocation ? `flex flex-1 ${bare(DESKTOP_SEARCH_CLASS)}${homeSearchGate}` : `hidden md:flex ${DESKTOP_SEARCH_CLASS}${homeSearchGate}`}
@@ -519,6 +523,7 @@ export default function Header() {
                 same height from the first frame (rule 44). */}
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
+              disabled={!searchReady}
               aria-label={homeLocation ? undefined : t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
               className={`md:hidden flex flex-1 overflow-hidden ${pathname === "/" ? PHONE_PILL : SEARCH_PILL_CLASS}${homeSearchGate}`}

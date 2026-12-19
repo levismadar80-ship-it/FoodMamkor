@@ -49,6 +49,7 @@ BUYER_ROUTES: dict[tuple[str, str], str] = {
     # Signals and lists that sell nothing and count towards nothing public.
     ("POST", "/producers/{producer_id}/delivery-waitlist"): "a notice to herself",
     ("PUT", "/products/{product_id}/restock-request"): "a notice to herself",
+    ("PUT", "/producers/{producer_id}/slot-alert"): "a notice to herself",
     ("POST", "/users/me/favorites/{producer_id}"): "her own list",
     ("PUT", "/users/me/favorites/{producer_id}/alerts"): "her own list",
     ("POST", "/producers/{producer_id}/reviews"): "refused in reviews.py",

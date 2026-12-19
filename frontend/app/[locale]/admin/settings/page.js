@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import InfoTooltip from "@/components/InfoTooltip";
-import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import ChecklistSettings from "./ChecklistSettings";
 import PasskeySettings from "./PasskeySettings";
 import { SkeletonForm } from "@/components/Skeleton";
@@ -287,15 +287,14 @@ export default function AdminSettingsPage() {
           />
         </div>
         {vacation.active && (
-          <Input
-            type="date"
-            dir="ltr"
+          <DateField
+            size="md"
             label={t("settings.sections.vacation_return_label")}
             value={vacation.return_date || ""}
-            onChange={(event) => {
+            onChange={(v) => {
               setVacationToast(null);
               setVacationError(null);
-              setVacation({ ...vacation, return_date: event.target.value });
+              setVacation({ ...vacation, return_date: v });
             }}
           />
         )}
