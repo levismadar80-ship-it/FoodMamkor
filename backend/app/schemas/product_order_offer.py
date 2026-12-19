@@ -337,6 +337,9 @@ class OrderMenuOut(BaseModel):
     business_id_number: str
     products: list[OrderMenuProductOut]
     slots: list[OrderMenuSlotOut]
+    # MEH-3216 follow-up: slots the business's cap per slot has filled; the
+    # order sheet shows them as «מלא». Ordering one answers 409 (SLOT_GONE).
+    full_slots: list[OrderMenuSlotOut] = []
     stock: list[OrderMenuStockOut] = []
     pickup_points: list[OrderMenuPointOut] = []
     # MEH-4561: pickup hours are set, but there is no pickup point and no main

@@ -82,8 +82,11 @@ describe("pickup and delivery on the create form", () => {
     for (const box of [pickup, delivery]) {
       // Either may be blank on its own — the pair is what is required.
       expect(box).not.toBeRequired();
-      // Same cap as the server (GroupBuyCreate max_length=1000).
-      expect(box).toHaveAttribute("maxLength", "1000");
+      // Same cap as the server (GroupBuyCreate max_length=1000), counted in
+      // code points as Pydantic counts them, so no HTML maxlength (MEH-4443).
+      expect(box).not.toHaveAttribute("maxLength");
+      fireEvent.input(box, { target: { value: "🍎".repeat(1000) + "א" } });
+      expect(Array.from(box.value)).toHaveLength(1000);
       expect(box.getAttribute("aria-describedby")).toContain(helper.id);
     }
     expect(pickup).toHaveAttribute("placeholder", `${F}.pickup_placeholder`);

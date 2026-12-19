@@ -1304,6 +1304,12 @@
         "when": "When?",
         "pickup_place": "Pickup from: {place}",
         "slot": "{day}, {from}–{until}",
+        "slot_time_full": "{from}–{until} · Full",
+        "slot_full": "{day}, {from}–{until}, full",
+        "full_other_days": "This time is full. Open times on other days:",
+        "full_same_day": "This time is full. You can pick another time on this day.",
+        "full_none": "This time is full, and no other time is open right now. You can contact the business and ask.",
+        "all_full": "All the upcoming times are full. You can contact the business and ask.",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",
@@ -1407,6 +1413,9 @@
         "overflow_aria": "Show {count} more badges",
         "overflow_heading": "More about this business"
       },
+      "bulk_unit_fallback": "units",
+      "bulk_offer": "Bulk price on {product}: from {units} {unit} in one order, {price} per unit",
+      "bulk_offer_no_product": "Bulk price: from {units} {unit} in one order, {price} per unit",
       "favorites_count_short": "{count, plural, one {1 saved} other {# saved}}"
     },
     "offer": {
@@ -8446,6 +8455,9 @@
           "step_away": "Want people who write while you are closed to get the link too? Paste it into «Away message» as well.",
           "when_sent": "WhatsApp sends the greeting to a customer who writes to you for the first time, or after a long break in the chat."
         },
+        "push_toggle": "Notify me about a new order, even when the site is closed. Works only on this device.",
+        "push_unavailable": "This browser does not support notifications. On iPhone: add the site to the Home Screen and open it from the new icon.",
+        "push_save_error": "Could not save the setting. Try again.",
         "bulk": {
           "select_many": "Select several orders",
           "select_row": "Select {name}'s order",

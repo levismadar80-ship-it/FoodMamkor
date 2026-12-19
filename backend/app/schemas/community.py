@@ -12,6 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from app.services.sanitization import sanitize_text
+from app.schemas.schemas import EMAIL_MAX  # MEH-4443
 from app.schemas.producer_out import ProducerListOut
 from app.schemas.producer_staff import StaffOfOut  # MEH-3526
 
@@ -115,7 +116,7 @@ class ReportOut(BaseModel):
 class ProducerInfoReportCreate(BaseModel):
     producer_slug: str = Field(..., min_length=1, max_length=200)
     message: str = Field(..., min_length=1, max_length=1000)
-    reporter_email: EmailStr | None = None
+    reporter_email: EmailStr | None = Field(None, max_length=EMAIL_MAX)
 
     @field_validator("message")
     @classmethod
@@ -138,7 +139,7 @@ class ReviewReportCreate(BaseModel):
     review_id: UUID
     reason: Literal["fake", "abusive", "personal", "irrelevant", "other"]
     details: str | None = Field(None, max_length=1000)
-    reporter_email: EmailStr | None = None
+    reporter_email: EmailStr | None = Field(None, max_length=EMAIL_MAX)
 
     @field_validator("details")
     @classmethod
