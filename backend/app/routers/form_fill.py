@@ -114,7 +114,9 @@ async def _draft(
     db: Session, user: User, form: str, text: str, producer_id: UUID | None = None
 ) -> FormFillOut:
     """Keep the Session alive for DB reads; the provider only gets plain choices."""
-    choices = await run_db_read_snapshot(db, _draft_choices, db, user, form, producer_id)
+    choices = await run_db_read_snapshot(
+        db, _draft_choices, db, user, form, producer_id
+    )
     draft = await asyncio.to_thread(form_filler.fill, form, text, choices)
     if draft is None:
         _unavailable()
