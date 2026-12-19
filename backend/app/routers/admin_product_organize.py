@@ -50,6 +50,7 @@ from app.services.owner_products import apply_product_update
 from app.services import product_organize as svc
 from app.services.product_source import set_product_source
 from app.services.product_source_match import suggestions_for
+from app.api_errors import api_error_detail
 from app.utils.clock import utc_now
 
 logger = structlog.get_logger(__name__)
@@ -60,7 +61,10 @@ router = APIRouter(prefix="/admin/producers", tags=["admin-product-organize"])
 def _producer(db: Session, producer_id: UUID) -> Producer:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
+        )
     return producer
 
 
@@ -76,7 +80,10 @@ def _scoped_product(
         q = q.filter(Product.is_draft.is_(False))
     product = q.first()
     if product is None:
-        raise HTTPException(status_code=404, detail="מוצר לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("product_not_found", "מוצר לא נמצא"),
+        )
     return product
 
 

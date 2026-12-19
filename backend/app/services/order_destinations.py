@@ -51,7 +51,7 @@ DUPLICATE_DETAIL = api_error_detail(
 # REUSES: the one «בית העסק לא נמצא» key in he.json (messages-hygiene).
 BUSINESS_NOT_FOUND_DETAIL = api_error_detail("merge_page_not_found", "בית העסק לא נמצא")
 POINT_NOT_FOUND_DETAIL = api_error_detail(
-    "order_destination_point_not_found", "נקודת האיסוף לא נמצאה"
+    "pickup_point_not_found", "נקודת האיסוף לא נמצאה"
 )
 OPTED_OUT_DETAIL = api_error_detail(
     "order_destination_opted_out",
