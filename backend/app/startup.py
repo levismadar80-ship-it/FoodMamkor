@@ -726,21 +726,9 @@ def _run_owner_tomorrow_job() -> None:
     cron_monitor_config(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
 )
 def _run_document_expiry_job() -> None:
-    """Fresh session per run; any exception is swallowed so the scheduler
-    thread never dies."""
-    from app.database import SessionLocal
-    from app.services.document_expiry_email import send_document_expiry_emails
-
-    db = SessionLocal()
-    try:
-        count = send_document_expiry_emails(db)
-        log.info("[DOC-EXPIRY] run complete queued=%s", count)
-    except Exception as exc:
-        db.rollback()
-        capture_background_exception(exc, task="document_expiry")
-        log.error("[DOC-EXPIRY] run crashed", exc_info=True)
-    finally:
-        db.close()
+    """Fresh session per run; the service swallows its own errors."""
+    from app.services.document_expiry_email import run_document_expiry_job
+    run_document_expiry_job()
 
 
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier day.

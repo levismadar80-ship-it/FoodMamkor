@@ -92,21 +92,21 @@ BODY = (
 )
 
 
-def _date_text(day: date) -> str:
+def _expiry_date_text(day: date) -> str:
     return day.strftime("%d/%m/%Y")
 
 
-def build_email(kind: str, business: str, expires: date) -> tuple[str, str]:
+def build_expiry_email(kind: str, business: str, expires: date) -> tuple[str, str]:
     """(subject, body) for one document of one business."""
     doc = DOCS[kind]
     link = f"{settings.frontend_url}/he/producer/dashboard/edit#{doc['anchor']}"
     subject = SUBJECT.format(
-        doc=doc["name"], business=business, date=_date_text(expires)
+        doc=doc["name"], business=business, date=_expiry_date_text(expires)
     )
     body = BODY.format(
         business=business,
         doc=doc["name"],
-        date=_date_text(expires),
+        date=_expiry_date_text(expires),
         badge=doc["badge"],
         new=doc["new"],
         link=link,
@@ -166,7 +166,7 @@ def _queue_for(db: Session, producer: Any, today: date) -> int:
     if owner is None:
         return 0
     for kind, expires in documents:
-        subject, body = build_email(kind, str(producer.name), expires)
+        subject, body = build_expiry_email(kind, str(producer.name), expires)
         enqueue_email(
             db, KIND, str(owner.email), subject, body, test_cause=bool(owner.is_test)
         )
@@ -218,3 +218,21 @@ def send_document_expiry_emails(db: Session, now: datetime | None = None) -> int
     db.commit()
     logger.info("[DOC-EXPIRY] queued %d email(s) for %s", queued, today)
     return queued
+
+
+def run_document_expiry_job() -> None:
+    """The scheduler's daily run (app/startup.py): a fresh session per run;
+    any exception is swallowed so the scheduler thread never dies."""
+    from app.database import SessionLocal
+    from app.sentry import capture_background_exception
+
+    db = SessionLocal()
+    try:
+        count = send_document_expiry_emails(db)
+        logger.info("[DOC-EXPIRY] run complete queued=%s", count)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="document_expiry")
+        logger.error("[DOC-EXPIRY] run crashed", exc_info=True)
+    finally:
+        db.close()

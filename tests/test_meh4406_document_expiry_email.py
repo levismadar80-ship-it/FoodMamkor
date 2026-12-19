@@ -75,12 +75,12 @@ def test_after_a_festival_the_next_sending_day_covers_every_skipped_day():
 
 
 def test_the_email_names_the_document_the_date_and_the_card():
-    subject, body = expiry.build_email("license", "מאפיית הגבעה", date(2027, 1, 13))
+    subject, body = expiry.build_expiry_email("license", "מאפיית הגבעה", date(2027, 1, 13))
     assert subject == "רישיון העסק של מאפיית הגבעה בתוקף עד 13/01/2027"
     assert "התג «מאומת» יורד מהעמוד מעצמו" in body
     assert body.rstrip().endswith("צוות מהמקור")
     assert "/he/producer/dashboard/edit#license" in body
-    _, kashrut = expiry.build_email("kashrut", "מאפיית הגבעה", date(2027, 1, 13))
+    _, kashrut = expiry.build_expiry_email("kashrut", "מאפיית הגבעה", date(2027, 1, 13))
     assert "תג הכשרות" in kashrut and "edit#kashrut" in kashrut
     assert "!" not in body + kashrut
 
