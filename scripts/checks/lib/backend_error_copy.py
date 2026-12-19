@@ -72,12 +72,15 @@ ALLOWED_WORDS = {
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 ICU_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|[0-9]+")
 ICU_BRANCHING = {"plural", "select", "selectordinal"}
+ICU_FORMAT_TYPES = {"number", "date", "time"} | ICU_BRANCHING
+PY_FIELD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def icu_args(text: str) -> set[str]:
     """The argument names a next-intl (ICU MessageFormat) template reads.
 
-    Raises ValueError on a template next-intl could not parse. An apostrophe
+    Checks argument references and the supported ICU structure; this is not
+    a complete next-intl grammar validator. An apostrophe
     quotes only before a brace (ICU's optional-apostrophe mode), so a Hebrew
     geresh (צ'יפס) is plain text.
     """
@@ -123,8 +126,13 @@ def icu_args(text: str) -> set[str]:
         t = ICU_NAME.match(text, i)
         if not t:
             raise ValueError(f"argument {m.group(0)!r} without a type")
+        kind = t.group(0)
+        if kind not in ICU_FORMAT_TYPES:
+            raise ValueError(f"unknown argument type {kind!r}")
         i = ws(t.end())
         if i < len(text) and text[i] == "}":
+            if kind in ICU_BRANCHING:
+                raise ValueError(f"{kind} without cases")
             return i + 1
         if i >= len(text) or text[i] != ",":
             raise ValueError(f"expected ',' after type {t.group(0)!r}")
@@ -134,27 +142,36 @@ def icu_args(text: str) -> set[str]:
             if end < 0:
                 raise ValueError("unclosed '{'")
             return end + 1
-        cases = 0
+        selectors: set[str] = set()
+        seen_offset = False
         while True:
             i = ws(i)
             if i >= len(text):
                 raise ValueError("unclosed plural/select")
             if text[i] == "}":
-                if not cases:
-                    raise ValueError(f"{t.group(0)} with no cases")
+                if "other" not in selectors:
+                    raise ValueError(f"{kind} requires an other case")
                 return i + 1
             start = i
             while i < len(text) and not text[i].isspace() and text[i] != "{":
                 i += 1
             if i == start:
                 raise ValueError(f"case selector missing at {i}")
-            if not cases and re.fullmatch(r"offset:\d+", text[start:i]):
-                continue  # {n, plural, offset:1 =0 {…} other {…}} — ICU allows it
+            selector = text[start:i]
+            if re.fullmatch(r"offset:\d+", selector):
+                if selectors or seen_offset or kind == "select":
+                    raise ValueError("offset must occur once before plural cases")
+                seen_offset = True
+                continue
+            if selector in selectors:
+                raise ValueError(f"duplicate case selector {selector!r}")
+            if kind != "select" and not re.fullmatch(r"(?:zero|one|two|few|many|other|=-?\d+(?:\.\d+)?)", selector):
+                raise ValueError(f"invalid plural selector {selector!r}")
+            selectors.add(selector)
             i = ws(i)
             if i >= len(text) or text[i] != "{":
                 raise ValueError(f"case {text[start:i]!r} without a message")
             i = message(i + 1, nested=True) + 1
-            cases += 1
 
     message(0, nested=False)
     return names
@@ -164,9 +181,9 @@ def format_fields(text: str) -> set[str]:
     """The field names Python `str.format` fills in `text` (ValueError if it cannot)."""
     import string
     out = set()
-    for _, field, _, _ in string.Formatter().parse(text):
+    for _, field, spec, conversion in string.Formatter().parse(text):
         if field is not None:
-            if not ICU_NAME.fullmatch(field):
+            if not PY_FIELD.fullmatch(field) or spec or conversion is not None:
                 raise ValueError(f"field {{{field}}} is not a plain name")
             out.add(field)
     return out
@@ -409,6 +426,20 @@ def self_test() -> int:
     expect("ICU args of a plural template", icu_args(plural_he["slot"]) == {"count", "name"})
     expect("geresh is text, not a quote", icu_args("צ'יפס {n} פעמים") == {"n"})
     expect("plural with offset: parses", icu_args("{n, plural, offset:1 =0 {אף אחד} other {# ועוד {who}}}") == {"n", "who"})
+    for invalid in (
+        "{n, plural, one {x}}", "{n, plural}", "{n, bogus}",
+        "{n, plural, other {x} other {y}}",
+        "{n, plural, offset:1 offset:2 other {x}}",
+        "{n, select, offset:1 other {x}}",
+        "{n, plural, bad {x} other {y}}",
+    ):
+        expect(f"unsupported ICU structure rejected: {invalid}", any(
+            "not a valid" in w for w in check_call("slot", "x", frozenset({"n"}),
+                                                    {"slot": invalid}, {"slot": "x"})))
+    for invalid in ("{name:{width}}", "{name!r}", "{name:>10}", "{0}"):
+        expect(f"non-plain fallback rejected: {invalid}", any(
+            "str.format" in w for w in check_call("slot", invalid, frozenset({"name", "width"}),
+                                                  {"slot": "x"}, {"slot": "x"})))
     expect("plain fallback that differs from he.json passes",
            check_call("slot", "אין מספיק מקומות ל{name}", frozenset({"count", "name"}), plural_he, plural_en) == [])
     expect("he.json argument the call does not send fails",

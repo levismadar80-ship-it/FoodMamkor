@@ -47,7 +47,7 @@ def _contact_click(db, producer, user, method="phone"):
 # substring: the old copy named WhatsApp, and a substring check on the new text
 # would keep passing if someone reinstated a WhatsApp-specific instruction
 # around it.
-GATE_403 = "יש ליצור קשר עם בית העסק לפני כתיבת ביקורת"
+GATE_403 = "אפשר לכתוב ביקורת עד 90 יום אחרי הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר בעמוד, ואז תוכלו לכתוב."
 
 
 VALID_BODY = "המוצרים מדהימים ואוהבת את השירות!"  # >10 chars
