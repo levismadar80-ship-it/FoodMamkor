@@ -692,6 +692,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |
     | Errors, edge cases, empty states | `harden` |
+    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain (MEH-4731: none of these was named on a PR in 30 days) | `adapt`, `normalize`, `animate`, `onboard`, `audit`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first |
     | Speed | `optimize`, `vercel-react-best-practices`; for slow App Router requests, navigation or heavy client JavaScript, use the pinned `next-performance` / `next-bundle-optimizer` guidance under the restrictions below |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |
