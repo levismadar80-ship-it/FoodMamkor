@@ -44,12 +44,16 @@ describe("join_cta_clicked", () => {
     authState = { user: { role }, loading: false };
     render(<BusinessCtaLink href="/recommend?mine=1" hideForProducer data-testid="draft">draft</BusinessCtaLink>);
     expect(screen.queryByRole("link")).toBeNull();
+    // Kept as an invisible box so nothing under it moves when auth resolves.
+    expect(screen.getByTestId("draft")).toHaveClass("invisible");
   });
 
   it("a shopper can use the optional assisted draft link without a registration event", () => {
     authState = { user: { role: "consumer" }, loading: false };
     render(<BusinessCtaLink href="/recommend?mine=1" hideForProducer>draft</BusinessCtaLink>);
-    expect(screen.getByRole("link", { name: "draft" }).getAttribute("href")).toBe("/recommend?mine=1");
+    const link = screen.getByRole("link", { name: "draft" });
+    expect(link.getAttribute("href")).toBe("/recommend?mine=1");
+    fireEvent.click(link);
     expect(trackEvent).not.toHaveBeenCalled();
   });
 
