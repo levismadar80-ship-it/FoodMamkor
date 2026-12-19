@@ -26,6 +26,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import RescueItemFields, { EMPTY_ITEM, itemIncomplete, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
+import SHARED from "@/lib/server-constants.json";
 
 
 /**
@@ -776,7 +777,7 @@ export default function RescueTab() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
             inputMode="numeric"
-            maxLength={4}
+            maxLength={SHARED.pickup_code_digits}
             dir="ltr"
             placeholder={t("code_placeholder")}
             aria-label={t("code_label")}
