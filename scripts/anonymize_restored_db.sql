@@ -204,3 +204,6 @@ DELETE FROM producer_staff;
 -- verify hash); a restored copy must never send an order copy to one. Their
 -- deliveries go with them (ON DELETE CASCADE).
 DELETE FROM producer_order_destinations;
+-- MEH-4650: a business's push endpoints are live browsers; a restored copy with
+-- the VAPID keys must never push a production owner about a fake order.
+DELETE FROM business_push_subscriptions;

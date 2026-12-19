@@ -14,6 +14,7 @@
  * History:  MEH-4254 (creation).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -24,6 +25,7 @@ import { PendingProductStampsSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /** @typedef {{ product_id: string, product_name: string, producer_id: string, producer_name: string, supervisor: string, stamp_url: string }} StampRow */
@@ -102,7 +104,7 @@ function StampItem({ row, onDone, t }) {
           <span className="font-medium">{row.product_name}</span>
           <span className="text-fg-muted"> · {row.producer_name}</span>
         </p>
-        <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+        <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} {...serverTextLimit(SHARED.field_max.ProductCreate.packaging_supervisor)} onChange={(e) => setName(e.target.value)} />
         <div className="flex gap-2">
           <Button size="sm" onClick={() => decide("approve")} disabled={busy || !name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}
