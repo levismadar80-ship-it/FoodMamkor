@@ -24,6 +24,15 @@ on:
   pull_request:
     branches: [staging]
     types: [opened, synchronize, reopened, ready_for_review]
+  # A manual run captures the pages named, on the ref it runs on, and prints
+  # the verdict and the manifest; it posts no status and no comment. It is how
+  # the capture is exercised on real pages, a 404 and a redirect included.
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Routes to capture, space-separated (e.g. / /no-such-page /admin)"
+        required: true
+        default: "/"
 
 permissions:
   contents: read
@@ -31,13 +40,13 @@ permissions:
   statuses: write
 
 concurrency:
-  group: pr-screenshots-${{ github.event.pull_request.number }}
+  group: pr-screenshots-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   capture:
     name: Capture PR screenshots
-    if: ${{ !github.event.pull_request.draft && !startsWith(github.head_ref, 'mergify/merge-queue/') && github.actor != 'dependabot[bot]' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !startsWith(github.head_ref, 'mergify/merge-queue/') && github.actor != 'dependabot[bot]') }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 25
     env:
@@ -53,11 +62,14 @@ jobs:
       - name: Pages to capture
         id: pages
         env:
-          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BODY: "${{ github.event_name == 'workflow_dispatch' && format('Screenshot pages: {0}', inputs.pages) || github.event.pull_request.body }}"
         run: |
           set -euo pipefail
+          printf '%s' "$PR_BODY" > /tmp/pr-body.txt
           CHANGED_FILES=""
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then CHANGED_FILES="frontend/app/manual-run"; fi
           for page in 1 2 3; do
+            [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && break
             chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" --jq '.[].filename')
             [ -z "$chunk" ] && break
             CHANGED_FILES+="$chunk"$'\n'
@@ -104,11 +116,9 @@ jobs:
         id: shots
         if: steps.pages.outputs.ui == 'true'
         working-directory: frontend
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
-          CHANGED_FILES="$(cat /tmp/changed-files.txt)" node ../scripts/ci/pr-screenshots.mjs
+          CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ../scripts/ci/pr-screenshots.mjs
 
       - name: Upload
         id: upload
@@ -140,9 +150,13 @@ jobs:
             fi
             [ -n "$ARTIFACT_URL" ] && target="$ARTIFACT_URL"
           fi
+          echo "PR screenshots: $state — $desc"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            cat "$OUT_DIR/manifest.json" 2>/dev/null || true
+            exit 0
+          fi
           gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
             -f state="$state" -f context="PR screenshots" -f description="${desc:0:140}" -f target_url="$target" >/dev/null
-          echo "PR screenshots: $state — $desc"
           [ -s "$OUT_DIR/manifest.json" ] || exit 0
           marker='<!-- pr-screenshots (rules 23/38) -->'
           shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s" % (s["route"], s["browser"], s["viewport"]["width"]) for s in json.load(open(sys.argv[1]))))' "$OUT_DIR/manifest.json")

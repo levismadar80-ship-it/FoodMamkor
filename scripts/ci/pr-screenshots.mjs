@@ -52,14 +52,15 @@ function routeOf(file) {
 }
 
 const ui = files.filter(isUi);
-if (ui.length === 0) {
-  console.log("pr-screenshots: no UI file in the diff — nothing to capture");
-  process.exit(0);
-}
-
 let pages = [];
 const override = (process.env.PR_BODY || "").match(/^[\s>*-]*Screenshot pages:\s*(.+)$/im);
 if (override) pages = override[1].split(/[\s,]+/).filter((p) => SAFE_PATH.test(p) && !p.includes("//"));
+// An explicit `Screenshot pages:` line asks for a capture even on a diff with
+// no UI file (that is how the capture is exercised on a non-UI PR).
+if (ui.length === 0 && pages.length === 0) {
+  console.log("pr-screenshots: no UI file in the diff — nothing to capture");
+  process.exit(0);
+}
 if (pages.length === 0) pages = ui.map(routeOf).filter((p) => p !== null);
 pages = [...new Set(pages.length ? pages : ["/"])].slice(0, MAX_PAGES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
@@ -71,6 +72,8 @@ const require = createRequire(path.join(root, "frontend", "package.json"));
 const { chromium, webkit } = require("@playwright/test");
 
 mkdirSync(OUT, { recursive: true });
+// localePrefix is "as-needed": Hebrew has no prefix, so the path is the route.
+const normRoute = (p) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
 const slug = (p) => (p === "/" ? "home" : p.slice(1).replace(/[^A-Za-z0-9]+/g, "-"));
 
 const manifest = [];
@@ -90,15 +93,32 @@ async function shoot(browserType, name, contextOptions) {
   const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
   const page = await context.newPage();
   for (const p of pages) {
+    // The HTTP status and the route the page ended on go in the manifest, so
+    // a 404, a login redirect or a failed load cannot pass for the page
+    // (review on #6820): the verdict accepts only a 2xx on the asked route.
+    let status = null;
+    let error = null;
     try {
-      await page.goto(BASE + p, { waitUntil: "networkidle", timeout: 30000 });
+      const response = await page.goto(BASE + p, { waitUntil: "load", timeout: 30000 });
+      status = response ? response.status() : null;
+      await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
     } catch (e) {
-      console.log(`pr-screenshots: ${p} did not settle (${e.message.split("\n")[0]}); capturing anyway`);
+      error = e.message.split("\n")[0];
+      console.log(`pr-screenshots: ${p} did not load (${error})`);
     }
+    const finalRoute = error ? null : normRoute(new URL(page.url()).pathname);
     const file = path.join(OUT, `${slug(p)}-${name}.jpg`);
-    await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 70 });
-    manifest.push({ route: p, browser: used.name(), viewport: page.viewportSize(), file: path.basename(file) });
-    console.log(`pr-screenshots: ${file}`);
+    if (!error) await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 70 });
+    manifest.push({
+      route: p,
+      status,
+      final_route: finalRoute,
+      error,
+      browser: used.name(),
+      viewport: page.viewportSize(),
+      file: error ? null : path.basename(file),
+    });
+    console.log(`pr-screenshots: ${p} ${name} status=${status} final=${finalRoute}`);
   }
   await browser.close();
 }
