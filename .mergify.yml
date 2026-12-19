@@ -84,10 +84,12 @@ pull_request_rules:
         name: staging
 
 merge_queue:
-  # One batch at a time: one batch = one full E2E run, and the account has a
-  # 20-job cap (one self-hosted runner once the repo is private).
+  # Sapir 19/12: three batches tested side by side, so one failing batch no
+  # longer holds the next. One batch = one full E2E run and the account has a
+  # 20-job cap (one self-hosted runner once the repo is private): past the cap
+  # the extra batches wait for runners, they do not fail.
   mode: serial
-  max_parallel_checks: 1
+  max_parallel_checks: 3
   # Suppress queue-control and status-comment churn; queue checks and the
   # dashboard still expose batch membership, checks and outcomes (MEH-4467).
   queue_controls_comment: false
