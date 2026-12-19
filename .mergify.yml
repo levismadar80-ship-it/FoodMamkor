@@ -63,7 +63,11 @@ queue_rules:
       - check-success=E2E gate
       - check-success=@github-actions/Repo guards
     merge_method: squash
-    batch_size: 5
+    # Sapir 19/12: batches grow with the queue (Mergify's dynamic batching):
+    # 2 PRs when it is quiet, so a red batch splits fast; up to 5 when it backs up.
+    batch_size:
+      min: 2
+      max: 5
     batch_max_wait_time: 5 min
     max_checks_retries: 0
 
