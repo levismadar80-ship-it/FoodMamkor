@@ -142,7 +142,7 @@ export const ROUTE_NAMESPACES = {
   "contact": ["contact", "forms", "registration"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
-  "dev/components": ["common", "group_buys", "process", "reviews", "time_of_day"],
+  "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
   "dev/viewport-home": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
   "draft-preview/[token]": [
@@ -325,7 +325,9 @@ export const CORE_SUBTREES = {
   auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   common: ["aria.close"],
-  home: ["hero.search_area_label", "search"],
+  // MEH-3080: the header search carries «איפה אתם?» on home after scroll,
+  // and the header sits above the route's provider.
+  home: ["hero.search_area_label", "location", "search"],
   join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],
   terms: ["sections.pricing"],
