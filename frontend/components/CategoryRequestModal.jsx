@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
@@ -11,6 +12,7 @@ import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 function countLetters(s) {
   return (s.match(/[א-תa-zA-Z]/g) || []).length;
@@ -68,7 +70,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             autoFocus
             data-autofocus
             required
-            maxLength={100}
+            {...serverTextLimit(SHARED.field_max.CategoryRequestCreate.requested_name)}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("name_placeholder")}
@@ -78,7 +80,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
           />
 
           <Textarea
-            maxLength={300}
+            {...serverTextLimit(SHARED.field_max.CategoryRequestCreate.examples)}
             rows={3}
             value={examples}
             onChange={(e) => setExamples(e.target.value)}
