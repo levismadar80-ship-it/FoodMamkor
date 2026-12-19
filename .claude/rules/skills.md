@@ -54,9 +54,17 @@ shared skill whose two copies differ.
 
 | Path | Role | Git mode | Count |
 |---|---|---|---|
-| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **87** |
-| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **87** |
+| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **84** |
+| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **84** |
 | `.claude/skills/<name>` | Real directory, or a symlink anywhere but `../../.agents/skills/<name>` — **fails Repo guards** (`[NOT-CANONICAL]`, MEH-1055) | — | **0** |
+
+_Counts re-measured 2026-12-19 (MEH-4731): 84 / 84 / 0, and `skills-lock.json`
+locks **84**. Removed, after no merged PR named them in 30 days and no other
+skill points to them: `grill-me` (duplicate of `grilling`), `ui-ux-pro-max`,
+`israeli-ui-design-system`, `hebrew-tailwind-preset` (the design system and
+Tailwind are set up; the impeccable set covers the rest) and
+`israeli-cyber-regulations` (for banks and INCD-regulated bodies). The sections
+below that name them are history._
 
 _Counts re-measured 2026-12-15 (MEH-4467, `web-design-guidelines` and
 `vercel-react-best-practices` added from vercel-labs/agent-skills): 87 / 87 / 0,
@@ -482,7 +490,7 @@ must trust the URL they pass.
 
 ## ui-ux-pro-max sanitize patterns (MEH-398 + MEH-404)
 
-`.agents/skills/ui-ux-pro-max/scripts/_sanitize.py`'s `_sanitize_slug()` is the canonical filesystem-safe
+the `_sanitize.py` script of ui-ux-pro-max (the skill was removed 19/12/2026, MEH-4731; this section is history) `_sanitize_slug()` is the canonical filesystem-safe
 slug helper for ui-ux-pro-max. It runs on every CLI argument that becomes a
 directory name (e.g. `--project-name`, `--page` in `design_system.py`).
 
