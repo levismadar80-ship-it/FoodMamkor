@@ -29,6 +29,7 @@
 **Flags.** ‏`WEBAUTHN_RP_ID` + `WEBAUTHN_ORIGIN` — ריקים = מפתח הגישה כבוי (מקומי, תצוגות vercel.app). ‏OAuth מושבת בחן כשה-client id לא מוגדר (`tests/test_oauth_unconfigured.py`).
 
 **טסטים**
+* `frontend/__tests__/PendingAction.test.js` — צריכת כוונה חד-פעמית, תאימות לכוונה ישנה ללא חותמת זמן, ותוקף חצי השעה (כולל הגבול ושעה עתידית).
 * `tests/test_meh3372_login_per_email_limit.py` · `tests/test_auth.py` · `tests/test_expansion_auth_jwt.py` · `tests/test_auth_email_notify.py`
 * `tests/test_meh3104_email_change_hardening.py` · `tests/test_meh3425_email_change_followup.py`
 * `tests/test_one_time_secrets.py` — קישור האיפוס והאימות עובדים והשורה מחזיקה רק hash, 5 ניחושים שגויים מבטלים קוד, ושומר שמונה כל עמודה בשם token/code (MEH-4258). `tests/test_otp_confirm_concurrency.py` — ניחושים במקביל לא עוקפים את מגבלת ה-5.
