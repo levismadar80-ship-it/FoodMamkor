@@ -129,6 +129,12 @@ def test_the_owner_assistant_list_prints_the_weight():
         final_total_agorot=None,
         estimated_total_agorot=1000,
         delivery_fee_agorot=0,
+        # MEH-4611: the summary also reads these order columns.
+        time_coordinated=False,
+        handover_start=None,
+        handover_end=None,
+        is_custom=False,
+        paid_at=None,
     )
     summary = owner_mcp._order_summary(order)  # noqa: SLF001
     assert summary["items"] == ["1.5 ק״ג גבינת עיזים", "2 ק״ג תפוחי אדמה"]

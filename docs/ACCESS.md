@@ -95,7 +95,7 @@ Seen in Sapir's Chrome on 22/11 (Business Support Home → «החשבונות ש
 | Portfolio «מהמקור» | `1422363846599298` | Sapir · **0 assets** | No advertising issues |
 | Portfolio «מהמקור \| אוכל מקומי» | `2686992615091560` | Sapir · **0 assets** | No advertising issues |
 | **Portfolio «meha_makor»** | **`1814713552900594`** | **Smadar's Facebook account** (Sapir is not a member on her own login) | **Restricted: ads + audiences** (Meta mail 22/11 11:54) |
-| Instagram `meha_makor` | IG user `17841427777150370` | ? (probably in `1814713552900594`) | Working |
+| Instagram `mehamakor` (`meha_makor` until 18/12/2026) | IG user `17841427777150370` | ? (probably in `1814713552900594`) | Working |
 | Facebook Page «מהמקור» | Page `1088677131001002` | ? | Working |
 | WhatsApp Business (WABA + number) | Railway `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID` | ? | Working |
 | Meta app + system user (Graph API token for posting) | ? | ? | Token still set as a network secret in Claude's cloud environment; nothing uses it |

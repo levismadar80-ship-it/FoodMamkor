@@ -63,7 +63,10 @@ TERMS11 = {
         ("test", f"{_SUMMARY}::test_free_sign_ups_never_reach_the_threshold"),
         ("test", f"{_SUMMARY}::test_the_month_edge_is_on_the_israel_clock"),
     ],
+    # MEH-4467: «nochoice» now opens by defining a track and the notice
+    # period, and how written notice is given; nothing sends or records it.
     "nochoice": [
+        ("blocker", "terms11-notice-sent-record"),
         ("blocker", "terms11-notice-expiry-to-page-only"),
         (
             "test",
@@ -76,6 +79,8 @@ TERMS11 = {
     ],
     "trial": [("blocker", "terms11-trial-days")],
     "cancel": [("blocker", "terms11-cancel-and-refund")],
+    # MEH-4467: the reminder, constants.UNPAID_SETTLE_DAYS and the good-faith
+    # dispute are all unbuilt; the one blocker covers them.
     "unpaid": [
         ("blocker", "terms11-unpaid-reminder"),
         (
