@@ -122,4 +122,5 @@ postgres-mirror	applied	.github/workflows/pr-checks.yml	mirror.gcr.io/library/po
 e2e-smart-select	pending	.github/workflows/e2e.yml	scripts/ci/e2e-select-specs.mjs --base	2026-12-15	MEH-4467, Sapir 15/12 «smart tests only»; apply after the 16/12 release
 merge-queue-batches	applied	.github/workflows/pr-checks.yml	mergify/merge-queue/	2026-12-16	MEH-4440 batches, re-based 16/12 (13/12 copy on #6464 never merged); Chrome keeper applies on feature/meh-4440-merge-queue-batches-v2
 recurring-checks	applied	.github/workflows/recurring-checks.yml	name: Recurring checks	2026-12-16	Sapir 16/12, workflow rule 49 + stage 4 (job ai_golden, v4 sha 4b80bd86, pasted 16/12 commit 6fbac24f); Chrome keeper pastes
+webkit-core-container	applied	.github/workflows/e2e.yml	mcr.microsoft.com/playwright:v	2026-12-18	MEH-4716, apt mirror stall timed out WebKit core; Chrome keeper applies
 backend-filter-readers	pending	.github/workflows/pr-checks.yml	docs/DB_SCHEMA.md	2026-12-18	MEH-4467: pytest skipped when package.json or privacy ledgers change, and full tests on every merge-queue batch (off switch BATCH_FULL_TESTS=off); apply docs/ci/backend-filter-readers.diff

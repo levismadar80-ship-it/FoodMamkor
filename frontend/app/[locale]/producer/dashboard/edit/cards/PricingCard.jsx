@@ -11,6 +11,7 @@
  *           its own file; the per-change history is in the comments below.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
@@ -19,6 +20,7 @@ import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 
 // ============================================================
 // MEH-1242 PR3: producer-facing price-range editor.
@@ -89,7 +91,7 @@ export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
           type="text"
           label={t("field_price_range")}
           value={priceRange}
-          maxLength={60}
+          {...serverTextLimit(SHARED.field_max.ProducerUpdate.price_range)}
           onChange={(e) => setPriceRange(e.target.value)}
           placeholder={t("price_range_placeholder")}
           helperText={t("price_hint")}

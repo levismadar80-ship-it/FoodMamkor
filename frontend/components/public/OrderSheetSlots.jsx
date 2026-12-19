@@ -10,6 +10,8 @@
  * Does NOT: decide which slots exist (lib/order-sheet.js), hold the form
  *           (OrderSheet.jsx), or let an order go without a slot: the link only
  *           adds a note (dropping the slot requirement is MEH-4012).
+ *           A time her cap per slot has filled shows as «מלא»; a tap on it
+ *           offers the nearest open times (OrderSheetFullSlot.jsx).
  * Related:  components/ui/PillChoice.jsx · components/public/OrderSheetChoices.jsx (NoteField) ·
  *           lib/product-orders.js (dayLabel, israelDay, rangeEnds)
  * History:  MEH-4010 (creation; replaced one long list of «day, from–until»
@@ -24,12 +26,13 @@ import { useLocale, useTranslations } from "next-intl";
 
 import PillChoice from "@/components/ui/PillChoice";
 import Button from "@/components/ui/Button";
+import OrderSheetFullSlot from "@/components/public/OrderSheetFullSlot";
 import { dayLabel, dayTile, israelDay, rangeEnds } from "@/lib/product-orders";
 
 // A week of days in view; more behind «ימים נוספים».
 const DAYS_SHOWN = 7;
 
-/** @typedef {{ start: string, end: string }} Slot */
+/** @typedef {{ start: string, end: string, full?: boolean }} Slot */
 
 /**
  * The slots' days in order, each with its slots.
@@ -47,31 +50,59 @@ function slotDays(slots) {
 }
 
 /**
- * @param {{ slots: Slot[], value: string, onChange: (v: string) => void, onOtherTime: () => void, dayOnly?: boolean }} props
+ * The open slots and the full ones in one list by time, a full one marked;
+ * a full start that is also open (another place) is left out.
+ * @param {Slot[]} open @param {Slot[]} full
+ * @returns {Slot[]}
+ */
+export function withFull(open, full) {
+  const starts = new Set(open.map((slot) => slot.start));
+  const marked = full.filter((slot) => !starts.has(slot.start)).map((slot) => ({ ...slot, full: true }));
+  return [...open, ...marked].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+
+/**
+ * @param {{ slots: Slot[], value: string, onChange: (v: string) => void, onOtherTime: () => void, dayOnly?: boolean, full?: Slot[] }} props
  *   onChange: "" when a new day is picked that has more than one time.
  *   dayOnly: the business takes a day and agrees the hour (MEH-4012): the
  *   day row is always shown, under «באיזה יום?», and a day with one slot
  *   needs no time row.
  */
-export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false }) {
+export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false, full = [] }) {
   const t = useTranslations("producer.detail.order_sheet");
   const tDay = useTranslations("opening_hours"); // the same «היום» / «מחר» (messages-hygiene)
   const locale = useLocale();
-  const days = slotDays(slots);
+  // MEH-3216 follow-up: a day picks no hour, so a full day stays hidden there.
+  const days = slotDays(dayOnly ? slots : withFull(slots, full));
   const valueDay = value ? israelDay(value) : null;
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const [allDays, setAllDays] = useState(false);
-  // The day in view: the picked slot's, else the one she tapped, else the first.
-  const dayKey = [valueDay, picked].find((key) => key && days.some((d) => d.key === key)) ?? days[0]?.key;
+  // The full time she tapped: the nearest open times show under the row.
+  const [wanted, setWanted] = useState(/** @type {string | null} */ (null));
+  const firstOpen = days.find((d) => d.slots.some((slot) => !slot.full))?.key;
+  // The day in view: the picked slot's, else the one she tapped, else the
+  // first with an open time.
+  const dayKey = [valueDay, picked].find((key) => key && days.some((d) => d.key === key)) ?? firstOpen ?? days[0]?.key;
   const day = days.find((d) => d.key === dayKey) ?? days[0];
   if (!day) return null;
   const at = days.indexOf(day);
   const shownDays = allDays || days.length <= DAYS_SHOWN || at >= DAYS_SHOWN ? days : days.slice(0, DAYS_SHOWN);
   const pickDay = (/** @type {string} */ key) => {
     setPicked(key);
+    setWanted(null);
     const next = days.find((d) => d.key === key);
-    // One time that day: that's her slot. Several: she picks one.
-    if (key !== valueDay) onChange(next?.slots.length === 1 ? next.slots[0].start : "");
+    // One time that day: that's her slot. Several, or a full one: she picks.
+    if (key !== valueDay) onChange(next?.slots.length === 1 && !next.slots[0].full ? next.slots[0].start : "");
+  };
+  const pickTime = (/** @type {string} */ start) => {
+    const slot = day.slots.find((s) => s.start === start);
+    setWanted(slot?.full ? start : null);
+    if (!slot?.full) onChange(start);
+  };
+  const pickNearest = (/** @type {string} */ start) => {
+    setWanted(null);
+    setPicked(israelDay(start));
+    onChange(start);
   };
   const name = (/** @type {Slot} */ slot) => dayLabel(slot.start, locale);
   // MEH-4600: «היום» / «מחר» / «ג׳» above «16.12»; the full day is the tile's name.
@@ -112,13 +143,17 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         options={day.slots.map((slot) => {
           const ends = rangeEnds(slot.start, slot.end);
           // MEH-4004: the full «day, from–until» stays the button's name.
-          return { value: slot.start, group: one ? name(slot) : undefined, label: t("slot_time", ends), ariaLabel: t("slot", { day: name(slot), ...ends }) };
+          const label = t(slot.full ? "slot_time_full" : "slot_time", ends);
+          return { value: slot.start, group: one ? name(slot) : undefined, label, ariaLabel: t(slot.full ? "slot_full" : "slot", { day: name(slot), ...ends }), muted: slot.full };
         })}
-        onChange={onChange}
+        onChange={pickTime}
         testId="order-sheet-slot"
         layout="grid"
         required
       />}
+      {timesShown && wanted && day.slots.some((slot) => slot.start === wanted && slot.full) && (
+        <OrderSheetFullSlot open={slots} wanted={wanted} onPick={pickNearest} />
+      )}
       {!dayOnly && (
         <Button variant="text" size="sm" onClick={onOtherTime} className="underline" data-testid="order-sheet-other-time">
           {t("other_time")}

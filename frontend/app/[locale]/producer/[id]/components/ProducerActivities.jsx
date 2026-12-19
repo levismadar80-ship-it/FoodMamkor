@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CaretLeft, MapPin, Truck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
+import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4698
 import { useNow } from "@/lib/use-israel-today";
 import { groupBuyDiscountPct, groupBuyFulfillment } from "@/lib/group-buy-progress";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
@@ -48,6 +49,14 @@ function byDateTime(a, b) {
   const ka = `${a.date || ""}T${a.time || ""}`;
   const kb = `${b.date || ""}T${b.time || ""}`;
   return ka < kb ? -1 : ka > kb ? 1 : 0;
+}
+
+/** MEH-4698: the same gate as offer_supply.attach_bulk_offers on the server. */
+function bulkJoinable(gb, now) {
+  const notExpired = (parseNaiveUtc(gb.deadline)?.getTime() ?? 0) >= now;
+  const fullOfPeople = typeof gb.max_participants === "number" && gb.commits_count >= gb.max_participants;
+  const roomForMinimum = gb.units_left == null || gb.units_left >= Number(gb.bulk_min_units);
+  return (gb.status === "open" || gb.status === "funded") && notExpired && !gb.joins_closed && !fullOfPeople && roomForMinimum;
 }
 
 function GroupBuyRow({ gb }) {
@@ -95,6 +104,11 @@ function GroupBuyRow({ gb }) {
               </p>
             );
           })}
+          {/* MEH-4698: the quantity price for a big buyer (a restaurant), on
+              the business page too. The group page's line, shown while a buyer
+              can still get it: joinable as there (open or funded, MEH-3289),
+              joining not closed, not full, room left for the minimum. */}
+          <GroupBuyBulkOffer gb={gb} joinable={bulkJoinable(gb, now)} />
         </>
       }
       price={formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
