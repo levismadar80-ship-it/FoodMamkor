@@ -680,6 +680,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "producer.is_test or owner.is_test or buyer.is_test (_compose)",
     ),
+    # MEH-4467: the reply to a «אני מגיע/ה לאסוף» tap (inside the 24-hour window).
+    ("services/product_order_arrival.py", "_reply", "send_text"): (
+        1,
+        CON,
+        "producer.is_test or owner.is_test or buyer.is_test (order_people)",
+    ),
     ("routers/producer_me_review.py", "_send_whatsapp_otp", "send_template"): (
         1,
         OWN,
@@ -706,7 +712,8 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     # producer.is_test or user.is_test, captured before the session closes.
     (
         "routers/producer_owner_invite.py",
-        "accept_owner_invite",
+        # MEH-4715: the route's DB tail runs in a worker thread, in this helper.
+        "_claim_and_create",
         "add_task(send_email)",
     ): (
         1,

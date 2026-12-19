@@ -85,7 +85,7 @@ describe("«לעדכן אותי במייל אם יתפנה»", () => {
   });
 
   it("already waiting (from /mine, another instant notation): shows the waiting line", async () => {
-    auth.user = { id: "u1" };
+    auth.user = { id: "u-waiting" }; // its own reader key: no read cached by an earlier test
     api.get.mockResolvedValue({ data: { alerts: [{ start: "2026-11-20T10:00:00+00:00", fulfilment: "pickup", location_id: null, zone_name: null }] } });
     renderSheet(menu([slot(D1_08)], [slot(D1_10)]));
     fireEvent.click(byValue("order-sheet-slot", D1_10));

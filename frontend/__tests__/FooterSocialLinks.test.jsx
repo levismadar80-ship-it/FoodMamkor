@@ -43,12 +43,12 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const PROFILES = {
-  instagram: "https://www.instagram.com/meha_makor",
+  instagram: "https://www.instagram.com/mehamakor",
   facebook: "https://www.facebook.com/mehamakor",
   tiktok: "https://www.tiktok.com/@mehamakor",
   youtube: "https://www.youtube.com/@Mehamakor",
   linkedin: "https://www.linkedin.com/company/mehamakor", // MEH-2109: sameAs only
-  threads: "https://www.threads.com/@meha_makor", // sameAs only
+  threads: "https://www.threads.com/@mehamakor", // sameAs only
   pinterest: "https://www.pinterest.com/mehamakor/", // sameAs only
   youtubeChannel: "https://www.youtube.com/channel/UCh8a2GIqOtUprieBd6Fxpgw", // sameAs only
   github: "https://github.com/mehamakor-il", // sameAs only
@@ -117,7 +117,7 @@ describe("Footer social links (MEH-2311)", () => {
     }
     const links = outboundLinks(locale, messages);
     const byHref = Object.fromEntries(links.map((a) => [a.getAttribute("href"), a]));
-    expect(byHref[PROFILES.instagram].textContent).not.toContain("@meha_makor");
+    expect(byHref[PROFILES.instagram].textContent).not.toContain("@mehamakor");
     for (const [name, key] of [
       ["instagram", "instagram_aria"],
       ["facebook", "facebook_aria"],

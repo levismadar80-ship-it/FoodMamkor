@@ -16,7 +16,9 @@
  *           lib/product-orders.js (dayLabel, israelDay, rangeEnds)
  * History:  MEH-4010 (creation; replaced one long list of «day, from–until»
  *           buttons and «מועדים נוספים»); MEH-4012 (`dayOnly`: a day, the hour
- *           agreed with the business)
+ *           agreed with the business); MEH-4600 (the days as one row of
+ *           compact tiles, weekday above the date, so the times stay in view
+ *           on a phone; seven days over four rows of pills before)
  */
 
 import { useState } from "react";
@@ -25,7 +27,7 @@ import { useLocale, useTranslations } from "next-intl";
 import PillChoice from "@/components/ui/PillChoice";
 import Button from "@/components/ui/Button";
 import OrderSheetFullSlot from "@/components/public/OrderSheetFullSlot";
-import { dayLabel, israelDay, rangeEnds } from "@/lib/product-orders";
+import { dayLabel, dayTile, israelDay, rangeEnds } from "@/lib/product-orders";
 
 // A week of days in view; more behind «ימים נוספים».
 const DAYS_SHOWN = 7;
@@ -76,6 +78,7 @@ function alertRef(daySlots, start) {
  */
 export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false, full = [], producerId }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const tDay = useTranslations("opening_hours"); // the same «היום» / «מחר» (messages-hygiene)
   const locale = useLocale();
   // MEH-3216 follow-up: full times stay in the row, marked «מלא»; a day whose
   // every time is full is marked on the day row too (a day-only business, 15/12).
@@ -114,6 +117,11 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
     onChange(start);
   };
   const name = (/** @type {Slot} */ slot) => dayLabel(slot.start, locale);
+  // MEH-4600: «היום» / «מחר» / «ג׳» above «16.12»; the full day is the tile's name.
+  const tile = (/** @type {Slot} */ slot) => {
+    const { weekday, date, rel } = dayTile(slot.start, { locale });
+    return { top: rel ? tDay(rel) : weekday, label: date, ariaLabel: name(slot) };
+  };
   const one = days.length === 1 && !dayOnly;
   const timesShown = !dayOnly || day.slots.length > 1;
   return (
@@ -126,10 +134,12 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
             value={dayOnly ? (valueDay ?? picked ?? "") : day.key}
             options={shownDays.map((d) => ({
               value: d.key,
-              label: dayFull(d) ? t("day_full", { day: name(d.slots[0]) }) : name(d.slots[0]),
-              muted: dayFull(d),
+              ...tile(d.slots[0]),
+              // A day whose every time is full is marked on the day row too.
+              ...(dayFull(d) ? { top: t("day_full_short"), ariaLabel: t("day_full", { day: name(d.slots[0]) }), muted: true } : {}),
             }))}
             onChange={pickDay}
+            layout="strip"
             testId="order-sheet-day"
             focusAt={allDays && at < DAYS_SHOWN ? DAYS_SHOWN : -1}
             required
@@ -156,6 +166,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         })}
         onChange={pickTime}
         testId="order-sheet-slot"
+        layout="grid"
         required
       />}
       {wanted && day.slots.some((slot) => slot.start === wanted && slot.full) && (

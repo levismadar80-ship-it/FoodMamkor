@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { EyeSlash, Star } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -33,6 +34,7 @@ import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
@@ -241,7 +243,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           t={tSuggest}
           testId="reply"
           idPrefix={`reply-${review.id}-ai`}
-          maxLength={1000}
+          {...serverTextLimit(SHARED.field_max.ReviewReplyUpdate.reply)}
           request={async () => {
             const r = await api.post(`/reviews/${review.id}/reply/suggest`);
             return typeof r.data?.reply === "string" ? r.data.reply : "";
@@ -257,7 +259,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={2}
-          maxLength={1000}
+          {...serverTextLimit(SHARED.field_max.ReviewReplyUpdate.reply)}
           placeholder={t("reply_placeholder")}
           className="w-full resize-none"
         />
@@ -883,7 +885,7 @@ export default function ReviewsSection({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
-                maxLength={500}
+                {...serverTextLimit(SHARED.field_max.ReviewCreateNested.body)}
                 className="w-full resize-none"
                 placeholder={t("body_placeholder")}
               />
