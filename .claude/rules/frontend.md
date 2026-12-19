@@ -328,3 +328,62 @@ a tab, one-time → «כלים» or «עריכה» (audit:
   (href) · taps from home at 390 · inbound links · empty state. The fresh
   reviewer (rule 5a) checks the block against what was built, and the PR body
   says where each changed surface landed.
+
+---
+
+## Rules 37 and 44 (moved from workflow.md, MEH-4736)
+
+Workflow rules that apply before UI code; numbers unchanged.
+
+37. **Placement research before code for every new UI feature (MEH-2725).**
+    A new block, row, button or banner gets a short placement study before the
+    first edit: (1) who sees it and what she came to do at that moment; (2) a
+    375 screenshot of the screen today; (3) 2–4 candidate positions rendered for
+    real, including "don't add it"; (4) for each, where it lands in px and what
+    it pushes down; (5) what comparable sites do, with sources; (6) earlier
+    decisions on the same screen (e.g. MEH-912); (7) a recommendation. Sapir
+    picks, then code. Post-launch, add a PostHog click event on the feature.
+    Precedent: MEH-2724 built under the hero before the study was asked for.
+
+    ### 37b — big-sites check before code: every page, block, behaviour (Sapir 14/11, MEH-3110)
+
+    Sapir never has to ask «how do the big sites do it». **Scope:** every new
+    page, new block, new behaviour (form prefill, a sticky bar, a filter) and
+    every UI change that changes a pattern. **Exempt:** a bug fix that restores
+    intended behaviour, copy-only, internal work — say so in one line.
+    - **New page** (a new `page.*` under `frontend/app/[locale]/`, admin and
+      `dev/` excluded) → full review: (1) phone + desktop screenshots; (2) the
+      closest big sites (Airbnb · Wolt · Etsy · Yelp · Google Maps ·
+      Eventbrite, or whichever fits), with sources; (3) each gap with a real
+      rendered mock, the px it moves, what it costs; (4) a recommendation per
+      gap, "leave as is" included; (5) pre-launch vs post-launch, post-launch →
+      Linear. Record it in
+      [docs/audits/2026-11-big-sites-page-reviews.md](../../docs/audits/2026-11-big-sites-page-reviews.md).
+    - **Anything else in scope** → light check before code: 2–4 big sites
+      with sources, what each does, a recommendation. Written into the Linear
+      card and the PR body under `## Big sites`.
+    - **Decision:** one option is clearly the industry standard, needs no new
+      copy and no placement choice → CC builds it and reports. Otherwise
+      Sapir picks (rule 37 for placement, rule 22 for copy).
+    - **PR body:** `## Big sites` with the findings, or
+      `Big sites: n/a — <reason>`. `scripts/checks/big-sites-guard.sh`
+      (Repo guards, blocking) fails a PR touching
+      `frontend/app` or `frontend/components` (tests excluded) without either.
+
+44. **Three first-frame questions before code that changes a public page
+    (Sapir 30/11, MEH-4064).** For every part the card adds or changes on a
+    page a visitor can open (a link, a chip, a row, a number, a card), the
+    card answers, in template 06's «הפריים הראשון» table: (1) what she sees in
+    the first second, before the data arrives; (2) what she sees when she
+    comes Back to the page; (3) where the datum comes from (the server with
+    the page, the browser after load, browser storage). What the server knows
+    is sent with the page; what only the browser knows gets a reserved slot at
+    its final size; a read the browser makes after load says why the server
+    cannot send it. `frontend/e2e/flows/57-first-frame-controls.spec.ts` holds
+    the checkable part: on the pages in its `PAGES` list and one business page, a
+    link in the header, nav or footer or a filter chip that arrives or leaves
+    after the first frame fails it; its `KNOWN` list only shrinks. Text and
+    numbers that change in place, Back (until MEH-3987 ships its test) and
+    (3) no machine checks, so the rule-5a reviewer reads the table against
+    the diff.
+    A card with no such part says so in one line.

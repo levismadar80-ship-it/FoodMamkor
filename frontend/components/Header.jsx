@@ -6,6 +6,7 @@
  * account menu (with the appearance picker). Its band does not change with
  * scroll (MEH-4059).
  */
+import dynamic from "next/dynamic";
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
 import { useHydrated } from "@/lib/use-client-store";
@@ -28,6 +29,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
+import { useHomeLocation } from "@/lib/home-location-store";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
@@ -37,8 +39,16 @@ import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
-import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
+// Loaded only when the home page publishes a location (null on every other
+// route and on the server), so the chip and its panel stay out of the header
+// bundle of every page.
+const HomeLocationChip = dynamic(optionalChunk(() => import("@/app/[locale]/home/HomeLocationChip"), "HomeLocationChip"), { ssr: false });
+// The phone pill's two lines on home; the plain label shows until it loads.
+const PhoneSearchLines = dynamic(optionalChunk(() => import("@/components/HeaderPhoneSearchLines"), "HeaderPhoneSearchLines"), {
+  ssr: false,
+  loading: () => <PhoneSearchLabelFallback />,
+});
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
@@ -249,6 +259,16 @@ export default function Header() {
   // focuses that field instead. The sheet is open only on the path it was
   // opened on: the path reset above closes it on any navigation.
   const onProducers = pathname === "/producers";
+  // Sapir 13/12 (Fiverr): on home the hero holds the big search, so this one
+  // waits, hidden with its space kept, until the hero's scrolls up under the
+  // header (HomeHero sets <html data-hero-search-past>). CSS, not state: the
+  // first frame is the same on the server and the client.
+  const homeSearchGate = pathname === "/" ? " invisible [html[data-hero-search-past]_&]:visible" : "";
+  // Sapir 13/12 (option א): on home the search carries «איפה אתם?» at its
+  // start, as the hero's does; the page publishes it (lib/home-location-store).
+  // Off home a location left from a kept-alive home page is not drawn.
+  const publishedLocation = useHomeLocation();
+  const homeLocation = pathname === "/" ? publishedLocation : null;
   const openSearch = (/** @type {HTMLElement | null} */ opener) => {
     if (onProducers) {
       router.push("/producers?focus=1");
@@ -417,8 +437,9 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            // MEH-3200: py-2 around the 44px search on a phone (the pill's
-            // py-1.5 + shadow-lg went with it); md:py-3 unchanged.
+            // MEH-3200: py-2 around the phone search (44px, 48px on home
+            // since Sapir 14/12; the pill's py-1.5 + shadow-lg went with
+            // it); md:py-3 unchanged.
             "bg-background border-border py-2 md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
@@ -474,16 +495,18 @@ export default function Header() {
               hold. A field with its label at the start and the brand's filled
               magnifier at the end (Airbnb's header search). It opens the same
               HeaderSearchSheet. */}
-          <Pressable
-            onClick={(e) => openSearch(e.currentTarget)}
-            disabled={!searchReady}
-            aria-label={t("home.search.sr_label")}
-            aria-haspopup={onProducers ? undefined : "dialog"}
-            className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}`}
-            data-testid="header-search"
-          >
-            <SearchPillContent label={t("home.search.sr_label")} iconEnd />
-          </Pressable>
+          <SearchWithLocation location={homeLocation} className={`hidden md:flex h-12 ${PILL_FRAME}${homeSearchGate}`}>
+            <Pressable
+              onClick={(e) => openSearch(e.currentTarget)}
+              disabled={!searchReady}
+              aria-label={t("home.search.sr_label")}
+              aria-haspopup={onProducers ? undefined : "dialog"}
+              className={homeLocation ? `flex flex-1 ${bare(DESKTOP_SEARCH_CLASS)}${homeSearchGate}` : `hidden md:flex ${DESKTOP_SEARCH_CLASS}${homeSearchGate}`}
+              data-testid="header-search"
+            >
+              <SearchPillContent label={t("home.search.sr_label")} iconEnd />
+            </Pressable>
+          </SearchWithLocation>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
@@ -491,15 +514,26 @@ export default function Header() {
             {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
+            {/* Sapir 14/12 (Airbnb's collapsed search): on home the phone
+                header holds ONE pill, the search on the first line and where
+                the list is on the second; the location is chosen inside the
+                search sheet it opens. No segment squeezes «חיפוש». The pill's
+                size follows the path, which the server knows, not the location,
+                which the page publishes after the first frame: the bar is the
+                same height from the first frame (rule 44). */}
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
               disabled={!searchReady}
-              aria-label={t("home.search.sr_label")}
+              aria-label={homeLocation ? undefined : t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
-              className={`md:hidden flex flex-1 overflow-hidden ${SEARCH_PILL_CLASS}`}
+              className={`md:hidden flex flex-1 overflow-hidden ${pathname === "/" ? PHONE_PILL : SEARCH_PILL_CLASS}${homeSearchGate}`}
               data-testid="header-search-mobile"
             >
-              <SearchPillContent label={t("nav.search_label")} />
+              {homeLocation ? (
+                <PhoneSearchLines title={t("home.search.sr_label")} location={homeLocation} />
+              ) : (
+                <SearchPillContent label={t("nav.search_label")} />
+              )}
             </Pressable>
             <HeaderCartLink />
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
@@ -544,7 +578,7 @@ export default function Header() {
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <HeaderSearchSheet open onClose={() => setSearchOpen(false)} />
+      <HeaderSearchSheet open onClose={() => setSearchOpen(false)} location={homeLocation} />
     )}
     </>
   );
@@ -891,6 +925,34 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
 const DESKTOP_SEARCH_CLASS =
   "w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm " +
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
+
+// Sapir 13/12: with the home page's location the pill's frame moves to a
+// wrapper that holds the location segment and the search button side by side.
+const PILL_FRAME = "min-w-0 w-full items-center rounded-full border border-border bg-surface shadow-sm";
+/** @param {string} cls */
+const bare = (cls) => cls.replace("border border-border bg-surface shadow-sm ", "");
+// The phone header's search on home (Sapir 14/12): one soft pill, two lines.
+const PHONE_PILL = "min-w-0 items-center gap-3 h-12 ps-4 pe-3 rounded-full bg-background-alt text-start focus-ring hover:bg-green-50 transition-colors duration-fast ease-quart";
+
+function PhoneSearchLabelFallback() {
+  const t = useTranslations();
+  return <SearchPillContent label={t("nav.search_label")} />;
+}
+
+/**
+ * The header search, with the home page's «איפה אתם?» at its start when
+ * there is one (Sapir 13/12, option א); otherwise the search alone.
+ * @param {{ location: import("@/lib/home-location-store").HomeLocation | null, className: string, children: import("react").ReactNode }} props
+ */
+function SearchWithLocation({ location, className, children }) {
+  if (!location) return <>{children}</>;
+  return (
+    <div className={className}>
+      <HomeLocationChip {...location} />
+      {children}
+    </div>
+  );
+}
 
 const SEARCH_PILL_CLASS =
   "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +

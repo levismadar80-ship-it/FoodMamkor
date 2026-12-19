@@ -662,9 +662,6 @@
       "subtitle": "From the farm, the bakery and the kitchens near you.",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
       "greeting": {
-        "morning": "Good morning",
-        "afternoon": "Good afternoon",
-        "evening": "Good evening",
         "shana_tova": "Shana tova",
         "chag": "Happy holiday",
         "chanuka": "Happy Hanukkah",
@@ -699,7 +696,6 @@
       "heading": "Local businesses",
       "map_link": "View on map",
       "filter_prefix": "Showing: businesses with",
-      "counter": "Showing {shown} of {total}",
       "filter_showing": "Showing:",
       "clear_filter": "Clear filter",
       "empty_heading": "No businesses found in this area — yet",
@@ -6061,6 +6057,7 @@
     }
   },
   "stories": {
+    "read_more": "Read the story",
     "items": {
       "gindi_farm": {
         "eyebrow": "Olive harvest season",
