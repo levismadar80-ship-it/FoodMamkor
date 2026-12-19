@@ -61,7 +61,6 @@ from app.services.business_identity import (  # MEH-4077
     alert_after_edit,
     snapshot_before_edit,
 )
-from app.utils.db_worker import run_db_worker
 from app.utils.phone import canonical_il_msisdn
 from app.services.auth_emails import (
     send_email_changed_notice,
@@ -338,8 +337,8 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     # iat predates this timestamp, including this device's current access
     # token. Set-Cookie below re-arms only the caller's device.
     user.password_changed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-    # MEH-4715: commit and reload in a thread, off the event loop.
-    await run_db_worker(_commit_and_refresh, db, user)
+    # MEH-4715: release the transaction before reloading on the checkout lane.
+    await _commit_and_refresh(db, user)
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,
