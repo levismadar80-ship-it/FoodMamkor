@@ -190,3 +190,205 @@ run it locally: `npx playwright test <spec> --project=desktop
   the worker lands before React's next render (CI run 49590841875). Use
   `nextCall` + `untilCalled` (`frontend/__tests__/helpers/next-call.js`); it
   fails at the test timeout if the call never comes.
+
+---
+
+<!-- Moved from testing.md (MEH-4736): headings unchanged -->
+
+## Clock-dependent tests seed from the Israel clock (MEH-2290 · MEH-2380)
+
+Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
+
+---
+
+## `networkidle` is banned in specs (MEH-215)
+
+Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
+
+---
+
+## E2E flake prevention — four shapes that kept staging red (MEH-2972)
+
+Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
+What a session does when it sees a flake applies to every session, so it stays here:
+
+**A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
+MEH-2972 workflow change on, a test that passes only on retry no longer fails a
+staging or nightly run; `e2e-report` prints a `::warning::` with the count
+instead. That trade only holds if every warning becomes a card — name the test
+and the line, and link the run.
+**A card is not the end: the session that sees a flake fixes it (Sapir 06/12,
+MEH-4365).** On a PR run, staging or the nightly, a test that passed only on
+retry is fixed at the root the same day by the session that saw it, unasked:
+reproduce it (`--repeat-each`, retries 0; a local copy of the CI stack when
+staging is out of reach), find the cause, fix the cause. More retries, a longer
+timeout or a skip is not a fix. A session that cannot do it asks for a fix
+thread the same day. Industry: GitHub files the issue itself and assigns the
+last author of the test (github.blog «Reducing flaky builds by 18x»);
+Atlassian's Flakinator quarantines and notifies the owning team.
+
+---
+
+## vitest: a findBy* spends its 1 s on the work, not on a wall clock (MEH-4431)
+
+Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
+
+---
+
+## A test runs the code; it does not read it as text (MEH-3531)
+
+A test that opens a source file and asserts a string is in it (`readFileSync`
+on `components/**`, `read_text()` on `backend/app/**`) breaks on every
+refactor and passes on most bugs; Google calls it a change-detector test.
+
+- **New test → behaviour.** Render, call, request, then assert what came out.
+  Read source text only where nothing runs it (a config shape, a registry
+  entry, a docs link) — and say so in one comment line.
+- **An existing source-text test that breaks** is replaced by a behavioural
+  test or by a lint rule, not patched to the new text.
+- A guard in `scripts/checks/` is source-text by nature and is not covered
+  here.
+
+---
+
+## Tests that pass for the wrong reason (MEH-3295)
+
+**A test input is never edited so the test passes (Sapir 10/12).** When a
+realistic input fails, the code is fixed. Adding a digit next to a time
+written in words («שעתיים וחצי, שעה 2.5») hid the pricing reader's bug
+from every run. A fixture that stands for what users write is copied from
+what a user wrote (workflow rule 47).
+
+A green test is evidence only if it would go red when the code broke. Four
+mechanical checks, then one rule for the threads:
+
+- **A vitest test with no `expect` fails** (`expect.requireAssertions`).
+  "Does not throw" is `expect(() => fn()).not.toThrow()`. Never switch it off.
+- **`scripts/checks/test-honesty-guard.sh`** (blocking; its header lists what
+  it fails). "Not raising is the behaviour" → `# no-assert: <reason>`.
+  `test-honesty-baseline.txt` only shrinks.
+- **Mutation testing on the money-and-permissions set** (`[tool.mutmut]
+  only_mutate` in `backend/pyproject.toml`). A PR that changes one of those
+  files runs `bash scripts/mutation/run.sh` (≈1 h) and pastes its table under
+  `## Mutation`; `mutation-guard.sh` fails without it, and since MEH-4448 also
+  fails a section with no `TOTAL |` line or with a VOID / INCOMPLETE verdict: a
+  run that did not run is fixed, never written up as «not measured». Every `NEW SURVIVOR` is
+  killed by a new test or explained in `backend/mutation-survivors.txt`.
+- **Property tests for pure money and date math** (Hypothesis,
+  `tests/test_meh3295_properties.py`). A new fee, rounding, cap or
+  business-day function gets a rule checked against an independent oracle,
+  not only examples.
+- A strict xfail or skip whose card is Done/Canceled has outlived its reason:
+  the weekly scan opens a card for it.
+
+---
+
+## Driving Playwright against staging from the CC sandbox — TLS **and** the protection bypass
+
+A harness pointed at staging needs both; either alone measures nothing.
+
+### 1. Cap TLS at 1.2
+
+`chromium.launch({ args: ["--ssl-version-max=tls1.2"] })` — sandbox only.
+Without it: `ERR_CONNECTION_CLOSED`/`RESET`, which reads like an outage.
+
+### 2. Send the Vercel Deployment Protection headers
+
+Once, from an API request, to get the bypass cookie (MEH-3607):
+`await scopeBypassToOrigin(context, BASE, { "x-vercel-protection-bypass":
+process.env.VERCEL_AUTOMATION_BYPASS_SECRET })` from
+`frontend/e2e/_bypass-scope.mjs`, once per browser context, before the first
+`goto`. It sends the secret once, from an API request with no redirects, and
+Vercel answers with a host-only `_vercel_jwt` cookie, so the browser never
+holds the secret. An API-only harness uses `request.newContext({ baseURL })`
+with the header, which reaches the target only. Control: `/he` → 200 with the
+cookie, 302 → `vercel.com/sso-api` without.
+
+**Never put the secret in a browser context's `extraHTTPHeaders`.** It goes to
+every host the page loads (map tiles, Cloudinary, analytics). A
+`route.fallback({ headers })` on the origin is not enough either, because the
+header follows a redirect to another origin (MEH-3607, reproduced 21/11).
+`scripts/checks/bypass-scope-guard.sh` (Repo guards) blocks the first form.
+`staging.mehamakor.online` answers 307 to `staging.mehamakor.co.il`, and the
+helper sets the cookie on the host where the redirects stop.
+Never write the secret to a file, commit, PR body or log.
+
+### 3. Log in as a seeded demo account — a screen behind login is checked, not skipped (MEH-3140)
+
+Staging carries three QA users, and their passwords are in every session's env:
+
+| Role | Account | Password env var |
+|---|---|---|
+| business owner (`/producer/dashboard`) | `demo-owner@example.com` | `DEMO_OWNER_PASSWORD` |
+| consumer | `demo-consumer@example.com` | `DEMO_CONSUMER_PASSWORD` |
+| admin (`/admin`) | `demo-admin@example.com` | `DEMO_ADMIN_PASSWORD` |
+
+Log in inside the same Playwright context (fill `/login`, or POST
+`/api/auth/login` as `frontend/e2e/global-setup.ts` does); a token fetched with
+curl fails the fingerprint check. `/auth/login` is 5/minute per IP, plus 10 failed attempts per address in 15 minutes (MEH-3372) — one login
+per role per run. Never write "I could not see the dashboard / admin": check it
+on the demo account, or say which step failed. If a login is refused, that is a
+finding to report (the E2E run logs in with the same three on every staging
+push). Staging only — the seed refuses production. Details:
+[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) «Staging QA auth fixtures».
+`DemoAccountsRuleSync.test.js` keeps this table equal to `global-setup.ts`.
+
+### Corollary — a Railway `000` from the sandbox is NOT an outage
+
+`*.up.railway.app` is egress-blocked here. Probe the backend through
+`staging.mehamakor.co.il/api/…` with the headers above.
+
+---
+
+## A sweep of "every page" starts from the route table (design pass 3, 10/12)
+
+A design or QA pass that claims to cover the whole site takes its page list
+from the route table in `docs/FEATURES.md`, never from the menus or memory.
+The table is complete by construction (`features-route-guard.sh` fails a PR
+that adds a page without a row). Pages reached only from an email or WhatsApp
+link appear in no menu. On 10/12 a list built from the menus said «67 pages»
+and missed 37 of the 108 that were not the owner dashboard or `dev/`.
+
+- Every row gets a sample URL that was opened, or `skip <route> -- <reason>`.
+  `node scripts/qa/sweep-coverage.mjs <list>` names every route with neither
+  and exits 1. Its self-test: `node --test scripts/qa/sweep-coverage.test.mjs`.
+- The runner is `node scripts/qa/discovery-sweep.mjs --base <url>` (15/12):
+  it opens every row at 390, 768, 1024 and 1280, measures each screen and
+  compares the widths, writes that list
+  and `flagged.md`, and prints this coverage line. What it measures and what
+  the reader still checks by eye: `docs/qa/discovery-page-checklist.md`.
+- A page that answered 404 or showed the not-found page was not checked. A
+  local seed without that category, diet or region does not count as the page
+  working: seed it, or say which pages were not seen. Measured 10/12:
+  `/producers/bakery` was 404 locally (the seed has no «bakery»), and pass 2
+  counted it as checked.
+- The count in the reply comes from the tool's line («routes in
+  docs/FEATURES.md: N · covered … · not covered …»), not from the list's
+  length.
+
+## QA-artifacts screenshot size discipline (MEH-1156)
+
+### QA screenshots live outside the repo (MEH-3534 — the 2 MB-per-PR cap is now 0)
+
+Screenshots and recordings are **never committed**. 242 MB of them had reached
+the tip of staging by 20/11; the old ones are in history at the commit named in
+[docs/media-archive.md](../../docs/media-archive.md).
+
+- Capture into `qa-artifacts/MEH-XXXX/` as before (the `qa-*.mjs` scripts
+  write there; `.gitignore` keeps the images out), compress with
+  `node scripts/compress-qa-screenshots.mjs qa-artifacts/MEH-XXXX/` (from
+  `frontend/`; WebP q80, ≤ 1440 px), **read** them, then upload them to the
+  card's evidence folder `QA-evidence/MEH-XXXX` in the project Drive (parent
+  folder id `16cZYv36Y0EoMTCzggHXZU-d2xvPLn4MW`; Google Drive connector,
+  `create_file` with a file reference; Sapir's choice 21/11).
+- The PR body carries `Screenshots: <https link to that folder>` (or a
+  `## Screenshots` section with the links). `pr-evidence-guard.sh` checks it
+  for every UI PR (rule 23).
+- `scripts/checks/heavy-media-guard.sh` fails any image or video tracked
+  outside `frontend/public/`, `frontend/e2e/visual/`,
+  `logo/` and `docs/research/screenshots/2026-05/`. A new folder that the
+  product or a test really reads goes into its `ALLOW_RE`, with the reason.
+- Text evidence (`.md`, `.json`, `.log`) still goes in `qa-artifacts/MEH-XXXX/`.
+- No Drive connector in the session → say so in the PR body, describe what
+  each screenshot showed, and leave the `Screenshots:` line for the session
+  that can upload; never commit the images to get past the guard.
