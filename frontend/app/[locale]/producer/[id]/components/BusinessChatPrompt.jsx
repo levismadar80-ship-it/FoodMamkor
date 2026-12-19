@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PaperPlaneTilt, Sparkle } from "@phosphor-icons/react";
 import { openBusinessChat } from "@/lib/business-chat";
@@ -13,6 +13,23 @@ import Pressable from "@/components/ui/Pressable";
 
 // The panel's own field has the same cap (components/ChatWidget.jsx input).
 const CHAT_MAX_CHARS = 500;
+
+const BusinessChatDraftContext = createContext(
+  /** @type {[string, (draft: string) => void] | null} */ (null),
+);
+
+/** @param {{ producerId: string, children: import("react").ReactNode }} props */
+export function BusinessChatDraftProvider({ producerId, children }) {
+  const [scope, setScope] = useState({ producerId, draft: "" });
+  // One draft for both responsive placements, never carried to another business.
+  if (scope.producerId !== producerId) setScope({ producerId, draft: "" });
+  const draft = scope.producerId === producerId ? scope.draft : "";
+  return (
+    <BusinessChatDraftContext.Provider value={[draft, (next) => setScope({ producerId, draft: next })]}>
+      {children}
+    </BusinessChatDraftContext.Provider>
+  );
+}
 
 /**
  * BusinessChatPrompt — the business page's way into the site chat (MEH-3489).
@@ -35,7 +52,9 @@ const CHAT_MAX_CHARS = 500;
  * MEH-3505: the panel's suggested questions come from this page's data
  * (lib/business-chat-prompts.js), so they differ per business.
  *
- * Rendered by BusinessQuestions, right under «שאלות נפוצות» (MEH-4410).
+ * Rendered by BusinessQuestions, right under «שאלות נפוצות» (MEH-4410), below
+ * lg; at lg+ by ContactSidebar, under the contact card (Sapir 16/12, card:
+ * on desktop the box sat 1.6 screens down next to an empty side column).
  *
  * @param {{ producer: any, signatureProduct?: any, className?: string }} props
  */
@@ -43,7 +62,12 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
   const t = useTranslations("chat.business");
   const tWa = useTranslations("whatsapp.question_chips");
   const preview = usePreviewMode();
-  const [draft, setDraft] = useState("");
+  const sharedDraft = useContext(BusinessChatDraftContext);
+  const localDraft = useState("");
+  const [draft, setDraft] = sharedDraft ?? localDraft;
+  // The box renders twice on the page (main column below lg, side column at
+  // lg+, one hidden at each width), so its title id must differ per copy.
+  const titleId = useId();
   if (!producer?.id || preview || producer.status !== "approved") return null;
   const name = producer.name || "";
   const prompts = businessChatPrompts(producer, signatureProduct);
@@ -58,7 +82,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
   return (
     <section
       data-testid="business-chat-prompt"
-      aria-labelledby="business-chat-title"
+      aria-labelledby={titleId}
       className={`${className} rounded-lg border border-border bg-surface p-4 print:hidden`}
     >
       {/* Sapir 20/11 «האם יבינו שזה עוזרת»: the sparkle is the AI mark people
@@ -71,7 +95,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
         <span className="grid size-9 flex-shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
           <Sparkle size={18} weight="fill" />
         </span>
-        <h3 id="business-chat-title" className="min-w-0 self-center text-base font-semibold text-text">
+        <h3 id={titleId} className="min-w-0 self-center text-base font-semibold text-text">
           {t("page_title", { name })}
         </h3>
       </div>
