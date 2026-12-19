@@ -71,6 +71,8 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
+| Faint map-contour drawing in a location screen's top corner (decorative) | `ui/MapContourMark.jsx` | — |
+| Full-screen sheet on a phone, panel under the top edge from md (portal, scrim, focus trap, Esc, scroll lock): the header search (the location window, `LocationModal.jsx`, opens over it) | `ui/FullScreenSheet.jsx` | — |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
 | A form field's label with a «?» that opens its explanation inline under it (dashboard forms, MEH-3740) | `FieldHelpLabel.jsx` | — |
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |

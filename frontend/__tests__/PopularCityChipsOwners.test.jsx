@@ -27,7 +27,7 @@ vi.mock("@/components/PopularCityChips", () => ({
   default: ({ grid = false }) => <div data-testid="shared-chips" data-grid={String(grid)} />,
 }));
 
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalDialog"; // the dialog itself; LocationModal.jsx is its lazy door
 import CityPickerModal from "@/app/[locale]/map/components/CityPickerModal";
 
 describe("popular cities come from the one shared component", () => {
