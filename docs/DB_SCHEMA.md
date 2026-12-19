@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-91 tables, 1133 columns.
+92 tables, 1141 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -29,6 +29,7 @@
 | `alert_log` | 6 | producers, users |
 | `billable_events` | 13 | producers |
 | `business_billing` | 7 | producers |
+| `business_push_subscriptions` | 7 | producers, users |
 | `catalog_connections` | 15 | producers, users |
 | `catalog_sync_runs` | 12 | catalog_connections |
 | `categories` | 6 | — |
@@ -89,7 +90,7 @@
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 45 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 46 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
@@ -272,6 +273,27 @@
 **CHECK**
 
 - `ck_business_billing_state`: `state IN ('launch','notice','active','page_only','unpaid')`
+
+### `business_push_subscriptions`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
+| `endpoint` | `TEXT` | NOT NULL |  | UNIQUE | technical |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
+| `subscription` | `JSONB` | NOT NULL |  |  | technical |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | technical |
+
+**UNIQUE**
+
+- `uq_business_push_subscriptions_endpoint`: (endpoint)
+
+**Indexes**
+
+- `ix_business_push_subscriptions_producer_id` (producer_id)
+- `ix_business_push_subscriptions_user_id` (user_id)
 
 ### `catalog_connections`
 
@@ -1902,6 +1924,7 @@
 | `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
 | `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `arrival_confirmed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `channel` | `VARCHAR(10)` | yes |  |  | orders |

@@ -317,7 +317,7 @@ These are the cross-cutting rules:
 - **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
   personal number; use the business channels (WhatsApp Business, Instagram
-  meha_makor, Facebook page «מהמקור») (02/12).
+  mehamakor (meha_makor until 18/12), Facebook page «מהמקור») (02/12).
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
   the skill's limit. Ramp up gradually; stop at the first Meta warning.

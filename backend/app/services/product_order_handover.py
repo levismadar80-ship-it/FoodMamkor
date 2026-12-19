@@ -43,6 +43,10 @@ HANDOVER_REST_DETAIL = api_error_detail(
 HANDOVER_ORDER_DETAIL = api_error_detail(
     "order_handover_order", "שעת סיום המסירה צריכה להיות אחרי שעת ההתחלה"
 )
+HANDOVER_CLOCK_DETAIL = api_error_detail(
+    "order_handover_clock",
+    "בגלל המעבר לשעון קיץ או חורף, השעה שבחרתם אינה אפשרית ביום הזה. בחרו שעה אחרת.",
+)
 HANDOVER_NIGHT_DETAIL = api_error_detail(
     "order_handover_night", "בהזמנה עם אלכוהול אי אפשר למסור בין 23:00 ל-07:00"
 )
@@ -71,19 +75,31 @@ def agreed_end(order: ProductOrder) -> datetime:
     return order.handover_end or order.slot_end  # type: ignore[return-value]
 
 
-def set_handover(  # noqa: PLR0913 — the hour, its day, and the business's rule
+def _is_real_wall_time(local: datetime) -> bool:
+    """A spring-forward wall time can be constructed but will not roundtrip.
+
+    Compare the wall-clock values, not fold: an autumn repeated hour is real
+    on both folds, and the caller's existing fold choice stays unchanged.
+    """
+    roundtrip = local.astimezone(UTC).astimezone(ISRAEL_TZ)
+    return roundtrip.replace(tzinfo=None) == local.replace(tzinfo=None)
+
+
+def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's rule
     order: ProductOrder,
     starts: time | None,
     ends: time | None,
     shabbat_observant: bool,
     on_slot: datetime | None = None,
-) -> None:
-    """Store the agreed hour on the order's own Israel day (or, for a
+) -> tuple[datetime, datetime] | None:
+    """Validate and calculate the agreed hour without changing the order.
+
+    Use the order's own Israel day (or, for a
     proposal, on the day of the proposed slot `on_slot`). Required for a day
     order the business confirms or proposes a change to; ignored for an hour
     order, whose slot already is the hour."""
     if not order.time_coordinated:
-        return
+        return None
     if starts is None:
         raise _handover_refusal(HANDOVER_NEEDED_DETAIL)
     slot = on_slot or order.slot_start
@@ -98,6 +114,10 @@ def set_handover(  # noqa: PLR0913 — the hour, its day, and the business's rul
     end_utc = local_end.astimezone(UTC).replace(tzinfo=None)
     if local_end <= local_start:
         raise _handover_refusal(HANDOVER_ORDER_DETAIL)
+    if not (_is_real_wall_time(local_start) and _is_real_wall_time(local_end)):
+        raise _handover_refusal(HANDOVER_CLOCK_DETAIL)
+    if end_utc <= start_utc:
+        raise _handover_refusal(HANDOVER_ORDER_DETAIL)
     if start_utc <= utc_now():
         raise _handover_refusal(HANDOVER_PASSED_DETAIL)
     if shabbat_observant and is_rest_time(local_start, local_end):
@@ -108,5 +128,20 @@ def set_handover(  # noqa: PLR0913 — the hour, its day, and the business's rul
     )
     if has_alcohol and night:
         raise _handover_refusal(HANDOVER_NIGHT_DETAIL)
+    return start_utc, end_utc
+
+
+def set_handover(  # noqa: PLR0913 — same arguments as the shared calculation
+    order: ProductOrder,
+    starts: time | None,
+    ends: time | None,
+    shabbat_observant: bool,
+    on_slot: datetime | None = None,
+) -> None:
+    """Store the same validated window shown in a read-only preview."""
+    window = handover_window(order, starts, ends, shabbat_observant, on_slot)
+    if window is None:
+        return
+    start_utc, end_utc = window
     order.handover_start = start_utc  # type: ignore[assignment]
     order.handover_end = end_utc  # type: ignore[assignment]
