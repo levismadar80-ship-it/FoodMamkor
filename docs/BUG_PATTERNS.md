@@ -311,7 +311,7 @@ mount does the same.
 
 ---
 
-## A bottom layer without `vv-pin` floats up the screen on iOS 26 (MEH-3889)
+## A bottom layer that does not follow the visual viewport floats up the screen on iOS 26 (MEH-3889)
 
 **Pattern:** iOS 26 Safari can lay out `position: fixed` layers against a stale
 viewport (after the keyboard closes, or after a fast scroll), so anything with

@@ -378,7 +378,7 @@ html {
 }
 /* Its own rule, so a browser that cannot read :where() still keeps .vv-pin. */
 :where(
-    [class~="fixed"]:is([class^="bottom-"], [class*=" bottom-"]):not([class~="hidden"]),
+    [class~="fixed"]:is([class^="bottom-"], [class*=" bottom-"], [class^="-bottom-"], [class*=" -bottom-"]):not([class~="hidden"]),
     [class~="fixed"][class~="inset-0"][class~="items-end"]:not([class~="hidden"]) > *
   ):not(.vv-pin-exempt) {
   translate: 0 var(--vv-shift);

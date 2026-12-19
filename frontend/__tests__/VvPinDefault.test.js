@@ -45,6 +45,8 @@ describe("vv-pin is the default for bottom-anchored fixed layers", () => {
     ["fixed bottom-0 inset-x-0 z-40", null],
     ["z-40 fixed inset-x-0 bottom-[calc(var(--bottom-inset)+1rem)]", null],
     ["bottom-4 fixed end-4", null],
+    // the old guard matched a negative offset too (`^-?bottom-`)
+    ["fixed -bottom-2 inset-x-0", null],
     ["rounded-t-xl bg-background", "fixed inset-0 z-50 flex items-end justify-center"],
   ])("pins %s", (cls, parent) => {
     expect(el(cls, parent).matches(sel())).toBe(true);
