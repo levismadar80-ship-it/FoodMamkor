@@ -759,13 +759,11 @@ export default function ReviewsSection({
                     <p className="font-body-md font-semibold text-base text-text leading-snug [overflow-wrap:anywhere]">
                       {formatName(review.user_name, anonymousFallback)}
                       {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS) && (
-                        <span
-                          className="ms-2 text-sm font-normal text-fg-muted"
-                          data-testid="review-date"
-                        >
+                        <span className="ms-2 text-sm font-normal text-fg-muted">
                           {/* dir="ltr" on the date alone: on this span it made ms-2 a
-                              left margin, and the date touched the name (MEH-4605). */}
-                          <bdi dir="ltr">{formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}</bdi>
+                              left margin, and the date touched the name (MEH-4605).
+                              The test id sits on the bdi, which carries the dir. */}
+                          <bdi dir="ltr" data-testid="review-date">{formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}</bdi>
                         </span>
                       )}
                     </p>
