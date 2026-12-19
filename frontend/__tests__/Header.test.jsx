@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { renderToString } from "react-dom/server";
+import { renderToString as serializeServerMarkup } from "react-dom/server";
 import Header from "@/components/Header";
 
 const mockLogout = vi.fn();
@@ -172,7 +172,7 @@ describe("Header", () => {
     // own field, it focuses that field (MEH-819's ?focus=1). Against the old
     // code the sheet tests go red (it pushed /producers?focus=1 everywhere).
     it("server search controls are disabled until their client handler is ready", () => {
-      const html = renderToString(<Header />);
+      const html = serializeServerMarkup(<Header />);
       for (const id of ["header-search", "header-search-mobile"]) {
         const button = html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0];
         expect(button).toMatch(/\sdisabled=""/);
