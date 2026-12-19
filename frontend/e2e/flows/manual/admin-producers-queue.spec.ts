@@ -500,7 +500,7 @@ test.describe("admin lockout", () => {
       await stubAdmin(page, { user: c.user });
       await page.goto("/about");
       const trigger = page.getByTestId("bottom-nav").getByRole("button", { name: new RegExp(c.user.name) });
-      await expect(trigger, "control: the account tab never rendered the signed-in name").toBeVisible({ timeout: 15_000 });
+      await expect(trigger, "control: the account tab never rendered the signed-in name").toBeInViewport({ timeout: 15_000 });
       await trigger.click();
       const sheet = page.getByRole("dialog", { name: "חשבון" });
       await expect(sheet).toBeVisible();
