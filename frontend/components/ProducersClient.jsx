@@ -49,7 +49,8 @@ import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useUserCity } from "@/lib/use-user-city";
-import { useUserLocation, setUserLocation } from "@/lib/user-location";
+import { useUserLocation } from "@/lib/user-location";
+import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
@@ -71,7 +72,9 @@ import { useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
+import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
+import { restoreTypedBeforeSubmit } from "@/lib/replay-prehydration-input"; // MEH-4710
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -637,9 +640,9 @@ export default function ProducersClient({
     return () => { mountedRef.current = false; };
   }, []);
 
-  const requestDistanceSort = () => {
+  const requestDistanceSort = async () => {
     if (geoSortPending) return;
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (!canLocate()) {
       showToast.error(tGeo("no_gps"));
       return;
     }
@@ -651,36 +654,31 @@ export default function ProducersClient({
     const release = setTimeout(() => {
       if (mountedRef.current) setGeoSortPending(false);
     }, 15000);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        clearTimeout(release);
-        if (!mountedRef.current) return;
-        setGeoSortPending(false);
-        const { latitude: lat, longitude: lng } = pos.coords || {};
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-          showToast.error(tGeo("gps_unknown"));
-          return;
-        }
-        setUserLocation(lat, lng);
-        applySortRef.current(SORT_DISTANCE);
-      },
-      (err) => {
-        clearTimeout(release);
-        if (!mountedRef.current) return;
-        setGeoSortPending(false);
-        // Never surface GeolocationPositionError.message (English-only,
-        // developer-facing). These strings name no city picker — /producers
-        // has none that sets a sort origin, unlike /map's sort.geo_* copy.
-        const msgs = {
-          1: tGeo("permission_denied"),
-          2: tGeo("position_unavailable"),
-          3: tGeo("timeout"),
-        };
-        showToast.info(msgs[err?.code] ?? tGeo("gps_unknown"));
-        // sortOrder is untouched, so the controlled <select> snaps back.
-      },
+    const fix = await getDeviceFix(
       { timeout: 8000, enableHighAccuracy: true },
+      { shouldKeep: () => mountedRef.current },
     );
+    clearTimeout(release);
+    if (!mountedRef.current) return;
+    setGeoSortPending(false);
+    if ("error" in fix) {
+      if (fix.error === "invalid") {
+        showToast.error(tGeo("gps_unknown"));
+        return;
+      }
+      // Never surface GeolocationPositionError.message. These strings name no
+      // city picker — /producers has none that sets a sort origin, unlike
+      // /map's sort.geo_* copy.
+      const msgs = {
+        denied: tGeo("permission_denied"),
+        unavailable: tGeo("position_unavailable"),
+        timeout: tGeo("timeout"),
+      };
+      showToast.info(msgs[fix.error] ?? tGeo("gps_unknown"));
+      // sortOrder is untouched, so the controlled <select> snaps back.
+      return;
+    }
+    applySortRef.current(SORT_DISTANCE);
   };
 
   const handleChipClick = (key) => {
@@ -784,9 +782,8 @@ export default function ProducersClient({
   // Empty term flows through the same clear-q path as the 🔍 chip ×.
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    // MEH-3153: read the field, not state. Text typed while the page hydrates
-    // can sit in the DOM before React's state hears it (PrehydrationInputReplay
-    // catches up later), and what the visitor sees in the box is what she means.
+    // MEH-4710: restore text React wiped hydrating here; MEH-3153: read the field, not state.
+    restoreTypedBeforeSubmit(e.currentTarget);
     const term = (searchInputRef.current?.value ?? searchInput).trim();
     asTypedRef.current = ""; // MEH-4562: a fresh submit is corrected again
     setSearchInput(term);
@@ -1218,10 +1215,8 @@ export default function ProducersClient({
           chips still render so the user can escape the empty state. */}
       {(counterText || hasActiveChips) && (
         <div className="flex flex-wrap items-center gap-2 mb-4 text-sm" aria-live="polite" data-testid="producers-control-line">
-          {counterText && <span className="text-fg-muted" data-testid="producers-results-counter">{counterText}</span>}
-          {counterText && hasActiveChips && (
-            <span aria-hidden="true" className="text-border">·</span>
-          )}
+          {/* MEH-4709: holds the count's place while a filtered list loads. */}
+          <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={hasActiveChips} />
           {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
               mirrored as a removable tag on /producers — its exit affordance is
               the "הכל" chip or re-tapping the coloured category chip. Only

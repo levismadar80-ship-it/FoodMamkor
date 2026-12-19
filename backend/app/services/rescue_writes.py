@@ -32,6 +32,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.api_errors import api_error_detail
+from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
 from app.schemas.payment_link import reservation_timing  # MEH-3897
 from app.models.models import (
     RESCUE_MAX_QTY_PER_ORDER,
@@ -78,7 +79,7 @@ def new_pickup_code() -> str:
     """A 4-digit code, zero-padded. `secrets`, not `random`: the code is the
     only thing standing between a stranger and someone else's bag at the
     counter, so it must not be predictable from previous codes."""
-    return f"{secrets.randbelow(10000):04d}"
+    return f"{secrets.randbelow(10**PICKUP_CODE_DIGITS):0{PICKUP_CODE_DIGITS}d}"
 
 
 def active_no_shows(db: Session, user: User) -> int:
@@ -193,7 +194,7 @@ def _check_offer_day(body: RescueOfferCreate, today: date) -> None:
     """The bag's day and window against the Israel clock (MEH-3702); 422s."""
     if body.date < today:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "rescue_date_in_past", "אי אפשר לפרסם סל לתאריך שעבר"
             ),
@@ -202,7 +203,7 @@ def _check_offer_day(body: RescueOfferCreate, today: date) -> None:
     # unlisted until its day comes into the window.
     if body.date > reserve_days(today)[1]:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "rescue_date_today_or_tomorrow", "אפשר לפרסם סל רק להיום או למחר"
             ),
@@ -213,14 +214,14 @@ def _check_offer_day(body: RescueOfferCreate, today: date) -> None:
     # miss it. A late-night window that runs into the next day stays allowed.
     if body.pickup_end <= utc_now():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "rescue_pickup_end_passed", "שעת סיום האיסוף כבר עברה"
             ),
         )
     if israel_date(body.pickup_start) < body.date:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "rescue_pickup_hours_wrong_day", "שעות האיסוף צריכות להיות ביום של הסל"
             ),
@@ -282,7 +283,7 @@ def publish_offer(
     # that is not where anyone should stand.
     if location.location_precision != "exact":
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "rescue_pickup_point_needs_address",
                 "נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל",
@@ -374,7 +375,7 @@ def reserve(
     stock; commits."""
     if active_no_shows(db, user) >= NO_SHOW_BLOCK_AT:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail("rescue_two_uncollected_blocked", BLOCKED_DETAIL),
         )
 
@@ -715,7 +716,7 @@ def record_donated(
     leftover = leftover_bags(offer, now)
     if qty > leftover:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=api_error_detail(
                 "rescue_no_show_exceeds_leftover",
                 "אפשר לסמן עד {leftover_bags} סלים שלא נאספו",

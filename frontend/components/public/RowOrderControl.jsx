@@ -22,6 +22,20 @@ import { lineKey, needsChoice, pickedOf, variantsOf } from "@/lib/product-varian
 import { hasOptions } from "@/lib/dish-choice"; // MEH-4572
 
 /**
+ * MEH-4692: where a product is added to the order — the one rule the product
+ * row and the product sheet both read, so they cannot disagree again (the
+ * sheet once ended on «שאלו בוואטסאפ» while the row had «הוספה»).
+ * true  → in the sheet: a size, a flavour or an add-on has to be chosen
+ *         (ProductOrderBlock, one «הוספה» per choice); the row says «בחירה».
+ * false → the product itself, with the stepper below, in the row and at the
+ *         foot of the sheet alike.
+ * @param {any} orderable the product as the order menu has it
+ */
+export function addedInSheet(orderable) {
+  return needsChoice(orderable) || hasOptions(orderable);
+}
+
+/**
  * @param {{
  *   orderable: { id: string, name: string, in_stock: boolean, variants?: { id: string, in_stock: boolean }[] },
  *   picks: Record<string, number>,
@@ -34,7 +48,7 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
   const t = useTranslations("product_variants");
   const variants = variantsOf(orderable);
   // MEH-4572: a dish with add-ons is chosen in the sheet, like a size.
-  if (!needsChoice(orderable) && !hasOptions(orderable)) {
+  if (!addedInSheet(orderable)) {
     // 0 variants: the product itself. 1 variant: that variant, with no choice.
     const only = variants[0];
     const key = lineKey(orderable.id, only?.id);
