@@ -131,10 +131,6 @@ async function signedInState(role) {
     const token = res.ok() ? (await res.json()).access_token : null;
     if (token) {
       state = await api.storageState();
-      // WebKit drops a Secure cookie on plain-http localhost (Chromium keeps
-      // it), and /admin checks the fingerprint cookie: the pilot's WebKit
-      // /admin capture ended on /login without this (#6888).
-      if (BASE.startsWith("http://")) state.cookies = state.cookies.map((c) => ({ ...c, secure: false, sameSite: c.sameSite === "None" ? "Lax" : c.sameSite }));
       state.origins = [{ origin: new URL(BASE).origin, localStorage: [{ name: "token", value: token }] }];
     } else {
       console.log(`pr-screenshots: sign-in as ${role} failed (HTTP ${res.status()}); its pages open signed out`);
@@ -149,11 +145,17 @@ async function signedInState(role) {
 // The demo accounts are shared with the E2E run: a capture only reads. Any
 // write to the API is refused (refresh is how the session renews, so it
 // passes; logout would end the shared session, so it is refused too).
-async function blockWrites(context) {
+async function blockWrites(context, state) {
+  // WebKit keeps no Secure cookie on plain-http localhost (Chromium does), and
+  // /admin checks the __Secure-Fgp cookie: the pilot's WebKit /admin capture
+  // ended on /login (#6888). The API calls carry the session cookies in their
+  // own header, so every browser sends them.
+  const cookie = (state?.cookies ?? []).map((c) => `${c.name}=${c.value}`).join("; ");
   await context.route(/\/api\//, (route) => {
     const req = route.request();
-    if (req.method() === "GET" || req.method() === "HEAD" || req.method() === "OPTIONS") return route.continue();
-    if (/\/api\/auth\/refresh$/.test(new URL(req.url()).pathname)) return route.continue();
+    const headers = cookie ? { ...req.headers(), cookie } : req.headers();
+    if (req.method() === "GET" || req.method() === "HEAD" || req.method() === "OPTIONS") return route.continue({ headers });
+    if (/\/api\/auth\/refresh$/.test(new URL(req.url()).pathname)) return route.continue({ headers });
     return route.abort();
   });
 }
@@ -178,7 +180,7 @@ async function shoot(browserType, name, contextOptions) {
     if (!contexts.has(role)) {
       const storageState = role ? await signedInState(role) : undefined;
       const context = await browser.newContext({ locale: "he-IL", ...contextOptions, storageState });
-      if (role) await blockWrites(context);
+      if (role) await blockWrites(context, storageState);
       contexts.set(role, await context.newPage());
     }
     return contexts.get(role);
