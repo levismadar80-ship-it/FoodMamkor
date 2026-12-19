@@ -28,7 +28,9 @@ BODY = "## What\nx\n\nSkills: hebrew-content-writer, clarify (copy checked by th
 
 @pytest.fixture
 def env(tmp_path):
-    e = dict(os.environ, AGENT_GUARD_DIR=str(tmp_path / "guard"))
+    e = dict(
+        os.environ, AGENT_GUARD_DIR=str(tmp_path / "guard"), PR_SKILLS_GATE_CHANGED=""
+    )
     return e
 
 
@@ -172,3 +174,38 @@ def test_editing_a_pr_is_not_gated(env, tmp_path):
         "tool_input": {"body": BODY},
     }
     assert _run(GATE, upd, env).returncode == 0
+
+
+# --- required skills by changed files (MEH-4731) ---
+
+def _create(tmp_path) -> dict:
+    f = tmp_path / "body.md"
+    f.write_text("Skills: none fit — test\n", encoding="utf-8")
+    return _bash(f"gh pr create --base staging -F {f}")
+
+
+def test_changed_component_without_web_design_guidelines_is_blocked(env, tmp_path):
+    env["PR_SKILLS_GATE_CHANGED"] = "frontend/components/Card.tsx\ndocs/x.md"
+    r = _run(GATE, _create(tmp_path), env)
+    assert r.returncode == 2
+    assert "web-design-guidelines" in r.stderr
+
+
+def test_changed_component_passes_once_the_skill_ran(env, tmp_path):
+    env["PR_SKILLS_GATE_CHANGED"] = "frontend/app/[locale]/page.tsx"
+    _ran(env, "web-design-guidelines")
+    assert _run(GATE, _create(tmp_path), env).returncode == 0
+
+
+def test_migration_needs_privacy_shield_even_if_line_says_not_run(env, tmp_path):
+    env["PR_SKILLS_GATE_CHANGED"] = "backend/alembic/versions/abc_add.py"
+    f = tmp_path / "body.md"
+    f.write_text("Skills: israeli-privacy-shield not run — small\n", encoding="utf-8")
+    r = _run(GATE, _bash(f"gh pr create -F {f}"), env)
+    assert r.returncode == 2
+    assert "israeli-privacy-shield" in r.stderr
+
+
+def test_files_outside_the_policy_need_nothing(env, tmp_path):
+    env["PR_SKILLS_GATE_CHANGED"] = "frontend/components/Card.test.js\nbackend/app/routers/x.py"
+    assert _run(GATE, _create(tmp_path), env).returncode == 0

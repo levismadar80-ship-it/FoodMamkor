@@ -93,6 +93,22 @@ def test_scripts_and_checkers_count_site_wide_but_never_for_a_business(client, d
     assert sum(agent_usage_module._pending.values()) == 0  # flushed site-wide
 
 
+def test_journey_results_are_unchanged_without_business_appearance_counts(client, db):
+    producer = _with_slug(db, make_producer(db, name="מחלבת הגליל"), "galil-dairy")
+    args = {"query": "מחלבת"}
+    ignored = _call(
+        client,
+        "search_businesses",
+        args,
+        user_agent="mehamakor-mcp-journey/1.0 (+https://mehamakor.co.il)",
+    )
+    assert {r["slug"] for r in ignored["results"]} == {"galil-dairy"}
+    assert _rows(db) == {}
+    ordinary = _call(client, "search_businesses", args)
+    assert ordinary == ignored
+    assert _rows(db) == {(producer.id, "shown", "Claude"): 1}
+
+
 def test_a_tool_run_outside_an_mcp_request_counts_nothing(db):
     _with_slug(db, make_producer(db, name="מחלבת הגליל"), "galil-dairy")
     get_business(db, {"slug": "galil-dairy"})

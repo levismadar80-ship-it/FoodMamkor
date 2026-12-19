@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { WaitingBadge } from "@/app/[locale]/admin/producers/AdminProducersTable";
 import { formatDate } from "@/lib/format-date";
 
@@ -11,7 +11,6 @@ vi.mock("next-intl", () => ({
     `${scope}.${key}${vals ? `|${JSON.stringify(vals)}` : ""}`,
 }));
 
-afterEach(cleanup);
 
 function renderBadge(producer) {
   render(<WaitingBadge producer={producer} />);

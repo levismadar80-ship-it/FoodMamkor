@@ -31,9 +31,8 @@ Reuse:
 ## Builder model
 
 Every commit carries a `Builder-Model:` trailer naming the model the session ran
-as. `scripts/checks/builder-model-guard.sh` reads it and fails when it equals the
-adversarial reviewer's pinned model — that collision means the review has no
-evidentiary value, because the model judging the diff is the model that wrote it.
+as. It is a record, not a gate: no check reads it since 16/12 (MEH-1668). The
+independent review is the fresh reviewer subagent of rule 5a.
 
 ```
 Builder-Model: claude-opus-5
@@ -59,7 +58,7 @@ remembering.
 - [ ] The rule-5a fresh reviewer ran on the diff — every finding fixed or answered (its brief carries `/adversarial-review` + the variant that fits)
 - [ ] `.claude/rules/` updated if this PR changed a dependency's behaviour or a build/test/deploy command (a stale rule line is injected into every session — see `.claude/rules/frontend.md` § Maintenance)
 - [ ] Used an existing shared component for every button, field, dialog, heading and empty state this PR adds — checked against the «Shared components» table in `frontend/components/CLAUDE.md`; where none fits, the PR says why
-- [ ] UI change: 375 + 1440 screenshots in `qa-artifacts/MEH-XXXX/`, read by the session (rule 23); preview 390 WebKit + 1280 Chromium (rule 38). Skip for docs-only
+- [ ] UI change: a `Screenshots:` link: the artifact link from the `PR screenshots` comment (390 WebKit + 1280 Chromium, captured by CI) (rules 23, 38). Skip for docs-only
 - [ ] Anything a simulator cannot prove is listed under «סיכון שנותר» — never as a step for a person (MEH-3151)
 - [ ] CHANGELOG.md updated (skip for docs-only PRs)
 - [ ] HANDOFF.md updated with session summary

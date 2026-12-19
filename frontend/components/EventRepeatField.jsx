@@ -16,7 +16,7 @@
 
 import { useTranslations } from "next-intl";
 import Checkbox from "@/components/ui/Checkbox";
-import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 
 /** The most weeks a repeat may run (backend limits.MAX_EVENT_REPEAT_WEEKS). */
 const MAX_REPEAT_WEEKS = 26;
@@ -59,14 +59,14 @@ export default function EventRepeatField({ repeat, until, onRepeatChange, onUnti
         {t("label")}
       </Checkbox>
       {repeat && (
-        <Input
+        <DateField
+          size="md"
           id="repeat_until"
-          type="date"
           label={t("until_label")}
-          helperText={t("until_hint")}
+          helperText={error || t("until_hint")}
+          invalid={Boolean(error)}
           value={until}
-          onChange={(e) => onUntilChange(e.target.value)}
-          error={error}
+          onChange={onUntilChange}
         />
       )}
     </div>

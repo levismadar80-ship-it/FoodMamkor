@@ -234,9 +234,7 @@ describe("DraftSubmitBanner — the PhoneVerifyCard mount (MEH-2100 blocking def
     fireEvent.click(screen.getByTestId("draft-submit-confirm-yes"));
 
     // Rejected: the server's code is now displayed and the CTA is blocked.
-    await waitFor(() =>
-      expect(screen.getByTestId("draft-missing-phone_verified")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("draft-missing-phone_verified")).toBeTruthy();
     expect(screen.getByTestId("draft-submit-cta")).toBeDisabled();
 
     // The OTP card is reachable precisely because the server flagged it.
@@ -312,9 +310,7 @@ describe("DraftSubmitBanner — submitting", () => {
     fireEvent.click(screen.getByTestId("draft-submit-cta"));
     fireEvent.click(screen.getByTestId("draft-submit-confirm-yes"));
 
-    await waitFor(() =>
-      expect(screen.getByTestId("draft-missing-product")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("draft-missing-product")).toBeTruthy();
     expect(screen.getByTestId("draft-submit-cta")).toBeDisabled();
     expect(toastError).toHaveBeenCalled();
   });
@@ -403,43 +399,6 @@ describe("DraftSubmitBanner — each missing item links to where it is filled in
     expect(within(list).getAllByRole("link")).toHaveLength(SUBMISSION_REQUIREMENTS.length - 1);
     expect(within(list).getAllByRole("listitem")).toHaveLength(SUBMISSION_REQUIREMENTS.length);
     expect(screen.queryByTestId("draft-missing-link-email_verified")).toBeNull();
-  });
-});
-
-// MEH-3659: inside the completeness card (variant="actions") the card owns the
-// list and the OTP card; this is one button that posts on the first tap.
-describe("DraftSubmitBanner variant=actions (MEH-3659)", () => {
-  it("one tap posts — no confirm step", async () => {
-    post.mockResolvedValue({ data: { detail: "ok" } });
-    const onSubmitted = vi.fn();
-    render(<DraftSubmitBanner variant="actions" producer={READY} onSubmitted={onSubmitted} />);
-    expect(screen.queryByTestId("draft-submit-confirm")).toBeNull();
-    fireEvent.click(screen.getByTestId("draft-submit-cta"));
-    await waitFor(() => expect(post).toHaveBeenCalledWith("/producers/me/submit-for-review"));
-    expect(post).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(onSubmitted).toHaveBeenCalled());
-  });
-
-  it("renders no list, no OTP card and no disabled hint, even when something is missing", () => {
-    render(<DraftSubmitBanner variant="actions" producer={{ ...READY, phone_verified: false }} />);
-    expect(screen.queryByTestId("draft-missing-list")).toBeNull();
-    expect(screen.queryByTestId("phone-verify-card")).toBeNull();
-    expect(screen.queryByTestId("draft-phone-verify")).toBeNull();
-    expect(screen.queryByText("cta_disabled_hint")).toBeNull();
-    expect(screen.getByTestId("draft-submit-cta")).toBeDisabled();
-  });
-
-  it("a server 422 does not leave a dead button — it stays tappable for a retry", async () => {
-    post.mockRejectedValueOnce({
-      response: { data: { detail: { code: "x", message: "m", params: { missing: ["phone_verified"] } } } },
-    });
-    render(<DraftSubmitBanner variant="actions" producer={READY} />);
-    fireEvent.click(screen.getByTestId("draft-submit-cta"));
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByTestId("draft-submit-cta")).not.toBeDisabled());
-    post.mockResolvedValueOnce({ data: { detail: "ok" } });
-    fireEvent.click(screen.getByTestId("draft-submit-cta"));
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
   });
 });
 

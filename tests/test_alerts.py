@@ -24,7 +24,7 @@ from app.models import AlertLog, Favorite, FavoriteAlert
 from app.routers.alerts import fire_alerts
 from app.schemas.schemas import AlertContent
 
-_SUB = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "x", "auth": "y"}}
+_SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": {"p256dh": "x", "auth": "y"}}
 
 
 def _favorite(db, user, producer):

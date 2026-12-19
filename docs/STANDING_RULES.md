@@ -170,8 +170,7 @@ load only then (code.claude.com/docs/en/memory). So:
 - **Thread model (30/11).** New threads start on Opus. A light thread that
   will not commit to the repo (a message draft, a photo swap, an admin edit
   of a business page, Linear cleanup, screenshots, research) may start on
-  Sonnet. A thread that may commit starts on Opus (`builder-model-guard.sh`
-  rejects a commit by the reviewer's model). Subagents:
+  Sonnet. A thread that may commit starts on Opus. Subagents:
   [model-routing.md](../.claude/rules/model-routing.md).
 - **Fix obvious mistakes, then report (02/12).** E.g. a business in the wrong
   category. Ask only when the right value is unclear or it changes the
@@ -199,13 +198,46 @@ load only then (code.claude.com/docs/en/memory). So:
   hands back the conclusion. A repeated edit is a codemod, not file-by-file
   hand edits. Only the tests the change touches, then one full run before the
   PR. One CI check at the time the run should end, not every few minutes.
-- **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
-  reviewer run, evidence lines in the body) gets the label `merge-queue`, set
-  last, after the rule-38 self-check (reviewer, evidence lines, rule-40 E2E
-  quote), because Mergify checks only the required gates. Mergify (`.mergify.yml`) merges
-  it into staging when its required checks are green, one PR at a time. It
-  does not fix conflicts: a PR that conflicts leaves the queue, and its own
-  thread merges staging in and pushes once. Releases to main stay manual.
+- **The same change in more than 5 files starts with a script (Sapir
+  16/12/2026, «תכתוב את זה ככלל קבוע»).** On 15/12 a date-field migration
+  changed about 40 test files one by one in about 50 minutes; a script would
+  have taken minutes. Big sites work this way: Google's large-scale changes
+  are made by tools (ClangMR, Rosie), not by hand (Software Engineering at
+  Google, ch. 22); Facebook wrote jscodeshift for it; Airbnb's 3,500-file test
+  migration (2025) and current practice run a deterministic codemod first and
+  hand only what it could not do to a model.
+  1. Before the plan, count the blast radius: `grep` the call sites and the
+     tests that touch them, and write the number in the plan.
+  2. More than 5 files with one shape of change → a script. A transform that
+     can come back goes in `scripts/codemods/` (house style:
+     `button.mjs`); a one-off goes in the scratchpad. A subagent gets the
+     script, not a list of files.
+  3. Replacing a component that tests drive → write the shared test helper
+     first, then switch the tests to it by script.
+  4. Run the script, then fix by hand (or a light model) only what it
+     reported as not done, and say the two counts.
+  5. Quick gates before slow ones: `bash scripts/checks/run-all.sh` and
+     `python scripts/test_related.py` before the full suite.
+  6. Long commands (build, full suite, guards) run in the background, side by
+     side, while the session does the next step.
+  7. Build locally with the env CI uses (`NEXT_PUBLIC_API_URL`, see
+     `pr-checks.yml`), or the run fails on env validation and is wasted.
+- **Merge queue (MEH-4440; batches since 13/12, Sapir «מאשרת. הכל», root
+  fix 16/12 «אני רוצה פתרון שורשי»):** prepare fixes in parallel. Group only
+  dependent changes in a small integration PR and record its member PRs and
+  heads. Before queueing, rule 38's self-check is complete (reviewer, evidence
+  lines) and the PR's own required checks (`CI gate`, `Deploy gate`,
+  `Staging health`, `Repo guards`) are green on its head. Apply `merge-queue`
+  last. Mergify then tests up to 5 queued PRs together on one
+  `mergify/merge-queue/*` draft PR, on top of the current `staging` tip, and
+  runs the full E2E (WebKit core included) once for that batch; it merges
+  them only when `Staging health`, `CI gate`, `Deploy gate`, `E2E gate` and
+  `Repo guards` are green there. A red batch is split until the PR that broke it leaves the
+  queue; that thread quotes the failing run (rule 40) and fixes it. One batch
+  runs at a time (`.mergify.yml`). If a conflict arises, the owning thread
+  merges the new base in, pushes once and verifies the new checks before
+  requeueing. Keep all approval holds above. Verify each member landed before
+  closing it. Releases to main stay manual.
 - **Stale CI runs are cancelled without asking (Sapir 15/12/2026, every
   account).** When the Actions queue is slowing merges, a thread cancels the
   queued `PR Checks`, `Deploy` and `E2E Tests` runs whose commit is no longer
@@ -285,7 +317,7 @@ These are the cross-cutting rules:
 - **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
   personal number; use the business channels (WhatsApp Business, Instagram
-  meha_makor, Facebook page «מהמקור») (02/12).
+  mehamakor (meha_makor until 18/12), Facebook page «מהמקור») (02/12).
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
   the skill's limit. Ramp up gradually; stop at the first Meta warning.
@@ -328,6 +360,18 @@ These are the cross-cutting rules:
   design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).
 
 ## Switching between accounts (Sapir, 09/12/2026)
+
+**Home account (Sapir 16/12/2026).** Account A (the one that runs the
+scheduled checks, «חשבון א׳» in `docs/ops/recurring-checks.md`) is the home:
+every scheduled task, the main project, its memory and its environment live
+there. Account B («מהמקור של ספיר») is overflow only, for plain threads when
+A's quota runs out: no recurring scheduled tasks, nothing kept only there.
+The move list is `docs/ops/scheduled-tasks-account-b.md` «Moving to the home
+account». Where to look: what runs on a schedule → `recurring-checks.md`;
+what is to do → Linear; rules → this file.
+No thread creates a recurring Claude scheduled task: a recurring check is
+code that runs on a clock and opens an issue only on a finding
+(`.claude/rules/workflow.md` rule 49).
 
 Each account has its own project memory, project files, threads, scheduled
 tasks, environment and Claude docs. The other account sees none of them.

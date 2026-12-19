@@ -225,15 +225,6 @@
       "audit_verdict": "approved",
       "notes": "Audited MEH-402. Full body + 7 reference/*.md files (808 lines total) scanned — all clean. Chain root: instructs MUST-run of teach-impeccable when no design context exists. Author: Paul Bakaus. Chain root for 17 of 21 pbakaus/impeccable skills. Integrity of this skill protects all chained skills — manually re-audit periodically (lock file drift detection closed by MEH-420)."
     },
-    "grill-me": {
-      "source": "mattpocock/skills",
-      "author_verified": false,
-      "last_audit_date": "2026-11-09",
-      "audit_verdict": "approved",
-      "notes": "Audited MEH-1053 (upstream d574778f, skills/productivity/grill-me, SHA256 6189dfce...eba54). Single 147-byte SKILL.md, disable-model-invocation: true. Zero network/exec/secret/injection/write patterns. FINDING: body is one chained reference — 'Run a /grilling session' — and the grilling skill is NOT installed; dead pointer, inert today. Any future skill named 'grilling' re-activates it and MUST be audited before install (MEH-422 Class A dead-pointer class). RESOLVED (MEH-1067, 2026-07-09): 'grilling' fetched from the same upstream (d574778f), audited clean, and installed at .claude/skills/grilling/ (since MEH-1055: .agents/skills/grilling/, mounted by symlink) — dead pointer no longer inert, /grill-me is now functional. RE-AUDIT MEH-1055 (2026-11-09): content unchanged since install (one commit, fe04fbfc4); prose only, one line chaining to /grilling. Clean. Moved to .agents/skills/ + symlink and hash-locked.",
-      "allowed_shell_invocations": [],
-      "allowed_network_hosts": null
-    },
     "grilling": {
       "source": "mattpocock/skills",
       "author_verified": false,
@@ -296,13 +287,6 @@
       "audit_verdict": "approved",
       "notes": "MEH-401 audit clean. Single-class NETWORK warning: Reference Links table contains https:// documentation URLs. No scripts. No exec, secret, or injection patterns. Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline)."
     },
-    "hebrew-tailwind-preset": {
-      "source": "skills-il/localization",
-      "author_verified": false,
-      "last_audit_date": "2026-04-30",
-      "audit_verdict": "approved",
-      "notes": "MEH-401 audit clean. Zero pattern classes. Pure Tailwind CSS RTL documentation, no scripts. Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline)."
-    },
     "israeli-accessibility-compliance": {
       "source": "skills-il/localization",
       "author_verified": false,
@@ -328,13 +312,6 @@
       "audit_verdict": "approved",
       "notes": "Audited MEH-400. Borderline-but-cleared: skill creates a NEW capability (local security audit) but does not exfiltrate. secrets-scanner.sh uses grep -rnP on user's project; output stays local stdout. security-audit-checklist.py reads files via pathlib.Path.read_text() and reports findings; standard-library only. The 16 'exec' pattern hits were regex DETECTORS for eval(/exec( in user code (scanner finding eval, not USING eval). Suggests external tools (TruffleHog/Gitleaks/Snyk/Trivy) as user-runs, not auto-invoked. User-invoked only — output stays local by design. Re-audit required if upstream author adds network reporting in future versions."
     },
-    "israeli-cyber-regulations": {
-      "source": "skills-il/security-compliance",
-      "author_verified": false,
-      "last_audit_date": "2026-04-30",
-      "audit_verdict": "approved",
-      "notes": "Audited MEH-400. Pure regulatory framework documentation (INCD, BoI 361/357/364, ISA, MOH, MALMAB). No scripts."
-    },
     "israeli-ecommerce-compliance": {
       "source": "skills-il/security-compliance",
       "author_verified": false,
@@ -348,13 +325,6 @@
       "last_audit_date": "2026-04-30",
       "audit_verdict": "approved",
       "notes": "Audited MEH-400. Pure privacy-law docs + interactive compliance assessment script (security-level determination, registration check, checklist generator). Standard-library only (argparse, json, sys, datetime). compliance_checker.py --output uses user-supplied path directly (no slug derivation; different code-shape from MEH-398's --project-name pattern). Not the same finding-class — clean."
-    },
-    "israeli-ui-design-system": {
-      "source": "skills-il/localization",
-      "author_verified": false,
-      "last_audit_date": "2026-04-30",
-      "audit_verdict": "approved",
-      "notes": "MEH-401 audit clean. Single-class NETWORK: https://fonts.googleapis.com in CSS @import code block example. No scripts. No exec, secret, or injection patterns. Anonymous author — manual review required (Snyk ToxicSkills 13.4% baseline)."
     },
     "launch-strategy": {
       "source": "coreyhaines31/marketingskills",
@@ -564,13 +534,6 @@
       "audit_verdict": "approved",
       "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
     },
-    "ui-ux-pro-max": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "author_verified": false,
-      "last_audit_date": "2026-05-01",
-      "audit_verdict": "approved",
-      "notes": "Active design tool. Python scripts (core.py 253 LOC, search.py 114 LOC, design_system.py 1067 LOC) manually audited in MEH-397 — no network, no subprocess, no os.environ, no eval/exec, no credential handling. Writes to user CWD via persist_design_system() are intentional (design system output). Path traversal hardening completed in MEH-398 (sanitized regex via _sanitize.py + 10 unit tests). MEH-404 closes F-3/F-4/F-7 (collapse multi-hyphens + cap 64 + trim ends; pipeline strip→collapse→cap→trim). MEH-423 locked into skills-lock.json (source: nextlevelbuilder/ui-ux-pro-max-skill, MIT license, sourceType: github, computedHash anchor). Layout migrated to .agents/skills/ + symlink from .claude/skills/ to match all other skills. F-13 (mkdir collision) + F-14 (symlink follow on persist) documented in .claude/rules/skills.md as inherited threat-model items."
-    },
     "resolve-conflicts": {
       "source": "local",
       "author_verified": false,
@@ -667,6 +630,24 @@
       "last_audit_date": "2026-12-15",
       "audit_verdict": "approved",
       "notes": "vercel-labs/agent-skills @18e8440 (MIT, README «License: MIT»). SKILL.md + references/command.md, a snapshot of vercel-labs/web-interface-guidelines command.md pinned to 434b7f9, SHA-256 d246b026… verified equal to upstream 15/12. The skill tells the agent to read the bundled file and «Do not fetch rules from the network». Its «Updating» section shows gh/curl lines for a human maintainer: documentation, not executed. No scripts, no env reads. Read end to end 15/12/2026 (MEH-4467, Sapir asked for Vercel's checks).",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "next-performance": {
+      "source": "vercel/next.js",
+      "author_verified": false,
+      "last_audit_date": "2026-12-16",
+      "audit_verdict": "review_needed",
+      "notes": "Pinned vercel/next.js @c6585fe7, MIT, one Markdown file. No scripts; guidance remains advisory and review_needed. It suggests an unpinned sibling skill installation; do not execute it. Rule 43 prohibits skill-driven sandbox escalation, network/install, private data access, or transmission; use separately authorized local tooling only.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "next-bundle-optimizer": {
+      "source": "vercel/next.js",
+      "author_verified": false,
+      "last_audit_date": "2026-12-16",
+      "audit_verdict": "review_needed",
+      "notes": "Pinned vercel/next.js @c6585fe7, MIT, four Markdown files. No scripts; guidance remains advisory and review_needed. Upstream directs running outside restricted sandbox on local-binding failure and suggests unpinned sibling installation; neither is authorized. Rule 43 overrides these instructions: report isolated-runtime blockers rather than bypassing, use only separately authorized local tooling/synthetic artifacts.",
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
     },

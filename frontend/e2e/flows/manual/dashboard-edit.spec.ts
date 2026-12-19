@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
+import { signInAs } from "../_real-session";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
 // Unstubbed, it reaches Railway staging on a staging push, where ordering is on,
@@ -149,9 +150,7 @@ type Opts = {
 
 async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   const { profile = FILLED, profileStatus = 200, role = "producer" } = opts;
-  await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
-  });
+  await signInAs(page, role === "admin" ? "admin" : role === "consumer" ? "consumer" : "producer");
   await page.route("**/auth/me", (route) =>
     route.fulfill({
       status: 200,
@@ -553,6 +552,12 @@ test.describe("edit tab — bio card", () => {
   // MT:MEH-1157:1 — a dead session redirects instead of parking on a spinner.
   test("a 401 on the profile fetch redirects to /login, showing no form", async ({ page }) => {
     await stubEdit(page, { profileStatus: 401 });
+    // MEH-4707: this test WANTS the session to end. Say so by answering the
+    // refresh with the backend's verdict; unstubbed, the fixture's guard fails
+    // any fake-token refresh (it reads one as a session ending by accident).
+    await page.route("**/api/auth/refresh", (route) =>
+      route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ detail: "expired" }) }),
+    );
     await page.goto("/producer/dashboard/edit");
 
     await page.waitForURL(/\/login/, { timeout: 15_000 });

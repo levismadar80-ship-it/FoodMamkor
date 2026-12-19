@@ -5,6 +5,7 @@
 // /product-orders/custom; the status page names it and shows no «0 ₪».
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -68,7 +69,10 @@ describe("the custom request form", () => {
 
   /** @param {Record<string, string>} values */
   const fill = (values) => {
-    for (const [id, value] of Object.entries(values)) fireEvent.change(screen.getByTestId(id), { target: { value } });
+    for (const [id, value] of Object.entries(values)) {
+      if (id === "custom-request-day") pickDate(screen.getByTestId(id), value);
+      else fireEvent.change(screen.getByTestId(id), { target: { value } });
+    }
   };
   const open = () => {
     render(wrap(<CustomRequestRow producer={producer()} menu={null} />));
@@ -96,7 +100,7 @@ describe("the custom request form", () => {
     render(wrap(<CustomRequestRow producer={producer()} />));
     fireEvent.click(screen.getByTestId("custom-request-open"));
     const day = customDayBounds(LEAD).min;
-    fireEvent.change(screen.getByTestId("custom-request-day"), { target: { value: day } });
+    pickDate(screen.getByTestId("custom-request-day"), day);
     fireEvent.change(screen.getByTestId("custom-request-guests"), { target: { value: "40" } });
     fireEvent.change(screen.getByTestId("custom-request-text"), { target: { value: "עוגת שוקולד ליום הולדת" } });
     fireEvent.change(screen.getByTestId("custom-request-name"), { target: { value: "דנה לוי" } });

@@ -23,7 +23,13 @@ _CLASSES = {
     and getattr(cls, "name", None)
 }
 # Fields that fill a URL button, not the body (see each class's to_components).
-_BUTTON_ONLY_FIELDS = {"favorite_alert_he_v1": {"url_path"}}
+_BUTTON_ONLY_FIELDS = {
+    "favorite_alert_he_v1": {"url_path"},
+    # MEH-4467: the quick-reply button's payload (the order id), not a body var.
+    "product_order_tomorrow_v3": {"payload"},
+    # MEH-4467: v4's two quick-reply buttons' payloads (arrive:/cant:).
+    "product_order_tomorrow_v4": {"payload", "cant_payload"},
+}
 
 ROUND_1 = {
     "product_order_new_v1": (
