@@ -41,7 +41,7 @@ _DEAD_LINK = api_error_detail(
     "הקישור הזה כבר לא פעיל. אפשר לעדכן את שעות החג מלוח הבקרה.",
 )
 # Same words as the video route's «בית עסק לא נמצא», so its code is reused.
-_NO_BUSINESS = api_error_detail("video_business_not_found", "בית עסק לא נמצא")
+_NO_BUSINESS = api_error_detail("business_not_found", "בית עסק לא נמצא")
 # DRAFT copy, pending Sapir's word-for-word approval (rule 22).
 _CANNOT_SAVE = api_error_detail(
     "holiday_hours_cannot_save",
