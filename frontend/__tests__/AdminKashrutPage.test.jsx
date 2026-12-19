@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import { FreshSwr } from "./helpers/fresh-swr";
 import he from "../messages/he.json";
@@ -59,6 +60,7 @@ vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 // MEH-4254: the package-stamp section has its own test (AdminPackagingStamps.test.jsx).
 vi.mock("@/components/admin/AdminPackagingStamps", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => ({
+  CalendarBlank: (props) => <span {...props} />,
   ArrowSquareOut: (props) => <span {...props} />,
   StarOfDavid: (props) => <span {...props} />,
   X: (props) => <span {...props} />,
@@ -241,9 +243,7 @@ describe("AdminKashrutPage — decision wiring", () => {
     expect(decisionPosts()).toEqual([]);
     const submit = within(approvePanel()).getByRole("button", { name: K.approve_modal.submit });
     expect(submit).toBeDisabled();
-    fireEvent.change(within(approvePanel()).getByLabelText(K.approve_modal.date_label), {
-      target: { value: "2027-03-31" },
-    });
+    pickDate(within(approvePanel()).getByLabelText(K.approve_modal.date_label), "2027-03-31");
     fireEvent.click(within(approvePanel()).getByRole("button", { name: K.approve_modal.submit }));
     await waitFor(() => expect(decisionPosts()).toHaveLength(1));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/kashrut/k1/approve", { expires_on: "2027-03-31" });
@@ -264,9 +264,7 @@ describe("AdminKashrutPage — decision wiring", () => {
     apiMock.state.postError = { response: { data: { detail: "התעודה פגה" } } };
     await renderWith([REQUEST]);
     fireEvent.click(screen.getByRole("button", { name: K.actions.approve }));
-    fireEvent.change(within(approvePanel()).getByLabelText(K.approve_modal.date_label), {
-      target: { value: "2027-03-31" },
-    });
+    pickDate(within(approvePanel()).getByLabelText(K.approve_modal.date_label), "2027-03-31");
     fireEvent.click(within(approvePanel()).getByRole("button", { name: K.approve_modal.submit }));
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("התעודה פגה"));
     expect(toastMock.success).not.toHaveBeenCalled();

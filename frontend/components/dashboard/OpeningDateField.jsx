@@ -26,7 +26,7 @@ import { israelToday } from "@/lib/israel-date";
 import { useNow } from "@/lib/use-israel-today";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
-import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -81,16 +81,16 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
         <label htmlFor="opening-date" className="text-sm text-fg-muted whitespace-nowrap">
           {t("opening_date_label")}
         </label>
-        <Input inline size="sm"
+        <DateField
+          size="sm"
+          block={false}
           id="opening-date"
-          type="date"
           value={value}
           // Israel's today, as the vacation field (MEH-1983).
           min={today}
-          onChange={(e) => { setValue(e.target.value); setError(""); }}
-          dir="ltr"
-          aria-invalid={error ? "true" : undefined}
-          aria-describedby={error ? "opening-date-error" : "opening-date-hint"}
+          onChange={(v) => { setValue(v); setError(""); }}
+          invalid={Boolean(error)}
+          describedBy={error ? "opening-date-error" : "opening-date-hint"}
         />
         {soon && (
           <IconButton
