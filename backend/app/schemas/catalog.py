@@ -146,7 +146,7 @@ DeliveryDaysField = Annotated[
 
 # --- Delivery Area ---
 class DeliveryAreaCreate(BaseModel):
-    city: str
+    city: str = Field(..., max_length=CITY_MAX)
     min_order: int | None = None
     # MEH-1644: whitelist (DELIVERY_DAYS) on the write path. Every row-write
     # flows through this schema — ProducerRegister.delivery_areas (auth.py
@@ -568,7 +568,7 @@ class ProducerLocationCreate(BaseModel):
     """
 
     kind: _LOCATION_KIND
-    label: str | None = None
+    label: str | None = Field(default=None, max_length=200)
     city: str | None = Field(None, max_length=100)
     # MEH-1626 chunk 1: these two were the 🔴 public asymmetry — the same
     # address/phone pair is validated on ProducerRegister but was raw here,
@@ -631,7 +631,7 @@ class ProducerLocationUpdate(BaseModel):
     precedent, producer_me.py:1109). Sending `label: ""` clears the label."""
 
     kind: _LOCATION_KIND | None = None
-    label: str | None = None
+    label: str | None = Field(default=None, max_length=200)
     city: str | None = Field(None, max_length=100)
     # MEH-1626 chunk 1: parity with the Create twin above. `exclude_unset=True`
     # at producer_me.py:1291 means a supplied-but-emptied value still reaches
@@ -944,7 +944,9 @@ class ProductCreate(BaseModel):
     cost_materials_agorot: int | None = Field(None, ge=0, le=1_000_000)
     cost_labour_agorot: int | None = Field(None, ge=0, le=1_000_000)
     description: SanitizedDescriptionField | None = None
-    price_range: str | None = None  # legacy: removal tracked in MEH-295 follow-up
+    price_range: str | None = Field(
+        default=None, max_length=50
+    )  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)
     # MEH-2924: optional. No price = «מחיר משתנה לפי עונה» on the page, derived
     # from price_min IS NULL (Sapir 11/11, option א — no column, no migration;
@@ -1042,7 +1044,9 @@ class ProductUpdate(BaseModel):
     cost_materials_agorot: int | None = Field(None, ge=0, le=1_000_000)
     cost_labour_agorot: int | None = Field(None, ge=0, le=1_000_000)
     description: SanitizedDescriptionField | None = None
-    price_range: str | None = None  # legacy: removal tracked in MEH-295 follow-up
+    price_range: str | None = Field(
+        default=None, max_length=50
+    )  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)
     price_min: Decimal | None = Field(None, ge=Decimal("1"), le=Decimal("10000"))
     price_max: Decimal | None = Field(None, ge=Decimal("1"), le=Decimal("10000"))
