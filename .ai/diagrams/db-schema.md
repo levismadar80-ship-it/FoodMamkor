@@ -501,6 +501,7 @@ erDiagram
         timestamptz scheduled_for "12:00 Israel; one queued or published post per Israel day"
         timestamptz consent_at "copy of the consent the post was made under"
         string published_via "metricool, meta; set with published_at"
+        timestamptz approved_at "MEH-3327: Sapir's tap; only an approved post is published by the site"
     }
 
     catalog_sync_runs {

@@ -228,6 +228,7 @@ files = [
     "app/schemas/social_consent.py",  # MEH-3326
     "app/services/social_consent.py",  # MEH-3326
     "app/services/social_post_queue.py",  # MEH-3327
+    "app/services/social_publisher.py",  # MEH-3327
     "app/routers/admin_social_posts.py",  # MEH-3327
     "app/schemas/social_posts.py",  # MEH-3327
     "app/schemas/product_order_owner_add.py",  # MEH-4518
