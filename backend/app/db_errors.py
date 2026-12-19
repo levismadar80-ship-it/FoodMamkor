@@ -25,6 +25,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.api_errors import api_error_detail
+from app.problem_details import as_problem
 
 log = logging.getLogger(__name__)
 
@@ -65,4 +66,6 @@ async def data_error(request: Request, exc: Exception) -> Response:
             "text_too_long_plain",
             "השמירה לא הושלמה: אחד השדות ארוך מדי. צריך לקצר אותו ולשמור שוב.",
         )
-    return JSONResponse(status_code=422, content={"detail": detail})
+    return as_problem(
+        request, JSONResponse(status_code=422, content={"detail": detail})
+    )
