@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-92 tables, 1138 columns.
+92 tables, 1139 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -90,7 +90,7 @@
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 45 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 46 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
@@ -1924,6 +1924,7 @@
 | `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
 | `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `arrival_confirmed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `channel` | `VARCHAR(10)` | yes |  |  | orders |
