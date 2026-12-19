@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-93 tables, 1151 columns.
+94 tables, 1163 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -25,6 +25,7 @@
 | `admin_recovery_codes` | 5 | users |
 | `admin_settings` | 3 | — |
 | `agent_usage_daily` | 5 | — |
+| `ai_visibility_runs` | 12 | producers |
 | `alembic_lineage` | 2 | — |
 | `alert_log` | 6 | producers, users |
 | `billable_events` | 13 | producers |
@@ -202,6 +203,28 @@
 | `kind` | `VARCHAR(10)` | NOT NULL |  | PK | not-personal |
 | `name` | `VARCHAR(60)` | NOT NULL |  | PK | not-personal |
 | `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+
+### `ai_visibility_runs`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `status` | `VARCHAR(20)` | NOT NULL | app: `'running'` |  | business |
+| `questions` | `JSONB` | NOT NULL | app: `list()` |  | business |
+| `results` | `JSONB` | NOT NULL | app: `list()` |  | business |
+| `summary` | `JSONB` | yes |  |  | business |
+| `gemini_calls` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `claude_calls` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `error` | `VARCHAR(300)` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `finished_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+
+**Indexes**
+
+- `ix_ai_visibility_runs_created_at` (created_at)
+- `ix_ai_visibility_runs_producer_id` (producer_id)
 
 ### `alembic_lineage`
 

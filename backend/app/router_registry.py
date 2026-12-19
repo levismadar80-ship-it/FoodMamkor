@@ -8,6 +8,7 @@ from app.routers import (
     admin_draft_merge,
     admin_owned_merge,
     admin_experiences,
+    admin_ai_visibility,
     admin_checklist,
     admin_extra,
     admin_kashrut,
@@ -324,6 +325,13 @@ def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
     app.include_router(newsletter_one_click.router)  # MEH-4210 one-click
 
 
+def _include_admin_checklist_and_ai_visibility(app: FastAPI) -> None:
+    """Kept together so register_routers stays under the statement cap
+    (PLR0915); order is unchanged: checklist, then the AI-visibility test."""
+    app.include_router(admin_checklist.router)
+    app.include_router(admin_ai_visibility.router)  # AI-visibility test
+
+
 def _include_moderated_owner_edits(app: FastAPI) -> None:
     """Owner edits that wait for an admin before they reach the page."""
     # MEH-1872: the re-moderated name-change route. Deliberately NOT part of
@@ -412,7 +420,7 @@ def register_routers(app: FastAPI) -> None:
     _include_group_buys(app)
     app.include_router(alerts.router)
     _include_admin_kashrut_and_campaigns(app)
-    app.include_router(admin_checklist.router)
+    _include_admin_checklist_and_ai_visibility(app)
     app.include_router(health.router)
     app.include_router(system.router)
     app.include_router(holiday_mode.router)
