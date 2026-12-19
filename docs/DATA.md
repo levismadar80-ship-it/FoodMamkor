@@ -877,6 +877,22 @@ producer_posts (
 -- favorite_alerts.notify_new_post bool NOT NULL DEFAULT true (7th alert type).
 ```
 
+### Business push subscriptions (new-order Web Push — MEH-4650)
+
+```sql
+business_push_subscriptions (
+  id uuid PK,
+  producer_id FK → producers.id ON DELETE CASCADE,  -- indexed
+  user_id     FK → users.id     ON DELETE CASCADE,  -- indexed; owner or order staff who turned it on
+  endpoint text NOT NULL UNIQUE,                    -- the browser's push-service URL
+  subscription jsonb NOT NULL,                      -- {endpoint, keys: {p256dh, auth}}
+  created_at, updated_at
+  -- At most MAX_PUSH_DEVICES (20) per business. A row is deleted when the
+  -- push service answers 404/410. Read at send time joined to users /
+  -- producer_staff: a revoked staff member's browser hears nothing.
+)
+```
+
 ### Analytics (feature/producer-analytics, April 2026)
 
 ```sql
@@ -1244,6 +1260,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-3932 — how many days ahead a product must be ordered (Fischgrund bakery, 27/11/2026):** `products.lead_days` (above), migration `e3b7d1f5a9c2`, expand-only. The pickup's day **on the Israel clock** must be at least today + `lead_days` (`app/services/product_lead_days.py::days_ahead`); `POST /product-orders` answers **409** «את «{product}» צריך להזמין לפחות {N ימים} מראש. צריך לבחור מועד מאוחר יותר או להסיר מההזמנה» otherwise, naming the first such line. It adds to the business-wide `lead_time_hours`, which still drops slots for every product. `PUT /producers/me/products/{id}/ordering` takes `lead_days` (1..30 or null since MEH-4012, 1..7 before; omitted = keep; slots are offered for 14 days, or a week past the longest `lead_days` on the menu, at most 60: `app/services/product_order_slots.py::horizon_days`, migration `f4b8d2a6c1e9`), `GET /producers/me/products/ordering` and each product of `GET /producers/{id}/order-menu` carry it, and the order sheet offers only slots that far off (`frontend/lib/product-weekdays.js::takesSlot`). A time the business proposes herself (`ProposeChangeIn`) is not checked. The assistant chat gets `order_days_ahead`.
 > **MEH-3962 — «סיכום החודש» (09/12/2026):** `GET /producers/me/product-orders/month?month=YYYY-MM` (`routers/product_order_month_report.py`, behind `PRODUCT_ORDERS_ENABLED`, 30/min, `no-store`, the owner only via `require_producer`; a bad month → 422 «חודש לא תקין», as billing) → `{month, orders, total_agorot, received_agorot, cost_agorot|null, left_agorot|null, without_cost, payments:[{paid_on, customer_name, order_day, method, amount_agorot}]}`. Orders by `slot_start` in the Israel month (`billing_summary.Month`), declined / cancelled / expired / no-show left out; `total_agorot` is what the buyers pay (goods + delivery); cost and left add up `order_margin` of the orders that have one, the rest are counted in `without_cost`. Payments by `paid_on` in the month, whichever month the order is in (cash basis, as an עוסק פטור reports income). No phone in the rows. No schema change. **MEH-4575 (10/12/2026):** the answer adds `channels: {qr, wa, ig, fb, other}`, the month's counted orders with `source = 'site'` by `product_orders.channel` (NULL → other); orders the business typed are not in it. The column is new (migration `7d2e4c6a8b10`, expand-only, nullable, CHECK `qr|wa|ig|fb`), written once by `product_order_create` from `POST /product-orders`'s optional `channel` (lower-cased; an unknown value is stored as NULL, never a 422) and NULL on an owner order.
+
+> **MEH-4650 — new-order Web Push (17/12/2026):** `POST|GET|DELETE /producers/me/push-subscription` (`routers/business_push.py`, behind `PRODUCT_ORDERS_ENABLED`; the owner or active order staff via `require_order_access`; POST/DELETE 30/hour). POST body = the browser's `PushSubscription.toJSON()` (`endpoint` https ≤ 2048, `keys.p256dh`, `keys.auth` base64url; `expirationTime` accepted and dropped) → `{subscribed: true}`; the same endpoint again updates its keys; a 21st browser → 409 (Hebrew, `MAX_PUSH_DEVICES`). GET `?endpoint=sha256:<hex>` → `{subscribed}` for the caller's business only; the browser hashes the capability URL before the request so it stays out of the query string (legacy raw endpoint input is still accepted). DELETE body `{endpoint}` → 204, removes only a row of the caller's business. Sending: `services/business_push.push_new_order`, called once by the order outbox on the first attempt of a new order's `new_order`/`email` row; title «הזמנה חדשה», body «<first name> · N פריטים» (no phone), url `/he/producer/dashboard/orders`, TTL 12 h. Table `business_push_subscriptions`, revision a7c4e2f9b1d3.
 
 > **MEH-3962 — the owner's calendar link (09/12/2026):** `GET|POST|DELETE /producers/me/orders-calendar` (`routers/product_order_feed.py`, behind `PRODUCT_ORDERS_ENABLED`, the owner only via `require_producer`; POST/DELETE 10/hour) → GET `{active, created_at|null}`, POST `{url}` (a new link; the old one stops working; the link is returned only here), DELETE 204. `GET /calendar/orders/{token}.ics` (no login, 60/min, 404 for an unknown token or while ordering is off, `private, no-store`) → `text/calendar` (RFC 5545): one VEVENT per confirmed / ready / handed order from 7 days back to 90 ahead, at the agreed hour when there is one; SUMMARY = buyer's first name · items. No phone, address, note or price. Table `producer_order_feeds` (producer_id PK, token_hash sha256 unique, created_at), revision 3b7e5f1c9d24.
 

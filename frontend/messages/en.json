@@ -515,6 +515,8 @@
       "sold_out_day_out_of_range": "A product cannot be marked sold out for this day. Only today or the coming days.",
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
+      "text_too_long": "The save did not finish: one of the fields is longer than {max} characters. Shorten it and save again.",
+      "text_too_long_plain": "The save did not finish: one of the fields is too long. Shorten it and save again.",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "city_not_served": "The business doesn't deliver to this city",
       "order_destination_point_not_found": "Pickup point not found",
@@ -1404,6 +1406,9 @@
         "overflow_aria": "Show {count} more badges",
         "overflow_heading": "More about this business"
       },
+      "bulk_unit_fallback": "units",
+      "bulk_offer": "Bulk price on {product}: from {units} {unit} in one order, {price} per unit",
+      "bulk_offer_no_product": "Bulk price: from {units} {unit} in one order, {price} per unit",
       "favorites_count_short": "{count, plural, one {1 saved} other {# saved}}"
     },
     "offer": {
@@ -8432,6 +8437,9 @@
           "step_away": "Want people who write while you are closed to get the link too? Paste it into «Away message» as well.",
           "when_sent": "WhatsApp sends the greeting to a customer who writes to you for the first time, or after a long break in the chat."
         },
+        "push_toggle": "Notify me about a new order, even when the site is closed. Works only on this device.",
+        "push_unavailable": "This browser does not support notifications. On iPhone: add the site to the Home Screen and open it from the new icon.",
+        "push_save_error": "Could not save the setting. Try again.",
         "bulk": {
           "select_many": "Select several orders",
           "select_row": "Select {name}'s order",
