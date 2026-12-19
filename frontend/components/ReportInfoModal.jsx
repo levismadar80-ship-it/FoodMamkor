@@ -14,6 +14,7 @@
  * this + the mount — the ContactCard contact block itself is untouched.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
@@ -24,6 +25,7 @@ import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const t = useTranslations("modals.report_info");
@@ -81,7 +83,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             autoFocus
             data-autofocus
             required
-            maxLength={1000}
+            {...serverTextLimit(SHARED.field_max.ProducerInfoReportCreate.message)}
             rows={4}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -96,7 +98,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             type="email"
             label={t("email_label")}
             autoComplete="email"
-            maxLength={254}
+            maxLength={SHARED.field_max.ProducerInfoReportCreate.reporter_email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="text-start"
