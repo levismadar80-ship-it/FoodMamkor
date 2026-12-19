@@ -3,7 +3,7 @@ services:
     # Plain Postgres — matches Railway's stock image. Distance queries use
     # Haversine in SQL, so PostGIS is NOT required.
     # MEH-2950: the same major version as CI, staging and production (18).
-    image: postgres:18
+    image: mirror.gcr.io/library/postgres:18
     environment:
       POSTGRES_DB: mehamakor
       POSTGRES_USER: postgres

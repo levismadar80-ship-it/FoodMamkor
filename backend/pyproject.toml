@@ -48,10 +48,10 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "mutmut>=3.9.0",
+    "mutmut>=3.10.0",
     "mypy==2.4.1",
     "pip-audit>=2.10.1",
-    "hypothesis>=6.170.24",
+    "hypothesis>=6.170.43",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-rerunfailures>=16.7",
@@ -288,6 +288,7 @@ files = [
     "app/services/mcp_admin_tools.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_writes.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_reads.py",  # MEH-4612 admin MCP reads
+    "app/services/mcp_apps_admin.py",  # MEH-4612 admin queue card
     "app/services/mcp_admin_draft_sections.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_outward.py",  # MEH-2109 admin MCP
     "app/services/mcp_activities.py",  # MEH-2109

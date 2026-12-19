@@ -44,7 +44,7 @@ from app.services.admin_producer_reads import (
     admin_producer_or_404,
     admin_stats,
 )
-from app.services import mcp_admin_reads
+from app.services import mcp_admin_reads, mcp_apps_admin
 from app.services.mcp_admin_draft_sections import SECTION_HANDLERS, SECTION_TOOLS
 from app.services.mcp_admin_outward import OUTWARD_HANDLERS, OUTWARD_TOOLS
 from app.services.mcp_admin_scan import SCAN_HANDLERS, SCAN_TOOLS
@@ -395,6 +395,8 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "list_pending_businesses",
         "title": "Review queue",
+        # MEH-4612: hosts with MCP Apps draw the queue as cards (read-only).
+        "_meta": mcp_apps_admin.TOOL_META,
         "description": (
             "Businesses waiting for the admin's review, oldest first, with how "
             "many business days each has waited and whether an owner account "
@@ -499,6 +501,7 @@ ADMIN_SERVER = McpServer(
         **SCAN_HANDLERS,
     },
     instructions=INSTRUCTIONS,
+    ui_resources=mcp_apps_admin.ADMIN_UI_RESOURCES,
     server_info={
         "name": "mehamakor-admin",
         "title": "מהמקור — ניהול",

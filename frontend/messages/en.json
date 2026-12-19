@@ -49,6 +49,7 @@
       "accessibility": "Accessibility",
       "contact": "Contact us",
       "recommend": "Recommend a business",
+      "how_it_works": "What you can do on the site",
       "cta_pitch": "Do you have a local food business?",
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor — Home page",
@@ -4485,6 +4486,17 @@
         "caption1": "Co-founder of Mehamakor. Software engineer by trade, studying nutritional medicine.",
         "caption3": "The criteria — we write them from what we ourselves look for in food."
       },
+      "can_do": {
+        "heading": "What you can do here",
+        "items": {
+          "alerts": "Save a business to your favourites and get an update when it adds a new product, event or delivery area.",
+          "orders": "At businesses that take orders on the site, you can order, follow your order, and repeat it every week.",
+          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email.",
+          "waitlist": "No delivery to your city yet? Leave your email and hear from us when the business starts delivering there.",
+          "payment": "You pay the business directly. Mehamakor charges you nothing.",
+          "app": "You can add the site to your phone's home screen and open it like an app."
+        }
+      },
       "parallax": {
         "quote": "Good food — not something we keep to ourselves"
       },
@@ -4971,7 +4983,7 @@
     "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
-    "contact_first_toast": "To write a review, first contact the business with one of the buttons here.",
+    "contact_first_toast": "You can review a business up to 90 days after you contact it. If you haven't yet, or it was longer ago, contact it with one of the buttons on this page, then write your review.",
     "loading": "Loading reviews…",
     "owner_only_eyebrow": "Only visible to you",
     "owner_empty_title": "First reviews come from happy customers",
@@ -8410,6 +8422,8 @@
         "manual_badge": "Added by you",
         "via_app_badge": "Ordered via an AI assistant ({app})",
         "arrival_confirmed": "Confirmed on WhatsApp they are coming to pick up",
+        "arrival_cant": "They tapped «Can't make it» on WhatsApp. Get back to them to rearrange.",
+        "arrival_unanswered": "No answer yet to the WhatsApp reminder",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -10393,6 +10407,11 @@
     "pantry": "Pantry",
     "care": "Care & home"
   },
+  "categories_page": {
+    "meta_description": "Every local food category on Mehamakor, by department, and how many businesses each one has.",
+    "count": "{count, plural, one {1 business} other {# businesses}}",
+    "empty": "No category has businesses yet."
+  },
   "category_pages": {
     "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly for delivery or pickup.",
     "h1": "{category} from local businesses",
@@ -10616,6 +10635,24 @@
       "follower_updates": {
         "label": "Updates to customers who saved you about a new product, event, recipe or group buy"
       },
+      "prepay_deposit": {
+        "label": "Payment in advance or a deposit, paid straight to you"
+      },
+      "staff_accounts": {
+        "label": "Staff accounts, to manage orders together"
+      },
+      "partner_stores": {
+        "label": "The shops that also sell your products"
+      },
+      "standing_orders": {
+        "label": "Standing orders: customers place the same order every week"
+      },
+      "restock_alerts": {
+        "label": "A \"Notify me when it's back\" button on sold-out products"
+      },
+      "weekly_summary": {
+        "label": "A weekly email with your page's numbers"
+      },
       "waitlist": {
         "label": "A waiting list: whoever waited gets an email when you reach their city"
       },
@@ -10745,6 +10782,10 @@
   },
   "pricing": {
     "link_full": "See the full price list",
+    "preview": {
+      "launch": "The page is free. There are also extra tools, like orders through the site. You turn them on only if you want, and if they ever cost anything, we will tell you in writing {noticeDays} days ahead.",
+      "billing": "The page is free, with no time limit. You pay only for orders that come through the site, and only for a month in which they reach ₪{threshold}."
+    },
     "link_short": "Price list",
     "link_footer": "Price list",
     "page": {
