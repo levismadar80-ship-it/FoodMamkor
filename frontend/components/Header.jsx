@@ -8,6 +8,7 @@
  */
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
+import { useHydrated } from "@/lib/use-client-store";
 import { ThemeIcon, ThemePreview, THEME_CARD_OPTION } from "@/components/ThemePicker";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
 // router dropped the /en prefix (the search button pushed /en readers to the
@@ -175,6 +176,8 @@ export default function Header() {
   const router = useRouter();
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  // The SSR button must not promise a click before React can open the sheet.
+  const searchReady = useHydrated();
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
 
@@ -473,6 +476,7 @@ export default function Header() {
               HeaderSearchSheet. */}
           <Pressable
             onClick={(e) => openSearch(e.currentTarget)}
+            disabled={!searchReady}
             aria-label={t("home.search.sr_label")}
             aria-haspopup={onProducers ? undefined : "dialog"}
             className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}`}
@@ -489,6 +493,7 @@ export default function Header() {
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
+              disabled={!searchReady}
               aria-label={t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
               className={`md:hidden flex flex-1 overflow-hidden ${SEARCH_PILL_CLASS}`}
