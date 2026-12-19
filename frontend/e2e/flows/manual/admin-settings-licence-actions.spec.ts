@@ -4,6 +4,7 @@ import type { Route } from "@playwright/test";
 // The seven Phase-1 items, served by the stub (MEH-2954: test data).
 import { ADMIN_REVIEW_CHECKLIST_ITEMS } from "../_admin-review-checklist-items";
 import { ADMIN_ORDER_SETTINGS_DEFAULTS } from "../_admin-order-settings";
+import { pickDate, expectDate } from "../_pick-date";
 
 /**
  * Spec:     manual/admin-settings-licence-actions — MEH-1249 chunk 12c
@@ -477,8 +478,9 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     await stubAdmin(page, { profile: producer({ producer_license_number: "1234567", license_expires_at: "2027-01-31" }) });
     await openEdit(page);
     await expect(expiry(page)).toBeVisible();
-    await expect(expiry(page)).toHaveAttribute("type", "date");
-    await expect(expiry(page)).toHaveValue("2027-01-31");
+    // MEH-3958: ui/DateField — a button that opens a Hebrew calendar, value in data-value.
+    await expect(expiry(page)).toHaveAttribute("aria-haspopup", "dialog");
+    await expectDate(expiry(page), "2027-01-31");
     await expect(number(page)).toHaveValue("1234567");
     await expect(page.getByText("התאריך שמופיע על מסמך הרישיון. עסקים שהרישיון שלהם פג בתוך 30 יום מופיעים ברשימת התזכורות.")).toBeVisible();
     await expect(toggle(page)).toHaveCount(0);
@@ -503,7 +505,7 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     await openEdit(page);
     await expect(toggle(page)).toHaveCount(0);
     await expect(expiry(page)).toBeVisible();
-    await expect(expiry(page)).toHaveValue("2026-11-30");
+    await expectDate(expiry(page), "2026-11-30");
     await expect(number(page)).toHaveValue("");
   });
 
@@ -512,13 +514,13 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { profile: producer({ producer_license_number: "1234567" }), writes });
     await openEdit(page);
-    await expiry(page).fill("2027-03-15");
+    await pickDate(page, expiry(page), "2027-03-15");
     await save(page).click();
     await expect.poll(() => puts(writes, `/admin/producers/${PRODUCER_ID}`).length, { message: "the save never left the browser" }).toBe(1);
     expect((puts(writes, `/admin/producers/${PRODUCER_ID}`)[0].body as Record<string, unknown>).license_expires_at).toBe("2027-03-15");
     await page.waitForURL(/\/admin(\?|$)/);
     await openEdit(page);
-    await expect(expiry(page)).toHaveValue("2027-03-15");
+    await expectDate(expiry(page), "2027-03-15");
   });
 
   // MT:MEH-2072:5 — clearing the date sends `null`, not the old value.
@@ -526,8 +528,8 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { profile: producer({ producer_license_number: "1234567", license_expires_at: "2027-01-31" }), writes });
     await openEdit(page);
-    await expect(expiry(page)).toHaveValue("2027-01-31");
-    await expiry(page).fill("");
+    await expectDate(expiry(page), "2027-01-31");
+    await pickDate(page, expiry(page), "");
     await save(page).click();
     await expect.poll(() => puts(writes, `/admin/producers/${PRODUCER_ID}`).length).toBe(1);
     expect((puts(writes, `/admin/producers/${PRODUCER_ID}`)[0].body as Record<string, unknown>).license_expires_at).toBeNull();
@@ -538,8 +540,8 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { profile: producer({ producer_license_number: "1234567" }), writes });
     await openEdit(page);
-    await expect(expiry(page)).not.toHaveAttribute("min", /.+/);
-    await expiry(page).fill("2024-01-15");
+    // No lower bound: the calendar lets her page back to a past day and press it.
+    await pickDate(page, expiry(page), "2024-01-15");
     await save(page).click();
     await expect.poll(() => puts(writes, `/admin/producers/${PRODUCER_ID}`).length).toBe(1);
     expect((puts(writes, `/admin/producers/${PRODUCER_ID}`)[0].body as Record<string, unknown>).license_expires_at).toBe("2024-01-15");

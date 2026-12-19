@@ -175,7 +175,7 @@ export function HomeProducersGrid({
   onSelectDay,
   geoEmptyNotice,
   regionFallback,
-  // MEH-3080 (11/12): the page's one location question (HomeLocationControl),
+  // MEH-3080 (11/12): the page's one location question (HomeLocationChip → LocationModal),
   // drawn between the heading and the filter row.
   locationControl = null,
   // MEH-3080 (11/12): the trust band, drawn after the first four businesses.
@@ -401,8 +401,10 @@ export function HomeProducersGrid({
             MEH-3748: prefetch={false} + prefetch on touch, like the site
             chrome (MEH-2850). /map is static, so a viewport prefetch fetched
             its whole RSC payload (~76 KB) on every home load — the largest
-            single item over the Lighthouse byte budget. */}
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area ms-auto shrink-0 whitespace-nowrap text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            single item over the Lighthouse byte budget.
+            Sapir 13/12: phones only reach /map from the bottom bar's «מפה»,
+            so the link shows from md up, where there is no bottom bar. */}
+        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area ms-auto shrink-0 whitespace-nowrap text-primary hover:underline hidden md:flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} className="text-current" />
           {t("home.producers.map_link")}
         </Link>
@@ -680,16 +682,8 @@ export function HomeProducersGrid({
               {t("home.producers.geo_empty")}
             </p>
           )}
-          {/* MEH-23 — "מציגים X מתוך Y" counter above the grid. */}
-          {producers.length > 0 && (
-            <p
-              className="text-sm text-fg-muted mb-3"
-              data-testid="producers-counter"
-              aria-live="polite"
-            >
-              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
-            </p>
-          )}
+          {/* MEH-23's «מציגים X מתוך Y» counter was removed (Sapir 13/12): it
+              repeated what the grid and the «load more» button already say. */}
           {/* MEH-2634: the first-visit "tap the heart" hint is gone. It was the
               third green box a first-time visitor met (cookie banner, city
               banner, this) and taught a feature nobody had asked for yet. The

@@ -239,9 +239,11 @@ describe("the grid's labels say how many", () => {
     return render(<HomeProducersGrid {...props} />);
   }
 
-  it("the button names the cards it adds; the counter names the total", async () => {
+  // Sapir 13/12: the «מציגים X מתוך Y» counter is gone (a duplicate above the
+  // grid); the button still names what it adds.
+  it("the button names the cards it adds, and there is no counter", async () => {
     await renderGrid();
-    expect(screen.getByTestId("producers-counter").textContent).toContain(`"total":34`);
+    expect(screen.queryByTestId("producers-counter")).toBeNull();
     expect(screen.getByRole("button", { name: /home\.producers\.load_more/ }).textContent).toContain(
       `"count":${HOME_FIRST_PAGE}`,
     );
