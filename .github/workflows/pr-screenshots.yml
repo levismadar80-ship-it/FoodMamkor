@@ -1,0 +1,157 @@
+# PR screenshots (rules 23/38) — Topaz 18/12/2026; own job since the review
+# on #6820, 19/12. PRs waited for someone to capture and attach phone +
+# desktop screenshots. This job builds the PR's frontend against the Railway
+# staging backend (the same backend the nightly E2E uses), captures the
+# most-affected pages (scripts/ci/pr-screenshots.mjs: 390×844 WebKit + 1280
+# Chromium), uploads them, keeps one PR comment linking them, and posts the
+# commit status `PR screenshots` on the PR head.
+#
+# `Screenshots: auto` in the PR body only asks for this; the status is the
+# proof. .mergify.yml queues a UI diff only with the status green, and the
+# status is green only when scripts/ci/pr-screenshots-verdict.py finds every
+# shot (a Chromium fallback for the phone fails it) AND the upload returned an
+# artifact URL. A diff with no UI file gets a green status at once, no build.
+#
+# Independent of the full E2E on purpose: under rule 40 the full E2E runs once
+# per merge-queue batch, and private CI runs it on a PR only with `run-e2e`, so
+# a status that only the PR's E2E posted would never arrive and the PR could
+# never queue. It runs in both CI modes and never on a Mergify batch (the
+# status is read on each queued PR). Label events do not start it: the status
+# belongs to the commit.
+name: PR screenshots
+
+on:
+  pull_request:
+    branches: [staging]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: pr-screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture PR screenshots
+    if: ${{ !github.event.pull_request.draft && !startsWith(github.head_ref, 'mergify/merge-queue/') && github.actor != 'dependabot[bot]' }}
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      OUT_DIR: ${{ github.workspace }}/pr-screenshots
+      API_URL: https://foodmamkor-staging.up.railway.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Pages to capture
+        id: pages
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          CHANGED_FILES=""
+          for page in 1 2 3; do
+            chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" --jq '.[].filename')
+            [ -z "$chunk" ] && break
+            CHANGED_FILES+="$chunk"$'\n'
+          done
+          printf '%s' "$CHANGED_FILES" > /tmp/changed-files.txt
+          out=$(CHANGED_FILES="$CHANGED_FILES" PR_SCREENSHOTS_DRY_RUN=1 node scripts/ci/pr-screenshots.mjs)
+          echo "$out"
+          if printf '%s\n' "$out" | grep -q '^/'; then echo "ui=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Set up Node.js
+        if: steps.pages.outputs.ui == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Cache Playwright browsers
+        if: steps.pages.outputs.ui == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-webkit-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install, build and start the frontend
+        if: steps.pages.outputs.ui == 'true'
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: ${{ env.API_URL }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts && npm run postinstall
+          npx playwright install --with-deps chromium webkit || echo "::warning::browser install failed — a missing WebKit fails the status"
+          npm run build
+          nohup npm run start > /tmp/next-start.log 2>&1 &
+          for i in $(seq 1 30); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo 000)" = "200" ] && exit 0
+            sleep 3
+          done
+          echo "::error::next start did not serve 200 within ~90s."; tail -30 /tmp/next-start.log; exit 1
+
+      - name: Capture
+        id: shots
+        if: steps.pages.outputs.ui == 'true'
+        working-directory: frontend
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          CHANGED_FILES="$(cat /tmp/changed-files.txt)" node ../scripts/ci/pr-screenshots.mjs
+
+      - name: Upload
+        id: upload
+        if: always() && steps.shots.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-screenshots
+          path: pr-screenshots/
+          retention-days: 30
+
+      - name: Post the status and the comment
+        if: always()
+        env:
+          UI: ${{ steps.pages.outputs.ui }}
+          SHOTS_OUTCOME: ${{ steps.shots.outcome }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          target="$RUN_URL"
+          if [ "$UI" != "true" ]; then
+            state=success; desc="no UI file in the diff, no screenshots needed"
+          elif [ "$SHOTS_OUTCOME" != "success" ]; then
+            state=failure; desc="the capture did not finish (${SHOTS_OUTCOME:-not run})"
+          else
+            IFS='|' read -r state desc < <(python3 -I scripts/ci/pr-screenshots-verdict.py "$OUT_DIR")
+            if [ "$state" = "success" ] && [ -z "$ARTIFACT_URL" ]; then
+              state=failure; desc="the upload returned no artifact URL"
+            fi
+            [ -n "$ARTIFACT_URL" ] && target="$ARTIFACT_URL"
+          fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state="$state" -f context="PR screenshots" -f description="${desc:0:140}" -f target_url="$target" >/dev/null
+          echo "PR screenshots: $state — $desc"
+          [ -s "$OUT_DIR/manifest.json" ] || exit 0
+          marker='<!-- pr-screenshots (rules 23/38) -->'
+          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s" % (s["route"], s["browser"], s["viewport"]["width"]) for s in json.load(open(sys.argv[1]))))' "$OUT_DIR/manifest.json")
+          body=$(printf '%s\n**צילומי מסך אוטומטיים (כללים 23/38)** מהבנייה של ה-PR ב-`%s`, מול שרת ה-staging. סטטוס: %s — %s\n\nלהורדה: %s\n\n%s\n\nכדי לבחור עמודים אחרים: שורה `Screenshot pages: /a, /b` בגוף ה-PR.\n' \
+            "$marker" "${HEAD_SHA:0:7}" "$state" "$desc" "$target" "$shots")
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" >/dev/null
+          fi

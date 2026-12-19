@@ -408,7 +408,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     UI: both gates green on the head · phone + desktop screenshots (rule 38
     sizes), compressed,
     **read** by CC, uploaded to the card's evidence folder and linked with a
-    `Screenshots:` line — or `Screenshots: auto` when E2E shard 1 captured
+    `Screenshots:` line — or `Screenshots: auto` when the `PR screenshots` job captured
     and linked them (rule 38) — never committed (MEH-3534, testing.md «QA
     screenshots live outside the repo») · VRT clean (add
     the `run-e2e` label to get the run, MEH-2779) or each re-baselined PNG
@@ -573,7 +573,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     screenshot sizes; with
     the protection-bypass headers of testing.md) — if no preview arrives
     (quota, cancelled, unreachable), from CC's own local production build, and
-    the PR says so. **Automatic (Topaz 18/12/2026):** on a PR run, E2E shard 1
+    the PR says so. **Automatic (Topaz 18/12/2026):** on every ready PR, `.github/workflows/pr-screenshots.yml`
     captures these two sizes of the most-affected pages from the PR's own
     build, keeps one PR comment linking them (`scripts/ci/pr-screenshots.mjs`;
     pick pages with a `Screenshot pages: /a, /b` body line) and posts the
@@ -589,7 +589,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
     «Merge queue»). The label goes on last, after all five and rules 39–40:
     Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health` and
-    `Repo guards` on the PR, then `E2E gate` on its batch), never the
+    `Repo guards` on the PR, `PR screenshots` on a UI PR, then `E2E gate`
+    on its batch), never the
     reviewer or the screenshots. `do-not-merge` keeps a
     PR out of the queue. Confirm the staging deploy is green, and report (card ·
     PR · what changed · screenshots · next item). "Changes what users see" = any

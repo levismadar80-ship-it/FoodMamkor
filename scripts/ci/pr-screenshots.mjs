@@ -2,9 +2,9 @@
 //
 // Module:   pr-screenshots.mjs
 // Purpose:  Rule 23/38 screenshots without a person (Topaz 18/12/2026: PRs sat
-//           waiting for someone to capture and attach them). Run by e2e.yml on
-//           a PR, shard 1, against the local production build it already
-//           serves on localhost. Captures the most-affected pages at the rule
+//           waiting for someone to capture and attach them). Run by
+//           .github/workflows/pr-screenshots.yml on a PR, against the PR's
+//           production build served on localhost (staging backend). Captures the most-affected pages at the rule
 //           38 sizes — phone 390×844 WebKit + desktop 1280 Chromium — as
 //           compressed JPEGs, for the workflow to upload and link on the PR.
 // Input:    env CHANGED_FILES (one path per line), PR_BODY (optional line
@@ -12,7 +12,7 @@
 //           (default http://localhost:3000), OUT_DIR (default pr-screenshots),
 //           PR_SCREENSHOTS_DRY_RUN=1 (print the pages and stop).
 // Output:   OUT_DIR/*.jpg, OUT_DIR/pages.txt and OUT_DIR/manifest.json (one entry
-//           per shot: route, browser that really ran, viewport, file). e2e.yml
+//           per shot: route, browser that really ran, viewport, file). The workflow
 //           turns the manifest into the `PR screenshots` status that Mergify
 //           requires; a Chromium fallback is recorded as chromium, never as
 //           webkit. Exit 0 with no files when the diff has no UI file (same

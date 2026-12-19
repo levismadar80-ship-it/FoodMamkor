@@ -58,7 +58,7 @@ remembering.
 - [ ] The rule-5a fresh reviewer ran on the diff — every finding fixed or answered (its brief carries `/adversarial-review` + the variant that fits)
 - [ ] `.claude/rules/` updated if this PR changed a dependency's behaviour or a build/test/deploy command (a stale rule line is injected into every session — see `.claude/rules/frontend.md` § Maintenance)
 - [ ] Used an existing shared component for every button, field, dialog, heading and empty state this PR adds — checked against the «Shared components» table in `frontend/components/CLAUDE.md`; where none fits, the PR says why
-- [ ] UI change: `Screenshots: auto` (E2E shard 1 captures 390 WebKit + 1280 Chromium and links them on the PR) or a `Screenshots:` link (rules 23, 38). Skip for docs-only
+- [ ] UI change: `Screenshots: auto` (the `PR screenshots` job captures 390 WebKit + 1280 Chromium and links them on the PR) or a `Screenshots:` link (rules 23, 38). Skip for docs-only
 - [ ] Anything a simulator cannot prove is listed under «סיכון שנותר» — never as a step for a person (MEH-3151)
 - [ ] CHANGELOG.md updated (skip for docs-only PRs)
 - [ ] HANDOFF.md updated with session summary

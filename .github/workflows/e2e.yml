@@ -73,8 +73,6 @@ permissions:
   # MEH-1074 (W0.1): write is needed to upsert the pass/fail QA report
   # comment on the PR. Scope is comment-only — contents stays read.
   pull-requests: write
-  # The `PR screenshots` commit status (rules 23/38, scripts/ci/pr-screenshots-verdict.py).
-  statuses: write
 
 # MEH-2779: three buckets.
 #   PR code push / reopen / `run-e2e` label → e2e-<branch>-code, cancels the
@@ -442,82 +440,6 @@ jobs:
           echo "::error::next start did not serve 200 within ~90s."
           tail -50 /tmp/next-start.log
           exit 1
-
-      # Rules 23/38 — automatic PR screenshots (Topaz 18/12/2026). PRs waited
-      # for someone to capture and attach phone + desktop screenshots. Shard 1
-      # of a PR run already serves the PR's own production build here, so it
-      # captures the most-affected pages (scripts/ci/pr-screenshots.mjs:
-      # 390×844 WebKit + 1280 Chromium), uploads them, keeps one comment on
-      # the PR linking them, and posts the commit status `PR screenshots` on
-      # the PR head (scripts/ci/pr-screenshots-verdict.py). `Screenshots: auto`
-      # in the body only asks for this; the status is the proof, and
-      # .mergify.yml requires it for a UI diff (review on #6820, 19/12). A
-      # Chromium fallback for the phone is recorded as Chromium and fails the
-      # status. Not on a Mergify batch: the status is read on each queued PR.
-      - name: PR screenshots (rules 23/38)
-        id: pr_shots
-        if: matrix.shard == 1 && github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          OUT_DIR: ${{ github.workspace }}/pr-screenshots
-        run: |
-          set -euo pipefail
-          CHANGED_FILES=""
-          for page in 1 2 3; do
-            chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" --jq '.[].filename')
-            [ -z "$chunk" ] && break
-            CHANGED_FILES+="$chunk"$'\n'
-          done
-          export CHANGED_FILES
-          npx playwright install --with-deps webkit || echo "::warning::WebKit install failed — the phone shot falls back to Chromium and the status fails"
-          node ../scripts/ci/pr-screenshots.mjs
-          if [ -s "$OUT_DIR/pages.txt" ]; then echo "captured=true" >> "$GITHUB_OUTPUT"; fi
-        working-directory: frontend
-
-      - name: Upload PR screenshots
-        id: pr_shots_upload
-        if: always() && steps.pr_shots.outputs.captured == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: pr-screenshots
-          path: pr-screenshots/
-          retention-days: 30
-
-      - name: Post the PR screenshots status and comment
-        if: always() && matrix.shard == 1 && github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && steps.pr_shots.conclusion != 'skipped'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          ARTIFACT_URL: ${{ steps.pr_shots_upload.outputs.artifact-url }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          SHOTS_OUTCOME: ${{ steps.pr_shots.outcome }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          mkdir -p pr-screenshots
-          if [ "$SHOTS_OUTCOME" = "success" ]; then
-            IFS='|' read -r state desc < <(python3 -I scripts/ci/pr-screenshots-verdict.py pr-screenshots)
-          else
-            state=failure; desc="the capture step did not finish (${SHOTS_OUTCOME})"
-          fi
-          target="${ARTIFACT_URL:-$RUN_URL}"
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
-            -f state="$state" -f context="PR screenshots" -f description="${desc:0:140}" -f target_url="$target" >/dev/null
-          echo "PR screenshots: $state — $desc"
-          [ -s pr-screenshots/manifest.json ] || exit 0
-          marker='<!-- pr-screenshots (rules 23/38) -->'
-          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s" % (s["route"], s["browser"], s["viewport"]["width"]) for s in json.load(open(sys.argv[1]))))' pr-screenshots/manifest.json)
-          body=$(printf '%s\n**צילומי מסך אוטומטיים (כללים 23/38)** מהבנייה של ה-PR ב-`%s`. סטטוס: %s — %s\n\nלהורדה: %s\n\n%s\n\nכדי לבחור עמודים אחרים: שורה `Screenshot pages: /a, /b` בגוף ה-PR.\n' \
-            "$marker" "${HEAD_SHA:0:7}" "$state" "$desc" "$target" "$shots")
-          id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
-            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
-          else
-            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" >/dev/null
-          fi
 
       # MEH-1712 — CAPTURE ONLY. Dials Railway FROM THE RUNNER, which is the one
       # path nobody has measured: the CC sandbox is blocked from *.up.railway.app

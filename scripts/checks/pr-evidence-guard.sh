@@ -7,7 +7,7 @@
 #             rule 23 — UI change → a `Screenshots:` line (or `## Screenshots`) in the
 #                       body with an https link to the 375 + 1440 captures (MEH-3534:
 #                       screenshots are no longer committed), or `Screenshots: auto`
-#                       for the captures e2e.yml links on the PR (18/12/2026)
+#                       for the captures pr-screenshots.yml links on the PR (18/12/2026)
 #             rule 38 — UI change → a `Self-check:` line (or `## Self-check`) in the body
 #             rule 22 — Hebrew added to he.json → a `Copy approved:` line in the body
 #             rule 40 — no longer a per-PR label (MEH-4440, Sapir 13/12): the
@@ -223,7 +223,7 @@ answered() {
 # or a `## Screenshots` heading with an https link before the next heading.
 # A label with no link does not count: the reviewer has to be able to open it.
 # `Screenshots: auto` (Topaz 18/12/2026) declares that the CI captures them:
-# e2e.yml shard 1 shoots 390 WebKit + 1280 Chromium of the affected pages on
+# .github/workflows/pr-screenshots.yml shoots 390 WebKit + 1280 Chromium of the affected pages on
 # the PR's own build. The line is only the request; the proof is the commit
 # status `PR screenshots` on the head (scripts/ci/pr-screenshots-verdict.py),
 # which .mergify.yml requires for a UI diff before the PR can queue.

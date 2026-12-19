@@ -6,7 +6,7 @@ Purpose:  `Screenshots: auto` in a PR body is a request to capture, not proof
           scripts/ci/pr-screenshots.mjs actually wrote and decides whether the
           rule 23/38 evidence exists: for every captured page, a phone shot in
           WebKit at 390 wide and a desktop shot in Chromium at 1280 wide, each
-          a non-empty file. e2e.yml posts the verdict as the commit status
+          a non-empty file. pr-screenshots.yml posts the verdict as the commit status
           `PR screenshots`, which .mergify.yml requires for a UI diff.
 Input:    argv[1] = the capture folder. A folder with no pages.txt means the
           diff had no UI file (the capture script exits without writing).
