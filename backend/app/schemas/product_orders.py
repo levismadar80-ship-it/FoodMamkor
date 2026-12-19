@@ -164,3 +164,7 @@ class ProducerOrderSettingsOut(BaseModel):
     custom_lead_days: int = CUSTOM_REQUEST_DEFAULT_LEAD_DAYS
     alcohol_licensed: bool
     business_id_number: str | None
+    # MEH-3216 follow-up: buyers waiting for one of her full times to free
+    # up («לעדכן אותי במייל אם יתפנה»), so she can tell whether to raise
+    # her cap. Read-only; not in the form she saves.
+    slot_alerts_waiting: int = 0

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Locator, Route } from "@playwright/test";
 import { openRowMenu } from "../_row-menu";
 
@@ -192,8 +193,8 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   const { deleteStatus = 200, delayMs = 0, holdRole, writes, listCalls } = opts;
   const unstubbed: string[] = [];
 
+  await signInAs(page, "admin");
   await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
     // The cookie banner is z-[1100] and sits over the lower rows on the Pixel 5;
     // a menu item under it is "intercepted" on click. Consent is incidental here.
     localStorage.setItem("cookieConsent", "essential");

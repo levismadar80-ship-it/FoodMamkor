@@ -18,20 +18,10 @@ import { CHANGES, decisionValue } from "./ProducerDecisionModal";
 // Default rows-per-page on the admin producers table (MEH-23 pagination).
 const DEFAULT_PER_PAGE = 25;
 
-// MEH-1011 Chunk 2: map an approve-422 detail string to the request-changes
-// chip key. The license gate detail (MEH-971) contains "רישיון"; the photo
-// gate (MEH-799) doesn't — so "רישיון" present → license, else → photo.
-// Pure + exported so the mapping is unit-testable without the hook.
-//
-// MEH-2299: the WhatsApp-verification gate (admin.py, MEH-2121) also answers
-// 422, and its detail carries neither cue — so it fell through to "photo" and
-// the admin was offered a request asking the owner to upload a photo that was
-// not missing. It maps to "phone" now, checked FIRST because it is the most
-// specific cue. There is no request-changes chip for it on purpose: the owner
-// verifies the number herself in the dashboard, so the handler surfaces the
-// backend's own instruction instead of composing a mail.
-// MEH-1943: the gate codes once producer_approval.py sends
-// `{code, message, params}`. An object with another code is not a gate (null).
+// MEH-1011 / MEH-2299 / MEH-1943: only exact approval-gate codes or
+// exact historical wire-protocol detail sentences identify the gate. These
+// legacy strings are not UI copy; the modal's text comes from message keys.
+// A phone gate surfaces the backend instruction, not a request-changes chip.
 const GATE_CODES = {
   approval_phone_unverified: "phone",
   approval_photo_missing: "photo",
@@ -40,11 +30,16 @@ const GATE_CODES = {
 
 export function approveGateReason(detail) {
   if (detail && typeof detail === "object" && !Array.isArray(detail)) {
-    return GATE_CODES[detail.code] ?? null;
+    const { code } = detail;
+    return typeof code === "string" && Object.hasOwn(GATE_CODES, code) ? GATE_CODES[code] : null;
   }
-  const d = typeof detail === "string" ? detail : "";
-  if (d.includes("וואטסאפ")) return "phone";
-  return d.includes("רישיון") ? "license" : "photo";
+  // The final-period check also excludes a trailing newline (JS $ can
+  // match before a final newline). Never infer a gate from a keyword alone.
+  if (typeof detail !== "string" || !detail.endsWith(".")) return null;
+  if (/^לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ\. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "phone";
+  if (/^לא ניתן לאשר בית עסק בקטגוריה הדורשת (?:רישיון יצרן|רישיון ייצור) ללא מספר רישיון\. אמתי את הרישיון, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "license";
+  if (/^לא ניתן לאשר בית עסק ללא תמונה\. בקשי מבעלת העסק להעלות תמונה אחת לפחות\.$/.test(detail)) return "photo";
+  return null;
 }
 
 // MEH-2209: the same gate, mapped to the decision modal's completion-group
