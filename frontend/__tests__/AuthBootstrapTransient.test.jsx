@@ -191,9 +191,11 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
 
   it("flag true → logout(): flag cleared, token removed", async () => {
     await bootUnreachable();
+    localStorage.setItem("order_again_hint", "1");
     fireEvent.click(screen.getByText("logout"));
     expect(screen.getByTestId("state").textContent).toBe("null|false");
     expect(localStorage.getItem("token")).toBeNull();
+    expect(localStorage.getItem("order_again_hint")).toBeNull();
   });
 
   it("flag true → auth:expired event: flag cleared", async () => {

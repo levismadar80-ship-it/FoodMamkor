@@ -203,7 +203,6 @@ duplicate	2	למדיניות הפרטיות
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
 duplicate	2	לפחות {min} תווים
-duplicate	2	לפרטים
 duplicate	2	לקודי האיסוף
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
@@ -415,6 +414,7 @@ duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
 duplicate	3	למה מקומי?
 duplicate	3	לנסות שוב
+duplicate	3	לפרטים
 duplicate	3	מאושר
 duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
