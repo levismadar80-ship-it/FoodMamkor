@@ -113,6 +113,11 @@ export const BUSINESS_FEATURES = [
   // production (19/11 11:37Z); the flag is set right after the release that
   // carries this entry. Each business still opts in from its dashboard.
   { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx", "frontend/components/dashboard/orders/OrderDaySheet.jsx", "frontend/components/dashboard/orders/OrderWindowsCard.jsx", "frontend/components/dashboard/orders/OrderDestinationsCard.jsx", "frontend/components/dashboard/orders/OrderCalendarFeedCard.jsx"], guide: ORDERS_GUIDE_PATH },
+  // MEH-4506 (09/12 audit): live tools that were never on the list. Copy
+  // approved by Sapir 09/12 14:50Z («מאשרת תוסיף הכל»).
+  { id: "prepay_deposit", group: "contact", status: "live", codeRef: ["frontend/components/ui/PrepayButton.jsx", "frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx"] },
+  { id: "staff_accounts", group: "contact", status: "live", codeRef: ["frontend/components/dashboard/staff/StaffCard.jsx", "frontend/app/[locale]/staff-invite/StaffInviteClient.jsx"] },
+  { id: "partner_stores", group: "contact", status: "live", codeRef: ["frontend/components/PartnerStoresField.jsx", "frontend/components/PartnerStoresLine.jsx"] },
   { id: "wa_group", group: "contact", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx"] },
   { id: "nav_buttons", group: "contact", status: "live", tile: { icon: "NavigationArrow" }, codeRef: ["frontend/components/NavAppGlyphs.jsx"] },
   { id: "save_share", group: "contact", status: "live", codeRef: ["frontend/components/ShareButton.jsx", "frontend/app/[locale]/favorites/FavoritesClient.jsx"] },
@@ -129,6 +134,8 @@ export const BUSINESS_FEATURES = [
   { id: "experiences", group: "return", status: "live", codeRef: ["frontend/app/[locale]/(whats-on)/experiences/page.js", "frontend/app/[locale]/producer/dashboard/experiences/page.js"], dashboard: { home: "tools", href: "/producer/dashboard/experiences" } },
   { id: "recipes", group: "return", status: "live", highlight: true, tile: { icon: "CookingPot" }, codeRef: ["frontend/app/[locale]/[slug]/recipes/[recipe_id]/page.jsx", "backend/app/routers/producer_recipes.py"], dashboard: { home: "tools", href: "/producer/dashboard/recipes" } },
   { id: "follower_updates", group: "return", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/insights/page.js"], dashboard: { home: "insights", href: "/producer/dashboard/insights" } },
+  { id: "standing_orders", group: "return", status: "live", codeRef: ["frontend/components/public/OrderSheetRepeat.jsx", "frontend/components/dashboard/orders/OrderRepeatControl.jsx"] }, // MEH-4506
+  { id: "restock_alerts", group: "return", status: "live", codeRef: ["frontend/components/public/RestockControl.jsx"] }, // MEH-4506
   { id: "waitlist", group: "return", status: "live", codeRef: ["backend/app/services/delivery_waitlist.py", "frontend/components/DeliveryWaitlistForm.jsx"] },
   { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
   // MEH-3703: a sub-page of the rescue tab (DASHBOARD_SUBPAGES), so no `dashboard` of its own.
@@ -152,6 +159,7 @@ export const BUSINESS_FEATURES = [
   { id: "top_cities", group: "insights", status: "live", tile: { icon: "MapPin" }, codeRef: ["backend/app/routers/producer_me.py", "frontend/app/[locale]/producer/dashboard/insights/page.js"] },
   { id: "demand_cities", group: "insights", status: "live", tile: { icon: "TrendUp" }, codeRef: ["frontend/app/[locale]/producer/dashboard/insights/page.js"] },
   { id: "drop_point_hosts", group: "insights", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/insights/page.js", "backend/app/services/delivery_waitlist.py"] },
+  { id: "weekly_summary", group: "insights", status: "live", codeRef: ["backend/app/services/weekly_owner_summary.py"] }, // MEH-4506
   { id: "email_alerts", group: "insights", status: "live", codeRef: ["backend/app/services/email.py"] },
   { id: "completeness", group: "insights", status: "live", codeRef: ["frontend/lib/producer-completeness.js", "frontend/components/ProfileCompletenessCard.jsx"] },
 ];

@@ -5,14 +5,14 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { createPortal } from "react-dom";
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
-import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import FullScreenSheet from "@/components/ui/FullScreenSheet";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import IconButton from "@/components/ui/IconButton";
+import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
 
 /**
  * HeaderSearchSheet — the site's one search, opened from the header (MEH-3080).
@@ -31,23 +31,12 @@ import IconButton from "@/components/ui/IconButton";
  *           Header closes the sheet when the path changes.
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
- *
- * @param {{ open: boolean, onClose: () => void }} props
  */
-export default function HeaderSearchSheet({ open, onClose }) {
+/**
+ * @param {{ open: boolean, onClose: () => void, location?: import("@/lib/home-location-store").HomeLocation | null }} props
+ */
+export default function HeaderSearchSheet({ open, onClose, location = null }) {
   const t = useTranslations();
-  const ref = useRef(null);
-  useDialogFocus(ref, open);
-  useDialogEscape(open, onClose);
-  // The page behind a modal does not scroll (same as ui/Dialog.jsx).
-  useEffect(() => {
-    if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
   // Memoised so HeroSearch's placeholder rotation is not re-armed every render.
   const placeholders = useMemo(
     () => [
@@ -58,26 +47,28 @@ export default function HeaderSearchSheet({ open, onClose }) {
     ],
     [t]
   );
-  if (!open) return null;
-
-  return createPortal(
-    <div
-      role="presentation"
-      className="fixed inset-0 z-modal md:bg-black/40"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+  return (
+    <FullScreenSheet
+      open={open}
+      onClose={onClose}
+      label={t("home.hero.search_area_label")}
+      testId="header-search-sheet"
+      className="md:overflow-visible md:max-w-xl md:p-4"
     >
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("home.hero.search_area_label")}
-        data-testid="header-search-sheet"
-        className="h-dvh overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl"
-      >
-        <div role="search" className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0 bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5">
+        {/* Sapir 14/12 (Airbnb): on a phone, «where» comes first, on its own
+            line above the field, so the field's dropdown never covers it.
+            From md the location stays in the header. DOM order is the order
+            on screen at every width (VisualOrderGuard). */}
+        {location && (
+          <div className="mb-3 md:hidden">
+            <HomeLocationChip {...location} look="row" />
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <div
+            role="search"
+            className="relative flex-1 min-w-0 bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary"
+          >
             <HeroSearch
               placeholder={t("home.search.placeholder")}
               placeholders={placeholders}
@@ -97,8 +88,6 @@ export default function HeaderSearchSheet({ open, onClose }) {
         </div>
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
         <EnSearchNotice className="mt-3 px-2 text-fg-muted" />
-      </div>
-    </div>,
-    document.body
+    </FullScreenSheet>
   );
 }

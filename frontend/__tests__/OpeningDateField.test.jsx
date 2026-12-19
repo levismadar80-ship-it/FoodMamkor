@@ -4,7 +4,8 @@
  * easy, and only where it is relevant); a saved future date shows the field.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 
 const put = vi.fn(() => Promise.resolve({ data: {} }));
 vi.mock("@/lib/api", () => ({ default: { put: (...a) => put(...a) } }));
@@ -36,8 +37,12 @@ describe("OpeningDateField", () => {
     render(<OpeningDateField openingDate={null} onSaved={onSaved} />);
     fireEvent.click(screen.getByRole("button", { name: /opening_date_reveal/ }));
     const input = screen.getByLabelText(/opening_date_label/);
-    expect(input).toHaveAttribute("min", "2027-01-10");
-    fireEvent.change(input, { target: { value: "2027-02-01" } });
+    // The calendar offers nothing before today (was the native field's min).
+    fireEvent.click(input);
+    const day = (n) => within(screen.getByRole("dialog")).getAllByRole("button", { name: new RegExp(`, ${n} בינואר 2027$`) })[0];
+    expect(day(9)).toBeDisabled();
+    expect(day(10)).not.toBeDisabled();
+    pickDate(input, "2027-02-01");
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me", { opening_date: "2027-02-01" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith("2027-02-01"));
@@ -46,7 +51,7 @@ describe("OpeningDateField", () => {
   it("a saved future date shows the field at once; removing it PUTs null", async () => {
     const onSaved = vi.fn();
     render(<OpeningDateField openingDate="2027-02-01" onSaved={onSaved} />);
-    expect(screen.getByLabelText(/opening_date_label/)).toHaveValue("2027-02-01");
+    expect(dateValue(screen.getByLabelText(/opening_date_label/))).toBe("2027-02-01");
     fireEvent.click(screen.getByRole("button", { name: /opening_date_remove/ }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me", { opening_date: null }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(null));
