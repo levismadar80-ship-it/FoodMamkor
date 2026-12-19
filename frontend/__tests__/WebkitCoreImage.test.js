@@ -1,0 +1,60 @@
+/**
+ * MEH-4716: the blocking WebKit job (`e2e-webkit-core` in
+ * .github/workflows/e2e.yml) runs inside mcr.microsoft.com/playwright, so it
+ * needs no apt download. The image carries one Playwright version's browsers.
+ * When @playwright/test moves (Dependabot, a manual bump) and the tag stays,
+ * the job downloads a new WebKit build on every run and the image's system
+ * libraries may no longer match it. This fails until the tag follows the lock.
+ *
+ * Reads the workflow as text on purpose: nothing runs a workflow file in
+ * vitest, and the tag is a config value (testing.md «A test runs the code»).
+ */
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const FRONTEND = path.resolve(__dirname, "..");
+// WEBKIT_CORE_WORKFLOW points the check at a prepared copy (the patch-doc flow).
+const WORKFLOW =
+  process.env.WEBKIT_CORE_WORKFLOW || path.join(FRONTEND, "..", ".github", "workflows", "e2e.yml");
+const LOCK = path.join(FRONTEND, "package-lock.json");
+
+/** The image tags named on the `container:` line of one job. */
+export function jobImageTags(yaml, jobId) {
+  const start = yaml.indexOf(`\n  ${jobId}:\n`);
+  if (start < 0) return null;
+  const rest = yaml.slice(start + 1);
+  const next = rest.slice(1).search(/\n {2}[A-Za-z0-9_-]+:\n/);
+  const job = next < 0 ? rest : rest.slice(0, next + 1);
+  const line = job.split("\n").find((l) => /^ {4}container:/.test(l));
+  if (!line) return [];
+  return [...line.matchAll(/mcr\.microsoft\.com\/playwright:v([0-9][^'"\s-]*)-noble/g)].map((m) => m[1]);
+}
+
+describe("WebKit core image follows the lock (MEH-4716)", () => {
+  it("e2e-webkit-core runs in the Playwright image of the locked version", () => {
+    const lock = JSON.parse(fs.readFileSync(LOCK, "utf8"));
+    const locked = lock.packages["node_modules/@playwright/test"].version;
+    const tags = jobImageTags(fs.readFileSync(WORKFLOW, "utf8"), "e2e-webkit-core");
+    expect(tags, "job e2e-webkit-core not found in e2e.yml").not.toBeNull();
+    expect(tags).toEqual([locked]);
+  });
+
+  it("reads the tag of the named job only (self-test)", () => {
+    const yaml = [
+      "jobs:",
+      "  a:",
+      "    container: ${{ x && 'mcr.microsoft.com/playwright:v1.2.3-noble' || '' }}",
+      "  e2e-webkit-core:",
+      "    runs-on: x",
+      "    container: ${{ x && 'mcr.microsoft.com/playwright:v9.8.7-noble' || '' }}",
+      "    steps: []",
+      "  b:",
+      "    container: mcr.microsoft.com/playwright:v0.0.1-noble",
+      "",
+    ].join("\n");
+    expect(jobImageTags(yaml, "e2e-webkit-core")).toEqual(["9.8.7"]);
+    expect(jobImageTags(yaml.replace(/ {4}container: .*9\.8\.7.*\n/, ""), "e2e-webkit-core")).toEqual([]);
+    expect(jobImageTags(yaml, "missing")).toBeNull();
+  });
+});

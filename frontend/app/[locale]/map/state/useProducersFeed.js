@@ -9,6 +9,53 @@ import { ProducersFeedSchema } from "@/lib/schemas";
 import { mapFiltersFromQuery } from "@/lib/filter-url";
 import { cityParams } from "@/lib/map-city-params";
 
+// MEH-4694: GET /producers answers 100 rows a page (limit le=100) and names the
+// next page in X-Next-Cursor. The map holds the whole feed client-side (list,
+// pins, chip gates, the restored selection), so it walks every page, and only
+// a COMPLETE walk is ever handed on:
+// - a walk that `shouldStop` ends (a newer load owns the list, or the page is
+//   gone) rejects with FeedWalkStopped, which the callers drop silently;
+// - a cursor that repeats, or one still there after MAX_FEED_PAGES, rejects
+//   with FeedIncompleteError, so the caller shows its error state instead of a
+//   partial list that would hide businesses and erase a saved selection;
+// - callers validate every page row before keeping the first valid row per id;
+// - a non-list page is handed on as is, and the schema check in the caller
+//   turns it into the existing error state.
+export const MAX_FEED_PAGES = 50;
+export class FeedWalkStopped extends Error {}
+export class FeedIncompleteError extends Error {}
+export async function getAllProducerPages(params = {}, shouldStop = () => false) {
+  const first = await api.get("/producers", { params });
+  if (!Array.isArray(first.data)) return first;
+  const rows = [...first.data];
+  const seenCursors = new Set();
+  let cursor = first.headers?.["x-next-cursor"];
+  for (let page = 1; cursor; page += 1) {
+    if (shouldStop()) throw new FeedWalkStopped("superseded");
+    if (page >= MAX_FEED_PAGES || seenCursors.has(cursor)) {
+      throw new FeedIncompleteError(`producers feed incomplete after ${page} pages`);
+    }
+    seenCursors.add(cursor);
+    const next = await api.get("/producers", { params: { ...params, cursor } });
+    if (!Array.isArray(next.data)) return next;
+    rows.push(...next.data);
+    cursor = next.headers?.["x-next-cursor"];
+  }
+  if (shouldStop()) throw new FeedWalkStopped("superseded");
+  return { ...first, data: rows };
+}
+
+/** Keep the first valid row in its original order when cursor pages overlap. */
+function uniqueProducerRows(rows) {
+  const seenIds = new Set();
+  return rows.filter((row) => {
+    const key = String(row.id);
+    if (seenIds.has(key)) return false;
+    seenIds.add(key);
+    return true;
+  });
+}
+
 /**
  * Owns the /map page's network feed: the producer list, the category
  * list, and the loadProducers helper that refetches with chip params.
@@ -118,8 +165,13 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     if (!then) lastLoad.current = () => loadProducers(params);
     const isLatest = () => requestId === latestRequest.current;
     setLoading(true);
-    api
-      .get("/producers", { params })
+    // The snapshot feeds the chip gates whatever list load comes after it, so
+    // only leaving the page stops its walk; any other walk also stops when a
+    // newer load replaces it.
+    const shouldStop = snapshot
+      ? () => unmounted.current
+      : () => unmounted.current || !isLatest();
+    getAllProducerPages(params, shouldStop)
       .then((r) => {
         // Rule-19 belt-and-braces on the response side: validate the shape
         // before it reaches marker creation / the feed list.
@@ -134,7 +186,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
         }
         // MEH-2170: only the mount call asks for the snapshot; a failed or
         // malformed first load leaves it null (no gating), by design.
-        if (snapshot) setCatalogSnapshot(parsed.data);
+        if (snapshot) setCatalogSnapshot(uniqueProducerRows(parsed.data));
         // MEH-2049: a newer load owns the list (and, if this was the snapshot,
         // supersedes its chained `then` — that newer load already carries the
         // filters).
@@ -147,11 +199,13 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
           then();
           return;
         }
-        setAllProducers(parsed.data);
+        setAllProducers(uniqueProducerRows(parsed.data));
         setLoadError(false);
       })
       .catch((reason) => {
         if (snapshot) setSnapshotPending(false);
+        // A stopped walk is not a failure: a newer load owns the list.
+        if (reason instanceof FeedWalkStopped) return;
         if (!isLatest()) return;
         handleLoadFailure(reason, isLatest);
         // MEH-3908: leaving the page — the chained load would only be
@@ -182,8 +236,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     leavingPage.current = false;
     lastLoad.current = () => loadArea(params);
     const isLatest = () => requestId === latestRequest.current;
-    api
-      .get("/producers", { params })
+    getAllProducerPages(params, () => unmounted.current || !isLatest())
       .then((r) => {
         if (!isLatest()) return;
         const parsed = ProducersFeedSchema.safeParse(r.data);
@@ -191,10 +244,11 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
           handleLoadFailure(parsed.error.issues);
           return;
         }
-        setAllProducers(parsed.data);
+        setAllProducers(uniqueProducerRows(parsed.data));
         setLoadError(false);
       })
       .catch((reason) => {
+        if (reason instanceof FeedWalkStopped) return;
         if (isLatest()) handleLoadFailure(reason, isLatest);
       })
       .finally(() => {
