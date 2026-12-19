@@ -88,6 +88,7 @@ export async function rapidTaps(page: Page, target: Locator): Promise<Taps> {
   const tap = () => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   await tap();
   await tap();
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- the gap between two real taps is the input under test
   await page.waitForTimeout(150);
   await tap();
   const lastSentAt = Date.now();

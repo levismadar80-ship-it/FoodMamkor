@@ -61,6 +61,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  CalendarBlank: (p) => <span {...p} />,
   ChatText: (p) => <span {...p} />,
   PencilSimple: (p) => <span {...p} />,
   Warning: (p) => <span {...p} />,

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { signInAs } from "./_real-session";
 import { MONTH_SUMMARY_ZERO } from "./_month-summary-stub";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
@@ -161,9 +162,7 @@ async function stubDashboard(
   profileRef: { current: Record<string, unknown> },
   statusRef: { current: string },
 ) {
-  await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
-  });
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (route) =>
     route.fulfill({
       status: 200,
@@ -329,7 +328,7 @@ test.describe("MEH-2100 — draft → submit for review", () => {
 
     let submitCalls = 0;
     await page.route(SUBMIT_URL, (route) => {
-      if (route.request().method() !== "POST") return route.continue();
+      if (route.request().method() !== "POST") return route.fallback();
       submitCalls += 1;
       // What the server does on success — the row moves to pending. The page
       // must not need a reload to reflect it.
@@ -387,7 +386,7 @@ test.describe("MEH-2100 — draft → submit for review", () => {
     await stubDashboard(page, profileRef, statusRef);
 
     await page.route(SUBMIT_URL, (route) => {
-      if (route.request().method() !== "POST") return route.continue();
+      if (route.request().method() !== "POST") return route.fallback();
       return route.fulfill({
         status: 422,
         contentType: "application/json",
@@ -431,7 +430,7 @@ test.describe("MEH-2100 — draft → submit for review", () => {
     await stubDashboard(page, profileRef, statusRef);
 
     await page.route(SUBMIT_URL, (route) => {
-      if (route.request().method() !== "POST") return route.continue();
+      if (route.request().method() !== "POST") return route.fallback();
       return route.fulfill({
         status: 422,
         contentType: "application/json",

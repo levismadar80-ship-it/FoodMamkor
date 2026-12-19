@@ -13,6 +13,7 @@ import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
+import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page"; // MEH-4615
 import { categoryTiles } from "@/lib/home-categories";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
@@ -174,7 +175,7 @@ export function HomeProducersGrid({
   onSelectDay,
   geoEmptyNotice,
   regionFallback,
-  // MEH-3080 (11/12): the page's one location question (HomeLocationControl),
+  // MEH-3080 (11/12): the page's one location question (HomeLocationChip → LocationModal),
   // drawn between the heading and the filter row.
   locationControl = null,
   // MEH-3080 (11/12): the trust band, drawn after the first four businesses.
@@ -378,17 +379,32 @@ export function HomeProducersGrid({
           told her nothing the page did not already say, so the h2 stays for
           screen readers only (heading navigation); on screen the row holds
           the map link alone, at the end. */}
-      <div className="flex items-center justify-end gap-3 mb-3">
+      {/* MEH-4615: flex-wrap — at 200% text the two links do not fit one
+          375px line (spec 44); the map link wraps and keeps its end place. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
         <SectionHeading className="sr-only">
           {t("home.producers.heading")}
         </SectionHeading>
+        {/* MEH-4615: «כל הקטגוריות», the Wolt «see all» beside the one
+            category row below, and only with it (no row, no link; an empty
+            <span /> keeps the map link at the end). Server-rendered with the
+            row, so both are in the first frame. */}
+        {tiles.length > 0 ? (
+          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            {t("producers.filters.category_all")}
+          </Link>
+        ) : (
+          <span />
+        )}
         {/* MEH-2598: the active chips ride along (lib/filter-url), so the map
             opens on the same search the grid is showing.
             MEH-3748: prefetch={false} + prefetch on touch, like the site
             chrome (MEH-2850). /map is static, so a viewport prefetch fetched
             its whole RSC payload (~76 KB) on every home load — the largest
-            single item over the Lighthouse byte budget. */}
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            single item over the Lighthouse byte budget.
+            Sapir 13/12: phones only reach /map from the bottom bar's «מפה»,
+            so the link shows from md up, where there is no bottom bar. */}
+        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area ms-auto shrink-0 whitespace-nowrap text-primary hover:underline hidden md:flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} className="text-current" />
           {t("home.producers.map_link")}
         </Link>
@@ -666,16 +682,8 @@ export function HomeProducersGrid({
               {t("home.producers.geo_empty")}
             </p>
           )}
-          {/* MEH-23 — "מציגים X מתוך Y" counter above the grid. */}
-          {producers.length > 0 && (
-            <p
-              className="text-sm text-fg-muted mb-3"
-              data-testid="producers-counter"
-              aria-live="polite"
-            >
-              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
-            </p>
-          )}
+          {/* MEH-23's «מציגים X מתוך Y» counter was removed (Sapir 13/12): it
+              repeated what the grid and the «load more» button already say. */}
           {/* MEH-2634: the first-visit "tap the heart" hint is gone. It was the
               third green box a first-time visitor met (cookie banner, city
               banner, this) and taught a feature nobody had asked for yet. The

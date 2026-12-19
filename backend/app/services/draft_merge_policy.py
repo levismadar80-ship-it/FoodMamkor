@@ -262,6 +262,9 @@ REPLACE_TABLES = frozenset(
         "producer_review_checks",
         "product_orders",
         "product_order_repeats",
+        # MEH-3216: buyers waiting for one of her full order times, keyed
+        # by her business and her pickup points, like her orders.
+        "product_order_slot_alerts",
         "producer_customer_notes",
         "producer_reviews",
         "favorites",
@@ -272,6 +275,8 @@ REPLACE_TABLES = frozenset(
         "producer_analytics_daily",
         "producer_agent_daily",
         "producer_search_terms_monthly",
+        # AI-visibility test: her page's results, like her analytics rows.
+        "ai_visibility_runs",
         "producer_page_views",
         "producer_contact_clicks",
         "producer_whatsapp_clicks",
@@ -290,6 +295,8 @@ REPLACE_TABLES = frozenset(
 # (one queued row per business); the merged page is queued on its own approval.
 # producer_order_feeds (MEH-3962): her private calendar link is a secret made
 # for her old row; she makes a new one on the merged page (one row per business).
+# business_push_subscriptions (MEH-4650): a browser that took new-order pushes
+# for the old row turns the switch on again on the merged page.
 LEFT_TABLES = frozenset(
     {
         "phone_otp_tokens",
@@ -299,6 +306,7 @@ LEFT_TABLES = frozenset(
         "oauth_grants",
         "catalog_connections",
         "social_posts",
+        "business_push_subscriptions",
     }
 )
 

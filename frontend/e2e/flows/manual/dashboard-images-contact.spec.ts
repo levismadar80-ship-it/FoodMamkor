@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import { clickSaveAfterEdit } from "../_save-after-edit";
 import type { Route } from "@playwright/test";
@@ -102,7 +103,7 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   const p = opts.profile ?? BASE; const status = opts.status ?? "approved"; const writes = opts.writes; let lastPut: Record<string, unknown> = {};
   const json = (r: Route, s: number, b: unknown) => r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
   const rec = (r: Route) => { const req = r.request(); let body: unknown = null; try { body = req.postDataJSON(); } catch { body = "<multipart>"; } writes?.push({ method: req.method(), url: new URL(req.url()).pathname.replace(/^.*\/api/, ""), body }); };
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/producers/me/products**", (r) => json(r, 200, opts.products ?? []));

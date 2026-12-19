@@ -76,7 +76,7 @@ describe("approveGateReason — 422 detail → chip mapping (MEH-1011)", () => {
   it("maps the MEH-971 license-gate detail to 'license'", () => {
     expect(
       approveGateReason(
-        "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון."
+        "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת."
       )
     ).toBe("license");
   });
@@ -96,9 +96,10 @@ describe("approveGateReason — 422 detail → chip mapping (MEH-1011)", () => {
     ).toBe("phone");
   });
 
-  it("defaults to 'photo' for empty/unknown detail", () => {
-    expect(approveGateReason("")).toBe("photo");
-    expect(approveGateReason(undefined)).toBe("photo");
+  it("does not infer a missing photo for empty/unknown detail", () => {
+    expect(approveGateReason("")).toBe(null);
+    expect(approveGateReason(undefined)).toBe(null);
+    expect(approveGateReason("פרט לא תקין")).toBe(null);
   });
 });
 
