@@ -531,6 +531,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     09/12: 27 of 38 merged PRs said `Refs`, and their cards stayed open after
     the last one). `linear-close-line-guard.sh` holds the line.
 37. **Placement research before code for every new UI feature (MEH-2725).** Body in [frontend.md](./frontend.md), «Rules 37 and 44»; it loads when a frontend file is read or edited.
+
+    ### 37b — big-sites check before code: every page, block, behaviour (Sapir 14/11, MEH-3110)
+
+    Body in [frontend.md](./frontend.md), «Rules 37 and 44».
 38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
     «go merge» on staging merges).** The self-check, all five before the merge:
