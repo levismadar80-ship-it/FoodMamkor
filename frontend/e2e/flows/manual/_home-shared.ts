@@ -4,6 +4,7 @@ import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test"
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import { forwardReal } from "../_forward-real";
+import { hydrated } from "../_hydrated";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
@@ -832,18 +833,26 @@ export const counter = (page: Page) => scope(page).getByTestId("producers-counte
 // search sheet, portalled to <body> — open it first with openSearch().
 export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet");
 export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
-/** Tap the header's search control for this viewport and wait for the focused field. */
+/**
+ * Tap the header's search control for this viewport and wait for the focused field.
+ *
+ * The control must be hydrated before the tap (flows/_hydrated.ts, the same
+ * gate flows/02 uses on it). `gotoHome` gates on markup that is in the server
+ * HTML, so it can return before React owns the header; a tap that lands before
+ * React's root listeners are attached has no handler and is lost, so the sheet
+ * never mounts ("element(s) not found" for 15 s) and the retry passes. Seen on
+ * WebKit core, run 50321834856 (home-03 «arrow keys walk the flat row list»).
+ * Reproduced in Chromium at 8x CPU throttle: 3 of 8 taps lost, 0 of 16 with
+ * this gate.
+ */
 export async function openSearch(page: Page): Promise<void> {
-  const trigger = page
+  const opener = page
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true });
-  // A tap that lands before the header hydrates has no handler yet, so the
-  // sheet never opens (WebKit core, staging 3b6468c, 18/12). Tap again until
-  // it does; a sheet that is already open is not tapped, so it never toggles shut.
-  await expect(async () => {
-    if (!(await searchSheet(page).isVisible())) await trigger.click();
-    await expect(heroSearch(page)).toBeVisible({ timeout: 2_000 });
-  }).toPass(FIRST_PAINT);
+  await hydrated(opener, "the header search control");
+  // The header is sticky: wait for the control before the click (MEH-3880).
+  await expect(opener).toBeInViewport();
+  await opener.click();
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark

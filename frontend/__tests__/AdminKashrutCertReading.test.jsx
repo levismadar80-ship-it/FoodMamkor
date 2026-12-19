@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import { FreshSwr } from "./helpers/fresh-swr";
 import he from "../messages/he.json";
@@ -67,6 +68,7 @@ vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => ({
+  CalendarBlank: (props) => <span {...props} />,
   ArrowSquareOut: (props) => <span {...props} />,
   SealCheck: (props) => <span {...props} />,
   Certificate: (props) => <span {...props} />,
@@ -149,7 +151,7 @@ describe("Approval dialog reads the certificate (MEH-4238)", () => {
 
   it("a clean reading fills the date and shows what is printed, with no warning", async () => {
     const panel = await openApprove();
-    await waitFor(() => expect(dateInput()).toHaveValue("2027-01-29"));
+    await waitFor(() => expect(dateValue(dateInput())).toBe("2027-01-29"));
     expect(within(panel).getByText("רבנות מטה יהודה")).toBeInTheDocument();
     expect(within(panel).getByText("29/01/2027")).toBeInTheDocument();
     expect(within(panel).getByText(CR.filled)).toBeInTheDocument();
@@ -159,7 +161,7 @@ describe("Approval dialog reads the certificate (MEH-4238)", () => {
 
   it("approve sends the filled date", async () => {
     const panel = await openApprove();
-    await waitFor(() => expect(dateInput()).toHaveValue("2027-01-29"));
+    await waitFor(() => expect(dateValue(dateInput())).toBe("2027-01-29"));
     fireEvent.click(within(panel).getByRole("button", { name: K.approve_modal.submit }));
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith("/admin/kashrut/k1/approve", { expires_on: "2027-01-29" }),
@@ -195,10 +197,10 @@ describe("Approval dialog reads the certificate (MEH-4238)", () => {
     let resolve;
     apiMock.post.mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
     const panel = await openApprove();
-    fireEvent.change(dateInput(), { target: { value: "2027-03-01" } });
+    pickDate(dateInput(), "2027-03-01");
     resolve({ data: READING });
     expect(await screen.findByTestId("cert-reading-result")).toBeInTheDocument();
-    expect(dateInput()).toHaveValue("2027-03-01");
+    expect(dateValue(dateInput())).toBe("2027-03-01");
     expect(within(panel).queryByText(CR.filled)).toBeNull();
   });
 
@@ -245,9 +247,9 @@ describe("Edit-page attach form reads each photo (MEH-4238)", () => {
     apiMock.state.readings = [READING, { ...READING, expires_on: "2027-06-30" }];
     mountPanel();
     upload("a.png");
-    await waitFor(() => expect(expires()).toHaveValue("2027-01-29"));
+    await waitFor(() => expect(dateValue(expires())).toBe("2027-01-29"));
     upload("b.png");
-    await waitFor(() => expect(expires()).toHaveValue("2027-06-30"));
+    await waitFor(() => expect(dateValue(expires())).toBe("2027-06-30"));
     const reads = apiMock.post.mock.calls.filter(([u]) => u === "/admin/kashrut/read-cert").map(([, b]) => b.cert_url);
     expect(reads).toEqual(photos);
   });
@@ -256,10 +258,10 @@ describe("Edit-page attach form reads each photo (MEH-4238)", () => {
     apiMock.state.uploads = ["https://res.cloudinary.com/demo/image/upload/a.jpg"];
     apiMock.state.readings = [READING];
     mountPanel();
-    fireEvent.change(expires(), { target: { value: "2027-04-04" } });
+    pickDate(expires(), "2027-04-04");
     upload("a.png");
     expect(await screen.findByTestId("cert-reading-result")).toBeInTheDocument();
-    expect(expires()).toHaveValue("2027-04-04");
+    expect(dateValue(expires())).toBe("2027-04-04");
     expect(screen.queryByText(CR.filled)).toBeNull();
   });
 });
