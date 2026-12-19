@@ -25,6 +25,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from app.allergens import normalize_allergens
+from app.constants import PICKUP_CODE_DIGITS, PICKUP_CODE_PATTERN  # MEH-4443
 from app.limits import MAX_TAG_LIST
 from app.models.models import (
     RESCUE_MAX_QTY_PER_OFFER,
@@ -183,7 +184,11 @@ class RescueHandedOut(BaseModel):
     id: UUID
     offer_id: UUID
     qty: int
-    pickup_code: str = Field(min_length=4, max_length=4, pattern=r"^[0-9]{4}$")
+    pickup_code: str = Field(
+        min_length=PICKUP_CODE_DIGITS,
+        max_length=PICKUP_CODE_DIGITS,
+        pattern=PICKUP_CODE_PATTERN,
+    )
     status: RescueOrderStatus
     handed_at: UtcDatetimeOut | None = None
     cancelled_at: UtcDatetimeOut | None = None
@@ -205,7 +210,11 @@ class RescueOrderOut(BaseModel):
     offer_id: UUID
     user_id: UUID
     qty: int
-    pickup_code: str = Field(min_length=4, max_length=4, pattern=r"^[0-9]{4}$")
+    pickup_code: str = Field(
+        min_length=PICKUP_CODE_DIGITS,
+        max_length=PICKUP_CODE_DIGITS,
+        pattern=PICKUP_CODE_PATTERN,
+    )
     status: RescueOrderStatus
     handed_at: UtcDatetimeOut | None = None
     cancelled_at: UtcDatetimeOut | None = None

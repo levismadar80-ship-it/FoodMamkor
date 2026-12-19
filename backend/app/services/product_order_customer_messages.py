@@ -28,7 +28,7 @@ from app.models.product_orders import ProductOrder
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
-from app.services.whatsapp_template_bodies import META_BODIES
+from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.utils.money import shekels_text
 
@@ -79,7 +79,9 @@ def _render(template: wt.WhatsAppTemplate) -> str:
     body = META_BODIES[template.name]
     for number, field in enumerate(type(template).model_fields, start=1):
         body = body.replace("{{" + str(number) + "}}", str(getattr(template, field)))
-    return body
+    # The quick-reply button (v3 «אני מגיע/ה לאסוף») shows under the text.
+    button = META_BUTTONS.get(template.name)
+    return f"{body}\n[{button}]" if button else body
 
 
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:

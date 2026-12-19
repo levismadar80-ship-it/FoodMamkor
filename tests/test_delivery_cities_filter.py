@@ -60,3 +60,25 @@ def test_delivery_city_single_takes_precedence_over_list(client, db):
     assert resp.status_code == 200
     names = [p["name"] for p in resp.json()]
     assert names == ["רק לרעננה"]
+
+
+def test_haifa_neighborhood_is_not_citywide_delivery(client, db):
+    """An explicit narrower locality must not authorize all of Haifa."""
+    import pytest
+
+    from app.services import product_order_delivery as delivery
+    from app.services.chat_business_context import _delivers_to
+
+    area = "חיפה - כרמל"
+    producer = make_producer(db, name="כרמל בלבד", city="חיפה", delivery_cities=[area])
+    for destination, covered in (("חיפה", False), (area, True)):
+        response = client.get("/producers", params={"delivery_city": destination})
+        assert response.status_code == 200
+        assert (producer.name in [item["name"] for item in response.json()]) is covered
+        assert _delivers_to(producer, destination) is covered
+        facts = delivery.facts_for(db, producer, destination)
+        if covered:
+            delivery.refuse_unserved(facts, destination)
+        else:
+            with pytest.raises(delivery.DeliveryRefused):
+                delivery.refuse_unserved(facts, destination)

@@ -566,6 +566,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     # the buyer to the business directly (`payment_status`, ADR-042 §5).
     # Written only by services/product_order_paid.py.
     paid_at = Column(UtcDateTime, nullable=True)
+    # Sapir 15/12/2026: when the buyer tapped «אני מגיע/ה לאסוף» on the
+    # day-before WhatsApp; NULL = no confirmation. Written once, only by
+    # services/product_order_arrival.py. Not a status: the order stays where
+    # it was, and the business reads it as «אישרו בוואטסאפ שיגיעו לאסוף».
+    arrival_confirmed_at = Column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(

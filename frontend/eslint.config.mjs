@@ -302,6 +302,20 @@ export default [
     rules: {
       "structural/producer-path-owner": "warn",
       "structural/kept-page-motion": "warn",
+      "structural/no-route-push-state": "warn",
+      "structural/clipboard-owner": "warn",
+      "structural/map-attribution": "warn",
+    },
+  },
+
+  // Preserve the page/component-only domains of the old scans. The
+  // centered overlay, tab routing and full frontend map scans remain active.
+  {
+    files: ["{app,components}/**/*.{js,jsx,mjs,ts,tsx}"],
+    rules: {
+      "structural/dialog-contract": "warn",
+      "structural/date-format-owner": "warn",
+      "structural/tel-href-owner": "warn",
     },
   },
 

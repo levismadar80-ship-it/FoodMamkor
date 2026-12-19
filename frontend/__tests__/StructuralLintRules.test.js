@@ -10,6 +10,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { Linter, ESLint } from "eslint";
 import path from "node:path";
+import { readFileSync } from "node:fs";
+import tsParser from "@typescript-eslint/parser";
 import plugin from "../eslint-rules/structural.mjs";
 
 const linter = new Linter();
@@ -100,6 +102,195 @@ describe("structural/kept-page-motion", () => {
   });
 });
 
+
+// Keep the original rule fixtures as well as the narrower-exception/parity tests.
+describe("structural/dialog-contract", () => {
+  const R = "dialog-contract";
+  it.each([
+    // anchored to the pre-MEH-3093 ReportButton.jsx dialog: named, no trap, no Escape
+    ['const a = <div role="dialog" aria-modal="true" aria-labelledby="t" />;', ["focus", "escape"]],
+    ['useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div role="dialog" aria-modal="true" />;', ["name"]],
+    ['if (e.key === "Escape") x();\nconst a = <div aria-modal={true} aria-label="x" />;', ["focus"]],
+    ["const a = <Dialog onClose={c}>x</Dialog>;", ["name"]],
+    // split across lines: aria-modal on its own line
+    ['const a = (\n  <div\n    role="dialog"\n    aria-modal="true"\n  />\n);', ["name", "focus", "escape"]],
+  ])("reports %s", (code, want) => {
+    expect(ids(R, code).sort()).toEqual([...want].sort());
+  });
+  it.each([
+    'useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div aria-modal="true" aria-label="x" />;',
+    'if (e.key !== "Tab") stop(); useDialogEscape(c);\nconst a = <div aria-modal="true" aria-labelledby="t" />;',
+    'const a = <div role="dialog" aria-modal="false" aria-label="x" />;',
+    'const a = <Dialog labelledBy="t" onClose={c}>x</Dialog>;',
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
+describe("structural/no-route-push-state", () => {
+  const R = "no-route-push-state";
+  it.each([
+    'window.history.pushState(null, "", "/events");',
+    'history.pushState({}, "", url);',
+    "window?.history?.pushState(null, '', u);",
+    'window.history["pushState"](null, "", u);',
+    'globalThis.history.pushState(null, "", u);',
+    "document.defaultView.history.pushState(null, '', '/events');",
+    // looks like a same-path push, but the path is not this page's
+    'const path = "/experiences";\nwindow.history.pushState(null, "", `${path}?${qs}`);',
+    'let path = window.location.pathname;\npath = "/x";\nwindow.history.pushState(null, "", path);',
+  ])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["push"]);
+  });
+  it.each([
+    'router.push("/events");',
+    'window.history.replaceState(null, "", u);',
+    "// history.pushState is banned",
+
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+  it("accepts only the proven existing query shape at its owner", () => {
+    const queryPush = 'const path = window.location.pathname; const url = qs ? `${path}?${qs}` : path; window.history.pushState(null, "", url);';
+    expect(ids(R, queryPush, "components/ProducersClient.jsx")).toEqual([]);
+    expect(ids(R, queryPush)).toEqual(["push"]);
+    expect(ids(R, 'window.history.pushState(null, "", window.location.pathname + "?" + qs);')).toEqual(["push"]);
+  });
+});
+
+describe("structural/date-format-owner", () => {
+  const R = "date-format-owner";
+  it.each([
+    // anchored to the pre-MEH-3060 ChangesRequestedBanner.jsx:52 shape
+    'const d = new Date(x).toLocaleDateString("he-IL");',
+    'const f = new Intl.DateTimeFormat("he-IL", {});',
+    "const t = d.toLocaleTimeString();",
+    'const w = new Date(stamp).toLocaleString("he-IL");',
+    "const w = d?.toLocaleDateString();",
+    "const w = d\n  .toLocaleDateString();",
+  ])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["date"]);
+  });
+  it.each([
+    'const n = price.toLocaleString("he-IL");',
+    'const a = new Date().toLocaleString("en-US", { weekday: "short" });',
+    '// toLocaleDateString("he-IL") is banned\nconst a = 1;',
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+  it("lib/ owns the formatter", () => {
+    expect(ids(R, 'const f = new Intl.DateTimeFormat("he-IL");', "lib/format-date.js")).toEqual([]);
+    expect(ids(R, 'const f = new Intl.DateTimeFormat("he-IL");', "repo/frontend/lib/format-date.js")).toEqual([]);
+  });
+  it("only the frontend's own lib/: a route folder named lib/ or a checkout under /var/lib/ is checked", () => {
+    const code = 'const f = new Intl.DateTimeFormat("he-IL");';
+    expect(ids(R, code, "frontend/app/[locale]/producer/[id]/lib/producer-format.js")).toEqual(["date"]);
+    expect(ids(R, code, "var/lib/runner/repo/frontend/components/X.jsx")).toEqual(["date"]);
+  });
+});
+
+describe("structural/tel-href-owner", () => {
+  const R = "tel-href-owner";
+  it.each(["<a href={`tel:${r.phone}`} />", "const h = 'tel:' + phone;", "const h = `tel:${\n  phone\n}`;"])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["tel"]);
+  });
+  it.each(['<a href="tel:+972552553744" />', "const h = telHref(p);"])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+  it("the owner may build it", () => {
+    expect(ids(R, "export const telHref = (p) => `tel:${p}`;", "lib/contact-method.js")).toEqual([]);
+  });
+});
+
+describe("structural/clipboard-owner", () => {
+  const R = "clipboard-owner";
+  it.each([
+    "await navigator.clipboard.writeText(x);",
+    "navigator?.clipboard?.writeText(x)",
+    "const { clipboard } = navigator;",
+    "navigator['clipboard'].writeText(x)",
+    "fn(navigator.clipboard, x)",
+    "    navigator.clipboard\n      .writeText(url)",
+    'ok = document.execCommand("copy");',
+    "window.navigator.clipboard.writeText(x);",
+    "globalThis.navigator.clipboard.writeText(x);",
+    "document.defaultView.navigator.clipboard.writeText(x);",
+    "let clipboard; ({ clipboard } = navigator);",
+  ])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["clip"]);
+  });
+  it.each(["foo(); // navigator.clipboard.writeText", "await copyText(u);", 'document.execCommand("bold");'])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+  it("the owner may write", () => {
+    expect(ids(R, "await navigator.clipboard.writeText(x);", "lib/clipboard.js")).toEqual([]);
+    expect(ids(R, "await navigator.clipboard.writeText(x);", "frontend/app/lib/clipboard.js")).toEqual(["clip"]);
+  });
+});
+
+describe("structural/map-attribution", () => {
+  const R = "map-attribution";
+  // guard-ok: synthetic negative JSX strings test detection; no map is rendered.
+  it.each(["<MapContainer attributionControl={false} />", "<MapContainer attributionControl={ false } />", "<MapContainer\n  attributionControl={\n    false\n  }\n/>"])(
+    "reports %s",
+    (code) => {
+      expect(ids(R, code)).toEqual(["off"]);
+    },
+  );
+  it.each(["<MapContainer attributionControl={true} />", "<MapContainer />", "{/* a falsy `attributionControl` prop */}"])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
+describe("additive structural coverage for existing source guards", () => {
+  const check = (rule, file, code) =>
+    linter.verify(code, [{
+      files: ["**/*.{js,jsx,ts,tsx,mjs}"],
+      languageOptions: { ...LANG, parser: tsParser },
+      plugins: { s: plugin },
+      rules: { [`s/${rule}`]: "error" },
+    }], { filename: file }).filter((m) => m.fatal || m.ruleId === `s/${rule}`)
+      .map((m) => m.messageId || `fatal: ${m.message}`);
+
+  it.each([
+    ["no-route-push-state","components/ProducersClient.jsx","const path = window.location.pathname;const url = qs ? `${path}?${qs}` : path;window.history.pushState(null, \"\", url);",[]],
+    ["no-route-push-state","components/ProducersClient.jsx","const path = window.location.pathname;const url = qs ? `${path}?${qs}` : path;window.history.pushState(null, \"\", url);window.history.pushState(null,'','/events');",["push"]],
+    ["no-route-push-state","components/ProducersClient.jsx","const path = window.location.pathname;const url = qs ? `${path}/experiences` : path;window.history.pushState(null, \"\", url);",["push"]],
+    ["no-route-push-state","components/ProducersClient.jsx","const p=window.location.pathname;history.pushState(null,\"\",p + \"/events\");",["push"]],
+    ["no-route-push-state","components/ProducersClient.jsx","function f(window) { history.pushState(null,\"\",window.location.pathname); }",["push"]],
+    ["no-route-push-state","components/ProducersClient.jsx","const path = window.location.pathname;const url = qs ? `${path}?${qs}` : path;window.history.pushState(null, \"\", url);history.pushState(null,\"\",url);",["push"]],
+    ["no-route-push-state","hooks/X.ts","const path = window.location.pathname;const url = qs ? `${path}?${qs}` : path;window.history.pushState(null, \"\", url);",["push"]],
+    ["no-route-push-state","hooks/X.ts","const name: string = \"x\"; window?.history?.[\"pushState\"](null,\"\",\"/events\");",["push"]],
+    ["clipboard-owner","app/[locale]/admin/producers/AdminDraftClaimActions.jsx","const clip = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;",[]],
+    ["clipboard-owner","app/[locale]/admin/producers/AdminDraftClaimActions.jsx","const clip = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;window.navigator['clipboard'].writeText('d');",["clip"]],
+    ["clipboard-owner","app/[locale]/admin/producers/AdminDraftClaimActions.jsx","const clip = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;const again = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;",["clip"]],
+    ["clipboard-owner","components/X.jsx","const clip = typeof navigator !== \"undefined\" ? navigator.clipboard : undefined;",["clip"]],
+    ["clipboard-owner","components/X.jsx","document[\"execCommand\"](\"copy\")",["clip"]],
+    ["clipboard-owner","hooks/X.ts","const { [\"clipboard\"]: clip } = globalThis.navigator;",["clip"]],
+    ["clipboard-owner","lib/clipboard.js","navigator.clipboard.writeText(x)",[]],
+    ["date-format-owner","components/X.jsx","let x=date?.[\"toLocaleDateString\"](); Intl[\"DateTimeFormat\"]();",["date","date"]],
+    ["date-format-owner","components/X.jsx","let x=price.toLocaleString(); new Date().toLocaleString();",[]],
+    ["date-format-owner","components/X.jsx","new Date(x).toLocaleString(); new Intl.DateTimeFormat(\"he\");",["date","date"]],
+    ["tel-href-owner","components/X.tsx","const s: string = `tel:${p}`; <a href={\"tel:\" + n}/>;",["tel","tel"]],
+    ["tel-href-owner","components/X.jsx","<a href=\"tel:+972123\"/>;",[]],
+    ["dialog-contract","components/X.jsx","<div aria-modal=\"true\"/>;",["name","focus","escape"]],
+    ["dialog-contract","components/X.jsx","useDialogFocus(ref);useDialogEscape(cb); <div aria-modal={true} aria-label=\"X\"/>;",[]],
+    ["dialog-contract","components/X.jsx","<Dialog>{children}</Dialog>;",["name"]],
+    ["map-attribution","components/X.tsx","<MapContainer attributionControl={\n false\n}/>;",["off"]],
+    ["map-attribution","components/X.jsx","<MapContainer attributionControl={0}/>;<MapContainer attributionControl={null}/>;",[]],
+    ["map-attribution","components/X.jsx","<MapContainer/>;<MapContainer attributionControl={true}/>;",[]],
+  ])("%s %s — %s", (rule, file, code, expected) => {
+    expect(check(rule, file, code)).toEqual(expected);
+  });
+
+  it.each([
+    ["no-route-push-state", "components/ProducersClient.jsx"],
+    ["clipboard-owner", "app/[locale]/admin/producers/AdminDraftClaimActions.jsx"],
+  ])("%s permits its one existing owner site in %s", (rule, file) => {
+    expect(check(rule, file, readFileSync(path.resolve(__dirname, "..", file), "utf8"))).toEqual([]);
+  });
+});
+
 describe("wired through the repo's eslint.config.mjs", () => {
   const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
@@ -132,6 +323,24 @@ describe("wired through the repo's eslint.config.mjs", () => {
     expect(results).toHaveLength(1);
     expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
     expect(structural(results).map((m) => m.ruleId)).toEqual(rule ? [`structural/${rule}`] : []);
+  });
+
+
+  it.each([
+    ["hooks/__structural_probe__.ts", 'const url: string = "/events"; history["pushState"](null, "", url);', "no-route-push-state"],
+    ["hooks/__structural_probe__.ts", 'const x: unknown = navigator["clipboard"];', "clipboard-owner"],
+    ["components/__structural_probe__.tsx", '<div aria-modal="true" />;', "dialog-contract"],
+    // guard-ok: synthetic negative TSX fixture verifies the rule wiring; never rendered.
+    ["components/__structural_probe__.tsx", '<MapContainer attributionControl={false} />;', "map-attribution"],
+    ["app/__structural_probe__.tsx", 'const date = new Date(); date.toLocaleDateString();', "date-format-owner"],
+    ["components/__structural_probe__.tsx", 'const n: string = "1"; <a href={"tel:" + n} />;', "tel-href-owner"],
+  ])("wires %s into the real configuration (%s)", async (filePath, source, rule) => {
+    const results = await eslint.lintText(source, { filePath, warnIgnored: true });
+    expect(results).toHaveLength(1);
+    expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
+    expect(structural(results).map((m) => m.ruleId)).toEqual(rule === "dialog-contract"
+      ? Array(3).fill("structural/" + rule)
+      : ["structural/" + rule]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {
