@@ -314,3 +314,35 @@ def test_the_business_list_carries_both_stamps(
     (after,) = client.get(url, headers=shop.headers).json()["orders"]
     assert after["arrival_asked_at"] is not None
     assert after["arrival_cant_at"] is not None
+
+
+def test_accepting_a_new_time_clears_the_old_answer(db):
+    """Review fix: «לא מסתדר לי» on the old time must not stay on the card
+    once the buyer accepts the new time the business offered."""
+    from datetime import timedelta
+
+    from app.services.product_order_actions import buyer_accept_change
+    from app.services.product_order_state import Actor
+    from app.utils.clock import utc_now
+
+    now = utc_now()
+    new_start = now + timedelta(days=3)
+    order = stored_order(
+        db,
+        Shop(db),
+        "change_proposed",
+        slot_start=now + timedelta(hours=5),
+        slot_end=now + timedelta(hours=6),
+        proposed_slot_start=new_start,
+        proposed_slot_end=new_start + timedelta(hours=1),
+    )
+    order.arrival_asked_at = now
+    order.arrival_cant_at = now
+    db.commit()
+    buyer_accept_change(db, order, Actor("customer"))
+    db.commit()
+    db.refresh(order)
+    assert order.status == "confirmed"
+    assert order.arrival_cant_at is None
+    assert order.arrival_asked_at is None
+    assert order.arrival_confirmed_at is None

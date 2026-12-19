@@ -231,6 +231,11 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
         )
         order.slot_start = order.proposed_slot_start
         order.slot_end = order.proposed_slot_end
+        # MEH-4467: the buyer's answer to the old time's reminder no longer
+        # holds; the new time's reminder asks again.
+        order.arrival_asked_at = None
+        order.arrival_confirmed_at = None
+        order.arrival_cant_at = None
     if order.is_custom and not order.proposed_total_agorot:
         # MEH-4390: never confirm a custom request without a price (a second
         # wall behind business_propose_change).
