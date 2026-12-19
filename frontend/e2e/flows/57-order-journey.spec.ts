@@ -101,6 +101,7 @@ test.describe("order journey (MEH-4084)", () => {
       // fills it in and asks no code (Sapir 09/12, «למה לא נשמר המספר»).
       await page.goto(`/${SLUG}`);
       await page.getByTestId("order-add").first().click();
+      await expect(page.getByTestId("order-bar-open")).toBeInViewport();
       await page.getByTestId("order-bar-open").click();
       const sheet = page.getByTestId("order-sheet");
       await expect(sheet.getByTestId("order-sheet-phone")).toHaveValue(SIGNED_IN_PHONE);
@@ -119,6 +120,7 @@ test.describe("order journey (MEH-4084)", () => {
     await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
     await page.goto(`/${SLUG}`);
     await page.getByTestId("order-add").first().click();
+    await expect(page.getByTestId("order-bar-open")).toBeInViewport();
     await page.getByTestId("order-bar-open").click();
     const footer = page.getByTestId("order-sheet-footer");
     await expect(footer).toBeVisible();
@@ -166,8 +168,27 @@ async function clearAccountPhone(page: Page): Promise<void> {
   expect(status).toBe(200);
 }
 
+/**
+ * Repeats of this spec one backend can serve: each repeat sends two codes
+ * (one per test that calls sendOrder) in each project (desktop and mobile
+ * share one IP), and POST /product-orders/phone-code is 5/hour per IP
+ * (MEH-3263), so one repeat already spends 4 of the 5.
+ */
+const CODE_REPEATS = 1;
+
 /** Pick one of each product, open the sheet, fill it, send. Returns the status page URL. */
 async function sendOrder(page: Page, who: { name: string; phone: string }): Promise<string> {
+  // The PR burn-in runs a changed spec ×10 from one IP; from the third repeat
+  // on the code route answered 429 and the code field never appeared (job
+  // 154956054041: 5 of 20 passed, 15 timed out on the fill). Gated on the
+  // run's repeat index, never on the page; the server limit stays.
+  // So the burn-in runs the phone/code/order path in repeat 0 only; repeats
+  // 1-9 skip both tests that call sendOrder and run the rest of the spec.
+  // Not stubbed: POST /product-orders checks the code against the row the
+  // real code route stored (services/product_order_phone.py check_code), and
+  // is itself 20/hour per IP, so a stubbed code request cannot reach a real order.
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index (the code route's 5/hour per IP), not on the page
+  test.skip(test.info().repeatEachIndex >= CODE_REPEATS, "the code route's 5/hour per IP: only the first repeat can send");
   await page.goto(`/${SLUG}`);
   const adds = page.getByTestId("order-add");
   await expect(adds).toHaveCount(2, { timeout: 20_000 });
@@ -204,8 +225,7 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   await sheet.getByTestId("order-sheet-phone").fill(who.phone);
   // The WhatsApp code: the test numbers get TEST_CODE, and no message is sent.
   // POST /product-orders/phone-code is 5/hour per IP (MEH-3263), and each run
-  // of this spec sends two: the PR burn-in's ×10 runs out after two repeats,
-  // so a burn-in red here from the third repeat on is that limit, not a flake.
+  // of this spec sends two, so sendOrder skips from the second repeat on.
   await sheet.getByTestId("order-sheet-send-code").click();
   await sheet.getByTestId("order-sheet-code").fill(TEST_CODE);
   const send = sheet.getByTestId("order-sheet-send");

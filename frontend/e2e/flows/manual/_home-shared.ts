@@ -850,6 +850,8 @@ export async function openSearch(page: Page): Promise<void> {
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true });
   await hydrated(opener, "the header search control");
+  // The header is sticky: wait for the control before the click (MEH-3880).
+  await expect(opener).toBeInViewport();
   await opener.click();
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
