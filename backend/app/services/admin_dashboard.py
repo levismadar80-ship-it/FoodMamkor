@@ -506,13 +506,9 @@ def build_dashboard(db: Session) -> dict[str, Any]:
     # yesterday. The cutoff is Israel midnight expressed back in naive UTC, so
     # the oldest bucket keeps its first 2-3 hours.
     today = israel_today()
-    dau_cutoff = (
-        datetime.combine(
-            today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
-        )
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
+    dau_cutoff = datetime.combine(
+        today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
+    ).astimezone(timezone.utc)
     israel_day = func.date(
         func.timezone(MARKET.time_zone, func.timezone("UTC", User.last_active_at))
     )

@@ -172,7 +172,17 @@ def _writer_engine() -> Engine:
     global _writer
     if _writer is None:
         _writer = create_engine(
-            engine.url, pool_size=1, max_overflow=0, pool_timeout=2, pool_pre_ping=True
+            engine.url,
+            pool_size=1,
+            max_overflow=0,
+            pool_timeout=2,
+            pool_pre_ping=True,
+            # MEH-4443 C3: the same session clock as app/database.py.
+            connect_args=(
+                {"options": "-c timezone=UTC"}
+                if engine.dialect.name == "postgresql"
+                else {}
+            ),
         )
     return _writer
 
