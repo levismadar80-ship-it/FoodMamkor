@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-28 server jobs · 16 GitHub Actions schedules.
+29 server jobs · 16 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -65,6 +65,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_4210_holiday_campaigns` | `run_holiday_campaigns` | cron `5 10-19 * * *` (`CAMPAIGN_TZ`) | תמיד | holiday-campaigns-hourly | backend/app/services/holiday_campaigns_job.py · register_holiday_campaigns | — |
 | `meh_4369_semantic_refresh` | `_run_semantic_refresh_job` | כל 60 minutes | `settings.gemini_api_key` (app.config.settings) | semantic-refresh-hourly | backend/app/startup.py · register_scheduler_jobs | MEH-4369: hourly re-embed of every business whose search document changed (services/semantic_search.py). |
 | `meh_4399_request_photo_purge` | `run_request_photo_purge` | cron `0 4 * * sun` (`PURGE_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | request-photo-purge-weekly | backend/app/services/request_photo_purge.py · register_request_photo_purge | The weekly job. |
+| `meh_4406_document_expiry_daily` | `run_document_expiry_job` | cron `0 9 * * *` (`DOCUMENT_EXPIRY_TZ`) | תמיד | document-expiry-daily | backend/app/services/document_expiry_email.py · register_document_expiry | MEH-4406: email the owner 30 and 7 days before a licence or kashrut certificate expires. |
 | `meh_509_pr2b_after_hours_watchdog` | `_run_watchdog_job` | כל 5 minutes | `settings.watchdog_enabled` (app.config.settings) | auto-reply-watchdog | backend/app/startup.py · register_scheduler_jobs | MEH-509 PR2b: 5-min after-hours watchdog tick. |
 | `meh_539_onboarding_followups_daily` | `_run_followup_job` | cron `0 10 * * *` (UTC) | תמיד | onboarding-followups-daily | backend/app/startup.py · register_scheduler_jobs | MEH-539: daily APScheduler tick. |
 
