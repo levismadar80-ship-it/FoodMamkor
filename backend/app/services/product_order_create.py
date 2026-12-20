@@ -697,7 +697,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
     )
     # MEH-4012: day orders agree an hour later. Parcels can be answered all day.
-    coordinated = row.time_mode == "day" and body.fulfilment != "shipping"
+    coordinated = bool(row.time_mode == "day") and body.fulfilment != "shipping"
     whole_day = row.time_mode == "day" or body.fulfilment == "shipping"
     if check_only:
         raise _AllChecksPassed(
