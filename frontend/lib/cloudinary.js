@@ -102,6 +102,25 @@ function r2Url(url, opts = {}) {
   return width ? `${R2_IMAGE_HOST}/${crop}/w${width}/${m[1]}` : null;
 }
 
+// MEH-4190 (14/12): Cloudinary's strict transformations. With it on, Cloudinary
+// makes only the transformations on an allowlist, so nobody can spend the
+// quota by asking for sizes the site never uses (the way imgix, Cloudflare
+// Images and Google Cloud CDN close the same hole: a fixed set of sizes).
+// Every width this file asks Cloudinary for is one of these, and every crop
+// one of these ratios. The allowlist is
+// backend/app/data/cloudinary_allowed_transformations.json, and
+// CloudinaryStrictAllowlist.test.js fails when the two drift apart.
+export const CLOUDINARY_WIDTHS = [320, 640, DEFAULT_MAX_WIDTH, 1920];
+export const CLOUDINARY_RATIOS = ["4:3", "16:10", "1:1", "16:9", "3:2", "3:4"];
+
+// The smallest allowed width that covers the request, as the R2 path picks.
+// Above 1200 the nearer of 1200 and 1920: with c_fill a 1920 would upscale
+// an upload (stored at most 1200 wide) and spend bandwidth for nothing.
+function allowedWidth(width) {
+  if (width <= DEFAULT_MAX_WIDTH) return CLOUDINARY_WIDTHS.find((w) => w >= width) ?? DEFAULT_MAX_WIDTH;
+  return width - DEFAULT_MAX_WIDTH < 1920 - width ? DEFAULT_MAX_WIDTH : 1920;
+}
+
 // MEH-4190 (14/12): the link-preview copy (og:image), a 1200x630 JPEG the
 // backend writes beside the WebP copies (image_mirror.py OG_RATIO). JPEG
 // because not every chat app's preview reads WebP. Null when the URL is not a
@@ -120,17 +139,23 @@ export function optimizeCloudinary(url, opts = {}) {
   if (!isCloudinaryUrl(url)) return url;
   // Already transformed — leave it alone.
   if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return url;
-  // MEH-4190: our own copy in R2 when one exists for this shape and width.
-  const own = r2Url(url, opts);
+  // MEH-4190: one of the allowed widths from here on, so the R2 copy and the
+  // Cloudinary fallback answer the same size (a 1280 cover gets the 1200 copy).
+  const asked = usableWidth(opts.width);
+  const width = asked ? allowedWidth(asked) : null;
+  // MEH-4190: our own copy in R2 when one exists for this shape and width. A
+  // wide site photo (the home hero) keeps its own srcset widths: R2 has its
+  // 1920 copy, and r2Width already picks among the stored ones.
+  const own = r2Url(url, { ...opts, width: (opts.wide === true ? asked : width) ?? undefined });
   if (own) return own;
 
   const parts = ["f_auto", "q_auto"];
   const ar = opts.aspectRatio;
-  const hasAspect = ar && typeof ar === "string" && /^\d+:\d+$/.test(ar);
+  // A ratio outside the allowlist is not cropped at Cloudinary (c_limit).
+  const hasAspect = typeof ar === "string" && CLOUDINARY_RATIOS.includes(ar);
   if (hasAspect) {
     parts.push("c_fill", "g_auto", `ar_${ar}`);
   }
-  const width = usableWidth(opts.width);
   if (!hasAspect) {
     // Width-only path — always capped. c_limit never upscales, so the
     // fallback is safe on an original of any size.

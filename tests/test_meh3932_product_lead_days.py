@@ -27,6 +27,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     valid_order_payload,
 )
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _menu(client, shop):
@@ -110,7 +111,7 @@ def test_with_two_lines_the_limited_one_is_named(client, db, flag_on, sent):
     res = _order(client, shop, sent, soonest, [shop.bread, shop.cheese])
     assert res.status_code == 409
     assert res.json()["detail"] == ld.too_soon_detail("גבינה", _ahead(later))
-    assert "«חלה»" not in res.json()["detail"]
+    assert "«חלה»" not in detail_text(res.json()["detail"])
 
 
 def test_two_limited_products_the_longer_lead_decides(client, db, flag_on, sent):

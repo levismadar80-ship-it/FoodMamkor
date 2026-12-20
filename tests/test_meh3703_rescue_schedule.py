@@ -39,6 +39,7 @@ from app.schemas.rescue_schedule import RescueScheduleIn, weekday_bit
 from app.services import rescue_schedule as schedule_module
 from app.services.rescue_schedule import publish_due, save_routine, set_skip
 from test_rescue import rescue_on, shop  # noqa: F401
+from app.api_errors import detail_text
 
 DAY = timedelta(days=1)
 # Thursday 10/12/2026, 09:00 Israel (07:00 UTC). Tomorrow is Friday.
@@ -459,7 +460,8 @@ class TestRoutes:
         tomorrow = (morning + DAY).isoformat()
         r = client.put(f"{base}/skips/{tomorrow}", headers=auth_header(shop["owner"]))
         assert r.status_code == 409
-        assert r.json()["detail"] == "יש הזמנות לסל של היום הזה"
+        assert r.json()["detail"]["code"] == "rescue_routine_has_orders_today"
+        assert detail_text(r.json()["detail"]) == "יש הזמנות לסל של היום הזה"
         db.refresh(bag)
         db.refresh(shop["location"])
         assert bag.status == "active"
@@ -503,7 +505,8 @@ class TestRoutes:
         url = f"/producers/me/rescue/locations/{shop['location'].id}/schedule"
         r = client.put(url, json=self._body(), headers=auth_header(shop["owner"]))
         assert r.status_code == 422
-        assert r.json()["detail"] == "נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל"
+        assert r.json()["detail"]["code"] == "rescue_pickup_point_needs_address"
+        assert detail_text(r.json()["detail"]) == "נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל"
 
     def test_a_window_that_ends_before_it_starts_is_refused(
         self, client, db, shop, rescue_on
@@ -536,7 +539,7 @@ class TestRoutes:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
-        assert r.json()["detail"] == "אין לוח קבוע בנקודה הזאת"
+        assert detail_text(r.json()["detail"]) == "אין לוח קבוע בנקודה הזאת"
 
     def test_delete_stops_the_routine_and_keeps_the_bags(
         self, client, db, shop, rescue_on
