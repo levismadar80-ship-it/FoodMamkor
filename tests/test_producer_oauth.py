@@ -14,6 +14,7 @@ from app.models import Producer, User
 from app.routers import auth as auth_router
 import app.routers.auth_register_producer as reg_router  # MEH-3293
 from conftest import make_user
+from app.api_errors import detail_text
 
 
 GOOGLE_SUB = "google-sub-123"
@@ -139,7 +140,7 @@ class TestProducerOAuthSignup:
             json={"provider": "google", "id_token": "ignored"},
         )
         assert resp.status_code == 409
-        assert "סיסמה" in resp.json()["detail"]
+        assert "סיסמה" in detail_text(resp.json()["detail"])
 
     def test_email_collision_with_different_google_identity_returns_409(
         self, client, db, google_verified
@@ -209,7 +210,7 @@ class TestProducerOAuthSignup:
             json={"provider": "google", "id_token": "ignored"},
         )
         assert resp.status_code == 409
-        assert "עסק" in resp.json()["detail"]
+        assert "עסק" in detail_text(resp.json()["detail"])
 
     # Provider misconfigured ---------------------------------------------
 
@@ -220,7 +221,7 @@ class TestProducerOAuthSignup:
             json={"provider": "google", "id_token": "whatever"},
         )
         assert resp.status_code == 503
-        assert "Google" in resp.json()["detail"]
+        assert "Google" in detail_text(resp.json()["detail"])
 
     # Invalid token ------------------------------------------------------
 

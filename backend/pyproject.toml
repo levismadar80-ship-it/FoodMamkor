@@ -3,39 +3,39 @@ name = "foodmamkor-backend"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi==0.165.0",
-    "uvicorn[standard]==0.55.0",
+    "fastapi==0.167.0",
+    "uvicorn[standard]==0.56.0",
     # Held at 2.0: SQLAlchemy 2.1 resolves postgresql:// to psycopg v3, and this
     # backend ships psycopg2 only (Dependabot #3956 broke conftest import).
-    "sqlalchemy==2.0.58",
+    "sqlalchemy==2.0.59",
     "psycopg2-binary==2.9.13",
     "alembic==1.20.1",
     "joserfc==1.8.0",
-    "bcrypt==5.0.0",
+    "bcrypt==5.1.0",
     "bleach==6.4.0",
     "python-multipart==0.0.36",
     "pydantic[email]==2.14.4",
-    "pydantic-settings==2.16.3",
-    "cloudinary==1.47.0",
-    "google-auth==2.63.1",
+    "pydantic-settings==2.16.4",
+    "cloudinary==1.48.0",
+    "google-auth==2.63.5",
     "PyJWT[crypto]==2.15.1",
     "requests==2.34.2",
     "httpx==0.29.0",
-    "anthropic==2.14.0",
+    "anthropic==2.20.0",
     "slowapi==0.1.10",
     "pywebpush==2.5.0",
-    "resend==2.56.2",
+    "resend==2.57.1",
     "structlog==26.1.0",
     "asgi-correlation-id==5.0.1",
     "sentry-sdk[fastapi]==2.77.0",
     "apscheduler~=3.11",
     "webauthn==3.0.1",
     "pillow==13.0.0",
-    "boto3==1.44.18",
+    "boto3==1.44.23",
     # MEH-2109: MCP tool arguments are checked against each inputSchema
     # (services/mcp_protocol.py). MIT, Rust core, already in the lock via
     # schemathesis.
-    "jsonschema-rs==0.63.2",
+    "jsonschema-rs==0.65.0",
     # MEH-2109 (04/12/2026): the official MCP SDK, MIT. Speaks the protocol
     # for our three MCP servers; only services/mcp_sdk.py imports it.
     # Dependabot proposes each release (docs/MCP.md «How it stays current»).
@@ -553,6 +553,7 @@ files = [
     "app/services/indexnow.py",
     "app/services/cloudinary_usage_alert.py",
     "app/services/image_mirror.py",  # MEH-4190
+    "app/services/cloudinary_strict.py",  # MEH-4190
     "app/services/invite_gate.py",
     "app/services/job_heartbeat.py",
     "app/services/job_staleness.py",
