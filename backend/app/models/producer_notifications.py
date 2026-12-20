@@ -15,6 +15,8 @@ History:  10/12/2026 notifications audit (moved the weekly-summary pair here,
 from sqlalchemy import Boolean, Column, DateTime, Text, text
 from sqlalchemy.dialects.postgresql import ARRAY
 
+from app.models.utc_datetime import UtcDateTime
+
 
 class ProducerNotificationColumns:
     # MEH-3079: weekly summary email. opt_out is set by the signed unsubscribe
@@ -35,4 +37,4 @@ class ProducerNotificationColumns:
     )
     # When the kashrut-expiry WhatsApp (routers/admin_kashrut.py) last went to
     # this business. A second press of the admin button within 7 days skips it.
-    kashrut_reminder_sent_at = Column(DateTime, nullable=True)
+    kashrut_reminder_sent_at = Column(UtcDateTime, nullable=True)
