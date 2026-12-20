@@ -7,7 +7,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 fixture="$tmp/fixture"
 mkdir -p "$fixture/scripts/ci" "$fixture/scripts/checks/lib" "$fixture/frontend/components" "$fixture/frontend/messages" "$fixture/.github/workflows" "$tmp/bin"
 cp -- "$source_root/scripts/ci/pr-evidence-preflight.sh" "$fixture/scripts/ci/"
-for guard in pr-evidence big-sites real-data business-types hebrew-copy-skills; do
+for guard in pr-evidence linear-close-line big-sites real-data business-types hebrew-copy-skills; do
   cp -- "$source_root/scripts/checks/$guard-guard.sh" "$fixture/scripts/checks/"
 done
 cp -- "$source_root/scripts/checks/lib/"{merge-queue-batch,exact-pr-diff}.sh "$fixture/scripts/checks/lib/"
@@ -16,6 +16,7 @@ cd -- "$fixture"
 mkdir -p 'frontend/app/[locale]/producer/dashboard/edit/cards'
 printf 'export default function FixtureAnchor() { return null }\n' >'frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx'
 git init -q
+git config core.autocrlf false
 git config user.name "Preflight fixture"
 git config user.email fixture@example.test
 git config commit.gpgsign false
@@ -63,14 +64,23 @@ expect() {
 }
 expect 2 "$tmp/complete.md"
 expect 2 "$tmp/complete.md" no-such-base
-expect 1 "$tmp/empty.md" "$base"
-grep -q 'Copy approved:' "$tmp/log"
+# Emulate a Windows console even on Linux. The guard must still see Hebrew.
+PYTHONIOENCODING=cp1252 expect 1 "$tmp/empty.md" "$base"
+grep -q 'Copy approved:' "$tmp/log" || { cat "$tmp/log" >&2; exit 1; }
 grep -q 'Screenshots:' "$tmp/log"
 grep -v '^Cold read:' "$tmp/complete.md" >"$tmp/missing-cold.md"
 expect 1 "$tmp/missing-cold.md" "$base"
 grep -q 'Cold read:' "$tmp/log"
 expect 0 "$tmp/complete.md" "$base"
 [[ ! -e "$ACTIONLINT_CALL" ]]
+
+# The real guard must catch references even in prose, before CI spends a slot.
+cp "$tmp/complete.md" "$tmp/partial.md"
+printf '\nStaging only. Refs MEH-4226.\n' >>"$tmp/partial.md"
+expect 1 "$tmp/partial.md" "$base"
+grep -q 'linear-close-line-guard: FAIL' "$tmp/log"
+printf 'Remaining: exercise the other integration.\n' >>"$tmp/partial.md"
+expect 0 "$tmp/partial.md" "$base"
 
 printf 'name: fixture\non: [push]\njobs: {}\n' >".github/workflows/fixture space.yaml"
 git add .

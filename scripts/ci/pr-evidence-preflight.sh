@@ -5,6 +5,9 @@
 set -euo pipefail
 # Block lazy object fetching from partial clones and disable all Git transports.
 export GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=""
+# Git diffs are UTF-8. Native Windows Python can otherwise read the pipe as
+# cp1252 and silently skip both Hebrew-copy checks.
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 
 die() { printf 'preflight: %s\n' "$*" >&2; exit 2; }
 if [[ ${1:-} == --help ]]; then
@@ -47,6 +50,7 @@ run_guard() { "$@" || failed=1; }
 run_guard env PR_EVIDENCE_BODY="$body" PR_EVIDENCE_LABELS="$labels" \
   PR_EVIDENCE_FILES="$evidence_files" PR_EVIDENCE_ALL_FILES="$all_files" \
   PR_EVIDENCE_HE_ADDED="$he_diff" bash scripts/checks/pr-evidence-guard.sh
+run_guard env LINEAR_CLOSE_PR_BODY="$body" bash scripts/checks/linear-close-line-guard.sh
 run_guard env BIG_SITES_PR_BODY="$body" BIG_SITES_CHANGED="$all_files" bash scripts/checks/big-sites-guard.sh
 run_guard env REAL_DATA_PR_BODY="$body" REAL_DATA_CHANGED="$all_files" bash scripts/checks/real-data-guard.sh
 run_guard env BUSINESS_TYPES_PR_BODY="$body" BUSINESS_TYPES_CHANGED="$all_files" \
@@ -56,7 +60,7 @@ run_guard env HEBREW_COPY_PR_BODY="$body" HEBREW_COPY_RANGE="$range" bash script
 workflow_list=$(git diff --no-ext-diff --no-textconv --name-only -z --diff-filter=d "$range" -- .github/workflows/ | {
   while IFS= read -r -d '' path; do
     # Reject unsupported control characters instead of splitting them later.
-    case "$path" in *$'\n'*|*$'\r'*) exit 2 ;; esac
+    case "$path" in *[[:cntrl:]]*) exit 2 ;; esac
     case "$path" in
       .github/workflows/*.yml|.github/workflows/*.yaml)
         case "${path#.github/workflows/}" in */*) ;; *) printf '%s\n' "$path" ;; esac ;;

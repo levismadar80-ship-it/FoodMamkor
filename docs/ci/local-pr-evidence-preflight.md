@@ -18,7 +18,9 @@ business-types guard's historical warning boundary. A new PR does not need
 either optional argument.
 
 The preflight reuses the PR evidence, Big sites, real-data, business-types and
-Hebrew-copy guards already run by CI. It does not fetch screenshot URLs,
+Hebrew-copy guards already run by CI. It also checks the Linear reference
+with the same guard as CI. If the PR references unfinished work with
+`Refs MEH-N`, include a `Remaining:` line explaining what is still open. It does not fetch screenshot URLs,
 validate reviewer identity or judge whether evidence is accurate. Check that
 the current PR's screenshots show the changed state and are accessible to
 reviewers, read the real-data results, and still run all required CI.
