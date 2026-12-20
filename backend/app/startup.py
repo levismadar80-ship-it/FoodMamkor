@@ -34,8 +34,6 @@ from app.services.job_heartbeat import (
     GROUP_BUY_PICKUP_REMINDER_TZ,
     OWNER_TOMORROW_CRON,
     OWNER_TOMORROW_TZ,
-    DOCUMENT_EXPIRY_CRON,
-    DOCUMENT_EXPIRY_TZ,
     RESCUE_EVENING_REMINDER_CRON,
     RESCUE_REMINDER_CRON,
     RESCUE_REMINDER_TZ,
@@ -720,17 +718,6 @@ def _run_owner_tomorrow_job() -> None:
         db.close()
 
 
-@heartbeat(
-    "document-expiry-daily",
-    cron_monitor_config(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
-)
-def _run_document_expiry_job() -> None:  # the service opens its own session
-    """MEH-4406: email the owner 30 and 7 days before a licence or kashrut certificate expires."""
-    from app.services.document_expiry_email import run_document_expiry_job
-
-    run_document_expiry_job()
-
-
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier day.
 @heartbeat(
     "rescue-morning-reminder-daily",
@@ -1247,16 +1234,6 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=50 * 60,
     )
-    # MEH-4406: a fire past 09:00 sends nothing (hour check), so grace < 1 h.
-    followup_scheduler.add_job(
-        _run_document_expiry_job,
-        CronTrigger.from_crontab(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
-        id="meh_4406_document_expiry_daily",
-        replace_existing=True,
-        max_instances=1,
-        coalesce=True,
-        misfire_grace_time=50 * 60,
-    )
     # MEH-2756: the rescue pickup-code digest. Registered only when the pilot
     # AND the digest gate are both on — the digest cannot work before Meta
     # approves `rescue_codes_digest_v1`, so RESCUE_DIGEST_ENABLED defaults
@@ -1339,9 +1316,11 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     product_order_repeat_job.register_order_repeats(followup_scheduler)
     # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
     # an admin approved; with none approved the run is a no-op.
-    from app.services import holiday_campaigns_job
+    from app.services import document_expiry_email, holiday_campaigns_job
 
     holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
+    # MEH-4406: licence and kashrut expiry email, 09:00 Israel daily.
+    document_expiry_email.register_document_expiry(followup_scheduler)
     # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
     from app.services import cloudinary_usage_alert
 

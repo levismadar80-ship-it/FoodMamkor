@@ -52,6 +52,12 @@ from app.models.models import Producer
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_rest_day
+from app.services.job_heartbeat import (
+    DOCUMENT_EXPIRY_CRON,
+    DOCUMENT_EXPIRY_TZ,
+    cron_monitor_config,
+    heartbeat,
+)
 from app.services.producer_listing import is_business
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day
@@ -250,9 +256,16 @@ def send_document_expiry_emails(db: Session, now: datetime | None = None) -> int
     return queued
 
 
+# REUSES: app/services/holiday_campaigns_job.py — heartbeat + register here,
+# so app/startup.py (at its 1,500-line cap) holds one call.
+@heartbeat(
+    "document-expiry-daily",
+    cron_monitor_config(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
+)
 def run_document_expiry_job() -> None:
-    """The scheduler's daily run (app/startup.py): a fresh session per run;
-    any exception is swallowed so the scheduler thread never dies."""
+    """MEH-4406: email the owner 30 and 7 days before a licence or kashrut
+    certificate expires. A fresh session per run; any exception is swallowed
+    so the scheduler thread never dies."""
     from app.database import SessionLocal
     from app.sentry import capture_background_exception
 
@@ -266,3 +279,19 @@ def run_document_expiry_job() -> None:
         logger.error("[DOC-EXPIRY] run crashed", exc_info=True)
     finally:
         db.close()
+
+
+def register_document_expiry(scheduler: Any) -> None:
+    """Daily at 09:00 Israel. A fire past 09:00 sends nothing (the hour
+    check), so the grace stays under an hour."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    scheduler.add_job(
+        run_document_expiry_job,
+        CronTrigger.from_crontab(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
+        id="meh_4406_document_expiry_daily",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=50 * 60,
+    )
