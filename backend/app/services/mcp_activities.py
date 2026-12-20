@@ -193,7 +193,8 @@ def _sign_up(
 
     return {
         "method": method,
-        "url": (url or None) if method == "external_url" else None,
+        # A full off-site item shows "full" on the page, not its link.
+        "url": (url or None) if method == "external_url" and not is_full else None,
         "phone": contact,
     }
 

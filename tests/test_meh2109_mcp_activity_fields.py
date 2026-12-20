@@ -214,6 +214,46 @@ def test_signup_phone_follows_public_action(
     }
 
 
+def test_full_or_unusable_signup_gives_no_contact(client, db):
+    business = _business(db, "עסק מלא", "full-signup")
+    business.phone = "0501"
+    db.commit()
+    ev = _event(
+        db,
+        business,
+        "אירוע מלא",
+        registration_method="external_url",
+        registration_url="https://tickets.example.com/full",
+        max_participants=1,
+    )
+    db.add(
+        Registration(
+            event_id=ev.id,
+            name="Test",
+            phone="0000000000",
+            email="full@example.com",
+            cancel_token="example-full-fixture",
+        )
+    )
+    db.commit()
+    _event(db, business, "סיור טלפוני", registration_method="phone", days=4)
+
+    rows = {r["title"]: r for r in _ok(client, "search_events")["results"]}
+
+    # The page shows "full", not the ticket link, for a full off-site event.
+    assert rows["אירוע מלא"]["sign_up"] == {
+        "method": "external_url",
+        "url": None,
+        "phone": None,
+    }
+    # Too few digits to call: the page shows no number, nor does the agent.
+    assert rows["סיור טלפוני"]["sign_up"] == {
+        "method": "phone",
+        "url": None,
+        "phone": None,
+    }
+
+
 def test_course_gives_its_meetings(client, db):
     host = _host(db, _business(db, "בית ספר לאפייה", "baking-school"), "c@example.com")
     first = utc_now().date() + timedelta(days=10)
