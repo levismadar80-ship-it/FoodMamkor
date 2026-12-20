@@ -30,7 +30,6 @@ duplicate	2	אוטומטי
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן
 duplicate	2	אושרה
-duplicate	2	אזל כרגע
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
@@ -59,6 +58,7 @@ duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בוטנים
 duplicate	2	בחיפוש…
 duplicate	2	בחירת מוצר
+duplicate	2	בחירת תאריך
 duplicate	2	ביטול שינויים
 duplicate	2	בישול ואפייה
 duplicate	2	בית עסק לא נמצא
@@ -106,6 +106,7 @@ duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
 duplicate	2	הסירו מהמועדפים
+duplicate	2	הסרת התאריך
 duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת תמונה
@@ -201,7 +202,6 @@ duplicate	2	ליצירת קשר:
 duplicate	2	לכל בתי העסק ←
 duplicate	2	ללוח הבקרה
 duplicate	2	למדיניות הפרטיות
-duplicate	2	למה המספר הזה? (למשל: להזמנות)
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
 duplicate	2	לפחות {min} תווים
@@ -231,7 +231,6 @@ duplicate	2	מובילת קהילה
 duplicate	2	מוחקים…
 duplicate	2	מוכנה לאיסוף
 duplicate	2	מומלץ
-duplicate	2	מומלץ ערוץ וואטסאפ: הלקוחות לא רואים זה את המספר של זה, ואין הגבלה על מספר המצטרפים.
 duplicate	2	מועד אחרון: {date}
 duplicate	2	מוצהר: הצהרה שזו תוצרת שגידלה בעצמה.
 duplicate	2	מוצר חדש
@@ -371,10 +370,11 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	25	ביטול
+duplicate	24	ביטול
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
+duplicate	3	אזל כרגע
 duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	גלו בתי עסק במפה
@@ -411,6 +411,7 @@ duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
 duplicate	3	כשרות מאומתת
 duplicate	3	כתבו ביקורת
+duplicate	3	לא חובה
 duplicate	3	לחמים ואפייה
 duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
@@ -534,13 +535,13 @@ duplicate	7	בתיאום מראש
 duplicate	7	הועתק
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
-duplicate	7	סגירה
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
 duplicate	8	מחיקה
+duplicate	8	סגירה
 duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה

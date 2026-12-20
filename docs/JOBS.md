@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-28 server jobs · 10 GitHub Actions schedules.
+27 server jobs · 16 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -58,7 +58,6 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_3805_rescue_evening_reminder` | `_run_rescue_evening_reminder_job` | cron `0 20 * * *` (`RESCUE_REMINDER_TZ`) | `settings.rescue_bags_enabled` (app.config.settings) | rescue-evening-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3805: queue tomorrow's early-window reminders. |
 | `meh_3933_order_repeats` | `run_order_repeats` | cron `0 9-20 * * *` (`REPEAT_TZ`) | `product_orders_enabled()` (app.routers.product_orders.product_orders_enabled) | order-repeats-hourly | backend/app/services/product_order_repeat_job.py · register_order_repeats | One pass. |
 | `meh_3962_owner_orders_tomorrow` | `_run_owner_tomorrow_job` | cron `0 12,18,21 * * *` (`OWNER_TOMORROW_TZ`) | תמיד | owner-orders-tomorrow | backend/app/startup.py · register_scheduler_jobs | Fresh session per run; any exception is swallowed so the scheduler thread never dies. |
-| `meh_4069_cart_reminders` | `run_cart_reminders` | cron `20 9-19 * * *` (`REMINDER_TZ`) | תמיד | cart-reminders-hourly | backend/app/services/cart_reminder_job.py · register_cart_reminders | — |
 | `meh_4089_identity_scan_nightly` | `_run_identity_scan_job` | cron `15 3 * * *` (UTC) | תמיד | identity-scan-nightly | backend/app/startup.py · register_scheduler_jobs | MEH-4089: compare every business with every other one and email the admin the pairs not reported before. |
 | `meh_4189_cloudinary_usage_alert` | `run_cloudinary_usage_check` | cron `0 9 * * *` (`ALERT_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | cloudinary-usage-daily | backend/app/services/cloudinary_usage_alert.py · register_cloudinary_usage_check | The daily job. |
 | `meh_4190_image_mirror_sweep` | `run_image_mirror_sweep` | cron `30 3 * * *` (`SWEEP_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | image-mirror-nightly | backend/app/services/image_mirror.py · register_image_mirror_sweep | Copy up to 400 missing images to R2, delete orphan copies, check size. |
@@ -73,6 +72,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | קובץ | workflow | cron | הערה בקובץ |
 |---|---|---|---|
 | `backup-restore-verify.yml` | Backup restore drill | `0 4 * * 1` | — |
+| `codeql.yml` | CodeQL | `17 3 * * 0` | Sunday 03:17 UTC, the same weekly sweep Default setup ran |
 | `dependency-audit.yml` | Dependency Audit | `0 3 * * 1` | — |
 | `e2e.yml` | E2E Tests | `30 1 * * *` | nightly Chromium suite on staging (both modes); WebKit too when public |
 | `e2e.yml` | E2E Tests | `30 2 * * 0` | PRIVATE MODE only: WebKit shadow run, weekly (Sunday) |
@@ -80,6 +80,11 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `placeholder-search-cron.yml` | Placeholder search rot | `0 5 * * 0` | — |
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
 | `pr-reconcile.yml` | PR reconcile (Linear) | `0 6 * * 0` | Sunday 06:00 UTC |
+| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance, Monday 06:40 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `23 6 1 * *` | monthly: MCP version + reminder issue |
+| `recurring-checks.yml` | Recurring checks | `23 7 2 1,4,7,10 *` | quarterly reminder issue |
+| `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `17 5 * * *` | daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter) |
 | `stale.yml` | Stale PR sweep | `0 6 * * *` | daily 06:00 UTC |
 | `uptime.yml` | Uptime probe | `*/30 * * * *` | — |
 <!-- END GENERATED -->

@@ -11,6 +11,7 @@
  *           its own file; the per-change history is in the comments below.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState, useEffect, useId } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
@@ -21,6 +22,8 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import SHARED from "@/lib/server-constants.json";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -135,7 +138,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
         type="text"
         label={t("contact_label")}
         value={contactName}
-        maxLength={200}
+        {...serverTextLimit(SHARED.person_name_max)}
         onChange={(e) => {
           setContactName(e.target.value);
           setSaved(false);
@@ -175,7 +178,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
                Cloudinary URL. Authenticated dashboard chrome, 64px. */
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={photoUrl}
+              src={optimizeCloudinary(photoUrl, { width: 320 })}
               alt={t("photo_label")}
               className="w-16 h-16 rounded-full object-cover border border-border"
             />

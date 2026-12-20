@@ -15,6 +15,7 @@
  * History:  MEH-4421 (creation).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -25,6 +26,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // The closed list is the server's (RESCUE_REASONS), never retyped here.
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
@@ -123,7 +125,7 @@ export default function RescueItemFields({ value, onChange }) {
           label={t("name")}
           placeholder={t("name_placeholder")}
           value={value.name}
-          maxLength={120}
+          {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_name)}
           onChange={(e) => set({ name: e.target.value })}
           data-testid="rescue-publish-item-name"
         />
@@ -137,7 +139,7 @@ export default function RescueItemFields({ value, onChange }) {
             label={tShared("recipes.form.description_label")}
             placeholder={t("description_placeholder")}
             value={value.description}
-            maxLength={200}
+            {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_description)}
             onChange={(e) => set({ description: e.target.value })}
             data-testid="rescue-publish-item-description"
           />
@@ -161,7 +163,7 @@ export default function RescueItemFields({ value, onChange }) {
             {value.imageUrl ? (
               <div className="flex items-center gap-3 mt-1">
                 {/* eslint-disable-next-line @next/next/no-img-element -- upload preview, as RecipeForm */}
-                <img src={value.imageUrl} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
+                <img src={optimizeCloudinary(value.imageUrl, { width: 320 })} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
                 <Button type="button" variant="outlined" size="sm" onClick={() => set({ imageUrl: "" })}>
                   {tShared("producer.detail.custom_request.photo_remove")}
                 </Button>

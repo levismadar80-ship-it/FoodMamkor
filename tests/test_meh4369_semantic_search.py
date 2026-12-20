@@ -32,6 +32,13 @@ DIM = semantic_search.DIMENSIONS
 _AXES = {"מתוק": 0, "דבש": 0, "גבינ": 1, "חלב": 1, "לחם": 2, "מאפ": 2}
 
 
+class _Posting:
+    """Stands in for the module's shared httpx.Client: only `.post`."""
+
+    def __init__(self, post):
+        self.post = post
+
+
 def _fake_vector(text: str) -> tuple[float, ...]:
     vec = [0.0] * DIM
     for stem, axis in _AXES.items():
@@ -103,7 +110,7 @@ def test_embed_texts_without_key_never_posts(monkeypatch):
     def boom(*a, **k):
         raise AssertionError("posted without a key")
 
-    monkeypatch.setattr(semantic_search.httpx, "post", boom)
+    monkeypatch.setattr(semantic_search, "_http_client", lambda: _Posting(boom))
     assert semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY") is None
 
 
@@ -237,7 +244,7 @@ def test_daily_cap_stops_new_calls_but_cache_still_serves(db, key, calls, monkey
 
     monkeypatch.undo()
     monkeypatch.setattr(settings, "gemini_api_key", "test-key")
-    monkeypatch.setattr(semantic_search.httpx, "post", fake_post)
+    monkeypatch.setattr(semantic_search, "_http_client", lambda: _Posting(fake_post))
     monkeypatch.setattr(semantic_search, "DAILY_CALL_CAP", 1)
     semantic_search._reset_for_tests()
     assert [p.id for p in search(db, SearchFilters(search_q="משהו מתוק"))[0]] == [
@@ -297,10 +304,12 @@ def test_fallback_with_sort(db, key, calls):
 def test_nan_from_gemini_is_rejected(monkeypatch, key):
     semantic_search._reset_for_tests()
     monkeypatch.setattr(
-        semantic_search.httpx,
-        "post",
-        lambda *a, **k: _Resp(
-            {"embeddings": [{"values": [float("nan")] + [1.0] * (DIM - 1)}]}
+        semantic_search,
+        "_http_client",
+        lambda: _Posting(
+            lambda *a, **k: _Resp(
+                {"embeddings": [{"values": [float("nan")] + [1.0] * (DIM - 1)}]}
+            )
         ),
     )
     assert semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY") is None
@@ -329,7 +338,7 @@ def test_embed_call_shape(monkeypatch, key):
         sent.update(url=url, json=json, headers=headers)
         return _Resp({"embeddings": [{"values": [3.0, 4.0] + [0.0] * (DIM - 2)}]})
 
-    monkeypatch.setattr(semantic_search.httpx, "post", fake_post)
+    monkeypatch.setattr(semantic_search, "_http_client", lambda: _Posting(fake_post))
     [vec] = semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY")
     assert sent["headers"] == {"x-goog-api-key": "test-key"}
     assert "test-key" not in sent["url"]
@@ -349,7 +358,9 @@ def test_embed_call_shape(monkeypatch, key):
 def test_embed_call_bad_answer_is_none(monkeypatch, key, payload, status):
     semantic_search._reset_for_tests()
     monkeypatch.setattr(
-        semantic_search.httpx, "post", lambda *a, **k: _Resp(payload, status)
+        semantic_search,
+        "_http_client",
+        lambda: _Posting(lambda *a, **k: _Resp(payload, status)),
     )
     assert semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY") is None
 
@@ -552,3 +563,95 @@ def test_no_centre_when_the_call_fails(db, key, monkeypatch):
     monkeypatch.setattr(semantic_search, "embed_texts", lambda *a, **k: None)
     semantic_search._reset_for_tests()
     assert semantic_search._centre(db) is None
+
+
+def test_a_query_close_to_no_business_finds_nothing(db, key, calls, monkeypatch):
+    # Gibberish («קךגחכךלחגכ», staging 15/12): the query shares only the
+    # common direction every text has, so after centring no business is
+    # close to it. The relative cut still kept the least-negative third of
+    # the catalog (6 unrelated businesses on staging, best centred 0.017).
+    # A query that matches nothing must find nothing.
+    for topic in range(5):
+        for n in range(2):
+            p = make_producer(db, name=f"נושא {topic}-{n}", city="חיפה")
+            p.search_embedding = _unit(
+                {topic: 1.0, 30 + 2 * topic + n: 0.2 + 0.1 * n, 200: 1.2 + 0.1 * topic}
+            )
+    db.commit()
+    query = tuple(_unit({150: 1.0, 200: 2.0}))
+    monkeypatch.setattr(semantic_search, "_query_vector", lambda text: query)
+    monkeypatch.setattr(semantic_search, "_centre", lambda db: _bank_centre())
+    assert semantic_search.rank(db, "קךגחכךלחגכ") == []
+    rows, total = search(db, SearchFilters(search_q="קךגחכךלחגכ"))
+    assert total == 0 and rows == []
+
+
+def test_the_floor_sits_between_a_weak_real_match_and_noise(db, key, monkeypatch):
+    # The boundary of MIN_CENTRED_SCORE, with the staging numbers of 15/12:
+    # the weakest real query kept a business at 0.045, gibberish peaked at
+    # 0.017. The relative cut here is about 0.011, so without the floor (or
+    # with a floor of 0) the 0.029 business would be kept too.
+    scores = [(1, 0.7, 0.045), (2, 0.7, 0.029)] + [(n, 0.7, -0.1) for n in range(3, 7)]
+    monkeypatch.setattr(semantic_search, "_query_vector", lambda text: (1.0,))
+    monkeypatch.setattr(semantic_search, "_centre", lambda db: (1.0,))
+    monkeypatch.setattr(semantic_search, "_centred_scores", lambda q, v, c: scores)
+    assert semantic_search._score_cutoff([c for _, _, c in scores]) < 0.029
+    assert semantic_search.rank(db, "גבינה") == [(1, 0.045)]
+
+
+def test_embed_calls_share_one_connection_pool(monkeypatch, key):
+    # MEH-4717: one httpx.Client for every call, not a new TLS connection to
+    # Google on each visitor query.
+    semantic_search._reset_for_tests()
+    monkeypatch.setattr(semantic_search, "_http", None)
+    built, posts = [], []
+
+    class _Client:
+        def __init__(self, *a, **k):
+            built.append(self)
+
+        def post(self, url, **kw):
+            posts.append(self)
+            return _Resp({"embeddings": [{"values": [0.6, 0.8] + [0.0] * (DIM - 2)}]})
+
+    monkeypatch.setattr(semantic_search.httpx, "Client", _Client)
+    semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY")
+    semantic_search.embed_texts(["גבינה"], "RETRIEVAL_QUERY")
+    assert len(built) == 1
+    assert posts == [built[0], built[0]]
+
+
+def test_embed_pool_does_not_replay_provider_cookies(monkeypatch, key):
+    semantic_search._reset_for_tests()
+    monkeypatch.setattr(semantic_search, "_http", None)
+    requests = []
+    clients = []
+    client_cls = httpx.Client
+
+    def respond(request):
+        requests.append(request)
+        headers = (
+            {"Set-Cookie": "review_session=synthetic; Path=/; Secure"}
+            if len(requests) == 1
+            else {}
+        )
+        return httpx.Response(
+            200,
+            headers=headers,
+            json={"embeddings": [{"values": [1.0] + [0.0] * (DIM - 1)}]},
+        )
+
+    def build(*args, **kwargs):
+        client = client_cls(*args, transport=httpx.MockTransport(respond), **kwargs)
+        clients.append(client)
+        return client
+
+    monkeypatch.setattr(semantic_search.httpx, "Client", build)
+    try:
+        assert semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY")
+        assert semantic_search.embed_texts(["גבינה"], "RETRIEVAL_QUERY")
+        assert len(clients) == 1
+        assert [request.headers.get("cookie") for request in requests] == [None, None]
+    finally:
+        for client in clients:
+            client.close()

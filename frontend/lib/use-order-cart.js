@@ -119,7 +119,7 @@ export function useOrderCart(producer) {
   const [picks, setPicks] = useState(/** @type {Record<string, number>} */ ({}));
   // Bumped to read the menu again: the order sheet does it when the server
   // says a pick is no longer orderable, so the sold-out line drops out of the
-  // picks and the page shows «אזל להיום» (fresh review of #4837).
+  // picks and the page shows «אזל כרגע» (fresh review of #4837).
   const [generation, setGeneration] = useState(0);
   const reload = useCallback(() => setGeneration((n) => n + 1), []);
   // The saved cart is read once, on the first menu load of this business;

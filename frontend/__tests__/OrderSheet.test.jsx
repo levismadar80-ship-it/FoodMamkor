@@ -1,13 +1,13 @@
 // MEH-3216 stage 5c — the order sheet and its helpers.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
@@ -87,10 +87,10 @@ const NOT_A_PARTY = "מהמקור לא המוכרת ולא צד לעסקה.";
 /** MEH-3658: ways and slots are buttons now, picked by their value. */
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
 
-function renderSheet(picks = { [BREAD]: 2 }, producer = { id: PRODUCER, payment_info: { methods: ["bit", "cash"] } }, onStale = () => {}) {
+function renderSheet(picks = { [BREAD]: 2 }, producer = { id: PRODUCER, payment_info: { methods: ["bit", "cash"] } }, onStale = () => {}, menu = MENU) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderSheet producer={producer} menu={MENU} picks={picks} onStale={onStale} onClose={() => {}} />
+      <OrderSheet producer={producer} menu={menu} picks={picks} onStale={onStale} onClose={() => {}} />
     </NextIntlClientProvider>,
   );
 }
@@ -149,6 +149,7 @@ describe("OrderSheet", () => {
     fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
     fireEvent.click(screen.getByTestId("order-sheet-send-code"));
     fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
     fireEvent.submit(screen.getByTestId("order-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
     expect(localStorage.getItem(`meh_cart_${PRODUCER}`)).toBeNull();
@@ -196,12 +197,63 @@ describe("OrderSheet", () => {
       throw { response: { status: 409, data: { detail: "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר" } } };
     });
     renderSheet();
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
     fireEvent.submit(screen.getByTestId("order-sheet"));
     expect(await screen.findByText("המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר")).toBeTruthy();
-    // The quote lands after the refusal (it waits 400 ms); it must not wipe it.
-    await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));
+    expect(screen.getByTestId("order-sheet-send")).toBeDisabled();
+    expect(vi.mocked(api.post).mock.calls.filter(([url]) => url === "/product-orders")).toHaveLength(1);
+    expect((within(screen.getByTestId("order-sheet-slot")).getAllByRole("radio").find((option) => option.dataset.value === "2026-11-20T08:00:00Z") ?? null)).toBeNull();
+    pick("order-sheet-slot", "2026-11-20T10:00:00Z");
+    expect(screen.getByTestId("order-sheet-send")).toBeEnabled();
     expect(screen.getByText("המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר")).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("after a taken slot, shows the hours the server offers now", async () => {
+    const fresh = {
+      ...MENU,
+      slots: [MENU.slots[1], slot("2026-11-20T12:00:00Z", "2026-11-20T13:00:00Z"), MENU.slots[3]],
+    };
+    vi.mocked(api.get).mockResolvedValue({ data: fresh });
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/quote") return { data: QUOTE };
+      throw { response: { status: 409, data: { detail: "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר" } } };
+    });
+    renderSheet();
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    const slots = () => screen.getByTestId("order-sheet-slot");
+    await waitFor(() => expect(slots().querySelector('[data-value="2026-11-20T12:00:00Z"]')).not.toBeNull());
+    expect(api.get).toHaveBeenCalledWith(`/producers/${PRODUCER}/order-menu`);
+    // The rejected hour stays out even though the fresh menu still lists it.
+    expect(slots().querySelector('[data-value="2026-11-20T08:00:00Z"]')).toBeNull();
+    expect(slots().querySelector('[data-value="2026-11-20T10:00:00Z"]')).toBeNull();
+    vi.mocked(api.get).mockReset();
+  });
+
+  // MEH-3216 follow-up: the time filled while she was ordering. The fresh menu
+  // lists it as full, so it comes back «מלא» beside the times still open.
+  it("a time that filled while she ordered comes back «מלא», and the open time stays", async () => {
+    const fresh = { ...MENU, slots: [MENU.slots[0], MENU.slots[3]], full_slots: [MENU.slots[1]] };
+    vi.mocked(api.get).mockResolvedValue({ data: fresh });
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/quote") return { data: QUOTE };
+      throw { response: { status: 409, data: { detail: "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר" } } };
+    });
+    renderSheet();
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    const taken = () => (within(screen.getByTestId("order-sheet-slot")).getAllByRole("radio").find((option) => option.dataset.value === "2026-11-20T08:00:00Z") ?? null);
+    await waitFor(() => expect(taken()?.textContent).toContain("מלא"));
+    fireEvent.click(/** @type {HTMLElement} */ (taken()));
+    // 10:00 the same day is still open, so the block points at the row above.
+    expect(screen.getByTestId("order-sheet-full-none").textContent).toBe(he.producer.detail.order_sheet.full_same_day);
+    expect((within(screen.getByTestId("order-sheet-slot")).getAllByRole("radio").find((option) => option.dataset.value === "2026-11-20T10:00:00Z") ?? null)).not.toBeNull();
+    vi.mocked(api.get).mockReset();
   });
 
   // MEH-3658 — the lighter sheet. State × count: ways 1 / 2, slots 1 / 2–4 / 5+
@@ -273,6 +325,8 @@ describe("OrderSheet", () => {
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
     expect(screen.queryByTestId("order-sheet-add-note")).toBeNull();
     fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
     fireEvent.submit(screen.getByTestId("order-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalled());
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders")[1];
@@ -318,6 +372,19 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]").getAttribute("data-value")).toBe("2026-11-21T08:00:00Z");
     pick("order-sheet-fulfilment", "pickup");
     expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]")).toBeNull();
+  });
+
+  it.each(["city", "address"])("clears a chosen delivery time after editing %s", (field) => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    const second = slot("2026-11-21T11:00:00Z", "2026-11-21T12:00:00Z", { fulfilment: "delivery" });
+    renderSheet(undefined, undefined, undefined, { ...MENU, slots: [...MENU.slots, second] });
+    pick("order-sheet-fulfilment", "delivery");
+    pick("order-sheet-slot", second.start);
+    const selected = (id) => within(screen.getByTestId(id)).queryByRole("radio", { checked: true });
+    expect(selected("order-sheet-slot")).toHaveAttribute("data-value", second.start);
+    fireEvent.change(screen.getByTestId(`order-sheet-${field}`), { target: { value: "חיפה" } });
+    expect(selected("order-sheet-slot")).toBeNull();
+    expect(selected("order-sheet-fulfilment")).toHaveAttribute("data-value", "delivery");
   });
 
   it("ties the phone help line to the phone field", () => {
@@ -392,6 +459,7 @@ describe("OrderSheet", () => {
     fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
     fireEvent.click(screen.getByTestId("order-sheet-send-code"));
     fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
     fireEvent.submit(screen.getByTestId("order-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalled());
     first.unmount();

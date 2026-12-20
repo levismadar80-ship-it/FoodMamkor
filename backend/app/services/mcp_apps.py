@@ -111,17 +111,20 @@ LABELS: dict[str, Any] = {
     "map": "הצגה במפה",
 }
 
-# The host's sandbox blocks every origin not listed here. Images are
-# Cloudinary URLs. The fullscreen map loads Leaflet 1.9.4 from unpkg (pinned,
-# with SRI in the page) and OpenStreetMap tiles, as the site's own map does
-# (frontend/components/MapComponent.jsx) and as the spec's map example does
-# (ext-apps examples/map-server).
+# The host's sandbox blocks every origin not listed here. Images are our R2
+# copies (img.<site>) or Cloudinary URLs. The fullscreen map loads Leaflet
+# 1.9.4 from unpkg (pinned, with SRI in the page) and OpenStreetMap tiles, as
+# the site's own map does (frontend/components/MapComponent.jsx) and as the
+# spec's map example does (ext-apps examples/map-server).
 LEAFLET_ORIGIN = "https://unpkg.com"
 TILE_ORIGIN = "https://tile.openstreetmap.org"
 RESOURCE_META: dict[str, Any] = {
     "ui": {
         "csp": {
             "resourceDomains": [
+                # MEH-4190: our R2 copies; a copy not written yet is a 302 to
+                # Cloudinary, which stays listed for that reason.
+                f"https://img.{MARKET.site_domain}",
                 "https://res.cloudinary.com",
                 LEAFLET_ORIGIN,
                 TILE_ORIGIN,
@@ -143,6 +146,8 @@ _MARKET = {
     "locale": MARKET.locale,
     "tz": MARKET.time_zone,
     "symbol": MARKET.currency_symbol,
+    # MEH-4190: where the result card's photos come from (r2_image_url).
+    "img": f"https://img.{MARKET.site_domain}/",
 }
 
 RESULTS_HTML = _HTML.replace(

@@ -59,6 +59,20 @@ _BUSINESS_ID_SHAPE = re.compile(
 )  # ASCII only: the DB CHECK is [0-9]
 
 
+def normalize_business_id(value: str | None) -> str | None:
+    """«51-234567-8» → «512345678», an 8-digit number gets its leading zero
+    back, blank → None, any other shape raises. One check for the owner's
+    settings and the admin's on-behalf panel (MEH-4022 follow-up)."""
+    if value is None:
+        return None
+    digits = _BUSINESS_ID_SEPARATORS.sub("", value)
+    if not digits:
+        return None
+    if not _BUSINESS_ID_SHAPE.fullmatch(digits):
+        raise ValueError(BUSINESS_ID_FORMAT_DETAIL)
+    return digits.zfill(BUSINESS_ID_DIGITS)
+
+
 class ProducerOrderSettingsIn(BaseModel):
     """What the owner may change. Every field is required: the settings screen
     saves the whole form, so a missing field is a client bug, not "leave it"."""
@@ -100,14 +114,7 @@ class ProducerOrderSettingsIn(BaseModel):
     def _nine_digits(cls, value: str | None) -> str | None:
         """Spaces and dashes are dropped, and an 8-digit number gets its
         leading zero back, so «51-234567-8» and «12345678» are accepted."""
-        if value is None:
-            return None
-        digits = _BUSINESS_ID_SEPARATORS.sub("", value)
-        if not digits:
-            return None
-        if not _BUSINESS_ID_SHAPE.fullmatch(digits):
-            raise ValueError(BUSINESS_ID_FORMAT_DETAIL)
-        return digits.zfill(BUSINESS_ID_DIGITS)
+        return normalize_business_id(value)
 
     @field_validator("slot_minutes")
     @classmethod
@@ -157,3 +164,7 @@ class ProducerOrderSettingsOut(BaseModel):
     custom_lead_days: int = CUSTOM_REQUEST_DEFAULT_LEAD_DAYS
     alcohol_licensed: bool
     business_id_number: str | None
+    # MEH-3216 follow-up: buyers waiting for one of her full times to free
+    # up («לעדכן אותי במייל אם יתפנה»), so she can tell whether to raise
+    # her cap. Read-only; not in the form she saves.
+    slot_alerts_waiting: int = 0

@@ -17,6 +17,8 @@ from app.services.job_heartbeat import cron_monitor_config, interval_monitor_con
 DAILY = cron_monitor_config("0 6 * * *")
 WEEKLY = cron_monitor_config("0 8 * * sun", "Asia/Jerusalem")
 FIVE_MIN = interval_monitor_config(5)
+# The real cron of the one monthly job, not a copy (MEH-1909).
+MONTHLY = cron_monitor_config(job_heartbeat.BILLING_START_SIGNAL_CRON)
 NOW = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
 BOOT = NOW - timedelta(days=3)
 
@@ -45,10 +47,32 @@ def _ok(db, slug: str, when: datetime) -> None:
         (WEEKLY, timedelta(days=7, hours=2)),
         (FIVE_MIN, timedelta(minutes=30)),
         (interval_monitor_config(10), timedelta(hours=1)),
+        (MONTHLY, timedelta(days=31, hours=2)),
+        (cron_monitor_config("0 5 1 * *"), timedelta(days=31, hours=2)),
     ],
 )
 def test_max_age_by_schedule(config, expected):
     assert job_staleness.max_age(config) == expected
+
+
+def test_monthly_billing_job_eleven_days_after_its_last_run_is_on_time(db):
+    """14/12/2026: Sentry MEHAMAKOR-BACKEND-2G reported the billing-start job
+    overdue although it ran on 3/12 05:00 as its cron says (1st-3rd only)."""
+    last_run = datetime(2026, 12, 3, 5, 0, tzinfo=UTC)
+    now = datetime(2026, 12, 14, 14, 4, tzinfo=UTC)
+    _ok(db, "billing-start-signal-monthly", last_run)
+    jobs = [("billing-start-signal-monthly", MONTHLY)]
+    assert job_staleness.overdue_slugs(db, jobs, booted_at=last_run, now=now) == []
+
+
+def test_monthly_job_that_missed_a_whole_month_is_overdue(db):
+    last_run = datetime(2026, 10, 3, 5, 0, tzinfo=UTC)
+    now = datetime(2026, 12, 4, 5, 0, tzinfo=UTC)
+    _ok(db, "monthly-a", last_run)
+    jobs = [("monthly-a", MONTHLY)]
+    assert job_staleness.overdue_slugs(db, jobs, booted_at=last_run, now=now) == [
+        "monthly-a"
+    ]
 
 
 def test_daily_job_27h_since_success_is_overdue(db):

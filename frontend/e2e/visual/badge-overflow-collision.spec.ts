@@ -147,8 +147,8 @@ for (const viewport of [
 
       const chips = page.locator('[data-testid="badge-overflow"]');
       await expect(chips.first()).toBeVisible();
-      const chipCount = await chips.count();
-      expect(chipCount).toBe(PRODUCERS.length);
+      await expect(chips).toHaveCount(PRODUCERS.length);
+      const chipCount = PRODUCERS.length;
 
       for (let i = 0; i < chipCount; i++) {
         const chip = chips.nth(i);
@@ -276,6 +276,7 @@ test.describe("MEH-1592 +N popover — one-at-a-time + tap guard", () => {
     await expect(page).toHaveURL(new RegExp("/producers\\?q="));
 
     // Outside-click dismissal still works with the portalled panel.
+    // eslint-disable-next-line playwright/no-force-option -- the click is the outside click itself: while the popover is open, actionability can report the h1 as covered and wait for it to close, which is what this click is meant to cause.
     await page.locator("h1").first().click({ force: true });
     await expect(page.locator('[data-testid="badge-overflow-popover"]')).toHaveCount(0);
   });

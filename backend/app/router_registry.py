@@ -8,6 +8,7 @@ from app.routers import (
     admin_draft_merge,
     admin_owned_merge,
     admin_experiences,
+    admin_ai_visibility,
     admin_checklist,
     admin_extra,
     admin_kashrut,
@@ -27,6 +28,7 @@ from app.routers import (
     auth,
     auth_register_producer,
     auth_google_code,
+    business_push,  # MEH-4650
     business_suggestions,
     catalog_connections,  # ADR-044 phase 2
     category_requests,
@@ -89,12 +91,14 @@ from app.routers import (
     product_order_owner_add,
     product_order_notes,
     product_order_month_report,
+    product_order_feed,
     product_order_payments,
     producer_staff,
     product_order_buyer,
     product_order_offer,
     product_restock,  # MEH-4000 follow-up: «לעדכן אותי»
     saved_carts,  # Refs MEH-4069: cart mirror + cart reminder
+    product_order_slot_alerts,  # MEH-3216 follow-up: «לעדכן אותי אם יתפנה»
     product_options,  # MEH-4572
     product_variants,
     product_orders,
@@ -253,6 +257,7 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_variants.router)
     app.include_router(product_restock.router)
     app.include_router(saved_carts.router)
+    app.include_router(product_order_slot_alerts.router)
     # MEH-3263: stage 2b — the order itself: the buyer sends and follows it,
     # the business acts on it. Same flag, same 404 while off.
     app.include_router(product_order_buyer.router)
@@ -260,10 +265,14 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_order_owner_add.router)  # MEH-4200
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
+    # MEH-4650: the owner's «new order» Web Push switch. Same flag.
+    app.include_router(business_push.router)
     # MEH-3962: the business's payment log on an order (deposit, balance).
     app.include_router(product_order_payments.router)
     # MEH-3962: «סיכום החודש», the owner's month and the accountant's file.
     app.include_router(product_order_month_report.router)
+    # MEH-3962: the owner's private calendar link and its feed.
+    app.include_router(product_order_feed.router)
     # MEH-3526: order staff — invite, accept, remove, leave.
     app.include_router(producer_staff.owner_router)
     app.include_router(producer_staff.invite_router)
@@ -316,6 +325,13 @@ def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
     # MEH-4210: holiday email campaigns (admin writes, approves, cancels).
     app.include_router(admin_holiday_campaigns.router)
     app.include_router(newsletter_one_click.router)  # MEH-4210 one-click
+
+
+def _include_admin_checklist_and_ai_visibility(app: FastAPI) -> None:
+    """Kept together so register_routers stays under the statement cap
+    (PLR0915); order is unchanged: checklist, then the AI-visibility test."""
+    app.include_router(admin_checklist.router)
+    app.include_router(admin_ai_visibility.router)  # AI-visibility test
 
 
 def _include_moderated_owner_edits(app: FastAPI) -> None:
@@ -406,7 +422,7 @@ def register_routers(app: FastAPI) -> None:
     _include_group_buys(app)
     app.include_router(alerts.router)
     _include_admin_kashrut_and_campaigns(app)
-    app.include_router(admin_checklist.router)
+    _include_admin_checklist_and_ai_visibility(app)
     app.include_router(health.router)
     app.include_router(system.router)
     app.include_router(holiday_mode.router)

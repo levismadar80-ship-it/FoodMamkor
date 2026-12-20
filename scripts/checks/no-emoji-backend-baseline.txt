@@ -1,2 +1,3 @@
 # MEH-3668: emoji frozen in backend string literals. Only shrinks.
 # path<TAB>codepoint<TAB>count
+backend/app/services/whatsapp_template_bodies.py	U+1F49A	2

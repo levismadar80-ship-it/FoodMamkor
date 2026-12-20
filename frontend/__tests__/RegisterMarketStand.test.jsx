@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import SHARED from "@/lib/server-constants.json";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
+import { registerPosts } from "./helpers/register-post";
 
 /**
  * MEH-4423 (business types, T9) — «דוכן בשוק» on registration step 2.
@@ -178,8 +179,8 @@ async function advanceAndSubmit() {
   fireEvent.click(await screen.findByTestId("pick-category"));
   screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
   fireEvent.click(screen.getByText(`${K}.actions.submit`));
-  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-  return api.post.mock.calls[0][1];
+  await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+  return registerPosts(api.post)[0][1];
 }
 
 describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
@@ -191,7 +192,7 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
     expect(screen.queryByTestId("register-market-stands")).toBeNull();
   });
 
-  it("open with no filled stand: the advance is blocked before any request", async () => {
+  it("open with no filled stand: the advance is blocked before any registration request", async () => {
     await toDetails();
     fireEvent.click(screen.getByTestId("register-fulfilment-market"));
     expect(screen.getByTestId("register-market-stand-label-0")).toBeInTheDocument();
@@ -200,7 +201,7 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
     expect(screen.getByTestId("register-fulfilment-error")).toHaveTextContent(
       "market_stands.required_none",
     );
-    expect(api.post).not.toHaveBeenCalled();
+    expect(registerPosts(api.post)).toHaveLength(0);
   });
 
   it("a half-filled row: its own message, tied to the row's fields", async () => {
@@ -230,7 +231,7 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
       `${K}.validation.city_pick_from_list`,
     );
     expect(screen.getByTestId("register-market-stand-city-0")).toHaveAttribute("aria-invalid", "true");
-    expect(api.post).not.toHaveBeenCalled();
+    expect(registerPosts(api.post)).toHaveLength(0);
   });
 
   it("one stand: posts stand-only booleans and the stand", async () => {

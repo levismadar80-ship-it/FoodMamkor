@@ -184,7 +184,10 @@ def _get_client() -> Any:
         _client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
             http_client=anthropic.DefaultHttpxClient(),
-            max_retries=1,  # the call runs inside the owner's save
+            # The call runs inside the owner's save, under the business's
+            # advisory lock (MEH-3261): remove extra retry/backoff (MEH-4717).
+            # The 10 s transport phase timeout is not a total deadline.
+            max_retries=0,
         )
         return _client
     except Exception:  # pragma: no cover — defensive
