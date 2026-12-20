@@ -109,6 +109,7 @@ function addOne(producerId, key) {
  */
 function ProductCard({ card }) {
   const t = useTranslations("producers.product_results");
+  const tCart = useTranslations("cart");
   const [added, setAdded] = useState(0);
   const href = producerPath({ slug: card.producer_slug, id: card.producer_id }) || "/producers";
   const onAdd = () => {
@@ -120,7 +121,7 @@ function ProductCard({ card }) {
     }
     setAdded((n) => n + 1);
     showToast.success(t("added", { business: card.producer_name }), {
-      action: { label: t("to_carts"), href: "/cart" },
+      action: { label: tCart("title"), href: "/cart" },
     });
   };
   return (
