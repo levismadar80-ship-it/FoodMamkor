@@ -1,0 +1,150 @@
+# Module:   sync-generated-conflicts.yml
+# Purpose:  When staging moves, bring each queued PR (label merge-queue) that
+#           now conflicts with staging up to date, but ONLY when every
+#           conflict is in a generated file that scripts/merge-staging.sh
+#           rebuilds (merge=regen / merge=union in .gitattributes). A PR with
+#           any hand-written conflict is left alone and listed in the run
+#           summary for a person or an agent.
+# Touches:  same-repo PR branches (a merge commit on top, never a force push).
+# Does NOT: run at all until the GitHub App secrets MEH_SYNC_APP_ID and
+#           MEH_SYNC_APP_PRIVATE_KEY exist (it exits with a notice). A push
+#           made with GITHUB_TOKEN would not start CI on the PR, which is why
+#           it needs an App token. Never touches fork PRs, drafts, or PRs
+#           without merge-queue.
+# Related:  scripts/merge-staging.sh, .gitattributes, #6872.
+# History:  MEH-4440, 19/12/2026 (Topaz, «תתקן את הכל»): generated-file
+#           conflicts (DB_SCHEMA, ENVIRONMENT, fingerprints…) knocked queued
+#           PRs out every time staging moved. GitHub's own merge ignores
+#           .gitattributes drivers, so a bot runs the repo's script instead.
+name: Sync generated-file conflicts
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: sync-generated-conflicts
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge staging into queued PRs (generated files only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ID: ${{ secrets.MEH_SYNC_APP_ID }}
+      HAS_KEY: ${{ secrets.MEH_SYNC_APP_PRIVATE_KEY != '' }}
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Secrets present?
+        id: gate
+        run: |
+          if [ -z "$APP_ID" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::notice::MEH_SYNC_APP_ID / MEH_SYNC_APP_PRIVATE_KEY are not set; nothing to do (see docs/ci/sync-generated-conflicts.md)."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Find queued PRs that conflict with staging
+        id: find
+        if: steps.gate.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          : > "$RUNNER_TEMP/prs.txt"
+          for n in $(gh api "repos/$REPO/pulls?state=open&base=staging&per_page=100" \
+              --jq ".[] | select(.draft|not) | select(.head.repo.full_name == \"$REPO\") | select([.labels[].name] | index(\"merge-queue\")) | .number"); do
+            st=""
+            for _ in 1 2 3; do st=$(gh api "repos/$REPO/pulls/$n" --jq .mergeable_state); [ "$st" != unknown ] && break; sleep 5; done
+            [ "$st" = dirty ] && gh api "repos/$REPO/pulls/$n" --jq '"\(.number) \(.head.ref)"' >> "$RUNNER_TEMP/prs.txt"
+          done
+          cat "$RUNNER_TEMP/prs.txt"
+          [ -s "$RUNNER_TEMP/prs.txt" ] && echo "any=1" >> "$GITHUB_OUTPUT" || true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.find.outputs.any == '1'
+        with:
+          ref: staging
+          fetch-depth: 0
+          # Read-only GITHUB_TOKEN (contents: read) so merge-staging.sh can fetch;
+          # removed before the push step uses the App token.
+
+      - name: Set up uv
+        if: steps.find.outputs.any == '1'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Set up Node
+        if: steps.find.outputs.any == '1'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Merge and regenerate (no token in this step)
+        id: merge
+        if: steps.find.outputs.any == '1'
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+        run: |
+          git config user.name "mehamakor-sync[bot]"
+          git config user.email "mehamakor-sync@users.noreply.github.com"
+          # The script comes from staging, so a branch cannot change what runs.
+          cp scripts/merge-staging.sh "$RUNNER_TEMP/merge-staging.sh"
+          : > "$RUNNER_TEMP/ready.txt"
+          while read -r n ref; do
+            git checkout -q -f -B "sync-$n" "origin/$ref"
+            (cd backend && uv sync --frozen -q) >/dev/null 2>&1
+            if bash "$RUNNER_TEMP/merge-staging.sh" > "$RUNNER_TEMP/log-$n.txt" 2>&1; then
+              echo "$n $ref" >> "$RUNNER_TEMP/ready.txt"
+              echo "- #$n: merged staging, generated files rebuilt" >> "$GITHUB_STEP_SUMMARY"
+            else
+              git merge --abort 2>/dev/null; git reset -q --hard
+              echo "- #$n: left alone (a hand-written conflict or a failed rebuild; see the log)" >> "$GITHUB_STEP_SUMMARY"
+              tail -15 "$RUNNER_TEMP/log-$n.txt"
+            fi
+          done < "$RUNNER_TEMP/prs.txt"
+          [ -s "$RUNNER_TEMP/ready.txt" ] && echo "any=1" >> "$GITHUB_OUTPUT" || true
+
+      - name: Push with the App token
+        if: steps.merge.outputs.any == '1'
+        env:
+          APP_KEY: ${{ secrets.MEH_SYNC_APP_PRIVATE_KEY }}
+          REPO: ${{ github.repository }}
+        run: |
+          b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now=$(date +%s)
+          head=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
+          body=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now-60)) $((now+540)) "$APP_ID" | b64)
+          sig=$(printf '%s.%s' "$head" "$body" | openssl dgst -sha256 -sign <(printf '%s' "$APP_KEY") | b64)
+          jwt="$head.$body.$sig"
+          inst=$(curl -fsS -H "Authorization: Bearer $jwt" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO/installation" | jq -r .id)
+          token=$(curl -fsS -X POST -H "Authorization: Bearer $jwt" -H "Accept: application/vnd.github+json" \
+            -d "{\"repositories\":[\"${REPO#*/}\"],\"permissions\":{\"contents\":\"write\"}}" \
+            "https://api.github.com/app/installations/$inst/access_tokens" | jq -r .token)
+          echo "::add-mask::$token"
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          while read -r n ref; do
+            git -c core.hooksPath=/dev/null push "https://x-access-token:${token}@github.com/$REPO.git" "sync-$n:refs/heads/$ref" \
+              && echo "pushed #$n" || echo "::warning::push to #$n failed (the branch moved meanwhile?)"
+          done < "$RUNNER_TEMP/ready.txt"
