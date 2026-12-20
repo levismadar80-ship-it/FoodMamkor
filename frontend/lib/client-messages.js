@@ -377,7 +377,9 @@ export const CORE_SUBTREES = {
   auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   common: ["aria.close"],
-  home: ["hero.search_area_label", "search"],
+  // MEH-3080: the header search carries «איפה אתם?» on home after scroll,
+  // and the header sits above the route's provider.
+  home: ["hero.search_area_label", "location", "search"],
   join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],
   terms: ["sections.pricing"],

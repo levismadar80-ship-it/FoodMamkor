@@ -662,9 +662,6 @@
       "subtitle": "ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים",
       "friday_subtitle": "שישי בפתח. מה הולך על שולחן השבת?",
       "greeting": {
-        "morning": "בוקר טוב",
-        "afternoon": "צהריים טובים",
-        "evening": "ערב טוב",
         "shana_tova": "שנה טובה",
         "chag": "חג שמח",
         "chanuka": "חנוכה שמח",
@@ -699,7 +696,6 @@
       "heading": "בתי עסק מקומיים",
       "map_link": "הצגה במפה",
       "filter_prefix": "מציג: עסקים עם",
-      "counter": "מציגים {shown} מתוך {total}",
       "filter_showing": "מציג:",
       "clear_filter": "נקה סינון",
       "empty_heading": "לא מצאנו בתי עסק באזור הזה — עדיין",
@@ -6062,6 +6058,7 @@
     }
   },
   "stories": {
+    "read_more": "לסיפור המלא",
     "items": {
       "gindi_farm": {
         "eyebrow": "עונת המסיק",

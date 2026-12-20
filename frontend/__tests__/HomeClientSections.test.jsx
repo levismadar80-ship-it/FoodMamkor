@@ -67,10 +67,18 @@ vi.mock("@/lib/seo", () => ({ buildHomeJsonLd: () => ({}), serializeJsonLd: () =
 // positive guard below needs to observe. Mocking it away would make the
 // "renders exactly once, byte-identical" assertion vacuous.
 vi.mock("@/app/[locale]/home/HomeHero", () => ({
-  HomeHero: () => {
+  // Sapir 13/12: the hero draws the page's location inside its search (the
+  // real drawing is held in HomeHeroSearchZone.test.jsx); here the stub only
+  // shows whether HomeClient handed it one.
+  HomeHero: ({ location }) => {
     const { useTranslations } = require("next-intl");
     const t = useTranslations();
-    return <p>{t("home.hero.subtitle")}</p>;
+    return (
+      <>
+        <p>{t("home.hero.subtitle")}</p>
+        <div role="search">{location && typeof location.onNearMe === "function" && <span data-testid="home-location-chip" />}</div>
+      </>
+    );
   },
 }));
 
@@ -142,15 +150,15 @@ describe("ADR-046 — the trust line left the businesses grid", () => {
     }
   });
 
-  it("puts the one location control after the hero and before the businesses, outside the grid", () => {
+  // Sapir 13/12 (option א): the location is asked inside the hero's search,
+  // not in a row of its own under the hero (ADR-046 row 3).
+  it("asks for the location once, inside the hero's search, and not as a row of its own", () => {
     renderAt(30);
-    const hero = screen.getByText(he.home.hero.subtitle);
-    const control = screen.getByTestId("home-location-control");
-    const grid = screen.getByTestId("grid-stub");
-    expect(screen.getAllByTestId("home-location-control")).toHaveLength(1);
-    expect(grid.contains(control)).toBe(false);
-    expect(hero.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(control.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("home-location-control")).toBeNull();
+    const chips = screen.getAllByTestId("home-location-chip");
+    expect(chips).toHaveLength(1);
+    expect(screen.getByRole("search").contains(chips[0])).toBe(true);
+    expect(screen.getByTestId("grid-stub").contains(chips[0])).toBe(false);
   });
 });
 
