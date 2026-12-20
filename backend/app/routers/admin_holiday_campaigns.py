@@ -21,6 +21,7 @@ from app.auth import require_admin
 from app.database import get_db
 from app.models import User
 from app.models.holiday_campaigns import HolidayCampaign
+from app.models.utc_datetime import as_utc
 from app.rate_limit import limiter
 from app.schemas.holiday_campaigns import (
     HolidayCampaignAudienceOut,
@@ -34,9 +35,10 @@ router = APIRouter(prefix="/admin/holiday-campaigns", tags=["admin-holiday-campa
 
 
 def _campaign_naive_utc(value: datetime) -> datetime:
+    # MEH-4443 C3: aware UTC now; a naive value is taken as UTC.
     if value.tzinfo is None:
-        return value
-    return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 def _get(db: Session, campaign_id: UUID) -> HolidayCampaign:
@@ -50,6 +52,7 @@ def _get(db: Session, campaign_id: UUID) -> HolidayCampaign:
 
 
 def _check_send_at(send_at: datetime) -> None:
+    send_at = as_utc(send_at)
     if send_at <= utc_now():
         raise HTTPException(
             status_code=422,
