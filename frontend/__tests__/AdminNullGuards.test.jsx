@@ -142,9 +142,21 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     render(<AdminAnalyticsPage />);
     expect(await screen.findByText("analytics.title")).toBeInTheDocument();
     // All three null arrays should render the empty state (MEH-729: identity
-    // mock → key; top_cities/top_producers/geographic share analytics.no_data_display).
+    // mock → key; top_cities/top_producers share analytics.no_data_display).
     const emptyMsgs = screen.getAllByText("analytics.no_data_display");
     expect(emptyMsgs.length).toBeGreaterThanOrEqual(2);
+  });
+
+  // Refs MEH-2109 (20/12): «פיזור גיאוגרפי» listed lat/lng pairs and was removed.
+  it("shows no geographic card, even when map_points has rows", async () => {
+    apiResponseRef.current = {
+      data: minAnalytics({ map_points: [{ id: "1", name: "משק דוד", lat: 32.1, lng: 34.9 }] }),
+    };
+    const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
+    render(<AdminAnalyticsPage />);
+    expect(await screen.findByText("analytics.title")).toBeInTheDocument();
+    expect(screen.queryByText("analytics.geographic")).toBeNull();
+    expect(screen.queryByText("משק דוד")).toBeNull();
   });
 
   it("renders top cities list when by_city is a non-empty array", async () => {

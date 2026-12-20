@@ -3774,8 +3774,6 @@
       "agent_usage_by_tool": "By tool",
       "agent_usage_no_tools": "No tool has run yet.",
       "top_producers_favorites": "Businesses with the most favorites",
-      "geographic": "Geographic distribution",
-      "map_count": "{count} businesses with map location",
       "rescue": {
         "heading": "Rescue bags — pilot",
         "subtitle": "Last {days} days",
