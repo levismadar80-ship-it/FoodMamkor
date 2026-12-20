@@ -4,7 +4,7 @@ Module:   product_search
 Purpose:  Find products by what the shopper typed, across every business:
           the product rows the hero dropdown reads, and the product cards the
           results page shows above the businesses («גבינת עיזים» → goat cheese
-          from several businesses, each with «הוספה לסל» when it can be added
+          from several businesses, each with «הוספה לעגלה» when it can be added
           as is).
 Touches:  products, producers, producer_order_settings (reads only).
 Does NOT: search businesses (services/search_service.py) or read the query's

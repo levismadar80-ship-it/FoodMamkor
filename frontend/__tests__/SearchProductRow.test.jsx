@@ -1,5 +1,5 @@
 // Product results on the search page (14/12/2026): the row above the
-// businesses on /producers?q=, and «הוספה לסל» into the business's saved cart.
+// businesses on /producers?q=, and «הוספה לעגלה» into the business's saved cart.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -91,21 +91,21 @@ describe("SearchProductRow", () => {
     expect(linkNamed("גבינת עיזים בשמן").getAttribute("href")).toBe(`/producer/${DAIRY}`);
   });
 
-  it("«הוספה לסל» adds one to that business's saved cart, then a second tap adds another", async () => {
+  it("«הוספה לעגלה» adds one to that business's saved cart, then a second tap adds another", async () => {
     renderRow([card()]);
-    const add = await screen.findByRole("button", { name: "הוספה לסל, גבינת עיזים רכה" });
+    const add = await screen.findByRole("button", { name: "הוספה לעגלה, גבינת עיזים רכה" });
     fireEvent.click(add);
     const saved = storedCart(FARM);
     expect(saved.picks).toEqual({ [card().id]: 1 });
-    expect(add.textContent).toContain("בסל: 1");
+    expect(add.textContent).toContain("בעגלה: 1");
     // The visible words start the name (WCAG 2.5.3, axe label-content-name-mismatch).
-    expect(add.textContent).toBe("בסל: 1, הוספת עוד גבינת עיזים רכה");
-    expect(showToast.success).toHaveBeenCalledWith("נוסף לסל של חוות הגדי", {
+    expect(add.textContent).toBe("בעגלה: 1, הוספת עוד גבינת עיזים רכה");
+    expect(showToast.success).toHaveBeenCalledWith("נוסף לעגלה של חוות הגדי", {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
     fireEvent.click(add);
     expect(storedCart(FARM).picks).toEqual({ [card().id]: 2 });
-    expect(add.textContent).toContain("בסל: 2");
+    expect(add.textContent).toContain("בעגלה: 2");
   });
 
   it("keeps what was already in the business's cart", async () => {
@@ -121,7 +121,7 @@ describe("SearchProductRow", () => {
     renderRow([card()]);
     fireEvent.click(await screen.findByTestId("search-product-add"));
     expect(storedCart(FARM).picks).toEqual(full.picks);
-    expect(showToast.info).toHaveBeenCalledWith("הסל של חוות הגדי כבר מלא. אפשר לעדכן אותו בעמוד העסק.", {
+    expect(showToast.info).toHaveBeenCalledWith("העגלה של חוות הגדי כבר מלאה. אפשר לעדכן אותה בעמוד העסק.", {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
     expect(screen.getByTestId("search-product-add").textContent).toContain(T.add);

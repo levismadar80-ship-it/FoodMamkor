@@ -248,7 +248,7 @@ describe("the business page cart (useOrderCart) takes the stash", () => {
     menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
     stashOrderAgain(SHOP, [breadLine, goneLine], "change");
     renderHook(() => useOrderCart(takes), { wrapper });
-    await waitFor(() => expect(toast.info).toHaveBeenCalledWith("ההזמנה בוטלה. הוספנו לסל את מה שאפשר להזמין עכשיו. לא זמינים כרגע: עוגה"));
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith("ההזמנה בוטלה. הוספנו לעגלה את מה שאפשר להזמין עכשיו. לא זמינים כרגע: עוגה"));
   });
 
   it("MEH-4125 after «לשנות את ההזמנה», nothing orderable: the cancelled-order toast", async () => {
