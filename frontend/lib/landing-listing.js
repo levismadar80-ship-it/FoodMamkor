@@ -16,6 +16,7 @@
  */
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
+import { PRODUCERS_TAG, PRODUCER_REVALIDATE_S } from "@/lib/producer-cache"; // MEH-4637
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
@@ -34,9 +35,9 @@ import { producerPath } from "@/lib/producer-path";
  * @param {number} limit
  * @param {number} [revalidate]  seconds; siblings use SIBLING_REVALIDATE_S
  */
-export async function fetchListing(query, limit, revalidate = 60) {
+export async function fetchListing(query, limit, revalidate = PRODUCER_REVALIDATE_S) {
   const url = `${API_URL}/producers?${query ? `${query}&` : ""}limit=${limit}&offset=0`;
-  const res = await serverFetch(url, { next: { revalidate } });
+  const res = await serverFetch(url, { next: { revalidate, tags: [PRODUCERS_TAG] } });
   if (!res.ok) {
     /** @type {Error & { status?: number }} */
     const err = new Error(`landing listing failed: ${res.status} ${res.statusText} (${query})`);
@@ -66,8 +67,10 @@ export async function fetchListing(query, limit, revalidate = 60) {
 // backend's per-IP limit: cache them for an hour (a chip appearing an hour
 // late is harmless; a 429 silently dropping chips between renders is not).
 const SIBLING_REVALIDATE_S = 3600;
-/** MEH-4605: the category page's own count cache (see categoryTotals). */
-const CATEGORY_LINK_REVALIDATE_S = 60;
+/** MEH-4605: the category page's own count cache (see categoryTotals).
+ * MEH-4637: an hour, like the page; both carry the producers tag, so a
+ * business change refreshes the two together. */
+const CATEGORY_LINK_REVALIDATE_S = PRODUCER_REVALIDATE_S;
 
 export function siblingTotal(query, label) {
   return fetchListing(query, 1, SIBLING_REVALIDATE_S)
@@ -79,6 +82,17 @@ export function siblingTotal(query, label) {
 }
 
 /**
+ * The category count/link eligibility cache. A 1-row request is intentionally
+ * shared by the directory, business links and category-route threshold; the
+ * category route's 24-row listing uses a different cache key.
+ * @param {number | string | null | undefined} categoryId
+ * @param {number} [limit]
+ */
+export function fetchCategoryListing(categoryId, limit = 1) {
+  return fetchListing(`category=${encodeURIComponent(String(categoryId))}`, limit, CATEGORY_LINK_REVALIDATE_S);
+}
+
+/**
  * MEH-4605: the national total of each category, keyed by id, for
  * lib/region-pages.js categoryHref(). The SAME read (and cache entry) as the
  * category page's own chips above, so the business page and the category
@@ -86,27 +100,36 @@ export function siblingTotal(query, label) {
  * which keeps that link on the always-200 /producers?category=<id>.
  *
  * @param {Array<{ id?: number | string | null, slug?: string | null } | null | undefined>} categories
+ * @param {{ directory?: boolean }} [options] When true, unknown counts are omitted,
+ * and a directory with no confirmed positive count cannot present an outage as empty.
  * @returns {Promise<Record<string, number>>}
  */
-export async function categoryTotals(categories) {
+export async function categoryTotals(categories, { directory = false } = {}) {
   const rows = (categories || []).filter((c) => c?.id != null && c.slug);
   // The link must not outlive the page: the category page itself reads its
-  // count with a 60 s cache, so this reads with the same 60 s, not the
-  // sibling chips' hour (a 5 → 4 drop would otherwise 404 for up to an hour).
+  // count with the same cache and the same producers tag (MEH-4637), so a
+  // 5 → 4 drop refreshes both at once.
   const totals = await Promise.all(
     rows.map((c) =>
-      fetchListing(`category=${encodeURIComponent(String(c?.id))}`, 1, CATEGORY_LINK_REVALIDATE_S)
+      fetchCategoryListing(c?.id)
         .then((r) => r.total)
         .catch((error) => {
-          console.warn(`[landing] category count failed for ${c?.slug} — link falls back to the list:`, error);
-          return 0;
+          console.warn(`[landing] category count failed for ${c?.slug} — ${directory ? "tile omitted" : "link falls back to the list"}:`, error);
+          return null;
         }),
     ),
   );
-  return Object.fromEntries(rows.map((c, i) => [String(c?.id), totals[i]]));
+  if (directory && totals.includes(null) && !totals.some((total) => total !== null && total > 0)) {
+    // A partial result with only known zeros would also look falsely empty.
+    throw new Error("Category directory counts unavailable");
+  }
+  return Object.fromEntries(rows.flatMap((c, i) => {
+    const total = totals[i];
+    return directory && total === null ? [] : [[String(c?.id), total ?? 0]];
+  }));
 }
 
-/** The category list. Throws on failure: no page can resolve without it. */
+/** The category list. Throws on failure: the category and cell pages cannot resolve without it (the region page catches it, chips only). */
 export async function fetchLandingCategories() {
   const res = await serverFetch(`${API_URL}/categories`, { next: { revalidate: 300 } });
   if (!res.ok) {

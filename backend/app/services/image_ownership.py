@@ -106,6 +106,28 @@ def is_allowed_new_url(user: Any, url: object) -> bool:
     return _is_owned(pid, own_prefixes(user))
 
 
+def strict_upload_pid(url: object) -> str | None:
+    """The asset id when `url` is exactly an upload to OUR cloud, else None.
+
+    The canonical URL shape, the asset id the destroy path would parse, and
+    our cloud name when it is configured. Shared by is_own_upload and
+    request_photos.is_request_photo (MEH-4399), which differ only in the
+    folder they accept.
+    """
+    if not isinstance(url, str):
+        return None
+    match = _CANONICAL.match(url)
+    if match is None:
+        return None
+    pid = match.group("pid")
+    if extract_public_id(url, bypass_reserved=True) != pid:
+        return None
+    cloud = settings.cloudinary_cloud_name
+    if cloud and not url.startswith(f"https://res.cloudinary.com/{cloud}/"):
+        return None
+    return pid
+
+
 def is_own_upload(user: Any, url: object) -> bool:
     """Strict: `url` is exactly an upload of hers to OUR cloud, nothing else.
 
@@ -115,18 +137,8 @@ def is_own_upload(user: Any, url: object) -> bool:
     on a host outside next.config's list. No grandfathering, no external host,
     no other cloud (when the cloud name is configured).
     """
-    if not isinstance(url, str):
-        return False
-    match = _CANONICAL.match(url)
-    if match is None:
-        return False
-    pid = match.group("pid")
-    if extract_public_id(url, bypass_reserved=True) != pid:
-        return False
-    cloud = settings.cloudinary_cloud_name
-    if cloud and not url.startswith(f"https://res.cloudinary.com/{cloud}/"):
-        return False
-    return _is_owned(pid, own_prefixes(user))
+    pid = strict_upload_pid(url)
+    return pid is not None and _is_owned(pid, own_prefixes(user))
 
 
 def assert_own_upload(user: Any, new: object, old: object = None) -> None:

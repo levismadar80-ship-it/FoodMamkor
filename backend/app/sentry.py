@@ -154,7 +154,8 @@ def _exception_values(event: dict[str, Any]) -> list[Any]:
 def _drop_reason(event: dict[str, Any]) -> str | None:
     """Unconditional drops. Returns a reason string, or None to keep.
 
-    Two classes, both measured in the header block above. Neither is a
+    Three classes, the first two measured in the header block above, the
+    third in ``_is_mcp_protocol_answer``. None is a
     volume heuristic — each drops a report that is *redundant with, or not
     about,* a user flow, so no signal is lost:
 
@@ -191,6 +192,11 @@ def _drop_reason(event: dict[str, Any]) -> str | None:
        Deliberately matched on IntegrityError **plus a seed_data frame**
        rather than on the ``db_init`` task tag: a failing Alembic migration
        reports under the same tag and is real signal that must survive.
+
+    3. ``mcp-protocol-answer`` — an ``MCPError`` that the SDK's MCP
+       integration reports for an answer the server gave a client on purpose
+       (unknown tool, resource, prompt). A real crash under it was already
+       sent by ``logger.exception``; see ``_is_mcp_protocol_answer``.
     """
     values = _exception_values(event)
 
@@ -213,7 +219,38 @@ def _drop_reason(event: dict[str, Any]) -> str | None:
             if filename.endswith("seed_data.py"):
                 return "seed-data-integrity"
 
+    for value in values:
+        if _is_mcp_protocol_answer(value):
+            return "mcp-protocol-answer"
+
     return None
+
+
+def _is_mcp_protocol_answer(value: dict[str, Any]) -> bool:
+    """An MCPError that sentry-sdk's MCP integration captured on its way out.
+
+    Class 3 of ``_drop_reason`` (15/12/2026, Sentry MEHAMAKOR-BACKEND-2M, -2S,
+    -2T). The integration (``sentry_sdk/integrations/mcp.py``, wrapper around
+    each tool/prompt/resource call) captures EVERY exception a handler raises,
+    as ``handled: False``. An MCPError is never a bug report, it is the JSON-RPC
+    error the server chose to answer with:
+
+    * a client asked for something that does not exist (unknown tool or
+      resource, ``services/mcp_sdk.py``; «Method not found» from the SDK).
+      Directory crawlers probe exactly this; 26 + 2 + 1 events, no user.
+    * a tool crashed. ``mcp_protocol._run_tool`` and ``mcp_sdk.call`` have
+      already sent that crash with its real stack through ``logger.exception``
+      (LoggingIntegration), so this copy is a twin with the generic text.
+
+    Matched on the integration's own mechanism plus the SDK's class, so an
+    ordinary exception inside an MCP request still reports.
+    """
+    mechanism = value.get("mechanism") or {}
+    return (
+        mechanism.get("type") == "mcp"
+        and value.get("type") == "MCPError"
+        and value.get("module") == "mcp.shared.exceptions"
+    )
 
 
 def _event_fingerprint(event: dict[str, Any]) -> str:

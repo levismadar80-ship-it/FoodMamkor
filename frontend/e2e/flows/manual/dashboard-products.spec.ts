@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import type { Route } from "@playwright/test";
 
@@ -70,7 +71,7 @@ type Rec = { method: string; url: string; body: unknown };
 async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: { postDelayMs?: number } = {}) {
   const json = (r: Route, s: number, b: unknown) =>
     r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/users/me/favorites", (r) => json(r, 200, []));
   await page.route("**/api/group-buys**", (r) => json(r, 200, []));
@@ -96,7 +97,7 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
       if (opts.postDelayMs) await new Promise((res) => setTimeout(res, opts.postDelayMs));
       return json(r, 201, created);
     }
-    return r.continue();
+    return r.fallback();
   });
   await page.route("**/producers/me/products/*", (r: Route) => {
     const m = r.request().method();
@@ -108,7 +109,7 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
       rows[i] = { ...rows[i], ...body }; return json(r, 200, rows[i]);
     }
     if (m === "DELETE") { writes.push({ method: "DELETE", url: `/producers/me/products/${id}`, body: null }); rows.splice(i, 1); return r.fulfill({ status: 204, body: "" }); }
-    return r.continue();
+    return r.fallback();
   });
   // MEH-4281: the add-product form reads how many customers a new product reaches.
   await page.route("**/producers/me/alert-reach", (r: Route) => json(r, 200, { new_product: 0 }));
@@ -144,7 +145,7 @@ async function openAddForm(page: Page) {
   await expect(addForm(page).getByText("מוצר חדש", { exact: true })).toBeVisible();
 }
 const ERR = {
-  required: "הכניסו מחיר", tooLow: "המחיר חייב להיות לפחות 1 ₪", tooHigh: "המחיר לא יכול לעבור 10,000 ₪", maxBelowMin: "מחיר עד חייב להיות גבוה ממחיר מ-",
+  required: "כשממלאים «עד», צריך למלא גם «מ-»", tooLow: "המחיר חייב להיות לפחות 1 ₪", tooHigh: "המחיר לא יכול לעבור 10,000 ₪", maxBelowMin: "המחיר ב«עד» צריך להיות גבוה מהמחיר ב«מ-»",
 };
 
 // ── MT rows 8-13 — mount, empty state, add, display ─────────────────────────
@@ -227,7 +228,7 @@ test.describe("products card — mount and add", () => {
 test.describe("products card — add form validation", () => {
   const cases = [
     // MEH-2924: an empty price is allowed now («מחיר בפנייה»); only «עד» without «מ-» is refused.
-    { row: 14, title: "«עד» without «מ-» is refused with «הכניסו מחיר»", min: "", max: "40", msg: ERR.required },
+    { row: 14, title: "«עד» without «מ-» is refused with the «מ-» error", min: "", max: "40", msg: ERR.required },
     { row: 15, title: "a min price below 1 is refused", min: "0", max: "", msg: ERR.tooLow },
     { row: 16, title: "a price over the 10,000 cap is refused", min: "10001", max: "", msg: ERR.tooHigh },
     { row: 17, title: "a max below the min is refused", min: "50", max: "30", msg: ERR.maxBelowMin },
@@ -374,7 +375,7 @@ test.describe("products card — edit flow", () => {
     await openProducts(page);
     await rowOf(page, "ריבה ישנה").getByRole("button", { name: "ערכו ריבה ישנה" }).click();
     const form = body(page).locator("form");
-    await expect(form.getByText("המחיר הקיים: ₪45/ק״ג (לא בפורמט החדש — הזינו מחיר מספרי לעדכון)")).toBeVisible();
+    await expect(form.getByText("המחיר הקיים: ₪45/ק״ג. כדי לעדכן אותו, כתבו מחיר במספרים.")).toBeVisible();
     await expect(form.getByLabel(/^מחיר מ-/)).toHaveValue("");
   });
 

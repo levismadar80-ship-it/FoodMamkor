@@ -119,3 +119,14 @@ describe("GroupBuyPickupList", () => {
     expect(prices[0].textContent).toContain("group_buys.dashboard.pickups.unit_price");
   });
 });
+
+// MEH-4461: order staff may hand over only — no «לא הגיע» button for them.
+describe("GroupBuyPickupList for order staff (allowNoShow={false})", () => {
+  it("open, marking open: «נמסר» on each code, no «לא הגיע»", async () => {
+    apiMock.get.mockResolvedValue(payload([row(1), row(2)]));
+    render(<GroupBuyPickupList gb={GB} allowNoShow={false} />);
+    openList();
+    expect(await screen.findAllByTestId("group-buy-pickup-handed")).toHaveLength(2);
+    expect(screen.queryByTestId("group-buy-pickup-no-show")).toBeNull();
+  });
+});

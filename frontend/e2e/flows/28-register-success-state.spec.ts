@@ -1,5 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
+import type { Route } from "@playwright/test";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * Module:   28-register-success-state
@@ -59,9 +61,28 @@ async function stubSession(page, roleRef: { current: string }) {
       }),
     }),
   );
+  // MEH-4467 (17/12): the DETAILS step checks the typed phone against the
+  // pages that exist (RegisterIdentityCheck, debounced POST). Unanswered, it
+  // reached the real backend with this fake token: 401, the refresh 401 too,
+  // and the page went to /login in the middle of the «onsite» tick (staging
+  // WebKit job 154032378071). The question here is which screen wins after
+  // submit, so the check answers «no page matches» (IdentityCheckOut).
+  // Spec 38 covers a match.
+  await page.route("**/producer-identity-check", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ match: null }) })
+      : route.fallback(),
+  );
   // Auth boot calls ensureFavoritesLoaded(); keep it from hitting the network.
   await page.route("**/favorites**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
+  // MEH-4707: a signed-in signup asks POST /producer-identity-check
+  // (RegisterIdentityCheck) for «a page with this phone exists». Unstubbed, the
+  // fake token draws a 401 → refresh → the session ends; the fixture's guard
+  // now fails the test on it. «No match» keeps the success path in view.
+  await page.route("**/producer-identity-check", (route: Route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ match: null }) }),
   );
   await page.route("**/categories", (route) =>
     route.fulfill({
@@ -94,7 +115,7 @@ async function driveWizardToStorySubmitReady(page) {
   await page.getByTestId("register-details-name").fill("העסק שלי");
   await page.getByTestId("register-details-phone").fill("0501234567");
   await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-  await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+  await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
   await page.getByTestId("register-details-next").click();
 
   await expect(page.getByTestId("register-frame-category")).toBeVisible();

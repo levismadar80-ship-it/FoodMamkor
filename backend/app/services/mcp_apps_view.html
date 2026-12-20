@@ -14,6 +14,7 @@
 :root[data-theme=dark]{--cream:#24302a;--green-ink:#8cc5ad}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--cream:#24302a;--green-ink:#8cc5ad}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc(8px + var(--safe-bottom,0px)) var(--safe-left,0px);font-family:var(--font);color:var(--ink);background:transparent}
 .list{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px;scrollbar-width:thin;scroll-padding-inline:var(--safe-start,0px) var(--safe-end,0px)}
 .card{flex:0 0 216px;scroll-snap-align:start;display:flex;flex-direction:column;border-radius:var(--border-radius-lg,14px);overflow:hidden;background:var(--bg);border:1px solid var(--line)}
@@ -48,16 +49,51 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
 @keyframes pulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.skel .media,.skel .bar{animation:none}}
 .more{display:inline-flex;align-items:center;min-height:44px;margin:0 2px;font-size:13px;color:var(--green-ink,var(--green));cursor:pointer;text-decoration:underline}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.mapbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--green-ink,var(--green));font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+/* Fullscreen: list + map (layout after OpenAI's Pizzaz example, MIT). Narrow:
+   map on top, a card row under it. Wide: the list is a column on the start
+   (right) side, the map fills the rest. */
+html.fs,html.fs body{height:100%}
+html.fs body{padding:0;overflow:hidden}
+.fs-wrap{display:flex;flex-direction:column;height:100%}
+.fs-map{flex:1 1 auto;min-height:200px;background:var(--cream)}
+.fs-list{order:2;flex:0 0 auto;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:10px calc(10px + var(--safe-bottom,0px));padding-inline:calc(10px + var(--safe-start,0px)) calc(10px + var(--safe-end,0px))}
+/* Compact cards next to the map: photo on the start side, text beside it,
+   so the map keeps most of the frame (Airbnb / Google Maps list rows). */
+.fs-list .card{cursor:pointer;flex:0 0 272px;flex-direction:row;position:relative}
+.fs-list .card .media{aspect-ratio:auto;width:88px;flex:none;font-size:28px}
+.fs-list .card .body{padding:8px 10px;flex:1 1 auto}
+.fs-list .card .desc{-webkit-line-clamp:1}
+.fs-list .card .chips{display:none}
+.card.sel{outline:2px solid var(--green-ink,var(--green));outline-offset:-2px}
+/* The number on a card equals the number on its pin. */
+.pinno,.pin{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--green-ink,#2e6853);color:#fff;font:600 13px/1 var(--font,system-ui);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);box-sizing:border-box}
+.pinno{position:absolute;top:6px;inset-inline-start:6px;width:24px;height:24px;z-index:1}
+.fs-list .card.nomedia .body{padding-inline-start:38px}
+.leaflet-marker-icon.pin{display:flex;width:26px;height:26px;cursor:pointer}
+/* No transform here: Leaflet places a marker with its own transform. */
+.leaflet-marker-icon.pin.on{background:#1d4637;box-shadow:0 0 0 4px rgba(46,104,83,.45),0 1px 3px rgba(0,0,0,.35)}
+@media (min-width:720px){
+  .fs-wrap{flex-direction:row}
+  .fs-list{order:0;flex:0 0 340px;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;padding-block:calc(12px + var(--safe-top,0px)) calc(12px + var(--safe-bottom,0px));padding-inline:calc(12px + var(--safe-start,0px)) 12px}
+  .fs-list .card{flex:none}
+  .fs-list .card .desc{-webkit-line-clamp:2}
+}
 </style>
 </head>
 <body>
 <div class="list" id="list" aria-busy="true"><div class="card skel" aria-hidden="true"><div class="media"></div><div class="body"><div class="bar" style="width:70%"></div><div class="bar" style="width:50%"></div><div class="bar" style="width:85%"></div></div></div><div class="card skel" aria-hidden="true"><div class="media"></div><div class="body"><div class="bar" style="width:70%"></div><div class="bar" style="width:50%"></div><div class="bar" style="width:85%"></div></div></div><div class="card skel" aria-hidden="true"><div class="media"></div><div class="body"><div class="bar" style="width:70%"></div><div class="bar" style="width:50%"></div><div class="bar" style="width:85%"></div></div></div></div>
-<a class="more" id="more" hidden></a>
+<div class="actions" id="actions"><a class="more" id="more" hidden></a></div>
 <script>
 (function(){
   var L = __LABELS__;
   var M = __MARKET__;  // locale, time zone and currency sign (app/market.py)
   var nextId = 1, pending = {};
+  // data: the last tool result. mode: the host's display mode. modes: what
+  // the host can switch to (hostContext.availableDisplayModes).
+  var state = {data:null, mode:"inline", modes:[]};
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function post(msg){ window.parent.postMessage(msg, "*"); }
   function request(method, params){
     var id = nextId++;
@@ -82,7 +118,9 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
   }
   function media(b){
     var box = el("div", "media");
-    if (typeof b.image === "string" && b.image.indexOf("https://res.cloudinary.com/") === 0){
+    var img_ok = typeof b.image === "string" &&
+      (b.image.indexOf(M.img) === 0 || b.image.indexOf("https://res.cloudinary.com/") === 0);
+    if (img_ok){
       var img = el("img"); img.src = b.image; img.alt = b.name || ""; img.loading = "lazy";
       // A broken photo falls back to the initial, never an empty frame.
       img.onerror = function(){ box.textContent = initial(b); };
@@ -258,10 +296,8 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
     card.appendChild(body);
     list.appendChild(card);
   }
-  function renderBusinesses(results){
-    var list = clear();
-    results.slice(0, 8).forEach(function(b){
-      var card = el("div", results.length === 1 ? "card one" : "card");
+  function bizCard(b, one){
+      var card = el("div", one ? "card one" : "card");
       card.appendChild(media(b));
       var body = el("div", "body");
       title(body, b.name, b.url);
@@ -274,8 +310,11 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
       var chips = chipsFor(b, false);
       if (chips.childNodes.length) body.appendChild(chips);
       card.appendChild(body);
-      list.appendChild(card);
-    });
+      return card;
+  }
+  function renderBusinesses(results){
+    var list = clear();
+    results.slice(0, 8).forEach(function(b){ list.appendChild(bizCard(b, results.length === 1)); });
   }
   // Events, experiences, group buys and rescue bags: text cards, no photo.
   var ACTIVITY = {
@@ -331,18 +370,23 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
   var ALL = {events:L.all_events, experiences:L.all_experiences, "group-buys":L.all_group_buys, rescue:L.all_rescue};
   function renderActivities(kind, results){
     var list = clear();
-    results.slice(0, 8).forEach(function(r){
-      var card = el("div", results.length === 1 ? "card one act" : "card act");
+    results.slice(0, 8).forEach(function(r){ list.appendChild(actCard(kind, r, results.length === 1)); });
+  }
+  function actName(r){
+    var who = r.business && typeof r.business.name === "string" ? r.business.name : "";
+    // A rescue bag has no title of its own; the business names it.
+    return r.title || who;
+  }
+  function actCard(kind, r, one){
+      var card = el("div", one ? "card one act" : "card act");
       var body = el("div", "body");
       var who = r.business && typeof r.business.name === "string" ? r.business.name : "";
-      // A rescue bag has no title of its own; the business names it.
-      title(body, r.title || who, r.url);
+      title(body, actName(r), r.url);
       if (r.title && who) body.appendChild(el("p", "meta", fill(L.by, {name:who})));
       var cost = ACTIVITY[kind](r, body);
       if (cost) body.appendChild(costLine(cost));
       card.appendChild(body);
-      list.appendChild(card);
-    });
+      return card;
   }
   // get_order_menu: what can be ordered now, the next slot, the button.
   function renderMenu(m){
@@ -378,6 +422,164 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
     try { path = new URL(url).pathname.split("/").filter(Boolean).pop() || ""; } catch (e) { return ""; }
     return Object.prototype.hasOwnProperty.call(ACTIVITY, path) ? path : "";
   }
+  // A tool result: kept for redraws when the host changes display mode.
+  function show(data){
+    state.data = data;
+    draw();
+  }
+  function hasPin(b){
+    return !!b && typeof b.lat === "number" && typeof b.lng === "number" && isFinite(b.lat) && isFinite(b.lng);
+  }
+  // Answers whose results carry lat/lng: businesses, events, rescue bags.
+  var MAPPED = {"":1, events:1, rescue:1};
+  function mapKind(){
+    var d = state.data;
+    return d && typeof d === "object" && Array.isArray(d.results) ? kindOf(d.more_results_url) : null;
+  }
+  function mapResults(){
+    var kind = mapKind();
+    if (kind === null || !MAPPED[kind]) return [];
+    var rs = state.data.results;
+    return rs.some(hasPin) ? rs : [];
+  }
+  // Ask the host for a display mode; its answer is the mode it gave, so a
+  // host that sends no host-context-changed still moves the view.
+  function setMode(mode){
+    request("ui/request-display-mode", {mode:mode}).then(function(r){
+      if (r && typeof r.mode === "string" && r.mode !== state.mode){ state.mode = r.mode; draw(); }
+    });
+  }
+  function draw(){
+    if (state.mode === "fullscreen" && mapResults().length) return renderFull();
+    // A new answer with nothing to map while fullscreen: back to the cards.
+    if (state.mode === "fullscreen") setMode("inline");
+    leaveFull();
+    render(state.data);
+    var old = document.getElementById("mapbtn");
+    if (old) old.remove();
+    // Offered only where the host can go fullscreen and a result has a pin.
+    if (state.modes.indexOf("fullscreen") >= 0 && mapResults().length){
+      var b = el("button", "mapbtn", L.map); b.type = "button"; b.id = "mapbtn";
+      b.addEventListener("click", function(){ setMode("fullscreen"); });
+      document.getElementById("actions").appendChild(b);
+    }
+  }
+  // Leaflet 1.9.4, pinned with SRI (the hashes of the npm tarball's dist
+  // files, the same that leafletjs.com publishes). Loaded only on fullscreen.
+  var leaflet = null;
+  function loadLeaflet(){
+    if (leaflet) return leaflet;
+    leaflet = new Promise(function(resolve){
+      var base = "https://unpkg.com/leaflet@1.9.4/dist/";
+      var css = document.createElement("link");
+      css.rel = "stylesheet"; css.href = base + "leaflet.css";
+      css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="; css.crossOrigin = "anonymous";
+      document.head.appendChild(css);
+      var js = document.createElement("script");
+      js.src = base + "leaflet.js";
+      js.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="; js.crossOrigin = "anonymous";
+      js.onload = function(){ resolve(window.L || null); };
+      // No map library: the list still works on its own.
+      js.onerror = function(){ resolve(null); };
+      document.head.appendChild(js);
+    });
+    return leaflet;
+  }
+  var full = null;  // {wrap, map, ro, pins, cards}
+  function leaveFull(){
+    if (!full) return;
+    if (full.map) full.map.remove();
+    if (full.ro) full.ro.disconnect();
+    full.wrap.remove();
+    full = null;
+    document.documentElement.classList.remove("fs");
+    document.getElementById("list").hidden = false;
+    document.getElementById("actions").hidden = false;
+  }
+  function renderFull(){
+    leaveFull();
+    document.documentElement.classList.add("fs");
+    document.getElementById("list").hidden = true;
+    document.getElementById("actions").hidden = true;
+    var wrap = el("div", "fs-wrap");
+    var list = el("div", "fs-list");
+    var mapEl = el("div", "fs-map");
+    mapEl.dir = "ltr";  // a map is geographic, not text (the rtl.md exception)
+    wrap.appendChild(list); wrap.appendChild(mapEl);
+    document.body.appendChild(wrap);
+    full = {wrap:wrap, map:null, ro:null, pins:[], cards:[]};
+    var mine = full;
+    var rs = mapResults();
+    var kind = mapKind();
+    // Number the results that have a pin, 1..n, so a card and its pin match.
+    var nos = [], n = 0;
+    rs.forEach(function(b){ nos.push(hasPin(b) ? ++n : 0); });
+    rs.forEach(function(b, i){
+      var c = kind ? actCard(kind, b, false) : bizCard(b, false);
+      if (nos[i]){
+        var no = el("span", "pinno", String(nos[i]));
+        no.setAttribute("aria-hidden", "true");
+        c.appendChild(no);
+        // A card with no photo (events) keeps the number off its title.
+        if (!c.querySelector(".media")) c.classList.add("nomedia");
+      }
+      c.tabIndex = 0;
+      c.addEventListener("click", function(e){ if (!e.target.closest("a")) select(i, "card"); });
+      c.addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target === c) select(i, "card"); });
+      list.appendChild(c);
+      full.cards.push(c);
+    });
+    loadLeaflet().then(function(Lf){
+      if (!Lf || full !== mine) return;
+      var map = Lf.map(mapEl, {zoomControl:true});
+      full.map = map;
+      // The OSM credit stays (tile policy); its link opens through the host,
+      // like every other link here, not inside the sandboxed frame.
+      map.attributionControl.setPrefix(false);
+      mapEl.addEventListener("click", function(e){
+        var a = e.target.closest && e.target.closest(".leaflet-control-attribution a");
+        if (a){ e.preventDefault(); openLink(a.href); }
+      });
+      Lf.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        referrerPolicy: "strict-origin-when-cross-origin"
+      }).addTo(map);
+      var pts = [];
+      rs.forEach(function(b, i){
+        if (!hasPin(b)){ full.pins.push(null); return; }
+        // Digits only, so the divIcon html carries no text from the result.
+        var m = Lf.marker([b.lat, b.lng], {icon: Lf.divIcon({className:"pin", html:String(nos[i]), iconSize:[26, 26]})}).addTo(map);
+        // A node, never a string: Leaflet would parse a string as HTML.
+        var tip = el("span", "", (kind ? actName(b) : b.name) || ""); tip.dir = "auto";
+        m.bindTooltip(tip, {direction:"top", offset:[0, -14]});
+        m.on("click", function(){ select(i, "pin"); });
+        full.pins.push(m);
+        pts.push([b.lat, b.lng]);
+      });
+      if (pts.length === 1) map.setView(pts[0], 13);
+      else map.fitBounds(pts, {padding:[30, 30], maxZoom:13});
+      full.ro = new ResizeObserver(function(){ map.invalidateSize(); });
+      full.ro.observe(mapEl);
+    });
+  }
+  function select(i, from){
+    if (!full) return;
+    full.cards.forEach(function(c, j){ c.classList.toggle("sel", j === i); });
+    full.pins.forEach(function(m, j){
+      if (!m) return;
+      var on = j === i, node = m.getElement();
+      if (node) node.classList.toggle("on", on);
+      m.setZIndexOffset(on ? 1000 : 0);
+    });
+    var m = full.pins[i];
+    if (from === "pin"){
+      full.cards[i].scrollIntoView({block:"nearest", inline:"nearest", behavior: reduced ? "auto" : "smooth"});
+    } else if (m && full.map){
+      full.map.setView(m.getLatLng(), Math.max(full.map.getZoom(), 13), {animate: !reduced});
+      m.openTooltip();
+    }
+  }
   function render(data){
     // An error or an unknown answer still ends the loading cards.
     clear();
@@ -402,6 +604,11 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
   function applyHost(ctx){
     if (!ctx) return;
     var root = document.documentElement;
+    if (Array.isArray(ctx.availableDisplayModes)) state.modes = ctx.availableDisplayModes;
+    if (typeof ctx.displayMode === "string" && ctx.displayMode !== state.mode){
+      state.mode = ctx.displayMode;
+      if (state.data) draw();
+    }
     // Claude's safe areas (mobile nav bar, composer): pad inside them.
     var inset = ctx.safeAreaInsets;
     if (inset && typeof inset === "object"){
@@ -435,17 +642,27 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
     if (m.id != null && pending[m.id]){ pending[m.id](m.result); delete pending[m.id]; return; }
     // A host request (ui/resource-teardown, ping) expects an answer.
     if (m.id != null && m.method){ post({jsonrpc:"2.0", id:m.id, result:{}}); return; }
-    if (m.method === "ui/notifications/host-context-changed" && m.params){ applyHost(m.params); return; }
-    if (m.method === "ui/notifications/tool-result" && m.params){
-      render(m.params.structuredContent);
+    if (m.method === "ui/notifications/host-context-changed" && m.params){
+      var hadModes = state.modes.join();
+      applyHost(m.params);
+      // The map button follows what the host can do now.
+      if (state.data && state.mode === "inline" && state.modes.join() !== hadModes) draw();
+      return;
     }
+    if (m.method === "ui/notifications/tool-result" && m.params){
+      show(m.params.structuredContent);
+    }
+  });
+  // Escape leaves the map, as in the spec's map example.
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && state.mode === "fullscreen") setMode("inline");
   });
   new ResizeObserver(function(){
     notify("ui/notifications/size-changed", {height: document.documentElement.scrollHeight});
   }).observe(document.body);
   request("ui/initialize", {
     appInfo:{name:"mehamakor-businesses", version:"1.0.0"},
-    appCapabilities:{availableDisplayModes:["inline"]},
+    appCapabilities:{availableDisplayModes:["inline","fullscreen"]},
     protocolVersion:"2026-01-26"
   }).then(function(result){
     applyHost(result && result.hostContext);

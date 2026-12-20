@@ -4,7 +4,7 @@
 /**
  * Module:   PresenceCheck
  * Purpose:  The free presence check on /join/check (MEH-4407): an intro, then
- *           eight tap questions one per screen, then the result
+ *           ten tap questions one per screen, then the result
  *           (PresenceResult). Everything stays in the browser.
  * Touches:  PostHog only (`presence_check_completed`, through trackEvent,
  *           which sends nothing without cookie consent).

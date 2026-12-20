@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
+import { signInAs } from "../_real-session";
 // The colour map the chips are painted from, imported rather than remembered (the
 // MEH-2168 lesson flows/33 records). Plain-JS module, no .d.ts — same import
 // flows/33 carries; the expect-error keeps this file at zero e2e-tsc errors.
@@ -169,7 +170,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   const { rows = [], user = ADMIN, activity = [], listCalls } = opts;
   const pendingCount = rows.filter((r) => r.status === "pending").length;
 
-  if (user) await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  if (user) await signInAs(page, user.role === "admin" ? "admin" : user.role === "consumer" ? "consumer" : "producer");
   await page.route("**/auth/me", (r) => (user ? json(r, user) : json(r, { detail: "unauthenticated" }, 401)));
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
@@ -499,7 +500,7 @@ test.describe("admin lockout", () => {
       await stubAdmin(page, { user: c.user });
       await page.goto("/about");
       const trigger = page.getByTestId("bottom-nav").getByRole("button", { name: new RegExp(c.user.name) });
-      await expect(trigger, "control: the account tab never rendered the signed-in name").toBeVisible({ timeout: 15_000 });
+      await expect(trigger, "control: the account tab never rendered the signed-in name").toBeInViewport({ timeout: 15_000 });
       await trigger.click();
       const sheet = page.getByRole("dialog", { name: "חשבון" });
       await expect(sheet).toBeVisible();

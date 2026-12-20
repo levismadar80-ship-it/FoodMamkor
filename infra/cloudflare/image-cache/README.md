@@ -18,6 +18,7 @@ Cloudflare dashboard → Workers & Pages → `image-cache` → edit code: paste
 Settings → Domains: `img.mehamakor.co.il`. Or, with wrangler and an API token:
 `npx wrangler deploy` from this folder (`wrangler.jsonc`).
 
-Check after a deploy: a key that exists → 200 `image/webp`; a missing one →
+Check after a deploy: a key that exists → 200 `image/webp` (`image/jpeg` for
+`/og/w1200/…`, the link-preview copy, MEH-4190 14/12); a missing one →
 302 to `res.cloudinary.com`; `/dfzpscjks/image/upload/...` (the old proxy
 path) → 404.

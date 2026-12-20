@@ -296,6 +296,9 @@ erDiagram
         timestamp confirmed_at
         timestamp handed_at
         timestamp closed_at
+        timestamp arrival_confirmed_at "15/12: buyer tapped «אני מגיע/ה לאסוף»"
+        timestamp arrival_asked_at "16/12: a reminder with the buttons went out"
+        timestamp arrival_cant_at "16/12: buyer tapped «לא מסתדר לי»"
         string status_token_hash "MEH-3263: sha256 of the buyer's token; partial UNIQUE"
         string idempotency_key "MEH-3263: client UUID per attempt; partial UNIQUE"
         string delivery_city "MEH-3263: canonical city, delivery only"
@@ -307,6 +310,18 @@ erDiagram
         string owner_note "MEH-4038: nullable, the business's private note; never in a buyer view"
         timestamp created_at
         timestamp updated_at
+    }
+
+    product_order_slot_alerts {
+        uuid id PK
+        uuid user_id FK "CASCADE"
+        uuid producer_id FK "CASCADE"
+        timestamp slot_start "naive UTC; UNIQUE (user, producer, start, fulfilment, place)"
+        timestamp slot_end
+        string fulfilment "pickup | delivery"
+        string location_key "pickup point id or empty"
+        string zone_name "delivery zone or empty"
+        timestamp created_at "deleted when its email is owed or the time begins"
     }
 
     product_restock_requests {
@@ -343,6 +358,22 @@ erDiagram
         date paid_on "Israel day"
         datetime created_at
         uuid created_by FK "users, SET NULL"
+    }
+
+    producer_order_feeds {
+        uuid producer_id PK "FK producers, CASCADE"
+        char token_hash "sha256, unique"
+        datetime created_at
+    }
+
+    business_push_subscriptions {
+        uuid id PK
+        uuid producer_id FK "producers, CASCADE"
+        uuid user_id FK "users, CASCADE"
+        text endpoint "unique, one row per browser"
+        jsonb subscription
+        datetime created_at
+        datetime updated_at
     }
 
     producer_customer_notes {
@@ -1053,10 +1084,14 @@ erDiagram
     product_orders ||--o{ product_order_events : "status log"
     product_order_repeats |o--o{ product_orders : "weekly orders made from it (MEH-3933)"
     producers ||--o{ product_order_repeats : "CASCADE"
+    producers ||--o{ product_order_slot_alerts : "«לעדכן אותי אם יתפנה», CASCADE (MEH-3216 follow-up)"
+    users ||--o{ product_order_slot_alerts : "CASCADE"
     products ||--o{ product_restock_requests : "«לעדכן אותי», CASCADE (MEH-4000 follow-up)"
     users ||--o{ product_restock_requests : "CASCADE"
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
+    producers ||--o| producer_order_feeds : "private calendar link, CASCADE (MEH-3962)"
+    producers ||--o{ business_push_subscriptions : "new-order Web Push devices, max 20, CASCADE (MEH-4650)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     producers ||--o{ producer_order_destinations : "extra order destinations (MEH-4424)"
     product_orders ||--o{ product_order_destination_deliveries : "messages owed to a destination, once per kind (MEH-4424)"

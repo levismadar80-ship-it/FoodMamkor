@@ -95,7 +95,7 @@ jobs:
       # an unlabeled PR and a push to staging start no job at all.
       if: >-
         !(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))
+        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')))
       runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
       # MEH-3507: actions: read lets the nightly-skip step below list this
       # workflow's earlier runs. Job-level, so it replaces the workflow-level
@@ -286,12 +286,12 @@ jobs:
     if: |
       ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event.schedule != '30 2 * * 0' && (needs.filter.outputs.frontend == 'true' ||
         (github.event_name == 'pull_request' && needs.filter.outputs.backend == 'true'))) ||
-       contains(github.event.pull_request.labels.*.name, 'run-e2e') ||
+       (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) ||
        github.event_name == 'workflow_dispatch' ||
        github.event.schedule == '30 1 * * *') &&
       github.actor != 'dependabot[bot]' &&
       (github.event.action != 'labeled' || github.event.label.name == 'run-e2e') &&
-      !github.event.pull_request.draft &&
+      (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
       needs.filter.outputs.nightly_unchanged != 'true'
 
     # MEH-2973: PR runs test against a throwaway backend on localhost:8080,
@@ -303,7 +303,7 @@ jobs:
     # Started on every event (a few seconds), used only by PR runs.
     services:
       postgres:
-        image: postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -321,7 +321,7 @@ jobs:
 
       - name: Set up uv (PR runs — local backend)
         if: github.event_name == 'pull_request'
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -346,7 +346,7 @@ jobs:
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
       - name: Set up Node.js 20
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -493,7 +493,14 @@ jobs:
         # Playwright jobs executed was red (5/5), each on 1–2 of ~1,550 tests,
         # and rule 41 then froze every PR. A test that FAILS both attempts is
         # still red everywhere.
-        run: npx playwright test ${{ github.event_name == 'pull_request' && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 2 }}
+        #
+        # MEH-4440 (Topaz 19/12, «אי אפשר ככה למזג»): a Mergify queue batch
+        # is a pull_request run too, but its PRs already passed the strict
+        # flag on their own runs. There a passed-on-retry test is reported and
+        # gets its Linear card, as on staging, instead of ejecting the whole
+        # batch (6894 left the queue for Favorites D1 on 19/12, 430 passed, 1
+        # flaky). A test that fails both attempts still fails the batch.
+        run: npx playwright test ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 2 }}
         working-directory: frontend
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
@@ -676,7 +683,7 @@ jobs:
       BURN_IN_MAX_EXECUTIONS: "800"
     services:
       postgres:
-        image: postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -720,7 +727,7 @@ jobs:
 
       - name: Set up uv
         if: steps.select.outputs.specs != ''
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -743,7 +750,7 @@ jobs:
 
       - name: Set up Node.js
         if: steps.select.outputs.specs != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -902,7 +909,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -989,7 +996,7 @@ jobs:
       # the script's own ::error line still shows on the run.
       - name: Open Linear cards for flaky tests
         if: >-
-          always() && github.event_name != 'pull_request' &&
+          always() && !(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/')) &&
           steps.coverage-floor.outputs.flaky != '' &&
           steps.coverage-floor.outputs.flaky != '0'
         continue-on-error: true
@@ -1219,7 +1226,7 @@ jobs:
        github.event_name == 'workflow_dispatch') &&
       github.actor != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
-       (contains(github.event.pull_request.labels.*.name, 'run-e2e') &&
+       ((contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
         (github.event.action != 'labeled' || github.event.label.name == 'run-e2e'))) &&
       needs.filter.outputs.nightly_unchanged != 'true'
 
@@ -1227,7 +1234,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js 20
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -1413,6 +1420,24 @@ jobs:
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
     needs: filter
+    # MEH-4716: on GitHub-hosted runners the job runs inside the official
+    # Playwright image, which already holds WebKit and every system library it
+    # links. `install --with-deps` used to pull ~190 MB of apt packages from
+    # the Ubuntu mirror on every run; on 17/12 the mirror served 190 kB/s, the
+    # step took 17 minutes and the 30-minute job timed out twice (#6763,
+    # #6768, job 154584560798). The image comes from MCR, not the apt mirror.
+    # The tag must equal @playwright/test in frontend/package-lock.json
+    # (__tests__/WebkitCoreImage.test.js fails otherwise). An empty value runs
+    # the job on the host (actions/runner#266), which private mode keeps: the
+    # self-hosted runner is not assumed to have Docker.
+    container: ${{ !(vars.CI_MODE == 'private' || github.event.repository.private) && 'mcr.microsoft.com/playwright:v1.66.0-noble' || '' }}
+    # A job in a container runs steps with `sh -e` (dash), not bash: `mapfile`
+    # and `< <(...)` in the spec-list step die with «Syntax error: redirection
+    # unexpected» (first container run, job 155101076868). Host runs already
+    # use bash, so this changes nothing there.
+    defaults:
+      run:
+        shell: bash
     # Same shape as the Chromium shards: a PR run gets its own group (the
     # workflow-level group already cancels a PR's older run); a push or manual
     # run joins the staging-backend queue the shadow WebKit job uses, so it
@@ -1424,24 +1449,27 @@ jobs:
       queue: max
     if: |
       ((github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) ||
-       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e') &&
+       (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
         (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) ||
        github.event_name == 'workflow_dispatch') &&
       github.actor != 'dependabot[bot]' &&
-      !github.event.pull_request.draft
+      (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/'))
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
-      # Same key as the shadow job: both install webkit only.
+      # Same key as the shadow job: both install webkit only. Host runs only:
+      # in the image the browser is in /ms-playwright (PLAYWRIGHT_BROWSERS_PATH,
+      # set by the image, which a step `if:` cannot read, hence job.container).
       - name: Cache Playwright browsers (webkit)
+        if: ${{ !job.container.id }}
         id: playwright-cache-webkit
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1458,8 +1486,16 @@ jobs:
       # a miss, a cache hit launched MiniBrowser with no libevent and every
       # test failed in 2 ms (run 44841099730). On a hit `install` finds the
       # browser present and only the apt step does work.
+      # In the image (MEH-4716) no apt: the libraries are there, and `install`
+      # is a no-op when the tag matches the lock. If it ever does not, this
+      # downloads the matching WebKit build from Playwright's CDN, not apt.
       - name: Install Playwright (WebKit only)
-        run: npx playwright install --with-deps webkit
+        run: |
+          if [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
+            npx playwright install webkit
+          else
+            npx playwright install --with-deps webkit
+          fi
         working-directory: frontend
 
       - name: Build frontend
@@ -1503,7 +1539,7 @@ jobs:
             echo "::error::e2e/webkit-core.txt lists no spec — the gate would test nothing."
             exit 1
           fi
-          npx playwright test --project=webkit-iphone13 --fail-on-flaky-tests "${SPECS[@]}"
+          npx playwright test --project=webkit-iphone13 ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} "${SPECS[@]}"
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -1523,10 +1559,12 @@ jobs:
             echo "::error::No JSON report at $REPORT — the WebKit core run produced no results."
             exit 1
           fi
-          EXPECTED=$(jq '.stats.expected // 0' "$REPORT")
-          UNEXPECTED=$(jq '.stats.unexpected // 0' "$REPORT")
-          FLAKY=$(jq '.stats.flaky // 0' "$REPORT")
-          SKIPPED=$(jq '.stats.skipped // 0' "$REPORT")
+          # node, not jq: the Playwright image has no jq (MEH-4716).
+          stat() { node -e 'const s=require(process.argv[1]).stats||{};console.log(s[process.argv[2]]||0)' "$PWD/$REPORT" "$1"; }
+          EXPECTED=$(stat expected)
+          UNEXPECTED=$(stat unexpected)
+          FLAKY=$(stat flaky)
+          SKIPPED=$(stat skipped)
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit core — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
@@ -1557,9 +1595,9 @@ jobs:
     if: >-
       always() && github.event.schedule != '30 2 * * 0' &&
       (!(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))) &&
+       (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')))) &&
       needs.filter.outputs.nightly_unchanged != 'true' &&
-      !github.event.pull_request.draft &&
+      (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
       !(github.event_name == 'push' && needs.e2e.result == 'skipped' && needs.filter.result == 'success')
     # MEH-1799: on a push to staging that skipped the suite (no frontend
     # change), publish no gate status at all instead of a fresh `success` on
@@ -1577,7 +1615,7 @@ jobs:
           # MEH-3153: the blocking WebKit core job, and whether this event had to
           # run it (the same three triggers as its own `if:`).
           R_WEBKIT_CORE: ${{ needs.e2e-webkit-core.result }}
-          WEBKIT_CORE_MUST_RUN: ${{ (github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
+          WEBKIT_CORE_MUST_RUN: ${{ (github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
           FRONTEND_TOUCHED: ${{ needs.filter.outputs.frontend }}
           # MEH-2956: the backend output only starts the suite on a PR (push
           # runs test Railway staging and ignore it, MEH-2973), so it only
@@ -1586,7 +1624,7 @@ jobs:
           # MEH-3453: in private mode the paths do not start the suite, so they
           # cannot demand it either; the label, the nightly run and a manual run do.
           PRIVATE_MODE: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) }}
-          MUST_RUN_PRIVATE: ${{ contains(github.event.pull_request.labels.*.name, 'run-e2e') || github.event_name == 'workflow_dispatch' || github.event.schedule == '30 1 * * *' }}
+          MUST_RUN_PRIVATE: ${{ (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) || github.event_name == 'workflow_dispatch' || github.event.schedule == '30 1 * * *' }}
           # A labeled event for another label skips the suite by design (the
           # job's `labeled` guard); that run must not turn the gate red.
           OTHER_LABEL: ${{ github.event.action == 'labeled' && github.event.label.name != 'run-e2e' }}

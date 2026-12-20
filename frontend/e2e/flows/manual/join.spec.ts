@@ -217,18 +217,18 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(faq).toContainText(COPY.faq.eyebrow);
     await expect(faq.getByRole("heading", { level: 2 })).toHaveText(COPY.faq.heading);
     const questions = faq.getByRole("heading", { level: 3 });
-    await expect(questions).toHaveCount(10); // MEH-3869 added q_new_site; MEH-4320 q_home, q_branches; q_integrations (08/12)
+    await expect(questions).toHaveCount(9); // Sapir 13/12: the questions that stop a signup; price/updates/home/branches/revenue moved to the full FAQ
     await expect(questions.first()).toHaveText(COPY.faq.q_cost);
     // Accordion (Sapir, 07/11): every answer closed on load; a tap on a
     // question opens its answer.
     const items = faq.getByTestId("join-faq-item");
     const first = items.nth(0);
     await expect(first.getByText(COST_ANSWER)).toBeHidden();
-    // MEH-2841 reordered FAQ_KEYS to [cost, price, google, updates, revenue,
-    // customers] (MEH-3869 inserted new_site third), so index 1 is the price answer.
     // The ticket named only the count; this positional assertion is the
-    // other half, and it would have gone red on the wrong text.
-    await expect(items.nth(1).getByText(COPY.faq.a_price)).toBeHidden();
+    // other half, and it would have gone red on the wrong text. Sapir 13/12:
+    // FAQ_KEYS starts [cost, license, …], so index 1 is the licence answer
+    // (read from the full FAQ).
+    await expect(items.nth(1).getByText(he.about_business.faq.license.a)).toBeHidden();
     await first.locator("summary").click();
     await expect(first.getByText(COST_ANSWER)).toBeVisible();
     // MEH-3166: the cost answer carries the one link to the price list.
@@ -641,7 +641,7 @@ test.describe("manual › /join (MEH-995)", () => {
       ).toEqual([]);
       expect(frames[frames.length - 1].sel).toBe("found");
       expect(Math.min(...frames.map((f) => f.minOp)), "the panel blanked during the swap").toBeGreaterThanOrEqual(0.5);
-      expect(frames.filter((f) => f.blank > 0).length, "a card showed an unloaded image").toBe(0);
+      expect(frames.filter((f) => f.blank > 0), "a card showed an unloaded image").toHaveLength(0);
     });
   });
 

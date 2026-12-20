@@ -86,7 +86,11 @@ export default function StatusPage({
         )}
         {children}
         {(primary || secondary) && (
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+          // MEH-2109: the phone chat launcher steps aside while the actions
+          // are on screen (MEH-2835's data-chat-hide). A status page is short
+          // and centred, so its buttons sit where the launcher floats: on the
+          // OAuth consent page it covered «לא לאשר» (staging run 13/12).
+          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center" data-chat-hide="">
             <Action action={primary} className={PRIMARY} />
             <Action action={secondary} className={SECONDARY} />
           </div>

@@ -21,6 +21,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 import useOrderSheetOpen from "@/lib/use-order-sheet-open"; // MEH-4002
 import { useOwnerOrderMenu } from "@/lib/preview-mode"; // MEH-3746
 
+import { BusinessChatDraftProvider } from "./components/BusinessChatPrompt";
 import ContactCard from "./components/ContactCard";
 import ContactSidebar from "./components/ContactSidebar";
 import OtherBusinesses from "./components/OtherBusinesses";
@@ -241,20 +242,19 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           link in the facts line, the h1), so the breadcrumb is desktop only and
           the phone gets the shared «→ חזרה» instead — shown only when a page of
           the site is behind this one, and not beside «חזרה למפה» (same place).
-          Desktop is unchanged. The BreadcrumbList JSON-LD (lib/seo.js) does not
-          read this render. Margins sit on the children, so a direct arrival on
-          a phone leaves no empty gap above the gallery. */}
+          13/12 (Sapir's staging review): the trail is gone on desktop too, so
+          both widths get the same row: «→ חזרה» or «חזרה למפה», or nothing on
+          a direct arrival. The BreadcrumbList JSON-LD (lib/seo.js) does not
+          read this render. Margins sit on the children, so a direct arrival
+          leaves no empty gap above the gallery. */}
       {/* MEH-3944: data-map-replaces-back — before paint, globals.css hides
           the server copy of «→ חזרה» here when the URL says ?from=map, as the
           line below does after the read. */}
-      <div className="lg:mb-4 lg:relative" data-testid="producer-breadcrumb-block" data-map-replaces-back="">
-        {fromMap !== true && !hideHistoryBack && <HistoryBackLink className="lg:hidden mb-2" />}
+      <div data-testid="producer-breadcrumb-block" data-map-replaces-back="">
+        {fromMap !== true && !hideHistoryBack && <HistoryBackLink className="mb-2" />}
         <Breadcrumb
-          // MEH-3836: room at the line's end for «חזרה למפה», always, so a
-          // long name never runs under it and the link never re-wraps the line.
-          // Desktop-only is the component's own rule; the phone's «→ חזרה» is
-          // the line above (it knows about ?from=map), so not the component's.
-          className="lg:pe-40"
+          // Draws nothing (13/12); kept so the page states where it sits. The
+          // «→ חזרה» is the line above, because it knows about ?from=map.
           phoneBack={false}
           items={[
             { href: "/", label: t("producer.detail.breadcrumb_home") },
@@ -264,13 +264,14 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             { label: producer.name },
           ]}
         />
-        {/* MEH-3836: on desktop «חזרה למפה» sits on the breadcrumb's own line,
-            at its end. The page is static, so the link can only be added
-            after it is on screen; on a line of its own it pushed the gallery
-            and everything under it down 33px (CLS 0.19–0.22, load guard). */}
+        {/* MEH-3836 put «חזרה למפה» at the end of the desktop trail's line, so
+            adding it late did not push the gallery. 13/12: no trail, so it is
+            its own row on every width; MEH-3856's pre-paint flag
+            (html[data-from-map], globals.css) has it in place from the first
+            paint, so nothing is added late. */}
         {fromMap !== false && (
           <p
-            className="mb-2 lg:mb-0 lg:absolute lg:inset-y-0 lg:end-0 lg:flex lg:items-center"
+            className="mb-2"
             data-from-map-only={fromMap === null ? "" : undefined}
           >
             {/* MEH-3085: the site BackLink. /map restores the camera the
@@ -335,6 +336,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       />
 
       {/* Two-column layout: main + sticky contact sidebar */}
+      <BusinessChatDraftProvider producerId={producer.id}>
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
         {/* ================= Main column ================= */}
         <div data-testid="producer-main-column">
@@ -399,6 +401,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         {/* ================= Sticky contact sidebar ================= */}
         <ContactSidebar producer={producer} isVacation={isVacation} />
       </div>
+      </BusinessChatDraftProvider>
 
       {/* MEH-2592: similar + nearby businesses — after the business's own fine
           print, full width below both columns, so the page finishes with the
