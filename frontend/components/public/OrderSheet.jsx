@@ -503,6 +503,10 @@ function Disclosures({ producer, menu, deadline, locale, t }) {
   return (
     <div className="mt-4 space-y-1 text-xs text-fg-muted" data-testid="order-sheet-disclosures">
       {terms && <p data-testid="order-sheet-terms">{terms}</p>}
+      {/* Baymard 20/12: the return policy is said before sending. Fresh food is
+          outside the right to cancel a distance sale (perishable goods), so the
+          line says that and where to turn when something arrives wrong. */}
+      <p data-testid="order-sheet-refund">{t("refund_line")}</p>
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The city only: the street address stays private (MEH-829). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches

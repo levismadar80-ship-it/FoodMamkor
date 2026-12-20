@@ -1491,6 +1491,7 @@
         "auto_after_send": "ההזמנה מאושרת מיד עם השליחה, ונשלח לכם הודעה בוואטסאפ.",
         "payment_line": "משלמים ישירות לבית העסק ({methods}), לא באתר.",
         "cancel_line": "אפשר לבטל או לשנות עד {cutoff}.",
+        "refund_line": "מזון טרי לא מוחזר אחרי שקיבלתם אותו. אם משהו הגיע פגום או לא כמו שהזמנתם, פנו לבית העסק.",
         "seller_not_a_party": "מהמקור לא המוכרת ולא צד לעסקה.",
         "seller_details_link": "פרטי המוכר",
         "seller_details": "המוכר: {name} · מס׳ עוסק / ת״ז {number}{city, select, none {} other { · {city}}}.",
