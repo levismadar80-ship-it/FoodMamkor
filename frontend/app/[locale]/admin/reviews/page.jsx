@@ -329,7 +329,7 @@ export default function AdminReviewsPage() {
                     <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")}>
                       <div>{r.user_name || "—"}</div>
                       {r.user_email && (
-                        <div className="text-xs opacity-70">{r.user_email}</div>
+                        <div className="text-xs text-muted">{r.user_email}</div>
                       )}
                     </td>
                     <td className="px-4 py-3" data-label={t("reviews.columns.rating")}>
