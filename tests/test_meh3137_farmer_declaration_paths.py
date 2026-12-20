@@ -16,6 +16,7 @@ stamps it once. A business that already recorded it is not asked again.
 from app.constants import FARMER_DECLARATION_VERSION
 from app.models import Producer
 from conftest import auth_header, make_category, make_producer, make_user
+from app.api_errors import detail_text
 
 GROWER_422 = "יש לאשר את הצהרת המגדל כדי להמשיך"
 
@@ -45,7 +46,7 @@ class TestCategoryChange:
         before = sorted(c.id for c in p.categories)
         r = _put(client, user, {"category_ids": [veg.id]})
         assert r.status_code == 422, r.text
-        assert r.json()["detail"] == GROWER_422
+        assert detail_text(r.json()["detail"]) == GROWER_422
         row = _row(db, p)
         assert sorted(c.id for c in row.categories) == before
         assert row.farmer_declared_at is None

@@ -8,20 +8,21 @@ environment, misconfigured staging) would see "אסימון Google לא
 server can't accept Google logins at all right now.
 """
 from app.config import settings
+from app.api_errors import detail_text
 
 
 def test_google_auth_503_when_client_id_unset(client, monkeypatch):
     monkeypatch.setattr(settings, "google_client_id", "")
     r = client.post("/auth/google", json={"id_token": "anything"})
     assert r.status_code == 503
-    assert "Google" in r.json()["detail"]
+    assert "Google" in detail_text(r.json()["detail"])
 
 
 def test_apple_auth_503_when_client_id_unset(client, monkeypatch):
     monkeypatch.setattr(settings, "apple_client_id", "")
     r = client.post("/auth/apple", json={"id_token": "anything"})
     assert r.status_code == 503
-    assert "Apple" in r.json()["detail"]
+    assert "Apple" in detail_text(r.json()["detail"])
 
 
 def test_google_auth_401_when_client_id_set_but_token_invalid(client, monkeypatch):
