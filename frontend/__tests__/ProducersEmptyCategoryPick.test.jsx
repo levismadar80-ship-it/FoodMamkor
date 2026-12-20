@@ -229,8 +229,9 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     await flush();
     expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
     const chips = screen.getAllByTestId("producers-empty-category");
-    expect(chips.map((c) => c.textContent)).toEqual(["חלב וגבינות", "דבש"]);
-    fireEvent.click(chips[1]);
+    // Category 2 alone is the page she is on: its chip would lead back here.
+    expect(chips.map((c) => c.textContent)).toEqual(["דבש"]);
+    fireEvent.click(chips[0]);
     await flush();
     expect(producerCalls().at(-1).category).toEqual(["7"]);
     expect(window.location.search).toBe("?category=7");

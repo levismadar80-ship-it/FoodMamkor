@@ -1306,7 +1306,7 @@ export default function ProducersClient({
           onClear={clearAll}
           onPickCategory={pickEscapeCategory}
           searchQ={searchQ}
-          categories={categories}
+          categories={escapeCategories(categories, { searchQ, cityFilter, orderDate, dayFilters, chips, categoryFilter })}
           orderDate={orderDate}
         />
       ) : showPageOverflow ? (
@@ -1376,6 +1376,17 @@ export default function ProducersClient({
       <BackToTop />
     </>
   );
+}
+
+/**
+ * The categories the empty state offers as a way out. When the category
+ * filter is the only filter on, a chip for that same category would lead back
+ * to this same empty page, so it is left out (review 20/12).
+ */
+function escapeCategories(categories, { searchQ, cityFilter, orderDate, dayFilters, chips, categoryFilter }) {
+  const onlyCategory = !searchQ && !cityFilter && !orderDate && dayFilters.length === 0 && !Object.values(chips).some(Boolean);
+  if (!onlyCategory) return categories;
+  return categories.filter((cat) => !categoryFilter.includes(String(cat.id)));
 }
 
 export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "" }) {
