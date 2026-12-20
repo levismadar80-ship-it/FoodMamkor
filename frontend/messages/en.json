@@ -7219,28 +7219,6 @@
             "missing": "Your description is very short."
           }
         },
-        "ai_visibility": {
-          "title": "Does AI recommend you?",
-          "result": "We asked {total, plural, one {one question} two {two questions} other {# questions}} customers ask, {models, select, gemini {in Gemini} claude {in Claude} other {in Gemini and Claude}}, and you appeared in the answers to {hit} of them.",
-          "change_up": "{count, plural, one {You appeared in one more question than in the previous test} two {You appeared in two more questions than in the previous test} other {You appeared in # more questions than in the previous test}}",
-          "change_down": "{count, plural, one {You appeared in one question fewer than in the previous test} two {You appeared in two questions fewer than in the previous test} other {You appeared in # questions fewer than in the previous test}}",
-          "model": {
-            "gemini": "In Gemini you appeared in {hit} of {total, plural, one {one question} two {two questions} other {# questions}}",
-            "claude": "In Claude you appeared in {hit} of {total, plural, one {one question} two {two questions} other {# questions}}"
-          },
-          "example_hit": "A question where you were named:",
-          "example_miss": "A question where you were not named:",
-          "competitors": "Businesses named in the answers you were not in: {names}",
-          "steps_title": "What to fill in on your business page, because customers ask about it:",
-          "steps": {
-            "kosher": "Say whether the products are kosher, and under which supervision",
-            "prices": "Add prices to the products",
-            "delivery_fee": "Say where you deliver and what delivery costs",
-            "allergens": "Say which allergens the products contain",
-            "ingredients": "List the products' ingredients"
-          },
-          "action": "Fill them in on your business page"
-        },
         "page_payoffs": {
           "title": "What else you can add to your page",
           "intro": "Things that help people who reach your page decide to contact you.",
@@ -7270,6 +7248,28 @@
           "contacts_short": "{count, plural, =0 {–} one {1 contact} other {# contacts}}",
           "contacts_note": "Under each day: contacts on WhatsApp and other ways.",
           "day_sr": "{day}: {views, plural, one {1 visit} other {# visits}}, {contacts, plural, =0 {no contacts} one {1 contact} other {# contacts}}"
+        },
+        "ai_visibility": {
+          "title": "Does AI recommend you?",
+          "result": "We asked {total, plural, one {one question} two {two questions} other {# questions}} customers ask, {models, select, gemini {in Gemini} claude {in Claude} other {in Gemini and Claude}}, and you appeared in the answers to {hit} of them.",
+          "change_up": "{count, plural, one {You appeared in one more question than in the previous test} two {You appeared in two more questions than in the previous test} other {You appeared in # more questions than in the previous test}}",
+          "change_down": "{count, plural, one {You appeared in one question fewer than in the previous test} two {You appeared in two questions fewer than in the previous test} other {You appeared in # questions fewer than in the previous test}}",
+          "model": {
+            "gemini": "In Gemini you appeared in {hit} of {total, plural, one {one question} two {two questions} other {# questions}}",
+            "claude": "In Claude you appeared in {hit} of {total, plural, one {one question} two {two questions} other {# questions}}"
+          },
+          "example_hit": "A question where you were named:",
+          "example_miss": "A question where you were not named:",
+          "competitors": "Businesses named in the answers you were not in: {names}",
+          "steps_title": "What to fill in on your business page, because customers ask about it:",
+          "steps": {
+            "kosher": "Say whether the products are kosher, and under which supervision",
+            "prices": "Add prices to the products",
+            "delivery_fee": "Say where you deliver and what delivery costs",
+            "allergens": "Say which allergens the products contain",
+            "ingredients": "List the products' ingredients"
+          },
+          "action": "Fill them in on your business page"
         },
         "search_terms": {
           "title": "What people searched when they found you",
@@ -11652,13 +11652,14 @@
   "mcp_docs": {
     "meta_title": "Mehamakor for AI assistants (MCP)",
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
-    "heading": "Mehamakor inside {assistants}",
+    "heading": "Mehamakor inside Claude and ChatGPT",
     "install": {
       "title": "One-click install",
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",
       "note": "The editor opens with the server's URL and asks you to confirm before adding it."
     },
+    "heading": "Mehamakor inside {assistants}",
     "sections": {
       "about": {
         "title": "What it is",
