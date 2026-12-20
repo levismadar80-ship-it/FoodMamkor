@@ -3724,9 +3724,10 @@ GET/HEAD /health/readiness       public — 200 {"status":"ready","migrations":<
                                    db_init_pending           db_init_status == "initializing"
                                  A 503 here means the boot-time DB init (create_all + seed)
                                  failed or has not finished — NOT that the service is down.
-                                 The process is serving; it is not ready. MEH-1530 Chunk 2
-                                 points the Railway healthcheck here, so read the `reason`
-                                 before concluding anything.
+                                 The process is serving; it is not ready. Railway's deploy
+                                 healthcheck polls this path (`healthcheck` in
+                                 `.railway/railway.ts`), so read the `reason` before
+                                 concluding anything.
                                  `migrations` is "unknown" when the alembic_version table is
                                  absent (e.g. a create_all-bootstrapped DB) — informational,
                                  never a readiness failure.
