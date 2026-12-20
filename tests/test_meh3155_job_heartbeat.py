@@ -15,6 +15,7 @@ from app import startup
 from app.services import job_heartbeat
 from app.services import (
     cloudinary_usage_alert,
+    document_expiry_email,
     request_photo_purge,
     social_publisher,
     holiday_campaigns_job,
@@ -216,6 +217,13 @@ JOBS = [
         "crontab",
         job_heartbeat.OWNER_TOMORROW_CRON,
     ),
+    # MEH-4406: own module (moved out of startup to keep it under the cap).
+    (
+        "run_document_expiry_job",
+        "document-expiry-daily",
+        "crontab",
+        job_heartbeat.DOCUMENT_EXPIRY_CRON,
+    ),
     (
         "_run_product_order_jobs",
         "product-orders-tick",
@@ -279,6 +287,7 @@ def _job(func_name: str):
         startup,
         product_order_repeat_job,
         cloudinary_usage_alert,
+        document_expiry_email,
         holiday_campaigns_job,
         image_mirror,
         request_photo_purge,
