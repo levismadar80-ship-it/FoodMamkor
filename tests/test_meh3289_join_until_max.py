@@ -19,6 +19,7 @@ from app.models.models import GroupBuyCommit
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
 from test_group_buys_api import _make_group_buy, _producer_user
+from app.api_errors import detail_text
 
 
 @pytest.fixture
@@ -78,7 +79,8 @@ def test_full_funded_group_refuses(client, db, funded_sends):
     assert _join(client, db, gb, "a@example.com").status_code == 201
     r = _join(client, db, gb, "b@example.com")
     assert r.status_code == 400
-    assert r.json()["detail"] == "קבוצת הרכישה מלאה"
+    assert r.json()["detail"]["code"] == "group_buy_full"
+    assert detail_text(r.json()["detail"]) == "קבוצת הרכישה מלאה"
 
 
 def test_funded_group_past_deadline_refuses(client, db, funded_sends):

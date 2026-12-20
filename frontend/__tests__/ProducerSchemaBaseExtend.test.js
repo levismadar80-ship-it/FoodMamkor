@@ -37,11 +37,11 @@ import {
 // ProducerListSchema because it is missing from this list would be wrong.
 // The Pydantic classes are the authority for placement; MEH-1891's parity
 // guard checks the coverage.
+// MEH-4652: `website` and `external_order_form` moved to ProducerListOut (the
+// home card names the ordering channel), so they are no longer detail-only.
 const DETAIL_ONLY = [
-  "website",
   "instagram",
   "facebook",
-  "external_order_form",
   // MEH-4564: detail-only, like external_order_form (ProducerDetailOut).
   "reservation_url",
   // MEH-1677: detail-only, verified against the committed field snapshot

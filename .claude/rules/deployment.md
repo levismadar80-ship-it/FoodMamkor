@@ -1,7 +1,7 @@
 ---
 paths:
   - "frontend/vercel.json"
-  - "railway.json"
+  - ".railway/**"
   - "Dockerfile"
   - ".github/**"
   - "docs/DEPLOYMENT.md"

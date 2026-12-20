@@ -16,6 +16,7 @@ from test_meh3247_own_uploads_only import _own_url
 from test_rescue import _offer_payload, rescue_on, shop  # noqa: F401 (fixtures)
 
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product
+from app.api_errors import detail_text
 
 
 def _product(db, producer, **over):
@@ -175,7 +176,8 @@ class TestOnePointOneDay:
         assert _post(client, shop).status_code == 201
         r = _post(client, shop)
         assert r.status_code == 409
-        assert "סל פעיל" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "rescue_active_bag_exists"
+        assert "סל פעיל" in detail_text(r.json()["detail"])
 
     def test_items_are_capped_per_point_per_day(self, client, db, shop, rescue_on):
         for i in range(RESCUE_MAX_ITEMS_PER_POINT_DAY):

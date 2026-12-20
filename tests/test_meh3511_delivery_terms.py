@@ -11,6 +11,7 @@ import uuid
 from app.models import DeliveryArea
 from app.services import product_order_delivery as pod
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _owner(db):
@@ -197,7 +198,7 @@ def test_an_excluded_city_cannot_sit_in_a_zone(client, db):
     producer, user = _owner(db)
     r = _put(client, user, _nationwide(delivery_excluded_cities=["רמת גן"]))
     assert r.status_code == 422, r.text
-    assert "רמת גן" in r.json()["detail"]
+    assert "רמת גן" in detail_text(r.json()["detail"])
     assert _rows(db, producer) == {}
 
 
@@ -216,7 +217,7 @@ def test_one_end_of_the_range_is_checked_against_the_stored_other(client, db):
     assert _put(client, user, {"delivery_days_max": 5}).status_code == 200
     r = _put(client, user, {"delivery_days_min": 10})
     assert r.status_code == 422, r.text
-    assert "קטן מהשני" in r.json()["detail"]
+    assert "קטן מהשני" in detail_text(r.json()["detail"])
     db.expire_all()
     db.refresh(producer)
     assert (producer.delivery_days_min, producer.delivery_days_max) == (None, 5)
