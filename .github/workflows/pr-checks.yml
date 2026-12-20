@@ -58,7 +58,10 @@ concurrency:
   #   ...-ready_for_review | ...-labeled | ...-unlabeled | ...-edited | ...-code
   # Each action class cancels only its own kind, so a label toggle can never
   # cancel a synchronize run (cancelled maps to FAIL in the aggregator).
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
+  # Mergify batch metadata waits in GitHub's queue, not on a hosted runner.
+  # Keep the original per-event lanes for ordinary PRs. On a batch, a newer
+  # pending snapshot can replace an older one; it still has to pass the gates.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && 'mergify-batch' || (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
   # MEH-4226: a label or body run no longer cancels the one before it. Such a
   # run may now wait (up to 35 min) for the code run of its commit, and a
   # cancelled waiter posts a red CI gate on the live head. With
@@ -66,7 +69,7 @@ concurrency:
   # and a newer pending run replaces the older pending one, which never started
   # and so posts nothing. Code runs (the `code` and `ready_for_review` buckets)
   # still cancel their older run, as before.
-  cancel-in-progress: ${{ !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
+  cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
 
 jobs:
   branch-name-gate:
@@ -306,6 +309,7 @@ jobs:
           WF: ${{ steps.filter.outputs.workflows }}
           DEPS: ${{ steps.filter.outputs.deps }}
           EVENT_ACTION: ${{ github.event.action }}
+          MERGIFY_BATCH: ${{ github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
           THIS_RUN_ID: ${{ github.run_id }}
@@ -397,6 +401,10 @@ jobs:
           prior=$(lookup) || no_reuse "::warning::Reuse lookup failed — running every leg here."
           echo "Earlier results for $HEAD_SHA on this base: $prior"
           if [ -n "$(first_missing)" ]; then
+            # The upstream batch workflow has now released its concurrency
+            # lane. Never occupy a runner waiting for a pending batch run.
+            # Missing evidence still runs every heavy leg; it never passes.
+            [ "$MERGIFY_BATCH" = "true" ] && no_reuse "Batch lane: no completed reusable verdict — running every leg here."
             [ "$PRIVATE_MODE" = "true" ] && no_reuse "Private mode: no wait (one runner) — running every leg here."
             # MEH-4545: the step shell is `bash -e`, so a bare call that returns
             # 1 or 2 ended the step red before rc was read: the 35-minute
