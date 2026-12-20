@@ -1234,6 +1234,7 @@ from app.schemas.site import (  # noqa: E402
     ProducerViewIn as ProducerViewIn,
     SearchImpressionsIn as SearchImpressionsIn,  # MEH-4613
     ProductCardOut as ProductCardOut,
+    ItemClickIn as ItemClickIn,  # MEH-4623
     ProductHit as ProductHit,
     ProfileUpdate as ProfileUpdate,
     SavedEventOut as SavedEventOut,

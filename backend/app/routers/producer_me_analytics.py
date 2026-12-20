@@ -32,6 +32,7 @@ from app.services.agent_gaps import agent_gaps  # MEH-4616
 from app.services.page_payoffs import page_payoffs  # MEH-4617
 from app.services.busy_times import busy_times  # MEH-4621
 from app.services.ai_visibility_runner import latest_summary  # AI-visibility test
+from app.services.item_interest import item_interest  # MEH-4623
 from app.services.producer_insights import (
     agent_appearances,
     group_buy_joins,
@@ -87,6 +88,9 @@ def producer_analytics(
       - ai_visibility (AI-visibility test): the newest finished test of how
         Gemini and Claude answer customer questions about the business, or
         None (ai_visibility_runner.latest_summary)
+      - item_interest (MEH-4623): {products: [{id, name, clicks}], photos:
+        [{url, clicks}]} the most-opened products and gallery photos on the
+        business page, last 30 days, top 5 each
       - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four
         headline metrics — the same length immediately before each window
       - follower_count + new_followers_this_week
@@ -336,6 +340,7 @@ def producer_analytics(
         "busy_times": busy_times(db, pid),  # MEH-4621
         # AI-visibility test: None for every business that was not tested.
         "ai_visibility": latest_summary(db, pid),
+        "item_interest": item_interest(db, pid, cast(list[str] | None, producer.images)),  # MEH-4623
         "follower_count": int(follower_count),
         "new_followers_this_week": int(new_followers_this_week),
         "average_rating": round(average_rating, 2),
