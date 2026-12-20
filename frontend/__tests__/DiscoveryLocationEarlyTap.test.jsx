@@ -3,7 +3,7 @@
 // map-02 «applied delivery stays visible»: the button took focus, no sheet).
 // The store now keeps that one request and the page runs it on register.
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { requestDiscoveryLocation, useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
 function Page({ route, onLocation }) {
@@ -11,7 +11,7 @@ function Page({ route, onLocation }) {
   return null;
 }
 
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); });
 
 describe("a tap on the area button before the page registers", () => {
   it("opens the page's area sheet once the page registers", () => {
@@ -38,9 +38,9 @@ describe("a tap on the area button before the page registers", () => {
     const open = vi.fn();
     requestDiscoveryLocation("/early-c");
     vi.setSystemTime(new Date("2026-12-15T10:00:06Z"));
-    render(<Page route="/early-c" onLocation={open} />);
+    const { unmount } = render(<Page route="/early-c" onLocation={open} />);
     expect(open).not.toHaveBeenCalled();
-    cleanup();
+    unmount();
     render(<Page route="/early-c" onLocation={open} />);
     expect(open).not.toHaveBeenCalled();
   });

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { Bell } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -209,8 +209,8 @@ export default function ProducerUpdatesButton({
   // Finish a guest's "updates" intent after sign-in (one-shot, see
   // lib/pending-action). Waits until the prefs are known so the toggle reads
   // the real state; if updates are already on there is nothing to do.
-  const toggleRef = useRef(toggle);
-  toggleRef.current = toggle;
+  // MEH-4167: an Effect Event, not a ref written during render.
+  const toggleForIntent = useEffectEvent(() => toggle());
   const intentRef = useRef(null);
   useEffect(() => {
     if (!user) return;
@@ -222,7 +222,8 @@ export default function ProducerUpdatesButton({
   useEffect(() => {
     if (!intentRef.current || prefs === null || loadFailed || busy) return;
     intentRef.current = null;
-    if (!on) toggleRef.current();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- runs the guest's saved post-login action once; was hidden behind a ref before MEH-4167
+    if (!on) toggleForIntent();
   }, [prefs, on, busy, loadFailed]);
 
   const nextPath =

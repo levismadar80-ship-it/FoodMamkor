@@ -25,6 +25,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
+import { useHydrated } from "@/lib/use-client-store";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
 import { Sparkle } from "@phosphor-icons/react";
@@ -171,6 +172,8 @@ function orderedForSurface(surface, state, order) {
  */
 export default function Header() {
   const { user, logout, loading: authLoading } = useAuth();
+  // MEH-3880 (#6824): the SSR button must not promise a click before React can open the sheet.
+  const searchReady = useHydrated();
   const t = useTranslations();
   // MEH-4321: the homepage trust strip is gone — its "personal introduction" claim was
   // no longer true. locale now only picks the /en login link below.
@@ -555,6 +558,7 @@ export default function Header() {
             className={`flex ${DESKTOP_SEARCH_CLASS} ${fromHome ? "invisible" : ""}`}
             aria-hidden={fromHome || undefined}
             tabIndex={fromHome ? -1 : undefined}
+            disabled={!searchReady}
             data-testid="header-search"
           >
             <SearchPillContent label={desktopSearchLabel} iconEnd />
@@ -619,6 +623,7 @@ export default function Header() {
                 locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
                 onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"
+                searchDisabled={!searchReady}
                 searchLabel={visibleSearchLabel ?? t("nav.search_label")}
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope}

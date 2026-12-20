@@ -59,6 +59,7 @@ duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת עיר
+duplicate	2	בחירת תאריך
 duplicate	2	ביטול שינויים
 duplicate	2	בישול ואפייה
 duplicate	2	בית עסק לא נמצא
@@ -107,6 +108,7 @@ duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
 duplicate	2	הסירו מהמועדפים
+duplicate	2	הסרת התאריך
 duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת תמונה
@@ -541,12 +543,12 @@ duplicate	7	בתיאום מראש
 duplicate	7	הועתק
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
-duplicate	7	סגירה
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	מחיקה
+duplicate	8	סגירה
 duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה

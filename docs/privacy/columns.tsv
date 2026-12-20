@@ -40,6 +40,18 @@ admin_recovery_codes.user_id	technical	an admin's hashed recovery codes
 admin_settings.key	not-personal	site-wide settings
 admin_settings.updated_at	not-personal	site-wide settings
 admin_settings.value	not-personal	site-wide settings
+ai_visibility_runs.claude_calls	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.created_at	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.error	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.finished_at	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.gemini_calls	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.id	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.producer_id	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.questions	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.results	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.status	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.summary	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.updated_at	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
 alembic_lineage.recorded_at	not-personal	migration bookkeeping
 alembic_lineage.revision	not-personal	migration bookkeeping
 alert_log.alert_type	technical	log of the alerts a user was sent
@@ -775,6 +787,7 @@ products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists
 products.gluten_detail	business	a product a business lists
 products.group_id	business	a product a business lists
+products.hidden_by_admin_at	business	a product a business lists
 products.id	business	a product a business lists
 products.image_url	business	a product a business lists
 products.in_stock	business	a product a business lists
@@ -976,6 +989,16 @@ product_order_repeats.state	orders	whether the weekly repeat still makes orders
 product_order_repeats.stopped_at	orders	when the weekly repeat was stopped
 product_order_repeats.stopped_by	orders	who stopped the weekly repeat (buyer, business or system)
 product_order_repeats.user_id	orders	the buyer's account, when she was logged in
+product_order_slot_alerts.created_at	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.fulfilment	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.id	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.location_key	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.producer_id	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.slot_end	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.slot_start	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.updated_at	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.user_id	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.zone_name	cookies	a signed-in user asked for one email when a full order time frees up
 product_restock_requests.created_at	cookies	a signed-in user asked for one email when a sold-out product is back
 product_restock_requests.id	cookies	a signed-in user asked for one email when a sold-out product is back
 product_restock_requests.product_id	cookies	a signed-in user asked for one email when a sold-out product is back
@@ -996,6 +1019,9 @@ product_order_payments.created_at	orders	when the business logged the payment
 product_order_payments.updated_at	orders	when the payment row last changed
 product_order_payments.created_by	orders	the owner or staff member who logged it
 product_orders.paid_at	orders	an order from a business
+product_orders.arrival_confirmed_at	orders	an order from a business (when the buyer confirmed she is coming to pick it up)
+product_orders.arrival_asked_at	orders	an order from a business (when the day-before WhatsApp with the answer buttons went out)
+product_orders.arrival_cant_at	orders	an order from a business (when the buyer said she cannot come to the pickup)
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
 producers.video_provider	business	a business page video link and its review state (MEH-339)
 producers.video_id	business	a business page video link and its review state (MEH-339)
@@ -1136,3 +1162,10 @@ producer_search_terms_monthly.clicked	cookies	a search typed on the site, counte
 producer_search_terms_monthly.contacted	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.created_at	not-personal	row creation time for business-level monthly search aggregates, no individual visitor data
 producer_search_terms_monthly.updated_at	not-personal	row update time for business-level monthly search aggregates, no individual visitor data
+business_push_subscriptions.id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.producer_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.user_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.endpoint	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.subscription	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.created_at	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+business_push_subscriptions.updated_at	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account

@@ -5,6 +5,7 @@ import BusinessQuickFind, { matchBusinessFind } from "@/app/[locale]/producer/[i
 vi.mock("next-intl", () => ({ useTranslations: () => (key, values) => key === "find_at" ? `חיפוש אצל ${values.name}` : key }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/my-bakery",
+  // eslint-disable-next-line design-system/no-html-anchor -- a test double of the router Link
   Link: ({ href, children }) => <a href={href}>{children}</a>,
 }));
 

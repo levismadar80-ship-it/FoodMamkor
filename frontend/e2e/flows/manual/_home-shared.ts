@@ -754,6 +754,7 @@ export async function activeCategoryFixture(page: Page): Promise<{ id: string; n
       break; // No backend at all — handled as the fixture case below.
     }
     if (seeded !== undefined || status < 500) break;
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- backoff before retrying a 5xx from the seed read
     await page.waitForTimeout(2_000);
   }
   if (Array.isArray(seeded)) {
@@ -829,10 +830,18 @@ export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet
 export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
 /** Tap the header's search control for this viewport and wait for the focused field. */
 export async function openSearch(page: Page): Promise<void> {
-  await page
+  const trigger = page
     .locator('[data-testid="home-search-entry"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
-    .filter({ visible: true })
-    .click();
+    .filter({ visible: true });
+  // A tap that lands before the header hydrates has no handler yet, so the
+  // sheet never opens (WebKit core, staging 3b6468c, 18/12). Tap again until
+  // it does; a sheet that is already open is not tapped, so it never toggles shut.
+  // The header is sticky: wait for the control before the click (MEH-3880).
+  await expect(trigger).toBeInViewport(FIRST_PAINT);
+  await expect(async () => {
+    if (!(await searchSheet(page).isVisible())) await trigger.click();
+    await expect(heroSearch(page)).toBeVisible({ timeout: 2_000 });
+  }).toPass(FIRST_PAINT);
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
 /**

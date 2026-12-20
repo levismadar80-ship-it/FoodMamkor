@@ -10,8 +10,10 @@ import { useTranslations } from "next-intl";
 import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import { getUserLocation, roundCoord, setUserLocation } from "@/lib/user-location";
+import { getUserLocation, roundCoord } from "@/lib/user-location";
+import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { showToast } from "@/lib/toast";
+import { rememberNearMe, rememberedNearMe } from "@/lib/home-near-me";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
 // place `has_delivery ⇄ ?delivery=1` is declared.
@@ -385,7 +387,15 @@ export function useHomePage({
     // fetch that the server never made, so the skip is conditional on there
     // being no params — not merely on initialProducers being present.
     const serverCoversThisLoad = Boolean(initialProducers) && Object.keys(initParams).length === 0;
-    if (!serverCoversThisLoad) {
+    // Sapir 13/12 (#6455, kept on the 6576 design 19/12): a visitor who left
+    // the page on «קרוב אליי» comes back to the businesses near her, from the
+    // fix she already gave (no prompt), only with no filter in the URL. The
+    // near list replaces the default one after load, in the same slot.
+    const nearMe = Object.keys(initParams).length === 0 ? rememberedNearMe() : null;
+    if (nearMe) {
+      setGeoFilter(nearMe);
+      loadProducersGeo(nearMe.lat, nearMe.lng, initChips, { allowExpansion: true, filtersState: initFilters, quiet: true });
+    } else if (!serverCoversThisLoad) {
       loadProducers(initParams);
     }
     // MEH-607: on error, set `{}` (not leave `null`) so statsLoaded flips
@@ -756,7 +766,7 @@ export function useHomePage({
   //     Sapir's decision, 26/08.
   // MEH-3080: `filtersState` is an option for the same stale-closure reason as
   // `chipsState`: a category tap calls this before setFilters has landed.
-  const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters } = {}) => {
+  const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters, quiet = false } = {}) => {
     setGeoLoading(true);
     setProducersLoading(true);
     const chipParams = buildChipParams(chipsState);
@@ -792,8 +802,10 @@ export function useHomePage({
         }
         // Empty even at the widened radius → abandon geo, show everything.
         setGeoFilter(null);
+        rememberNearMe(false);
         loadProducers({ ...catParam, ...chipParams });
-        showToast.info(t("home.producers.geo_empty"));
+        // A remembered «קרוב אליי» (mount, quiet) pops no toast on load.
+        if (!quiet) showToast.info(t("home.producers.geo_empty"));
         // MEH-1282 (GAP A): persist the outcome inline — the toast alone left
         // the final state indistinguishable from "nothing happened".
         setGeoEmptyNotice(true);
@@ -814,6 +826,7 @@ export function useHomePage({
     const newFilters = { ...filters, delivery_city: "", delivery_days: [] };
     setFilters(newFilters);
     setGeoFilter({ lat, lng });
+    rememberNearMe(true);
     updateURL(newFilters);
     if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
   };
@@ -835,52 +848,46 @@ export function useHomePage({
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
       return Promise.resolve("ok");
     }
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (!canLocate()) {
       if (!signal) setLocationModalOpen(true);
       return Promise.resolve("failed");
     }
     setGeoLoading(true);
     return new Promise((resolve) => {
+      let settled = false;
       const cancel = () => {
+        if (settled) return;
+        settled = true;
         setGeoLoading(false);
         resolve("cancelled");
       };
       signal?.addEventListener("abort", cancel, { once: true });
-      const fail = (err) => {
+      const done = (fix) => {
         signal?.removeEventListener("abort", cancel);
-        if (signal?.aborted) return;
-        setGeoLoading(false);
-        const denied = err?.code === 1;
-        if (!signal) {
-          if (denied) setLocationModalOpen(true);
-          else showToast.info(t("home.hero.geo_failure"));
+        if (settled || signal?.aborted) return;
+        settled = true;
+        if (!fix || "error" in fix) {
+          setGeoLoading(false);
+          const denied = fix?.error === "denied";
+          if (!signal) {
+            if (denied) setLocationModalOpen(true);
+            else showToast.info(t("home.hero.geo_failure"));
+          }
+          resolve(denied ? "denied" : "failed");
+          return;
         }
-        resolve(denied ? "denied" : "failed");
+        // MEH-3219 (B17): round before it is sent to the API. getDeviceFix
+        // keeps the (rounded) fix, so card distance labels light up
+        // (ProducerCard.jsx reads it via useUserLocation), unless the user
+        // dismissed the sheet while waiting (shouldKeep).
+        const lat = roundCoord(fix.lat);
+        const lng = roundCoord(fix.lng);
+        applyGeoFilter({ lat, lng }, scroll);
+        loadProducersGeo(lat, lng, chips, { allowExpansion: true });
+        resolve("ok");
       };
-      try {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            signal?.removeEventListener("abort", cancel);
-            if (signal?.aborted) return;
-            const { latitude, longitude } = pos.coords;
-            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-              fail(null);
-              return;
-            }
-            // The existing cache and API only receive the rounded fix.
-            const lat = roundCoord(latitude);
-            const lng = roundCoord(longitude);
-            setUserLocation(lat, lng);
-            applyGeoFilter({ lat, lng }, scroll);
-            loadProducersGeo(lat, lng, chips, { allowExpansion: true });
-            resolve("ok");
-          },
-          fail,
-          { maximumAge: 0, timeout: 10000 },
-        );
-      } catch {
-        fail(null);
-      }
+      getDeviceFix({ maximumAge: 0, timeout: 10000 }, { shouldKeep: () => !signal?.aborted })
+        .then(done, () => done(null));
     });
   };
 
@@ -888,6 +895,7 @@ export function useHomePage({
     setUserCity(city);
     // MEH-1269: an explicit city choice exits geo mode (chip swaps geo → city).
     setGeoFilter(null);
+    rememberNearMe(false);
     // MEH-1282: a city choice supersedes the empty-near-me notice.
     setGeoEmptyNotice(false);
     const newFilters = { ...filters, delivery_city: city, cityIntent: intent, delivery_days: intent === "nearby" ? [] : filters.delivery_days };
@@ -981,6 +989,7 @@ export function useHomePage({
   // reloads keeping any category + chip filters intact.
   const handleClearLocation = () => {
     setGeoFilter(null);
+    rememberNearMe(false);
     // MEH-1282: clearing the location filter also clears the empty-near-me notice.
     setGeoEmptyNotice(false);
     // MEH-1645: the day refinement falls with its city.

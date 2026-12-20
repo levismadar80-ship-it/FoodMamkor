@@ -17,7 +17,7 @@ describe("discovery dialogs take precedence over optional floating help", () => 
 
   it("the custom-cursor rule is never joined to a display:none selector list", () => {
     const css = source("../app/globals.css");
-    const rule = css.match(/\.custom-cursor-on,\s*([^{]*)\{([^}]*)\}/);
+    const rule = css.match(/\.custom-cursor-on,([^{]*)\{([^}]*)\}/);
     expect(rule, "control: the custom cursor rule is still in globals.css").not.toBeNull();
     expect(rule[1].trim()).toBe(".custom-cursor-on *");
     expect(rule[2]).not.toMatch(/display:\s*none/);

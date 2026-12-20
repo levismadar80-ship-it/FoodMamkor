@@ -2,11 +2,9 @@
 "use client";
 
 import { LocateMeIcon } from "@/lib/location-icons";
-import { useTranslations } from "next-intl";
-import { POPULAR_LOCATION_CITIES } from "@/data/cities";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
-import Pressable from "@/components/ui/Pressable";
+import PopularCityChips, { POPULAR_CITIES } from "@/components/PopularCityChips";
 
 /** Suggest a few cities from this feed, not an unrelated fixed list. */
 export function scopedCityShortcuts(candidates, savedCity) {
@@ -16,24 +14,14 @@ export function scopedCityShortcuts(candidates, savedCity) {
   return distinct.slice(0, 3).map((canonical) => ({ key: null, canonical }));
 }
 
+/** The popular-city chips, with the saved city first when asked. Drawn by PopularCityChips (one owner, MEH-4467). */
 export function LocationCityShortcuts({ onPick, savedCity = null, includeSaved = false, desktopWrap = false, className = "", testId = undefined, cities = undefined }) {
-  const t = useTranslations("modals.location");
-  const quickCities = cities ?? (includeSaved && savedCity && !POPULAR_LOCATION_CITIES.some(({ canonical }) => canonical === savedCity)
-    ? [{ key: null, canonical: savedCity }, ...POPULAR_LOCATION_CITIES.slice(0, 3)]
-    : POPULAR_LOCATION_CITIES);
-  if (!quickCities.length) return null;
+  const quickCities = cities ?? (includeSaved && savedCity && !POPULAR_CITIES.some(({ canonical }) => canonical === savedCity)
+    ? [{ key: null, canonical: savedCity }, ...POPULAR_CITIES.slice(0, 3)]
+    : POPULAR_CITIES);
   return (
-    <div className={`${cities ? "flex flex-wrap" : "grid grid-cols-2"} gap-2 ${desktopWrap ? "sm:flex sm:flex-wrap" : ""} ${className}`} data-testid={testId}>
-      {quickCities.map(({ key, canonical }) => (
-        <Pressable key={canonical} type="button" onClick={() => onPick(canonical)}
-          // 15/12: the same look as every other choice in the sheets (the
-          // events «מחר / סוף השבוע» chips, PillChoice off): a gold city chip
-          // read as a different kind of control from the chips beside it.
-          className="min-h-touch min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-text hover:border-primary/40 focus-ring [overflow-wrap:anywhere]">
-          {key ? t(`popular_cities.${key}`) : canonical}
-        </Pressable>
-      ))}
-    </div>
+    <PopularCityChips onPick={onPick} cities={quickCities} grid={!desktopWrap} wrap={Boolean(cities)}
+      className={className} testId={testId} />
   );
 }
 

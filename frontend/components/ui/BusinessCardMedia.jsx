@@ -6,7 +6,7 @@
  * @param {import("react").ComponentPropsWithoutRef<"div"> & { hasPhoto: boolean }} props
  */
 export function BusinessCardActionSurface({ hasPhoto, ...props }) {
-  return <div {...props} data-card-action-surface="" data-card-photo={hasPhoto ? "" : undefined} />;
+  return <div data-testid="card-action-surface" {...props} data-card-action-surface="" data-card-photo={hasPhoto ? "" : undefined} />;
 }
 
 /** @param {import("react").ComponentPropsWithoutRef<"div">} props */

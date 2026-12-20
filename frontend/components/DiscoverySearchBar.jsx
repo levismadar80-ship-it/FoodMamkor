@@ -29,12 +29,13 @@ export const COMPACT_SEARCH_CLASS =
  *   searchTestId: string, searchLabel: string, searchAriaLabel?: string,
  *   searchContext?: string, onSearch: (target: HTMLElement) => void,
  *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
+ *   searchDisabled?: boolean,
  * }} props
  */
 export default function DiscoverySearchBar({
   className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
   searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
-  toolbar, reserveFilter = false, filterTestId,
+  toolbar, reserveFilter = false, filterTestId, searchDisabled = false,
 }) {
   const t = useTranslations();
   // One empty label on every page and both widths (review 15/12: the phone
@@ -59,6 +60,9 @@ export default function DiscoverySearchBar({
         aria-haspopup="dialog"
         className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
         data-testid={searchTestId}
+        // MEH-4710: the server draws the button before its handler exists;
+        // a tap then would do nothing, so it stays disabled until hydration.
+        disabled={searchDisabled}
       >
         <SearchPillContent label={searchLabel} quiet context={searchContext} />
       </Pressable>

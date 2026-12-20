@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within, fireEvent, act, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -23,6 +23,7 @@ vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick }));
 import ChatWidget from "@/components/ChatWidget";
 import BusinessChatPrompt, { useBusinessChatEntry } from "@/app/[locale]/producer/[id]/components/BusinessChatPrompt";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import Pressable from "@/components/ui/Pressable";
 
 const B = he.chat.business;
 // MEH-3505: the page's data decides the questions — this one has a vegan
@@ -59,7 +60,6 @@ beforeEach(() => {
   post.mockResolvedValue({ data: { reply: "תשובה" } });
   localStorage.setItem("chatWasOpened", "true");
 });
-afterEach(cleanup);
 
 describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", (_label, desktop) => {
   beforeEach(() => mockMatchMedia(desktop));
@@ -101,7 +101,7 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: B.prompts.delivery }],
       producer_id: PRODUCER.id,
-    });
+    }, { timeout: 60000 });
   });
 
   it("closing the panel leaves no launcher behind and returns focus to the page's button", () => {
@@ -134,7 +134,7 @@ describe("MEH-3505: the questions differ per business", () => {
   it("opening from the adjacent header shortcut shows the business questions, without duplicating them or sending anything", () => {
     function HeaderEntryFixture() {
       const assistant = useBusinessChatEntry(PRODUCER, null);
-      return <button onClick={() => assistant.open()} type="button">עוזרת העסק</button>;
+      return <Pressable onClick={() => assistant.open()} type="button">עוזרת העסק</Pressable>;
     }
     render(withIntl(<><HeaderEntryFixture /><ChatWidget businessOnly /></>));
     expect(screen.queryByRole("button", { name: B.prompts.hours })).toBeNull();
@@ -200,7 +200,7 @@ describe("MEH-3505: the business's questions on the page itself", () => {
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: B.prompts.delivery }],
       producer_id: PRODUCER.id,
-    });
+    }, { timeout: 60000 });
   });
 
   it("a page with one question shows that question and the send button, two buttons", () => {
@@ -259,7 +259,7 @@ describe("MEH-3505: the business's questions on the page itself", () => {
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: "יש חניה ליד?" }],
       producer_id: PRODUCER.id,
-    });
+    }, { timeout: 60000 });
     expect(field).toHaveValue("");
   });
 
@@ -320,7 +320,7 @@ describe("MEH-3513: after an answer — follow-ups and «ask the business»", ()
     await act(async () => {
       fireEvent.click(within(screen.getByTestId("business-chat-prompt")).getByRole("button", { name: label }));
     });
-    await waitFor(() => expect(screen.getByText("תשובה")).toBeInTheDocument());
+    expect(await screen.findByText("תשובה")).toBeInTheDocument();
     return within(screen.getByRole("dialog"));
   }
 

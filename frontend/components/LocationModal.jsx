@@ -10,7 +10,8 @@ import { useFocusReturn } from "@/lib/use-focus-return";
 import { canLocate, locateCity } from "@/lib/locate-city";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
+import { LocationNearMe } from "@/components/LocationQuickActions";
+import PopularCityChips from "@/components/PopularCityChips";
 import Pressable from "@/components/ui/Pressable";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, afterCityControls = undefined, currentCity = "" }) {
@@ -278,7 +279,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           </InlineMessage>
         )}
 
-        <LocationCityShortcuts onPick={handleCityPick} desktopWrap className="mb-5" />
+        <PopularCityChips onPick={handleCityPick} />
 
         {savedCity && (
           <Button type="button" variant="outlined" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>

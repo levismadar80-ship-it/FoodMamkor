@@ -18,6 +18,8 @@ import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-clie
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { useRotatingSearchExample } from "@/lib/use-search-examples";
 import { categoryLabel } from "@/lib/category-label";
+import { useApi } from "@/lib/use-api";
+import { popularSearchCategories } from "@/lib/home-categories";
 import api from "@/lib/api";
 import { highlightMatch } from "@/lib/highlight-match";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -274,9 +276,20 @@ export default function HeroSearch({
 
   // Empty-state rows (recent searches) as keyboard-navigable options,
   // so the dropdown is one listbox model in both states (ARIA APG combobox).
+  // Sapir 13/12 (#6455, kept on the 6576 design 19/12): five categories under
+  // the recent searches, read on the first focus only (no request for a
+  // visitor who never opens the search), never from search logs.
+  const { data: categoriesData } = useApi(isFocused || isOpen ? "/categories" : null);
+  const popular = useMemo(
+    () => popularSearchCategories(/** @type {{ id: number, name: string, slug?: string | null }[] | undefined} */ (categoriesData)),
+    [categoriesData]
+  );
   const emptyRows = useMemo(
-    () => recentSearches.map((q) => ({ kind: "recent", id: q, data: q })),
-    [recentSearches]
+    () => [
+      ...recentSearches.map((q) => ({ kind: "recent", id: q, data: q })),
+      ...popular.map((c) => ({ kind: "category", id: c.id, data: c })),
+    ],
+    [recentSearches, popular]
   );
 
   // Derived open/mode flags (used by both the keyboard handler and render).
@@ -284,7 +297,7 @@ export default function HeroSearch({
   const isAutocomplete = trimmed.length >= 2;
   const hasAutoResults = flatRows.length > 0;
   const showAutocomplete = isOpen && isAutocomplete;
-  const showEmpty = isOpen && !isAutocomplete && recentSearches.length > 0;
+  const showEmpty = isOpen && !isAutocomplete && emptyRows.length > 0;
   const showGuide = showEmptyGuide && !trimmed && recentSearches.length === 0;
   // The single set of rows the arrow keys + activedescendant address.
   const navRows = showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
@@ -579,6 +592,7 @@ export default function HeroSearch({
           data-testid="hero-search-history"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl text-start"
         >
+          {recentSearches.length > 0 && (
           <Section title={t("recent_heading")}>
             {recentSearches.map((q, i) => (
               <li
@@ -621,6 +635,32 @@ export default function HeroSearch({
               </li>
             ))}
           </Section>
+          )}
+          {popular.length > 0 && (
+            <Section title={t("section_categories")}>
+              {popular.map((c, j) => {
+                const i = recentSearches.length + j;
+                return (
+                  <li
+                    key={`popular-${c.id}`}
+                    id={rowId(i)}
+                    role="option"
+                    aria-selected={i === highlightIdx}
+                    className={`flex items-center px-3 py-2.5 text-sm cursor-pointer min-h-touch ${
+                      i === highlightIdx ? "bg-green-50 text-primary" : "text-text hover:bg-green-50/50"
+                    }`}
+                    onMouseEnter={() => setHighlightIdx(i)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      navigate({ kind: "category", data: c });
+                    }}
+                  >
+                    <span data-testid="hero-search-popular">{categoryLabel(tRoot, c)}</span>
+                  </li>
+                );
+              })}
+            </Section>
+          )}
         </div>
       )}
     </div>

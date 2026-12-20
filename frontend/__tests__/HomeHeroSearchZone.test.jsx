@@ -336,7 +336,7 @@ describe("ADR-046 row 2 — the hero links to no business", () => {
   it("keeps the flower without the wordmark on the mobile hero", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.getByTestId("home-hero-brand-mark")).toBeInTheDocument();
-    expect(screen.getByTestId("home-hero").querySelector("[data-logo-locale]")).toBeNull();
+    expect(screen.getByTestId("home-hero").innerHTML, "no wordmark (it carries data-logo-locale)").not.toContain("data-logo-locale");
   });
 
   it("renders no photo row and no business link", () => {

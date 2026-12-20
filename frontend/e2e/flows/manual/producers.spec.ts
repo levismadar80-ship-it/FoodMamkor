@@ -649,7 +649,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
 
     await cityChip.click();
     await expect.poll(() => query(page).has("city")).toBe(false);
-    await expect(query(page).get("vegetarian")).toBe("1");
+    expect(query(page).get("vegetarian")).toBe("1");
   });
 });
 
@@ -776,6 +776,7 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
   //   row), so its absence here is a real assertion, not an empty catalog.
   test("the filter sheet's diet group offers «מתאים לצמחונים» second, in the locked order, and no whole-business pill", async ({ page }) => {
     await gotoFiltered(page);
+    await expect(listingFilters(page)).toBeInViewport();
     await listingFilters(page).click();
     const panel = page.locator("#filter-sheet-panel");
     await expect(panel).toBeVisible();
@@ -800,6 +801,7 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
     page,
   }) => {
     const { seen } = await gotoFiltered(page);
+    await expect(listingFilters(page)).toBeInViewport();
     await listingFilters(page).click();
     const panel = page.locator("#filter-sheet-panel");
     await panel.getByTestId("chip-vegetarian").click();
@@ -821,6 +823,7 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
         message: "the mount fetch after reload must carry vegetarian=true",
       })
       .toBe(true);
+    await expect(listingFilters(page)).toBeInViewport();
     await listingFilters(page).click();
     await expect(page.locator("#filter-sheet-panel").getByTestId("chip-vegetarian")).toHaveAttribute(
       "aria-checked",
@@ -1023,7 +1026,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
     await gotoFiltered(page);
     const target = detailPath({ id: P_BADGES.id, slug: P_BADGES.slug as string });
     await cardOf(page, P_BADGES).getByRole("heading", { level: 3 }).click();
-    await page.waitForURL((u) => new URL(u).pathname === target, FIRST_PAINT);
+    await expect(page).toHaveURL((u) => u.pathname === target, FIRST_PAINT);
   });
 });
 

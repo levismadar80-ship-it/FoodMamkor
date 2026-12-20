@@ -16,7 +16,7 @@ export default function OfferScopedSearch({ initialQuery, label, placeholder, on
       onCommit(query.trim());
     }}>
       <Input id={id} label={label} value={query} onChange={(event) => setQuery(event.target.value)} data-autofocus
-        type="search" enterKeyHint="search" maxLength={120} placeholder={placeholder}
+        type="search" enterKeyHint="search" maxLength={120} /* under the server search cap (q max_length=200, routers/search.py) */ placeholder={placeholder}
         helperText={t("scope_hint")} />
       <div className="flex flex-wrap gap-x-3">
         <Button type="submit">{t("submit")}</Button>

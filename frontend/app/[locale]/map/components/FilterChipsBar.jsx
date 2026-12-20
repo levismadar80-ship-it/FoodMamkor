@@ -292,7 +292,7 @@ function FilterChipsBarLayout({
         <>
           {connected && tabletCity && <div className="hidden md:block mb-2">{tabletCity}</div>}
           <div data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
-            <div data-discovery-fallback="map" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
+            <div data-discovery-fallback="map" data-testid="map-filters-fallback" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
               {filtersButton}
             </div>
             {categoryRow("flex-1", serviceTrail)}

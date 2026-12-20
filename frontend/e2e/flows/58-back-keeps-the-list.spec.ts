@@ -117,6 +117,7 @@ function framesAround(frames: BackFrame[], flashAt: number[]): string {
 
 test.describe("MEH-3987 Back to a list shows the list she left", () => {
   let slugs: string[] = [];
+
   test.beforeAll(async ({ request }) => {
     const res = await request.get("/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
@@ -976,9 +977,18 @@ test("home and sticky location open the same single fulfillment picker", async (
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
   await page.getByTestId("home-category-grid").evaluate(el => scrollTo({ top: el.getBoundingClientRect().bottom + scrollY + 130, behavior: "instant" }));
-  await page.getByTestId("home-entry-location").click();
+  // The bar's place button shows only once the hero has reported it left the
+  // view (a frame or more after the scroll). Clicked before that, Playwright
+  // retries with a forced scrollIntoView({ block: "end" }) on this sticky
+  // button, which scrolls the page back to the top: the hero returns, the
+  // button hides again and the click times out (CI burn-in, 18/12).
+  const place = page.getByTestId("home-entry-location");
+  await expect(place).toBeVisible();
+  const y = await page.evaluate(() => scrollY);
+  await place.click();
   await expect(picker).toHaveCount(1);
   await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
+  expect(await page.evaluate(() => scrollY)).toBe(y);
 });
 
 test("typing a search in the directory keeps it through category and map changes", async ({ page }) => {

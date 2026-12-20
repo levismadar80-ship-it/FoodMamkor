@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-91 tables, 1130 columns.
+94 tables, 1163 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -25,10 +25,12 @@
 | `admin_recovery_codes` | 5 | users |
 | `admin_settings` | 3 | — |
 | `agent_usage_daily` | 5 | — |
+| `ai_visibility_runs` | 12 | producers |
 | `alembic_lineage` | 2 | — |
 | `alert_log` | 6 | producers, users |
 | `billable_events` | 13 | producers |
 | `business_billing` | 7 | producers |
+| `business_push_subscriptions` | 7 | producers, users |
 | `catalog_connections` | 15 | producers, users |
 | `catalog_sync_runs` | 12 | catalog_connections |
 | `categories` | 6 | — |
@@ -89,11 +91,12 @@
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 45 | producer_locations, producers, product_order_repeats, users |
+| `product_order_slot_alerts` | 10 | producers, users |
+| `product_orders` | 48 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
-| `products` | 43 | catalog_connections, producers |
+| `products` | 44 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -201,6 +204,28 @@
 | `name` | `VARCHAR(60)` | NOT NULL |  | PK | not-personal |
 | `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
 
+### `ai_visibility_runs`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `status` | `VARCHAR(20)` | NOT NULL | app: `'running'` |  | business |
+| `questions` | `JSONB` | NOT NULL | app: `list()` |  | business |
+| `results` | `JSONB` | NOT NULL | app: `list()` |  | business |
+| `summary` | `JSONB` | yes |  |  | business |
+| `gemini_calls` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `claude_calls` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `error` | `VARCHAR(300)` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `finished_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+
+**Indexes**
+
+- `ix_ai_visibility_runs_created_at` (created_at)
+- `ix_ai_visibility_runs_producer_id` (producer_id)
+
 ### `alembic_lineage`
 
 | column | type | null | default | key | privacy |
@@ -272,6 +297,27 @@
 **CHECK**
 
 - `ck_business_billing_state`: `state IN ('launch','notice','active','page_only','unpaid')`
+
+### `business_push_subscriptions`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
+| `endpoint` | `TEXT` | NOT NULL |  | UNIQUE | technical |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
+| `subscription` | `JSONB` | NOT NULL |  |  | technical |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | technical |
+
+**UNIQUE**
+
+- `uq_business_push_subscriptions_endpoint`: (endpoint)
+
+**Indexes**
+
+- `ix_business_push_subscriptions_producer_id` (producer_id)
+- `ix_business_push_subscriptions_user_id` (user_id)
 
 ### `catalog_connections`
 
@@ -1783,7 +1829,7 @@
 **CHECK**
 
 - `product_order_notifications_channel_check`: `channel IN ('whatsapp', 'email')`
-- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready')`
+- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come')`
 - `product_order_notifications_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -1869,6 +1915,29 @@
 - `ix_product_order_repeats_producer_state` (producer_id, state)
 - `ix_product_order_repeats_user_id` (user_id)
 
+### `product_order_slot_alerts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | cookies |
+| `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | cookies |
+| `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | cookies |
+| `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | cookies |
+| `location_key` | `VARCHAR(36)` | NOT NULL | app: `''` |  | cookies |
+| `zone_name` | `VARCHAR(40)` | NOT NULL | app: `''` |  | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
+
+**UNIQUE**
+
+- `uq_product_order_slot_alerts_user_slot`: (user_id, producer_id, slot_start, fulfilment, location_key, zone_name)
+
+**Indexes**
+
+- `ix_product_order_slot_alerts_producer_id` (producer_id)
+
 ### `product_orders`
 
 | column | type | null | default | key | privacy |
@@ -1902,6 +1971,9 @@
 | `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
 | `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `arrival_confirmed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `arrival_asked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `arrival_cant_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `channel` | `VARCHAR(10)` | yes |  |  | orders |
@@ -2051,6 +2123,7 @@
 | `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
 | `is_draft` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `hidden_by_admin_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `source_image_url` | `TEXT` | yes |  |  | business |
 | `source_producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
 | `connection_id` | `UUID` | yes |  | FK → `catalog_connections.id` ON DELETE SET NULL | business |

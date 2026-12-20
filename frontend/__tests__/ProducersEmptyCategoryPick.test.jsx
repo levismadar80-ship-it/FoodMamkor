@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import api from "@/lib/api";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-2987: the «לא מצאנו» empty state offers category chips as a way out of a
 // search that found nothing. They were same-route Links (`/producers?category=X`),
@@ -262,7 +263,7 @@ it("uses only the Header search when mounted, retaining city, categories and day
   params = { category: ["2", "7"], city: "חיפה", delivery_days: ["שישי"], q: "old" };
   function Chrome() {
     const toolbar = useHeaderDiscoveryToolbar("/producers");
-    return <button type="button" onClick={() => toolbar?.onSearch?.("דבש")}>חיפוש מרכזי</button>;
+    return <Pressable type="button" onClick={() => toolbar?.onSearch?.("דבש")}>חיפוש מרכזי</Pressable>;
   }
   render(<><Chrome /><ProducersClient {...PROPS} /></>);
   await flush();

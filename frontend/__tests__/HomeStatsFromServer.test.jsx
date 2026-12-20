@@ -113,16 +113,15 @@ it("never substitutes a nonzero filtered list for a missing or zero global count
   expect(result.current.communityProducersCount).toBeNull();
 });
 
-it("only requests GPS once and then reopens location after denial", () => {
+it("only requests GPS once and then reopens location after denial", async () => {
   const descriptor = Object.getOwnPropertyDescriptor(navigator, "geolocation");
   const getCurrentPosition = vi.fn((_success, error) => error({ code: 1 }));
   Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition }, configurable: true });
   try {
     const { result } = renderHook(() => useHomePage({ initialProducers: producers, initialCategories: [] }));
     expect(getCurrentPosition).not.toHaveBeenCalled();
-    // Braces: handleNearMe returns a Promise, and an act() callback that
-    // returns one is treated as async (state not flushed without await).
-    act(() => { result.current.handleNearMe(); });
+    // handleNearMe returns a Promise that settles after the GPS answer.
+    await act(async () => { await result.current.handleNearMe(); });
     expect(result.current.locationModalOpen).toBe(true);
     expect(result.current.geoLoading).toBe(false);
     expect(getCurrentPosition).toHaveBeenCalledOnce();

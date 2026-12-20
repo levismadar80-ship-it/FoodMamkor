@@ -16,6 +16,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page"; // MEH-4615
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
@@ -173,6 +175,7 @@ export function HomeProducersGrid({
   afterFirstRow = null,
 }) {
   const t = useTranslations();
+  const intent = useIntentPrefetch(); // MEH-3748
   // MEH-2714: the card entrance plays on the first visit only (see route-memory).
   const skipReveal = useRevealSkip();
   // MEH-1418: attach Phosphor leading icons once (static config → stable ref).
@@ -370,6 +373,20 @@ export function HomeProducersGrid({
   // A» while B loads). It gives way to the skeleton, as before.
   const showSkeleton = producersLoading && (!paintedOnce || producers.length === 0);
   const showResultCount = !showSkeleton && !producersLoading && !unfiltered && producers.length > 0;
+  // MEH-3080: the counter's row is held (its text hidden) while a filtered set
+  // loads over the dimmed results. Drawing the row only when the set arrived
+  // pushed every card below it down by one row under a reader who had already
+  // scrolled to them (CLS 0.43 at 320px, spec 58's fulfillment-picker test).
+  const holdResultCount = !showSkeleton && !unfiltered && producers.length > 0;
+  // MEH-3080: a new result set is new cards, not the old cards moved. Keyed by
+  // the filters the shown set answers (updated when its load ends, so the
+  // dimmed old set keeps its nodes meanwhile, and «load more» keeps them
+  // too), the grid mounts the new set in place. Reused nodes made every card
+  // that changed position a layout shift under a reader scrolled into the
+  // list (CLS 0.45 at 320px when 12 results became 5, spec 58).
+  const resultSetKey = JSON.stringify([filters.category, cityActive || "", Boolean(geoActive), chips || {}]);
+  const [shownSetKey, setShownSetKey] = useState(resultSetKey);
+  if (!producersLoading && shownSetKey !== resultSetKey) setShownSetKey(resultSetKey);
   // MEH-3080: the band sits inside the grid once there is a first row to
   // follow, and in the same slot of the skeleton before that, so it does not
   // jump from under the list into the grid when the cards arrive.
@@ -393,6 +410,15 @@ export function HomeProducersGrid({
       <SectionHeading className="sr-only">
         {t("home.producers.heading")}
       </SectionHeading>
+      {/* MEH-4615 (#6747): «כל הקטגוריות», the Wolt «see all» beside the one
+          category row, and only with it. Server-rendered with the row. */}
+      {tiles.length > 0 && (
+        <div className="flex justify-end mb-3">
+          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            {t("producers.filters.category_all")}
+          </Link>
+        </div>
+      )}
 
 
       {/* MEH-2173 — "promoted + all": the flat 8-chip scroll row is replaced by
@@ -572,11 +598,11 @@ export function HomeProducersGrid({
         testId="home-map-link"
         floating
       />
-      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 ${showResultCount ? "flex" : !categoryMapAction ? "flex md:hidden" : "hidden"}`}
+      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 ${holdResultCount ? "flex md:min-h-11" : !categoryMapAction ? "flex md:hidden" : "hidden"}`}
         data-testid="home-results-toolbar">
         <div>
-          {showResultCount && (
-            <p className="text-sm text-fg-muted" data-home-filter-hide data-testid="producers-counter" aria-live="polite">
+          {holdResultCount && (
+            <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-home-filter-hide data-testid="producers-counter" aria-live="polite">
               {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
             </p>
           )}
@@ -634,7 +660,7 @@ export function HomeProducersGrid({
               Appending a tall row must not move cards the reader already saw.
               Result cards are visible immediately; only decorative sections
               may replay a reveal when an observer or the route remounts. */}
-          <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
+          <div key={shownSetKey} className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
                 <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />

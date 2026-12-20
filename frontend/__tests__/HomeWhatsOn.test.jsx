@@ -11,7 +11,7 @@
  *   - a group buy growing a countdown.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, act, waitFor, within } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -161,7 +161,7 @@ describe("HomeWhatsOn — fetches only near the viewport (MEH-2233)", () => {
     responses.current = { [EVENTS]: [event(1, "2026-08-15")] };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
     expect(get.mock.calls.map((c) => c[0]).sort()).toEqual([EVENTS, GROUP_BUYS, RESCUE, EXPERIENCES].sort());
     expect(get).toHaveBeenCalledTimes(4);
     expect(observers[0].disconnected).toBe(true);
@@ -172,7 +172,7 @@ describe("HomeWhatsOn — fetches only near the viewport (MEH-2233)", () => {
     responses.current = { [EVENTS]: [event(1, "2026-08-15")] };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     render(<HomeWhatsOn />);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
   });
 
   it("the pilot being off asks nothing of /rescue (lib/use-hub-nav-gate.js:81's rule)", async () => {
@@ -180,7 +180,7 @@ describe("HomeWhatsOn — fetches only near the viewport (MEH-2233)", () => {
     responses.current = { [EVENTS]: [event(1, "2026-08-15")] };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
     expect(get.mock.calls.map((c) => c[0])).not.toContain(RESCUE);
   });
 });
@@ -207,7 +207,7 @@ describe("HomeWhatsOn — nothing to show means no section at all", () => {
     responses.current = { [EVENTS]: { oops: true }, [GROUP_BUYS]: [groupBuy(9, "2026-08-10T12:00:00Z")] };
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
     const types = screen.getAllByTestId("whats-on-row").map((r) => r.getAttribute("data-type"));
     expect(types).toEqual(["groupBuy"]);
   });
@@ -279,27 +279,28 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(3));
     const group = (id) => screen.getByTestId("home-whats-on").querySelector(`[data-group="${id}"]`);
     // The rows are siblings: every heading is an h2, whichever renders first.
-    expect(group("go").querySelector("h2").textContent).toBe("מה קורה אצל בתי העסק");
-    expect(group("go").querySelector("p").textContent).toBe("שווקים, סדנאות וחוויות אצל עסקים מקומיים.");
-    expect(group("groupBuy").querySelector("h2").textContent).toBe("קבוצות רכישה");
-    expect(group("groupBuy").querySelector("p").textContent).toBe("קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי");
-    expect(group("rescue").querySelector("h2").textContent).toBe("התפנה היום");
-    expect(screen.getByTestId("home-whats-on").querySelector("h3"), "no row is nested under another").toBeNull();
-    expect(group("rescue").querySelector("p").textContent).toBe("סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.");
+    const heading = (id) => within(group(id)).getByRole("heading", { level: 2 });
+    const lead = (id) => within(group(id)).getByTestId("whats-on-group-lead");
+    expect(heading("go")).toHaveTextContent(/^מה קורה אצל בתי העסק$/);
+    expect(lead("go")).toHaveTextContent(/^שווקים, סדנאות וחוויות אצל עסקים מקומיים\.$/);
+    expect(heading("groupBuy")).toHaveTextContent(/^קבוצות רכישה$/);
+    expect(lead("groupBuy")).toHaveTextContent(/^קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי$/);
+    expect(heading("rescue")).toHaveTextContent(/^התפנה היום$/);
+    expect(within(screen.getByTestId("home-whats-on")).queryByRole("heading", { level: 3 }), "no row is nested under another").toBeNull();
+    expect(lead("rescue")).toHaveTextContent(/^סלים של מה שלא נמכר היום, במחיר מוזל\. איסוף עצמי\.$/);
     const destinations = { go: "/events", groupBuy: "/group-buys", rescue: "/rescue" };
     for (const [id, href] of Object.entries(destinations)) {
-      const shelf = group(id);
-      const header = shelf.querySelector('[data-testid="whats-on-group-header"]');
-      const link = shelf.querySelector('[data-testid="whats-on-group-more"]');
+      const shelf = within(group(id));
+      const header = shelf.getByTestId("whats-on-group-header");
+      const link = shelf.getByTestId("whats-on-group-more");
       expect(header).toContainElement(link);
-      expect(header).toContainElement(shelf.querySelector("h2"));
-      expect(shelf.querySelector('[data-testid="whats-on-group-lead"]')).toBeInTheDocument();
+      expect(header).toContainElement(heading(id));
       expect(link).toHaveTextContent(/^עוד$/);
-      expect(link).toHaveAccessibleName(`עוד: ${shelf.querySelector("h2").textContent}`);
+      expect(link).toHaveAccessibleName(`עוד: ${heading(id).textContent}`);
       expect(link).toHaveClass("min-h-touch");
       expect(link).toHaveAttribute("href", href);
-      expect(shelf.querySelector("h2 svg")).toBeNull();
-      expect(shelf.querySelectorAll("a[href='" + href + "']")).toHaveLength(1);
+      expect(heading(id).innerHTML, "no icon inside the heading").not.toContain("<svg");
+      expect(shelf.getAllByRole("link").filter((a) => a.getAttribute("href") === href)).toHaveLength(1);
     }
   });
 
@@ -740,10 +741,11 @@ describe("HomeWhatsOn — what one row says", () => {
   it("does not add an eyebrow or a second navigation row", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
+    expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
     expect(screen.queryByText("קרוב לבית")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "מה קורה אצל בתי העסק" })).toBeTruthy();
     const more = screen.getByRole("link", { name: "עוד: מה קורה אצל בתי העסק" });
-    expect(more.closest('[data-testid="whats-on-group-header"]')).not.toBeNull();
+    expect(screen.getAllByTestId("whats-on-group-header").some((header) => header.contains(more))).toBe(true);
   });
 });
 

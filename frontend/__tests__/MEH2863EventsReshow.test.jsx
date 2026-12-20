@@ -193,11 +193,11 @@ describe("/events shown again (Back)", () => {
       </Activity></FreshSwr>
     );
     const { rerender } = render(<Page mode="visible" />);
-    await waitFor(() => expect(screen.getByTestId("events-load-error")).toBeTruthy());
+    expect(await screen.findByTestId("events-load-error")).toBeTruthy();
 
     await act(async () => rerender(<Page mode="hidden" />));
     await act(async () => rerender(<Page mode="visible" />));
-    await waitFor(() => expect(screen.getByTestId("events-load-error")).toBeTruthy());
+    expect(await screen.findByTestId("events-load-error")).toBeTruthy();
     expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
     expect(screen.queryByTestId("events-no-results")).toBeNull();
   });

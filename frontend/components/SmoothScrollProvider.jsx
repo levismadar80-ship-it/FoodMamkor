@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect } from "react";
-import Lenis from "lenis";
 // MEH-2714: route-memory lives here because this provider is mounted once in
 // the root layout: the import installs its popstate listener on every page, and
 // useTrackRouteLeaves marks a route as visited only when the reader leaves it.
@@ -34,22 +33,33 @@ export default function SmoothScrollProvider({ children }) {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     if (window.matchMedia?.("(pointer: coarse)").matches) return;
 
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
+    // MEH-4467: loaded only here, after the guards: phones and reduced-motion
+    // readers never download the library.
+    let cancelled = false;
+    let rafId;
+    /** @type {import("lenis").default | undefined} */
+    let lenis;
+    import("lenis").then(({ default: Lenis }) => {
+      if (cancelled) return;
+      lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+      });
+      const raf = (/** @type {number} */ time) => {
+        lenis?.raf(time);
+        rafId = requestAnimationFrame(raf);
+      };
+      rafId = requestAnimationFrame(raf);
+    }).catch(() => {
+      // A chunk that failed to load (offline, a deploy in between) leaves the
+      // page on native scrolling, which is what touch devices get anyway.
     });
 
-    let rafId;
-    const raf = (time) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
-
     return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
+      cancelled = true;
+      if (rafId !== undefined) cancelAnimationFrame(rafId);
+      lenis?.destroy();
     };
   }, []);
 

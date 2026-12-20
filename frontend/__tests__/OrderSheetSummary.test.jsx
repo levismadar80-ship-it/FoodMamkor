@@ -165,7 +165,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     renderSheet();
     pick("order-sheet-fulfilment", "delivery");
     fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
-    await waitFor(() => expect(screen.getByTestId("order-sheet-totals")).toBeTruthy());
+    expect(await screen.findByTestId("order-sheet-totals")).toBeTruthy();
     const norm = (id) => screen.getByTestId(id).textContent.replace(/\s/g, " ");
     expect(norm("order-sheet-subtotal")).toBe(sub);
     expect(norm("order-sheet-fee")).toBe(fee);
@@ -207,7 +207,9 @@ describe("OrderSheet summary (MEH-4004)", () => {
   it("slots: the days as a row, then the times of the day in view; each button still carries the full day and time", () => {
     renderSheet();
     const days = [...screen.getByTestId("order-sheet-day").querySelectorAll("[role=radio]")];
-    expect(days.map((d) => d.textContent)).toEqual(["יום שישי 20.11", "יום שבת 21.11"]);
+    // MEH-4600: a compact tile, the short weekday above the date; the full day is its name.
+    expect(days.map((d) => d.textContent)).toEqual(["ו׳20.11", "שבת21.11"]);
+    expect(days.map((d) => d.getAttribute("aria-label"))).toEqual(["יום שישי 20.11", "יום שבת 21.11"]);
     expect(days.map((d) => d.getAttribute("aria-checked"))).toEqual(["true", "false"]);
     const group = screen.getByTestId("order-sheet-slot");
     // The day row names the day: no second heading above the times.

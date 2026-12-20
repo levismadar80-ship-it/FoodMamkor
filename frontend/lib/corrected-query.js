@@ -12,7 +12,7 @@
 /**
  * The query in X-Corrected-Query, decoded (the backend percent-encodes it: a
  * header is Latin-1 and the query is Hebrew); null when absent or unreadable.
- * @param {Record<string, import("axios").AxiosHeaderValue> | import("axios").AxiosResponseHeaders | undefined} headers
+ * @param {Record<string, string> | undefined} headers
  * @returns {string | null}
  */
 export function readCorrectedQuery(headers) {

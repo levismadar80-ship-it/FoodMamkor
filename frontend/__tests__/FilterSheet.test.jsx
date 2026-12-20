@@ -532,7 +532,9 @@ describe("diet filters with gated options", () => {
   it("retains the compact grid when there are several options", () => {
     renderSheet({ chips: gated("vegan", "gluten_free") });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    expect(vegan.parentElement).toHaveClass("grid-cols-2");
+    const grid = screen.getByTestId("filter-diet-any-grid");
+    expect(grid).toHaveClass("grid-cols-2");
+    expect(grid).toContainElement(vegan);
     expect(vegan).toHaveAttribute("aria-checked", "false");
   });
 });

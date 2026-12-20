@@ -1,5 +1,8 @@
 // @ts-check
+import OrderOpenLine from "@/components/public/OrderOpenLine"; // MEH-4467
 import RescueSection from "@/components/rescue/RescueSection";
+import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
 import { useCallback, useRef, useState } from "react";
 import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
 import Image from "next/image";
@@ -23,6 +26,7 @@ import { useBusinessChatEntry } from "./BusinessChatPrompt";
 import BusinessQuickFind from "./BusinessQuickFind";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import BusinessQuestions from "./BusinessQuestions";
+import { signatureProductOf } from "@/lib/signature-product";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
@@ -42,7 +46,12 @@ import { ProducerHoursSection } from "./OrderWindowStrip";
 import RecipeCard from "@/components/public/RecipeCard";
 // MEH-1901: the full product detail (long description, per-product diet flags)
 // as an overlay — no route, no marketplace.
-import ProductSheet, { productDietKeys } from "@/components/public/ProductSheet";
+import { productDietKeys } from "@/lib/product-diet-keys";
+// MEH-4467: both overlays leave the page bundle. The product sheet mounts
+// only after a tap, so its code loads then; the report dialog is always
+// mounted closed, so its chunk loads after hydration.
+// REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
+const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -57,7 +66,7 @@ import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-o
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
 // ContactCard — its modal/email logic (v1, MEH-1443) is unchanged.
-import ReportInfoModal from "@/components/ReportInfoModal";
+const ReportInfoModal = dynamic(optionalChunk(() => import("@/components/ReportInfoModal"), "ReportInfoModal"), { ssr: false });
 import ReviewsSection from "@/components/ReviewsSection";
 // MEH-1490: quiet live-fetch Google-rating line — renders below (and detached
 // from) the native reviews block, only for producers an admin mapped.
@@ -247,14 +256,7 @@ export default function ProducerSections({
   // sees it. The dashboard's `isTopProduct` already reads `!= null` and marks
   // nothing in that case; this now agrees with it, so a row featured here is
   // still exactly a row marked there. (Reviewer finding on PR #3048.)
-  const signatureProduct =
-    producer.top_product_id != null
-      ? (producer.products || []).find((p) => p.id === producer.top_product_id) || null
-      : producer.top_product_name
-        ? (producer.products || []).find(
-            (p) => p.name?.trim() === producer.top_product_name.trim(),
-          ) || null
-        : null;
+  const signatureProduct = signatureProductOf(producer);
   const signatureImg = signatureProduct?.image_url
     ? optimizeCloudinary(signatureProduct.image_url, { aspectRatio: "1:1", width: 320 })
     : null;
@@ -589,9 +591,7 @@ export default function ProducerSections({
             <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
           )}
           {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
-            <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
-              {t("producer.detail.order_cart.open_line")}
-            </p>
+            <OrderOpenLine menu={orderCart?.menu?.producer_id === producer.id ? orderCart?.menu : null} />
           )}
           {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
               took by phone is added in the dashboard (MEH-4200). */}
@@ -644,7 +644,7 @@ export default function ProducerSections({
                     {/* Cloudinary 1:1 square when a photo exists; otherwise the
                         canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
                         package icon. MEH-4002: shared with the order sheet. */}
-                    <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 rounded-md" />
+                    <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text">{product.name}</p>
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
@@ -781,6 +781,7 @@ export default function ProducerSections({
                 picks: orderCart.picks,
                 onChange: orderCart.change,
               } : null}
+              menuPending={Boolean(orderCart?.pending)}
             />
           )}
         </section>

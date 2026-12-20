@@ -570,7 +570,7 @@ export default function FilterSheet({
                        accessible name; data-testid preserved per docs/E2E-LOCATORS.md. */}
                     {dietAnyProduct.length === 1
                       ? renderSwitchRow(dietAnyProduct[0], null, "filter-diet-scope")
-                      : <div className="grid grid-cols-2 gap-1.5 lg:gap-1">
+                      : <div className="grid grid-cols-2 gap-1.5 lg:gap-1" data-testid="filter-diet-any-grid">
                           {dietAnyProduct.map((chip) => renderDietPill(chip))}
                         </div>}
                   </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 
@@ -29,17 +29,20 @@ vi.mock("@/components/ProducerCard", () => ({ default: () => <div /> }));
 vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div /> }));
 // MEH-3080: a thin stand-in that keeps what the row is asked to show — one
 // button per chip, pressed when lit — so the tests read the real chip set.
-vi.mock("@/components/ChipScrollRow", () => ({
-  default: ({ chips, activeKeys, onChipClick }) => (
-    <div data-testid="chip-row">
-      {chips.map((c) => (
-        <button key={c.key} data-key={c.key} type="button" aria-pressed={activeKeys.has(c.key)} onClick={() => onChipClick(c.key)}>
-          {`chip:${c.label}`}
-        </button>
-      ))}
-    </div>
-  ),
-}));
+vi.mock("@/components/ChipScrollRow", async () => {
+  const { default: Pressable } = await import("@/components/ui/Pressable");
+  return {
+    default: ({ chips, activeKeys, onChipClick }) => (
+      <div data-testid="chip-row">
+        {chips.map((c) => (
+          <Pressable key={c.key} data-key={c.key} aria-pressed={activeKeys.has(c.key)} onClick={() => onChipClick(c.key)}>
+            {`chip:${c.label}`}
+          </Pressable>
+        ))}
+      </div>
+    ),
+  };
+});
 // MEH-1774: this suite pulls use-home-page transitively (HomeProducersGrid
 // imports LOAD_MORE_CAP from it), and that module now imports the locale-aware
 // router. Stub it so next-intl's ESM createNavigation never loads under vitest.
@@ -137,9 +140,10 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
       expect(bar).toBe(originalBar);
       expect(bar).not.toHaveAttribute("inert");
       expect(bar).toHaveAttribute("data-shown", "true");
-      const dairy = bar.querySelector('[data-key="dairy"]');
+      const chip = (key) => within(bar).getAllByRole("button").find((b) => b.dataset.key === key);
+      const dairy = chip("dairy");
       expect(dairy).toHaveAttribute("aria-pressed", "true");
-      fireEvent.click(bar.querySelector('[data-key="bread"]'));
+      fireEvent.click(chip("bread"));
       expect(onCategorySelect).toHaveBeenCalledWith(["3", "4", "5"]);
       scrollState.end = true;
       rerender(<HomeProducersGrid {...view.props} />);
@@ -191,7 +195,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   it("puts useful controls before photos; the map floats outside the results toolbar", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     const filter = screen.getByTestId("home-filter-row");
-    expect(filter.querySelectorAll("button")).toHaveLength(2);
+    expect(within(filter).getAllByRole("button")).toHaveLength(2);
     const photos = screen.getByTestId("home-category-grid");
     const toolbar = screen.getByTestId("home-results-toolbar");
     expect(filter.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -287,4 +291,19 @@ it("passes the active home selection to the full list without copying a device l
   expect(url.searchParams.get("delivery_days")).toBe("שישי");
   expect(url.searchParams.getAll("category")).toEqual(["3"]);
   expect(url.searchParams.has("lat")).toBe(false);
+});
+
+// MEH-4615: «כל הקטגוריות» sits beside the category row, and only with it.
+describe("HomeProducersGrid «כל הקטגוריות» link (MEH-4615)", () => {
+  it("links to /categories when the category row has tiles", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
+    expect(screen.getByTestId("home-category-grid")).toBeInTheDocument();
+    expect(screen.getByTestId("home-all-categories-link")).toHaveAttribute("href", "/categories");
+  });
+
+  it("is not drawn when there is no category row (no categories)", () => {
+    render(<HomeProducersGrid {...baseProps} categories={[]} filters={noCategory} />);
+    expect(screen.queryByTestId("home-category-grid")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-all-categories-link")).not.toBeInTheDocument();
+  });
 });

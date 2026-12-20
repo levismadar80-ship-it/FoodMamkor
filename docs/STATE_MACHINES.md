@@ -58,9 +58,20 @@ when the line has moved.
   to answer. `pending → confirmed` by the business is refused (409
   `CUSTOM_NEEDS_PRICE_DETAIL`); the only way to `confirmed` is
   `change_proposed` carrying a total (422 without one) that the buyer accepts.
+  MEH-4296: `POST /producers/me/product-orders/bulk` `{action: confirm|ready,
+  order_ids}` (owner and order staff, up to 50) makes pending → confirmed or
+  confirmed → ready for several orders, one by one through the same
+  `business_confirm` / `business_simple_move` as each card's button, each in
+  its own savepoint; an order the move is refused for stays as it was and is
+  counted as skipped. No new state or transition.
   MEH-4034: `confirmed → ready` exists for a pickup only. `apply_transition`
   refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
   asks; a delivery goes from `confirmed` straight to `handed`.
+  MEH-4296: `POST /producers/me/product-orders/sold-out` («נגמר» for a day)
+  is one more business way out: an order of that day that held only the
+  product moves pending → declined or confirmed / ready → cancelled through
+  `business_simple_move`, with the note «אזל המלאי של …». Orders that keep
+  other lines keep their status (a line and the total change, no event row).
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any
@@ -303,6 +314,7 @@ section above when it has transitions worth drawing.
 | `outreach_leads.status` | admin's own pipeline label (`routers/admin_outreach.py`, and the admin MCP tool `admin_update_lead` in `services/mcp_admin_writes.py`, which may not set `registered` nor move a lead out of `declined`); → `registered` automatically when the owner signs up through the lead's prefill link (`services/outreach_lead_registration.py`, MEH-3026), which also burns the link (MEH-4105); `declined` → `new`, and source → `self_request`, when anyone sends the public own-business form (`POST /business-suggestions` with `own_business=true`) with the lead's name and city (`routers/business_suggestions.py` `_update_existing_for_own_request`, MEH-4399) — anonymous, so the admin checks the name, city and phone before sending a page. Every move stamps `status_changed_at` (MEH-2638); 180 days after `declined`/`registered` the daily retention job clears the suggester's name, email and reason (`services/retention_purge.py` `_erase_old_suggesters`) |
 | `catalog_connections.status` | 6 |
 | `social_posts.status` | 6 |
+| `ai_visibility_runs.status` | running → done (every question asked, or each model stopped at its limit) / failed (an error outside a single call, `error`); one way, a new test is a new row. Written only by `services/ai_visibility_runner.py` `run_one`; a `running` row older than 3 hours no longer blocks a new batch (`running_run`) |
 | `producers.video_status` | liveness of the approved video only: `unchecked` (set on every approve, admin set or remove) → `ok` / `broken` by a liveness check that is phase 2 of MEH-339 and NOT built yet (today nothing writes `ok` or `broken`); `broken` hides the video (`Producer.video`, models.py). The review loop is not a status column: `video_pending_*` set by the owner (`PUT /producers/me/video`) → copied to `video_provider`/`video_id` on approve, or cleared with `video_rejection_reason` on reject (`routers/producer_video.py`, MEH-339). The live video stays until a new one is approved |
 
 ## Combinations that are still open

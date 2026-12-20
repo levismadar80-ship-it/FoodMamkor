@@ -75,6 +75,7 @@ import {
   ListReviewsNestedProducersProducerIdReviewsGetResponse,
   ListStaffProducersMeStaffGetResponse,
   GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse,
+  GetMySlotAlertsProducersProducerIdSlotAlertsMineGetResponse,
   PreviewClaimProducerClaimPreviewPostResponse,
   ProducerNameCheckProducerNameCheckGetResponse,
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
@@ -263,6 +264,8 @@ export const StaffInvitePreviewSchema = PreviewStaffInviteStaffInvitesPreviewPos
 
 // MEH-4000 follow-up: the products of one business the buyer waits for.
 export const MyRestockRequestsSchema = GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse;
+// MEH-3216 follow-up: the full order times of one business the buyer waits for.
+export const MySlotAlertsSchema = GetMySlotAlertsProducersProducerIdSlotAlertsMineGetResponse;
 
 // --- admin: «מבית» (MEH-3977) ------------------------------------------------
 /** The site search, read by the admin's «מבית» picker for its businesses. */

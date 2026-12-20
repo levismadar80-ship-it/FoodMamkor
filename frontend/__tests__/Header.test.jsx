@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
+import { renderToString as serializeServerMarkup } from "react-dom/server";
 import Header from "@/components/Header";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
@@ -80,12 +81,15 @@ vi.mock("next/link", () => ({
 }));
 
 // MEH-3080: the search sheet itself is tested in HomeHeroSearchZone.test.jsx («the header's search sheet»).
-vi.mock("@/components/HeaderSearchSheet", () => ({
-  default: ({ initialQuery, onSearch }) => <div data-testid="mock-search-sheet">
-    {initialQuery && <span>{initialQuery}</span>}
-    {onSearch && <button type="button" onClick={() => onSearch("שמן זית")}>בדיקת חיפוש מקומי</button>}
-  </div>,
-}));
+vi.mock("@/components/HeaderSearchSheet", async () => {
+  const { default: Pressable } = await import("@/components/ui/Pressable");
+  return {
+    default: ({ initialQuery, onSearch }) => <div data-testid="mock-search-sheet">
+      {initialQuery && <span>{initialQuery}</span>}
+      {onSearch && <Pressable onClick={() => onSearch("שמן זית")}>בדיקת חיפוש מקומי</Pressable>}
+    </div>,
+  };
+});
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ src, alt, ...props }) => <img src={src} alt={alt} {...props} />,
@@ -240,6 +244,14 @@ describe("Header", () => {
     // Off /producers a tap opens the search sheet; on /producers, which has its
     // own field, it focuses that field (MEH-819's ?focus=1). Against the old
     // code the sheet tests go red (it pushed /producers?focus=1 everywhere).
+    it("server search controls are disabled until their client handler is ready", () => {
+      const html = serializeServerMarkup(<Header />);
+      for (const id of ["header-search", "header-search-mobile"]) {
+        const button = html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0];
+        expect(button).toMatch(/\sdisabled=""/);
+      }
+    });
+
     it("off /producers, desktop and mobile search open the search sheet", async () => {
       pathnameRef.current = "/about";
       render(<Header />);

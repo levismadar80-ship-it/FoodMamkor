@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import HomeDayFilter from "@/app/[locale]/home/HomeDayFilter";
 import HomeLocationControl from "@/app/[locale]/home/HomeLocationControl";
@@ -70,7 +70,7 @@ describe("compact home location and day options", () => {
       savedCity="זכרון יעקב" onSelectCity={onSelectCity} />);
     const { rerender } = render(view(""));
     const shortcuts = screen.getByTestId("home-city-shortcuts");
-    expect(shortcuts.querySelectorAll("button")).toHaveLength(4);
+    expect(within(shortcuts).getAllByRole("button")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "זכרון יעקב" }));
     expect(onSelectCity).toHaveBeenCalledWith("זכרון יעקב");
     rerender(view("זכרון יעקב"));

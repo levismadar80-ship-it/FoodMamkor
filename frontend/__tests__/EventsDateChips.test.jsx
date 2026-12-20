@@ -6,8 +6,8 @@
  * The clock is frozen (testing.md, Israel clock): today = Wednesday 2026-11-18,
  * so tomorrow = 19/11 and the weekend = Fri 20/11 + Sat 21/11.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -76,6 +76,7 @@ vi.mock("@/components/ChipScrollRow", () => ({
 
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
+import Pressable from "@/components/ui/Pressable";
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
@@ -88,7 +89,6 @@ beforeEach(() => {
   api.get.mockReset();
   api.get.mockResolvedValue({ data: ROWS });
 });
-afterEach(cleanup);
 
 describe("approved copy (MEH-3118 rows 7–9)", () => {
   it("is word for word", () => {
@@ -242,7 +242,7 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   window.history.replaceState(null, "", "/events");
   function HeaderTrigger() {
     const filters = useHeaderDiscoveryToolbar("/");
-    return <button onClick={filters?.onOpen}>Open event filters</button>;
+    return <Pressable onClick={filters?.onOpen}>Open event filters</Pressable>;
   }
   render(<><HeaderTrigger /><EventsClient /></>);
   await screen.findByText("event today");

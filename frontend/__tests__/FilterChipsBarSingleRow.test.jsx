@@ -10,6 +10,7 @@ import { render, screen, within, fireEvent } from "@testing-library/react";
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
 import CitySearch from "@/components/CitySearch";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import Pressable from "@/components/ui/Pressable";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 
@@ -76,10 +77,10 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     function TestHeader() {
       const toolbar = useHeaderDiscoveryToolbar("/map");
       return toolbar && (
-        <button type="button" onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}
+        <Pressable type="button" onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}
           aria-expanded={toolbar.open}>
           {toolbar.scopeLabel}
-        </button>
+        </Pressable>
       );
     }
     render(
@@ -91,7 +92,9 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
       </>,
     );
     const header = screen.getByRole("button", { name: "חיפה" });
-    expect(screen.getByTestId("map-filters-button").parentElement).toHaveClass("hidden", "md:block");
+    const fallback = screen.getByTestId("map-filters-fallback");
+    expect(fallback).toHaveClass("hidden", "md:block");
+    expect(fallback).toContainElement(screen.getByTestId("map-filters-button"));
     expect(screen.queryByRole("combobox", { name: "יישוב" })).not.toBeInTheDocument();
     fireEvent.click(header);
     expect(header).toHaveAttribute("aria-expanded", "true");

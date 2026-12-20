@@ -15,8 +15,8 @@
  * Harness mirrors __tests__/EventsEmptyStates.test.jsx; only the api mock
  * differs (it can reject).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
@@ -114,7 +114,6 @@ beforeEach(() => {
   getMock.mockClear();
   window.history.replaceState(null, "", "/events");
 });
-afterEach(cleanup);
 
 describe("/events — a failed load is an error, not a zero (MEH-2396)", () => {
   it("(a) rejection → the error surface with a retry, and NEITHER zero surface", async () => {
