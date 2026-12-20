@@ -79,7 +79,7 @@ SIGN = "צוות מהמקור"
 
 def _israel_midnight_utc(day: date) -> datetime:
     local = datetime.combine(day, time(0), ISRAEL_TZ)
-    return local.astimezone(timezone.utc).replace(tzinfo=None)
+    return local.astimezone(timezone.utc)
 
 
 def _buyer_first_name(order: ProductOrder) -> str:
