@@ -8239,6 +8239,9 @@
           "pickups": "Pickup orders",
           "deliveries": "Delivery orders",
           "group": "{label} ({count})",
+          "only_group": "Only {label}'s list",
+          "only_shown": "Showing only {label}'s list",
+          "show_all": "All of the day's orders",
           "empty": "No confirmed orders for this day.",
           "load_error": "We couldn't load this day's orders.",
           "reminder": {

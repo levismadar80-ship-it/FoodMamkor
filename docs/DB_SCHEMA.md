@@ -329,8 +329,8 @@
 | `consent_version` | `VARCHAR(40)` | NOT NULL |  |  | identity |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | identity |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | identity |
-| `last_reminded_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | — missing — |
-| `withdrawn_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | — missing — |
+| `last_reminded_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
+| `withdrawn_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
 
 ### `catalog_connections`
 
