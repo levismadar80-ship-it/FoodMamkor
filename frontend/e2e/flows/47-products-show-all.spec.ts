@@ -29,7 +29,7 @@ import type { Page, Route } from "@playwright/test";
 
 import { expect, test } from "./_cloudinary-stub";
 import { layoutSettled } from "./_layout-settled";
-import { pickProducer, watchPageErrors, type FeedProducer } from "./_producer-fixture";
+import { watchPageErrors, type FeedProducer } from "./_producer-fixture";
 import he from "../../messages/he.json";
 
 const SYNTHETIC = 12;
@@ -76,10 +76,14 @@ test.beforeAll(async ({ request }) => {
   // fetch then answered 404. The seeded demo business (DEMO_SLUG in
   // backend/scripts/seed_demo_business.py, seeded by
   // scripts/e2e/start-local-backend.sh and on staging) is never removed.
-  producer = await pickProducer(request, {
-    label: `the seeded demo business (slug ${DEMO_SLUG})`,
-    matches: (p) => p.slug === DEMO_SLUG,
-  });
+  // The seed has a stable slug. Fetch just that business rather than paging
+  // the shared directory on every repeat of the desktop and mobile suites.
+  const response = await request.get(`/api/producers/by-slug/${DEMO_SLUG}`);
+  expect(response.status(), `Lookup of seeded business ${DEMO_SLUG}`).toBe(200);
+  const detail: FeedProducer = await response.json();
+  expect(detail.slug).toBe(DEMO_SLUG);
+  expect(detail.id).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+  producer = detail;
 });
 
 // MEH-3529: keep the trace of a failed FIRST attempt (the config records only
