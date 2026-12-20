@@ -1052,6 +1052,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param ← producer.is_test or owner.is_test (MEH-3327)",
     ),
+    ("services/content_notifications.py", "notify_admin_brand_post_failed", "send_email"): (
+        1,
+        NONE,
+        "admin notice; a test business is never queued, so never published (MEH-3327)",
+    ),
     # --- delivery waitlist ---
     ("services/delivery_waitlist.py", "_notify_cities", "send_email"): (
         1,
