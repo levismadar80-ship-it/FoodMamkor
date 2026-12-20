@@ -20,6 +20,8 @@ History:  MEH-4463, 08/12/2026 (Sapir: «מאשרת את ההמלצה תעשה �
           15/12/2026 upgrades (Sapir 8-9/12, Booking-style): the questions
           that decide a filter come first, the card counts «X מתוך Y» from
           `customer_questions_asked`, and «בלי תעודת כשרות» answers kosher.
+          20/12/2026: «יש משהו טבעוני או צמחוני?» (Sapir, from the questions
+          people ask under food posts on Facebook).
 """
 
 from __future__ import annotations
@@ -30,6 +32,9 @@ from typing import Any, Callable, Iterable
 # Categories whose products are not eaten: no kosher, allergen or storage
 # question there.
 NON_FOOD = frozenset({"care", "cosmetics", "candles"})
+# Food that is never vegetarian: no vegan question there. The same slugs as
+# dietary_scope_conflict.NON_VEGETARIAN_CATEGORY_SLUGS.
+NON_VEGETARIAN_FOOD = frozenset({"meat", "fish"})
 
 
 @dataclass(frozen=True)
@@ -74,6 +79,27 @@ def _answered_kosher(p: Any) -> bool:
         getattr(r, "status", None) in ("pending", "approved")
         and getattr(r, "badge_code", None) not in CERT_BADGE_CODES
         for r in getattr(p, "kashrut_requests", None) or []
+    )
+
+
+# The page shows «טבעוני» / «צמחוני» for a business that says some or all of
+# what it sells is, and the site's vegan / vegetarian filters read the
+# product flags (producers.py ?vegetarian, producer_queries.has_vegan_products).
+_DIET_SCOPE_ANSWERS = frozenset({"some", "all"})
+
+
+def _answered_vegan(p: Any) -> bool:
+    """«יש משהו טבעוני או צמחוני?» is answered by the business-wide scope
+    (TagsCard, «חלק» or «הכול») or by one product marked vegan or
+    vegetarian. There is no «none» value: a business with nothing vegan
+    hides the question with «לא רלוונטי לעסק שלנו»."""
+    if getattr(p, "vegan_scope", None) in _DIET_SCOPE_ANSWERS:
+        return True
+    if getattr(p, "vegetarian_scope", None) in _DIET_SCOPE_ANSWERS:
+        return True
+    return any(
+        getattr(x, "is_vegan", False) or getattr(x, "is_vegetarian", False)
+        for x in _product_list(p)
     )
 
 
@@ -147,6 +173,10 @@ QUESTIONS: tuple[Question, ...] = (
         ),
         True,
     ),
+    # 20/12 (Sapir, from the questions under food posts: kosher, vegan,
+    # delivery, location, hours). Hours, location and delivery are already
+    # the «לשפר את העמוד» checklist's own steps; vegan had no place.
+    Question("vegan", None, True),
     Question("prices", None, True),
     # «כמה עולה משלוח» was a real Google query to the site (GSC, 8/12).
     Question("delivery_fee", None, False),
@@ -171,6 +201,7 @@ _ANSWERED: dict[str, Callable[[Any], bool]] = {
     "delivery_fee": _answered_delivery_fee,
     "payment": _answered_payment,
     "allergens": _answered_allergens,
+    "vegan": _answered_vegan,
     "ingredients": _answered_ingredients,
     "storage": _answered_storage,
 }
@@ -186,6 +217,7 @@ QUESTION_TEXT_HE: dict[str, str] = {
     "delivery_fee": "כמה עולה משלוח?",
     "payment": "איך משלמים?",
     "allergens": "יש בזה גלוטן או אגוזים?",
+    "vegan": "יש משהו טבעוני או צמחוני?",
     "ingredients": "ממה זה עשוי?",
     "storage": "איך מאחסנים, ועד מתי זה טוב?",
 }
@@ -228,6 +260,10 @@ def _applies(
     if q.id == "kosher":
         # Asked only when at least one category is food.
         return bool(slugs - NON_FOOD)
+    if q.id == "vegan":
+        # Food other than meat or fish (a dairy, an egg farm or honey can
+        # still be vegetarian).
+        return bool(slugs - NON_FOOD - NON_VEGETARIAN_FOOD)
     if q.categories is None:
         return True
     return bool(slugs & q.categories)

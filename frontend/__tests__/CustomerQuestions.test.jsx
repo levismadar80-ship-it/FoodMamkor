@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463: «שאלות שכדאי לענות עליהן בעמוד». The server sends the missing
@@ -156,6 +156,16 @@ describe("CustomerQuestions", () => {
     fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
     expect(await screen.findByRole("button", { name: PAY })).toBeTruthy();
     expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
+  });
+
+  it("the vegan question (20/12) sits under the filter topic and links to the products", () => {
+    render(<Card producer={producer(["vegan"], [], ["kosher", "allergens", "vegan"])} />);
+    expect(screen.getByText(Q.items.vegan.q)).toBeTruthy();
+    expect(screen.getByText(Q.items.vegan.hint)).toBeTruthy();
+    const topic = screen.getByTestId("customer-questions-topic-filters");
+    expect(within(topic).getByTestId("customer-question-vegan")).toBeTruthy();
+    const link = screen.getByRole("link", { name: new RegExp(Q.answer) });
+    expect(link.getAttribute("href")).toBe("/producer/dashboard/edit#profile-products");
   });
 
   it("an unknown id from a newer server is skipped, not shown as a key", () => {

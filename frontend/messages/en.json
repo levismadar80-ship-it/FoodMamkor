@@ -7416,6 +7416,10 @@
             "q": "Does it contain gluten or nuts?",
             "hint": "Some products don't say whether they contain allergens"
           },
+          "vegan": {
+            "q": "Is there anything vegan or vegetarian?",
+            "hint": "Your page doesn't say yet which products are vegan or vegetarian"
+          },
           "ingredients": {
             "q": "What is it made of?",
             "hint": "Some products have no ingredient list"
@@ -7428,7 +7432,7 @@
         "progress": "Already answered on your page: {done} of {total, plural, one {# question} other {# questions}}",
         "topic_count": "You answered {done} of {total}",
         "topics": {
-          "filters": "Kashrut and allergens",
+          "filters": "Kashrut, allergens, vegan and vegetarian",
           "price": "Price, delivery and payment",
           "product": "About the products"
         },
@@ -7436,6 +7440,7 @@
         "why": {
           "kosher": "When your page says whether you have a kashrut certificate, the business shows in the matching kashrut filter.",
           "allergens": "People sensitive to gluten or nuts see what suits them. A product marked gluten-free shows in the «Gluten-free» filter.",
+          "vegan": "A product marked vegan or vegetarian shows in the matching filter on the site, so people looking for vegan or vegetarian food find you.",
           "prices": "Customers see what it costs before they get in touch.",
           "delivery_fee": "Customers see what delivery costs before they order.",
           "payment": "Customers know how to pay without asking.",
@@ -11624,6 +11629,7 @@
       "add_products": "How do I add products?",
       "q_kosher": "Customers ask «Is it kosher?». How do I answer that on my page?",
       "q_allergens": "Customers ask «Does it contain gluten or nuts?». How do I answer that on my page?",
+      "q_vegan": "Customers ask «Is there anything vegan or vegetarian?». How do I answer that on my page?",
       "q_prices": "Customers ask «How much does it cost?». Can you help me put it on my page?",
       "q_delivery_fee": "Customers ask «How much is delivery?». Can you help me put it on my page?",
       "q_payment": "Customers ask «How do I pay?». Can you help me put it on my page?",

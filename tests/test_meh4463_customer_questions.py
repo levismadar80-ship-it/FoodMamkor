@@ -13,6 +13,9 @@ def product(**kw):
     base = dict(
         price_min=10, price_range=None, variants=[], allergens=["gluten"], may_contain=None,
         no_allergens=False, ingredients="קמח, מים", storage_info="במקרר",
+        # A vegetarian product, so the vegan question is answered unless a
+        # test says otherwise (20/12).
+        is_vegan=False, is_vegetarian=True,
     )
     base.update(kw)
     return NS(**base)
@@ -24,6 +27,7 @@ def business(cats=("bread",), products=None, **kw):
         products=[product()] if products is None else products,
         kashrut_requests=[], kashrut_verified_at=None, payment_info=None,
         offers_delivery=False, delivery_fee=None, free_delivery_above=None, delivery_zones=None, delivery_areas=[],
+        vegan_scope="unknown", vegetarian_scope="unknown",
     )
     base.update(kw)
     return NS(**base)
@@ -58,12 +62,13 @@ def test_asked_counts_answered_and_missing_but_not_dismissed():
 
     b = business(payment_info={"cash": True})
     asked = asked_questions(b)
-    # A bread business: kosher, allergens, prices, payment (no delivery, not
-    # an ingredients/storage category). Payment is answered, still asked.
-    assert asked == ["kosher", "allergens", "prices", "payment"]
+    # A bread business: kosher, allergens, vegan, prices, payment (no
+    # delivery, not an ingredients/storage category). Payment and vegan are
+    # answered, still asked.
+    assert asked == ["kosher", "allergens", "vegan", "prices", "payment"]
     assert missing_questions(b) == ["kosher"]
     b.dismissed_hints = ["question:kosher"]
-    assert asked_questions(b) == ["allergens", "prices", "payment"]
+    assert asked_questions(b) == ["allergens", "vegan", "prices", "payment"]
     assert missing_questions(b) == []
     assert asked_questions(business(kind="organizer")) == []
 
@@ -288,3 +293,48 @@ def test_dismiss_endpoint_needs_a_business_owner(client, db):
     res = client.put("/producers/me/dismissed-hints", json={"key": "question:payment", "dismissed": True},
                      headers=auth_header(consumer))
     assert res.status_code in (401, 403)
+
+
+# 20/12: «יש משהו טבעוני או צמחוני?»
+
+def _not_veg(**kw):
+    return product(**{"is_vegan": False, "is_vegetarian": False, **kw})
+
+
+def test_bakery_with_no_vegan_or_vegetarian_mark_is_asked_vegan_after_allergens():
+    b = business(products=[_not_veg(allergens=None)])
+    assert missing_questions(b) == ["kosher", "allergens", "vegan", "payment"]
+    assert "vegan" not in missing_questions(business())  # control: one vegetarian product
+
+
+def test_one_vegan_product_or_a_business_scope_answers_vegan():
+    assert "vegan" not in missing_questions(business(products=[_not_veg(), _not_veg(is_vegan=True)]))
+    for field in ("vegan_scope", "vegetarian_scope"):
+        for value in ("some", "all"):
+            b = business(products=[_not_veg()], **{field: value})
+            assert "vegan" not in missing_questions(b), (field, value)
+    assert "vegan" in missing_questions(business(products=[_not_veg()]))
+
+
+def test_meat_fish_and_non_food_are_never_asked_vegan():
+    for cats in (("meat",), ("fish",), ("meat", "fish"), ("cosmetics",), ("candles",)):
+        assert "vegan" not in missing_questions(business(cats=cats, products=[_not_veg()])), cats
+    # A butcher that also bakes is asked: the bakery side can be vegetarian.
+    assert "vegan" in missing_questions(business(cats=("meat", "bread"), products=[_not_veg()]))
+    # Dairy, eggs and honey are vegetarian food.
+    assert "vegan" in missing_questions(business(cats=("dairy",), products=[_not_veg()]))
+
+
+def test_vegan_is_not_asked_without_products():
+    from app.services.customer_questions import asked_questions
+
+    assert "vegan" not in asked_questions(business(products=[]))
+
+
+def test_dismissed_vegan_question_leaves_card_and_is_an_allowed_key():
+    from app.services.dismissed_hints import is_allowed_hint
+
+    b = business(products=[_not_veg()])
+    b.dismissed_hints = ["question:vegan"]
+    assert "vegan" not in missing_questions(b)
+    assert is_allowed_hint("question:vegan")

@@ -46,7 +46,7 @@ const EDIT_HUB = "/producer/dashboard/edit";
 /** Topics in importance order: the filter questions first (the server sends
  *  each list in that order too, services/customer_questions.py). */
 export const QUESTION_TOPICS = [
-  { id: "filters", questions: ["kosher", "allergens"] },
+  { id: "filters", questions: ["kosher", "allergens", "vegan"] },
   { id: "price", questions: ["prices", "delivery_fee", "payment"] },
   { id: "product", questions: ["ingredients", "storage"] },
 ];
@@ -58,6 +58,9 @@ export const QUESTION_HREF = {
   delivery_fee: `${EDIT_HUB}#delivery`,
   payment: `${EDIT_HUB}#payment-info`,
   allergens: `${EDIT_HUB}#profile-products`,
+  // A product marked vegan or vegetarian is what puts the business in the
+  // site's filter, so the link goes to the products (20/12).
+  vegan: `${EDIT_HUB}#profile-products`,
   ingredients: `${EDIT_HUB}#profile-products`,
   storage: `${EDIT_HUB}#profile-products`,
 };
