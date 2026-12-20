@@ -455,7 +455,9 @@ export const filtersButton = (shell: Locator) =>
 /** Both widths pick the city in the location dialog (MEH-3080, Sapir 15/12):
  * the phone opens it from the header, desktop from the list panel's row. */
 export async function openCitySearch(page: Page, info: TestInfo) {
-  await page.getByTestId(isDesktop(info) ? "map-bar-location" : "header-discovery-location").click();
+  const location = page.getByTestId(isDesktop(info) ? "map-bar-location" : "header-discovery-location");
+  await expect(location).toBeInViewport();
+  await location.click();
 }
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
 /** A lit service filter, as each layout shows it. Desktop: the row-2 chip is its

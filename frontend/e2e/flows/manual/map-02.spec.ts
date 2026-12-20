@@ -717,6 +717,7 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   await page.goto("/producers");
   // A tap before hydration has no handler yet (MEH-4176, _hydrated.ts).
   await hydrated(page.getByTestId("header-discovery-location"), "the top bar's area button");
+  await expect(page.getByTestId("header-discovery-location")).toBeInViewport();
   await page.getByTestId("header-discovery-location").click();
   const picker = page.getByTestId("home-dialog-fulfillment");
   await picker.getByText("משלוח בלבד", { exact: true }).click();
