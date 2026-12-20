@@ -23,9 +23,11 @@ import { trackEvent } from "@/lib/analytics";
  *   shift = (visualViewport.offsetTop + visualViewport.height) - innerHeight
  *
  * Healthy page: offsetTop 0, heights equal → shift 0, nothing changes. Drifted
- * page: shift > 0 → published as `--vv-shift` on <html>. Layers that opt in
- * with the `vv-pin` class (globals.css) apply `translate: 0 var(--vv-shift)`,
- * which composes with any `transform` they already use.
+ * page: shift > 0 → published as `--vv-shift` on <html>. Every bottom layer
+ * (a `fixed` element with a `bottom-*` class, or the panel of a `fixed inset-0
+ * items-end` backdrop) applies `translate: 0 var(--vv-shift)` by default
+ * (globals.css, MEH-3531); `vv-pin` still does the same for other shapes and
+ * `.vv-pin-exempt` opts out. It composes with any `transform` they use.
  *
  * Where a fixed-bottom layer actually sits is MEASURED, not inferred from
  * `innerHeight` (MEH-3889): a 0-height `position: fixed; bottom: 0` probe is

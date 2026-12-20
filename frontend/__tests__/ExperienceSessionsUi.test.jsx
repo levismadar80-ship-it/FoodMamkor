@@ -303,7 +303,7 @@ describe("RegistrationsList — grouped per date", () => {
     await openList([row(1, { ...d, party_size: 2 }), row(2, { ...d, status: "cancelled" })]);
     expect(titles()).toHaveLength(1);
     expect(titles()[0]).toContain("10:00");
-    expect(titles()[0]).toContain("2 רשומים");
+    expect(titles()[0]).toContain("שני רשומים");
   });
 
   it("many dates → one group each in date order, undated rows last with no title", async () => {

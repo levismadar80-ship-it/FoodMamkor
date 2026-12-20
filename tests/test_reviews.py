@@ -23,6 +23,7 @@ from app.models.models import (
 # external_order are fixed at the beacon) silently leaves the new one uncovered
 # while the suite still reports green.
 from app.routers.producers import _VALID_CONTACT_METHODS
+from app.api_errors import detail_text
 
 
 # ---------------------------------------------------------------------------
@@ -144,7 +145,7 @@ def test_same_category_owner_is_blocked(client, db):
         headers=auth_header(owner),
     )
     assert r.status_code == 403, r.text
-    assert r.json()["detail"] == SAME_CATEGORY_403
+    assert detail_text(r.json()["detail"]) == SAME_CATEGORY_403
     assert db.query(ProducerReview).filter_by(producer_id=target.id).count() == 0
 
 
@@ -164,7 +165,7 @@ def test_shared_secondary_category_is_also_blocked(client, db):
         headers=auth_header(owner),
     )
     assert r.status_code == 403, r.text
-    assert r.json()["detail"] == SAME_CATEGORY_403
+    assert detail_text(r.json()["detail"]) == SAME_CATEGORY_403
 
 
 def test_cross_category_owner_is_allowed(client, db):
@@ -808,7 +809,7 @@ class TestMeh1428ReviewInviteLink:
         reviewer = make_user(db)
         r = self._post(client, producer, reviewer, _mint(producer.id, exp_delta=timedelta(days=-1)))
         assert r.status_code == 403, r.text
-        assert r.json()["detail"] == GATE_403
+        assert detail_text(r.json()["detail"]) == GATE_403
         assert db.query(ProducerReview).filter(ProducerReview.user_id == reviewer.id).count() == 0
 
     def test_token_without_exp_is_403(self, client, db):
@@ -827,7 +828,7 @@ class TestMeh1428ReviewInviteLink:
         forged = _mint(producer.id, key=OctKey.import_key(b"not-the-server-secret-at-all-0000"))
         r = self._post(client, producer, reviewer, forged)
         assert r.status_code == 403, r.text
-        assert r.json()["detail"] == GATE_403
+        assert detail_text(r.json()["detail"]) == GATE_403
 
     def test_wrong_scope_token_is_403(self, client, db):
         """A correctly signed token with another scope (e.g. an access token
@@ -836,7 +837,7 @@ class TestMeh1428ReviewInviteLink:
         reviewer = make_user(db)
         r = self._post(client, producer, reviewer, _mint(producer.id, scope="access"))
         assert r.status_code == 403, r.text
-        assert r.json()["detail"] == GATE_403
+        assert detail_text(r.json()["detail"]) == GATE_403
 
     def test_token_for_other_producer_is_403(self, client, db):
         """A genuine token minted for producer B is a forged claim of contact
@@ -846,7 +847,7 @@ class TestMeh1428ReviewInviteLink:
         reviewer = make_user(db)
         r = self._post(client, producer_a, reviewer, create_review_invite_token(producer_b.id))
         assert r.status_code == 403, r.text
-        assert r.json()["detail"] == GATE_403
+        assert detail_text(r.json()["detail"]) == GATE_403
 
     def test_click_path_still_works_with_click_source(self, client, db):
         """Regression: the pre-MEH-1428 path — a click row, no token — is
@@ -919,7 +920,7 @@ class TestMeh1428ReviewInviteLink:
         owner, _ = self._owner_and_producer(db, status="pending")
         r = client.get("/producers/me/review-link", headers=auth_header(owner))
         assert r.status_code == 403, r.text
-        assert r.json()["detail"] == "קישור לבקשת ביקורת זמין רק לעסק מאושר"
+        assert detail_text(r.json()["detail"]) == "קישור לבקשת ביקורת זמין רק לעסק מאושר"
 
     def test_review_link_requires_producer_role(self, client, db):
         consumer = make_user(db)

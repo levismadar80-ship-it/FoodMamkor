@@ -16,6 +16,7 @@ from app.routers import producer_staff as staff_module
 from app.routers.producer_staff import _LINK_INVALID
 from tests._test_meh3263_order_route__common import Shop, flag_on  # noqa: F401
 from tests.conftest import auth_header, make_user
+from app.api_errors import detail_text
 
 INVITES = "/producers/me/staff"
 ACCEPT = "/staff-invites/accept"
@@ -83,7 +84,7 @@ def test_a_used_link_has_no_preview(client, db, flag_on, mails):
     )
     r = client.post(PREVIEW, json={"token": token})
     assert r.status_code == 404
-    assert r.json()["detail"] == _LINK_INVALID
+    assert detail_text(r.json()["detail"]) == _LINK_INVALID
     assert "used@" not in r.text
 
 
@@ -96,7 +97,7 @@ def test_an_expired_link_has_no_preview(client, db, flag_on, mails):
     db.commit()
     r = client.post(PREVIEW, json={"token": _token(mails)})
     assert r.status_code == 404
-    assert r.json()["detail"] == _LINK_INVALID
+    assert detail_text(r.json()["detail"]) == _LINK_INVALID
 
 
 def test_a_withdrawn_invite_has_no_preview(client, db, flag_on, mails):
@@ -106,13 +107,13 @@ def test_a_withdrawn_invite_has_no_preview(client, db, flag_on, mails):
     assert client.delete(f"{INVITES}/{row_id}", headers=shop.headers).status_code == 204
     r = client.post(PREVIEW, json={"token": _token(mails)})
     assert r.status_code == 404
-    assert r.json()["detail"] == _LINK_INVALID
+    assert detail_text(r.json()["detail"]) == _LINK_INVALID
 
 
 def test_a_made_up_token_has_no_preview(client, db, flag_on, mails):
     r = client.post(PREVIEW, json={"token": "x" * 43})
     assert r.status_code == 404
-    assert r.json()["detail"] == _LINK_INVALID
+    assert detail_text(r.json()["detail"]) == _LINK_INVALID
 
 
 def test_the_wrong_address_refusal_names_the_masked_invited_address(

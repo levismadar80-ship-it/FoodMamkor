@@ -200,7 +200,7 @@ describe("AdminBusinessExperiencesPanel", () => {
 
   it("no owner account: the explanation, and no add button", () => {
     wrap(<AdminBusinessExperiencesPanel producerId="p1" hasOwner={false} />);
-    expect(screen.getByTestId("admin-business-experiences-no-owner").textContent).toBe(A.no_owner);
+    expect(screen.getByTestId("admin-business-experiences-no-owner").textContent).toBe(he.error.api.admin_experience_needs_owner);
     expect(screen.queryByTestId("admin-business-experience-add")).toBeNull();
   });
 
