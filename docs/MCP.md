@@ -203,6 +203,13 @@ schema for each is shown on a key the tool documents, not shown with a
 reason, or in a frozen undecided list that only shrinks (`ACTIVITY_FIELDS` in
 `backend/app/services/mcp_activities.py`,
 `tests/test_meh2109_mcp_activity_parity.py`).
+The same day the agent was given the undecided fields a customer asks about:
+how to sign up for an event or a workshop (`sign_up`), a workshop's minimum
+and whether it is at the host's home or in a public place (`place_kind`; the
+street stays hidden, as on the page), a group buy's allergens, pickup place,
+window and notes, a rescue item's name and why it was left, and a recipe's
+instructions (`tests/test_meh2109_mcp_activity_fields.py`). Still undecided:
+an event's phone, a workshop's meeting list, a group buy's price tiers.
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the

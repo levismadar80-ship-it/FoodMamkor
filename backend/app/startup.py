@@ -1093,6 +1093,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=3 * 3600,
     )
+    # MEH-3327: the approved brand post at its 12:00 slot (production only).
+    from app.services import social_publisher
+
+    social_publisher.register_social_publisher(followup_scheduler)
     # MEH-4089: the nightly duplicate-business scan. Same grace as above: a
     # deploy over the fire time runs it late rather than skipping the night.
     followup_scheduler.add_job(
