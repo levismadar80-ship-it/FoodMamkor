@@ -4,7 +4,6 @@ pair	about_badges.intro
 pair	about_why_local.taste_body
 pair	accessibility.sections.commitment.body
 pair	accessibility.sections.gaps.body
-pair	admin.analytics.agent_usage_hint
 pair	admin.business_events.intro
 pair	admin.business_experiences.intro
 pair	admin.outreach.call_script

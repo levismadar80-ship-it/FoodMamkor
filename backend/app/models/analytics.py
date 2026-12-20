@@ -247,12 +247,13 @@ class ContactClick(Base):
 
 class AgentUsageDaily(Base):
     """How often AI assistants call the site's MCP servers, one row per Israel
-    day × server × (client family | tool) (07/12/2026, refs MEH-2109).
+    day × server × (client family | tool) (07/12/2026, refs MEH-2109), and
+    since 12/12 × (connect family | call "family:tool").
 
     Written by services/agent_usage.py only, read by the admin analytics card.
-    Bounded by construction: `name` is a client family from a fixed list or a
-    tool the server registers, never free text from the request, so a day has
-    a few dozen rows at most.
+    Bounded by construction: `name` is a client family from a fixed list, a
+    tool the server registers, or the two joined, never free text from the
+    request, so a day has a few hundred rows at most.
 
     # DO NOT add a per-request or per-person column: the table's licence to
     #        keep rows with no purge is that it holds counts and nothing else.
