@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
 
 const { failedDownload } = vi.hoisted(() => ({
@@ -17,16 +17,15 @@ vi.mock("lenis", () => failedDownload());
 vi.mock("@/lib/route-memory", () => ({ useTrackRouteLeaves: vi.fn() }));
 
 afterEach(() => {
-  cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 it("keeps the page on native scroll if the desktop Lenis download rejects", async () => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
-  const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+  const requestFrame = vi.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(1);
 
-  const { getByText } = render(
+  render(
     <SmoothScrollProvider>
       <div>scroll content</div>
     </SmoothScrollProvider>,
@@ -35,7 +34,7 @@ it("keeps the page on native scroll if the desktop Lenis download rejects", asyn
 
   expect(failedDownload).toHaveBeenCalledOnce();
   expect(requestFrame).not.toHaveBeenCalled();
-  const content = getByText("scroll content");
+  const content = screen.getByText("scroll content");
   expect(content).toBeInTheDocument();
   const wheel = new WheelEvent("wheel", { bubbles: true, cancelable: true });
   content.dispatchEvent(wheel);
