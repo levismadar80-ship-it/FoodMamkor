@@ -460,6 +460,7 @@ class TestRoutes:
         tomorrow = (morning + DAY).isoformat()
         r = client.put(f"{base}/skips/{tomorrow}", headers=auth_header(shop["owner"]))
         assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "rescue_routine_has_orders_today"
         assert detail_text(r.json()["detail"]) == "יש הזמנות לסל של היום הזה"
         db.refresh(bag)
         db.refresh(shop["location"])
@@ -504,6 +505,7 @@ class TestRoutes:
         url = f"/producers/me/rescue/locations/{shop['location'].id}/schedule"
         r = client.put(url, json=self._body(), headers=auth_header(shop["owner"]))
         assert r.status_code == 422
+        assert r.json()["detail"]["code"] == "rescue_pickup_point_needs_address"
         assert detail_text(r.json()["detail"]) == "נקודת האיסוף צריכה כתובת מדויקת כדי לפרסם סל"
 
     def test_a_window_that_ends_before_it_starts_is_refused(
