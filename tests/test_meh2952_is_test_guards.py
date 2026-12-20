@@ -222,6 +222,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "skips a test business or one whose owner is a test account; not a "
         "public read",
     ),
+    "backend/app/services/social_publisher.py": (
+        1,
+        "MEH-3327: never publish a brand post for a business that left the "
+        "site after the approval (a test business is never queued); not a "
+        "public read",
+    ),
     "backend/app/routers/admin.py": (1, "admin screens and state transitions"),
     "backend/app/services/admin_producer_reads.py": (
         1,
