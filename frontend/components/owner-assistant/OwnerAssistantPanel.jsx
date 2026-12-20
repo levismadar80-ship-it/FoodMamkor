@@ -50,7 +50,7 @@ const DEFAULT_PROMPTS = ["this_screen", "next_step", "fill"];
 /**
  * @typedef {{ role: "user" | "assistant", content: string, draft?: any, products?: any[],
  *   action?: string, done?: string, photos?: import("@/lib/owner-photos").PhotoRow[],
- *   photosAdded?: number, change?: any, changeLine?: string }} OwnerMessage
+ *   photosAdded?: number, change?: any, changeGen?: number, changeLine?: string }} OwnerMessage
  */
 
 /**
@@ -135,6 +135,9 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         products: products?.length ? products : undefined,
         action: action || undefined,
         change: change || undefined,
+        // MEH-2109: the chat this change belongs to, so her late answer to it
+        // is dropped once a new chat has started.
+        changeGen: change ? gen : undefined,
       }]);
     } catch (e) {
       if (gen === generation.current) setError(/** @type {any} */ (e)?.response?.status === 429 ? t("error_rate_limit") : t("error_generic"));
@@ -196,9 +199,8 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, done: kind } : m)));
   };
   // MEH-2109: her answer to a change the assistant prepared, kept in its message.
-  // `gen` is read when the card renders, not when her answer arrives.
-  const settleChangeFor = (/** @type {number} */ index, /** @type {number} */ gen) =>
-    (/** @type {{ ok: boolean, line: string }} */ result) => settleChange(index, result, gen);
+  // `gen` is the chat the message was written in (`changeGen`), not the one
+  // running when her answer arrives.
   const settleChange = (/** @type {number} */ index, /** @type {{ ok: boolean, line: string }} */ result, /** @type {number} */ gen) => {
     // A new chat started while her answer was on its way: that message is gone.
     if (gen !== generation.current) return;
@@ -252,7 +254,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
             </Bubble>
             <OwnerAssistantCard message={m} profile={profile} onDone={(kind) => markDone(i, kind)} onProfile={patchProfile}
               onPhotos={(rows, addedNow) => setPhotos(i, rows, addedNow)} />
-            {m.change && <OwnerAssistantChangeCard change={m.change} onDone={settleChangeFor(i, generation.current)} />}
+            {m.change && <OwnerAssistantChangeCard change={m.change} onDone={(result) => settleChange(i, result, m.changeGen)} />}
             {m.changeLine && (
               <p className="text-xs text-fg-muted" data-testid="owner-assistant-change-line">{m.changeLine}</p>
             )}
