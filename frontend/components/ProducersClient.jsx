@@ -821,6 +821,7 @@ export default function ProducersClient({
     setCityFilter(null);
     dayFilterRef.current = [];
     setDayFilters([]);
+    setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
     setCategoryFilter(next);
     // A new view, like any category selection (MEH-1084) → push, so Back

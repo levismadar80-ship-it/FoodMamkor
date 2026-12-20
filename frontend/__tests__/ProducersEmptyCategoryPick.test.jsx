@@ -236,6 +236,30 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     expect(window.location.search).toBe("?category=7");
   });
 
+  it("a date-only empty state drops its date when escaping into a category", async () => {
+    const date = "2026-12-20";
+    vi.setSystemTime(new Date("2026-12-20T10:00:00Z"));
+    try {
+      params = { order_date: date };
+      window.history.replaceState(null, "", `/producers?order_date=${date}`);
+      stubApi(CATS);
+      render(<ProducersClient {...PROPS} />);
+      await flush();
+
+      expect(producerCalls()[0].order_date).toBe(date);
+      expect(screen.getByText("producers.empty.no_open_on_date")).toBeInTheDocument();
+      fireEvent.click(screen.getAllByTestId("producers-empty-category")[1]);
+      await flush();
+
+      expect(producerCalls().at(-1)).toMatchObject({ category: ["7"] });
+      expect(producerCalls().at(-1)).not.toHaveProperty("order_date");
+      expect(window.location.search).toBe("?category=7");
+      expect(screen.getByText("producers.empty.no_match_filters")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("zero categories: no chip row, the clear-all button is still there", async () => {
     stubApi([]);
     render(<ProducersClient {...PROPS} />);
