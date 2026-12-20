@@ -187,6 +187,11 @@ chat FAB** (`ChatWidget.jsx`); a new bottom-corner float clears it on the
   `right-3` (physical), never `left-3`. Live in `/login` + `/register`.
 - **Leaflet tooltip z-index** — must be `500` (between markers:400 and
   bottom-sheet:600). See Map z-index tokens above.
+- **`dir="ltr"` next to `start-*` / `ms-*` on one element (MEH-4605)** —
+  start and end follow the element's own direction, so the pair lands on
+  the left. Put `dir="ltr"` on what the element holds
+  (`<span className="ms-2"><bdi dir="ltr">…</bdi></span>`).
+  `scripts/checks/ltr-placement-guard.sh` fails the pair.
 
 ---
 

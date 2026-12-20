@@ -19,6 +19,7 @@ from app.models.models import GroupBuyCommit
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_user
 from tests.test_group_buys_api import _make_group_buy, _producer_user
+from app.api_errors import detail_text
 
 WARN = (
     "שתי אי-הגעות בתוך 30 יום חוסמות הצטרפות לקבוצות רכישה חדשות. "
@@ -27,6 +28,12 @@ WARN = (
 BLOCK = (
     "זו אי-ההגעה השנייה ב-30 הימים האחרונים, ולכן כרגע אי אפשר להצטרף "
     "לקבוצות רכישה חדשות."
+)
+
+
+REFUSED = (
+    "כרגע אי אפשר להצטרף: היו שתי אי-הגעות ב-30 הימים האחרונים. "
+    "אם זו טעות, כתבו לנו."
 )
 
 
@@ -188,6 +195,7 @@ class TestMailAndBlock:
         )
         assert r.status_code == 403
         assert r.json()["detail"]["code"] == "group_buy_join_blocked_no_shows"
+        assert detail_text(r.json()["detail"]) == REFUSED
 
     def test_one_no_show_does_not_block(self, client, db, mails):
         producer, owner = _producer_user(db, email="b2-owner@example.com")
@@ -275,7 +283,7 @@ class TestWhenMarkingIsOpen:
         body = self._state(client, owner, gb)
         assert (body["mark_state"], body["can_mark"]) == ("no_window", False)
         r = _no_show(client, owner, gb, c)
-        assert r.status_code == 409 and "קבעו זמן איסוף" in r.json()["detail"]
+        assert r.status_code == 409 and "קבעו זמן איסוף" in detail_text(r.json()["detail"])
         assert mails == []
 
     def test_fourteen_days_after_the_pickup_marking_is_closed(self, client, db, mails):
@@ -322,7 +330,7 @@ class TestWhenMarkingIsOpen:
             headers=auth_header(owner),
         )
         assert r.status_code == 400, r.text
-        assert r.json()["detail"] == "אי אפשר לקבוע זמן איסוף שכבר עבר."
+        assert detail_text(r.json()["detail"]) == "אי אפשר לקבוע זמן איסוף שכבר עבר."
         db.refresh(gb)
         assert gb.pickup_ends_at > utc_now()
 
@@ -362,6 +370,7 @@ class TestCountingEdges:
         r = client.post(f"/group-buys/{g.id}/commit", json={"quantity": 1}, headers=auth_header(buyer))
         assert r.status_code == 403
         assert r.json()["detail"]["code"] == "group_buy_join_blocked_no_shows"
+        assert detail_text(r.json()["detail"]) == REFUSED
 
     def test_no_shows_from_before_the_release_do_not_count(self, client, db, mails):
         producer, _ = _producer_user(db, email="e4-owner@example.com")

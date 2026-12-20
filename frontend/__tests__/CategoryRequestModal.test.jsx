@@ -12,7 +12,7 @@ vi.mock("next-intl", () => ({
       title: "איזו קטגוריה חסרה?",
       name_placeholder: "שם הקטגוריה המוצעת *",
       name_example: "לדוגמה: משקאות מותססים",
-      examples_placeholder: "דוגמאות למוצרים (אופציונלי)",
+      examples_placeholder: "דוגמאות למוצרים (לא חובה)",
       examples_hint: "קומבוצ'ה, קפיר, וואטר קפיר…",
       submit: "שלחי בקשה",
       submit_loading: "שולחת...",
