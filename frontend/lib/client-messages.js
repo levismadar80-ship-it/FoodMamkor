@@ -292,7 +292,7 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whatsapp",
   ],
-  "producers": ["badges", "common", "cuisine", "filter_axes", "filters", "group_buys", "home", "kashrut", "map", "map_category_chips", "opening_hours", "price_unit", "product_variants", "trust"],
+  "producers": ["badges", "cart", "common", "cuisine", "filter_axes", "filters", "group_buys", "home", "kashrut", "map", "map_category_chips", "opening_hours", "price_unit", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],

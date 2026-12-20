@@ -185,7 +185,7 @@ export default function AdminUsersPage() {
       <div className="bg-surface border border-border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack table-stack--compact w-full text-sm">
+          <table className="table-stack--compact w-full text-sm">
             <thead className="bg-background">
               <tr>
                 <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.name")}</th>

@@ -513,6 +513,64 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "group_buy_already_joined": "You have already joined this group buy",
+      "group_buy_approved_business_only": "Only approved businesses can open a group buy",
+      "group_buy_cancel_after_deadline": "You can't cancel after the deadline",
+      "group_buy_closed": "This group buy is already closed",
+      "group_buy_deadline_must_be_future": "The deadline must be in the future",
+      "group_buy_deadline_passed": "The deadline has passed",
+      "group_buy_forbidden": "You don't have permission to change this group buy",
+      "group_buy_full": "The group buy is full",
+      "group_buy_has_room": "There is room in the group, so you can join directly",
+      "group_buy_join_blocked_no_shows": "You can't join right now: there were two no-shows in the last 30 days. If this is a mistake, write to us.",
+      "group_buy_join_not_found": "Join not found",
+      "group_buy_joining_paused": "The business paused joining for this group",
+      "group_buy_last_call_cancel_refused": "In the last 24 hours you can't cancel if it would drop the group below its target",
+      "group_buy_max_below_joined": "{joined_people, plural, one {One person has already joined} other {# people have already joined}}, so the limit can't be lower than that",
+      "group_buy_max_below_target": "The maximum can't be lower than the target ({min_participants} participants)",
+      "group_buy_max_units_below_ordered": "{ordered_units} units have already been ordered, so the limit can't be lower than that",
+      "group_buy_no_show_already_marked": "This order has already been marked",
+      "group_buy_no_show_code_busy": "Try again in a moment",
+      "forbidden": "No permission",
+      "group_buy_not_found": "Group buy not found",
+      "group_buy_not_open": "This group buy is not open for joining",
+      "group_buy_organizer_not_allowed": "Market and event organizers can't open a group buy",
+      "group_buy_owner_not_found": "Business owner not found",
+      "pickup_point_not_found": "Pickup point not found",
+      "group_buy_price_not_below_regular": "The group price must be lower than the regular price",
+      "group_buy_status_change_refused": "The group buy can't be changed to this state",
+      "group_buy_units_left": "Only {units_left} units are left in this group",
+      "group_buy_waitlist_already_joined": "You are already on the waiting list",
+      "group_buy_waitlist_entry_not_found": "Waiting list registration not found",
+      "group_buy_waitlist_full": "The waiting list is full",
+      "rescue_active_bag_exists": "There is already an active bag at this pickup point on this date",
+      "rescue_approved_business_only": "Only an approved business can publish a surprise bag",
+      "rescue_bag_cancelled": "The bag has already been cancelled",
+      "rescue_bag_not_active": "The bag is not active",
+      "rescue_bag_not_found": "Bag not found",
+      "route_not_found": "Not found",
+      "rescue_city_not_open": "Surprise bags aren't open in this locality yet",
+      "rescue_date_in_past": "You can't publish a bag for a date that has passed",
+      "rescue_date_today_or_tomorrow": "You can only publish a bag for today or tomorrow",
+      "rescue_free_cancel_passed": "The free cancellation period has passed",
+      "rescue_handover_pickup_day_only": "You can only hand over the bag on the pickup day",
+      "rescue_already_handed_at": "The bag was already handed over at {handed_at}",
+      "rescue_already_handed": "The bag was already handed over",
+      "rescue_max_two_bags": "You can reserve up to two bags",
+      "rescue_no_show_bag_cancelled": "The bag was cancelled and not sold",
+      "rescue_no_show_exceeds_leftover": "You can mark up to {leftover_bags} uncollected bags",
+      "rescue_not_enough_bags": "Not enough bags left",
+      "rescue_order_not_active": "The order is not active",
+      "rescue_order_not_found": "Order not found",
+      "rescue_pickup_code_failed": "Couldn't issue a pickup code, try again",
+      "rescue_pickup_end_passed": "The pickup end time has already passed",
+      "rescue_pickup_hours_wrong_day": "The pickup hours must be on the bag's day",
+      "rescue_pickup_point_needs_address": "The pickup point needs an exact address to publish a bag",
+      "rescue_pickup_time_passed": "The pickup time has passed",
+      "rescue_reserve_today_tomorrow_only": "You can only reserve bags for today and tomorrow",
+      "rescue_review_after_pickup": "You can rate only after you received the bag",
+      "rescue_routine_has_orders_today": "There are orders for the bag of this day",
+      "rescue_two_uncollected_blocked": "Two bags were not collected, so new bags can't be reserved right now. Write to us.",
       "admin_draft_transfer_too_many_products": "After the transfer the draft would have more than {max_products} products. Delete some first.",
       "admin_business_not_registered_yet": "The business hasn't registered yet",
       "admin_business_not_submitted": "The business is still a draft and hasn't been submitted for review",
@@ -592,7 +650,6 @@
       "text_too_long_plain": "The save did not finish: one of the fields is too long. Shorten it and save again.",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "city_not_served": "The business doesn't deliver to this city",
-      "order_destination_point_not_found": "Pickup point not found",
       "order_destination_not_found": "This address was not found",
       "order_destination_bad_phone": "An Israeli mobile number is needed, for example 050-1234567",
       "order_destination_bad_email": "This email address isn't valid. For example: name@example.com",
@@ -1751,7 +1808,7 @@
       "sample_meta": "Baking · 30 min",
       "notes_needs_revision": "Reviewer note:",
       "notes_rejected": "Rejection reason:",
-      "pending_eta": "Approved within 3 business days — usually sooner",
+      "pending_eta": "We approve within 3 business days, usually sooner",
       "published": "Published on the site",
       "not_published": "Not yet published",
       "edit": "Edit",
@@ -1974,7 +2031,7 @@
         "back": "Back",
         "cancel_title": "Cancel this group buy?",
         "cancel_body": "The group will be removed from the site and cannot be reopened.",
-        "cancel_funded_note": "{count} participants have already joined and are waiting for delivery.",
+        "cancel_funded_note": "{count, plural, one {One join is already waiting for delivery.} other {# joins are already waiting for delivery.}}",
         "cancel_confirm": "Yes, cancel",
         "close_title": "Close this group buy?",
         "close_body": "The group did not reach the minimum by the deadline and will be recorded as cancelled.",
@@ -4379,7 +4436,7 @@
         "until_hint": "We'll create an event for every week, on the same day and time, up to this date.",
         "error_until_after_start": "The last date must be after the event date.",
         "error_too_long": "You can choose up to 26 weeks from the event date.",
-        "created": "Added {count} events, one for each week"
+        "created": "{count, plural, one {Added one event} other {Added # events, one per week}}"
       }
     }
   },
@@ -4404,7 +4461,7 @@
       "status_rejected": "This experience was not approved for publication",
       "just_submitted": "Experience submitted for review! You'll get an email when it's published",
       "just_published": "Experience published and live on the site now",
-      "team_notes": "Team notes:",
+      "team_notes": "Notes from the Mehamakor team:",
       "reason": "Reason:",
       "requirements_title": "What to bring",
       "whatsapp_cta": "Contact host on WhatsApp",
@@ -4457,7 +4514,7 @@
       "location_public": "Public venue",
       "field_city": "City",
       "field_city_placeholder": "Search city…",
-      "field_address": "Address (private — only you and the team see it)",
+      "field_address": "Address (private — only you and the Mehamakor team see it)",
       "field_address_placeholder": "Street, number",
       "field_price": "Price per person (₪)",
       "field_price_hint": "Empty = free",
@@ -4951,6 +5008,10 @@
     }
   },
   "producers": {
+    "card_order_channel": {
+      "whatsapp": "Order on WhatsApp",
+      "website": "Order on the business website"
+    },
     "distance_approx": "⁦about {n} km⁩",
     "breadcrumb": {
       "home": "Home",
@@ -5650,7 +5711,8 @@
       "title": "No time for forms? We'll prepare a draft for you",
       "body": "Send us a link to your Instagram, Google Maps or website. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
       "cta": "Write to us",
-      "cta_own": "Send a link"
+      "cta_own": "Send a link",
+      "hero_cta": "Prepare a draft for me"
     },
     "video": {
       "eyebrow": "A short video",
@@ -5894,7 +5956,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and what is on it, the orders received with the name, city and note given in them (without phone or street address), the reviews customers wrote (without the writer's name) and the figures on visits to the page. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "payments": {
             "label": "Payments:",
@@ -6665,7 +6727,7 @@
         },
         "s5": "The address, a minimum number of participants and cancelling a date",
         "s6": {
-          "i0": "Address. It stays with you and your team, and people who sign up get it after they register.",
+          "i0": "Address. It stays with you and the Mehamakor team, and people who sign up get it after they register.",
           "i1": "You can also set a minimum number of participants for the meeting to go ahead. A free meeting? Leave the price empty.",
           "i2": "For an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, open the ⋮ menu next to it in your events list and choose «Cancel».",
           "i3": "When someone signs up, it shows under «Waiting for you» in the overview."
@@ -7002,12 +7064,12 @@
       "changes_requested": {
         "title": "One detail left to complete",
         "cta": "Complete the details",
-        "aria": "Completion request from the team",
+        "aria": "Completion request from the Mehamakor team",
         "resubmit_cta": "I'm done — send for review",
         "resubmit_sending": "Sending…",
         "resubmit_error": "Couldn't send. Please try again.",
         "sent_title": "Sent for review",
-        "sent_body": "Your details were sent — we'll update you after the team reviews them."
+        "sent_body": "Your details were sent — we'll update you after the Mehamakor team reviews them."
       },
       "greeting": "Hi {name}",
       "welcome_subtitle": "Welcome to managing <business>{name}</business>",
@@ -7962,13 +8024,13 @@
       "name_change": {
         "heading": "Change business name",
         "accordion_summary": "Request a change to the name shown on the site",
-        "intro": "The new name appears on the site only after our team approves it. Until then the current name stays.",
+        "intro": "The new name appears on the site only after the Mehamakor team approves it. Until then the current name stays.",
         "current_label": "Current name",
         "requested_label": "Requested name",
         "requested_where": "Will appear on the business page, card and search — after approval",
         "requested_placeholder": "e.g. Lehem VeZman Bakery",
         "reason_label": "Reason (optional)",
-        "reason_where": "Visible to the team only, never shown on the site",
+        "reason_where": "Visible only to the Mehamakor team, never shown on the site",
         "reason_placeholder": "e.g. fixing a typo from registration",
         "same_name_hint": "The requested name is the same as the current one.",
         "submit_cta": "Send name-change request",
@@ -10424,12 +10486,12 @@
       "offline_label": "Signed up outside the site",
       "load_error": "Couldn't load the list.",
       "waitlist": "Waitlist ({count})",
-      "party": "{count} people",
+      "party": "{count, plural, one {1 person} other {# people}}",
       "attendance": "Did they come",
       "attended": "Came",
       "no_show": "Didn't come",
       "attendance_error": "Couldn't save. Try again.",
-      "session_group": "{date}, {time} · {count} signed up",
+      "session_group": "{date}, {time} · {count, plural, one {# signed up} other {# signed up}}",
       "interested": "Waiting for a date ({count})"
     },
     "cta": {
@@ -11698,14 +11760,13 @@
   "mcp_docs": {
     "meta_title": "Mehamakor for AI assistants (MCP)",
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
-    "heading": "Mehamakor inside Claude and ChatGPT",
+    "heading": "Mehamakor inside {assistants}",
     "install": {
       "title": "One-click install",
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",
       "note": "The editor opens with the server's URL and asks you to confirm before adding it."
     },
-    "heading": "Mehamakor inside {assistants}",
     "sections": {
       "about": {
         "title": "What it is",
@@ -11784,8 +11845,8 @@
     "login_body": "To approve, sign in to your business account on Mehamakor.",
     "login_cta": "Sign in to the business",
     "can_heading": "What the connection allows",
-    "scope_read": "Read your page details and products",
-    "scope_write": "Update your page and products for you. Every change goes through the same check as in the dashboard.",
+    "scope_read": "Read what is on your page (details, contact details, hours, products, events, workshops, group buys, surprise bags and recipes), your orders, your reviews and the figures on visits to your page",
+    "scope_write": "Update for you your page, contact details and hours. Update and delete products and recipes. Update and cancel events, workshops, group buys and surprise bags. Open and close new orders, confirm, decline or change orders, and reply to reviews. Customers affected by a cancellation are notified. Every change goes through the same check as a change you make yourself on the site.",
     "ends_note": "The connection ends when you change your password or sign out of all devices.",
     "account_note": "Signed in as {email}",
     "return_note": "After you approve, you'll go back to {host}.",
