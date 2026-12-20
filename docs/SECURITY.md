@@ -242,6 +242,13 @@ def delete_listing(
 
 Additional notes:
 
+- **One test over every write route (20/12/2026):**
+  `tests/test_write_routes_use_caller.py` walks the mounted app and fails when a
+  signed-in, non-admin write route with an id in its path never compares or
+  passes the caller (and has no ownership dependency). It is a floor, not proof
+  the comparison is right; an id in the request body is not covered. 78 routes
+  in scope on 20/12, none missing. A route that may skip the caller goes in its
+  `EXEMPT` list with a reason.
 - **`POST /producers` historical gap:** this endpoint was public
   until April 2026 — anyone could create a pending producer row with
   no user association. Fixed in `feature/fix-producers-post-auth`
