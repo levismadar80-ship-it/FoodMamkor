@@ -36,13 +36,25 @@ import { trackEvent } from "@/lib/analytics";
  * @param {string} props.href
  * @param {string} [props.className]
  * @param {import("react").ReactNode} props.children
+ * @param {boolean} [props.hideForProducer] Hide signup-only secondary actions for owners.
  * @param {string} [props.trackPlacement]
  * @param {(e: import("react").MouseEvent) => void} [props.onClick]
  * @param {any} [props.rest]
  */
-export default function BusinessCtaLink({ href, className, children, trackPlacement, onClick, ...rest }) {
+export default function BusinessCtaLink({ href, className, children, trackPlacement, onClick, hideForProducer = false, ...rest }) {
   const { user, loading } = useAuth();
   const t = useTranslations("account.menu");
+
+  // Signup-only secondary action (hideForProducer): its guest version is in
+  // the first frame, so for an owner or admin it keeps its box but hides,
+  // instead of leaving and moving everything under it (CLS, review 19/12).
+  if (hideForProducer && !loading && (user?.role === "admin" || user?.role === "producer")) {
+    return (
+      <span aria-hidden="true" className={`${className ?? ""} invisible`.trim()} data-testid={rest["data-testid"]}>
+        {children}
+      </span>
+    );
+  }
 
   // Admin: no business CTA at all — admins register from a separate account.
   if (!loading && user?.role === "admin") return null;
