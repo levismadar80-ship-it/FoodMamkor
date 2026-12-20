@@ -157,6 +157,10 @@ def send_morning_digest(db: Session, *, now: datetime | None = None) -> int:
     from app.services.draft_reminder import reminder_lines
 
     sections[CHECK].extend(reminder_lines(db, now=now))
+    # MEH-3327: today's brand post, waiting for her «כן».
+    from app.services.social_post_queue import israel_date_of, todays_post_lines
+
+    sections[APPROVE].extend(todays_post_lines(db, today=israel_date_of(now)))
     count = sum(len(v) for v in sections.values())
     if count == 0:
         db.rollback()

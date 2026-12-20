@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from tests import test_meh3263_order_route as route
 from tests._test_meh3263_order_route__common import Shop, send
+from app.api_errors import detail_text
 
 flag_on = route.flag_on
 sent = route.sent
@@ -70,7 +71,7 @@ def test_an_order_outside_the_hours_is_refused_and_inside_goes_through(client, d
     _breakfast(client, shop)
     late = send(client, shop, sent, slot_start=_slot_at(client, shop, 15))
     assert late.status_code == 409, late.text
-    assert "מוגש רק בין 08:00 ל-12:00" in late.json()["detail"]
+    assert "מוגש רק בין 08:00 ל-12:00" in detail_text(late.json()["detail"])
     early = send(client, shop, sent, slot_start=_slot_at(client, shop, 9))
     assert early.status_code in (200, 201), early.text
 

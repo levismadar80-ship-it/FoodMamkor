@@ -8,9 +8,12 @@ route, and read the field back the way an MCP client reads it.
 from datetime import timedelta
 from decimal import Decimal
 
+import pytest
 from app.models import Product
-
+from app.models.events import Registration
+from app.schemas.producer import ProducerUpdate
 from app.utils.clock import utc_now
+
 from tests.test_meh2109_mcp_activities import (
     SITE,
     _bag,
@@ -145,6 +148,72 @@ def test_whatsapp_or_phone_sign_up_gives_the_business_number(client, db):
     assert rows["טעימה"]["sign_up"]["phone"] is None
 
 
+@pytest.mark.parametrize("kind", ["events", "experiences"])
+@pytest.mark.parametrize(
+    ("phone", "full", "expected_method", "expected_phone"),
+    [
+        ("0501234567", False, "whatsapp", "0501234567"),
+        ("04-8123456", False, "phone", "04-8123456"),
+        # The producer write projection preserves a stray leading plus.
+        ("+0501234567", False, "whatsapp", "+0501234567"),
+        # Historical unprojected rows count extension digits just like the page.
+        ("0501234567 ext 42", False, "phone", "0501234567 ext 42"),
+        ("+972501234567", False, "whatsapp", "+972501234567"),
+        ("00972501234567", False, "whatsapp", "00972501234567"),
+        ("invalid", False, "whatsapp", None),
+        ("0501234567", True, "whatsapp", None),
+    ],
+)
+def test_signup_phone_follows_public_action(
+    client, db, kind, phone, full, expected_method, expected_phone
+):
+    business = _business(db, "עסק לבדיקה", "signup-test")
+    if phone.startswith("+0"):
+        # A reachable row: the owner can edit the business phone without
+        # changing an existing activity's configured registration method.
+        assert ProducerUpdate(phone=phone).phone == phone
+    business.phone = phone
+    db.commit()
+    if kind == "events":
+        ev = _event(
+            db,
+            business,
+            "אירוע לבדיקה",
+            registration_method="whatsapp",
+            max_participants=1,
+        )
+        if full:
+            db.add(
+                Registration(
+                    event_id=ev.id,
+                    name="Test",
+                    phone="0000000000",
+                    email="test@example.com",
+                    cancel_token="synthetic-test-token",
+                )
+            )
+            db.commit()
+    else:
+        host = _host(db, business, "signup-test@example.com")
+        _experience(
+            db,
+            host,
+            "חוויה לבדיקה",
+            registration_method="whatsapp",
+            max_participants=1,
+            participants_count=int(full),
+        )
+
+    row = _ok(client, f"search_{kind}")["results"][0]
+
+    assert row["spots_left"] == (0 if full else 1)
+    assert row["sign_up"] == {
+        "method": expected_method,
+        "url": None,
+        "phone": expected_phone,
+    }
+
+
 def test_course_gives_its_meetings(client, db):
     host = _host(db, _business(db, "בית ספר לאפייה", "baking-school"), "c@example.com")
     first = utc_now().date() + timedelta(days=10)
@@ -201,10 +270,13 @@ def test_recipe_names_the_products_its_page_links(client, db):
     recipe = _recipe(db, live, "לחם שיפון")
     shown = Product(producer_id=live.id, name="קמח שיפון", price_min=Decimal("20"))
     draft = Product(producer_id=live.id, name="מחמצת", is_draft=True)
-    recipe.products.extend([shown, draft])
+    hidden = Product(
+        producer_id=live.id, name="מוצר מוסתר", hidden_by_admin_at=utc_now()
+    )
+    recipe.products.extend([shown, draft, hidden])
     db.commit()
 
     row = _ok(client, "search_recipes")["results"][0]
 
-    # A draft product has no public card, so the page does not link it.
+    # A draft or admin-hidden product has no public card, so the page does not link it.
     assert row["products"] == ["קמח שיפון"]
