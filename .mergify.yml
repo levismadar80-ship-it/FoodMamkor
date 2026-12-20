@@ -1,45 +1,144 @@
-# Merge queue for staging (MEH-4440, Sapir 08/12/2026).
+# Staging merge queue (MEH-4440). Batches since 13/12/2026 (Sapir, «מאשרת.
+# הכל»; again 16/12, «אני רוצה פתרון שורשי»).
 #
 # A thread that finished a PR (gates green, rule-5a reviewer done, evidence
-# lines in the body) adds the label `merge-queue`. Mergify then merges it into
-# staging on its own, one PR at a time, in the order they were queued. This
-# replaces the manual merge train.
+# lines in the body) adds the label `merge-queue`, last. Mergify queues it on
+# its own once the queue_conditions below are green (auto-queue, see
+# merge_protections_settings at the end; 18/12, Topaz: no more ticking the
+# "Queue this pull request" box by hand) and merges it into staging.
 #
-# Checks run IN PLACE: batch_size 1 + max_parallel_checks 1, so Mergify never
-# opens draft PRs or mergify/* branches. Both would be red here by design:
-# pr-checks.yml skips every leg on a draft (MEH-4226, MEH-4178), and the
-# Branch name gate allows feature/*, levismadar80/* and dependabot/* only.
+# TWO DOORS, TWO CHECK LISTS
+# - queue_conditions are read on the queued PR itself. Every required check
+#   must be green there, including the guard job itself: a cancelled Repo
+#   guards job once produced a green summary (#6691), and the body guards
+#   (evidence lines) can only be read on the PR that has the body.
+# - merge_conditions are read on the batch: up to 5 queued PRs tested
+#   together, once, on one draft PR from a mergify/merge-queue/* branch. The
+#   full E2E runs there (rule 40), so nothing reaches staging without it. A
+#   red batch is split until the PR that broke it is found; that PR leaves
+#   the queue and the rest merge. Staging health is read at both doors: a
+#   batch does not merge into a staging that went red after its PRs queued
+#   (rule 41).
+#
+# The batch PR needs docs/ci/merge-queue-batches.patch.md applied (the
+# workflows run their legs on mergify/merge-queue/* drafts and the Branch
+# name gate allows the branch). The body guards skip mergify/merge-queue/*,
+# as they skip release PRs: each member's body was checked at the first door.
+# Without the patch every batch is red (#6690 on 16/12: Branch name gate).
 #
 # What the queue does NOT do: resolve a text conflict. A conflicting PR leaves
 # the queue; its own thread merges staging into it and pushes once.
 # Release PRs (staging -> main) are out of scope: base=staging only.
+#
+# DOCS-ONLY (Topaz 18/12, Anthropic's 16/12 guide: review by risk). A PR
+# whose every changed file is plain documentation is queued with no
+# merge-queue label, once every queue_condition check is green. "Plain
+# documentation" is an allowlist, nothing else: README.md, HANDOFF.md,
+# docs/CHANGELOG.md, and *.md under docs/features, docs/audits, docs/reports,
+# docs/research and docs/INCIDENTS (never a CLAUDE.md, AGENTS.md or SKILL.md
+# there). Not docs-only, so unchanged: CLAUDE.md, AGENTS.md, SECURITY.md,
+# .claude/, .github/, .mergify.yml, docs/decisions, docs/ci, docs/CONTEXT.md,
+# docs/STANDING_RULES.md, docs/RELEASE_CHECKLIST.md, runbooks and any config.
+# do-not-merge, draft and the E2E gate on the batch still apply.
 
 queue_rules:
   - name: staging
     queue_conditions:
       - base=staging
       - -draft
-      - label=merge-queue
+      - or:
+          - label=merge-queue
+          - and:  # docs-only PR (DOCS-ONLY below)
+              - '#files>0'
+              - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
       - label!=do-not-merge
-    merge_conditions:
-      # The three checks the protect-staging ruleset requires. «Staging health»
-      # is a commit status; Mergify's check-success matches statuses too.
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
       - check-success=Staging health
+      - check-success=@github-actions/Repo guards
+      # `PR screenshots` (.github/workflows/pr-screenshots.yml) is NOT a
+      # queue condition yet (review on #6820, 19/12/2026): it becomes one in
+      # a follow-up PR, after a pilot on an ordinary UI PR and a backfill of
+      # the open ones. Until then rule 23's `Screenshots:` link stays the gate.
+    merge_conditions:
+      - check-success=Staging health
+      - check-success=CI gate (required)
+      - check-success=Deploy gate (required)
+      - check-success=E2E gate
+      - check-success=@github-actions/Repo guards
     merge_method: squash
-    batch_size: 1
+    # Sapir 19/12: batches grow with the queue (Mergify's dynamic batching):
+    # 2 PRs when it is quiet, so a red batch splits fast; up to 5 when it backs up.
+    batch_size:
+      min: 2
+      max: 5
+    batch_max_wait_time: 5 min
+    max_checks_retries: 0
 
+## Label automation applies only if the Workflow Automation product is enabled.
+## It is not, so the auto-queue below (Merge Protections) does the queueing;
+## this rule stays as a fallback and queues into the same queue.
 pull_request_rules:
   - name: queue PRs labeled merge-queue
     conditions:
       - base=staging
-      - label=merge-queue
+      - or:
+          - label=merge-queue
+          - and:  # docs-only PR (DOCS-ONLY below)
+              - '#files>0'
+              - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
     actions:
       queue:
         name: staging
+  # Sapir 19/12: once a PR is queued, the queue runs the full E2E before the
+  # merge (rule 40), so a run-e2e label only reruns it on every push.
+  - name: drop run-e2e from queued PRs
+    conditions:
+      - base=staging
+      - label=merge-queue
+      - label=run-e2e
+    actions:
+      label:
+        remove:
+          - run-e2e
 
 merge_queue:
-  # One PR at a time: one push to staging = one full E2E run, and the account
-  # has a 20-job cap (one self-hosted runner once the repo is private).
-  max_parallel_checks: 1
+  # Sapir 19/12: three batches tested side by side, so one failing batch no
+  # longer holds the next. One batch = one full E2E run and the account has a
+  # 20-job cap (one self-hosted runner once the repo is private): past the cap
+  # the extra batches wait for runners, they do not fail.
+  mode: serial
+  max_parallel_checks: 3
+  # Suppress queue-control and status-comment churn; queue checks and the
+  # dashboard still expose batch membership, checks and outcomes (MEH-4467).
+  queue_controls_comment: false
+  status_comments: none
+
+# AUTO-QUEUE (replaces the removed `autoqueue` option, Mergify 21/10/2026).
+# Needs the Merge Protections product turned on for this repo in the Mergify
+# dashboard. A PR that matches these conditions is queued by Mergify itself,
+# but only once the staging queue_conditions above also pass: every required
+# check green, not a draft, no do-not-merge. So a red, held or conflicting PR
+# stays out, and a PR without the merge-queue label is never touched.
+# Production (staging -> main) is not affected: base=staging only.
+merge_protections_settings:
+  auto_merge_conditions:
+    - base = staging
+    - or:
+        - label = merge-queue
+        - and:  # docs-only PR (DOCS-ONLY below)
+            - '#files > 0'
+            - '-files~=^(?!(?:README\.md|HANDOFF\.md|docs/CHANGELOG\.md|docs/(?:features|audits|reports|research|INCIDENTS)/(?:[^/\s]+/)*(?!(?:CLAUDE|AGENTS|SKILL)\.md$)[^/\s]+\.md)$)'
+    - label != do-not-merge
+    - -draft
+
+# STAGING FIXES FIRST (18/12, Topaz: «תמנע מראש»). When staging itself is red,
+# every batch fails on the same test until the fix lands, and a fix that waits
+# behind those batches costs hours (#6826 waited behind #6838 on 18/12). A PR
+# with the label `staging-fix` goes to the front of the queue; it still needs
+# every queue and merge condition above, so nothing skips a check.
+priority_rules:
+  - name: staging fixes jump the queue
+    conditions:
+      - label=staging-fix
+    priority: high

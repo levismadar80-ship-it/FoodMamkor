@@ -17,6 +17,7 @@
  *           MEH-3442, MEH-3444, MEH-3445, MEH-1472 history kept in place).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { chipIcon } from "@/lib/chip-icons";
@@ -26,8 +27,10 @@ import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/Pr
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import ProductCostFields, { hasCost, hasCostError } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import SHARED from "@/lib/server-constants.json";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -178,7 +181,7 @@ function DietDefinitions({ id, tForm }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2">
-      <button
+      <Pressable
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -187,7 +190,7 @@ function DietDefinitions({ id, tForm }) {
       >
         {tForm("diet_definitions_cta")}
         {open ? <CaretUp size={14} aria-hidden="true" /> : <CaretDown size={14} aria-hidden="true" />}
-      </button>
+      </Pressable>
       {open && (
         <dl id={id} className="mt-2 space-y-1.5 text-xs text-fg-muted">
           {DIET_DEFINITION_KEYS.map((key) => (
@@ -221,7 +224,7 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
           id={`${idPrefix}-ingredients`}
           data-testid="product-ingredients-input"
           rows={2}
-          maxLength={2000}
+          {...serverTextLimit(SHARED.description_max)}
           value={ingredients}
           placeholder={tForm("ingredients_placeholder")}
           onChange={(e) => onIngredients(e.target.value)}
@@ -287,7 +290,7 @@ function AllergenDetailFields({ idPrefix, form, onChange, tForm }) {
           data-testid={`product-${d.column.replace("_", "-")}-input`}
           size="sm"
           label={tForm(`${d.key}_label`)}
-          maxLength={80}
+          {...serverTextLimit(SHARED.field_max.ProductCreate[d.column])}
           value={form[d.column] || ""}
           placeholder={tForm(`${d.key}_placeholder`)}
           onChange={(e) => onChange(d.column, e.target.value)}
@@ -310,7 +313,7 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
         id={`${idPrefix}-storage`}
         data-testid="product-storage-input"
         rows={2}
-        maxLength={300}
+        {...serverTextLimit(SHARED.field_max.ProductCreate.storage_info)}
         value={value}
         placeholder={tForm("storage_placeholder")}
         onChange={(e) => onChange(e.target.value)}
@@ -351,7 +354,7 @@ function DietChip({ label, pressed, onToggle, iconKey }) {
   // FilterSheet. Wrapped aria-hidden so the label remains the accessible name.
   const icon = iconKey ? chipIcon(iconKey) : null;
   return (
-    <button
+    <Pressable
       type="button"
       onClick={onToggle}
       aria-pressed={pressed}
@@ -364,6 +367,6 @@ function DietChip({ label, pressed, onToggle, iconKey }) {
     >
       {icon && <span aria-hidden="true">{icon}</span>}
       {label}
-    </button>
+    </Pressable>
   );
 }

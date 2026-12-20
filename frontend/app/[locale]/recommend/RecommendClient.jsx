@@ -34,11 +34,13 @@
  * enforces the same rule (422), so disabling JS does not bypass it.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
@@ -51,6 +53,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
+import SHARED from "@/lib/server-constants.json";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -224,13 +227,16 @@ export default function RecommendClient() {
               still falls through to the server's 422 — the same behaviour
               every other CitySearch form in the repo has. Not changed here;
               it would mean editing the canonical component. */}
+          {/* MEH-4467: the form is about ANOTHER business (name, city, phone, Instagram);
+              the visitor's own name field sets autoComplete="name" and wins. */}
+          <AutofillScope>
           <form onSubmit={handleSubmit} data-testid="recommend-form" data-chat-hide="">
             <Input
               id="recommend-name"
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              maxLength={200}
+              {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.name)}
               required
             />
 
@@ -260,7 +266,7 @@ export default function RecommendClient() {
                 label={t("field_instagram_label")}
                 value={form.instagram}
                 onChange={set("instagram")}
-                maxLength={100}
+                maxLength={SHARED.instagram_max}
               />
               <div className="mt-3">
                 <Input
@@ -278,7 +284,7 @@ export default function RecommendClient() {
                   label={t("field_website_label")}
                   value={form.website}
                   onChange={set("website")}
-                  maxLength={200}
+                  maxLength={SHARED.field_max.BusinessSuggestionCreate.website}
                 />
               </div>
               {/* The rule is about the GROUP — any one of the three satisfies
@@ -306,7 +312,7 @@ export default function RecommendClient() {
                 label={t("field_reason_label")}
                 value={form.reason}
                 onChange={set("reason")}
-                maxLength={1000}
+                {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.reason)}
               />
             </div>
             <div className="mt-4">
@@ -316,7 +322,7 @@ export default function RecommendClient() {
                 label={t("field_suggester_name_label")}
                 value={form.suggester_name}
                 onChange={set("suggester_name")}
-                maxLength={100}
+                {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.suggester_name)}
               />
             </div>
             {/* MEH-2642 (Sapir 14/11, option 2): no email field. A typed
@@ -374,6 +380,7 @@ export default function RecommendClient() {
 
             <PrivacyNotice />
           </form>
+          </AutofillScope>
           <ShareClient />
         </div>
       </div>

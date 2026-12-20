@@ -2,6 +2,8 @@
 "use client";
 
 import SeedMark from "@/components/brand/SeedMark";
+import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
 import { useState, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
@@ -12,12 +14,14 @@ import FavoriteButton from "./FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import ShareButton from "./ShareButton";
 import VideoChip from "./VideoChip"; // MEH-339
-import Lightbox from "./Lightbox";
+// MEH-4467: opens only after a tap, so its code loads then.
+// REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
+const Lightbox = dynamic(optionalChunk(() => import("./Lightbox"), "Lightbox"), { ssr: false });
 import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
 // BadgeRow's hero chip cannot drift apart on the same page.
 import { getVerifiedPopoverBody } from "./BadgeRow";
-import { optimizeCloudinary } from "@/lib/cloudinary";
+import { previewPhotoUrl } from "@/lib/cloudinary";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -36,18 +40,16 @@ export function carouselSlides(current, count) {
 }
 
 /**
- * A small copy (320px, our R2 copy when one exists) painted behind the
- * hero while the full photo loads, so the slot shows the photo softly at
- * once instead of an empty sand box (LQIP — the placeholder pattern of
- * next/image `placeholder="blur"` and Cloudinary's «image loading
- * reloaded»). Load jumps 04/12.
+ * A small copy (320px, our R2 copy) painted behind the hero while the full
+ * photo loads, so the slot shows the photo softly at once instead of an empty
+ * sand box (LQIP; lib/cloudinary.js previewPhotoUrl, shared with
+ * ProducerCard). Load jumps 04/12.
  * @param {string | undefined} src @returns {Record<string, string> | undefined}
  */
 function previewBackground(src) {
-  const small = optimizeCloudinary(src, { width: 320 });
-  // Not one of our uploads (no smaller copy to ask for) → no preview: the
-  // original itself would be the "small" file.
-  if (!small || typeof small !== "string" || small === src) return undefined;
+  const small = previewPhotoUrl(src);
+  // No R2 copy (an outside photo) → no preview.
+  if (!small) return;
   return { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" };
 }
 
@@ -271,7 +273,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             (this arm returns early), so only ONE heart mounts per render.
             MEH-2671: top-end corner, order heart → share → bell. */}
         {producerId && (
-          <div className="absolute top-3 end-3 z-10 lg:hidden flex items-center gap-2">
+          <div className="absolute top-3 end-3 z-10 lg:hidden flex items-center gap-1">
             {/* MEH-2916: the phone's hero heart and share are the mobile twins
                 of the desktop row in ProducerHeader, and come out for the same
                 reason in the owner's preview — a shared link 404s for the
@@ -473,7 +475,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         components/ui/overlay-icon-button.js — a 32px face in a 44px hit area (MEH-3115) —
         so they match by construction rather than by copied class strings. */}
     {producerId && (
-      <div className="absolute top-3 end-3 z-20 lg:hidden flex items-center gap-2">
+      <div className="absolute top-3 end-3 z-20 lg:hidden flex items-center gap-1">
         {/* MEH-2964: the IMAGED arm's copy of the hero actions. The imageless
             arm above was gated when the preview shipped (MEH-2916) and this
             one was not — that card's probe fixture had `images: []`, so only

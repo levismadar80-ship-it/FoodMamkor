@@ -49,7 +49,7 @@ const goldenProject = defineGoldenProject(process.argv, typeof process.send === 
       {
         name: GOLDEN_PROJECT,
         testMatch: /[\\/]e2e[\\/]golden[\\/].+\.spec\.ts$/,
-        // One persona at a time, in file order (01-g1 … 07-a1): logins stay
+        // One persona at a time, in file order (01-g1 … 07-a1, then 08 sweep and privacy): logins stay
         // serial against the 5/minute per-IP limit, and a later file may read
         // what an earlier persona's walk proved exists.
         fullyParallel: false,
@@ -89,6 +89,9 @@ export default defineConfig({
   // runner-generated via .github/workflows/vrt-update.yml (workflow_dispatch).
   testMatch: ["e2e/flows/**/*.spec.ts", "e2e/visual/**/*.spec.ts"],
   fullyParallel: true,
+  // Playwright best practices (MEH-4707): a stray test.only must fail CI, not
+  // quietly run one test and skip the rest of the suite.
+  forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : undefined,
  reporter: process.env.CI

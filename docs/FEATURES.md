@@ -41,6 +41,7 @@ left in v1" vs "what's planned for v2".
 | `/producers/region/[region]` | SEO landing page: businesses located in one region, from 5 (MEH-4406) |
 | `/producers/diet/[dietSlug]` | SEO landing page: businesses by diet (vegan, gluten-free …) |
 | `/producers/holiday/[holidaySlug]` | SEO landing page per holiday, same URL every year (MEH-4285) |
+| `/producers/season` | «מה בעונה עכשיו»: in-season businesses, recipes, every holiday page, the owners' guide (MEH-4406) |
 | `/[slug]` | Business page (canonical vanity URL): about, products, order/contact, delivery checker, reviews, events, recipes, mini-map |
 | `/[slug]/recipes/[recipe_id]` | A business's recipe, with servings scaler and ingredient checklist |
 | `/producer/[id]` | Business page by id (legacy entry; same component as `/[slug]`). A business with a slug answers a 308 to `/{slug}` (MEH-3708); `?preview=1` keeps the id page |
@@ -56,6 +57,7 @@ left in v1" vs "what's planned for v2".
 | `/group-buys/[id]` | Group buy page |
 | `/organizers/[slug]` | Public page of a markets / events organizer and their events |
 | `/recommend` | «המליצו על בית עסק» — suggest a business (goes to the outreach pipeline) |
+| `/categories` | All categories under their six department groups, tiles with a business count (MEH-4615) |
 
 ### Visitors — account
 
@@ -68,6 +70,7 @@ left in v1" vs "what's planned for v2".
 | `/verify-email` | Email verification landing |
 | `/account-deleted` | Landing after an account is deleted (MEH-3248) |
 | `/favorites` | Saved businesses and items, with alert preferences (new events, group buys, rescue bags) |
+| `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (photo, − n + stepper, total, how much is missing to the business's minimum, «להמשך ההזמנה» to the business page, «לרוקן»). Reached from the shopping-bag icon in the header (count badge); noindex |
 | `/my-group-buys` | MEH-3609 page; since MEH-3698 a redirect to `/my-orders`, where group buys are listed. Not in the menus |
 | `/my-orders` | MEH-3525 · MEH-3698: one list of the signed-in buyer's product orders, group buys and surprise bags, «פעילות» then «קודמות»; each row shows the business's photo, what was ordered, business and date, a kind tag and a status pill (MEH-4066); each row opens that item's page. In the account menus only for someone with at least one |
 | `/messages` | Messages between visitors and businesses |
@@ -97,7 +100,8 @@ left in v1" vs "what's planned for v2".
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
 | `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
-| `/join/check` | Free presence check for business owners: 8 questions, a score, what Mehamakor fills in (MEH-4407) |
+| `/join/check` | Free presence check for business owners: 10 questions, a score, what Mehamakor fills in (MEH-4407) |
+| `/join/check/s/[score]` | The shared link of a presence-check result: the same check, with a preview image of the score (MEH-4407 v2, noindex) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
 | `/claim` | Claim an existing business page (after the token step) |
@@ -174,6 +178,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/billing` | Billing: per-business results against the ADR-042 threshold (MEH-3180) |
 | `/admin/audit-log` | Admin audit log: who changed what in the admin area (MEH-3306, #4771) |
 | `/admin/copy` | Site copy: every string in `he.json` by group, with the screens that read it, search and a screen filter; read only (MEH-3672) |
+| `/admin/ai-visibility` | AI-visibility test: start a run of customer questions in Gemini and Claude for up to 10 businesses, follow its status and the month's calls against the hard limits |
 | `/admin/producers` | Businesses: search, approve, request changes, edit |
 | `/admin/producers/new` | Add a business by hand |
 | `/admin/producers/[id]/edit` | Edit a business |
@@ -281,6 +286,7 @@ left in v1" vs "what's planned for v2".
 |---|---|---|---|
 | ✅ | v1 | AI Q&A chat widget (Hebrew, claude-haiku-5-5 via `AI_FAST_MODEL`, desktop + mobile — mobile icon-only and always shown above the BottomNav (hid on scroll-down under MEH-2499 until 4/11/2026, MEH-2664)) | `backend/app/routers/chat.py`, `frontend/components/ChatWidget.jsx` |
 | ✅ | v1 | Upload a menu → product rows (MEH-3430): the owner photographs her menu or uploads a PDF on the products card, Opus 5.5 reads it (`AI_MENU_MODEL`), she checks and publishes. No key → 503 and she adds by hand | `backend/app/routers/menu_import.py`, `frontend/components/MenuImport.jsx` |
+| ✅ | v1 | Import products from a sheet (MEH-4425): «ייבוא מגיליון» on the products card connects a Google Sheet link or uploads a CSV; new items become drafts for review, products from the list get price and stock, a missing one is marked sold out. Updates on «עדכון עכשיו» or a new file (no nightly run yet) | `backend/app/routers/catalog_connections.py`, `frontend/components/CatalogSync.jsx` |
 | ✅ | v1 | Fill the page from free text (MEH-3483): «ספרו לנו על העסק» at the top of the edit hub (and the admin edit page). The owner writes about her business; Claude drafts description, categories, delivery cities, hours and contact details from the text only; she ticks what to keep and it saves through the normal edit routes. No key → 503 and she fills by hand | `backend/app/routers/page_fill.py`, `frontend/components/PageFillPanel.jsx` |
 | 📋 | v2 | AI search agent — natural-language search ("בשר grass-fed בחיפה") | [ROADMAP.md](./ROADMAP.md) |
 | 📋 | v2 | Migrate chat widget to `claude-agent-sdk` with tool use | [ROADMAP.md](./ROADMAP.md) |

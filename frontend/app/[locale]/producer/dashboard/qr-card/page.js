@@ -3,15 +3,15 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import QRCode from "qrcode";
 
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "@/i18n/navigation";
 import { producerCompleteness } from "@/lib/producer-completeness";
-import { buildBusinessQrUrl, QR_RENDER_OPTIONS } from "@/lib/qr";
+import { buildBusinessQrUrl, renderQrSvg } from "@/lib/qr";
 import BackLink from "@/components/ui/BackLink";
 import { LAYOUTS, PRINT_FORMATS } from "@/components/producer/print-kit/PrintKitLayouts";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Route:    /producer/dashboard/qr-card
@@ -88,7 +88,7 @@ export default function QrCardPage() {
   useEffect(() => {
     if (!url) return;
     let alive = true;
-    QRCode.toString(url, { ...QR_RENDER_OPTIONS, type: "svg" })
+    renderQrSvg(url)
       .then((markup) => {
         if (alive) setSvg(markup);
       })
@@ -131,7 +131,7 @@ export default function QrCardPage() {
         <BackLink href="/producer/dashboard/share" label={t("back")} />
         <div role="group" aria-label={t("formats.label")} className="flex flex-wrap gap-2 mt-3">
           {PRINT_FORMATS.map((f) => (
-            <button
+            <Pressable
               key={f}
               type="button"
               data-testid={`print-kit-format-${f}`}
@@ -144,7 +144,7 @@ export default function QrCardPage() {
               }`}
             >
               {t(`formats.${f}`)}
-            </button>
+            </Pressable>
           ))}
         </div>
         <p data-testid="print-kit-hint" className="font-body-sm text-sm text-fg-muted mt-2">

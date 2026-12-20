@@ -80,7 +80,8 @@ CATEGORY_SYSTEM_DELETE_ERROR_HE = (
 # MEH-3911: static routes under frontend/app/[locale]/producers/ — a category
 # with one of these slugs would never be reachable at /producers/<slug>/<region>.
 # MEH-4285: "holiday" (frontend/lib/region-pages.js keeps the same list).
-RESERVED_CATEGORY_SLUGS = frozenset({"diet", "holiday"})
+# MEH-4406: "season" (the season hub, /producers/season).
+RESERVED_CATEGORY_SLUGS = frozenset({"diet", "holiday", "season"})
 
 
 def create_category_row(db: Session, data: CategoryCreate) -> Category:

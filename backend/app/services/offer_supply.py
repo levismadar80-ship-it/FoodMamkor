@@ -15,6 +15,9 @@ Does NOT: define what is public. Each kind reads the ONE query its own public
             - bags: rescue_today_query (shared with attach_rescue_today)
           tests/test_meh3824_offer_filters.py pins each flag against the
           public list it mirrors.
+          `attach_bulk_offers` (MEH-4698, Topaz 16/12): a business's quantity price from
+          an open group buy, for the card, so a restaurant sees it in the
+          listing and not only on the group's page.
 Related:  services/producer_listing.py (applies the filter, OR across kinds);
           services/producer_queries.py attach_rescue_today;
           frontend/lib/filter-taxonomy.js (the four map axes, gate "count").
@@ -129,4 +132,68 @@ def attach_offer_flags(producers: list[Any], db: Session) -> list[Any]:
     for p in producers:
         for field, have in found.items():
             setattr(p, field, p.id in have)
+    attach_bulk_offers(producers, db)  # MEH-4698: the card's quantity price
+    return producers
+
+
+def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
+    """MEH-4698: set `bulk_offer` on one page of businesses (Topaz 16/12, like
+    Shopify B2B's «מ-10 יחידות, X ליחידה» beside the product): the quantity
+    price of one of the business's group buys that still takes joins, or None.
+
+    Only a price a buyer can still get, by the group page's own gate
+    (GroupBuyDetailClient `joinable`, GroupBuyBulkOffer): public, open or
+    funded (a funded group keeps taking joins, MEH-3289), deadline ahead,
+    joining not closed, not full of people, room left for the minimum
+    (`units_left`, MEH-3592), the cap allows it (`reachable_bulk`) and the
+    price is below what a unit costs now (tiers / frozen price). With several,
+    the one whose deadline comes first. Two queries for the page."""
+    from sqlalchemy.orm import selectinload
+
+    from app.models.events import GroupBuy
+    from app.routers.group_buys import _public_group_buys
+    from app.services import group_buy_capacity as capacity
+    from app.services import group_buy_pricing as pricing
+
+    for p in producers:
+        p.bulk_offer = None
+    if not producers:
+        return producers
+    rows = (
+        _public_group_buys(db)
+        .filter(
+            GroupBuy.producer_id.in_([p.id for p in producers]),
+            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.deadline >= utc_now(),
+            GroupBuy.bulk_min_units.isnot(None),
+            GroupBuy.joins_closed_at.is_(None),
+        )
+        .options(selectinload(GroupBuy.commits))
+        .order_by(GroupBuy.deadline.asc(), GroupBuy.id.asc())
+        .all()
+    )
+    offers: dict[Any, dict[str, Any]] = {}
+    for gb in rows:
+        if gb.producer_id in offers:
+            continue
+        bulk = pricing.reachable_bulk(gb)
+        if bulk is None:
+            continue
+        if gb.max_participants is not None and len(gb.commits) >= gb.max_participants:
+            continue
+        left = capacity.units_left(gb, sum(c.quantity or 0 for c in gb.commits))
+        if left is not None and left < bulk[0]:
+            continue
+        now = pricing.group_buy_unit_price(gb, pricing.committed_units(gb.commits))
+        if bulk[1] >= now:
+            continue
+        offers[gb.producer_id] = {
+            "group_buy_id": gb.id,
+            "product_name": gb.product_name,
+            "unit": gb.unit,
+            "min_units": bulk[0],
+            "price_per_unit": bulk[1],
+        }
+    for p in producers:
+        p.bulk_offer = offers.get(p.id)
     return producers

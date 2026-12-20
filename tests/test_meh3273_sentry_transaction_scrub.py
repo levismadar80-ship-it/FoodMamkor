@@ -158,6 +158,11 @@ def test_real_app_trace_carries_no_token_anywhere(db):
     [
         (f"/register/producer/prefill/{TOKEN}", "/register/producer/prefill/[token]"),
         (f"/home-products/rate/{TOKEN}", "/home-products/rate/[token]"),
+        # MEH-3962: the calendar feed link, which never expires.
+        (
+            f"https://x.example/api/calendar/orders/{TOKEN}.ics",
+            "https://x.example/api/calendar/orders/[token].ics",
+        ),
         # MEH-2974 class: the 14-day draft-preview link (#4732) is a JWT path.
         (
             "/producer-preview/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln-X_y",

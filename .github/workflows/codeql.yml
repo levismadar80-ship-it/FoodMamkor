@@ -1,0 +1,60 @@
+name: CodeQL
+
+# Advanced setup, replacing CodeQL «Default setup» (MEH-3083, Sapir 16/12/2026).
+# Default setup picks its languages itself. It saw the one Swift file
+# (scripts/ios-sim/swipe_host/main.swift, a helper for the iOS simulator check),
+# tried to analyse Swift, which needs a macOS runner and a build, and failed:
+# a permanent «Code scanning configuration error» on the Security tab.
+# Here the languages are listed by hand, and Swift is not one of them.
+# Every job runs on ubuntu-latest: the Actions budget is $0 and a macOS minute
+# costs ten Linux ones. Default setup must be OFF in Settings → Code security
+# when this file lands, or GitHub refuses the upload of both.
+#
+# Only on a public repo: code scanning on a private repo needs GitHub Code
+# Security (paid). If the repo goes private, the job skips instead of failing.
+
+on:
+  push:
+    branches: [staging]
+    paths-ignore: ["**/*.md", "docs/**", "qa-artifacts/**"]
+  pull_request:
+    branches: [staging]
+    paths-ignore: ["**/*.md", "docs/**", "qa-artifacts/**"]
+  schedule:
+    - cron: "17 3 * * 0" # Sunday 03:17 UTC, the same weekly sweep Default setup ran
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"
