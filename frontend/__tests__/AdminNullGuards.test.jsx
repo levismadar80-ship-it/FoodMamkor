@@ -141,7 +141,7 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
     render(<AdminAnalyticsPage />);
     expect(await screen.findByText("analytics.title")).toBeInTheDocument();
-    // All three null arrays should render the empty state (MEH-729: identity
+    // The two remaining null-array cards render the empty state (MEH-729: identity
     // mock → key; top_cities/top_producers share analytics.no_data_display).
     const emptyMsgs = screen.getAllByText("analytics.no_data_display");
     expect(emptyMsgs.length).toBeGreaterThanOrEqual(2);
