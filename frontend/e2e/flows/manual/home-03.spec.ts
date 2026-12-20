@@ -674,10 +674,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   });
 
   // MT:MEH-99:2 — MEH-3257 (Sapir 14/11): «חיפושים פופולריים» is gone.
-  //   With no recent searches, focusing the empty field opens nothing and asks
-  //   the server for nothing. The stub still answers /search/trending with
-  //   rows, so a fetch that came back would render them and fail the count.
-  test("with no recent searches the empty field opens no dropdown", async ({ page }) => {
+  //   With no recent searches, the field offers approved static categories,
+  //   not search-log trends. The trending stub catches unexpected fetches.
+  test("with no recent searches the empty field offers categories but never trends", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { trending: ["מחמצת", "עיזים"] });
@@ -688,7 +687,12 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await openSearch(page);
     await heroSearch(page).click();
     expect(await trendingCall, "no /search/trending request after focus").toBe("none");
-    await expect(searchSheet(page).getByTestId("hero-search-history")).toHaveCount(0);
+    const sheet = searchSheet(page);
+    await expect(sheet.getByTestId("hero-search-history")).toHaveCount(0);
+    const categoryOptions = sheet.getByTestId("hero-search-categories").getByRole("option");
+    await expect(categoryOptions).toHaveText(CATEGORIES.filter((c) => "slug" in c).map((c) => c.name));
+    await expect(sheet.getByText("מחמצת", { exact: true })).toHaveCount(0);
+    await expect(sheet.getByText("עיזים", { exact: true })).toHaveCount(0);
   });
 
   // MT:MEH-99:3 + MT:MEH-99:8 — one character fires NOTHING; two characters fire

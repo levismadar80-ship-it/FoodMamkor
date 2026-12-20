@@ -29,6 +29,7 @@ from app.routers import google_rating
 from app.utils.clock import israel_today, utc_now
 from conftest import auth_header, make_producer, make_user
 from sqlalchemy import text
+from app.api_errors import detail_text
 
 ORGANIZER_NAME = "שוק גלם — בדיקה"
 ORGANIZER_SLUG = "meh2459-organizer"
@@ -343,7 +344,7 @@ class TestOrganizerNeverVerified:
         )
         assert resp.status_code == 403
         # pin the 403 to the kind gate, not to auth or the status gate
-        assert resp.json()["detail"] == "מארגן שווקים ואירועים לא יכול לפתוח קבוצת רכישה"
+        assert detail_text(resp.json()["detail"]) == "מארגן שווקים ואירועים לא יכול לפתוח קבוצת רכישה"
 
     def test_admin_queue_still_lists_organizer_with_kind(self, client, db):
         organizer = _organizer(db)
@@ -405,7 +406,7 @@ class TestOrganizerRefusedByExistenceOnlyGates:
             headers=auth_header(user),
         )
         assert resp.status_code == 409
-        assert resp.json()["detail"] == "אי אפשר לכתוב ביקורת על מארגן"
+        assert detail_text(resp.json()["detail"]) == "אי אפשר לכתוב ביקורת על מארגן"
         assert (
             db.query(ProducerReview)
             .filter(ProducerReview.producer_id == organizer.id)

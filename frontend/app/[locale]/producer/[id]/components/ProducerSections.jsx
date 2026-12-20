@@ -805,7 +805,7 @@ export default function ProducerSections({
           (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
           it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
           holds the order. */}
-      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} hideAssistant={finderEnabled} />
+      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
 
       {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
           when the producer has no published+approved recipes — empty state

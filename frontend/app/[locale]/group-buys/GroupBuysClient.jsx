@@ -104,12 +104,15 @@ function GroupBuyCard({ gb }) {
           </div>
         )}
         {discount > 0 && (
+          // The pill takes the page's direction, so start-3 is the start
+          // corner and «המחיר נפתח!» keeps the other one. dir="ltr" sits on
+          // the number alone: on the pill it moved it to the left, under the
+          // funded pill (MEH-4605).
           <span
-            dir="ltr"
             data-testid="group-buy-discount"
             className="absolute top-3 start-3 bg-primary text-white text-sm font-bold px-2.5 py-1 rounded-full"
           >
-            -{discount}%
+            <bdi dir="ltr">-{discount}%</bdi>
           </span>
         )}
         {funded && (

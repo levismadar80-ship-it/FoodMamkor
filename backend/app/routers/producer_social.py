@@ -15,10 +15,10 @@ from __future__ import annotations
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-from app.api_errors import api_error_detail
+from app.services.producer_queries import business_not_found
 from app.auth import require_admin, require_producer
 from app.database import get_db
 from app.models import Producer, User
@@ -38,10 +38,7 @@ def _business_or_404(
     q = db.query(Producer).filter(Producer.id == producer_id)
     p = (q.with_for_update() if lock else q).first()
     if p is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     return p
 
 

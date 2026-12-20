@@ -37,8 +37,8 @@ import IconButton from "@/components/ui/IconButton";
  * Two dropdown states:
  *   empty + focused + recent exist    → recent searches (🕐, localStorage)
  *   ≥2 chars typed                    → live autocomplete (producers / categories / cities)
- * MEH-3257: the "popular searches" fallback (empty + no recent) is gone —
- * one IP could steer it (Sapir 14/11). Empty + no recent shows no dropdown.
+ * MEH-3257: never use search-log trends. Approved static category shortcuts
+ * may appear for an empty query even without recent searches.
  *
  * MEH-1684: the submit control is a CIRCLE (rounded-full) — it is the single
  * filled-primary control of the hero zone now that the "גלו בתי עסק" button is
@@ -589,11 +589,11 @@ export default function HeroSearch({
         <div
           id={listboxId}
           role="listbox"
-          data-testid="hero-search-history"
+          data-testid="hero-search-discovery"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl text-start"
         >
           {recentSearches.length > 0 && (
-          <Section title={t("recent_heading")}>
+          <Section title={t("recent_heading")} testId="hero-search-history">
             {recentSearches.map((q, i) => (
               <li
                 key={q}
@@ -637,7 +637,7 @@ export default function HeroSearch({
           </Section>
           )}
           {popular.length > 0 && (
-            <Section title={t("section_categories")}>
+            <Section title={t("section_categories")} testId="hero-search-categories">
               {popular.map((c, j) => {
                 const i = recentSearches.length + j;
                 return (
@@ -711,9 +711,10 @@ function ProducerThumb({ name, image }) {
   );
 }
 
-function Section({ title, children }) {
+/** @param {{title: string, children: import("react").ReactNode, testId?: string}} props */
+function Section({ title, children, testId }) {
   return (
-    <div className="py-1">
+    <div role="group" aria-label={title} data-testid={testId} className="py-1">
       {/* MEH-1103: uppercase/tracking-wider dropped (MEH-867 rule — Hebrew has
           no uppercase and letter-spacing harms RTL legibility). Refs MEH-1073 T10. */}
       <div className="px-3 pt-2 pb-1 text-2xs font-semibold text-fg-muted">

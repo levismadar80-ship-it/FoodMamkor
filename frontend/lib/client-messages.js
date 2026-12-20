@@ -259,7 +259,7 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whatsapp",
   ],
-  "producers": ["badges", "common", "filters", "group_buys", "home", "map", "opening_hours", "price_unit", "product_variants", "trust"],
+  "producers": ["cart", "badges", "common", "filters", "group_buys", "home", "map", "opening_hours", "price_unit", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
@@ -342,10 +342,7 @@ export const CORE_SUBTREES = {
   common: ["aria.close"],
   home: [
     "hero.search_area_label", "search", "producers.delivery_any_destination",
-    "location.city", "location.delivery_panel_title", "location.near_me",
-    "location.fulfillment_and_area",
-    // The header's city button names a city-only page «בחרו עיר» (MEH-3080).
-    "location.choose_locality",
+    "location",
     // The same delivery-day control is used in home, list and map. Keep its
     // few labels available without shipping the whole home catalog to map.
     "producers.day_choose_city", "producers.day_chip_idle", "producers.days_chip_more",

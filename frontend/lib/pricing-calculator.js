@@ -36,7 +36,9 @@ export const VAT_RATE = 0.18;
  * The exempt-dealer (עוסק פטור) turnover ceiling, in whole shekels, and the
  * year it is for. Mirrors EXEMPT_DEALER_CEILING_AGOROT / _YEAR in
  * backend/app/pricing.py, and PricingCeilingSync.test.js fails when the two
- * differ. Updated every January (MEH-3739): change both files together.
+ * differ. Updated every January (MEH-3739): change both files together. CI
+ * reminds by itself: the LEGACY date next to the backend constant fails the
+ * build from 1 February when the year was not moved on (MEH-4406).
  */
 export const EXEMPT_DEALER_CEILING_ILS = 122_833;
 export const EXEMPT_DEALER_CEILING_YEAR = 2026;

@@ -839,7 +839,10 @@ export async function openSearch(page: Page): Promise<void> {
   // The header is sticky: wait for the control before the click (MEH-3880).
   await expect(trigger).toBeInViewport(FIRST_PAINT);
   await expect(async () => {
-    if (!(await searchSheet(page).isVisible())) await trigger.click();
+    if (!(await searchSheet(page).isVisible())) {
+      await expect(trigger).toBeInViewport();
+      await trigger.click();
+    }
     await expect(heroSearch(page)).toBeVisible({ timeout: 2_000 });
   }).toPass(FIRST_PAINT);
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
