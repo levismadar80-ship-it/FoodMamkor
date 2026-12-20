@@ -1,6 +1,6 @@
 // Refs MEH-4069 — the cart's server copy and the opt-in to one reminder email.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 
@@ -116,22 +116,19 @@ describe("OrderSheetCartReminder", () => {
     renderBox(false);
     const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
     localStorage.setItem("token", "x");
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    await act(async () => {
-      fireEvent.click(box);
-    });
+    fireEvent.click(box);
     expect(api.put).toHaveBeenCalledWith("/users/me/cart-reminder?source=order_sheet");
-    expect(box).toBeChecked();
+    await waitFor(() => expect(box).toBeChecked());
     // The cart in hand goes to the server once she agreed (nothing was kept before).
-    vi.advanceTimersByTime(1500);
-    expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, {
-      picks: { [BREAD]: 2 },
-    });
-    vi.useRealTimers();
+    await waitFor(
+      () =>
+        expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, {
+          picks: { [BREAD]: 2 },
+        }),
+      { timeout: 3000 },
+    );
     vi.mocked(api.delete).mockRejectedValueOnce(new Error("down"));
-    await act(async () => {
-      fireEvent.click(box);
-    });
+    fireEvent.click(box);
     await waitFor(() => expect(box).toBeChecked());
     expect(screen.getByText(he.producer.detail.order_sheet.cart_reminder_error)).toBeTruthy();
   });
@@ -156,9 +153,7 @@ describe("CartReminderSetting (/settings)", () => {
     renderWith(<CartReminderSetting />);
     const sw = await screen.findByTestId("settings-cart-reminder-switch");
     expect(screen.getByText(t.body)).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(sw);
-    });
+    fireEvent.click(sw);
     expect(api.put).toHaveBeenCalledWith("/users/me/cart-reminder");
   });
 
@@ -168,9 +163,7 @@ describe("CartReminderSetting (/settings)", () => {
     vi.mocked(api.delete).mockRejectedValueOnce(new Error("down"));
     renderWith(<CartReminderSetting />);
     const sw = await screen.findByTestId("settings-cart-reminder-switch");
-    await act(async () => {
-      fireEvent.click(sw);
-    });
+    fireEvent.click(sw);
     expect(api.delete).toHaveBeenCalledWith("/users/me/cart-reminder");
     expect(await screen.findByText(t.error)).toBeTruthy();
   });

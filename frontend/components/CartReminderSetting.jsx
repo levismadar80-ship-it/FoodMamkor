@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -48,7 +49,9 @@ export default function CartReminderSetting() {
     <section className="bg-surface border border-border rounded-lg p-6" data-testid="settings-cart-reminder">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-semibold text-text mb-1" id="cart-reminder-heading">{t("heading")}</h2>
+          <Heading level={2} size={3} variant="sans" className="mb-1" id="cart-reminder-heading">
+            {t("heading")}
+          </Heading>
           <p className="text-sm text-fg-muted">{verified ? t("body") : t("needs_verified")}</p>
         </div>
         {data ? (
