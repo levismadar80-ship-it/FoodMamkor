@@ -85,8 +85,9 @@ function groupBy(orders, keyOf, sort) {
  */
 export function groupDay(orders, day) {
   const mine = orders.filter((order) => israelDay(order.slot_start) === day);
-  const pickups = mine.filter((order) => order.fulfilment !== "delivery");
-  const deliveries = mine.filter((order) => order.fulfilment === "delivery");
+  // MEH-4293: a parcel goes with the deliveries (an address, sorted by city).
+  const pickups = mine.filter((order) => order.fulfilment === "pickup" || !order.fulfilment);
+  const deliveries = mine.filter((order) => order.fulfilment === "delivery" || order.fulfilment === "shipping");
   return {
     count: mine.length,
     pickups: groupBy(pickups, (order) => (order.place_label ?? "").trim(), bySlot),

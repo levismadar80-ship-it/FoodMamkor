@@ -66,7 +66,7 @@ def menu_product(
         else None,
         "variants": product_variants.menu_variants(product, low, high, weighed),
         "option_groups": product_options.dish_groups(product),  # MEH-4572
-        "ships": bool(product.ships),  # MEH-4293
+        "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
     }
 
 

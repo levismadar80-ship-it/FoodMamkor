@@ -18,6 +18,8 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services import product_order_shipping as shipping
+from app.services.order_places import NO_PLACE, SlotLoad
+from app.services.product_order_handover import answer_by
 from app.services.product_order_slots import israel_weekday
 from app.utils.clock import ISRAEL_TZ
 from tests.conftest import auth_header
@@ -236,6 +238,45 @@ def test_a_confirmed_parcel_owes_no_day_before_reminder_and_cannot_be_ready(
     )
 
 
+def test_a_parcel_cannot_be_marked_no_show(client, db, flag_on, sent, monkeypatch):
+    shop = _shipping_shop(db)
+    created = _ship(client, shop, sent).json()
+    act = f"/producers/me/product-orders/{created['id']}"
+    assert (
+        client.post(f"{act}/confirm", json={}, headers=shop.headers).status_code == 200
+    )
+    order = db.get(ProductOrder, created["id"])
+    # Long after the dispatch day: only the kind of order can refuse it.
+    from app.services import product_order_actions
+
+    monkeypatch.setattr(
+        product_order_actions, "utc_now", lambda: order.slot_end.replace(year=2099)
+    )
+    res = client.post(f"{act}/no_show", json={}, headers=shop.headers)
+    assert res.status_code == 409
+    assert "order_no_show_shipping" in res.text
+
+
+def test_a_parcel_is_answered_by_the_end_of_its_dispatch_day(client, db, flag_on, sent):
+    shop = _shipping_shop(db)
+    created = _ship(client, shop, sent).json()
+    order = db.get(ProductOrder, created["id"])
+    assert order.time_coordinated is False
+    assert answer_by(order) == order.slot_end
+    order.fulfilment = "pickup"  # control: an hour order is answered by its start
+    assert answer_by(order) == order.slot_start
+    db.rollback()
+
+
+def test_parcels_and_pickups_at_one_hour_do_not_share_the_cap():
+    start = datetime(2027, 1, 3, 6, 0)
+    load = SlotLoad(
+        [(start, "pickup", None, None, 3), (start, "shipping", None, None, 2)]
+    )
+    assert load.taken(start, "pickup", NO_PLACE) == 3
+    assert load.taken(start, "shipping", NO_PLACE) == 2
+
+
 # --- the owner's settings and products --------------------------------------------
 
 
@@ -295,6 +336,34 @@ def test_the_owner_marks_a_product_to_ship(client, db, flag_on):
     assert bulk.status_code == 200, bulk.text
     db.refresh(shop.cheese)
     assert shop.cheese.ships is False
+
+
+def test_a_product_with_alcohol_never_ships(client, db, flag_on):
+    shop = _shipping_shop(db)
+    res = client.put(
+        f"/producers/me/products/{shop.wine.id}/ordering",
+        json={
+            "is_orderable": True,
+            "in_stock": True,
+            "contains_alcohol": True,
+            "ships": True,
+        },
+        headers=shop.headers,
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["ships"] is False
+    bulk = client.patch(
+        "/producers/me/products/ordering",
+        json={"product_ids": [str(shop.wine.id)], "ships": True},
+        headers=shop.headers,
+    )
+    assert bulk.status_code == 200, bulk.text
+    db.refresh(shop.wine)
+    assert shop.wine.ships is False
+    menu_wine = next(
+        p for p in _menu(client, shop)["products"] if p["id"] == str(shop.wine.id)
+    )
+    assert menu_wine["ships"] is False
 
 
 # --- the schema ---------------------------------------------------------------------

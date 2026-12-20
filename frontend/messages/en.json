@@ -549,6 +549,7 @@
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
       "order_ready_not_for_delivery": "A delivery has no “Ready for pickup” step. When it has been delivered, tap “Handed over”.",
       "order_no_show_too_early": "You can mark «Didn't show» only after the order time has passed",
+      "order_no_show_shipping": "You can't mark «Didn't show» on an order sent as a parcel",
       "order_handover_needed": "This order is for a day only. Set a hand-over time before confirming it",
       "order_handover_passed": "That hand-over time has passed. Choose a later time",
       "order_handover_rest": "That hand-over time falls on Shabbat or a holiday",
@@ -8253,7 +8254,8 @@
             "label": "WhatsApp reminder",
             "pickup": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}.",
             "pickup_place": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}. Pickup at: {place}.",
-            "delivery": "Hi {name}, a reminder: your order will reach you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}."
+            "delivery": "Hi {name}, a reminder: your order will reach you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}.",
+            "shipping": "Hi {name}, a reminder: your parcel leaves for you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} by post or courier."
           }
         },
         "intro": {

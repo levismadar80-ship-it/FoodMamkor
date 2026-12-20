@@ -302,7 +302,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {order.status === "confirmed" && order.fulfilment === "pickup" && (
         <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t("confirmed_pickup_guidance")}</p>
       )}
-      {view.when && order.slot_start && order.slot_end && (
+      {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
+      {view.when && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
         <AddToCalendarButton
           testId="order-add-to-calendar"
           slot={{
@@ -317,7 +318,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
           }}
         />
       )}
-      {view.code && (
+      {/* MEH-4293: nobody meets a parcel, so its hand-over code has no use. */}
+      {view.code && order.fulfilment !== "shipping" && (
         <div className="rounded-lg border border-border bg-surface p-4 text-center" data-testid="order-code">
           <p className="text-3xl font-bold tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
           <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>

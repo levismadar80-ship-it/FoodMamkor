@@ -248,7 +248,7 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "contains_alcohol": p.contains_alcohol,
             "daily_limit": p.daily_limit,
             "lead_days": p.lead_days,
-            "ships": bool(p.ships),  # MEH-4293
+            "ships": bool(p.ships) and not p.contains_alcohol,  # MEH-4293
             "variants": p.variants,
         }
         for p in rows
@@ -294,6 +294,9 @@ def patch_products_ordering(
             needs_price.append(product.id)
         for field, value in change.items():
             setattr(product, field, value)
+        # MEH-4293: alcohol never ships (no age check at the door).
+        if product.contains_alcohol:
+            setattr(product, "ships", False)
     db.commit()
     # MEH-4000 follow-up: back in stock on an open menu → the waiting buyers.
     # Only a change that can put a product back on the menu can owe them.
@@ -341,6 +344,9 @@ def put_product_ordering(
     fields.pop("variant_limits", None)
     for field, value in fields.items():
         setattr(product, field, value)
+    # MEH-4293: alcohol never ships (no age check at the door).
+    if product.contains_alcohol:
+        setattr(product, "ships", False)
     db.commit()
     db.refresh(product)
     # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.

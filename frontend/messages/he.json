@@ -549,6 +549,7 @@
       "email_change_needs_password": "לחשבון הזה אין עדיין סיסמה. כדי לשנות את המייל, קודם הגדירו סיסמה דרך «שכחתי סיסמה» בדף ההתחברות.",
       "order_ready_not_for_delivery": "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסרה ללקוח».",
       "order_no_show_too_early": "אפשר לסמן «לא הגיעו» רק אחרי שעבר מועד ההזמנה",
+      "order_no_show_shipping": "אי אפשר לסמן «לא הגיעו» בהזמנה שנשלחת בחבילה",
       "order_handover_needed": "בהזמנה הזאת נבחר יום בלבד. צריך לקבוע שעת מסירה לפני שמאשרים אותה",
       "order_handover_passed": "שעת המסירה כבר עברה. צריך לבחור שעה מאוחרת יותר",
       "order_handover_rest": "שעת המסירה נופלת בשבת או בחג",
@@ -8246,7 +8247,8 @@
             "label": "תזכורת בוואטסאפ",
             "pickup": "שלום {name}, תזכורת: ההזמנה שלכם מחכה לאיסוף {when, select, today {היום} tomorrow {מחר} other {ב{date}}} בין {from} ל-{until}.",
             "pickup_place": "שלום {name}, תזכורת: ההזמנה שלכם מחכה לאיסוף {when, select, today {היום} tomorrow {מחר} other {ב{date}}} בין {from} ל-{until}. מקום האיסוף: {place}.",
-            "delivery": "שלום {name}, תזכורת: ההזמנה שלכם תגיע אליכם {when, select, today {היום} tomorrow {מחר} other {ב{date}}} בין {from} ל-{until}."
+            "delivery": "שלום {name}, תזכורת: ההזמנה שלכם תגיע אליכם {when, select, today {היום} tomorrow {מחר} other {ב{date}}} בין {from} ל-{until}.",
+            "shipping": "שלום {name}, תזכורת: החבילה שלכם יוצאת אליכם {when, select, today {היום} tomorrow {מחר} other {ב{date}}} בדואר או בשליח."
           }
         },
         "intro": {
