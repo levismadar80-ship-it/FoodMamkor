@@ -1,7 +1,7 @@
 """producer_item_clicks_daily: how often each product and photo was opened
 
 Revision ID: e8d4b2a6f0c3
-Revises: c4a8e2b6d1f3
+Revises: d5b9f3c7e2a1
 Create Date: 2026-12-11 20:00:00.000000+00:00
 
 MEH-4623 (stage H of MEH-4608, chosen 11/12/2026): the owner's insights page
