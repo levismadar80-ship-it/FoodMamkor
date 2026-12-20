@@ -3920,8 +3920,6 @@
         "search_recipes": "Search recipes"
       },
       "top_producers_favorites": "Businesses with the most favorites",
-      "geographic": "Geographic distribution",
-      "map_count": "{count} businesses with map location",
       "rescue": {
         "heading": "Rescue bags — pilot",
         "subtitle": "Last {days} days",
