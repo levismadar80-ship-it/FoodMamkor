@@ -195,8 +195,11 @@ describe("AdminHelp — page", () => {
   it("ships no infrastructure or repo links (MEH-2379)", () => {
     render(<AdminHelpPage />);
     for (const topic of HELP_TOPICS) {
-      fireEvent.click(screen.getByRole("button", { name: question(topic.id) }));
-      const href = within(document.getElementById(topic.id)).getByRole("link").getAttribute("href");
+      // Searching the whole page for every topic recomputes accessible names
+      // for all the other accordion buttons on each iteration.
+      const row = within(document.getElementById(topic.id));
+      fireEvent.click(row.getByRole("button", { name: question(topic.id) }));
+      const href = row.getByRole("link").getAttribute("href");
       expect(href.startsWith("/admin")).toBe(true);
     }
   });
