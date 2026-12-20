@@ -429,7 +429,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         )}
       </div>
       <OrderTotals quote={quote} delivery={delivery} />
-      <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} />
+      <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />
       {quoteError?.text && !cityRefused && <InlineMessage tone="error" className="mt-3">{quoteError.text}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
@@ -492,7 +492,7 @@ function sendLabel(quote, t, manual) {
   return t(key, { total: shekelsText(quote.total_agorot) });
 }
 
-function Disclosures({ producer, menu, deadline, locale, t }) {
+function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   const methods = producer?.payment_info?.methods ?? [];
   const payment = usePaymentText(methods, t);
   const cancel = deadline ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)} ${hhmm(deadline)}` }) : "";
@@ -506,7 +506,8 @@ function Disclosures({ producer, menu, deadline, locale, t }) {
       {/* Baymard 20/12: the return policy is said before sending. Fresh food is
           outside the right to cancel a distance sale (perishable goods), so the
           line says that and where to turn when something arrives wrong. */}
-      <p data-testid="order-sheet-refund">{t("refund_line")}</p>
+      {/* An owner adding an order by hand is not the buyer: no returns line for her. */}
+      {!manual && <p data-testid="order-sheet-refund">{t("refund_line")}</p>}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The city only: the street address stays private (MEH-829). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches

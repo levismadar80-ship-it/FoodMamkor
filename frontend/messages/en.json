@@ -1491,7 +1491,7 @@
         "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
         "cancel_line": "You can cancel or change until {cutoff}.",
-        "refund_line": "Once you have your order, fresh food can't be returned. If something arrives damaged or not as ordered, contact the business.",
+        "refund_line": "Once you have your order, food can't be returned. If something arrives damaged or not as ordered, contact the business.",
         "seller_not_a_party": "Mehamakor is not the seller and not a party to the sale.",
         "seller_details_link": "Seller details",
         "seller_details": "Seller: {name} · Business / ID no. {number}{city, select, none {} other { · {city}}}.",
