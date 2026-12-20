@@ -6,6 +6,7 @@ import { Leaf } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
+import SectionHeading from "@/components/ui/SectionHeading";
 
 export default function CatalogEmptyState() {
   const t = useTranslations("producers.catalog_empty");
@@ -22,9 +23,9 @@ export default function CatalogEmptyState() {
       >
         <Leaf size={24} weight="fill" className="text-primary" aria-hidden="true" />
       </div>
-      <h2 className="font-headline-md text-xl font-bold text-text mb-2">
+      <SectionHeading size="content" className="mb-2">
         {t("title")}
-      </h2>
+      </SectionHeading>
       <p className="text-fg-muted text-sm mb-6 max-w-sm mx-auto">
         {t("subtitle")}
       </p>

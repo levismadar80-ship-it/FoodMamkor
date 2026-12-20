@@ -7,6 +7,7 @@ import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-ex
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
+import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
@@ -306,12 +307,9 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
             ease={EASE_QUART}
             className="max-w-2xl mx-auto text-center"
           >
-            <h1
-              className="font-headline-display font-bold leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
-              style={{ lineHeight: 1.12 }}
-            >
+            <PageTitle kind="hero" tone="onDark" className="max-w-[18ch] mx-auto">
               {t("home.hero.title")}
-            </h1>
+            </PageTitle>
             {/* MEH-3080 (11/12): the line that says what the site is comes
                 right under the title, at every hour, Friday too. */}
             <p className="mt-2 md:mt-3 text-sm md:text-body-lg text-green-50" data-testid="hero-value-line">

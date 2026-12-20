@@ -22,6 +22,7 @@ This page links to those and does not repeat their numbers.
    ├──────────▶ OpenStreetMap      │            ├─▶ Anthropic   (moderation, chat, menus, groups, product text)
    │  sign-in                      ▼            ├─▶ Resend      (email)
    └──────────▶ Google / Apple   Postgres       ├─▶ WhatsApp Cloud API (Meta)
+                                 │              ├─▶ Meta Graph  (our Instagram + Facebook Page: the approved brand post)
                                  (Railway)      ├─▶ Cloudinary  (signed upload, delete)
                                                 ├─▶ Google Places (rating, owner's profile tool)
                                                 ├─▶ Gemini API  (search embeddings, free tier)
@@ -78,6 +79,7 @@ This page links to those and does not repeat their numbers.
 | Backend | Claude / ChatGPT client metadata documents (CIMD) | reads an AI app's `client_id` document, only from claude.ai, claude.com, chatgpt.com, openai.com; 5 s timeout, 16 KB cap, no redirects, cached an hour (`services/oauth_clients.py`) | that app cannot start a new connection; existing ones keep working |
 | An AI agent in the visitor's browser (WebMCP) | Browser, `document.modelContext` → the same `POST /api/mcp` (MEH-2109) | one read-only tool, `search_businesses`, registered on every page by `frontend/components/WebMcpTools.jsx`; discovery: `frontend/public/.well-known/mcp/server-card.json`, `frontend/public/.well-known/ard.json` (+ `ai-catalog.json` alias), `/llms.txt` and `/llms-full.txt` |
 | Meta | Backend | WhatsApp webhook (HMAC-checked): delivery receipts, «הסר», and the code that confirms an order destination (MEH-4432) | delivery status stays "accepted"; a destination stays unconfirmed until a later message |
+| Backend scheduler, every 15 minutes 12:00–14:45 Israel (`social-publish-noon`, MEH-3327) | Meta Graph API (`graph.facebook.com`) | the brand post Sapir approved on /admin/social-posts: an image container with the caption and a Collab invite on our Instagram, then a photo post on our Facebook Page; production only, with `META_PUBLISH_TOKEN` | Instagram refused → the row is `failed` and Sapir gets an email; Facebook refused → `published` with a note. Nothing retries; an approved post whose day passed moves to the next free day |
 | Backend, after `POST /webhook/resend` commits (Refs MEH-4259) | Meta WhatsApp Cloud API | one template `owner_email_failing_v1` to the business phone when the owner's email fails, at most once a day per business (the digest line's dedupe); a background task, fail-open | the owner learns only from the dashboard banner; the webhook still answers 200 |
 | Apps Script in the leads Google Sheet (Sapir's Google account, time trigger every 30 minutes, MEH-4310) | Backend, `GET /internal/leads-sync` via `https://mehamakor.co.il/api/internal/leads-sync`, header `X-Leads-Sync-Token` = `LEADS_SYNC_TOKEN` | a read-only snapshot of every business (status, phones, owner yes/no, claim-link state, live URL) plus every outreach lead without its suggester (MEH-4536); the script writes site columns of tab «לידים» and rebuilds tab «מהאתר» | the sheet stops following the site; nothing on the site changes. Unset secret = 404 |
 | A business owner's calendar app (Google Calendar, iPhone, Outlook), subscribed to her private link (MEH-3962) | Backend, `GET /calendar/orders/{token}.ics` via `https://mehamakor.co.il/api/calendar/orders/…` | her confirmed, ready and handed orders from 7 days back to 90 ahead as iCalendar: time, the buyer's first name, items; no phone, address, note or price (`services/product_order_feed.py`). The token is the key; only its hash is stored (`producer_order_feeds`); 60/min per IP. Google re-reads a subscribed link every few hours | her calendar stops updating; nothing on the site changes. A new link or «הפסקת הקישור» turns the old one off (404) |
@@ -310,6 +312,9 @@ inventory.
    moved out of process first. The two outbox
    ticks are the first to move (MEH-3535, the outbox worker); the daily jobs
    and the rate limiter have not.
+   The brand-post publisher (MEH-3327) is already safe with two: it claims a
+   row in the database before it calls Meta, so a second replica, or a
+   restart mid-send, never posts twice.
    The nightly duplicate-business scan (MEH-4089) compares every business
    with every other one in pure Python, inside this process: about 1 s at
    1,000 businesses and 8 s at 3,000 (measured 01/12), growing with the square.

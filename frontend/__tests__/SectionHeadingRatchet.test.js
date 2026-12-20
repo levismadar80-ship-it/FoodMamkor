@@ -70,7 +70,6 @@ const ALLOWED = {
   "components/producer/OrdersIntroCard.jsx": 1, // owner card title (MEH-3216, dashboard home)
   "components/producer/WeeklySummaryToggle.jsx": 1, // owner card title (MEH-3212, dashboard «תובנות»)
   "components/ProducersClient.jsx": 1, // filter empty-state title
-  "components/ProducersCatalogEmptyState.jsx": 1, // catalog empty-state title, moved out of ProducersClient (file-size cap)
   "components/RecipeForm.jsx": 1, // form title
   "components/RegistrationOverlays.jsx": 1, // sign-up sheet title (MEH-3043)
   "components/producer/RequestReviewCard.jsx": 1, // card title

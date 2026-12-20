@@ -726,7 +726,7 @@ body.sheet-open .cookie-banner {
 /* Keep the optional install card out of the way of consent and active
    refinements. Preserve the native install event and the iOS instructions
    through client navigation. The existing offsets remain the fallback. */
-body:has(.cookie-banner, [data-applied-filter]) .z-install-prompt {
+body:has(.cookie-banner, [data-applied-filter]) [data-pwa-install-prompt] {
   display: none;
 }
 
