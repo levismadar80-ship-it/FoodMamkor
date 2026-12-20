@@ -135,8 +135,14 @@ def build_analytics(db: Session) -> dict[str, Any]:
         Producer.created_at,
         buckets,
         Producer.kind == "producer",  # MEH-2465
+        # Refs MEH-2109 (20/12): seeded test businesses and test users are
+        # not growth. The analytics cards that list businesses already leave
+        # them out (is_business()); the admin home's totals still count them.
+        Producer.is_test.isnot(True),
     )
-    user_counts = counts_per_bucket(db, User.id, User.created_at, buckets)
+    user_counts = counts_per_bucket(
+        db, User.id, User.created_at, buckets, User.is_test.isnot(True)
+    )
     months = [
         {"month": ref.strftime("%Y-%m"), "producers": p, "users": u}
         for (ref, _), p, u in zip(buckets, producer_counts, user_counts)
@@ -423,6 +429,7 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         Producer.created_at,
         buckets,
         Producer.kind == "producer",  # MEH-2465
+        Producer.is_test.isnot(True),  # refs MEH-2109 (20/12)
     )
     months = [
         {"month": ref.strftime("%Y-%m"), "producers": n}
