@@ -8,7 +8,7 @@ so the branch must not merge before this patch is on it.
 
 Diff: [visual-review.diff](./visual-review.diff) against
 `.github/workflows/pr-screenshots.yml` at staging `253733d`.
-Resulting file SHA-256: `5ff88976317a414ab8b2ecc0414411e4570af8b44510f64764cdb615059876f5`
+Resulting file SHA-256: `410635f09023e5b145a9336907c90b4e15a8787de1c4c94dfc7343ad347fd6e7`
 (copy in the project files, `ci-patches/visual-review/pr-screenshots.yml`).
 
 ## Why
@@ -29,7 +29,8 @@ findings block until fixed or answered.
    the review after a `Visual review answer:` line was added.
 3. After the capture: `scripts/ci/visual-review.py brief` writes the brief,
    then `anthropics/claude-code-action` (same pinned SHA as `claude-review.yml`,
-   `claude-sonnet-5-5`, tools Read, Glob, Write only, existing secret
+   `claude-sonnet-5-5`, Read limited to `./pr-screenshots/**` and Write to the
+   answer file only (no Bash, Glob, Grep or web), existing secret
    `CLAUDE_CODE_OAUTH_TOKEN`, no new secret) reads every shot and writes
    `pr-screenshots/visual-review.json`. `continue-on-error`: no answer is a red
    status, posted by the last step.
@@ -41,9 +42,16 @@ findings block until fixed or answered.
 
 - `git apply --check docs/ci/visual-review.diff` on staging `253733d`: clean.
 - YAML parses; `bash -n` on every `run:` block: clean.
-- `python3 -I scripts/ci/visual-review.py --self-test`: 10 cases.
+- `python3 -I scripts/ci/visual-review.py --self-test`: 13 cases.
+- Pilot: a Sonnet subagent given the brief for two real cart-page screenshots
+  (390 and 1280) read both and wrote 7 concrete findings in valid JSON; the
+  verdict turned them into a red status and a comment.
 
 ## Risk
+
+Open PRs from before this patch have no `Visual review` status and will not
+queue. Re-adding the `merge-queue` label runs the job for them (the backfill
+goes ahead unless both statuses are already green).
 
 If `CLAUDE_CODE_OAUTH_TOKEN` is expired or over its spend limit (seen 05/08,
 `claude-review.yml` notes), every UI PR gets a red `Visual review` and stops at

@@ -48,7 +48,7 @@
                  echo "mode=skip" >> "$GITHUB_OUTPUT"; exit 0
                fi
              fi
-@@ -189,6 +201,29 @@
+@@ -189,6 +201,35 @@
            set -euo pipefail
            CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ci/scripts/ci/pr-screenshots.mjs
  
@@ -70,7 +70,13 @@
 +          github_token: ${{ github.token }}
 +          allowed_bots: "claude"
 +          # Sonnet, not the builder's model: maker != checker (claude-review.yml, MEH-2295).
-+          claude_args: "--model claude-sonnet-5-5 --max-turns 40 --allowed-tools Read,Glob,Write"
++          # Read only the capture folder, write only the answer file: a prompt
++          # injection in the body or on a screen cannot reach the env, .git or
++          # the scripts the next step runs (rule-5a review on this PR).
++          claude_args: >-
++            --model claude-sonnet-5-5 --max-turns 40
++            --allowed-tools "Read(./pr-screenshots/**),Write(./pr-screenshots/visual-review.json)"
++            --disallowed-tools "Bash,Edit,MultiEdit,Glob,Grep,WebFetch,WebSearch,NotebookEdit"
 +          prompt: |
 +            Read ${{ env.OUT_DIR }}/visual-review-brief.md and do exactly what it says.
 +            Write only the JSON file it names. Do not post anything.
@@ -78,7 +84,7 @@
        - name: Upload
          id: upload
          if: always() && steps.shots.outcome == 'success'
-@@ -247,6 +282,45 @@
+@@ -247,6 +288,45 @@
            id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
              --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
            if [ -n "$id" ]; then
