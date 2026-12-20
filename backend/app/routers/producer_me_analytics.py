@@ -85,7 +85,7 @@ def producer_analytics(
         null unless the sample is large and the difference clear
       - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday
         first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,
-        Israel time; null under 20 views
+        Israel time; null under 50 views
       - ai_visibility (AI-visibility test): the newest finished test of how
         Gemini and Claude answer customer questions about the business, or
         None (ai_visibility_runner.latest_summary)
@@ -158,13 +158,9 @@ def producer_analytics(
     #      the oldest bucket, since that bucket starts at 21:00/22:00 UTC the
     #      previous day.
     today = israel_today()
-    window_start = (
-        datetime.combine(
-            today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
-        )
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
+    window_start = datetime.combine(
+        today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
+    ).astimezone(timezone.utc)
     israel_day = israel_day_of(ProducerPageView.created_at)
     # MEH-160: the chart dedupes per DAY on the same column the windowed
     # counters use, so the series and the headline number cannot disagree.

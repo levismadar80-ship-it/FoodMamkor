@@ -33,7 +33,7 @@ from app.utils.clock import ISRAEL_TZ, israel_today
 # Four whole weeks, so every weekday is counted the same number of times
 # (30 days would count two weekdays five times and lean the bars toward them).
 WINDOW_DAYS = 28
-MIN_VIEWS = 20  # under this the card is hidden: too few to read a pattern
+MIN_VIEWS = 50  # under this the card is hidden: too few to read a pattern
 SPAN_HOURS = 3  # the busiest stretch the line names
 
 

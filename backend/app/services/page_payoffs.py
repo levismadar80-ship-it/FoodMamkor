@@ -86,7 +86,7 @@ def _product_counts(
                 func.coalesce(func.length(func.trim(Product.image_url)), 0) > 0, Integer
             )
         ),
-    ).filter(Product.is_draft.isnot(True))
+    ).filter(Product.on_public_page())
     if producer_ids is not None:
         q = q.filter(Product.producer_id.in_(producer_ids))
     return {
