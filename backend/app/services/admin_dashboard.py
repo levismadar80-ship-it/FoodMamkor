@@ -136,7 +136,8 @@ def build_analytics(db: Session) -> dict[str, Any]:
         buckets,
         Producer.kind == "producer",  # MEH-2465
         # Refs MEH-2109 (20/12): seeded test businesses and test users are
-        # not growth. Every other card on the page already leaves them out.
+        # not growth. The analytics cards that list businesses already leave
+        # them out (is_business()); the admin home's totals still count them.
         Producer.is_test.isnot(True),
     )
     user_counts = counts_per_bucket(
