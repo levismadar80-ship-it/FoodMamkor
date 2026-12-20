@@ -720,12 +720,12 @@ def _run_owner_tomorrow_job() -> None:
         db.close()
 
 
-# MEH-4406: licence / kashrut certificate expiry, 30 and 7 days before.
 @heartbeat(
     "document-expiry-daily",
     cron_monitor_config(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
 )
 def _run_document_expiry_job() -> None:  # the service opens its own session
+    """MEH-4406: email the owner 30 and 7 days before a licence or kashrut certificate expires."""
     from app.services.document_expiry_email import run_document_expiry_job
 
     run_document_expiry_job()
