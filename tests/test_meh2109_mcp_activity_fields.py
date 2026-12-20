@@ -20,6 +20,8 @@ from tests.test_meh2109_mcp_activities import (
     _recipe,
     rescue_on,  # noqa: F401 (a fixture, used by name)
 )
+
+
 def test_event_says_how_to_sign_up(client, db):
     live = _business(db, "שוק האיכרים", "farmers-market")
     _event(
@@ -38,7 +40,8 @@ def test_event_says_how_to_sign_up(client, db):
         "url": "https://tickets.example.com/winter",
     }
     # The default: the event's own page carries the form, so no extra link.
-    assert rows["שוק אביב"]["sign_up"] == {"method": "site_form", "url": None}
+    # A null url is dropped from read-only tool answers (_compact, MEH-2109).
+    assert rows["שוק אביב"]["sign_up"] == {"method": "site_form"}
 
 
 def test_experience_gives_minimum_place_kind_and_sign_up(client, db):
@@ -56,7 +59,7 @@ def test_experience_gives_minimum_place_kind_and_sign_up(client, db):
 
     assert row["min_participants"] == 4
     assert row["place_kind"] == "public"
-    assert row["sign_up"] == {"method": "whatsapp", "url": None}
+    assert row["sign_up"] == {"method": "whatsapp"}  # null url dropped (_compact)
 
 
 def test_group_buy_gives_allergens_pickup_and_delivery_notes(client, db):
