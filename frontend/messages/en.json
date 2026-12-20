@@ -5818,7 +5818,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products, the orders received with the name given in them (without phone or address), the reviews customers wrote (without the writer's name) and how many people visited the page. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "payments": {
             "label": "Payments:",
@@ -11705,8 +11705,8 @@
     "login_body": "To approve, sign in to your business account on Mehamakor.",
     "login_cta": "Sign in to the business",
     "can_heading": "What the connection allows",
-    "scope_read": "Read your page details and products",
-    "scope_write": "Update your page and products for you. Every change goes through the same check as in the dashboard.",
+    "scope_read": "Read your page details and products, your orders, your reviews and how many people visited your page",
+    "scope_write": "Update for you your page, products, hours, events, workshops, group buys, surprise bags and recipes, reply to orders and reviews, and cancel. Customers affected by a cancellation are notified. Every change goes through the same check as in the dashboard.",
     "ends_note": "The connection ends when you change your password or sign out of all devices.",
     "account_note": "Signed in as {email}",
     "return_note": "After you approve, you'll go back to {host}.",
