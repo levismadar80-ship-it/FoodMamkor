@@ -54,6 +54,16 @@ describe("a change the assistant prepared", () => {
     expect(screen.queryByTestId("owner-assistant-change")).toBeNull();
   });
 
+  it("names the kind of change from the tool, not from the assistant's words", async () => {
+    await ask({ reply: "משהו שלא קשור", change: { ...CHANGE, tool: "decline_order" } });
+    expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(he.owner_assistant.change.tools.decline_order);
+  });
+
+  it("a tool with no label still says it is a change to the page", async () => {
+    await ask({ reply: "תשובה", change: { ...CHANGE, tool: "brand_new_tool" } });
+    expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(he.owner_assistant.change.tools.other);
+  });
+
   it("«אישור השינוי» sends the preview as it came and shows the saved line", async () => {
     await ask({ reply: "התיאור ישתנה", change: CHANGE });
     api.post.mockResolvedValueOnce({ data: { ok: true, reply: "השינוי נשמר." } });

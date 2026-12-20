@@ -11646,7 +11646,33 @@
     },
     "change": {
       "apply": "Apply change",
-      "dropped": "The change was not saved. Your page stays as it was."
+      "dropped": "The change was not saved. Your page stays as it was.",
+      "tools": {
+        "update_page_details": "Update order, payment and delivery terms",
+        "set_availability": "Change the business's availability",
+        "update_product": "Update a product",
+        "create_product": "Add a product",
+        "update_business_profile": "Update business and contact details",
+        "delete_product": "Delete a product",
+        "update_opening_hours": "Update opening hours",
+        "create_event": "Add an event",
+        "update_event": "Update an event",
+        "create_workshop": "Add a workshop",
+        "update_workshop": "Update a workshop",
+        "create_group_buy": "Open a group buy",
+        "set_group_buy_status": "Change a group buy's status",
+        "create_rescue_bag": "Add a surprise bag",
+        "cancel_rescue_bag": "Cancel a surprise bag",
+        "create_recipe": "Add a recipe",
+        "update_recipe": "Update a recipe",
+        "delete_recipe": "Delete a recipe",
+        "reply_to_review": "Reply to a review",
+        "update_order_settings": "Update order settings",
+        "confirm_order": "Confirm an order",
+        "decline_order": "Decline an order",
+        "propose_order_change": "Propose a change to an order",
+        "other": "A change to your page"
+      }
     },
     "done": {
       "fields": "The details were saved to your page.",

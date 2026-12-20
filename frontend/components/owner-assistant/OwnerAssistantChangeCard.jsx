@@ -50,8 +50,14 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
     }
   };
 
+  // What kind of change this is comes from the tool the server prepared, not
+  // from the assistant's words: text read from an order or a review can steer
+  // the model's description, but not this line (security review, MEH-2109).
+  const kind = t.has(`tools.${change.tool}`) ? t(`tools.${change.tool}`) : t("tools.other");
+
   return (
     <div className="rounded-md border border-border bg-surface p-3" data-testid="owner-assistant-change">
+      <p className="mb-2 text-sm font-semibold text-fg" data-testid="owner-assistant-change-kind">{kind}</p>
       <ActionRow>
         <Button size="sm" onClick={apply} loading={busy} data-testid="owner-assistant-change-apply">
           {t("apply")}

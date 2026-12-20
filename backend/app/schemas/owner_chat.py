@@ -14,9 +14,10 @@ History:  owner assistant (26/11); actions, locale, unanswered (26/11, MEH-3902)
           OwnerChange, a change to her page waiting for her button (MEH-2109).
 """
 
+import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.menu_import import MenuRow
 from app.schemas.page_fill import PageDraft
@@ -46,10 +47,23 @@ TOOL_NAME_MAX = 64
 CONFIRM_TOKEN_MAX = 200
 
 
+# The largest tool call (a workshop with its sessions) is a few KB; the cap
+# stops a huge body before the tool's own schema check (MEH-3022).
+ARGUMENTS_MAX_BYTES = 16_000
+
+
 class OwnerChange(BaseModel):
     tool: str = Field(max_length=TOOL_NAME_MAX)
     arguments: dict[str, Any]
     confirm_token: str = Field(max_length=CONFIRM_TOKEN_MAX)
+
+    @field_validator("arguments")
+    @classmethod
+    def _arguments_fit(cls, value: dict[str, Any]) -> dict[str, Any]:
+        size = len(json.dumps(value, ensure_ascii=False, default=str).encode())
+        if size > ARGUMENTS_MAX_BYTES:
+            raise ValueError("arguments too large")
+        return value
 
 
 class OwnerConfirmRequest(OwnerChange):

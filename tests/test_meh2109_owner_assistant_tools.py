@@ -232,3 +232,16 @@ def test_a_change_with_no_words_shows_no_button(db, monkeypatch):
     out = _ask(db, user, "תשני את התיאור הקצר")
     assert out.change is None
     assert out.reply == chat_owner.LINES["he"]["failed"]
+
+
+def test_an_oversized_arguments_body_is_refused_before_any_tool_runs(db):
+    import pytest
+    from pydantic import ValidationError
+
+    from app.schemas.owner_chat import ARGUMENTS_MAX_BYTES, OwnerConfirmRequest
+
+    ok = {"short_description": "x" * 100}
+    OwnerConfirmRequest(tool="update_business_profile", arguments=ok, confirm_token="t")
+    big = {"description": "א" * ARGUMENTS_MAX_BYTES}
+    with pytest.raises(ValidationError):
+        OwnerConfirmRequest(tool="update_business_profile", arguments=big, confirm_token="t")
