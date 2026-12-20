@@ -205,6 +205,8 @@ class TestWhoIsDue:
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"failed": 1}
         db.expire_all()
         assert db.query(SavedCart).one().reminded_at is None
+        # The claim and the release keep the buyer's own last change.
+        assert db.query(SavedCart).one().updated_at == WEEKDAY_NOON - timedelta(hours=4)
         assert db.get(CartReminderConsent, user.id).last_reminded_at is None
         later = WEEKDAY_NOON + timedelta(hours=1)
         assert svc.send_due_reminders(db, now=later) == {"sent": 1}

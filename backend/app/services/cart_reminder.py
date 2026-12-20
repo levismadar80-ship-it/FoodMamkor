@@ -99,7 +99,9 @@ def save(db: Session, user_id: Any, producer_id: UUID, picks: dict[str, int]) ->
         return _write_cart(db, user_id, producer_id, picks)
 
 
-def _write_cart(db: Session, user_id: Any, producer_id: UUID, picks: dict[str, int]) -> bool:
+def _write_cart(
+    db: Session, user_id: Any, producer_id: UUID, picks: dict[str, int]
+) -> bool:
     row = (
         db.query(SavedCart)
         .filter(SavedCart.user_id == user_id, SavedCart.producer_id == producer_id)
@@ -366,7 +368,12 @@ def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> datetime | None 
     taken = week and (
         db.query(SavedCart)
         .filter(SavedCart.id == cart.id, SavedCart.reminded_at.is_(None))
-        .update({"reminded_at": now}, synchronize_session=False)
+        .update(
+            # updated_at is the buyer's last change (quiet hours, 14-day
+            # purge); the column's onupdate would move it to the wall clock.
+            {"reminded_at": now, "updated_at": SavedCart.updated_at},
+            synchronize_session=False,
+        )
     )
     if not taken:
         db.rollback()
@@ -379,7 +386,8 @@ def _release(db: Session, cart: SavedCart, before: datetime | None) -> None:
     """Resend did not take it: the cart and the week are not spent, and the
     next hourly run tries again while the cart is under TOO_OLD."""
     db.query(SavedCart).filter(SavedCart.id == cart.id).update(
-        {"reminded_at": None}, synchronize_session=False
+        {"reminded_at": None, "updated_at": SavedCart.updated_at},
+        synchronize_session=False,
     )
     db.query(CartReminderConsent).filter(
         CartReminderConsent.user_id == cart.user_id
@@ -411,7 +419,9 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
         return "taken"
     token = reminder_unsubscribe_token(user.id)
     business = str(producer.name)
-    plain, html = render_reminder(business, lines, page_link(producer, lines), _stop_url(token))
+    plain, html = render_reminder(
+        business, lines, page_link(producer, lines), _stop_url(token)
+    )
     outcome = send_email_result(
         str(user.email),
         reminder_subject(business),
