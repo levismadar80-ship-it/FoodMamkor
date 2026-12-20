@@ -42,6 +42,7 @@ from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
 from app.services.product_order_quote import quote_order
 from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.weekdays import days_of
 
 # A week of slots is what the order sheet offers at a glance; the agent asks
 # for a quote on one of them, so it never needs the whole horizon.
@@ -172,6 +173,9 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
         "lead_days": product["lead_days"],
         # MEH-4572 chunk D: a slot must start inside them (Israel time).
         "serve_hours": product.get("serve_hours"),
+        # MEH-4620: the facts send_order refuses on, so she picks right first.
+        "made_on_days": _day_names(product.get("available_weekdays")),
+        "contains_alcohol": bool(product.get("contains_alcohol")),
     }
     if product.get("option_groups"):
         out["option_groups"] = [_menu_group(g) for g in product["option_groups"]]
@@ -187,6 +191,24 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
             for v in product["variants"]
         ]
     return out
+
+
+_DAY_NAMES = (
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+)
+
+
+def _day_names(mask: Any) -> list[str] | None:
+    """The days a product is made, by name; None = every day."""
+    if mask is None:
+        return None
+    return [_DAY_NAMES[d] for d in days_of(int(mask))]
 
 
 def _menu_group(group: dict[str, Any]) -> dict[str, Any]:
@@ -238,6 +260,8 @@ def _slot_rows(
                 if slot["location_id"]
                 else None,
                 "delivery_zone": slot["zone_name"],
+                # MEH-4620: false = a night hour; no alcohol on this slot.
+                "alcohol_ok": bool(slot["alcohol_ok"]),
             }
         )
     return rows
@@ -282,6 +306,10 @@ def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "business_id_number": menu["business_id_number"],
         "min_order_ils": _ils(menu["min_order_agorot"]),
         "cancel_cutoff_hours": menu["cancel_cutoff_hours"],
+        # MEH-4620: a day business («השעה בתיאום»): a slot is a whole day and
+        # the business sets the hour when it confirms.
+        "day_orders": menu["time_mode"] == "day",
+        "lead_time_hours": menu["lead_time_hours"],
         "products": [_menu_product(p) for p in menu["products"]],
         "slots": slots,
         "full_times": full_times,

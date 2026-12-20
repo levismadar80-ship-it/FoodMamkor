@@ -11,6 +11,7 @@ from app.models.admin_ops import AdminAuditLog
 from app.models.models import Event, Experience
 from app.utils.clock import israel_today
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _admin(db):
@@ -341,7 +342,7 @@ class TestAdminExperiences:
             headers=auth_header(_admin(db)),
         )
         assert resp.status_code == 409
-        assert "אירוע" in resp.json()["detail"]
+        assert "אירוע" in detail_text(resp.json()["detail"])
         assert db.query(Experience).count() == 0
 
     def test_without_consent_nothing_is_saved(self, client, db):

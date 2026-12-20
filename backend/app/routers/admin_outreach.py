@@ -33,6 +33,7 @@ from app.schemas.schemas import (
 from app.services.business_identity import identity_matches_many, identity_of
 from app.services.email import send_email
 from app.utils.clock import utc_now
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin/outreach", tags=["admin"])
 
@@ -81,13 +82,19 @@ def list_leads(
     q = db.query(OutreachLead)
     if status:
         if status not in VALID_STATUSES:
-            raise HTTPException(status_code=400, detail="סטטוס לא תקין")
+            raise HTTPException(
+                status_code=400,
+                detail=api_error_detail("lead_status_invalid", "סטטוס לא תקין"),
+            )
         q = q.filter(OutreachLead.status == status)
     if city:
         q = q.filter(func.lower(OutreachLead.city).contains(city.strip().lower()))
     if source:
         if source not in VALID_SOURCES:
-            raise HTTPException(status_code=400, detail="מקור לא תקין")
+            raise HTTPException(
+                status_code=400,
+                detail=api_error_detail("lead_source_invalid", "מקור לא תקין"),
+            )
         # COALESCE, not a bare ==: see DEFAULT_SOURCE above — a NULL-source row
         # IS a manual lead and must come back under ?source=manual.
         q = q.filter(func.coalesce(OutreachLead.source, DEFAULT_SOURCE) == source)
@@ -213,11 +220,16 @@ def update_lead(
 ) -> OutreachLeadOut | OutreachLead:
     lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
     if not lead:
-        raise HTTPException(status_code=404, detail="ליד לא נמצא")
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")
+        )
 
     if data.status is not None:
         if data.status not in VALID_STATUSES:
-            raise HTTPException(status_code=400, detail="סטטוס לא תקין")
+            raise HTTPException(
+                status_code=400,
+                detail=api_error_detail("lead_status_invalid", "סטטוס לא תקין"),
+            )
 
     payload = data.model_dump(exclude_unset=True)
     # MEH-2638: stamp the move itself, not the edit. Setting the same status
@@ -240,7 +252,9 @@ def delete_lead(
 ) -> None:
     lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
     if not lead:
-        raise HTTPException(status_code=404, detail="ליד לא נמצא")
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")
+        )
     db.delete(lead)
     db.commit()
     return None
@@ -256,7 +270,9 @@ def mint_prefill_token(
     full lead so the admin UI can read `prefill_token` directly."""
     lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
     if not lead:
-        raise HTTPException(status_code=404, detail="ליד לא נמצא")
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")
+        )
 
     # secrets.token_urlsafe(32) → ~43 chars URL-safe base64.
     lead.prefill_token = secrets.token_urlsafe(32)  # type: ignore[assignment]
@@ -294,16 +310,28 @@ def thank_suggester(
     """
     lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
     if not lead:
-        raise HTTPException(status_code=404, detail="ליד לא נמצא")
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("lead_not_found", "ליד לא נמצא")
+        )
 
     # Neutral plural voice, no slash forms: docs/BRAND.md:81 lists the slash
     # form ("טוענ/ת") as forbidden across ALL surfaces, and :211 layer 3 puts
     # operational/admin surfaces on fully neutral phrasing. These three details
     # read "הממליצ/ה …" for one iteration; the MEH-2633 copy gate caught them.
     if not lead.suggested_by_email:
-        raise HTTPException(status_code=409, detail="אין כתובת מייל בהמלצה הזו")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_suggestion_no_email", "אין כתובת מייל בהמלצה הזו"
+            ),
+        )
     if not lead.suggester_wants_update:
-        raise HTTPException(status_code=409, detail="לא ביקשו עדכון על ההמלצה הזו")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_suggestion_no_update_requested", "לא ביקשו עדכון על ההמלצה הזו"
+            ),
+        )
     # MEH-2642 (M2): since MEH-2642 the address is only ever taken from a
     # verified account, but rows from before it hold whatever someone typed —
     # possibly a stranger's address. Mail goes only to an address that belongs
@@ -320,12 +348,23 @@ def thank_suggester(
     if owner_verified is None:
         raise HTTPException(
             status_code=409,
-            detail="המייל בהמלצה הזו לא שייך לחשבון מאומת, אז לא נשלח אליו",
+            detail=api_error_detail(
+                "admin_suggestion_email_unverified",
+                "המייל בהמלצה הזו לא שייך לחשבון מאומת, אז לא נשלח אליו",
+            ),
         )
     if lead.suggester_thanked_at is not None:
-        raise HTTPException(status_code=409, detail="תודה כבר נשלחה")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail("admin_thank_you_already_sent", "תודה כבר נשלחה"),
+        )
     if lead.status != THANKABLE_STATUS:
-        raise HTTPException(status_code=409, detail="בית העסק עוד לא נרשם")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_business_not_registered_yet", "בית העסק עוד לא נרשם"
+            ),
+        )
 
     # Flatten the name before it goes into a plain-text email body. It is
     # bleached at write time (SanitizedLabelField) but bleach does not touch
@@ -438,16 +477,25 @@ def get_prefill(
     `request` is required by slowapi, which reads it via introspection.
     """
     if not token or len(token) < 16:
-        raise HTTPException(status_code=404, detail="אסימון לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("prefill_token_not_found", "אסימון לא נמצא"),
+        )
 
     lead = db.query(OutreachLead).filter(OutreachLead.prefill_token == token).first()
     if not lead:
-        raise HTTPException(status_code=404, detail="אסימון לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("prefill_token_not_found", "אסימון לא נמצא"),
+        )
     if (
         lead.prefill_token_expires_at is None
         or lead.prefill_token_expires_at < utc_now()
     ):
-        raise HTTPException(status_code=404, detail="תוקף האסימון פג")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("prefill_token_expired", "תוקף האסימון פג"),
+        )
 
     return OutreachPrefillResponse(
         name=lead.name,
