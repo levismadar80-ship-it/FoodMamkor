@@ -82,7 +82,7 @@
 * `frontend/__tests__/HomeHolidayShelf.test.jsx` — מדף החג: קטגוריה, השלמה בביטוי שלם, כלל ה-3 (MEH-4051), והפרק האחד לעונה (MEH-3080).
 * `frontend/__tests__/HolidayLandingPage.test.jsx` — עמוד החג: 0 / 1 / רבים, `noindex`, כשל רשת זורק, sitemap, וה-404 ב-middleware (MEH-4285).
 * `tests/test_search.py` · `tests/test_hebrew_search.py` · `tests/test_meh3415_search_layout.py` · `frontend/__tests__/HeroSearchLayoutCorrection.test.jsx` — התאמת החיפוש, כולל מקלדת הפוכה.
-* `tests/test_product_search_cards.py` · `frontend/__tests__/SearchProductRow.test.jsx` — מוצרים מכמה בתי עסק, תקרה לבית עסק, `can_add` רק כשאין מה לבחור, ושורת המוצרים: 0 / 1 / רבים, הוספה לסל ששומרת את מה שכבר בו.
+* `tests/test_product_search_cards.py` · `frontend/__tests__/SearchProductRow.test.jsx` — מוצרים מכמה בתי עסק, תקרה לבית עסק, `can_add` רק כשאין מה לבחור, ושורת המוצרים: 0 / 1 / רבים, הוספה לעגלה ששומרת את מה שכבר בה.
 * `tests/test_meh4366_search_service.py` — כל פרמטר של `/producers` הוא שדה ב-`SearchFilters`, ומסננים חלקיים מחזירים בדיוק את מה שהקריאה הישנה החזירה.
 * `tests/test_meh4367_kashrut_level_dairy.py` — «מהדרין ומעלה» ו«חלבי · בשרי · פרווה»: רק כשרות מאומתת ובתוקף, 0 / 1 / רבים, 422 על ערך אחר.
 * `tests/test_meh1665_spelling.py` — תיקון שגיאת הקלדה בחלונית («גבינע» ← «גבינה»), רק כשאין תוצאות.
