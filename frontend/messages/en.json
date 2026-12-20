@@ -2732,7 +2732,7 @@
           "license_expires_at": "License valid until (from the document)",
           "license_expires_at_hint": "The date printed on the license document. Businesses whose license expires within 30 days appear in the reminder list.",
           "in_season_until": "In season until",
-          "in_season_until_hint": "Until this date, inclusive, the business appears on the \"What's in season now\" page and in the \"In season now\" module on the homepage. With no date it appears there only if it sells honey (August and September) or olive oil (November to January). The module only shows when three or more businesses are in season.",
+          "in_season_until_hint": "Until this date, inclusive, the business appears on the \"What's in season now\" page and in the \"In season now\" module on the homepage. With no date it appears there only if it sells honey (August and September), olive oil (November to January), or fruit and vegetables in season now going by its products and description. The module only shows when three or more businesses are in season.",
           "place_onsite": "Buy or pick up on site",
           "place_when": "When can they come?",
           "when_onsite": "At set hours",
@@ -3589,7 +3589,7 @@
         "vacation": "Vacation mode",
         "vacation_tooltip": "Enable when you can't reply. Mehamakor's WhatsApp will send an automatic vacation reply instead of the regular after-hours message, until the date you set.",
         "vacation_tooltip_label": "Vacation mode info",
-        "vacation_hint": "When on — customers who message a business get the vacation auto-reply, even within regular hours. Switching off restores normal behaviour.",
+        "vacation_hint": "When on — customers who message a business get the vacation auto-reply, even within regular hours. If you set a return date, the reply stops by itself after it. You can also switch it off sooner.",
         "vacation_active": "Vacation mode on",
         "vacation_return_label": "I'm away until",
         "vacation_save": "Save vacation mode",
@@ -9688,7 +9688,7 @@
     "heading": "What's in season now",
     "intro": "Honey, new olive oil and other produce of the month, recipes from the season, and when each holiday falls.",
     "businesses_heading": "What you can buy now",
-    "businesses_note": "Our team marked some of these businesses because they have seasonal produce now. The others sell something whose season is now: honey in August and September, olive oil from November to January.",
+    "businesses_note": "Our team marked some of these businesses because they have seasonal produce now. The others sell something whose season is now: honey in August and September, olive oil from November to January, or fruit and vegetables in season, going by what the business wrote on its page.",
     "businesses_empty": "No businesses have seasonal produce right now.",
     "holidays_heading": "Coming holidays",
     "owners_text": "Customers look for holiday products a few weeks ahead. Our guide says what to prepare for each holiday and when to start.",
@@ -10416,6 +10416,14 @@
     "in_season_oil": {
       "label": "In season",
       "tooltip": "It is olive oil season now. Ask the business what it has right now."
+    },
+    "in_season_fruit": {
+      "label": "In season",
+      "tooltip": "Some of this business's fruit is in season now. Ask the business what they have at the moment."
+    },
+    "in_season_veg": {
+      "label": "In season",
+      "tooltip": "Some of this business's vegetables are in season now. Ask the business what they have at the moment."
     },
     "in_season_honey": {
       "label": "In season",

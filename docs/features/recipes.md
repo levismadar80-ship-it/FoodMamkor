@@ -6,7 +6,7 @@
 * `frontend/app/[locale]/[slug]/recipes/[recipe_id]/`
 * `frontend/app/[locale]/producer/dashboard/recipes/` ‏(+ `[id]/edit`)
 * `frontend/app/[locale]/admin/recipes/`
-* בלוק «מתכונים מהעונה» בדף הבית (MEH-4447): `GET /recipes/in-season` מחזיר עד 6 מתכונים של בתי עסק שסומנו בעונה (`in_season_until`), והבלוק `frontend/app/[locale]/home/HomeSeasonalRecipes.jsx` מוצג מ-3 מתכונים ומעלה.
+* בלוק «מתכונים מהעונה» בדף הבית (MEH-4447): `GET /recipes/in-season` מחזיר עד 6 מתכונים של בתי עסק בעונה: סימון עורכת בתוקף (`in_season_until`), או מאז MEH-4406 קטגוריה בעונתה או גידול בעונה במוצר או בתיאור של משק פירות וירקות (`in_season_now_clause` ב-`backend/app/services/cert_badges.py`), והבלוק `frontend/app/[locale]/home/HomeSeasonalRecipes.jsx` מוצג מ-3 מתכונים ומעלה.
 * כתובת מתכון עם ה-slug הישן של בית עסק ששינה כתובת מקבלת 301 לכתובת החדשה (MEH-3342), דרך `frontend/middleware.js` ו-`frontend/lib/middleware-exists.js`, רק כשהמתכון מפורסם בכתובת החדשה.
 
 **קבצים מרכזיים**
