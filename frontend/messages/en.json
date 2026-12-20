@@ -5889,7 +5889,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and what is on it, the orders received with the name, city and note given in them (without phone or street address), the reviews customers wrote (without the writer's name) and the figures on visits to the page. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "payments": {
             "label": "Payments:",
@@ -11779,8 +11779,8 @@
     "login_body": "To approve, sign in to your business account on Mehamakor.",
     "login_cta": "Sign in to the business",
     "can_heading": "What the connection allows",
-    "scope_read": "Read your page details and products",
-    "scope_write": "Update your page and products for you. Every change goes through the same check as in the dashboard.",
+    "scope_read": "Read what is on your page (details, contact details, hours, products, events, workshops, group buys, surprise bags and recipes), your orders, your reviews and the figures on visits to your page",
+    "scope_write": "Update for you your page, contact details and hours. Update and delete products and recipes. Update and cancel events, workshops, group buys and surprise bags. Open and close new orders, confirm, decline or change orders, and reply to reviews. Customers affected by a cancellation are notified. Every change goes through the same check as a change you make yourself on the site.",
     "ends_note": "The connection ends when you change your password or sign out of all devices.",
     "account_note": "Signed in as {email}",
     "return_note": "After you approve, you'll go back to {host}.",
