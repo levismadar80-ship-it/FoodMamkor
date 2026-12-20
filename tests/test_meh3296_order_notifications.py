@@ -106,21 +106,21 @@ def test_the_answer_clock_stops_for_shabbat():
     # Thursday 19 Nov 2026 15:00 Israel (13:00 UTC): 23 hours to the window,
     # then the last hour after Saturday 21:00.
     start = datetime(2026, 11, 19, 13)
-    assert active_deadline(start, 24) == datetime(2026, 11, 21, 20)
-    assert active_deadline(start, 23) == datetime(2026, 11, 20, 12)
+    assert active_deadline(start, 24) == datetime(2026, 11, 21, 20, tzinfo=UTC)
+    assert active_deadline(start, 23) == datetime(2026, 11, 20, 12, tzinfo=UTC)
 
 
 def test_the_answer_clock_counts_real_hours_across_the_clock_change():
     # Sunday 25 Oct 2026 01:00 Israel (DST, 22:00 UTC Saturday): the clock goes
     # back at 02:00. 24 real hours, nothing to skip.
     start = datetime(2026, 10, 24, 22)
-    assert active_deadline(start, 24) == datetime(2026, 10, 25, 22)
+    assert active_deadline(start, 24) == datetime(2026, 10, 25, 22, tzinfo=UTC)
 
 
 def test_a_start_inside_a_window_counts_from_its_end():
     inside = datetime(2026, 9, 12, 9)  # Rosh Hashana, Saturday
     end = rest_end_if_inside(inside)
-    assert end == datetime(2026, 9, 13, 18)  # Sunday 21:00 Israel (IDT)
+    assert end == datetime(2026, 9, 13, 18, tzinfo=UTC)  # Sunday 21:00 Israel (IDT)
     assert active_deadline(inside, 24) == end + timedelta(hours=24)
     assert rest_end_if_inside(datetime(2026, 9, 14, 9)) is None
 
@@ -406,7 +406,7 @@ def test_an_observant_business_sends_nothing_during_shabbat(db, monkeypatch):
     db.expire_all()
     held = db.get(ProductOrderNotification, row.id)
     assert (held.outcome, held.attempts) == ("pending", 0)
-    assert held.send_after == datetime(2026, 11, 21, 19)  # Saturday 21:00 Israel
+    assert held.send_after == datetime(2026, 11, 21, 19, tzinfo=UTC)  # Saturday 21:00 Israel
     assert wire.wa == []
 
 
@@ -637,7 +637,7 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
 def test_inside_a_three_day_stretch_the_end_is_the_stretch_end():
     # Rosh Hashana 2028 runs Thursday-Friday into Shabbat.
     def utc(at):
-        return at.astimezone(UTC).replace(tzinfo=None)
+        return at.astimezone(UTC)
 
     assert rest_end_if_inside(utc(_il(2028, 9, 20, 15))) == utc(_il(2028, 9, 23, 21))
 
