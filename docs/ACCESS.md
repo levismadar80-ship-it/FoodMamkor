@@ -32,15 +32,17 @@ Secret **values** never go here. Names, scopes and owners only.
 <!-- last-checked:start -->
 | App | Owner | Repos | Permissions | Purpose | Last checked |
 |---|---|---|---|---|---|
-| Claude | Anthropic | — | — | Claude Code cloud sessions + `claude-review.yml` | 2026-10-26 |
-| Claude Design Import | Anthropic | — | — | Design import | 2026-10-26 |
-| Linear, Linear Code | Linear | — | — | Issue ↔ PR linking, auto-close | 2026-10-26 |
-| Railway App | Railway | — | — | Auto-deploy on push | 2026-10-26 |
-| Vercel | Vercel | — | — | Frontend deploys | 2026-10-26 |
-| **`mehamakor-cc`** | Sapir (`levismadar80-ship-it`), created 2026-09-02 | **All repositories, current and future** | Contents RW · Pull requests RW · **Workflows RW** · Metadata R. No webhook | **Not recorded.** Sapir confirmed it is hers (26/10) | 2026-10-26 |
-| **`mehamakor-sync`** | Sapir (`levismadar80-ship-it`), created 2026-12-20 by the Chrome thread | **FoodMamkor only** (installation 195147619; first saved as "All repositories" by a misclick and switched back before any key existed) | Contents RW · Metadata R. No webhook. App ID 6309312 | Pushes the staging merge into queued PRs whose only conflicts are generated files (`sync-generated-conflicts.yml`, MEH-4440). Secrets `MEH_SYNC_APP_ID` (set) and `MEH_SYNC_APP_PRIVATE_KEY` (not set on 20/12: the `.pem` is Sapir's to paste) | 2026-12-20 |
-| `mehamakor-vrt-bot` | Sapir | unchecked | unchecked | VRT baseline pushes that start CI by themselves (MEH-4249). The only other GitHub App on the account on 20/12, so `mehamakor-sync` is not a duplicate | unchecked |
-| Mergify | Mergify | FoodMamkor | unchecked | The staging merge queue since 13/12/2026 (`.mergify.yml`, MEH-4440) | unchecked |
+| Claude | Anthropic | All repositories (installation 130800958) | — | Claude Code cloud sessions + `claude-review.yml` | 2026-12-20 |
+| Claude Design Import | Anthropic | — | — | Design import. **Not in the installed list on 20/12**: removed, or never on this account | 2026-12-20 |
+| Linear, Linear Code | Linear | All repositories (123966444, 129644364) | — | Issue ↔ PR linking, auto-close | 2026-12-20 |
+| Railway App | Railway | All repositories (122444075) | — | Auto-deploy on push | 2026-12-20 |
+| Vercel | Vercel | All repositories (122439498) | — | Frontend deploys | 2026-12-20 |
+| **`mehamakor-cc`** | Sapir (`levismadar80-ship-it`), created 2026-09-02 | **All repositories, current and future** | Contents RW · Pull requests RW · **Workflows RW** · Metadata R. No webhook | **Not recorded.** Sapir confirmed it is hers (26/10). **Not in the installed list on 20/12**: uninstalled since; the open item in §7 can close once Sapir confirms | 2026-12-20 |
+| **`mehamakor-sync`** | Sapir (`levismadar80-ship-it`), created 2026-12-20 by the Chrome thread | **FoodMamkor only** (installation 195147619; first saved as "All repositories" by a misclick and switched back before any key existed) | Contents RW · Metadata R. No webhook. App ID 6309312 | Pushes the staging merge into queued PRs whose only conflicts are generated files (`sync-generated-conflicts.yml`, MEH-4440). Secrets `MEH_SYNC_APP_ID` and `MEH_SYNC_APP_PRIVATE_KEY` (both set 20/12) | 2026-12-20 |
+| `mehamakor-vrt-bot` | Sapir (owned by the account) | Selected repositories (installation 188802354; which ones unchecked) | unchecked | VRT baseline pushes that start CI by themselves (MEH-4249). The only other GitHub App on the account on 20/12, so `mehamakor-sync` is not a duplicate | unchecked |
+| Mergify | Mergify | Selected repositories (installation 190496710) | unchecked | The staging merge queue since 13/12/2026 (`.mergify.yml`, MEH-4440) | 2026-12-20 |
+| **ChatGPT Codex Connector** | OpenAI | **All repositories** (installation 192523650) | Read and write on actions, code, issues, pull requests, **workflows** (seen earlier by the Chrome thread) | **Not recorded until 20/12.** Who installed it and whether anything uses it: Sapir to confirm. It can edit `.github/workflows/**` | 2026-12-20 |
+| **Cursor** | Anysphere | **All repositories** (installation 192063497) | unchecked | **Not recorded until 20/12.** Sapir to confirm it is hers and still used | 2026-12-20 |
 <!-- last-checked:end -->
 
 ## 3. OAuth apps and personal tokens (account `levismadar80-ship-it`)
@@ -56,7 +58,7 @@ No fine-grained tokens, no SSH/GPG keys, no deploy keys, no repo webhooks (26/10
 
 ## 4. GitHub Actions secrets (names only)
 
-Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -u`.
+Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -u`, held by `scripts/checks/access-register-guard.sh`. Compared with the repo's Settings page on 2026-12-20: 23 secrets, no environment secrets.
 
 | Secret | Used for | Rotated |
 |---|---|---|
@@ -68,10 +70,12 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | `SMOKESHOW_AUTH_KEY` | Backend coverage upload (`pr-checks.yml`) | — |
 | `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`); a Linear card for each flaky E2E test on staging (`e2e.yml`, MEH-4374) | — |
 | `STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` — restore drill against staging, read-only (5 uses in that one workflow) | — |
-| `MEH_SYNC_APP_ID`, `MEH_SYNC_APP_PRIVATE_KEY` | GitHub App `mehamakor-sync` (§2): `sync-generated-conflicts.yml`. Without both the workflow exits with a notice | ID set 2026-12-20; key not yet |
+| `MEH_SYNC_APP_ID`, `MEH_SYNC_APP_PRIVATE_KEY` | GitHub App `mehamakor-sync` (§2): `sync-generated-conflicts.yml`. Without both the workflow exits with a notice | both set 2026-12-20 |
 | `VERCEL_TOKEN` | `post-deploy-checks.yml`: rolls production back when the post-deploy render check fails twice (`scripts/checks/vercel_rollback.mjs`) | unchecked |
 | `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml`: a real iPhone run at BrowserStack, by hand only (free minutes, MEH-4167) | unchecked |
 | `K6_CLOUD_TOKEN`, `K6_CLOUD_PROJECT_ID`, `K6_CLOUD_STACK_ID` | `load-test.yml`: k6 load test against staging, by hand only, results in Grafana Cloud (MEH-3564) | unchecked |
+| `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` | GitHub App `mehamakor-vrt-bot` (§2), for VRT baseline pushes that start CI (MEH-4249). Set in the repo; **no workflow reads them yet** (20/12) | unchecked |
+| `ANTHROPIC_API_KEY` | Set in the repo; **no workflow reads it** (20/12). The site's key is the Railway one (§5c). Candidate for removal once Sapir confirms nothing outside the repo uses it | unchecked |
 
 Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 `backend/.env.example`. This file does not repeat them.
@@ -217,6 +221,9 @@ Then Claude Code updates this file (a docs-only PR), including `Last reviewed:`.
   Sapir (`.claude/rules/security.md`).
 - [ ] `mehamakor-bot`: record its purpose, or remove it as a collaborator if unused.
 - [ ] GitHub iOS holds `admin:org`. Fine if intentional; revoke if the app isn't used.
+- [ ] (20/12) `mehamakor-cc` is no longer in the installed list. Sapir confirms she removed it, then the two items above about it close.
+- [ ] (20/12) ChatGPT Codex Connector and Cursor are installed on **all repositories**, Codex with write on workflows. Sapir confirms both are hers and still used; otherwise uninstall or narrow to the repos that need them.
+- [ ] (20/12) Repo secrets `ANTHROPIC_API_KEY`, `VRT_BOT_APP_ID` and `VRT_BOT_PRIVATE_KEY` are set but no workflow reads them. The VRT pair waits for MEH-4249; `ANTHROPIC_API_KEY` can go if nothing outside the repo uses it.
 
 ## 8. Repo visibility: Sapir switches it by hand
 
