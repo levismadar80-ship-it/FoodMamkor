@@ -54,6 +54,15 @@ describe("OrderSheetPhone — a wrong number says why (Baymard 20/12)", () => {
     expect(field.getAttribute("aria-describedby")).toBe(screen.getByTestId("order-sheet-phone-help").id);
   });
 
+  it.each(["0501234567", "+972501234567"])("allows a guest to ask for a code with %s", (phone) => {
+    const field = renderPhone();
+    fireEvent.change(field, { target: { value: phone } });
+    fireEvent.blur(field);
+    expect(field).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText(he.error.api.order_destination_bad_phone)).toBeNull();
+    expect(screen.getByTestId("order-sheet-send-code")).not.toBeDisabled();
+  });
+
   it("an empty field left behind gets no message", () => {
     const field = renderPhone();
     fireEvent.blur(field);

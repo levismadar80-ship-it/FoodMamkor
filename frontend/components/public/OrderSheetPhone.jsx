@@ -49,7 +49,9 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
   // gone the moment the number is right.
   const [left, setLeft] = useState(false);
   const valid = validateIsraeliPhone(phone);
-  const badNumber = left && phone.trim() !== "" && !valid;
+  // This is the WhatsApp-code validator. A verified or manual order sends
+  // without a code and keeps the order endpoint's existing phone validation.
+  const badNumber = !verified && left && phone.trim() !== "" && !valid;
   // MEH-3746: the owner's preview sends no WhatsApp code.
   const preview = usePreviewMode();
 
