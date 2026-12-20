@@ -55,6 +55,7 @@ from app.services.product_order_outbox import item_line_text
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
+from app.api_errors import detail_text
 
 logger = logging.getLogger(__name__)
 
@@ -322,7 +323,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
             try:
                 window = preview_handover(db, order)
             except HTTPException as exc:
-                raise ToolInputError(_detail_text(exc.detail)) from None
+                raise ToolInputError(detail_text(exc.detail)) from None
             if window is not None:
                 will_apply = {
                     **args,
@@ -367,7 +368,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         db.commit()
     except HTTPException as exc:
         db.rollback()
-        raise ToolInputError(_detail_text(exc.detail)) from None
+        raise ToolInputError(detail_text(exc.detail)) from None
     except Exception:
         db.rollback()
         logger.exception("owner MCP %s failed on order %s", move, order.id)
@@ -382,14 +383,6 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         "action": describe,
         "order": _order_detail(done),
     }
-
-
-def _detail_text(detail: Any) -> str:
-    """MEH-4611: the sentence of an api_error_detail ({code, message,
-    params}), not the dict printed raw."""
-    if isinstance(detail, dict) and isinstance(detail.get("message"), str):
-        return str(detail["message"])
-    return str(detail)
 
 
 _HHMM = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")

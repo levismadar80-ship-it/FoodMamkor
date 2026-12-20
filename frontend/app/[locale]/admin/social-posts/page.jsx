@@ -244,7 +244,7 @@ export default function AdminSocialPostsPage() {
       )}
       {!loading && !loadFailed && rows.length > 0 && (
         <div className="bg-surface border border-border rounded-md overflow-x-auto">
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead>
               <tr className="bg-background text-fg-muted text-xs">
                 <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.photo")}</th>
