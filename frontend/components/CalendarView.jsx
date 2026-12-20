@@ -151,11 +151,14 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
     first?.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
   };
 
-  const monthLabel = formatEventDate(currentMonth, locale, {
+  // MEH-4124: pass the grid's own day key, not the Date. formatEventDate reads
+  // an instant in Israel time; a bare YYYY-MM-DD prints as that day, so the
+  // label always matches the browser-local grid (MEH-1988).
+  const monthLabel = formatEventDate(dateKey(currentMonth), locale, {
     month: "long",
     year: "numeric",
   });
-  const monthName = formatEventDate(currentMonth, locale, { month: "long" });
+  const monthName = formatEventDate(dateKey(currentMonth), locale, { month: "long" });
 
   return (
     <div className="md:grid md:grid-cols-[18.75rem_minmax(0,1fr)] md:gap-6 md:items-start">
@@ -229,8 +232,8 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
                 aria-pressed={isSelected ? "true" : "false"}
                 aria-label={
                   active
-                    ? `${formatEventDate(d, locale, LONG_DATE)}, ${t("events_count", { count })}`
-                    : formatEventDate(d, locale, LONG_DATE)
+                    ? `${formatEventDate(key, locale, LONG_DATE)}, ${t("events_count", { count })}`
+                    : formatEventDate(key, locale, LONG_DATE)
                 }
                 data-has-events={active ? "true" : "false"}
                 className={`min-h-touch rounded-lg flex flex-col items-center justify-center text-sm leading-none transition disabled:cursor-default ${tone}${todayRing}`}
