@@ -13,9 +13,10 @@ History:  MEH-4000 follow-up (creation, 29/11/2026)
 
 import uuid
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, UniqueConstraint
+from sqlalchemy import Column, ForeignKey, Index, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -42,4 +43,4 @@ class ProductRestockRequest(Base):
         ForeignKey("products.id", ondelete="CASCADE"),
         nullable=False,
     )
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)

@@ -89,8 +89,7 @@ def month_numbers(db: Session, producer_id: UUID, month: Month) -> MonthNumbers:
     orders = month_product_orders(db, producer_id, month)
     # The analytics columns are naive UTC (producer_insights.WindowFilter).
     span = tuple(
-        t.astimezone(timezone.utc).replace(tzinfo=None)
-        for t in (month.start(), month.next().start())
+        t.astimezone(timezone.utc) for t in (month.start(), month.next().start())
     )
     start, end = span
 
