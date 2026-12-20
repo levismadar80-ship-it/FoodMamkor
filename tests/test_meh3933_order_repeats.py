@@ -42,7 +42,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
 )
 from tests.conftest import auth_header, make_producer, make_user
 
-_START = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+_START = datetime.now(UTC).replace(microsecond=0)
 
 
 class _Clock:
@@ -166,9 +166,9 @@ def test_the_business_cap_is_registered():
 
 def test_the_next_week_keeps_the_israel_hour_across_the_clock_change():
     # Friday 23/10/2026 10:00 IDT (UTC+3); the clock goes back on 25/10.
-    last = datetime(2026, 10, 23, 7, 0)
+    last = datetime(2026, 10, 23, 7, 0, tzinfo=UTC)
     nxt = rep.next_slot_start(last)
-    assert nxt == datetime(2026, 10, 30, 8, 0)  # Friday 10:00 IST (UTC+2)
+    assert nxt == datetime(2026, 10, 30, 8, 0, tzinfo=UTC)  # Friday 10:00 IST (UTC+2)
     local = nxt.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
     assert (local.weekday(), local.hour) == (4, 10)
 
@@ -200,6 +200,40 @@ def test_when_due_one_order_is_made_and_a_second_run_makes_none(client, db, flag
     assert len(sent) == codes_before  # no phone code was asked
     [repeat] = _repeats(db, shop)
     assert repeat.last_slot_start == start and repeat.skipped_in_row == 0
+
+
+def test_repeat_recovers_prior_deploy_order_without_a_duplicate(
+    client, db, flag_on, sent
+):
+    shop = Shop(db)
+    assert _order(client, shop, sent).status_code == 201
+    [repeat] = _repeats(db, shop)
+    previous_slot = repeat.last_slot_start
+    start = _to_due(repeat)
+    repeat_id = repeat.id
+    # Old workers stored a UUID over the naive UTC representation. Replay the
+    # interruption after create_order committed and before _advance could run.
+    legacy_key = uuid.uuid5(
+        uuid.UUID("0b2f7a4e-3933-4c1e-9a55-7e2a1c0d3933"),
+        f"{repeat_id}:{start.astimezone(UTC).replace(tzinfo=None).isoformat()}",
+    )
+    old_body = rep._week_body(repeat, start).model_copy(
+        update={"idempotency_key": legacy_key}
+    )
+    created = create_service.create_order(
+        db, old_body, _Buyer.user, repeat_id=repeat_id
+    )
+    assert not created.replayed
+    before = created.order.id
+    assert created.order.idempotency_key == str(legacy_key)
+    assert _repeats(db, shop)[0].last_slot_start == previous_slot
+    prior_ids = [order.id for order in _orders(db, shop)]
+    assert len(prior_ids) == 2 and before in prior_ids
+
+    counters = rep.run_due(db, now=_Clock.now)
+    assert (counters.made, counters.skipped, counters.errors) == (1, 0, [])
+    assert [order.id for order in _orders(db, shop)] == prior_ids
+    assert _repeats(db, shop)[0].last_slot_start == start
 
 
 def test_a_week_the_business_cannot_take_is_skipped_and_both_are_told(client, db, flag_on, sent):
@@ -266,7 +300,7 @@ def test_shabbat_waits_for_an_observant_business(client, db, flag_on, sent):
     day = _START.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
     day += timedelta(days=(5 - day.weekday()) % 7 or 7)
     saturday = datetime(day.year, day.month, day.day, 12, tzinfo=ISRAEL_TZ)
-    _Clock.now = saturday.astimezone(UTC).replace(tzinfo=None)
+    _Clock.now = saturday.astimezone(UTC)
     repeat.last_slot_start = _Clock.now - timedelta(hours=1)
     db.commit()
 
