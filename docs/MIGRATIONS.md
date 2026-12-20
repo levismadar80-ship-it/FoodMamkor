@@ -350,7 +350,7 @@ Migration כותבת DDL ישיר (CREATE/ALTER) ללא IF NOT EXISTS.
 
 ## נעילות: lock_timeout ו-squawk (MEH-4275)
 
-**מיגרציה מחכה לנעילה עד 5 שניות.** `backend/alembic/env.py` קובע `lock_timeout=5s` כערך ההתחלתי של חיבור המיגרציה. בלי זה, ALTER שמחכה מאחורי שאילתה ארוכה עוצר כל קריאה וכתיבה לטבלה עד שהשאילתה נגמרת. עם זה ה-boot נכשל אחרי 5 שניות עם `canceling statement due to lock timeout` בלוג, Railway ממשיך להגיש את הגרסה הקודמת ומנסה שוב (עד 10 פעמים, `railway.json`). המגבלה חלה על כל משפט, גם נעילות שורה של backfill, ועל כל ה-revisions באותה ריצה. `SET LOCAL lock_timeout TO DEFAULT` בתוך revision מחזיר ל-5 שניות. ההמתנה לרץ מקביל (advisory lock, MEH-273) לא מוגבלת, והוא נעילת session, כך שהוא מכסה גם `autocommit_block`.
+**מיגרציה מחכה לנעילה עד 5 שניות.** `backend/alembic/env.py` קובע `lock_timeout=5s` כערך ההתחלתי של חיבור המיגרציה. בלי זה, ALTER שמחכה מאחורי שאילתה ארוכה עוצר כל קריאה וכתיבה לטבלה עד שהשאילתה נגמרת. עם זה ה-boot נכשל אחרי 5 שניות עם `canceling statement due to lock timeout` בלוג, Railway ממשיך להגיש את הגרסה הקודמת ומנסה שוב (עד 10 פעמים, `RESTART_ON_FAILURE` ב-`.railway/railway.ts`). המגבלה חלה על כל משפט, גם נעילות שורה של backfill, ועל כל ה-revisions באותה ריצה. `SET LOCAL lock_timeout TO DEFAULT` בתוך revision מחזיר ל-5 שניות. ההמתנה לרץ מקביל (advisory lock, MEH-273) לא מוגבלת, והוא נעילת session, כך שהוא מכסה גם `autocommit_block`.
 
 revision שצריך לחכות יותר בתוך הטרנזקציה: `op.execute("SET LOCAL lock_timeout = '30s'")`.
 

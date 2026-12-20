@@ -13,6 +13,7 @@ our own code.
 import pytest
 
 from app.config import settings
+from app.api_errors import detail_text
 
 ROUTE = "/auth/google/code"
 CLIENT_ID = "ours.apps.googleusercontent.com"
@@ -92,7 +93,7 @@ def test_503_without_the_secret(client, monkeypatch, google):
     monkeypatch.setattr(settings, "google_client_secret", "")
     r = client.post(ROUTE, json={"code": "4/0Abc"})
     assert r.status_code == 503
-    assert "Google" in r.json()["detail"]
+    assert "Google" in detail_text(r.json()["detail"])
     assert google["calls"] == []
 
 
@@ -109,7 +110,7 @@ def test_401_when_google_refuses_the_code(client, configured, google):
     google["payload"] = {"error": "invalid_grant"}
     r = client.post(ROUTE, json={"code": "used-or-forged"})
     assert r.status_code == 401
-    assert "Google" in r.json()["detail"]
+    assert "Google" in detail_text(r.json()["detail"])
 
 
 def test_401_when_google_answers_without_an_id_token(client, configured, google):
@@ -141,7 +142,7 @@ def test_502_when_google_cannot_be_reached(client, configured, monkeypatch):
     monkeypatch.setattr(httpx, "post", boom)
     r = client.post(ROUTE, json={"code": "4/0Abc"})
     assert r.status_code == 502
-    assert "Google" in r.json()["detail"]
+    assert "Google" in detail_text(r.json()["detail"])
 
 
 @pytest.mark.parametrize("code", ["", "x" * 2049])

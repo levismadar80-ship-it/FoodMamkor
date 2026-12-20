@@ -1319,8 +1319,6 @@ export default function ProducersClient({
         // and jumped down (CLS 0.15, slow phone). Padding, not a spacer block:
         // this box's top never moves, while a spacer would itself be pushed
         // down by every page, and an empty block that moves counts as a shift.
-        // MEH-4711: data-footer-anchor lets the footer, not this box, be the
-        // browser's scroll anchor while pages land (app/globals.css).
         <div
           className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined}
           data-testid="producers-list"

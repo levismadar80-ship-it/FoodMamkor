@@ -75,6 +75,7 @@ import pytest
 from app.config import settings as cfg
 
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 # Distinctive, so a substring search over the body cannot miss them and
 # cannot collide with anything the route legitimately returns. Not real
@@ -283,7 +284,7 @@ def test_an_unknown_service_is_refused_without_echoing_the_input(
     # This is the line S5 reds. FastAPI serialises an HTTPException as
     # exactly {"detail": <detail>}, so any world where this equality holds
     # has a body that cannot contain `probe`.
-    assert resp.json()["detail"] == "שירות לא מוכר", resp.text
+    assert detail_text(resp.json()["detail"]) == "שירות לא מוכר", resp.text
     # Which makes the line below entailed TODAY but not dead: it covers a
     # move off HTTPException to a body with an extra key. Measured by this
     # PR's reviewer with `JSONResponse(..., {"detail": "שירות לא מוכר",

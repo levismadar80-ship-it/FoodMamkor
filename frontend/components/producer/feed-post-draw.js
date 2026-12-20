@@ -31,6 +31,9 @@ import { priceLabel } from "@/lib/share-post";
 const POST_W = 1080;
 const POST_H = 1350;
 const PHOTO_H = 560;
+// One fixed transformation, on Cloudinary's strict allowlist (MEH-4190,
+// backend/app/data/cloudinary_allowed_transformations.json).
+export const FEED_PHOTO_TRANSFORM = `f_auto,q_auto,w_${POST_W},h_${PHOTO_H},c_fill,g_auto`;
 const FOOTER_H = 150;
 const SIDE = 80;
 const GREEN = COLOR.primary;
@@ -65,7 +68,7 @@ function photoSrc(url) {
   }
   // Host match, not a substring: CodeQL "incomplete URL substring sanitization".
   return host === "res.cloudinary.com"
-    ? url.replace("/upload/", `/upload/f_auto,q_auto,w_${POST_W},h_${PHOTO_H},c_fill,g_auto/`)
+    ? url.replace("/upload/", `/upload/${FEED_PHOTO_TRANSFORM}/`)
     : url;
 }
 
