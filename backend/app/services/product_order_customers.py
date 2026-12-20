@@ -25,7 +25,7 @@ from datetime import UTC, datetime
 from typing import Any, TypedDict
 from uuid import UUID
 
-from sqlalchemy import case, func
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
@@ -152,7 +152,15 @@ def orders_so_far(db: Session, order: ProductOrder) -> int:
         .filter(
             *_customer_orders_filter(order.producer_id),
             ProductOrder.customer_phone == phone,
-            ProductOrder.created_at <= order.created_at,
+            # A tie on created_at (a double submit) counts the lower id
+            # first, so the earlier mail never counts the later order.
+            or_(
+                ProductOrder.created_at < order.created_at,
+                and_(
+                    ProductOrder.created_at == order.created_at,
+                    ProductOrder.id <= order.id,
+                ),
+            ),
         )
         .scalar()
     )
