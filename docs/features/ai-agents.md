@@ -102,4 +102,5 @@
 * `tests/test_meh2109_mcp_parity.py` — כל סינון של דף החיפוש (`SearchFilters`) הוא ארגומנט של `search_businesses` או מופיע ב-`NOT_EXPOSED` עם סיבה (`backend/app/services/mcp_search_args.py`), וכל שדה של דף העסק ושל מוצר מוצג לסוכן או מופיע עם סיבה (`backend/app/services/mcp_business_out.py`).
 * `tests/test_meh2109_mcp_activities.py` — כלי הפעילות: רק מה שהרשימה הציבורית מראה, כתובות הדפים, ארגומנט לא מוכר נדחה.
 * `tests/test_meh2109_mcp_activity_parity.py` — כל שדה בסכמה הציבורית של אירוע, חוויה, קנייה קבוצתית, שקית הצלה ומתכון מוצג לסוכן, מופיע עם סיבה, או ברשימת «עוד לא הוחלט» של 14/12 שרק מתקצרת (`ACTIVITY_FIELDS` ב-`backend/app/services/mcp_activities.py`).
+* `tests/test_meh2109_mcp_activity_fields.py` — השדות שהסוכן קיבל ב-14/12: איך נרשמים לאירוע ולסדנה, מינימום משתתפים וסוג המקום, אלרגנים ואיסוף בקנייה קבוצתית, שם הפריט וסיבת ההצלה, והוראות המתכון.
 * `tests/test_meh2109_mcp_contract.py` — חוזה אחד על כל כלי בכל שרת MCP באתר (השרתים נמצאים לבד, כך ששרת חדש נכנס בלי שורה כאן): שם snake_case, כלי ↔ handler, כותרת ותיאור, ארבעת רמזי ה-annotations, סכמה שדוחה מפתח לא מוכר ומגבילה כל מחרוזת ורשימה; ובשרת הציבורי, ארגומנט לא מוכר מחזיר שגיאת כלי ולא קריסה.
