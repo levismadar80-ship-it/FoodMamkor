@@ -32,7 +32,12 @@ function walk(dir) {
 
 // Comments are stripped before the <table test, so a comment that names a
 // table does not make a file a table file.
-const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const stripComments = (src) =>
+  src
+    .replaceAll(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("//"))
+    .join("\n");
 const files = [...walk(ADMIN_DIR), ...walk(ADMIN_COMPONENTS)]
   .map((f) => ({ rel: path.relative(FRONTEND, f).split(path.sep).join("/"), src: fs.readFileSync(f, "utf8") }))
   .filter((f) => /<table\b/.test(stripComments(f.src)));
