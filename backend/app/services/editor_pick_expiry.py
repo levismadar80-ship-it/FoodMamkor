@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.models.models import Producer
+from app.sentry import capture_background_exception
 from app.services.admin_producer_reads import REVIEW_WINDOW_DAYS
 from app.utils.clock import israel_now
 
@@ -57,3 +58,14 @@ def expire_editor_picks(db: Session, now: datetime | None = None) -> tuple[int, 
     if started or ended:
         logger.info("[EDITOR-PICK] clocks started=%s picks ended=%s", started, ended)
     return int(started), int(ended)
+
+
+def run_editor_pick_expiry(db: Session) -> None:
+    """The daily run (app/startup.py, inside the group-buy expiry job): any
+    error is rolled back and reported, never raised, so the job goes on."""
+    try:
+        expire_editor_picks(db)
+    except Exception as exc:  # noqa: BLE001 — the scheduler thread must live
+        db.rollback()
+        capture_background_exception(exc, task="editor_pick_expiry")
+        logger.error("[EDITOR-PICK] daily run crashed", exc_info=True)

@@ -63,3 +63,24 @@ def test_a_business_without_the_mark_is_untouched(db):
     db.refresh(plain)
     assert plain.is_recommended is False
     assert plain.recommended_at is not None
+
+
+def test_a_crash_is_rolled_back_and_reported_not_raised(monkeypatch):
+    """The run sits inside the group-buy expiry job: an error here must not
+    end that job or the scheduler thread."""
+    from app.services import editor_pick_expiry as mod
+
+    seen: list[str] = []
+
+    class _Db:
+        def query(self, *_a):
+            raise RuntimeError("db down")
+
+        def rollback(self):
+            seen.append("rollback")
+
+    monkeypatch.setattr(
+        mod, "capture_background_exception", lambda exc, task: seen.append(task)
+    )
+    mod.run_editor_pick_expiry(_Db())
+    assert seen == ["rollback", "editor_pick_expiry"]
