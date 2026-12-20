@@ -36,9 +36,9 @@ describe("OrderSheetPhone — a wrong number says why (Baymard 20/12)", () => {
   it("says nothing while she first types, then names the problem when she leaves the field", () => {
     const field = renderPhone();
     fireEvent.change(field, { target: { value: "05012" } });
-    expect(screen.queryByText(t.phone_bad)).toBeNull();
+    expect(screen.queryByText(he.error.api.order_destination_bad_phone)).toBeNull();
     fireEvent.blur(field);
-    const message = screen.getByText(t.phone_bad);
+    const message = screen.getByText(he.error.api.order_destination_bad_phone);
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(field.getAttribute("aria-describedby")).toBe(message.id);
     expect(screen.queryByTestId("order-sheet-phone-help")).toBeNull();
@@ -49,7 +49,7 @@ describe("OrderSheetPhone — a wrong number says why (Baymard 20/12)", () => {
     fireEvent.change(field, { target: { value: "05012" } });
     fireEvent.blur(field);
     fireEvent.change(field, { target: { value: "0501234567" } });
-    expect(screen.queryByText(t.phone_bad)).toBeNull();
+    expect(screen.queryByText(he.error.api.order_destination_bad_phone)).toBeNull();
     expect(field.getAttribute("aria-invalid")).toBeNull();
     expect(field.getAttribute("aria-describedby")).toBe(screen.getByTestId("order-sheet-phone-help").id);
   });
@@ -57,6 +57,6 @@ describe("OrderSheetPhone — a wrong number says why (Baymard 20/12)", () => {
   it("an empty field left behind gets no message", () => {
     const field = renderPhone();
     fireEvent.blur(field);
-    expect(screen.queryByText(t.phone_bad)).toBeNull();
+    expect(screen.queryByText(he.error.api.order_destination_bad_phone)).toBeNull();
   });
 });

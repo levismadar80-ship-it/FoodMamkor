@@ -30,6 +30,7 @@ from app.config import settings
 from app.models.models import Producer, User
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.product_orders import ProducerOrderSettings
+from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
 from app.services.email_layout import button, frame, note_row
 from app.services.email_outbox import enqueue_email
@@ -60,7 +61,8 @@ def row_key(row: ProductOrderSlotAlert) -> SlotKey:
 
 
 def _alert_now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    # MEH-4443 C3: aware UTC, like Slot.start and the UtcDateTime columns.
+    return datetime.now(timezone.utc)
 
 
 def menu_state(
@@ -215,7 +217,7 @@ _KIND = {"pickup": "איסוף", "delivery": "משלוח"}
 
 
 def _slot_local(value: datetime) -> datetime:
-    return value.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
+    return as_utc(value).astimezone(ISRAEL_TZ)
 
 
 def slot_text(start: datetime, end: datetime, fulfilment: str) -> str:

@@ -24,7 +24,7 @@ Shown red against a broken build (PR body):
 """
 
 # ruff: noqa: F811 — fixtures reused from test_rescue.py are injected by name.
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import text
 
@@ -44,7 +44,7 @@ from app.api_errors import detail_text
 DAY = timedelta(days=1)
 # Thursday 10/12/2026, 09:00 Israel (07:00 UTC). Tomorrow is Friday.
 THU = date(2026, 12, 10)
-THU_MORNING = datetime(2026, 12, 10, 7, 0)
+THU_MORNING = datetime(2026, 12, 10, 7, 0, tzinfo=UTC)
 EVERY_DAY = 127
 
 
@@ -84,7 +84,7 @@ def morning(monkeypatch, rescue_on):
     """The routes' UTC clock pinned to 07:00 UTC of the pinned Israel today
     (09:00 or 10:00 in Israel), so today's and tomorrow's windows are ahead."""
     today = rescue_module.israel_today()
-    now = datetime(today.year, today.month, today.day, 7, 0)
+    now = datetime(today.year, today.month, today.day, 7, 0, tzinfo=UTC)
     monkeypatch.setattr(rescue_module, "utc_now", lambda: now)
     return today
 
@@ -113,9 +113,9 @@ class TestPublish:
         assert [b.date for b in bags] == [THU, THU + DAY]
         thu = bags[0]
         # 18:00 Israel in December (UTC+2) is 16:00 UTC; cancel 60 minutes before.
-        assert thu.pickup_start == datetime(2026, 12, 10, 16, 0)
-        assert thu.pickup_end == datetime(2026, 12, 10, 18, 0)
-        assert thu.cancel_until == datetime(2026, 12, 10, 15, 0)
+        assert thu.pickup_start == datetime(2026, 12, 10, 16, 0, tzinfo=UTC)
+        assert thu.pickup_end == datetime(2026, 12, 10, 18, 0, tzinfo=UTC)
+        assert thu.cancel_until == datetime(2026, 12, 10, 15, 0, tzinfo=UTC)
         assert (thu.qty_total, thu.qty_left, thu.price_agorot) == (4, 4, 1500)
         assert thu.status == "active"
 
@@ -155,7 +155,7 @@ class TestPublish:
 
     def test_a_window_already_over_today_is_not_published(self, db, shop):
         _set(db, shop["location"])
-        evening = datetime(2026, 12, 10, 18, 30)  # 20:30 Israel, today's window over
+        evening = datetime(2026, 12, 10, 18, 30, tzinfo=UTC)  # 20:30 Israel, today's window over
         assert publish_due(db, today=THU, now=evening, in_pilot=_pilot) == 1
         assert [b.date for b in _bags(db, shop["location"])] == [THU + DAY]
 
@@ -165,11 +165,11 @@ class TestPublish:
         thursday = date(2027, 3, 25)
         _set(db, shop["location"], today=thursday)
         publish_due(
-            db, today=thursday, now=datetime(2027, 3, 25, 7, 0), in_pilot=_pilot
+            db, today=thursday, now=datetime(2027, 3, 25, 7, 0, tzinfo=UTC), in_pilot=_pilot
         )
         thu, fri = _bags(db, shop["location"])
-        assert thu.pickup_start == datetime(2027, 3, 25, 16, 0)
-        assert fri.pickup_start == datetime(2027, 3, 26, 15, 0)
+        assert thu.pickup_start == datetime(2027, 3, 25, 16, 0, tzinfo=UTC)
+        assert fri.pickup_start == datetime(2027, 3, 26, 15, 0, tzinfo=UTC)
 
     def test_a_point_that_cannot_host_a_bag_publishes_nothing(self, db, shop):
         _set(db, shop["location"])
@@ -200,7 +200,7 @@ class TestPublish:
     def test_a_window_past_its_reserve_cut_off_is_not_published(self, db, shop):
         _set(db, shop["location"])
         # 19:50 Israel: today's window ends at 20:00, reserving closed at 19:45.
-        late = datetime(2026, 12, 10, 17, 50)
+        late = datetime(2026, 12, 10, 17, 50, tzinfo=UTC)
         assert publish_due(db, today=THU, now=late, in_pilot=_pilot) == 1
         assert [b.date for b in _bags(db, shop["location"])] == [THU + DAY]
 
@@ -215,7 +215,7 @@ class TestPublish:
             pickup_start="02:30",
             pickup_end="03:15",
         )
-        midnight = datetime(2027, 3, 24, 22, 0)  # 00:00 Israel on Thursday
+        midnight = datetime(2027, 3, 24, 22, 0, tzinfo=UTC)  # 00:00 Israel on Thursday
         assert publish_due(db, today=thursday, now=midnight, in_pilot=_pilot) == 1
         assert [b.date for b in _bags(db, shop["location"])] == [thursday]
 

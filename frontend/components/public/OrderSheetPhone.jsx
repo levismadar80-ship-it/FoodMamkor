@@ -40,6 +40,7 @@ import SHARED from "@/lib/server-constants.json";
  */
 export default function OrderSheetPhone({ producerId, phone, code, verified = false, onChange }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const apiError = useTranslations("error.api");
   const [sentTo, setSentTo] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -82,7 +83,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
             setSentTo(null);
           }}
           onBlur={() => setLeft(true)}
-          error={badNumber ? t("phone_bad") : undefined}
+          error={badNumber ? apiError("order_destination_bad_phone") : undefined}
           className="flex-1"
           // With an error, Input ties the field to it; a prop here, even
           // undefined, would override that.
