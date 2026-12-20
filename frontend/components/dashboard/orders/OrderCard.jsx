@@ -38,16 +38,19 @@ import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { dayLabel, estimateKind, handoverOf, hhmm, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
+import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { saveOrderNote } from "@/lib/owner-notes";
+import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
+import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -100,6 +103,7 @@ export function firstLinePhoto(items) {
 /** @param {{ order: any }} props */
 function ItemLines({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
+  const weighed = useWeighedLine();
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   const photo = firstLinePhoto(order.items);
   return (
@@ -118,7 +122,7 @@ function ItemLines({ order }) {
       <ul className="min-w-0 flex-1 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`}>
-            {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{tStatus("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
           </li>
         ))}
@@ -270,6 +274,9 @@ function OrderHead({ order }) {
           {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
         </p>
       )}
+      {/* Sapir 15-16/12: what the buyer answered to the day-before WhatsApp. Its own
+          line under the time (not beside «מאושרת», which read as a second approval). */}
+      <OrderArrivalLine order={order} />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
         <StatusPill status={order.status} />
         <OrderMeta order={order} />
@@ -287,19 +294,18 @@ function ContactRow({ order }) {
   if (!order.customer_phone) return null;
   return (
     <div className="flex items-center gap-2">
-      <a href={telHref(`+${order.customer_phone}`) || undefined} className={ROUND_ICON} aria-label={t("phone")} data-testid="order-phone">
+      <ExternalLink href={telHref(`+${order.customer_phone}`) || undefined} className={ROUND_ICON} aria-label={t("phone")} data-testid="order-phone">
         <Phone size={20} aria-hidden="true" />
-      </a>
-      <a
+      </ExternalLink>
+      <ExternalLink
         href={getWhatsAppHref(order.customer_phone)}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         className={ROUND_ICON}
         data-testid="order-whatsapp"
       >
         <WhatsappLogo size={20} aria-hidden="true" />
         <span className="sr-only">{t("whatsapp")}</span>
-      </a>
+      </ExternalLink>
       <span dir="ltr" className="text-sm text-fg-muted">{localPhone(order.customer_phone)}</span>
     </div>
   );

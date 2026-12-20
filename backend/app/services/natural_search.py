@@ -477,6 +477,7 @@ def allergen_free_product(code: str) -> ColumnElement[bool]:
     """
     return and_(
         Product.is_draft.is_(False),
+        Product.hidden_by_admin_at.is_(None),  # MEH-3926
         or_(Product.no_allergens.is_(True), Product.allergens.is_not(None)),
         or_(Product.allergens.is_(None), ~Product.allergens.any(code)),
         or_(Product.may_contain.is_(None), ~Product.may_contain.any(code)),

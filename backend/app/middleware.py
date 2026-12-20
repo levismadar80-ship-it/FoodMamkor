@@ -10,10 +10,12 @@ from fastapi.responses import PlainTextResponse, Response
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import problem_details
+from app.db_errors import data_error
 from app.config import settings
 from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
@@ -202,41 +204,45 @@ class SentryRequestScopeMiddleware:
             request = Request(scope, receive=receive)
             rid = correlation_id.get()
             try:
-                with _sentry_sdk.configure_scope() as sentry_scope:
-                    if rid:
-                        sentry_scope.set_tag("request_id", rid)
-                    # MEH-2974: REDACTED, both of them. Three routes carry a
-                    # bearer token in the path — /claim/<jwt>,
-                    # /owner-invite/<token>, /registration(s)/<token> — and
-                    # Sentry is a third-party processor. `before_send`
-                    # (sentry.py) drops and burst-limits but performs no URL
-                    # redaction, so until now any captured exception or sampled
-                    # trace on one of those routes shipped a live credential.
-                    # `producer_claim.py:76-81` is the written decision this
-                    # restores server-side; the client half has been in
-                    # frontend/lib/claim-token.js since MEH-2324.
-                    # Railway's own access log is NOT covered — it is not ours
-                    # to scrub, and it stays a recorded residual risk.
-                    sentry_scope.set_tag("route", redact_url_tokens(request.url.path))
-                    sentry_scope.set_tag("method", request.method)
-                    # MEH-493 — request_info structured context.
-                    sentry_scope.set_context(
-                        "request_info",
-                        {
-                            "url": redact_url_tokens(str(request.url)),
-                            "method": request.method,
-                            "client": request.client.host
-                            if request.client is not None
-                            else "unknown",
-                        },
-                    )
-                    # MEH-493 — best-effort user.id from JWT sub claim.
-                    # No DB lookup (perf + middleware-decoupling).
-                    # Lazy import keeps the auth module out of the
-                    # cold-import path for unauthenticated routes.
-                    user_id = _try_extract_user_id(request)
-                    if user_id is not None:
-                        sentry_scope.set_user({"id": user_id})
+                # MEH-4717: configure_scope() is deprecated in sentry-sdk 2.x.
+                # It handed back this same isolation scope (and created a trace
+                # propagation context if the scope had none, which the SDK does
+                # by itself when one is needed; sentry_sdk/api.py).
+                sentry_scope = _sentry_sdk.get_isolation_scope()
+                if rid:
+                    sentry_scope.set_tag("request_id", rid)
+                # MEH-2974: REDACTED, both of them. Three routes carry a
+                # bearer token in the path — /claim/<jwt>,
+                # /owner-invite/<token>, /registration(s)/<token> — and
+                # Sentry is a third-party processor. `before_send`
+                # (sentry.py) drops and burst-limits but performs no URL
+                # redaction, so until now any captured exception or sampled
+                # trace on one of those routes shipped a live credential.
+                # `producer_claim.py:76-81` is the written decision this
+                # restores server-side; the client half has been in
+                # frontend/lib/claim-token.js since MEH-2324.
+                # Railway's own access log is NOT covered — it is not ours
+                # to scrub, and it stays a recorded residual risk.
+                sentry_scope.set_tag("route", redact_url_tokens(request.url.path))
+                sentry_scope.set_tag("method", request.method)
+                # MEH-493 — request_info structured context.
+                sentry_scope.set_context(
+                    "request_info",
+                    {
+                        "url": redact_url_tokens(str(request.url)),
+                        "method": request.method,
+                        "client": request.client.host
+                        if request.client is not None
+                        else "unknown",
+                    },
+                )
+                # MEH-493 — best-effort user.id from JWT sub claim.
+                # No DB lookup (perf + middleware-decoupling).
+                # Lazy import keeps the auth module out of the
+                # cold-import path for unauthenticated routes.
+                user_id = _try_extract_user_id(request)
+                if user_id is not None:
+                    sentry_scope.set_user({"id": user_id})
             except Exception:  # pragma: no cover — defensive only
                 log.debug("[sentry] scope tag bind failed", exc_info=True)
 
@@ -321,6 +327,8 @@ def install_middlewares(app: FastAPI) -> None:
     )
     app.add_exception_handler(StarletteHTTPException, problem_details.http_error)
     app.add_exception_handler(RequestValidationError, problem_details.validation_error)
+    # MEH-4443: a value longer than its varchar(n) column answers 422, not 500.
+    app.add_exception_handler(DataError, data_error)
     # MEH-2761: Starlette hands an `Exception` handler to ServerErrorMiddleware
     # (outermost), so this is the only way the 500 gets the security headers.
     app.add_exception_handler(Exception, server_error_with_headers)

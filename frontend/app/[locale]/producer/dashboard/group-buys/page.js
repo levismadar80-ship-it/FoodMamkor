@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { distinctFrom } from "@/lib/distinct-text";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { Link } from "@/i18n/navigation";
@@ -48,6 +49,8 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮ for cancel next to «סימון שנמסר»
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
+import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 const STATUS_CLS = {
   open: STATUS_CLASSES.info,
@@ -365,7 +368,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                     set(`${kind}_note`)(e);
                   }}
                   placeholder={t(`${kind}_placeholder`)}
-                  maxLength={1000}
+                  {...serverTextLimit(SHARED.field_max.GroupBuyCreate[`${kind}_note`])}
                   aria-invalid={invalid || undefined}
                   aria-describedby={
                     invalid ? "gb-fulfillment-helper gb-fulfillment-error" : "gb-fulfillment-helper"
@@ -468,26 +471,24 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
         )}
         {error && <InlineMessage>{error}</InlineMessage>}
         <div className="flex gap-3 justify-start pt-1">
-          <button
-            type="button"
+          <Button
+            variant={destructive ? "danger" : "primary"}
+            size="sm"
             data-testid="group-buy-action-confirm"
             // stale: the server refused (409) because the group changed while
             // the dialog was open. Confirming again would only repeat the 409;
             // «חזרה» returns her to the card, which now shows the real state.
             disabled={busy || stale}
             onClick={onConfirm}
-            className={`px-4 py-2 min-h-touch rounded-full text-sm font-medium text-white transition disabled:opacity-50 ${
-              destructive ? "bg-danger-600 hover:bg-danger-700" : "bg-primary hover:bg-primary-dark"
-            }`}
           >
             {/* The close and deliver confirms reuse their button's own label —
                 the approved copy names a confirm label only for cancel. */}
             {action === "cancel" ? t("cancel_confirm") : t(action)}
-          </button>
+          </Button>
           {/* Focus lands on the safe choice, so a keyboard user starts inside
               the dialog and Enter never confirms by accident. data-autofocus,
               not autoFocus: see useDialogFocus on why the two don't mix. */}
-          <button
+          <Pressable
             type="button"
             data-autofocus
             disabled={busy}
@@ -495,7 +496,7 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
             className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
           >
             {t("back")}
-          </button>
+          </Pressable>
         </div>
     </Dialog>
   );
@@ -831,19 +832,25 @@ export default function ProducerGroupBuysPage() {
                         («ביטול הקבוצה») sit in a ⋮ beside it, as on the order
                         card; a lone cancel/close stays a visible button. */}
                     {(actions.includes("deliver") ? ["deliver"] : actions).map((action) => (
-                      <button
-                        key={action}
-                        type="button"
-                        data-testid={`group-buy-action-${action}`}
-                        onClick={() => openAction(gb, action)}
-                        className={
-                          action === "deliver"
-                            ? "px-4 py-2 min-h-touch rounded-sm text-sm font-medium bg-primary text-white hover:bg-primary-dark transition"
-                            : "px-4 py-2 min-h-touch rounded-sm text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
-                        }
-                      >
-                        {tActions(action)}
-                      </button>
+                      action === "deliver" ? (
+                        <Button
+                          key={action}
+                          size="sm"
+                          data-testid={`group-buy-action-${action}`}
+                          onClick={() => openAction(gb, action)}
+                        >
+                          {tActions(action)}
+                        </Button>
+                      ) : (
+                        <Pressable
+                          key={action}
+                          data-testid={`group-buy-action-${action}`}
+                          onClick={() => openAction(gb, action)}
+                          className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
+                        >
+                          {tActions(action)}
+                        </Pressable>
+                      )
                     ))}
                     {actions.includes("deliver") && actions.length > 1 && (
                       <AdminRowMenu

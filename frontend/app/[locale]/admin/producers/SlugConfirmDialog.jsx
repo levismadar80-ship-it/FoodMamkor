@@ -20,6 +20,7 @@ import Dialog from "@/components/ui/Dialog";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { isLatinSlug, normaliseLatinSlug } from "@/lib/slug";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * @param {{
@@ -71,7 +72,7 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
         label={tf("slug_label")}
         dir="ltr"
         value={value}
-        maxLength={60}
+        maxLength={SHARED.latin_slug_max}
         onChange={(e) => {
           setValue(e.target.value);
           setInvalid(false);

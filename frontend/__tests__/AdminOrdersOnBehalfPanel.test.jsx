@@ -59,6 +59,33 @@ describe("AdminOrdersOnBehalfPanel", () => {
     expect(api.put).not.toHaveBeenCalled();
   });
 
+  it("no number saved: the owner's number field shows and its value is sent", async () => {
+    api.get.mockResolvedValueOnce({ data: state({ has_business_id_number: false }) });
+    api.put.mockResolvedValueOnce({ data: state({ enabled: true }) });
+    mount();
+    const field = await screen.findByTestId("orders-on-behalf-business-id");
+    expect(screen.getByLabelText(he.dashboard.producer.orders.settings.business_id)).toBe(field);
+    fireEvent.change(field, { target: { value: " 51-234567-8 " } });
+    pick([0]);
+    fireEvent.click(screen.getByTestId("orders-on-behalf-consent"));
+    fireEvent.click(screen.getByTestId("orders-on-behalf-on"));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1].business_id_number).toBe("51-234567-8");
+  });
+
+  it("a number already saved: no field, and no number is sent", async () => {
+    api.get.mockResolvedValueOnce({ data: state() });
+    api.put.mockResolvedValueOnce({ data: state({ enabled: true }) });
+    mount();
+    await screen.findByTestId("orders-on-behalf-status");
+    expect(screen.queryByTestId("orders-on-behalf-business-id")).toBeNull();
+    pick([0]);
+    fireEvent.click(screen.getByTestId("orders-on-behalf-consent"));
+    fireEvent.click(screen.getByTestId("orders-on-behalf-on"));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1]).not.toHaveProperty("business_id_number");
+  });
+
   it("no day chosen: the turn-on button is disabled", async () => {
     api.get.mockResolvedValueOnce({ data: state() });
     mount();

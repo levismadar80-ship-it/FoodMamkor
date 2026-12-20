@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -110,7 +111,7 @@ describe("ExperienceForm — «מתי זה קורה?»", () => {
     expect(date).toHaveValue("");
     saveClick();
     expect(api.put).not.toHaveBeenCalled();
-    fireEvent.change(date, { target: { value: "2027-02-01" } });
+    pickDate(date, "2027-02-01");
     const body = await save();
     expect(body.by_arrangement).toBe(false);
     expect(body.is_recurring).toBe(false);

@@ -619,3 +619,12 @@ def test_a_price_that_is_not_a_number_or_text_is_skipped() -> None:
     }
     products = read_html("https://example.co.il/", _ld(node)).value("products")
     assert products == [{"name": "לחם"}]
+
+
+def test_a_facebook_profile_link_keeps_its_id():
+    # The shape of pri-teva's Mehamakor page footer (14/12/2026).
+    page = '<a href="https://www.facebook.com/profile.php?id=100089277675927">f</a>'
+    scan = read_html("https://example.co.il/", page)
+    assert scan.value("facebook") == (
+        "https://www.facebook.com/profile.php?id=100089277675927"
+    )

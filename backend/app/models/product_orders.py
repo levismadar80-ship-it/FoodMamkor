@@ -155,6 +155,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "closed_email",  # to the buyer, by email: the «closed» news (MEH-4066)
     "ready_email",  # to the buyer, by email: the business marked it ready (MEH-4113)
     "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
+    "buyer_cant_come",  # to the business, by email: «לא מסתדר לי» (Sapir 16/12)
 )
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
@@ -417,7 +418,7 @@ class OrderBuyerColumns:
             nullable=True,
         )
 
-    customer_name = Column(String(120), nullable=False)
+    customer_name = Column(String(200), nullable=False)  # MEH-4443: as users.name
     customer_phone = Column(String(20), nullable=False)
     fulfilment = Column(String(10), nullable=False)
 
@@ -595,6 +596,19 @@ class ProductOrder(OrderBuyerColumns, Base):
     # the buyer to the business directly (`payment_status`, ADR-042 §5).
     # Written only by services/product_order_paid.py.
     paid_at = Column(DateTime, nullable=True)
+    # Sapir 15/12/2026: when the buyer tapped «אני מגיע/ה לאסוף» on the
+    # day-before WhatsApp; NULL = no confirmation. Written once, only by
+    # services/product_order_arrival.py. Not a status: the order stays where
+    # it was, and the business reads it as «אישרו בוואטסאפ שיגיעו לאסוף».
+    arrival_confirmed_at = Column(DateTime, nullable=True)
+    # Sapir 16/12/2026: when a reminder with the buttons (v3 / v4) was
+    # accepted by Meta; NULL = never asked. The card's «עוד לא ענו» reads it.
+    # Written only by services/product_order_outbox.py.
+    arrival_asked_at = Column(DateTime, nullable=True)
+    # Sapir 16/12/2026: when the buyer tapped «לא מסתדר לי» (v4); NULL = never.
+    # Not a cancel: the business is emailed and decides. Written only by
+    # services/product_order_arrival.py.
+    arrival_cant_at = Column(DateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(
@@ -759,6 +773,7 @@ class ProductOrderEvent(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     note = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)

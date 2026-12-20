@@ -57,6 +57,9 @@ const frankRuhlLibre = localFont({
     { path: "./fonts/frank-ruhl-libre-hebrew.woff2", weight: "900", style: "normal" },
   ],
   display: "swap",
+  // MEH-3080: Rubik sets every text role now; this face loads only where
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
+  preload: false,
   variable: "--font-headline",
   declarations: [
     {
@@ -75,6 +78,9 @@ const frankRuhlLibreLatin = localFont({
     { path: "./fonts/frank-ruhl-libre-latin.woff2", weight: "900", style: "normal" },
   ],
   display: "swap",
+  // MEH-3080: Rubik sets every text role now; this face loads only where
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
+  preload: false,
   variable: "--font-headline-latin",
   declarations: [
     {
@@ -119,6 +125,9 @@ const dmSans = localFont({
     { path: "./fonts/dm-sans-latin.woff2", weight: "600", style: "normal" },
   ],
   display: "swap",
+  // MEH-3080: Rubik sets every text role now; this face loads only where
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
+  preload: false,
   variable: "--font-body",
   declarations: [
     {
@@ -148,6 +157,9 @@ const heebo = localFont({
     { path: "./fonts/heebo-hebrew.woff2", weight: "700", style: "normal" },
   ],
   display: "swap",
+  // MEH-3080: Rubik sets every text role now; this face loads only where
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
+  preload: false,
   variable: "--font-hebrew",
   declarations: [
     {
@@ -218,6 +230,56 @@ const cormorantGaramond = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
+// MEH-3080 (Sapir 15/12, approved after the preview): Rubik is the site's
+// type. One variable file per subset (Google's Rubik, OFL — ./fonts/OFL-Rubik.txt),
+// copied byte for byte from the preview branch. It replaces the brand families
+// for every text role through the `--font-ui` stack in globals.css; sizes,
+// weights and line heights are untouched. The families above stay declared for
+// what still names them (the English lockup, an element outside the shared text roles) and are no longer preloaded.
+const rubik = localFont({
+  src: [
+    { path: "./fonts/rubik-hebrew.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "800", style: "normal" },
+    { path: "./fonts/rubik-hebrew.woff2", weight: "900", style: "normal" },
+  ],
+  display: "swap",
+  variable: "--font-rubik",
+  declarations: [
+    {
+      prop: "unicode-range",
+      value: "U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F",
+    },
+  ],
+  // Not last in the stack — see the ordering rule above.
+  adjustFontFallback: false,
+});
+
+// Last in the stack, so it carries the size-adjusted Arial fallback that holds
+// the metrics while either half loads.
+const rubikLatin = localFont({
+  src: [
+    { path: "./fonts/rubik-latin.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "800", style: "normal" },
+    { path: "./fonts/rubik-latin.woff2", weight: "900", style: "normal" },
+  ],
+  display: "swap",
+  variable: "--font-rubik-latin",
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    },
+  ],
+  adjustFontFallback: "Arial",
+});
+
 /**
  * The class list that publishes every font variable onto <html>.
  *
@@ -232,4 +294,6 @@ export const FONT_VARIABLES = [
   cormorantGaramond.variable,
   heebo.variable,
   heeboLatin.variable,
+  rubik.variable,
+  rubikLatin.variable,
 ].join(" ");

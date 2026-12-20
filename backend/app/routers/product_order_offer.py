@@ -332,7 +332,7 @@ def put_product_ordering(
         raise _product_not_found()
     if body.is_orderable and product.price_min is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=ORDERABLE_NEEDS_PRICE_DETAIL,
         )
     # MEH-2936: exclude_unset — an omitted price_unit keeps the stored one.

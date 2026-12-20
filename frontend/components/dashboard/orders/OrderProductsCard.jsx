@@ -44,16 +44,26 @@ import { draftProductIds } from "@/lib/order-setup-draft";
 /** MEH-4344: from this many products a search box sits above the list. */
 const SEARCH_FROM = 9;
 
+/**
+ * A switch's visible name; with `help`, the «?» that opens its explanation.
+ * Both forms share FieldHelpLabel's look, so the first product row (the one
+ * with the «?») reads the same as the others (MEH-4467 review).
+ * @param {{ id: string, label: string, help?: string }} props
+ */
+function SwitchLabel({ id, label, help = undefined }) {
+  return help ? (
+    <FieldHelpLabel labelId={id} label={label} help={help} testId="order-help-product_ids" />
+  ) : (
+    <span id={id} className="text-sm font-medium text-text">{label}</span>
+  );
+}
+
 /** @param {{ id: string, label: string, checked: boolean, busy: boolean, onChange: (on: boolean) => void, help?: string }} props
  *   help: the field's «?» text (MEH-3752), shown on one row only. */
 function SwitchLine({ id, label, checked, busy, onChange, help = undefined }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1">
-      {help ? (
-        <FieldHelpLabel labelId={id} label={label} help={help} testId="order-help-product_ids" />
-      ) : (
-        <span id={id} className="text-sm text-fg-muted">{label}</span>
-      )}
+      <SwitchLabel id={id} label={label} help={help} />
       {/* aria-busy, not disabled: a disabled button drops keyboard focus on
           every tap. A tap while saving is ignored instead. */}
       <Switch checked={checked} aria-busy={busy} aria-labelledby={id} onClick={() => !busy && onChange(!checked)} data-testid={id} />
@@ -127,19 +137,28 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
             data-testid={`order-product-select-${key}`}
           />
         )}
+        {/* Dashboard redesign (MEH-4467): name, «פתוח להזמנה באתר» and the
+            summary in one block, the switch beside the name: one row less per
+            product (Shopify's product list puts the status on the name row). */}
         <div className="min-w-0 flex-1 py-1">
           <p className="font-medium text-text">{product.name}</p>
+          <SwitchLabel id={`orderable-${key}`} label={t("products.orderable")} help={help} />
           <ProductSummary product={product} />
         </div>
+        <Switch
+          className="mt-1"
+          checked={product.is_orderable || pending}
+          aria-busy={Boolean(state.busy)}
+          aria-labelledby={`orderable-${key}`}
+          onClick={() => {
+            if (state.busy) return;
+            const on = !(product.is_orderable || pending);
+            if (pending) onPending?.(on);
+            else save({ is_orderable: on });
+          }}
+          data-testid={`orderable-${key}`}
+        />
       </div>
-      <SwitchLine
-        id={`orderable-${key}`}
-        label={t("products.orderable")}
-        checked={product.is_orderable || pending}
-        busy={Boolean(state.busy)}
-        onChange={(on) => (pending ? onPending?.(on) : save({ is_orderable: on }))}
-        help={help}
-      />
       <RestockWaiting count={product.restock_waiting ?? 0} />
       {/* MEH-4344: the less daily settings fold under «הגדרות». */}
       <details className="group/settings" data-testid={`order-product-settings-${key}`}>

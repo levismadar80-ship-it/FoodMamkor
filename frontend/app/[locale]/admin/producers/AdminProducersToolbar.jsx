@@ -17,6 +17,7 @@ function SearchInput({ value, onChange, onSearch }) {
   return (
     <Input inline size="md"
       placeholder={t("producers.toolbar.search_placeholder")}
+      aria-label={t("producers.toolbar.search_placeholder")}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => e.key === "Enter" && onSearch()}

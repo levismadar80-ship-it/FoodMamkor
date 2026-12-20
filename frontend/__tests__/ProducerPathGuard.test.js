@@ -58,6 +58,16 @@ describe("producerPath", () => {
   it("falls back to /producer/{uuid} without a slug", () => {
     expect(producerPath({ slug: null, id: UUID })).toBe(`/producer/${UUID}`);
   });
+  // MEH-4503: an organizer has no business page; /{slug} and /producer/{id}
+  // both answer 404 for her (measured on staging 15/12). Her page is
+  // /organizers/{slug}, and with no slug there is no page to link.
+  it("an organizer goes to /organizers/{slug}, and has no path without a slug", () => {
+    expect(producerPath({ kind: "organizer", slug: "shuk-ha-ikarim", id: UUID })).toBe(
+      "/organizers/shuk-ha-ikarim",
+    );
+    expect(producerPath({ kind: "organizer", slug: null, id: UUID })).toBeNull();
+    expect(producerPath({ kind: "producer", slug: "ruach-hasadeh", id: UUID })).toBe("/ruach-hasadeh");
+  });
   it("returns null with neither key", () => {
     expect(producerPath({ name: "x" })).toBeNull();
     expect(producerPath(null)).toBeNull();

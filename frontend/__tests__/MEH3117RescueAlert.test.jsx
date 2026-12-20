@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
@@ -92,7 +93,7 @@ describe("/group-buys", () => {
 
   it("0 groups: the hint under the empty state", async () => {
     api.get.mockResolvedValue({ data: [] });
-    render(wrap(<GroupBuysClient />));
+    render(wrap(<GroupBuysClient />), { wrapper: FreshSwr });
     const empty = await screen.findByTestId("group-buys-empty");
     expect(empty.querySelector('[data-testid="hub-alert-hint-group_buys"]').textContent).toContain(H.group_buys);
     // MEH-3466: the icon sits in the shared green disc, same as /events.
@@ -106,7 +107,7 @@ describe("/group-buys", () => {
       commits_count: 1, deadline: new Date(Date.now() + 864e5 * 5).toISOString(), city: "חיפה",
     });
     api.get.mockResolvedValue({ data: [gb("a"), gb("b")] });
-    render(wrap(<GroupBuysClient />));
+    render(wrap(<GroupBuysClient />), { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getAllByTestId("group-buy-card").length).toBe(2));
     expect(screen.queryByTestId("hub-alert-hint-group_buys")).toBeNull();
   });
@@ -114,6 +115,12 @@ describe("/group-buys", () => {
 
 describe("AlertPrefsPanel — rescue row", () => {
   const original = process.env.NEXT_PUBLIC_RESCUE_BAGS_ENABLED;
+  // MEH-4431: «pilot off» saves once, and «pilot on» counted that save as its
+  // own. Each case starts with no calls recorded and sets its own answers.
+  beforeEach(() => {
+    api.get.mockReset();
+    api.put.mockReset();
+  });
   afterEach(() => {
     process.env.NEXT_PUBLIC_RESCUE_BAGS_ENABLED = original;
   });

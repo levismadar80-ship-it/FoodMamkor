@@ -3,12 +3,11 @@
 
 /**
  * Module:   EditHubCard
- * Purpose:  Hub-view group tile for the producer edit tab (MEH-1408). The edit
- *           tab moved from one flat accordion list to hub-and-spoke: a hub of 4
- *           group tiles, each entering a group that shows only its accordion
- *           cards. This is the presentational tile — title + aggregated status
- *           + a peek of the group's existing MEH-1158 previews + the MEH-1132
- *           next-step marker.
+ * Purpose:  One row of the edit tab's hub (MEH-1408; a row in one list card
+ *           since MEH-4467). Each row enters a group that shows only its
+ *           accordion cards. This is the presentational row: title +
+ *           aggregated status + a peek of the group's existing MEH-1158
+ *           previews + the MEH-1132 next-step marker.
  * Does NOT: own navigation, URL state, or any card logic — the page
  *           (producer/dashboard/edit/page.js) passes onClick (router.push into
  *           the group) and composes every prop. A styled <button>, or a <Link> when `href` is given (MEH-3723).
@@ -16,6 +15,7 @@
  *           Chips primitives reused here); app/[locale]/producer/dashboard/
  *           edit/page.js (GROUPS config, group state, previews map).
  * History:  MEH-1408 (creation — edit-tab hub-and-spoke, shell-only).
+ *           MEH-4467 (a row in one list card; the page draws the card).
  *           MEH-3723 (optional `href`: a tile that opens its own page).
  *
  * RTL: logical properties only; the drill-in caret uses CaretRight +
@@ -47,7 +47,7 @@ export default function EditHubCard({
   href,
   testId,
 }) {
-  const className = "w-full min-h-touch flex items-center justify-between gap-3 p-5 text-start bg-surface border border-border rounded-lg hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition";
+  const className = "w-full min-h-touch flex items-center justify-between gap-3 px-4 py-3.5 text-start hover:bg-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary transition-colors";
   const content = (
     <>
       <span className="min-w-0">
@@ -61,7 +61,7 @@ export default function EditHubCard({
           </span>
         )}
         {previews.length > 0 && (
-          <span className="flex items-center gap-2 mt-2 overflow-hidden">
+          <span className="flex items-center gap-2 mt-2 overflow-hidden" data-testid="hub-card-previews">
             {/* MEH-2605: the FIRST preview keeps its width and the rest give
                 way. With every slot min-w-0 the thumbnail row (fixed-size items)
                 shrank below its content and its "+N" chip painted over the

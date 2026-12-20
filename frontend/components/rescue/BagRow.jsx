@@ -100,7 +100,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       >
         <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
         {from && (
-          <span dir="ltr" className="font-headline-display font-black text-2xl md:text-3xl leading-none text-text numeric">
+          <span dir="ltr" className="font-headline-display font-bold text-2xl md:text-3xl leading-none text-text numeric">
             {from}
           </span>
         )}

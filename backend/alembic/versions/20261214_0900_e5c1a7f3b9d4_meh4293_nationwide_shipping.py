@@ -1,7 +1,7 @@
 """meh4293_nationwide_shipping
 
 Revision ID: e5c1a7f3b9d4
-Revises: c4a8e2b6d1f3
+Revises: d5b9f3c7e2a1
 Create Date: 2026-12-14 09:00:00.000000+00:00
 
 MEH-4293 stage 0 (Sapir 14/12/2026, «מאשרת לעשות הכל בנוסף»; DB changes
@@ -31,7 +31,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e5c1a7f3b9d4"
-down_revision: Union[str, None] = "c4a8e2b6d1f3"
+down_revision: Union[str, None] = "d5b9f3c7e2a1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

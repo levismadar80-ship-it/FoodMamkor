@@ -114,6 +114,29 @@ describe("OrderDestinationsCard", () => {
     await within(second).findByText(D.sample_failed);
   });
 
+  // Found on the local build 09/12: a second sample within 10 minutes (429) read
+  // the daily-limit line («אפשר לנסות שוב מחר») for a 10-minute wait.
+  it("a second sample within the wait says to try again in a few minutes, not tomorrow", async () => {
+    api.get.mockResolvedValue({ data: [row()] });
+    api.post.mockRejectedValue({ response: { status: 429, headers: { "retry-after": "412" }, data: { detail: "Rate limit exceeded" } } });
+    renderIt();
+    const [first] = await screen.findAllByTestId("destinations-row");
+    fireEvent.click(within(first).getByTestId("destinations-sample"));
+    await within(first).findByText(D.sample_failed);
+    expect(within(first).queryByText(D.too_many)).toBeNull();
+  });
+
+  // The business-wide cap (10 samples a day) waits hours: «tomorrow» stays right there.
+  it("the daily sample cap still says to try again tomorrow", async () => {
+    api.get.mockResolvedValue({ data: [row()] });
+    api.post.mockRejectedValue({ response: { status: 429, headers: { "retry-after": "41000" }, data: { detail: "Rate limit exceeded" } } });
+    renderIt();
+    const [first] = await screen.findAllByTestId("destinations-row");
+    fireEvent.click(within(first).getByTestId("destinations-sample"));
+    await within(first).findByText(D.too_many);
+    expect(within(first).queryByText(D.sample_failed)).toBeNull();
+  });
+
   it("a WhatsApp add: the message to forward goes to that number, inside its row", async () => {
     const added = row({ verified_at: null });
     api.get.mockResolvedValueOnce({ data: [] }).mockResolvedValue({ data: [added] });

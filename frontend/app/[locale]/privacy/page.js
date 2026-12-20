@@ -51,7 +51,7 @@ const SECTION_IDS = [
 // page did not name, found when every column was classified in
 // docs/privacy/columns.tsv (tests/test_privacy_column_ledger.py). The neighbour
 // listings (home_products) are NOT here: that router is unmounted since MEH-1406.
-const STORAGE_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8];
+const STORAGE_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "ai_connect", "payments", "messages"];
 const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // MEH-1058 (Amendment 13 disclosure duty): full live sub-processor list —
@@ -62,7 +62,7 @@ const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // it was the one processor wired in code (`lib/analytics.js:10`) but absent
 // from this list. An enumeration that names eight and omits a live ninth is
 // worse than a general statement, because it presents itself as complete.
-const THIRD_PARTY_ITEMS = ["cloudinary", "cloudflare", "google", "osm", "anthropic", "meta", "resend", "sentry", "clarity", "posthog", "infra", "push", "youtube", "hibp"];
+const THIRD_PARTY_ITEMS = ["cloudinary", "cloudflare", "google", "osm", "anthropic", "ai_visibility", "meta", "resend", "sentry", "clarity", "posthog", "infra", "push", "youtube", "hibp"];
 const RIGHTS_ITEMS = ["access", "rectify", "erase", "object", "portability", "withdraw"];
 
 function MailLink({ email }) {

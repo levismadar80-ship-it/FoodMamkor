@@ -129,7 +129,7 @@ describe("ProducerHeader — single AlertPrefsPanel mount (MEH-1693)", () => {
     mockUser = { id: "u-1" };
     mockFavorited = true;
     renderHeader({ alertsOpen: true });
-    await waitFor(() => expect(screen.getByTestId("fav-quiet")).toBeInTheDocument());
+    expect(await screen.findByTestId("fav-quiet")).toBeInTheDocument();
     expect(screen.queryByTestId("alerts-reentry")).not.toBeInTheDocument();
     // Assert on the i18n KEY, not the Hebrew string: the key is deleted from
     // both message twins, so the mocked useTranslations falls through to
@@ -144,14 +144,14 @@ describe("ProducerHeader — single AlertPrefsPanel mount (MEH-1693)", () => {
   it("guest sees no panel even when the page asks for it", async () => {
     mockFavorited = true; // even if a stale cache says favorited
     renderHeader({ alertsOpen: true });
-    await waitFor(() => expect(screen.getByTestId("fav-quiet")).toBeInTheDocument());
+    expect(await screen.findByTestId("fav-quiet")).toBeInTheDocument();
     expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
   });
 
   it("logged in but NOT favorited — no panel even when alertsOpen", async () => {
     mockUser = { id: "u-1" };
     renderHeader({ alertsOpen: true });
-    await waitFor(() => expect(screen.getByTestId("fav-quiet")).toBeInTheDocument());
+    expect(await screen.findByTestId("fav-quiet")).toBeInTheDocument();
     expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
   });
 
@@ -164,11 +164,29 @@ describe("ProducerHeader — single AlertPrefsPanel mount (MEH-1693)", () => {
     );
   });
 
+  // MEH-4467: the signed-out reset runs during render, not in the watch effect.
+  // Signing out with the panel open must still drop `favorited`, which asks
+  // the page to close the panel (a stale true would re-open it on sign-in).
+  it("signing out drops the favorite and asks the page to close the panel", async () => {
+    mockUser = { id: "u-1" };
+    mockFavorited = true;
+    const onCloseAlerts = vi.fn();
+    const { rerender } = renderHeader({ alertsOpen: true, onCloseAlerts });
+    await waitFor(() => expect(screen.getAllByTestId("alert-prefs-panel")).toHaveLength(1));
+    onCloseAlerts.mockClear(); // the first frame (favorited still false) already asked once
+    mockUser = null;
+    rerender(
+      <ProducerHeader producer={producer} primaryCategory={null} hasImages alertsOpen onCloseAlerts={onCloseAlerts} />
+    );
+    await waitFor(() => expect(onCloseAlerts).toHaveBeenCalled());
+    expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
+  });
+
   it("alertsOpen=false keeps the panel closed — it is not self-opening", async () => {
     mockUser = { id: "u-1" };
     mockFavorited = true;
     renderHeader({ alertsOpen: false });
-    await waitFor(() => expect(screen.getByTestId("fav-quiet")).toBeInTheDocument());
+    expect(await screen.findByTestId("fav-quiet")).toBeInTheDocument();
     expect(screen.queryByTestId("alert-prefs-panel")).not.toBeInTheDocument();
   });
 

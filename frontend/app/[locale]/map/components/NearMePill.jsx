@@ -65,7 +65,10 @@ export default function NearMePill({ onClick }) {
       // its side) the picked-business card leaves no map strip for this
       // button to ride into, so it steps aside until the card is closed. The
       // mobile shell carries `group/mapshell` + `data-pick`.
-      className="lg:hidden absolute end-4 z-map-controls w-11 h-11 rounded-full bg-background border border-border flex items-center justify-center text-primary hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden"
+      // MEH-4622: it also steps aside while «מה רואים במפה?» is open. Both are
+      // map-controls (1000) and this one is later in the DOM, so it sat on top
+      // of the panel's rows (Sapir 11/12, IMG_1380).
+      className="lg:hidden absolute end-4 z-map-controls w-11 h-11 rounded-full bg-background border border-border flex items-center justify-center text-primary hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden group-has-[[data-map-key-panel]]/mapshell:hidden"
     >
       <Crosshair size={20} weight="bold" aria-hidden="true" />
     </IconButton>

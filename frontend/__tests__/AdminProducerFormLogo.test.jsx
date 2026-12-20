@@ -9,6 +9,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProducerForm from "@/components/admin/ProducerForm";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190: previews ask for the stored copy
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useParams: () => ({}) }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { role: "admin" }, loading: false }) }));
@@ -41,7 +42,7 @@ describe("Admin ProducerForm — logo (MEH-3611)", () => {
     wrap(<ProducerForm producerId="p-9" initial={{ ...INITIAL, logo_url: LOGO }} />);
     await screen.findByText(FORM.sections.basic);
     fireEvent.change(screen.getByTestId("admin-logo-input"), { target: { files: [new File(["x"], "l.png", { type: "image/png" })] } });
-    await waitFor(() => expect(screen.getByTestId("admin-logo-preview").getAttribute("src")).toBe(NEW_LOGO));
+    await waitFor(() => expect(screen.getByTestId("admin-logo-preview").getAttribute("src")).toBe(optimizeCloudinary(NEW_LOGO, { width: 320 })));
     save();
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(putBody().logo_url).toBe(NEW_LOGO);

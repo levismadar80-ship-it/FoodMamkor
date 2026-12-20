@@ -28,7 +28,7 @@ Uniformity where a machine reads, variety where a person reads. Three sentences,
 |---|---|---|---|
 | **«במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.»** (approved word for word by Sapir, 18/11/2026) | What the site is, for search engines and AI | `seo.site.description`, `seo.home.description`, the layout fallback `description`, the Organization JSON-LD `description`, the `llms.txt` summary, the PWA manifest `description` | `SITE_DESCRIPTION`, `frontend/lib/constants.js` |
 | **«אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.»** | The promise to someone looking for food | the home hero subheading, the shared-link card (`seo.site.og_description`, `seo.site.twitter_description`, the layout fallback og/twitter), the Organization JSON-LD `slogan` | `CANONICAL_SENTENCE`, same file |
-| **«מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.»** | The promise to a business owner | the footer brand line (since 2026-12-11 the footer's «לבתי עסק» group, see the amendment below); the sentence to use when presenting the site to a business | `nav.footer.brand_tagline` (ADR-011) |
+| **«מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.»** | The promise to a business owner | the sentence to use when presenting the site to a business; no site surface since 2026-12-12 (the footer carried it until then, see the amendments below) | — (ADR-011; `nav.footer.brand_tagline` removed, MEH-3200) |
 
 A page with its own share copy (`/join`, `/about` and others) keeps it; the table sets the site-wide defaults.
 
@@ -65,3 +65,7 @@ A page with its own share copy (`/join`, `/about` and others) keeps it; the tabl
 ## Amendment 2026-12-11 (MEH-3080): the footer's brand column speaks to buyers
 
 The footer's brand column, under the logo, is read on every page by someone looking for food, and it carried the tagline, a promise to business owners. By the rule of §1b (a consumer surface carries the brand sentence) it now shows `CANONICAL_SENTENCE` from `nav.footer.brand_line` (en: the English brand sentence). The tagline keeps its wording and stays in the footer: it opens the «לבתי עסק» link group, the part of the footer written for business owners (`nav.footer.brand_tagline`, `frontend/components/Footer.jsx`). On a phone it folds with that group. `frontend/__tests__/adr011-tagline.test.js` pins both keys.
+
+## Amendment 2026-12-12 (MEH-3200): the tagline leaves the footer
+
+Sapir (12/12, phone screenshots) was not sure the tagline belonged in the footer: on a phone it opened the folded «לבתי עסק» group as a paragraph before the links. It is removed from the footer, which was its last rendered surface, and `nav.footer.brand_tagline` is removed from `he.json` and `en.json`. The wording does not change, so ADR-011's modification protocol does not apply; it stays the sentence for presenting the site to a business (sales talk, outreach). The «לבתי עסק» group is links only. `frontend/__tests__/adr011-tagline.test.js` now pins that no message key carries it.

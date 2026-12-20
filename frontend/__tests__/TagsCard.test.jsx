@@ -110,11 +110,11 @@ describe("TagsCard — the «נשמר» timer (MEH-2729 review)", () => {
       renderCard({ vegan_scope: "unknown" });
       fireEvent.click(radio("vegan_scope", D.opt_yes));
       fireEvent.click(saveBtn());
-      await waitFor(() => expect(screen.getByRole("button", { name: CHROME.saved })).toBeInTheDocument());
+      expect(await screen.findByRole("button", { name: CHROME.saved })).toBeInTheDocument();
       await act(async () => { vi.advanceTimersByTime(2000); });
       fireEvent.click(screen.getByRole("button", { name: CHROME.saved }));
       await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(screen.getByRole("button", { name: CHROME.saved })).toBeInTheDocument());
+      expect(await screen.findByRole("button", { name: CHROME.saved })).toBeInTheDocument();
       // 1.5s later the FIRST timer (3s) would have fired; the second has 1.5s left.
       await act(async () => { vi.advanceTimersByTime(1500); });
       expect(screen.getByRole("button", { name: CHROME.saved })).toBeInTheDocument();
@@ -129,9 +129,7 @@ describe("TagsCard — «נשמר» clears on the next edit (MEH-2729 review)", 
     renderCard({ vegan_scope: "unknown" });
     fireEvent.click(radio("vegan_scope", D.opt_yes));
     fireEvent.click(saveBtn());
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: CHROME.saved })).toBeInTheDocument(),
-    );
+    expect(await screen.findByRole("button", { name: CHROME.saved })).toBeInTheDocument();
     fireEvent.click(radio("vegan_scope", D.opt_no));
     expect(screen.queryByRole("button", { name: CHROME.saved })).toBeNull();
     expect(saveBtn()).toBeEnabled();

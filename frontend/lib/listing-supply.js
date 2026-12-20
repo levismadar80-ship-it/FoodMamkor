@@ -78,6 +78,18 @@ export function resetSupplyPauses() {
   pausedUntil.clear();
 }
 
+// During `next build` nobody waits on a first byte, and an unknown is not a
+// one-page cost: the first failure pauses the feed for SUPPLY_PAUSE_MS, longer
+// than a whole static generation, so every prerendered page is baked with
+// «unknown» and its first visitor sees the nav links arrive late (17/12: the
+// first reads aborted at 2.5 s while the CI backend was busy, 661 pages in
+// 21 s, spec 57 red on 30 pages in WebKit). A build waits longer instead; a
+// backend that is really down still costs one timeout per feed, then the pause.
+const REQUEST_TIMEOUT_MS = 2500;
+const BUILD_TIMEOUT_MS = 15_000;
+const supplyTimeoutMs = () =>
+  process.env.NEXT_PHASE === "phase-production-build" ? BUILD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+
 /**
  * One supply read: the parsed body, or null on any failure.
  * @param {string} path
@@ -93,7 +105,7 @@ async function readSupply(path) {
     const res = await serverFetch(
       `${API_URL}${path}`,
       { next: { revalidate: 3600 } },
-      { timeoutMs: 2500, retries: 0 },
+      { timeoutMs: supplyTimeoutMs(), retries: 0 },
     );
     if (res.ok) return (await res.json()) ?? null;
     console.warn(`[listing-supply] ${path} answered ${res.status}; unknown for ${SUPPLY_PAUSE_MS / 1000}s`);

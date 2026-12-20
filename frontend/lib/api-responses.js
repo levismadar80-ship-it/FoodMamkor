@@ -75,6 +75,7 @@ import {
   ListReviewsNestedProducersProducerIdReviewsGetResponse,
   ListStaffProducersMeStaffGetResponse,
   GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse,
+  GetMySlotAlertsProducersProducerIdSlotAlertsMineGetResponse,
   PreviewClaimProducerClaimPreviewPostResponse,
   ProducerNameCheckProducerNameCheckGetResponse,
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
@@ -87,6 +88,7 @@ import {
   ListPartnerStoresPartnerStoresGetResponse,
   GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
   SmartSearchSearchGetResponse,
+  SearchProductsSearchProductsGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
   ReadKashrutCertAdminKashrutReadCertPostResponse,
@@ -262,10 +264,14 @@ export const StaffInvitePreviewSchema = PreviewStaffInviteStaffInvitesPreviewPos
 
 // MEH-4000 follow-up: the products of one business the buyer waits for.
 export const MyRestockRequestsSchema = GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse;
+// MEH-3216 follow-up: the full order times of one business the buyer waits for.
+export const MySlotAlertsSchema = GetMySlotAlertsProducersProducerIdSlotAlertsMineGetResponse;
 
 // --- admin: «מבית» (MEH-3977) ------------------------------------------------
 /** The site search, read by the admin's «מבית» picker for its businesses. */
 export const SiteSearchSchema = SmartSearchSearchGetResponse;
+/** Product cards on the search results page (components/SearchProductRow.jsx). */
+export const SearchProductsSchema = SearchProductsSearchProductsGetResponse;
 /** The product after the admin set or cleared its source. */
 export const AdminProductSourceSchema =
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse;
