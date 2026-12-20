@@ -12,6 +12,7 @@ from conftest import auth_header, make_producer, make_user
 from app.database import SessionLocal
 from app.models.models import ProducerReview, ProducerWhatsAppClick
 from app.routers import reviews as reviews_mod
+from app.api_errors import detail_text
 
 BODY = "המוצרים מדהימים ואוהבת את השירות!"
 
@@ -47,7 +48,7 @@ def test_edit_of_review_deleted_mid_moderation_is_404(client, db, review_deleted
         headers=auth_header(author),
     )
     assert r.status_code == 404, r.text
-    assert r.json()["detail"] == "ביקורת לא נמצאה"
+    assert detail_text(r.json()["detail"]) == "ביקורת לא נמצאה"
     # The edit did not resurrect the row the admin deleted.
     db.expire_all()
     assert db.query(ProducerReview).filter_by(id=review_id).first() is None

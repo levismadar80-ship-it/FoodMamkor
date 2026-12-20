@@ -1,3 +1,9 @@
+---
+paths:
+  - "docs/decisions/**"
+  - "docs/adr/**"
+---
+
 # Decision rules
 
 How a decision is put in front of Sapir. One rule, and the reason it has to be

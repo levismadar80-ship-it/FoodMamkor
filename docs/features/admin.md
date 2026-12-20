@@ -2,7 +2,7 @@
 
 **מה הוא עושה.** תורי האישור והמודרציה: בתי עסק ממתינים, מתכונים, ביקורות, חוויות, קבוצות רכישה, דיווחים, בקשות קטגוריה ושינוי שם, כשרות, פנייה יזומה, והגדרות.
 
-> **«נבדק בנייד» חל על כל מסך `/admin`.** טבלאות ניהול נושאות `.table-stack` (כרטיס לשורה מתחת ל-md), ו-`frontend/__tests__/AdminTablesStackGuard.test.js` אוכף את זה. רשימות ארוכות (משתמשים, ביקורות) מוסיפות `.table-stack--compact`: שתי שורות לשורה (פירוט ב-`docs/ADMIN.md`).
+> **«נבדק בנייד» חל על כל מסך `/admin`.** כל טבלה בתוך מעטפת הניהול (`data-admin-root`) הופכת לכרטיס לשורה מתחת ל-md כברירת מחדל, בלי class; `.table-keep` מבטל, ורק `AdminProducersTable` רשאי (MEH-3531). `frontend/__tests__/AdminTablesStackGuard.test.js` אוכף את זה. רשימות ארוכות (משתמשים, ביקורות) מוסיפות `.table-stack--compact`: שתי שורות לשורה (פירוט ב-`docs/ADMIN.md`).
 
 **Routes**
 * `frontend/app/[locale]/admin/` ועוד שלוש-עשרה תת-לשוניות, בהן `frontend/app/[locale]/admin/producers/`, `frontend/app/[locale]/admin/recipes/`, `frontend/app/[locale]/admin/reviews/`, `frontend/app/[locale]/admin/reports/`, `frontend/app/[locale]/admin/kashrut/`, `frontend/app/[locale]/admin/outreach/`, `frontend/app/[locale]/admin/settings/`, `frontend/app/[locale]/admin/analytics/`, `frontend/app/[locale]/admin/billing/`.

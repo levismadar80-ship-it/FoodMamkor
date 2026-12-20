@@ -37,6 +37,7 @@ from app.models.admin_passkeys import AdminPasskey, AdminRecoveryCode
 from app.routers import auth as auth_router
 from app.services import admin_passkey as pk
 from tests.conftest import make_user
+from app.api_errors import detail_text
 
 RP_ID = "staging.mehamakor.online"
 ORIGIN = "https://staging.mehamakor.online"
@@ -487,7 +488,7 @@ def test_a_wrong_code_does_not_burn_the_ticket(client, db, passkeys_on):
         json={"ticket": body["ticket"], "code": "AAAAA-AAAAA"},
     )
     assert bad.status_code == 401
-    assert bad.json()["detail"] == "קוד השחזור לא נכון או שכבר השתמשת בו"
+    assert detail_text(bad.json()["detail"]) == "קוד השחזור לא נכון או שכבר השתמשת בו"
     ok = client.post(
         "/auth/passkey/login/recovery",
         json={"ticket": body["ticket"], "code": codes[0]},
