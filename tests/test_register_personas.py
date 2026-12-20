@@ -44,6 +44,7 @@ from conftest import (
     make_user,
     valid_producer_register_payload,
 )
+from app.api_errors import detail_text
 
 REGISTER_URL = "/auth/register/producer"
 OAUTH_URL = "/auth/register/producer/oauth"
@@ -78,7 +79,7 @@ class TestPersona4PasswordEdgeCases:
         payload = valid_producer_register_payload()
         resp = client.post(REGISTER_URL, json=payload)
         assert resp.status_code == 422, resp.text
-        assert "טלפון" in resp.json()["detail"]
+        assert "טלפון" in detail_text(resp.json()["detail"])
 
         # explicit empty string behaves the same as absent
         resp_empty = client.post(REGISTER_URL, json=payload | {"phone": "   "})
@@ -153,7 +154,7 @@ class TestPersona4PasswordEdgeCases:
             headers=auth_header(owner),
         )
         assert resp.status_code == 409, resp.text
-        assert "עסק" in resp.json()["detail"]
+        assert "עסק" in detail_text(resp.json()["detail"])
 
     def test_owner_edit_fields_in_register_body_are_ignored_not_rejected(
         self, client, db
@@ -233,7 +234,7 @@ class TestPersona3MultiCategory:
             ),
         )
         assert resp.status_code == 422, resp.text
-        assert "רישיון" in resp.json()["detail"]
+        assert "רישיון" in detail_text(resp.json()["detail"])
 
 
 # ===========================================================================

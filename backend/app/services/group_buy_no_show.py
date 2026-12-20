@@ -36,6 +36,7 @@ from app.services.group_buy_pickup_text import is_delivery_only
 from app.services.registration_emails import _shell
 from app.services.rescue_no_show import NO_SHOW_BLOCK_AT, NO_SHOW_WINDOW_DAYS
 from app.utils.clock import utc_now
+from app.api_errors import api_error_detail
 
 # REUSES: backend/app/services/rescue_writes.py:72 — secrets, 4 digits.
 CODE_ATTEMPTS = 8
@@ -71,7 +72,10 @@ def new_code(taken: set[str]) -> str:
         code = f"{secrets.randbelow(10**PICKUP_CODE_DIGITS):0{PICKUP_CODE_DIGITS}d}"
         if code not in taken:
             return code
-    raise HTTPException(status_code=409, detail="נסו שוב בעוד רגע")
+    raise HTTPException(
+        status_code=409,
+        detail=api_error_detail("group_buy_no_show_code_busy", "נסו שוב בעוד רגע"),
+    )
 
 
 def codes_in_use(db: Session, group_buy_id: UUID) -> set[str]:
@@ -141,7 +145,8 @@ def group_buy_active_no_shows_of(db: Session, user_id: Any) -> int:
 def refuse_if_blocked(db: Session, user: User) -> None:
     if group_buy_active_no_shows_of(db, user.id) >= NO_SHOW_BLOCK_AT:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=REFUSED_DETAIL
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("group_buy_join_blocked_no_shows", REFUSED_DETAIL),
         )
 
 
@@ -150,7 +155,10 @@ def require_owner(user: User, gb: GroupBuy) -> None:
     if user.role == "admin":
         return
     if user.producer_id is None or gb.producer_id != user.producer_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="אין הרשאה")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("forbidden", "אין הרשאה"),
+        )
 
 
 def require_group_hand_over(db: Session, user: User, gb: GroupBuy) -> None:
@@ -167,7 +175,10 @@ def group_or_404(db: Session, group_buy_id: UUID, *, lock: bool = False) -> Grou
     q = db.query(GroupBuy).filter(GroupBuy.id == group_buy_id)
     gb = (q.with_for_update() if lock else q).first()
     if not gb:
-        raise HTTPException(status_code=404, detail="קבוצת הרכישה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
+        )
     return gb
 
 
@@ -189,12 +200,20 @@ def mark(
         .first()
     )
     if not commit:
-        raise HTTPException(status_code=404, detail="לא נמצאה הצטרפות")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_join_not_found", "לא נמצאה הצטרפות"),
+        )
     state = mark_state(gb)
     if state != "open":
         raise HTTPException(status_code=409, detail=_STATE_DETAIL[state])
     if commit.handed_at is not None or commit.no_show_at is not None:
-        raise HTTPException(status_code=409, detail="ההזמנה הזאת כבר סומנה")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "group_buy_no_show_already_marked", "ההזמנה הזאת כבר סומנה"
+            ),
+        )
     now = utc_now()
     if outcome == "no_show":
         commit.no_show_at = now
@@ -208,7 +227,10 @@ def mark(
 def release_group_buy_block(db: Session, user_id: UUID) -> dict[str, Any]:
     target = db.query(User).filter(User.id == user_id).first()
     if not target:
-        raise HTTPException(status_code=404, detail="המשתמשת לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("user_not_found", "המשתמשת לא נמצאה"),
+        )
     target.group_buy_block_cleared_at = utc_now()  # type: ignore[assignment]
     db.commit()
     return {

@@ -41,6 +41,7 @@ from app.services.group_buy_pickup_text import (
     pickup_window_he,
 )
 from app.utils.clock import utc_now
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 
@@ -55,7 +56,9 @@ def _locked(db: Session, group_buy_id: UUID) -> GroupBuy:
         db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
     )
     if not gb:
-        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
+        )
     return gb
 
 
@@ -64,12 +67,21 @@ def _refuse_unless_owner(db: Session, group_buy_id: UUID, user: User) -> None:
     the row lock, and a hidden group answers 404 to a stranger (MEH-2484)."""
     peek = db.query(GroupBuy.producer_id).filter(GroupBuy.id == group_buy_id).first()
     if not peek:
-        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
+        )
     if (user.producer_id and user.producer_id == peek[0]) or user.role == "admin":
         return
     if not _is_public(db, group_buy_id):
-        raise HTTPException(status_code=404, detail=_NOT_FOUND)
-    raise HTTPException(status_code=403, detail="אין הרשאה לשנות את קבוצת הרכישה הזאת")
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
+        )
+    raise HTTPException(
+        status_code=403,
+        detail=api_error_detail(
+            "group_buy_forbidden", "אין הרשאה לשנות את קבוצת הרכישה הזאת"
+        ),
+    )
 
 
 def _cap_grew(old: Any, new: Any) -> bool:
@@ -93,9 +105,14 @@ def _room_grew(before: tuple[Any, Any, bool], gb: GroupBuy) -> bool:
 
 def _refuse_unless_running(gb: GroupBuy) -> None:
     if gb.status not in ("open", "funded"):
-        raise HTTPException(status_code=400, detail=_NOT_OPEN)
+        raise HTTPException(
+            status_code=400, detail=api_error_detail("group_buy_not_open", _NOT_OPEN)
+        )
     if gb.deadline < utc_now():
-        raise HTTPException(status_code=400, detail=_DEADLINE)
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("group_buy_deadline_passed", _DEADLINE),
+        )
 
 
 @router.patch("/{group_buy_id}/commit", response_model=None)
@@ -117,7 +134,10 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
         )
         .first()
     ):
-        raise HTTPException(status_code=404, detail="לא נמצאה הצטרפות")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_join_not_found", "לא נמצאה הצטרפות"),
+        )
     gb = _locked(db, group_buy_id)
     _refuse_unless_running(gb)
     commit = (
@@ -129,7 +149,10 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
         .first()
     )
     if not commit:
-        raise HTTPException(status_code=404, detail="לא נמצאה הצטרפות")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_join_not_found", "לא נמצאה הצטרפות"),
+        )
     delta = data.quantity - int(commit.quantity or 0)
     if delta > 0:
         people, units = capacity.counts(db, gb.id)
@@ -153,7 +176,9 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
 ) -> dict[str, Any]:
     gb = _locked(db, group_buy_id)
     if not _is_public(db, gb.id):  # type: ignore[arg-type]
-        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
+        )
     _refuse_unless_running(gb)
     capacity.refuse_own_group(gb, current_user)  # MEH-3691
     if gb.joins_closed_at is not None:
@@ -165,7 +190,10 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
     )
     if has_room:
         raise HTTPException(
-            status_code=409, detail="יש מקום בקבוצה, אפשר להצטרף ישירות"
+            status_code=409,
+            detail=api_error_detail(
+                "group_buy_has_room", "יש מקום בקבוצה, אפשר להצטרף ישירות"
+            ),
         )
     joined = (
         db.query(GroupBuyCommit.id)
@@ -177,7 +205,10 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
     )
     if joined:
         raise HTTPException(
-            status_code=400, detail="ההצטרפות לקבוצת הרכישה הזאת כבר קיימת"
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_already_joined", "ההצטרפות לקבוצת הרכישה הזאת כבר קיימת"
+            ),
         )
     waiting = (
         db.query(GroupBuyWaitlist.id)
@@ -188,9 +219,17 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
         .first()
     )
     if waiting:
-        raise HTTPException(status_code=400, detail="ההרשמה לרשימת ההמתנה כבר קיימת")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_waitlist_already_joined", "ההרשמה לרשימת ההמתנה כבר קיימת"
+            ),
+        )
     if capacity.waitlist_count(db, gb.id) >= capacity.WAITLIST_MAX:
-        raise HTTPException(status_code=409, detail="רשימת ההמתנה מלאה")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail("group_buy_waitlist_full", "רשימת ההמתנה מלאה"),
+        )
     db.add(
         GroupBuyWaitlist(
             group_buy_id=gb.id, user_id=current_user.id, quantity=data.quantity
@@ -217,7 +256,12 @@ def leave_waitlist(
         .delete(synchronize_session=False)
     )
     if not deleted:
-        raise HTTPException(status_code=404, detail="לא נמצאה הרשמה לרשימת ההמתנה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail(
+                "group_buy_waitlist_entry_not_found", "לא נמצאה הרשמה לרשימת ההמתנה"
+            ),
+        )
     db.commit()
     return {"detail": "יצאת מרשימת ההמתנה"}
 
@@ -322,7 +366,12 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
     if "max_participants" in sent:
         if data.max_participants is not None and data.max_participants < people:
             raise HTTPException(
-                status_code=400, detail=f"כבר הצטרפו {people}, אי אפשר להגביל לפחות מזה"
+                status_code=400,
+                detail=api_error_detail(
+                    "group_buy_max_below_joined",
+                    "כבר הצטרפו {joined_people}, אי אפשר להגביל לפחות מזה",
+                    joined_people=people,
+                ),
             )
         if (
             data.max_participants is not None
@@ -330,14 +379,22 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
         ):
             raise HTTPException(
                 status_code=400,
-                detail=f"המקסימום לא יכול להיות קטן מהיעד ({gb.min_participants} משתתפים)",
+                detail=api_error_detail(
+                    "group_buy_max_below_target",
+                    "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
+                    min_participants=gb.min_participants,
+                ),
             )
         gb.max_participants = data.max_participants  # type: ignore[assignment]
     if "max_units" in sent:
         if data.max_units is not None and data.max_units < units:
             raise HTTPException(
                 status_code=400,
-                detail=f"כבר הוזמנו {units} יחידות, אי אפשר להגביל לפחות מזה",
+                detail=api_error_detail(
+                    "group_buy_max_units_below_ordered",
+                    "כבר הוזמנו {ordered_units} יחידות, אי אפשר להגביל לפחות מזה",
+                    ordered_units=units,
+                ),
             )
         gb.max_units = data.max_units  # type: ignore[assignment]
     if "pickup_starts_at" in sent:  # MEH-3597: the schema sends both or neither

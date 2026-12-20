@@ -126,6 +126,12 @@ QUESTIONS: list[Question] = [
         "auto_confirm",
     ),
     Question(
+        "day_orders",
+        "Which Mehamakor businesses take orders for a day, with the hour agreed later?",
+        "get_order_menu",
+        "day_orders",
+    ),
+    Question(
         "personal_requests",
         "Which Mehamakor businesses take a personal request for something not on their menu?",
         "get_order_menu",

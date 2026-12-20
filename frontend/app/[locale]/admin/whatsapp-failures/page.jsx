@@ -68,7 +68,7 @@ export default function AdminWhatsappFailuresPage() {
         // MEH-2426: -hidden clipped the status / error columns at 375 with no
         // way to reach them. Below md: one card per row (.table-stack).
         <div className="bg-surface border border-border rounded-md overflow-x-auto">
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead>
               <tr className="bg-background text-fg-muted text-xs">
                 <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.phone")}</th>

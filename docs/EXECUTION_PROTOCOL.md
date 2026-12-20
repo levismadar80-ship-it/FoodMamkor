@@ -147,7 +147,7 @@ The autonomy system exists to **maximize Smadar's leverage**:
       "frontend/middleware.ts",
       "frontend/next.config.js",
       "Dockerfile",
-      "railway.json",
+      ".railway/**",
       ".env*",
       "package.json",
       "package-lock.json"

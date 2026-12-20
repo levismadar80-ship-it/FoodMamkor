@@ -270,7 +270,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
 
 const block = (page: Page) => page.locator("div").filter({ has: page.getByRole("heading", { name: "רשימת בדיקה לפני אישור", exact: true }) }).last();
 const labelInputs = (page: Page) => block(page).getByLabel("סעיף", { exact: true });
-const hintInputs = (page: Page) => block(page).getByLabel("הסבר (אופציונלי)", { exact: true });
+const hintInputs = (page: Page) => block(page).getByLabel("הסבר (לא חובה)", { exact: true });
 const saveBtn = (page: Page) => block(page).getByRole("button", { name: /^(שמירת הרשימה|שומרת…)$/ });
 const savedMark = (page: Page) => block(page).getByText("נשמר ✓", { exact: true });
 const addBtn = (page: Page) => block(page).getByRole("button", { name: "הוספת סעיף" });
