@@ -8970,7 +8970,7 @@
         "price_max_placeholder": "e.g. 60",
         "price_hint": "Single price? Fill only \"from\". Price range? Fill \"to\" as well (optional).",
         "price_optional_hint": "No fixed price? Leave the price empty and your page will say «Price on request».",
-        "diet_heading": "Dietary tags (optional)",
+        "diet_heading": "Dietary tags",
         "diet_gluten_free": "Gluten-free",
         "diet_vegan": "Vegan",
         "diet_vegetarian": "Vegetarian",

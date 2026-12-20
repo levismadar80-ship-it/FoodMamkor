@@ -285,13 +285,13 @@ test.describe("products card — add form validation", () => {
 test.describe("products card — diet chips", () => {
   const CHIPS = ["ללא גלוטן", "טבעוני", "צמחוני", "ללא לקטוז", "ללא סוכר מוסף"];
 
-  // MT:MEH-295:28 — the doc says three checkboxes; live: FIVE aria-pressed chips under «סימוני תזונה (אופציונלי)».
+  // MT:MEH-295:28 — the doc says three checkboxes; live: FIVE aria-pressed chips under «סימוני תזונה».
   test("the add form carries five diet chips, all unpressed, under the diet heading", async ({ page }) => {
     await stubEdit(page, [product({ id: 1, name: "חלה" })]);
     await openProducts(page);
     await openAddForm(page);
     await openMoreDetails(page);
-    const group = addForm(page).getByRole("group", { name: "סימוני תזונה (אופציונלי)" });
+    const group = addForm(page).getByRole("group", { name: "סימוני תזונה" });
     await expect(group.getByRole("button")).toHaveCount(5);
     for (const label of CHIPS) await expect(group.getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "false");
     await expect(addForm(page).getByRole("checkbox")).toHaveCount(0);
@@ -322,7 +322,7 @@ test.describe("products card — diet chips", () => {
     await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
     const form = body(page).locator("form");
     const vegan = form.getByRole("button", { name: "טבעוני" });
-    await expect(form.getByRole("group", { name: "סימוני תזונה (אופציונלי)" }).getByRole("button")).toHaveCount(5);
+    await expect(form.getByRole("group", { name: "סימוני תזונה" }).getByRole("button")).toHaveCount(5);
     await expect(vegan).toHaveAttribute("aria-pressed", "true");
     await vegan.click();
     await expect(vegan).toHaveAttribute("aria-pressed", "false");
