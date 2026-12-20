@@ -41,6 +41,7 @@ from app.routers.marketing import create_unsubscribe_token as newsletter_token
 from app.services import weekly_owner_summary as wos
 from app.services.producer_insights import weekly_numbers
 from conftest import auth_header, israel_days_ago, make_producer, make_user
+from app.api_errors import detail_text
 
 _seq = itertools.count()
 
@@ -353,7 +354,7 @@ class TestUnsubscribe:
         token = wos.create_unsubscribe_token(producer.id)
         r = client.post("/weekly-summary/unsubscribe", json={"token": token})
         assert r.status_code == 200, r.text
-        assert r.json()["detail"] == "הסיכום השבועי לא יישלח עוד."
+        assert detail_text(r.json()["detail"]) == "הסיכום השבועי לא יישלח עוד."
         db.refresh(producer)
         assert producer.weekly_summary_opt_out is True
 
@@ -363,7 +364,7 @@ class TestUnsubscribe:
         wrong = newsletter_token(str(producer.id))
         r = client.post("/weekly-summary/unsubscribe", json={"token": wrong})
         assert r.status_code == 400
-        assert r.json()["detail"] == "הקישור אינו תקין או שפג תוקפו."
+        assert detail_text(r.json()["detail"]) == "הקישור אינו תקין או שפג תוקפו."
         db.refresh(producer)
         assert producer.weekly_summary_opt_out is False
 

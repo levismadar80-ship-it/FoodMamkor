@@ -61,7 +61,8 @@ describe("AdminLiquidity", () => {
     mount();
     const rows = await screen.findAllByTestId("liquidity-row");
     expect(rows.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["שקט", "עמוס"]);
-    expect(screen.getByRole("table")).toHaveClass("table-stack");
+    // MEH-3531: stacking is the admin shell default; the table must not opt out.
+    expect(screen.getByRole("table")).not.toHaveClass("table-keep");
   });
 
   it("a failed fetch says so instead of loading forever", async () => {

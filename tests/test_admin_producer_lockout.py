@@ -23,6 +23,7 @@ from app.routers import auth as auth_router
 import app.routers.auth_register_producer as reg_router  # MEH-3293
 
 from tests.conftest import auth_header, make_user, valid_producer_register_payload
+from app.api_errors import detail_text
 
 
 ADMIN_EMAIL = "admin@example.com"
@@ -58,7 +59,7 @@ class TestRegisterProducerAdminLockout:
             headers=auth_header(admin),
         )
         assert resp.status_code == 403, resp.json()
-        assert ADMIN_ERROR_FRAGMENT in resp.json()["detail"]
+        assert ADMIN_ERROR_FRAGMENT in detail_text(resp.json()["detail"])
 
         # Crucial post-condition: admin row is untouched.
         db.refresh(admin)
@@ -142,7 +143,7 @@ class TestRegisterProducerOAuthAdminLockout:
             json={"provider": "google", "id_token": "ignored"},
         )
         assert resp.status_code == 403, resp.json()
-        assert ADMIN_ERROR_FRAGMENT in resp.json()["detail"]
+        assert ADMIN_ERROR_FRAGMENT in detail_text(resp.json()["detail"])
 
         # Admin row untouched.
         admin = db.query(User).filter(User.email == ADMIN_EMAIL).one()

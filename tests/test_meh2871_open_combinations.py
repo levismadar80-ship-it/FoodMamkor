@@ -30,6 +30,7 @@ from tests.test_meh3227_delist_cascade import (  # noqa: F401
     _signup,
     sent,
 )
+from app.api_errors import detail_text
 
 
 def _status(db, model, row_id):
@@ -121,7 +122,7 @@ class TestOwnerRoleChange:
             headers=auth_header(_admin(db)),
         )
         assert r.status_code == 409, r.text
-        assert "מקושרת לבית עסק" in r.json()["detail"]
+        assert "מקושרת לבית עסק" in detail_text(r.json()["detail"])
         db.expire_all()
         assert db.get(User, owner.id).role == "producer"
         assert db.get(User, owner.id).producer_id == producer.id
@@ -151,7 +152,7 @@ class TestFewerPlacesThanSignUps:
             f"/events/{ev.id}", json={"max_participants": 1}, headers=auth_header(owner)
         )
         assert r.status_code == 422, r.text
-        assert r.json()["detail"] == "כבר נרשמו 2, ולכן אי אפשר להגדיר פחות מקומות מזה."
+        assert detail_text(r.json()["detail"]) == "כבר נרשמו 2, ולכן אי אפשר להגדיר פחות מקומות מזה."
 
     def test_event_down_to_exactly_the_sign_ups_is_allowed(self, client, db):
         producer, owner = _business(db)
@@ -193,7 +194,7 @@ class TestFewerPlacesThanSignUps:
             headers=auth_header(owner),
         )
         assert r.status_code == 422, r.text
-        assert "כבר נרשמו 3" in r.json()["detail"]
+        assert "כבר נרשמו 3" in detail_text(r.json()["detail"])
 
 
 # ---------- 4. a recurring workshop past its first date ----------

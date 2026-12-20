@@ -9,6 +9,7 @@ import uuid
 
 from app.models import Product
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _admin(db):
@@ -71,7 +72,7 @@ def test_unknown_business_is_404_in_hebrew(client, db):
         kw = {"json": body} if body is not None else {}
         r = getattr(client, method)(url, headers=h, **kw)
         assert r.status_code == 404, url
-        assert r.json()["detail"] == "בית העסק לא נמצא"
+        assert detail_text(r.json()["detail"]) == "בית העסק לא נמצא"
 
 
 def test_admin_groups_are_the_owners_groups(client, db):
@@ -128,7 +129,7 @@ def test_unknown_group_is_404(client, db):
     (p,) = _products(db, producer, 1)
     r = client.put(f"{_base(producer.id)}/products/{p.id}/group", json={"group_id": str(uuid.uuid4())}, headers=h)
     assert r.status_code == 404
-    assert r.json()["detail"] == "הקבוצה לא נמצאה"
+    assert detail_text(r.json()["detail"]) == "הקבוצה לא נמצאה"
 
 
 def test_admin_order_covers_published_and_drafts_exactly(client, db):
