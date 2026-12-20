@@ -26,7 +26,12 @@ What this does NOT prove: that the comparison is the right one. It is a floor
 (the handler at least looks at who is calling), not a proof of a correct
 check; each route's own tests still own that. Not covered: an id that comes in
 the request body instead of the path, and routes open to anyone (those have
-their own reason list, docs/route-access-public.tsv).
+their own reason list, docs/route-access-public.tsv). Also out of scope:
+routes signed in only optionally (get_current_user_optional / _lenient,
+e.g. guest checkout), and the body of an ownership dependency, which is
+trusted once found (require_order_access and friends have their own tests).
+A role or flag read (`user.role == ...`) and passing the caller to a log,
+format or notify call do not count as a signal.
 
 Measured when written (20/12/2026): 78 such routes, 0 without a signal.
 """
@@ -51,9 +56,7 @@ ADMIN_DEPS = {"require_admin", "get_current_admin"}
 # "METHOD /full/path" -> why this route may skip the caller (20+ chars).
 EXEMPT: dict[str, str] = {}
 
-MIN_ROUTES = (
-    50  # measured 78 on 20/12; fewer means the walk broke, not that routes left
-)
+MIN_ROUTES = 70  # measured 78 on 20/12; fewer means the walk broke
 
 
 def _audit():
@@ -95,6 +98,42 @@ def _ownership_dep(dependant) -> str | None:
     return None
 
 
+# Calls that take the caller only to log, format or notify: passing the
+# caller to one of these is not an ownership check (review, 20/12).
+SIDE_CHANNEL = re.compile(
+    r"^(str|repr|print|format|len|log\w*|logger|track\w*|capture\w*|emit\w*|"
+    r"send\w*|notify\w*|audit\w*|info|debug|warning|error|exception)$"
+)
+
+
+def _is_flag(attr: str) -> bool:
+    return attr == "role" or attr.startswith("is_") or attr.endswith("_verified")
+
+
+def _call_name(func) -> str:
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return getattr(func, "id", "")
+
+
+def _is_side_channel(func) -> bool:
+    return bool(SIDE_CHANNEL.match(_call_name(func)))
+
+
+def _only_flag_reads(node, name: str) -> bool:
+    """True when every use of `name` inside `node` is `name.<flag>`."""
+    uses = [n for n in ast.walk(node) if isinstance(n, ast.Name) and n.id == name]
+    flags = [
+        n
+        for n in ast.walk(node)
+        if isinstance(n, ast.Attribute)
+        and isinstance(n.value, ast.Name)
+        and n.value.id == name
+        and _is_flag(n.attr)
+    ]
+    return len(uses) == len(flags)
+
+
 def _compares_or_passes(fn, params: list[str]) -> bool:
     try:
         src = textwrap.dedent(inspect.getsource(inspect.unwrap(fn)))
@@ -103,13 +142,22 @@ def _compares_or_passes(fn, params: list[str]) -> bool:
     func = ast.parse(src).body[0]
 
     def mentions(node) -> bool:
-        return any(isinstance(n, ast.Name) and n.id in params for n in ast.walk(node))
+        # A role or flag read (`user.role == "admin"`, `user.is_active`) says
+        # nothing about whose row this is, so it does not count.
+        for n in ast.walk(node):
+            if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name):
+                if n.value.id in params and _is_flag(n.attr):
+                    continue
+            if isinstance(n, ast.Name) and n.id in params:
+                if not _only_flag_reads(node, n.id):
+                    return True
+        return False
 
     for stmt in func.body:
         for node in ast.walk(stmt):
             if isinstance(node, ast.Compare) and mentions(node):
                 return True
-            if isinstance(node, ast.Call):
+            if isinstance(node, ast.Call) and not _is_side_channel(node.func):
                 args = list(node.args) + [kw.value for kw in node.keywords]
                 if any(mentions(a) for a in args):
                     return True
@@ -186,6 +234,17 @@ def test_classifier_discriminates():
             raise ValueError
         return {}
 
+    @toy.patch("/role/{thing_id}")
+    def checks_role_only(thing_id: int, user=Depends(get_current_user)):
+        if user.role == "banned":
+            raise ValueError
+        return {"id": thing_id}
+
+    @toy.patch("/logged/{thing_id}")
+    def logs_caller_only(thing_id: int, user=Depends(get_current_user)):
+        print(str(user.id))
+        return {"id": thing_id}
+
     def owned_thing(thing_id: int, user=Depends(get_current_user)):
         return (thing_id, user)
 
@@ -197,6 +256,8 @@ def test_classifier_discriminates():
     assert got == {
         "/things/{thing_id}": "missing",
         "/mine/{thing_id}": "ok",
+        "/role/{thing_id}": "missing",
+        "/logged/{thing_id}": "missing",
         "/owned/{thing_id}": "ok",
     }, got
 
