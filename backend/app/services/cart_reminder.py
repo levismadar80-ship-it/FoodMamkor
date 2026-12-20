@@ -134,7 +134,7 @@ def withdraw_consent(db: Session, user_id: Any) -> None:
     db.commit()
 
 
-def unsubscribe_token(user_id: Any) -> str:
+def reminder_stop_token(user_id: Any) -> str:
     return email_link_token.sign_link(UNSUBSCRIBE_SCOPE, str(user_id))
 
 
@@ -155,7 +155,7 @@ def withdraw_by_token(db: Session, token: str) -> bool:
 # --- who is due ----------------------------------------------------------------
 
 
-def _due(db: Session, now: datetime) -> list[SavedCart]:
+def _due_carts(db: Session, now: datetime) -> list[SavedCart]:
     """Carts untouched for QUIET_FOR but not TOO_OLD, never reminded, of an
     account that consented, whose address is verified and not blocked."""
     return (
@@ -198,7 +198,7 @@ def _ordered_since(db: Session, cart: SavedCart) -> bool:
     )
 
 
-def _product_id(key: str) -> UUID | None:
+def _line_product_id(key: str) -> UUID | None:
     try:
         return UUID(key.split("~", 1)[0])
     except ValueError:
@@ -210,7 +210,7 @@ def orderable_lines(
 ) -> list[tuple[str, str, int]]:
     """(key, product name, qty) for every line still on the menu and in stock
     now, in the cart's order. Empty = nothing to remind her of."""
-    ids = {pid for key in picks if (pid := _product_id(key)) is not None}
+    ids = {pid for key in picks if (pid := _line_product_id(key)) is not None}
     if not ids:
         return []
     row = (
@@ -232,7 +232,7 @@ def orderable_lines(
     }
     lines = []
     for key, qty in picks.items():
-        product = products.get(_product_id(key))
+        product = products.get(_line_product_id(key))
         if product is not None:
             lines.append((key, str(product.name), int(qty)))
     return lines
@@ -259,20 +259,25 @@ def page_link(producer: Producer, lines: list[tuple[str, str, int]]) -> str:
     return f"{page}?cart={','.join(parts)}" if parts else page
 
 
-def subject(business: str) -> str:
+def reminder_subject(business: str) -> str:
     return f"{ADVERTISING_PREFIX}ההזמנה שהתחלתם אצל {business} עוד מחכה"
 
 
-def render(
+def render_reminder(
     business: str, lines: list[tuple[str, str, int]], link: str, stop_url: str
 ) -> tuple[str, str]:
     """(plain, html). Plural address, as the site writes to buyers."""
     items = _items_text(lines)
-    intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה, והבחירה שלכם שמורה בסל."
+    intro = (
+        f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה, והבחירה שלכם שמורה בסל."
+    )
     why = "קיבלתם את המייל הזה כי ביקשתם תזכורת על הזמנה שלא נשלחה. זו התזכורת היחידה על הסל הזה."
+    # s. 30A: an advertisement names its sender and how to reach it, and the
+    # refusal can go by email too, not only through the link.
+    sender = _sender_line()
     plain = (
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
-        f"להפסקת התזכורות: {stop_url}\n\nצוות מהמקור"
+        f"להפסקת התזכורות: {stop_url}\n{sender}\n\nצוות מהמקור"
     )
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
@@ -284,9 +289,20 @@ def render(
         f"ההזמנה שהתחלתם אצל {html_escape(business)} עוד מחכה",
         f"<p {para}>{html_escape(intro)}</p>",
         button(link, "להמשיך להזמנה")
-        + note_row(f"<p {small}>{html_escape(why)}</p><p {small}>{stop}</p>"),
+        + note_row(
+            f"<p {small}>{html_escape(why)}</p><p {small}>{stop}</p>"
+            f"<p {small}>{html_escape(sender)}</p>"
+        ),
     )
     return plain, html
+
+
+def _sender_line() -> str:
+    """The advertiser and a way to reach it (s. 30A): the site's public inbox."""
+    inbox = settings.contact_email or settings.admin_email
+    if not inbox:
+        return "נשלח מאת מהמקור."
+    return f"נשלח מאת מהמקור. אפשר גם לבקש להפסיק בכתיבה אל {inbox}."
 
 
 def _stop_url(token: str) -> str:
@@ -294,7 +310,7 @@ def _stop_url(token: str) -> str:
     return f"{base}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
 
 
-def unsubscribe_headers(token: str) -> dict[str, str]:
+def reminder_stop_headers(token: str) -> dict[str, str]:
     """RFC 8058 one-click, so the mail client offers its own button."""
     # REUSES: services/order_destination_outbox.py _unsubscribe_headers.
     base = settings.frontend_url.rstrip("/")
@@ -304,7 +320,7 @@ def unsubscribe_headers(token: str) -> dict[str, str]:
     }
 
 
-def _claim(db: Session, cart: SavedCart, now: datetime) -> bool:
+def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> bool:
     """reminded_at NULL → now, atomically, so two runs never send one cart."""
     n = (
         db.query(SavedCart)
@@ -330,30 +346,32 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     if not lines:
         return "empty"
     user = db.get(User, cart.user_id)
-    if user is None or not user.email or not _claim(db, cart, now):
+    if user is None or not user.email or not _claim_cart(db, cart, now):
         return "taken"
-    token = unsubscribe_token(user.id)
+    token = reminder_stop_token(user.id)
     business = str(producer.name)
-    plain, html = render(business, lines, page_link(producer, lines), _stop_url(token))
+    plain, html = render_reminder(
+        business, lines, page_link(producer, lines), _stop_url(token)
+    )
     return send_email_result(
         str(user.email),
-        subject(business),
+        reminder_subject(business),
         plain,
         html=html,
         test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
         kind=EMAIL_KIND,
-        headers=unsubscribe_headers(token),
+        headers=reminder_stop_headers(token),
     )
 
 
-def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
+def send_due_reminders(db: Session, now: datetime | None = None) -> dict[str, int]:
     """One pass. Nothing on Shabbat or a festival: the cart keeps, and the
     next run after it ends picks it up while it is under TOO_OLD."""
     now = now or utc_now()
     counters: dict[str, int] = {}
     if rest_end_if_inside(now) is not None:
         return {"rest": 1}
-    for cart in _due(db, now):
+    for cart in _due_carts(db, now):
         try:
             outcome = _send(db, cart, now)
         except Exception:  # noqa: BLE001 — one cart never stops the rest

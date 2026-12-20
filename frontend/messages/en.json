@@ -598,6 +598,7 @@
       "merge_too_many_rows": "After the merge the page would have more events, group buys or recipes than allowed",
       "merge_too_many_products": "After the merge the page would have more than {max} products. Delete some first",
       "merge_page_not_found": "The business was not found",
+      "saved_carts_cap": "You can keep a cart at up to {max} businesses. To keep another, empty one of them.",
       "kashrut_cert_image_unreadable": "We could not open the certificate image",
       "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
       "kashrut_cert_business_missing": "We could not find the business",
@@ -8862,8 +8863,7 @@
       "cart_reminder": {
         "heading": "Reminder about an order you didn't send",
         "body": "If you chose items at a business and didn't send the order, we'll send you one email a few hours later, with a link that brings the cart back.",
-        "needs_verified": "To get the reminder, first verify your email address with the link we sent when you signed up.",
-        "error": "We couldn't save your choice. Please try again."
+        "needs_verified": "To get the reminder, first verify your email address with the link we sent when you signed up."
       }
     },
     "products": {

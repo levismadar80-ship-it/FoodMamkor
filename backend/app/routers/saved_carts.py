@@ -37,10 +37,6 @@ from app.services import cart_reminder
 
 router = APIRouter(tags=["saved-carts"])
 
-CAP_DETAIL = (
-    f"אפשר לשמור סל אצל עד {cart_reminder.MAX_SAVED_CARTS_PER_USER} בתי עסק. "
-    "כדי לשמור עוד, אפשר לרוקן סל אחר."
-)
 _DONE = "לא נשלח עוד תזכורות על הזמנות שלא נשלחו."
 _MAX_TOKEN = 2048
 
@@ -63,9 +59,20 @@ def put_saved_cart(
     """Her cart at this business, replacing what was there; an empty cart
     deletes it. 404 for no such business, 409 at the cap."""
     if db.get(Producer, producer_id) is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+        # Reuses the merge page's code: the same sentence, the same key.
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("merge_page_not_found", "בית העסק לא נמצא"),
+        )
     if not cart_reminder.save(db, user.id, producer_id, data.picks):
-        raise HTTPException(status_code=409, detail=CAP_DETAIL)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "saved_carts_cap",
+                "אפשר לשמור סל אצל עד {max} בתי עסק. כדי לשמור עוד, אפשר לרוקן סל אחר.",
+                max=cart_reminder.MAX_SAVED_CARTS_PER_USER,
+            ),
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -120,7 +127,7 @@ def delete_cart_reminder(
     return CartReminderOut(on=False)
 
 
-def _by_token(db: Session, token: str) -> dict[str, str]:
+def _stop_by_token(db: Session, token: str) -> dict[str, str]:
     if not cart_reminder.withdraw_by_token(db, token):
         # Reuses the newsletter's code: the same sentence, the same key.
         raise HTTPException(
@@ -138,7 +145,7 @@ def unsubscribe_cart_reminders(
     request: Request, data: CartReminderUnsubscribeIn, db: Session = Depends(get_db)
 ) -> dict[str, str]:
     """The email page's POST. The token is the authorization; idempotent."""
-    return _by_token(db, data.token)
+    return _stop_by_token(db, data.token)
 
 
 @router.post(cart_reminder.ONE_CLICK_PATH, status_code=200)
@@ -151,7 +158,7 @@ def one_click_unsubscribe_cart_reminders(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """RFC 8058: only a POST changes anything; a scanner's GET does not."""
-    return _by_token(db, token)
+    return _stop_by_token(db, token)
 
 
 @router.get(cart_reminder.ONE_CLICK_PATH, status_code=303)

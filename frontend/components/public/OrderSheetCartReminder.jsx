@@ -27,7 +27,7 @@ import api from "@/lib/api";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useApi } from "@/lib/use-api";
 
-export const CART_REMINDER_PATH = "/users/me/cart-reminder";
+const CART_REMINDER_PATH = "/users/me/cart-reminder";
 
 export default function OrderSheetCartReminder() {
   const t = useTranslations("producer.detail.order_sheet");

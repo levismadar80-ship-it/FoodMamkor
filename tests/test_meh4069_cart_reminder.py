@@ -103,7 +103,7 @@ class TestWhoIsDue:
         user = _buyer(db)
         producer, products = _business(db)
         _cart(db, user, producer, products, qty=2)
-        counters = svc.send_due(db, now=WEEKDAY_NOON)
+        counters = svc.send_due_reminders(db, now=WEEKDAY_NOON)
         assert counters == {"sent": 1}
         to, subject, body, k = sent[0]
         assert to == user.email
@@ -112,6 +112,8 @@ class TestWhoIsDue:
         assert "לחם 0 ×2" in body
         assert f"/producer/{producer.id}?cart={str(products[0].id)}:2" in body
         assert "/unsubscribe/cart-reminders?token=" in body
+        # s. 30A: the advertiser and a way to refuse by email, not only the link.
+        assert "נשלח מאת מהמקור" in body
         assert k["kind"] == "cart_reminder"
         assert (
             "/api/cart-reminders/unsubscribe/one-click?token="
@@ -124,8 +126,8 @@ class TestWhoIsDue:
         user = _buyer(db)
         producer, products = _business(db)
         _cart(db, user, producer, products)
-        svc.send_due(db, now=WEEKDAY_NOON)
-        assert svc.send_due(db, now=WEEKDAY_NOON + timedelta(hours=1)) == {}
+        svc.send_due_reminders(db, now=WEEKDAY_NOON)
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON + timedelta(hours=1)) == {}
         assert len(sent) == 1
 
     @pytest.mark.parametrize(
@@ -135,20 +137,20 @@ class TestWhoIsDue:
         user = _buyer(db)
         producer, products = _business(db)
         _cart(db, user, producer, products, age=age)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {}
         assert sent == []
 
     def test_no_consent_no_email(self, db, sent):
         user = _buyer(db, consent=False)
         producer, products = _business(db)
         _cart(db, user, producer, products)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {}
 
     def test_unverified_address_no_email(self, db, sent):
         user = _buyer(db, verified=False)
         producer, products = _business(db)
         _cart(db, user, producer, products)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {}
 
     def test_nothing_on_shabbat(self, db, sent):
         user = _buyer(db)
@@ -156,7 +158,7 @@ class TestWhoIsDue:
         row = _cart(db, user, producer, products)
         row.updated_at = SHABBAT_NOON - timedelta(hours=4)
         db.commit()
-        assert svc.send_due(db, now=SHABBAT_NOON) == {"rest": 1}
+        assert svc.send_due_reminders(db, now=SHABBAT_NOON) == {"rest": 1}
         assert sent == []
 
     def test_one_per_account_per_week(self, db, sent):
@@ -172,14 +174,14 @@ class TestWhoIsDue:
             age=timedelta(hours=30),
         )
         _cart(db, user, b, pb)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {"lately": 1}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"lately": 1}
         assert sent == []
 
     def test_business_that_stopped_taking_orders(self, db, sent):
         user = _buyer(db)
         producer, products = _business(db, enabled=False)
         _cart(db, user, producer, products)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {"closed": 1}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"closed": 1}
 
     def test_nothing_left_on_the_menu(self, db, sent):
         user = _buyer(db)
@@ -190,7 +192,7 @@ class TestWhoIsDue:
         db.add(gone)
         db.commit()
         _cart(db, user, producer, [gone])
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {"empty": 1}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"empty": 1}
 
 
 class TestItemsLine:
@@ -285,7 +287,7 @@ class TestRoutes:
 
     def test_unsubscribe_by_token_and_one_click(self, client, db):
         user = _buyer(db)
-        token = svc.unsubscribe_token(user.id)
+        token = svc.reminder_stop_token(user.id)
         assert (
             client.post(
                 "/cart-reminders/unsubscribe", json={"token": token}

@@ -22,16 +22,18 @@ import { useTranslations } from "next-intl";
 import Switch from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { CART_REMINDER_PATH } from "@/components/public/OrderSheetCartReminder";
+import Heading from "@/components/ui/Heading";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useUserApi } from "@/lib/use-api";
 
 export default function CartReminderSetting() {
   const t = useTranslations("settings.profile.cart_reminder");
+  // One sentence for a failed save, shared with the order sheet's box.
+  const tSheet = useTranslations("producer.detail.order_sheet");
   const { user } = /** @type {any} */ (useAuth());
   const verified = user?.email_verified !== false;
-  const { data, mutate } = useUserApi(CART_REMINDER_PATH);
+  const { data, mutate } = useUserApi("/users/me/cart-reminder");
   const [failed, setFailed] = useState(false);
   const on = Boolean(data?.on);
 
@@ -39,7 +41,7 @@ export default function CartReminderSetting() {
     const next = !on;
     setFailed(false);
     mutate({ on: next }, { revalidate: false });
-    (next ? api.put(CART_REMINDER_PATH) : api.delete(CART_REMINDER_PATH)).catch(() => {
+    (next ? api.put("/users/me/cart-reminder") : api.delete("/users/me/cart-reminder")).catch(() => {
       mutate({ on }, { revalidate: false });
       setFailed(true);
     });
@@ -49,7 +51,7 @@ export default function CartReminderSetting() {
     <section className="bg-surface border border-border rounded-lg p-6" data-testid="settings-cart-reminder">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-semibold text-text mb-1" id="cart-reminder-heading">{t("heading")}</h2>
+          <Heading level={2} variant="sans" id="cart-reminder-heading" className="!text-base mb-1">{t("heading")}</Heading>
           <p className="text-sm text-fg-muted">{verified ? t("body") : t("needs_verified")}</p>
         </div>
         {data ? (
@@ -64,7 +66,7 @@ export default function CartReminderSetting() {
           <SkeletonBlock className="h-6 w-11 rounded-full" />
         )}
       </div>
-      {failed && <InlineMessage tone="error" className="mt-3">{t("error")}</InlineMessage>}
+      {failed && <InlineMessage tone="error" className="mt-3">{tSheet("cart_reminder_error")}</InlineMessage>}
     </section>
   );
 }

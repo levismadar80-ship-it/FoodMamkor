@@ -1,10 +1,10 @@
 """
 Module:   cart_reminder_job
-Purpose:  Run services/cart_reminder.send_due every hour from 09:00 to 20:00
+Purpose:  Run services/cart_reminder.send_due_reminders every hour from 09:00 to 20:00
           on the Israel clock (Refs MEH-4069), so a reminder never leaves at
           night and a restart costs at most an hour.
-Touches:  everything send_due touches.
-Does NOT: decide who is due: send_due does. Sends nothing while ordering on
+Touches:  everything send_due_reminders touches.
+Does NOT: decide who is due: send_due_reminders does. Sends nothing while ordering on
           the site is off (PRODUCT_ORDERS_ENABLED), since then no business
           takes site orders.
 Related:  app/startup.py (register_scheduler_jobs), app/services/job_heartbeat.py
@@ -32,11 +32,11 @@ REMINDER_TZ = MARKET.time_zone
 )
 def run_cart_reminders() -> None:
     from app.database import SessionLocal
-    from app.services.cart_reminder import send_due
+    from app.services.cart_reminder import send_due_reminders
 
     db = SessionLocal()
     try:
-        counters = send_due(db)
+        counters = send_due_reminders(db)
         log.info("[CART-REMINDER] run complete %s", counters)
     except Exception as exc:
         capture_background_exception(exc, task="cart_reminders")
