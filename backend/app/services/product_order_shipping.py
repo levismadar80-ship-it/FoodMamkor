@@ -21,6 +21,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.models import Product
 from app.services.product_order_slots import (
     DAY_SPAN_ENDS,
@@ -108,7 +109,8 @@ def fee(row: Any, subtotal_agorot: int) -> int:
     free-shipping threshold."""
     if not offers_shipping(row):
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=NOT_OFFERED_DETAIL
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("shipping_not_offered", NOT_OFFERED_DETAIL),
         )
     free_above = row.shipping_free_above_agorot
     if free_above is not None and subtotal_agorot >= int(free_above):
@@ -133,5 +135,8 @@ def refuse_unshippable(db: Session, product_ids: Iterable[Any]) -> None:
     }
     if wanted - shippable:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=NOT_SHIPPABLE_DETAIL
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail(
+                "shipping_product_not_shipped", NOT_SHIPPABLE_DETAIL
+            ),
         )

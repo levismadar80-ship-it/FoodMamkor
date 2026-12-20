@@ -653,7 +653,9 @@
       "ai_visibility_not_found": "No published businesses found at these addresses: {slugs}. Only a business whose page is published can be tested; copy the address from the business page.",
       "ai_visibility_over_limit_day": "The test would pass the daily limit of {models}. Try again in a few hours, or test fewer businesses or ask fewer times.",
       "ai_visibility_over_limit_month": "The test would pass the monthly limit of {models}, which resets at the start of the month. Test fewer businesses or ask fewer times.",
-      "ai_visibility_over_limit_mixed": "The test would pass the daily limit of {day_models} and the monthly limit of {month_models}, which resets at the start of the month. Test fewer businesses or ask fewer times."
+      "ai_visibility_over_limit_mixed": "The test would pass the daily limit of {day_models} and the monthly limit of {month_models}, which resets at the start of the month. Test fewer businesses or ask fewer times.",
+      "shipping_not_offered": "This business does not send orders by post or courier",
+      "shipping_product_not_shipped": "The order has a product this business does not send by post or courier. You can remove it or choose pickup"
     }
   },
   "home": {
