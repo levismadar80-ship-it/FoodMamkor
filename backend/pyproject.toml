@@ -375,6 +375,7 @@ files = [
     "app/models/recipes.py",
     "app/models/rescue.py",
     "app/models/retired_slug.py",  # MEH-4443 (moved out of models.py)
+    "app/models/utc_datetime.py",  # MEH-4443 C3
     "app/pricing.py",
     "app/rate_limit.py",
     "app/router_registry.py",

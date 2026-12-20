@@ -154,13 +154,9 @@ def producer_analytics(
     #      the oldest bucket, since that bucket starts at 21:00/22:00 UTC the
     #      previous day.
     today = israel_today()
-    window_start = (
-        datetime.combine(
-            today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
-        )
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
+    window_start = datetime.combine(
+        today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
+    ).astimezone(timezone.utc)
     israel_day = israel_day_of(ProducerPageView.created_at)
     # MEH-160: the chart dedupes per DAY on the same column the windowed
     # counters use, so the series and the headline number cannot disagree.
