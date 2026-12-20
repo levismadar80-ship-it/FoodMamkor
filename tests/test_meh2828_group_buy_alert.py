@@ -25,7 +25,7 @@ from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
 from sqlalchemy import update
 
-_SUB = {"endpoint": "https://push.example/gb", "keys": {"p256dh": "x", "auth": "y"}}
+_SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/gb", "keys": {"p256dh": "x", "auth": "y"}}
 
 
 def _owner(db, *, name="מאפיית הכפר", email=None):

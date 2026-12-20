@@ -43,6 +43,7 @@ from app.services.product_order_outbox import (
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
     _no_links,  # noqa: PLC2701
     _to_pay,  # noqa: PLC2701
+    item_line_text,
 )
 from app.services.product_order_paid import is_owed
 from app.services.weekly_owner_summary import (
@@ -88,8 +89,11 @@ def _buyer_first_name(order: ProductOrder) -> str:
 
 def _order_items_text(order: ProductOrder) -> str:
     # «2 × חלה», as the order card writes it (a number before a singular
-    # noun reads wrong in Hebrew).
-    parts = [f"{int(i.qty)} × {_no_links(str(i.name))}" for i in order.items]
+    # noun reads wrong in Hebrew); a weighed line as its weight (MEH-3962).
+    parts = [
+        item_line_text(int(i.qty), _no_links(str(i.name)), i.price_unit)
+        for i in order.items
+    ]
     return ", ".join(parts) if parts else "בקשה אישית"
 
 

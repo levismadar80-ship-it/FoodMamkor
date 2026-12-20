@@ -322,6 +322,15 @@ class ExperienceUpdate(BaseModel):
     category: str | None = None
 
     # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("is_recurring")
+    @classmethod
+    def _reject_null_flag(cls, v: bool | None) -> bool | None:
+        # MEH-4443 step C: the column becomes NOT NULL; null would be a 500.
+        # Omit the field to leave it unchanged.
+        if v is None:
+            raise ValueError("הערך חייב להיות true או false")
+        return v
+
     @field_validator("price_per_person")
     @classmethod
     def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
@@ -336,7 +345,7 @@ class ExperienceUpdate(BaseModel):
     event_time: time | None = None
     duration_minutes: int | None = Field(None, ge=15, le=1440)
     location_type: str | None = Field(None, pattern="^(home|public)$")
-    city: str | None = None
+    city: str | None = Field(default=None, max_length=100)
     address: str | None = None
     lat: float | None = None
     lng: float | None = None

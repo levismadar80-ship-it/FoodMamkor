@@ -45,6 +45,7 @@ export const HELP_TOPICS = [
   { id: "copy", group: "more", href: "/admin/copy", list: "ul" },
   { id: "settings", group: "more", href: "/admin/settings", list: "ul" },
   { id: "analytics", group: "more", href: "/admin/analytics", list: "ul" },
+  { id: "ai_visibility", group: "more", href: "/admin/ai-visibility", list: "ol" },
   { id: "billing", group: "more", href: "/admin/billing", list: "ul" },
   // Not in the sidebar since MEH-2359; this link is the way in.
   { id: "group_buys", group: "more", href: "/admin/group-buys", list: "ul" },

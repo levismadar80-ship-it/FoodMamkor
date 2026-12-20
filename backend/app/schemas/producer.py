@@ -11,7 +11,7 @@ every name is still importable from app.schemas.schemas.
 
 import re
 from datetime import date
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 from pydantic import (
     BaseModel,
@@ -25,6 +25,12 @@ from app.schemas.partner_stores import (
     LOCATION_MODE_MESSAGE,
     MAX_PARTNER_STORES,
     normalize_partner_stores,
+)
+from app.schemas.market_stands import (  # MEH-4423
+    MAX_MARKET_STANDS,
+    MarketStandIn,
+    cap_market_stands,
+    stands_follow_flag,
 )
 from app.limits import (
     DELIVERY_CITIES_DETAIL,
@@ -96,30 +102,30 @@ class ProducerAdminCreate(BaseModel):
     # MEH-3339 (review): the admin form shows these on create too.
     secondary_phone: str | None = None
     secondary_phone_label: str | None = Field(default=None, max_length=30)
-    city: str | None = None
+    city: str | None = Field(default=None, max_length=100)
     lat: float | None = None
     lng: float | None = None
     phone: str | None = None
-    instagram: str | None = None
-    website: str | None = None
-    whatsapp_group: str | None = None
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
+    website: str | None = Field(default=None, max_length=200)
+    whatsapp_group: str | None = Field(default=None, max_length=300)
     # MEH-17
     primary_contact_method: str = "whatsapp"
     contact_email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     # MEH-296 3d: admin parity with ProducerUpdate's contact channels.
-    facebook: str | None = None
-    external_order_form: str | None = None
+    facebook: str | None = Field(default=None, max_length=200)
+    external_order_form: str | None = Field(default=None, max_length=500)
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
     slug: str | None = None
     top_product_name: SanitizedLabelField | None = None
-    price_range: str | None = None
+    price_range: str | None = Field(default=None, max_length=100)
     grass_fed: bool = False
     organic_certified: bool = False
     # MEH-293/MEH-479: dietary flags moved to products.is_X.
     has_delivery: bool = False
     pickup_points: bool = False
-    kosher: str | None = None
+    kosher: str | None = Field(default=None, max_length=50)
     # MEH-530: admin form can persist the full license value verbatim
     # (manual-approval flow), still bounded by the 20-char DB column.
     producer_license_number: str | None = Field(default=None, max_length=20)
@@ -132,7 +138,7 @@ class ProducerAdminCreate(BaseModel):
     is_recommended: bool = False
     images: list[str] = Field(default_factory=list, max_length=MAX_GALLERY_IMAGES)
     category_ids: list[int] = Field(default_factory=list, max_length=MAX_SMALL_LIST)
-    delivery_area_cities: list[str] = Field(
+    delivery_area_cities: list[Annotated[str, Field(max_length=100)]] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
     )  # simple comma-split list
     # MEH-213 — location mode
@@ -141,7 +147,7 @@ class ProducerAdminCreate(BaseModel):
     # MEH-2447: «איסוף או ביקור בתיאום מראש» — meaningful only with a place.
     by_arrangement: bool = False
     delivery_nationwide: bool = False
-    delivery_cities: list[str] = Field(
+    delivery_cities: list[Annotated[str, Field(max_length=100)]] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
     )
     # MEH-1255: nationwide exclusion list ("לכל הארץ חוץ מ:") — only legal
@@ -155,13 +161,22 @@ class ProducerAdminCreate(BaseModel):
         default_factory=list, max_length=MAX_PARTNER_STORES
     )
     # MEH-4423 (T9): «דוכן בשוק» — sells at a market stand; satisfies the
-    # location mode alone. The stands are producer_locations rows.
+    # location mode alone. The stands are producer_locations rows, sent here
+    # as on registration (an admin create once made the flag with no stand).
     sells_at_markets: bool = False
+    market_stands: list[MarketStandIn] = Field(
+        default_factory=list, max_length=MAX_MARKET_STANDS
+    )
 
     @field_validator("partner_stores", mode="before")
     @classmethod
     def _partner_stores_meh3977(cls, v: Any) -> Any:
         return normalize_partner_stores(v)
+
+    @field_validator("market_stands", mode="before")
+    @classmethod
+    def _cap_market_stands_meh4423(cls, v: Any) -> Any:
+        return cap_market_stands(v)
 
     # MEH-1297: cap categories (admin create); 5 since MEH-2925.
     @field_validator("category_ids")
@@ -255,6 +270,11 @@ class ProducerAdminCreate(BaseModel):
 
     @model_validator(mode="after")
     def _validate_location_mode(self) -> Self:
+        # MEH-4423: the flag and the stand rows are one fact, as on
+        # registration; stands sent without the flag are dropped.
+        self.market_stands = stands_follow_flag(
+            self.sells_at_markets, self.market_stands
+        )
         # MEH-3977: partner stores alone are a valid way to reach customers.
         if (
             not self.has_physical_location
@@ -349,7 +369,7 @@ class ProducerUpdate(BaseModel):
     contact_name: SanitizedPersonNameField | None = None
     description: str | None = None
     short_description: str | None = None
-    city: str | None = None
+    city: str | None = Field(default=None, max_length=100)
     # MEH-829: editable street address (private — admin/owner only on the *Out
     # side). Mirrors the ProducerRegister cap.
     address: str | None = Field(default=None, max_length=255)
@@ -360,15 +380,15 @@ class ProducerUpdate(BaseModel):
     # Every CTA stays on `phone`; this is shown as one quiet text line.
     secondary_phone: str | None = None
     secondary_phone_label: str | None = Field(default=None, max_length=30)
-    instagram: str | None = None
-    website: str | None = None
-    whatsapp_group: str | None = None
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
+    website: str | None = Field(default=None, max_length=200)
+    whatsapp_group: str | None = Field(default=None, max_length=300)
     # MEH-17
     primary_contact_method: str | None = None
     contact_email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     # MEH-296: extra contact channels (http(s) URL-guarded below).
-    facebook: str | None = None
-    external_order_form: str | None = None
+    facebook: str | None = Field(default=None, max_length=200)
+    external_order_form: str | None = Field(default=None, max_length=500)
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
     slug: str | None = None
@@ -384,7 +404,7 @@ class ProducerUpdate(BaseModel):
     # belongs to someone else, and syncs top_product_name from it. Sending
     # `null` clears the vote.
     top_product_id: UUID | None = None
-    price_range: str | None = None
+    price_range: str | None = Field(default=None, max_length=100)
     # MEH-1335: owner story fields (public OwnerCard data path). owner_bio is
     # bleach-stripped + capped at 300 below (mirrors short_description);
     # owner_photo_url gets the MEH-1222 image-URL guard (http(s) scheme + the
@@ -416,7 +436,7 @@ class ProducerUpdate(BaseModel):
     # MEH-293/MEH-479: dietary flags moved to products.is_X.
     has_delivery: bool | None = None
     pickup_points: bool | None = None
-    kosher: str | None = None
+    kosher: str | None = Field(default=None, max_length=50)
     # MEH-530: optional patch field. Router calls ensure_license_for_categories
     # whenever category_ids OR producer_license_number is in the body — see
     # routers/producer_me.py + routers/admin.py.
@@ -467,7 +487,7 @@ class ProducerUpdate(BaseModel):
     # MEH-3137: grower declaration for ירקות/פירות (services/farmer_declaration.py).
     farmer_declaration_accepted: bool = False
     category_ids: list[int] | None = Field(None, max_length=MAX_SMALL_LIST)
-    delivery_area_cities: list[str] | None = Field(
+    delivery_area_cities: list[Annotated[str, Field(max_length=100)]] | None = Field(
         None, max_length=MAX_DELIVERY_CITIES
     )  # admin form: simple list of city names
     # MEH-1644: structured rows from the dashboard DeliveryCard — carries the
@@ -501,7 +521,9 @@ class ProducerUpdate(BaseModel):
     delivery_nationwide: bool | None = None
     # MEH-4379: «המטבח שלכם» — dairy / meat / parve; explicit null clears.
     kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None
-    delivery_cities: list[str] | None = Field(None, max_length=MAX_DELIVERY_CITIES)
+    delivery_cities: list[Annotated[str, Field(max_length=100)]] | None = Field(
+        None, max_length=MAX_DELIVERY_CITIES
+    )
     # MEH-1255: nationwide exclusion list. Schema validator catches the
     # explicit nationwide=false + excluded case; the routers guard the
     # EFFECTIVE state on partial updates (excluded sent while the stored
@@ -641,6 +663,15 @@ class ProducerUpdate(BaseModel):
         allowed = {"unknown", "some", "all"}
         if v not in allowed:
             raise ValueError(f"scope חייב להיות אחד מ: {', '.join(sorted(allowed))}")
+        return v
+
+    @field_validator("grass_fed", "has_delivery", "organic_certified")
+    @classmethod
+    def _reject_null_flag(cls, v: bool | None) -> bool | None:
+        # MEH-4443 step C: the column becomes NOT NULL; null would be a 500.
+        # Omit the field to leave it unchanged.
+        if v is None:
+            raise ValueError("הערך חייב להיות true או false")
         return v
 
     @field_validator("reservist_owned")

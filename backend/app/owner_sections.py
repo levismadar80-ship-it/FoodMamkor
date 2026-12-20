@@ -134,6 +134,7 @@ EDIT_ANCHORS: Final[tuple[tuple[str, str], ...]] = (
     ("products", "מוצרים"),
     ("hours", "שעות"),
     ("delivery", "משלוחים"),
+    ("payment-info", "תשלום"),
     ("contact-channels", "יצירת קשר"),
     ("tags", "תגים"),
     ("license", "רישיון עסק"),

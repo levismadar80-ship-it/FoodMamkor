@@ -19,6 +19,7 @@
  * error (form kept, message above the button; a 429 shows the same message).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
@@ -102,7 +103,7 @@ export default function OwnBusinessRequestClient() {
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              maxLength={200}
+              {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.name)}
               required
             />
             <div className="mt-4">
@@ -131,7 +132,7 @@ export default function OwnBusinessRequestClient() {
                 label={t("own.field_more_links_label")}
                 value={form.extra_links}
                 onChange={set("extra_links")}
-                maxLength={1000}
+                {...serverTextLimit(serverConstants.field_max.BusinessSuggestionCreate.extra_links)}
                 rows={3}
                 dir="ltr"
               />

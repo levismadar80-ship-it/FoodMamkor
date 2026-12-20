@@ -28,14 +28,16 @@ changes or after CONFIRM_TTL.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
-from typing import Any, Callable
+import re
+from datetime import datetime, time
+from typing import Any, Callable, cast
 from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session, selectinload
 
+from app.market import MARKET  # MEH-4443
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
 from app.schemas.product_order_buy import (
@@ -49,6 +51,7 @@ from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
+from app.services.product_order_outbox import item_line_text
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -65,6 +68,20 @@ ALL_STATUSES = (
     "no_show",
 )
 LIST_MAX = 50
+# MEH-4611: the owner dashboard's own words for each status
+# (he.json dashboard.producer.orders.status; tests/test_meh4611_owner_mcp.py
+# keeps the two equal).
+STATUS_TEXT_HE = {
+    "pending": "חדשה",
+    "change_proposed": "מחכה לתשובת הלקוח",
+    "confirmed": "מאושרת",
+    "ready": "מוכנה לאיסוף",
+    "handed": "נמסרה",
+    "declined": "נדחתה",
+    "cancelled": "בוטלה",
+    "expired": "בוטלה, לא נענתה בזמן",
+    "no_show": "הלקוח לא הגיע",
+}
 CONFIRM_TTL = confirm_token.CONFIRM_TTL
 _TOKEN_MAX = confirm_token.TOKEN_MAX
 _ORDERS_URL = "producer/dashboard/orders"
@@ -107,13 +124,17 @@ def _owned_order(db: Session, access: OrderAccess, order_id: UUID) -> ProductOrd
 def _shekels(agorot: Any) -> str | None:
     if agorot is None:
         return None
-    return f"{shekels_text(int(agorot))} ₪"
+    return f"{shekels_text(int(agorot))} {MARKET.currency_symbol}"
 
 
 def _iso_time(value: Any) -> str | None:
     """Israel local time with its offset, so an agent reads 10:00 as 10:00
     (MEH-2109: «08:00+00:00» was read aloud as 08:00, staging 13/12)."""
     return israel_iso(value)
+
+
+def _agorot(value: Any) -> int | None:
+    return None if value is None else int(value)
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
@@ -125,12 +146,24 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
     return {
         "id": str(order.id),
         "status": order.status,
+        "status_text": STATUS_TEXT_HE.get(str(order.status), str(order.status)),
         "fulfilment": order.fulfilment,
         "slot_start": _iso_time(order.slot_start),
         "slot_end": _iso_time(order.slot_end),
+        # MEH-4611: a day order («השעה בתיאום») and the hour agreed for it.
+        "time_coordinated": bool(order.time_coordinated),
+        "agreed_start": _iso_time(order.handover_start),
+        "agreed_end": _iso_time(order.handover_end),
         "customer_name": order.customer_name,
         "total": _shekels(total),
-        "items": [f"{line.qty} × {line.name}" for line in order.items],
+        "total_agorot": _agorot(total),
+        "is_custom": bool(order.is_custom),
+        "paid": order.paid_at is not None,
+        # MEH-3962: a weighed line as its weight, as the order card shows it.
+        "items": [
+            item_line_text(int(line.qty), str(line.name), line.price_unit)
+            for line in order.items
+        ],
     }
 
 
@@ -151,6 +184,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
             "slot_start": _iso_time(order.proposed_slot_start),
             "slot_end": _iso_time(order.proposed_slot_end),
             "total": _shekels(order.proposed_total_agorot),
+            "total_agorot": _agorot(order.proposed_total_agorot),
             "note": order.proposal_note,
         }
     return {
@@ -161,15 +195,24 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
                 "variant": line.variant_name,
                 "options": line_options(line.options),
                 "qty": line.qty,
+                "price_unit": line.price_unit,  # MEH-3962: kg / 100g steps
                 "unit_price": _shekels(line.unit_price_agorot),
+                "unit_price_agorot": _agorot(line.unit_price_agorot),
                 "price_is_estimate": bool(line.price_is_estimate),
                 "note": line.note,
             }
             for line in order.items
         ],
         "estimated_total": _shekels(order.estimated_total_agorot),
+        "estimated_total_agorot": _agorot(order.estimated_total_agorot),
         "final_total": _shekels(order.final_total_agorot),
+        "final_total_agorot": _agorot(order.final_total_agorot),
         "delivery_fee": _shekels(order.delivery_fee_agorot),
+        "delivery_fee_agorot": _agorot(order.delivery_fee_agorot),
+        "guests": order.guests,
+        # The code itself is the customer's proof at the hand-over; the
+        # dashboard does not show it to the business either.
+        "pickup_code_required": order.pickup_code is not None,
         "delivery_city": order.delivery_city,
         "customer_note": order.note,
         "owner_note": order.owner_note,
@@ -259,6 +302,11 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
     args: dict[str, Any],
     describe: str,
     apply: Callable[[Session, Any, Actor], ProductOrder],
+    *,
+    preview_handover: Callable[
+        [Session, ProductOrder], tuple[datetime, datetime] | None
+    ]
+    | None = None,
 ) -> dict[str, Any]:
     access = _access(ctx, "business:write")
     db: Session = ctx.db
@@ -267,11 +315,31 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
     if not isinstance(confirm, bool):
         raise ToolInputError("confirm must be true or false")
     if not confirm:
+        # Hour orders already have a slot; the write ignores these fields.
+        # Only the displayed preview omits them. The token binds all args.
+        will_apply = args
+        if order.time_coordinated and preview_handover is not None:
+            try:
+                window = preview_handover(db, order)
+            except HTTPException as exc:
+                raise ToolInputError(_detail_text(exc.detail)) from None
+            if window is not None:
+                will_apply = {
+                    **args,
+                    "effective_handover_start": _iso_time(window[0]),
+                    "effective_handover_end": _iso_time(window[1]),
+                }
+        elif not order.time_coordinated:
+            will_apply = {
+                key: value
+                for key, value in args.items()
+                if key not in {"handover_from", "handover_to"}
+            }
         return {
             "preview": True,
             "applied": False,
             "action": describe,
-            "will_apply": args,
+            "will_apply": will_apply,
             "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
             "next_step": (
@@ -299,7 +367,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         db.commit()
     except HTTPException as exc:
         db.rollback()
-        raise ToolInputError(str(exc.detail)) from None
+        raise ToolInputError(_detail_text(exc.detail)) from None
     except Exception:
         db.rollback()
         logger.exception("owner MCP %s failed on order %s", move, order.id)
@@ -314,6 +382,50 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         "action": describe,
         "order": _order_detail(done),
     }
+
+
+def _detail_text(detail: Any) -> str:
+    """MEH-4611: the sentence of an api_error_detail ({code, message,
+    params}), not the dict printed raw."""
+    if isinstance(detail, dict) and isinstance(detail.get("message"), str):
+        return str(detail["message"])
+    return str(detail)
+
+
+_HHMM = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
+
+
+def _handover_hhmm(arguments: dict[str, Any], name: str) -> time | None:
+    """MEH-4611: an hour as HH:MM, Israel clock, like the dashboard sends."""
+    value = arguments.get(name)
+    if value is None:
+        return None
+    # A strict pattern, not time.fromisoformat: that one reads "10.30" as
+    # 10:00:00.3 and "T1030" as 10:30, which would move the agreed hour.
+    match = _HHMM.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        raise ToolInputError(f"{name} must be an hour as HH:MM, e.g. 16:30")
+    return time(int(match[1]), int(match[2]))
+
+
+def _handover(arguments: dict[str, Any]) -> tuple[time | None, time | None]:
+    return _handover_hhmm(arguments, "handover_from"), _handover_hhmm(
+        arguments, "handover_to"
+    )
+
+
+def _hhmm_text(value: time | None) -> str | None:
+    return value.strftime("%H:%M") if value is not None else None
+
+
+def _with_handover(args: dict[str, Any], body: Any) -> dict[str, Any]:
+    """The preview names the agreed hour only when one was given, so an hour
+    order's preview stays exactly what it was."""
+    if body.handover_from is not None:
+        args["handover_from"] = _hhmm_text(body.handover_from)
+    if body.handover_to is not None:
+        args["handover_to"] = _hhmm_text(body.handover_to)
+    return args
 
 
 def _validated(model: Any, data: dict[str, Any]) -> Any:
@@ -361,18 +473,31 @@ def _aware_slot(value: Any) -> Any:
 
 
 def tool_confirm_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _only(arguments, {"final_total_agorot"})
+    _only(arguments, {"final_total_agorot", "handover_from", "handover_to"})
+    starts, ends = _handover(arguments)
     body = _validated(
-        ConfirmIn, {"final_total_agorot": _whole(arguments, "final_total_agorot")}
+        ConfirmIn,
+        {
+            "final_total_agorot": _whole(arguments, "final_total_agorot"),
+            "handover_from": starts,
+            "handover_to": ends,
+        },
     )
     return _run(
         ctx,
         arguments,
         "confirm",
-        {"final_total_agorot": body.final_total_agorot},
+        _with_handover({"final_total_agorot": body.final_total_agorot}, body),
         "Confirm the order",
         lambda db, oid, actor: actions.business_confirm(
-            db, oid, actor, body.final_total_agorot
+            db,
+            oid,
+            actor,
+            body.final_total_agorot,
+            (body.handover_from, body.handover_to),
+        ),
+        preview_handover=lambda db, order: actions.preview_business_handover(
+            db, order, (body.handover_from, body.handover_to)
         ),
     )
 
@@ -393,27 +518,51 @@ def tool_decline_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def tool_propose_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _only(arguments, {"slot_start", "total_agorot", "note"})
+    _only(
+        arguments,
+        {"slot_start", "total_agorot", "note", "handover_from", "handover_to"},
+    )
+    starts, ends = _handover(arguments)
     body = _validated(
         ProposeChangeIn,
         {
             "slot_start": _aware_slot(arguments.get("slot_start")),
             "total_agorot": _whole(arguments, "total_agorot"),
             "note": arguments.get("note"),
+            "handover_from": starts,
+            "handover_to": ends,
         },
     )
     return _run(
         ctx,
         arguments,
         "propose",
-        {
-            "slot_start": _iso_time(body.slot_start),
-            "total_agorot": body.total_agorot,
-            "note": body.note,
-        },
+        _with_handover(
+            {
+                "slot_start": _iso_time(body.slot_start),
+                "total_agorot": body.total_agorot,
+                "note": body.note,
+            },
+            body,
+        ),
         "Propose a change to the customer",
         lambda db, oid, actor: actions.business_propose_change(
-            db, oid, actor, body.slot_start, body.total_agorot, body.note
+            db,
+            oid,
+            actor,
+            body.slot_start,
+            body.total_agorot,
+            body.note,
+            (body.handover_from, body.handover_to),
+        ),
+        preview_handover=lambda db, order: actions.preview_business_handover(
+            db,
+            order,
+            (body.handover_from, body.handover_to),
+            body.slot_start
+            # Persisted Order timestamps are datetime values; the legacy
+            # model's class attributes are typed as SQLAlchemy Column.
+            or cast(datetime, order.proposed_slot_start or order.slot_start),
         ),
     )
 
@@ -452,6 +601,23 @@ _WRITE = {
 _NOTE = {
     "type": "string",
     "maxLength": ORDER_NOTE_MAX,
+}
+# MEH-4611: the agreed hour of a day order, as the dashboard asks for it.
+_HANDOVER = {
+    "handover_from": {
+        "type": "string",
+        "maxLength": 5,
+        "description": (
+            "Required when the order's time_coordinated is true: the agreed "
+            "hand-over hour, HH:MM Israel time, on the order's day (on the "
+            "offered slot's day for a proposal). Ignored otherwise."
+        ),
+    },
+    "handover_to": {
+        "type": "string",
+        "maxLength": 5,
+        "description": "End of that hour, HH:MM Israel time; default one hour later.",
+    },
 }
 
 ORDER_TOOLS: list[dict[str, Any]] = [
@@ -493,7 +659,9 @@ ORDER_TOOLS: list[dict[str, Any]] = [
             "Confirm a pending order. Preview first (no confirm), show it to "
             "the owner, then call again with confirm=true and the "
             "confirm_token. When a line is an estimate (weighed goods), pass "
-            "final_total_agorot (1 ₪ = 100 agorot)."
+            "final_total_agorot (1 ₪ = 100 agorot). For a day order "
+            "(time_coordinated true) ask her for the hour and pass "
+            "handover_from."
         ),
         "inputSchema": {
             "type": "object",
@@ -504,6 +672,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
                 },
+                **_HANDOVER,
                 **_CONFIRM,
             },
             "required": ["order_id"],
@@ -549,6 +718,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "maximum": MAX_MIN_ORDER_AGOROT,
                 },
                 "note": _NOTE,
+                **_HANDOVER,
                 **_CONFIRM,
             },
             "required": ["order_id", "note"],

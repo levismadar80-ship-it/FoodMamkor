@@ -6,8 +6,8 @@
  * before — which keeps MEH-3463's "one request per tab switch / Back" true
  * (e2e/flows/46-hub-tab-switch.spec.ts counts those requests).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import api from "@/lib/api";
 import { renderToString } from "react-dom/server";
 
@@ -69,6 +69,7 @@ vi.mock("@/components/ChipScrollRow", () => ({
 }));
 
 import EventsClient from "@/app/[locale]/events/EventsClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 
 const seeded = { events: ROWS, experiences: [row("exp-1", "2026-11-19", "סדנה")] };
@@ -78,7 +79,6 @@ beforeEach(() => {
   api.get.mockResolvedValue({ data: ROWS });
   window.history.replaceState(null, "", "/");
 });
-afterEach(cleanup);
 
 describe("server-first list (MEH-2233)", () => {
   it("the server HTML already holds the rows — no skeleton", () => {
@@ -112,20 +112,20 @@ describe("server-first list (MEH-2233)", () => {
 
   it("an unfiltered arrival shows the server rows, then refreshes them without the skeleton", async () => {
     api.get.mockResolvedValue({ data: [row("fresh", "2026-11-20")] });
-    const { container } = render(<EventsClient initialRows={seeded} />);
+    const { container } = render(<EventsClient initialRows={seeded} />, { wrapper: FreshSwr });
     expect(screen.getByText("event today")).toBeTruthy();
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     expect(api.get.mock.calls[0][0]).toBe("/events");
     expect(api.get.mock.calls[0][1].params).toEqual({});
     expect(container.querySelector('[aria-busy="true"]')).toBeNull();
     // the fresh answer replaces the cached one (a Back replays an old list)
-    await waitFor(() => expect(screen.getByText("event fresh")).toBeTruthy());
+    expect(await screen.findByText("event fresh")).toBeTruthy();
     expect(screen.queryByText("event today")).toBeNull();
   });
 
   it("a failed quiet refresh keeps the server rows, with no error state", async () => {
     api.get.mockRejectedValue(new Error("offline"));
-    render(<EventsClient initialRows={seeded} />);
+    render(<EventsClient initialRows={seeded} />, { wrapper: FreshSwr });
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.getByText("event today")).toBeTruthy();
@@ -134,20 +134,20 @@ describe("server-first list (MEH-2233)", () => {
 
   it("an arrival with a filter in the URL fetches, with that filter", async () => {
     window.history.replaceState(null, "", "/?city=%D7%97%D7%99%D7%A4%D7%94");
-    render(<EventsClient initialRows={seeded} />);
+    render(<EventsClient initialRows={seeded} />, { wrapper: FreshSwr });
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     expect(api.get.mock.calls[0][0]).toBe("/events");
     expect(api.get.mock.calls[0][1].params.city).toBe("חיפה");
   });
 
   it("no server rows → one client request, as before", async () => {
-    render(<EventsClient initialRows={{ events: null, experiences: null }} />);
+    render(<EventsClient initialRows={{ events: null, experiences: null }} />, { wrapper: FreshSwr });
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     expect(api.get.mock.calls[0][0]).toBe("/events");
   });
 
   it("a category picked after a seeded arrival fetches with it (the seed is used once)", async () => {
-    render(<EventsClient initialRows={seeded} />);
+    render(<EventsClient initialRows={seeded} />, { wrapper: FreshSwr });
     // The one row holds «all», the date chips (when:*) and the categories.
     const chip = screen
       .getAllByTestId("chip-row")
@@ -167,7 +167,7 @@ describe("server-first list (MEH-2233)", () => {
   // every chip and then dropped the empty ones (Sapir, staging 21/11).
   it("a switch shows the other tab's server rows at once, then refreshes them quietly (one request)", async () => {
     let resolveExp;
-    const { container } = render(<EventsClient initialRows={seeded} />);
+    const { container } = render(<EventsClient initialRows={seeded} />, { wrapper: FreshSwr });
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1)); // the quiet refresh
     api.get.mockReturnValueOnce(new Promise((r) => { resolveExp = r; }));
     fireEvent.click(screen.getByTestId("to-experiences"));
@@ -178,12 +178,12 @@ describe("server-first list (MEH-2233)", () => {
     expect(api.get.mock.calls[1][0]).toBe("/experiences");
     expect(api.get.mock.calls[1][1].params).toEqual({});
     resolveExp({ data: [row("exp-2", "2026-11-19", "סדנה")] });
-    await waitFor(() => expect(screen.getByText("event exp-2")).toBeTruthy());
+    expect(await screen.findByText("event exp-2")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
   it("the chips after a switch are the new tab's own from the first frame — none drawn then dropped", async () => {
-    render(<EventsClient initialRows={seeded} />);
+    render(<EventsClient initialRows={seeded} />, { wrapper: FreshSwr });
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     api.get.mockReturnValueOnce(new Promise(() => {})); // the refresh never lands
     fireEvent.click(screen.getByTestId("to-experiences"));
@@ -196,7 +196,7 @@ describe("server-first list (MEH-2233)", () => {
 
   it("with no server rows, a loading list draws no chip it may drop later", () => {
     api.get.mockReturnValue(new Promise(() => {})); // stays loading
-    const { container } = render(<EventsClient initialRows={{ events: null, experiences: null }} />);
+    const { container } = render(<EventsClient initialRows={{ events: null, experiences: null }} />, { wrapper: FreshSwr });
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     const keys = screen.queryAllByTestId("chip-row").flatMap((r) => [...r.querySelectorAll("button")].map((b) => b.dataset.key));
     expect(keys.filter((k) => k !== "all")).toEqual([]);

@@ -40,6 +40,7 @@ async function settle(page: import("@playwright/test").Page) {
   // Two animation frames after the late block's timer: the shift is reported.
   // A fixed wait on purpose: the page's own 1 s timer is the subject, and
   // "no shift happened" has nothing in the DOM to await.
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- the page's own 1 s timer is the subject (see above)
   await page.waitForTimeout(1500);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
@@ -363,7 +364,7 @@ test.describe("load guard self-test (MEH-3809)", () => {
     test.skip(browserName !== "chromium", "layout-shift entries exist only in Chromium");
     const state = await installLoadGuard(page);
     await page.goto("/");
-    await expect(page.getByTestId("home-location-control")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("#main-content").getByTestId("home-location-chip")).toBeVisible({ timeout: 15_000 });
     expect(state.ready.some((r) => r.supported), "observer never reported installed on /").toBe(true);
   });
 });

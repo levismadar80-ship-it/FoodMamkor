@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { dateValue } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -133,7 +134,7 @@ describe("the «?» on every event field (MEH-3751)", () => {
     expect(Object.keys(labels).sort()).toEqual(KEYS.filter((k) => k !== "image_url").sort());
     for (const [id, text] of Object.entries(labels)) {
       // CitySearch also carries its own sr-only label, hence getAll.
-      const controls = screen.getAllByLabelText(new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), { selector: "input,textarea,select" });
+      const controls = screen.getAllByLabelText(new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), { selector: "input,textarea,select,button" });
       expect(controls, id).toContain(field(id));
     }
   });
@@ -168,7 +169,7 @@ describe("«יש לכם מודעה על האירוע?» (MEH-3751)", () => {
     expect(screen.getByTestId("form-fill-event-text")).not.toBeVisible(); // the box closes again
     expect(field("description").value).toBe(FULL.description);
     expect(field("category").value).toBe("שוק");
-    expect(field("event_date").value).toBe("2026-11-27");
+    expect(dateValue(field("event_date"))).toBe("2026-11-27");
     expect([timeValue(field("event_time").closest("[data-time-value]")), timeValue(field("end_time").closest("[data-time-value]"))]).toEqual(["09:00", "13:00"]);
     expect(field("location").value).toBe("כיכר המושבה");
     expect(field("city").value).toBe("זכרון יעקב");

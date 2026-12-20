@@ -946,8 +946,13 @@ on each job.
   `staging` runs only the staging job. The other job is skipped — no
   wasted runner minutes, and the Actions log shows exactly which
   environment ran.
-- **Per-job concurrency (MEH-485).** `deploy.yml` no longer has a
-  workflow-level `concurrency:` block. Each of the 5 jobs declares
+- **PR runs cancel superseded ones (MEH-3200, 09/12/2026).** A
+  workflow-level `concurrency:` block groups `pull_request` runs per PR
+  (`deploy-pr-<number>`, cancel-in-progress), so a new commit cancels the
+  old commit's run instead of queueing behind it. Push and manual runs get
+  `deploy-<run_id>` and are never cancelled. Patch:
+  `docs/ci/deploy-pr-concurrency.patch.md`.
+- **Per-job concurrency (MEH-485).** Each of the 5 jobs also declares
   its own concurrency group:
   - `production` → `${{ github.workflow }}-production-${{ github.ref }}`,
     `cancel-in-progress: false` — back-to-back `main` pushes serialize,
@@ -1906,6 +1911,27 @@ The Dockerfile uses BuildKit cache mounts so the `~/.cache/uv` wheel cache
 survives across Railway builds. When only app code changes (not deps), the
 `uv sync` layer is a cache hit and the build skips re-downloading packages
 entirely.
+
+### The image runs without root, from a pinned uv (MEH-4270, 17/12/2026)
+
+- The root `Dockerfile` builds both the Railway web service `FoodMamkor`
+  and the outbox worker. Both default to `USER app` (uid 10001). `/app`
+  stays root-owned and the Python bytecode is compiled at build time.
+- `FoodMamkor` uses the image's default command to run migrations and
+  start the web server. The outbox worker overrides it with
+  `python -u -m app.worker`; it does not run that boot sequence and has
+  no HTTP health check. The declared app and worker services mount no
+  volume. If one is added later, grant `app` access to its mount path
+  rather than silently running the service as root.
+- `uv` is copied from `ghcr.io/astral-sh/uv:<version>@sha256:<digest>`, never
+  `:latest`. To update it, take the version from pypi.org/project/uv and
+  the index digest of that tag. This pins the `uv` input only; the base
+  image tag and apt packages remain mutable.
+- After this change reaches staging, confirm both service deployments
+  reference the expected commit. Check `/health/readiness` for `FoodMamkor`
+  and a fresh `worker_started` and `worker_tick` in the staging
+  `outbox-worker` deployment logs. The web check alone does not verify
+  the worker; do not enqueue a real notification to test it.
 
 ## 10. MEH-408 Phase 2 — Backup Operations
 

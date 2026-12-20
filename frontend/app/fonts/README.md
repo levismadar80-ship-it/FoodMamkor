@@ -33,6 +33,14 @@ All four are **variable** fonts: one file per subset covers the entire wght
 axis, which is why the previous build produced 60 `@font-face` rules from only
 20 files.
 
+## Rubik (MEH-3080, 15/12/2026)
+
+`rubik-hebrew.woff2` (9 KB) and `rubik-latin.woff2` (35 KB) are Google's Rubik
+variable files for the two subsets the site renders, copied byte for byte from
+the preview branch Sapir approved. Licence: `OFL-Rubik.txt`. Rubik sets every
+text role (`--font-ui` in `globals.css`); the seven files above are no longer
+preloaded.
+
 ## Licence
 
 All four families are licensed under the **SIL Open Font License 1.1**, which

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
+import { detailToMessage } from "@/lib/errors";
 // MEH-1176 F4: this was the last audited admin page NOT riding the MEH-228
 // double-submit hook — create/update/delete/page-save all lacked an
 // in-flight lock (and create/update/page-save swallowed errors silently).
@@ -76,8 +77,9 @@ function CategoriesEditor() {
   // open on failure), plus a genuine synchronous double-fire lock.
   const deleting = confirmDelete ? isBusy(`category-delete-${confirmDelete.id}`) : false;
 
-  useEffect(() => { load(); }, []);
   const load = () => api.get("/admin/categories").then((r) => setItems(r.data));
+  // MEH-4467: declared before use (react-hooks/immutability); mount-only read.
+  useEffect(() => { load(); }, []);
 
   const create = (e) => {
     e.preventDefault();
@@ -108,15 +110,12 @@ function CategoriesEditor() {
       // MEH-1589: the MEH-1571 update_category guards return 422 with an
       // approved Hebrew detail string (license-rename block / name taken);
       // without this callback a blocked save looked like a dead button.
-      // Non-string detail (network/500/FastAPI validation list) falls back
-      // to the generic save error — never a blank screen.
+      // A detail with no text (network/500, a code-only object) falls back
+      // to the generic save error — never a blank screen (MEH-1943: the
+      // {code, message} object shape is shown like the string).
       (err) => {
         const detail = err?.response?.data?.detail;
-        showToast.error(
-          typeof detail === "string" && detail
-            ? detail
-            : t("content.categories.save_error"),
-        );
+        showToast.error(detailToMessage(detail) || t("content.categories.save_error"));
       },
     );
   // Open the confirm dialog; the DELETE call only fires from confirmRemove.
@@ -144,6 +143,7 @@ function CategoriesEditor() {
         <div className="flex flex-col sm:flex-row sm:items-start gap-2">
           <div className="flex flex-col sm:flex-row gap-2 flex-1 min-w-0">
           <Input inline size="md"
+            aria-label={t("content.categories.name_placeholder")}
             placeholder={t("content.categories.name_placeholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -273,6 +273,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
     // intrinsic width pushed the count and the save/delete buttons past the
     // card's edge; now they drop to a second line instead.
     <li className="flex flex-wrap gap-2 items-center border border-border rounded-md p-2">
+      {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- a system category: read-only stays focusable and its title says why it is locked */}
       <Input
         inline
         size="md"
@@ -373,12 +374,14 @@ function PageEditorForm({ slug, initial, ready, onSaved }) {
         value={page.title}
         onChange={(e) => { setPage({ ...page, title: e.target.value }); setSaved(false); }}
         placeholder={t("content.page_editor.title_placeholder")}
+        aria-label={t("content.page_editor.title_placeholder")}
         className="w-full font-semibold"
       />
       <Textarea inline size="sm"
         value={page.body}
         onChange={(e) => { setPage({ ...page, body: e.target.value }); setSaved(false); }}
         placeholder={t("content.page_editor.body_placeholder")}
+        aria-label={t("content.page_editor.body_placeholder")}
         rows={16}
         className="w-full font-mono"
       />

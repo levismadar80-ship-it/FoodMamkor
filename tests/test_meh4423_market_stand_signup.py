@@ -299,10 +299,70 @@ def test_admin_create_stand_only_is_201(client, db):
         "has_physical_location": False,
         "offers_delivery": False,
         "sells_at_markets": True,
+        "market_stands": [STAND],
     }
     resp = client.post("/admin/producers", json=body, headers=auth_header(admin))
     assert resp.status_code == 201, resp.text
     assert resp.json()["sells_at_markets"] is True
+    stands = (
+        db.query(ProducerLocation)
+        .filter_by(producer_id=resp.json()["id"], kind="market_stand")
+        .all()
+    )
+    assert [s.label for s in stands] == [STAND["label"]]
+
+
+def test_admin_create_stand_only_with_no_stand_is_422_and_writes_nothing(client, db):
+    """The flag and the stand rows are one fact (review F1), on admin create too:
+    a stand-only business with no stand would say «דוכן בשוק» and show no market."""
+    admin = make_user(db, email="admin4423nostand@example.com", role="admin")
+    cat = make_category(db, name="גבינות 4423 ב")
+    body = {
+        "name": "גבינות בלי דוכן",
+        "city": "חיפה",
+        "category_ids": [cat.id],
+        "has_physical_location": False,
+        "offers_delivery": False,
+        "sells_at_markets": True,
+    }
+    resp = client.post("/admin/producers", json=body, headers=auth_header(admin))
+    assert resp.status_code == 422, resp.text
+    assert "הוסיפו לפחות שוק אחד" in resp.text
+    assert db.query(Producer).filter_by(name="גבינות בלי דוכן").count() == 0
+
+
+def test_admin_create_drops_stands_sent_without_the_flag(client, db):
+    admin = make_user(db, email="admin4423noflag@example.com", role="admin")
+    cat = make_category(db, name="גבינות 4423 ג")
+    body = {
+        "name": "גבינות עם משלוח",
+        "city": "חיפה",
+        "category_ids": [cat.id],
+        "has_physical_location": False,
+        "offers_delivery": True,
+        "market_stands": [STAND],
+    }
+    resp = client.post("/admin/producers", json=body, headers=auth_header(admin))
+    assert resp.status_code == 201, resp.text
+    pid = resp.json()["id"]
+    assert db.query(ProducerLocation).filter_by(producer_id=pid, kind="market_stand").count() == 0
+
+
+def test_admin_create_a_stand_in_an_unknown_town_is_422(client, db):
+    admin = make_user(db, email="admin4423town@example.com", role="admin")
+    cat = make_category(db, name="גבינות 4423 ד")
+    body = {
+        "name": "גבינות עיר לא ידועה",
+        "city": "חיפה",
+        "category_ids": [cat.id],
+        "has_physical_location": False,
+        "offers_delivery": False,
+        "sells_at_markets": True,
+        "market_stands": [STAND | {"city": "עיר שלא קיימת"}],
+    }
+    resp = client.post("/admin/producers", json=body, headers=auth_header(admin))
+    assert resp.status_code == 422, resp.text
+    assert db.query(Producer).filter_by(name="גבינות עיר לא ידועה").count() == 0
 
 
 def _admin(db, email="admin4423put@example.com"):

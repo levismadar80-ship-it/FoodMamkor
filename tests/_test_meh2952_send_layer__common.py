@@ -668,6 +668,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "test_cause or buyer.is_test (producer.is_test, MEH-2952)",
     ),
+    # --- MEH-3216 follow-up: «לעדכן אותי במייל אם יתפנה», one email per buyer ---
+    ("services/product_order_slot_alerts.py", "notify_for_producer", "enqueue_email"): (
+        1,
+        CON,
+        "test_cause = producer.is_test or buyer.is_test (MEH-2952)",
+    ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
         1,
@@ -678,6 +684,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         OWN,
         "producer.is_test or owner.is_test or buyer.is_test (_compose)",
+    ),
+    # MEH-4467: the reply to a «אני מגיע/ה לאסוף» tap (inside the 24-hour window).
+    ("services/product_order_arrival.py", "_reply", "send_text"): (
+        1,
+        CON,
+        "producer.is_test or owner.is_test or buyer.is_test (order_people)",
     ),
     ("routers/producer_me_review.py", "_send_whatsapp_otp", "send_template"): (
         1,
@@ -705,7 +717,8 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     # producer.is_test or user.is_test, captured before the session closes.
     (
         "routers/producer_owner_invite.py",
-        "accept_owner_invite",
+        # MEH-4715: the route's DB tail runs in a worker thread, in this helper.
+        "_claim_and_create",
         "add_task(send_email)",
     ): (
         1,
