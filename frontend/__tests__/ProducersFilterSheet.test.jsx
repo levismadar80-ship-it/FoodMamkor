@@ -51,7 +51,10 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [params[k]] : []),
   }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
+// The empty-results chips (no search needed since PR 6984) call t.has via categoryLabel.
+vi.mock("next-intl", () => ({
+  useTranslations: (s) => Object.assign((k) => (s ? `${s}.${k}` : k), { has: () => false }),
+}));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 // MEH-4088: the localized Link and router, stubbed so the map link's touch
 // handler is reachable and its prefetch lands on the router spy above.
