@@ -5,10 +5,13 @@
 #           accounts) was never checked against the live settings page, or
 #           was last checked more than MAX_DAYS ago.
 # Touches:  nothing — reads docs/ACCESS.md, prints to stdout.
-# Does NOT: fail CI or open anything. A date must never red a PR that did not
-#           cause it, so this runs in the weekly scan, not in scripts/checks/.
+# Does NOT: fail CI. A date must never red or warn on a PR that did not cause
+#           it, so it always exits 0 and prints the word WARNING only on a
+#           scheduled or manual run: the weekly job of recurring-checks.yml
+#           runs run-all.sh and files its WARNING lines as one issue
+#           («בדיקה שבועית: אזהרות בריפו»). On a PR it prints counts only.
 #           Whether a recorded thing exists at all is the PR guard
-#           scripts/checks/access-register-guard.sh.
+#           access-register-guard.sh.
 # Related:  docs/ACCESS.md §10, scripts/checks/expiry-register-check.sh (same
 #           table-between-markers idea).
 # History:  MEH-4234 follow-up, 20/12/2026.
@@ -53,3 +56,9 @@ while IFS= read -r line; do
   fi
 done <<< "$rows"
 echo "access-staleness: $n rows as of $TODAY — $stale older than $MAX_DAYS days, $never never checked"
+case "${GITHUB_EVENT_NAME:-}" in
+  schedule|workflow_dispatch)
+    if [ $((stale + never)) -gt 0 ]; then
+      echo "WARNING: $((stale + never)) rows of docs/ACCESS.md need a live check (§6 review): the lines above"
+    fi ;;
+esac

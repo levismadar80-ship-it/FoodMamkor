@@ -82,7 +82,7 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Service | Account / location | Holds | Trap | Last checked |
 |---|---|---|---|---|
 | **Cloudflare** | Nameservers `ernest`/`gina.ns.cloudflare.com` | **DNS for mehamakor.co.il** (incl. DMARC `p=none`, rua `dmarc@mehamakor.co.il`) | Vercel also shows copies of the email records. They are **inert**; edit DNS in Cloudflare only | 2026-10-26 |
-| Vercel | team `levismadar80-ship-its-projects` | Frontend, staging protection | — | 2026-10-26 |
+| Vercel | team `levismadar80-ship-its-projects` | Frontend, staging protection (config `frontend/vercel.json`) | — | 2026-10-26 |
 | Railway | project `believable-tenderness` (staging + production) | Backend, Postgres, backup cron | Audit log only goes back to ~24/10 2026 | 2026-10-26 |
 | **Resend: two accounts** | `sapir000s` = **mehamakor.co.il verified, production key**; a second account (`levismadar80`) held only `mehamakor.online` and is empty since 20/11/2026 (MEH-3490) | Transactional email | A key made in the wrong account sends nothing from `.co.il`. That is what broke production email on 24/10 | 2026-11-20 |
 | Anthropic | three Claude accounts, three separate Console orgs: **§5c** | `ANTHROPIC_API_KEY` (Railway), CI reviewer token, plan API credits | Credits cannot be moved or pooled between orgs. Which org and key: §5c | 2026-12-16 |
@@ -90,7 +90,7 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Cloudinary | `Root` key disabled; app key rotated 24/10 | Images | — | 2026-10-26 |
 | Google Cloud | project "My First Project" | Places API key (rating line) | Needs 2-step verification on the Google account before the console opens | 2026-10-26 |
 | Meta (WhatsApp) | developers.facebook.com app | Webhook | Verify token is checked only on re-verification. Copy it from Railway if the webhook is ever edited · **Who owns which Meta asset: §5b** | 2026-11-22 |
-| Linear, Sentry, PostHog | Sapir | Tasks, errors, analytics | Sentry: the Developer ($0) plan allows **one** cron monitor and **one** uptime monitor, and both are full — see `docs/audits/2026-11-sentry-crons.md` | 2026-10-26 |
+| Linear, Sentry, PostHog | Sapir | Tasks, errors (`frontend/sentry.server.config.js` and its siblings), analytics | Sentry: the Developer ($0) plan allows **one** cron monitor and **one** uptime monitor, and both are full — see `docs/audits/2026-11-sentry-crons.md` | 2026-10-26 |
 | ~~UptimeRobot~~ | — | **Nothing.** No code or workflow uses it | `.github/workflows/uptime.yml:5` says so in as many words: *«No account»*. It is a GitHub Actions probe that opens an issue on failure (MEH-2202). If an UptimeRobot account exists, nothing here depends on it | 2026-10-26 |
 | Cloudflare Workers | Sapir's Cloudflare account | `uptime-probe` (uptime checks that open GitHub issues), `image-cache` (serves R2 image copies on `img.mehamakor.co.il`); code and deploy steps in `infra/cloudflare/` | A Worker's secrets live only in the Cloudflare dashboard; the `uptime-probe` token is in §9 | unchecked |
 | Google Apps Script | Sapir's Google account | `linear-backup.gs` (Linear cards to Drive), `outreach-queue.gs` (daily outreach queue, in the leads sheet's script project), and the leads-sheet sync that calls `/internal/leads-sync` (`LEADS_SYNC_TOKEN`, `docs/SECRETS.md`) | Values sit in each project's Script properties, never in the repo (`infra/apps-script/README.md`) | unchecked |
@@ -273,8 +273,8 @@ thing, a person where it cannot.
 
 | Layer | What it catches | Where |
 |---|---|---|
-| **PR guard** (blocking) | A workflow that reads a GitHub secret, a new Worker under `infra/cloudflare/`, a new `infra/apps-script/*.gs`, or a vendor config file (`.mergify.yml`, `dependabot.yml`, …) with no entry here | `scripts/checks/access-register-guard.sh` (Repo guards). It prints the file and line and the name to add |
-| **Weekly scan** (warning) | A row in §2 or §5 whose «Last checked» is `unchecked` or older than 120 days | `scripts/health/access-staleness.sh`, in the weekly repo health scan, next to the §9 expiry dates |
+| **PR guard** (blocking) | A workflow that reads a GitHub secret, a new Worker under `infra/cloudflare/`, a new `infra/apps-script/*.gs`, or a vendor config file (Mergify, Dependabot, Vercel, Sentry …) with no entry in a table row here | `scripts/checks/access-register-guard.sh` (Repo guards). It prints the file and line and the name to add |
+| **Weekly issue** (warning) | A row in §2 or §5 whose «Last checked» is `unchecked` or older than 120 days | `scripts/checks/access-staleness.sh`: on the Monday run of `recurring-checks.yml` it prints WARNING, and the job files it in the issue «בדיקה שבועית: אזהרות בריפו». On a PR it only prints counts |
 | **Quarterly review** (person + Claude in Chrome) | What leaves no trace in the repo: an app installed by hand, a connector, a collaborator, a token | §6 |
 
 **When you add something** (a session or Sapir by hand): add its row the same
