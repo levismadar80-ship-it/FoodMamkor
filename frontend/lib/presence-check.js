@@ -2,7 +2,7 @@
 /**
  * Module:   presence-check
  * Purpose:  The questions, points and scoring of the free business presence
- *           check (/join/check, MEH-4407). A business owner answers ten tap
+ *           check (/join/check, MEH-4407). A business owner answers eleven tap
  *           questions; the score is out of 100 in three parts: «found»
  *           (40), «order» (40), «trust» (20). Every answer below full
  *           points is a gap, and every gap names the Mehamakor tool that

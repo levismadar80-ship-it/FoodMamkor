@@ -61,6 +61,13 @@ describe("presence check score", () => {
     expect(r.categories.trust).toEqual({ score: 17, max: 20 });
   });
 
+  it("a few reviews lose 5 of the 10 review points, replying sometimes loses 2 of 4", () => {
+    const r = scorePresence({ ...answersAt("first"), reviews: "few", replies: "sometimes" });
+    expect(r.score).toBe(93);
+    expect(r.gaps.map((g) => [g.question, g.lost])).toEqual([["reviews", 5], ["replies", 2]]);
+    expect(r.categories.trust).toEqual({ score: 13, max: 20 });
+  });
+
   it("one gap: only ordering by WhatsApp loses 9 points to the orders tool", () => {
     const r = scorePresence({ ...answersAt("first"), ordering: "whatsapp" });
     expect(r.score).toBe(91);
