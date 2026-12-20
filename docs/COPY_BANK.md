@@ -373,7 +373,7 @@
 | Field | Value |
 |---|---|
 | **Subject** | `ברוכים הבאים למהמקור` |
-| **Key line** | `העסק שלך ממתין כרגע לאישור אדמין` |
+| **Key line** | `העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.` |
 | **Location** | `backend/app/services/auth_emails.py:send_welcome_email()` |
 | **Status** | ✅ (MEH-287) |
 | **MEH** | MEH-287 |

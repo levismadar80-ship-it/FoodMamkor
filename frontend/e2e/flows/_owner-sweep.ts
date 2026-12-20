@@ -16,6 +16,7 @@ import {
   DASHBOARD_SUBPAGES,
 } from "../../lib/business-features.js";
 import { producerPath } from "../../lib/producer-path.js";
+import { apiErrorSource } from "./_load-guard";
 
 /** Every dashboard page an owner can open without an id in the path. */
 function dashboardPages(): string[] {
@@ -93,7 +94,11 @@ export function watchFailedReads(page: Page, origin: string): string[] {
       return;
     }
     // 401 is the token refresh doing its job; 404 can be an honest «none yet».
-    if (s >= 500 || s === 403) failed.push(line);
+    // Staging run 49813334314 (16/12): «500 GET /api/producers/me/product-orders»
+    // while Railway logged every one of those requests 200; the runner's
+    // next-start log had «Failed to proxy … ECONNRESET». The line names who
+    // answered, so a proxy reset is not read as a backend bug (_load-guard.ts).
+    if (s >= 500 || s === 403) failed.push(`${line}, answered by ${apiErrorSource(res.headers())}`);
   });
   return failed;
 }

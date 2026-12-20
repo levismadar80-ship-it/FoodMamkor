@@ -797,6 +797,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           tMap={tMap}
           fee={cardFee}
           freeAbove={freeAbove}
+          showExternalOrderChannel={referrer === "home"}
         />
 
         {vacationLabel && (

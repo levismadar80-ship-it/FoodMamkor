@@ -248,6 +248,9 @@ describe("AdminUsersPage — compact phone rows", () => {
     expect(cell(fullRow, "עיר")).not.toHaveAttribute("data-empty");
     expect(cell(fullRow, "מועדפים")).not.toHaveAttribute("data-empty");
     expect(fullRow.querySelector('td[data-cell="primary"]')).toHaveTextContent("משתמש 2");
-    expect(fullRow.closest("table")).toHaveClass("table-stack", "table-stack--compact");
+    // MEH-3531: stacking is the admin shell default (AdminTablesStackGuard); the
+    // page only keeps the compact variant and must not opt out.
+    expect(fullRow.closest("table")).toHaveClass("table-stack--compact");
+    expect(fullRow.closest("table")).not.toHaveClass("table-keep");
   });
 });
