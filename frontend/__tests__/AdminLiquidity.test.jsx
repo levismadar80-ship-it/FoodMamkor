@@ -49,8 +49,8 @@ describe("AdminLiquidity", () => {
     const rows = await screen.findAllByTestId("liquidity-row");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent("משק פנחס");
-    expect(rows[0]).toHaveTextContent("12שבוע קודם: 5");
-    expect(rows[0]).toHaveTextContent("3שבוע קודם: 1");
+    expect(rows[0]).toHaveTextContent("12 שבוע קודם: 5");
+    expect(rows[0]).toHaveTextContent("3 שבוע קודם: 1");
     expect(rows[0]).not.toHaveTextContent("(");
     expect(within(rows[0]).getByText(copy.liquidity_owner_no)).toBeInTheDocument();
     expect(screen.getByTestId("liquidity-summary")).toHaveTextContent("3 פניות השבוע, 1 בשבוע שלפני · 0 בתי עסק בלי אף פנייה · 1 בלי חשבון בעלים");

@@ -27,7 +27,7 @@ function Pair({ now, prev }) {
   const t = useTranslations("admin.analytics");
   return (
     <span>
-      {now}
+      {now}{" "}
       <span className="block text-xs font-normal text-fg-muted">{t("liquidity_prev", { count: prev })}</span>
     </span>
   );
