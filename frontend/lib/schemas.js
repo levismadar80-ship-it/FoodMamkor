@@ -117,11 +117,11 @@ export const ProducerListSchema = z.object({
   price_range: z.string().nullable().optional(),
   avg_rating: z.number().nullable().optional(),
   reviews_count: z.number().int().nullable().optional(),
+  // Public website fields: the discovery card distinguishes an on-site order form.
+  website: z.string().nullable().optional(),
+  external_order_form: z.string().nullable().optional(),
   primary_contact_method: z.string().nullable().optional(),
   contact_email: z.string().nullable().optional(),
-  // MEH-1752: `website` · `instagram` · `facebook` · `external_order_form`
-  // used to sit here. They are declared by ProducerDetailOut and NOT by
-  // ProducerListOut, so they now live on ProducerDetailSchema below.
   // MEH-902: delivery relation — array of {city, delivery_day, ...} that
   // MapProducerCard.jsx:44-46 reads to render the "delivers to your city"
   // pill. Permissive on every field (incl. city/delivery_day) so the
@@ -528,10 +528,8 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // MEH-3339: the optional second number + label (one text line; no CTA).
   secondary_phone: z.string().nullable().optional(),
   secondary_phone_label: z.string().nullable().optional(),
-  website: z.string().nullable().optional(),
   instagram: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
-  external_order_form: z.string().nullable().optional(),
   // MEH-4564: the table-booking link (contact channel "reservation").
   reservation_url: z.string().nullable().optional(),
   // MEH-1677: the business's opt-out for the coverage-request CTA. Declared
