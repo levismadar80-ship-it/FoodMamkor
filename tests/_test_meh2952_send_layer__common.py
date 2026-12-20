@@ -978,6 +978,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "aggregate admin digest; test rows are filtered out by the query",
     ),
+    # MEH-4406: the licence / kashrut expiry reminder, to the business's own owner.
+    ("services/document_expiry_email.py", "_queue_for", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
     # MEH-4568: the pre-holiday hours reminder, to the business's own owner.
     ("services/holiday_hours.py", "send_holiday_hours_emails", "send_email"): (
         1,
