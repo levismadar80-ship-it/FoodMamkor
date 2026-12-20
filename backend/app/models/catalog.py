@@ -32,6 +32,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import relationship, validates
 from sqlalchemy.types import SmallInteger  # MEH-3511: delivery_areas day counts
 
+from app.models.utc_datetime import UtcDateTime
 from app.data.cities import canonical_city
 from app.database import Base
 from app.utils.clock import utc_now
@@ -675,10 +676,10 @@ class ProducerLocation(Base):
         server_default=text("'exact'"),
     )
     created_at = Column(
-        DateTime, nullable=False, default=utc_now, server_default=text("now()")
+        UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
@@ -798,10 +799,10 @@ class ProducerOffer(Base):
         Boolean, nullable=False, default=True, server_default=text("true")
     )
     created_at = Column(
-        DateTime, nullable=False, default=utc_now, server_default=text("now()")
+        UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
