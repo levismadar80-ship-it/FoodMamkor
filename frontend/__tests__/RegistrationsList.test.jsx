@@ -108,7 +108,7 @@ describe("RegistrationsList", () => {
     open(renderList(5));
     await waitFor(() => expect(screen.getAllByTestId("registration-row")).toHaveLength(2));
     const parties = screen.getAllByTestId("registration-party");
-    expect(parties.map((p) => p.textContent)).toEqual([L.party.replace("{count}", "4")]);
+    expect(parties.map((p) => p.textContent)).toEqual(["4 אנשים"]);
   });
 
   it("MEH-3315 «הגיעו» / «לא הגיעו»: marks, shows pressed, a second tap clears", async () => {

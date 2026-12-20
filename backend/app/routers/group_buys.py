@@ -63,6 +63,7 @@ from app.services.group_buy_pickup_place import (  # MEH-3610
 )
 from app.services.producer_images import first_image  # MEH-3894
 from app.utils.clock import utc_now
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 admin_router = APIRouter(prefix="/admin/group-buys", tags=["admin-group-buys"])
@@ -279,7 +280,10 @@ def get_group_buy(
 ) -> GroupBuyDetail | dict[str, Any]:
     gb = db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).first()
     if not gb:
-        raise HTTPException(status_code=404, detail="קבוצת הרכישה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
+        )
     # MEH-2484: a stranger gets the SAME 404 when the business is not public,
     # so the row's existence does not leak. Owner and admin still see it.
     is_owner = bool(
@@ -289,7 +293,10 @@ def get_group_buy(
     )
     is_admin = bool(current_user and current_user.role == "admin")
     if not (is_owner or is_admin) and not _is_public(db, gb.id):  # type: ignore[arg-type]
-        raise HTTPException(status_code=404, detail="קבוצת הרכישה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
+        )
     return _enrich(gb, current_user)
 
 
@@ -439,13 +446,24 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
     )
     # MEH-2484: a group buy whose page is 404 cannot be joined via a held link.
     if not gb or not _is_public(db, gb.id):  # type: ignore[arg-type]
-        raise HTTPException(status_code=404, detail="קבוצת הרכישה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
+        )
     # MEH-3289: a funded group keeps taking joins until full or past deadline.
     was_funded = gb.status == "funded"
     if gb.status not in ("open", "funded"):
-        raise HTTPException(status_code=400, detail="קבוצת הרכישה אינה פתוחה להצטרפות")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_not_open", "קבוצת הרכישה אינה פתוחה להצטרפות"
+            ),
+        )
     if gb.deadline < utc_now():
-        raise HTTPException(status_code=400, detail="המועד האחרון חלף")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("group_buy_deadline_passed", "המועד האחרון חלף"),
+        )
     capacity.refuse_own_group(gb, current_user)  # MEH-3691
     no_show.refuse_if_blocked(db, current_user)  # MEH-3735
 
@@ -464,7 +482,10 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
     )
     if existing:
         raise HTTPException(
-            status_code=400, detail="ההצטרפות לקבוצת הרכישה הזאת כבר קיימת"
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_already_joined", "ההצטרפות לקבוצת הרכישה הזאת כבר קיימת"
+            ),
         )
     capacity.refuse_unless_room(gb, current_count, current_units, 1, data.quantity)
     # MEH-3592: a waitlisted visitor who joins leaves the waitlist.
@@ -525,13 +546,24 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
         db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
     )
     if not gb:
-        raise HTTPException(status_code=404, detail="קבוצת הרכישה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
+        )
     # MEH-2436: the owner can now close a group buy before its deadline; after
     # that, the list of who took part is a record, not something to edit.
     if gb.status not in ("open", "funded"):
-        raise HTTPException(status_code=400, detail="קבוצת הרכישה כבר נסגרה")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("group_buy_closed", "קבוצת הרכישה כבר נסגרה"),
+        )
     if gb.deadline < utc_now():
-        raise HTTPException(status_code=400, detail="לא ניתן לבטל לאחר המועד האחרון")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_cancel_after_deadline", "לא ניתן לבטל לאחר המועד האחרון"
+            ),
+        )
 
     commit = (
         db.query(GroupBuyCommit)
@@ -542,7 +574,10 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
         .first()
     )
     if not commit:
-        raise HTTPException(status_code=404, detail="לא נמצאה הצטרפות")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_join_not_found", "לא נמצאה הצטרפות"),
+        )
 
     # MEH-3592: in the last 24 h a leave may not take a funded group below
     # its goal (Kickstarter's rule).
@@ -583,7 +618,11 @@ def create_group_buy_for(
     has already decided she may write for `producer`."""
     if producer.status != "approved":
         raise HTTPException(
-            status_code=403, detail="רק בעלי עסק מאושרים יכולים לפתוח קבוצת רכישה"
+            status_code=403,
+            detail=api_error_detail(
+                "group_buy_approved_business_only",
+                "רק בעלי עסק מאושרים יכולים לפתוח קבוצת רכישה",
+            ),
         )
     # MEH-2459: a group buy is selling, and an organizer sells nothing
     # (ADR-036). Same 403 shape as the status gate above; the public
@@ -591,7 +630,11 @@ def create_group_buy_for(
     # organizer could otherwise surface as a seller.
     if producer.kind != "producer":
         raise HTTPException(
-            status_code=403, detail="מארגן שווקים ואירועים לא יכול לפתוח קבוצת רכישה"
+            status_code=403,
+            detail=api_error_detail(
+                "group_buy_organizer_not_allowed",
+                "מארגן שווקים ואירועים לא יכול לפתוח קבוצת רכישה",
+            ),
         )
     # MEH-3180: a paid tool. Open to everyone while billing is off.
     capabilities.require_paid_tool(db, producer.id, "group_buy")
@@ -609,10 +652,19 @@ def create_group_buy_for(
 
     if data.price_per_unit_group >= data.price_per_unit_regular:
         raise HTTPException(
-            status_code=400, detail="מחיר קבוצתי חייב להיות נמוך מהמחיר הרגיל"
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_price_not_below_regular",
+                "מחיר קבוצתי חייב להיות נמוך מהמחיר הרגיל",
+            ),
         )
     if data.deadline <= utc_now():
-        raise HTTPException(status_code=400, detail="המועד האחרון חייב להיות בעתיד")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_deadline_must_be_future", "המועד האחרון חייב להיות בעתיד"
+            ),
+        )
     # MEH-4184: the AI text check, same as a product (422 on REJECTED).
     approved_edit_moderation.check_item(
         background_tasks,
@@ -698,7 +750,10 @@ def create_group_buy(
         db.query(Producer).filter(Producer.id == current_user.producer_id).first()
     )
     if not producer:
-        raise HTTPException(status_code=404, detail="בעל עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_owner_not_found", "בעל עסק לא נמצא"),
+        )
     gb = create_group_buy_for(
         db, producer, data, actor=current_user, background_tasks=background_tasks
     )
@@ -743,9 +798,19 @@ def _refuse_unless_allowed(
     and shows the state the server holds.
     """
     if expected_status is not None and gb.status != expected_status:
-        raise HTTPException(status_code=409, detail=_REFUSED_TRANSITION)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "group_buy_status_change_refused", _REFUSED_TRANSITION
+            ),
+        )
     if (gb.status, new_status) not in table:
-        raise HTTPException(status_code=409, detail=_REFUSED_TRANSITION)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "group_buy_status_change_refused", _REFUSED_TRANSITION
+            ),
+        )
 
 
 def _cancel_recipients(db: Session, gb: GroupBuy, actor_id: UUID) -> list[str]:
@@ -838,11 +903,19 @@ def update_group_buy_status(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
     )
     if not gb:
-        raise HTTPException(status_code=404, detail="קבוצת הרכישה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
+        )
     # IDOR (security.md): the group buy must belong to the caller's business.
     # A producer user with no business owns nothing.
     if current_user.producer_id is None or gb.producer_id != current_user.producer_id:
-        raise HTTPException(status_code=403, detail="אין הרשאה לשנות קבוצת רכישה זו")
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "group_buy_forbidden", "אין הרשאה לשנות קבוצת רכישה זו"
+            ),
+        )
     # MEH-2489: checked under the row lock, after the ownership check (a
     # stranger learns nothing about the row's state). Same 409 and wording as
     # a refused transition: either way the dashboard reloads and shows the
@@ -905,7 +978,10 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
         db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
     )
     if not gb:
-        raise HTTPException(status_code=404, detail="קבוצת הרכישה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
+        )
     _refuse_unless_allowed(gb, status, expected_status, ADMIN_TRANSITIONS)
 
     participant_emails: list[str] = []

@@ -30,6 +30,7 @@ from app.services.group_buy_notifications import (
     send_waitlist_place,
 )
 from app.utils.clock import utc_now
+from app.api_errors import api_error_detail
 
 # MEH-3022: a waitlist longer than this would never be reached, and each row is
 # a stranger's account. Same number as the events waitlist (MEH-3314).
@@ -93,15 +94,27 @@ def refuse_unless_room(
 ) -> None:
     """400 when the join (or a bigger quantity) would pass either cap."""
     if gb.joins_closed_at is not None and add_people:
-        raise HTTPException(status_code=400, detail=JOINS_CLOSED)
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("group_buy_joining_paused", JOINS_CLOSED),
+        )
     if add_people and gb.max_participants and people + add_people > gb.max_participants:
-        raise HTTPException(status_code=400, detail=FULL)
+        raise HTTPException(
+            status_code=400, detail=api_error_detail("group_buy_full", FULL)
+        )
     left = units_left(gb, units)
     if left is not None and add_units > left:
         if left < 1:
-            raise HTTPException(status_code=400, detail=FULL)
+            raise HTTPException(
+                status_code=400, detail=api_error_detail("group_buy_full", FULL)
+            )
         raise HTTPException(
-            status_code=400, detail=f"נשארו רק {left} יחידות בקבוצה הזאת"
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_units_left",
+                "נשארו רק {units_left} יחידות בקבוצה הזאת",
+                units_left=left,
+            ),
         )
 
 
@@ -113,7 +126,12 @@ def refuse_last_call_drop(gb: GroupBuy, remaining_people: int) -> None:
         and remaining_people < gb.min_participants
         and gb.deadline - utc_now() < LAST_CALL
     ):
-        raise HTTPException(status_code=400, detail=LAST_CALL_REFUSED)
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_last_call_cancel_refused", LAST_CALL_REFUSED
+            ),
+        )
 
 
 def waitlist_count(db: Session, gb_id: Any) -> int:

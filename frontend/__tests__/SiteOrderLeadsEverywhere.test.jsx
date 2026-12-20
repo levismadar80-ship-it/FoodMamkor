@@ -108,6 +108,8 @@ const EXEMPT = {
   "app/[locale]/organizers/[slug]/page.js": "an event organiser's page, not a business that takes orders",
   "app/[locale]/map/components/MapPickedCardExtras.jsx":
     "map card: one small contact icon beside a card that opens the business page (Sapir 11/12, MEH-4622)",
+  "components/CardFulfillmentLine.jsx":
+    "list card text label, not a button; names WhatsApp or the business's site only when the business takes no site orders (MEH-4652, precedence in ProducerCard.test.jsx)",
   "components/public/RecipeDetail.jsx":
     "recipe page names one business; leads with its contact even when it takes site orders — open question to Sapir (MEH-4692)",
 };

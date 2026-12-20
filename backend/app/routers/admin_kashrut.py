@@ -8,7 +8,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
+from app.services.producer_queries import get_producer_or_404
 from app.auth import require_admin
 from app.database import get_db
 from app.models.models import KashrutBadgeRequest, Producer
@@ -145,13 +147,21 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         .first()
     )
     if not req:
-        raise HTTPException(status_code=404, detail="בקשה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
+        )
     if req.status != "pending":
-        raise HTTPException(status_code=409, detail="הבקשה כבר טופלה")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "kashrut_request_already_handled", "הבקשה כבר טופלה"
+            ),
+        )
 
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     now = utc_now()
     is_cert = str(req.badge_code) in CERT_BADGE_CODES
@@ -209,15 +219,19 @@ def grant_kashrut_badge(
     stored as an approved request reviewed by this admin, so the public cert
     proxy and the «אושרו» queue see it like any other."""
     if body.badge_code not in REQUESTABLE_BADGE_CODES:
-        raise HTTPException(status_code=400, detail="קוד תג לא תקין")
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("kashrut_badge_code_invalid", "קוד תג לא תקין"),
+        )
+    producer = get_producer_or_404(db, producer_id)
     # ADR-036: the public cert proxy never serves an organizer's certificate,
     # so a badge here would be one with no certificate behind it.
     if producer.kind == "organizer":
         raise HTTPException(
-            status_code=409, detail="מארגן שווקים ואירועים לא מקבל תג כשרות"
+            status_code=409,
+            detail=api_error_detail(
+                "kashrut_organizer_no_badge", "מארגן שווקים ואירועים לא מקבל תג כשרות"
+            ),
         )
 
     # MEH-3247: the same ownership call every image-storing route makes (an
@@ -257,9 +271,17 @@ def reject_kashrut_request(
         .first()
     )
     if not req:
-        raise HTTPException(status_code=404, detail="בקשה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
+        )
     if req.status != "pending":
-        raise HTTPException(status_code=409, detail="הבקשה כבר טופלה")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "kashrut_request_already_handled", "הבקשה כבר טופלה"
+            ),
+        )
 
     req.status = "rejected"  # type: ignore[assignment]
     req.reviewed_by = user.id
@@ -303,13 +325,21 @@ def revoke_kashrut_badge(
         .first()
     )
     if not req:
-        raise HTTPException(status_code=404, detail="בקשה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("kashrut_request_not_found", "בקשה לא נמצאה"),
+        )
     if req.status != "approved":
-        raise HTTPException(status_code=409, detail="אפשר לבטל רק תג שאושר")
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "kashrut_only_approved_badge_revocable", "אפשר לבטל רק תג שאושר"
+            ),
+        )
 
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     for sibling in (
         db.query(KashrutBadgeRequest)

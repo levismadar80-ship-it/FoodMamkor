@@ -38,8 +38,8 @@ describe("group-buy copy (MEH-3254)", () => {
     expect(fmt("he", "units_ordered", { count: 1 })).toBe("סה״כ הוזמנה: יחידה אחת");
     expect(fmt("he", "units_ordered", { count: 14 })).toBe("סה״כ הוזמנו: 14 יחידות");
     expect(fmt("he", "units_ordered", { count: 2 })).toBe("סה״כ הוזמנו: שתי יחידות");
-    expect(fmt("he", "units_requested", { count: 2 })).toBe("כמות מבוקשת עד כה: שתי יחידות");
-    expect(fmt("he", "units_requested_with_unit", { count: 3, unit: "מארז" })).toBe("כמות מבוקשת עד כה: 3 (יחידה: מארז)");
+    expect(fmt("he", "units_requested", { count: 2 })).toBe("הוזמנו עד כה: שתי יחידות");
+    expect(fmt("he", "units_requested_with_unit", { count: 3, unit: "מארז" })).toBe("הוזמנו עד כה: 3 (מארז)");
   });
 
   it("units keys exist in both locales", () => {

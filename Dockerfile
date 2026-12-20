@@ -72,7 +72,7 @@ ENV PYTHONUNBUFFERED=1
 #   - `python -u -m uvicorn` is equivalent to the `uvicorn` console
 #     script but guarantees unbuffered stdout even if PYTHONUNBUFFERED
 #     somehow isn't honored
-#   - DO NOT also set `startCommand` in railway.json — Railway runs
+#   - DO NOT also set `start` for the web service in .railway/railway.ts — Railway runs
 #     that without a shell and ${PORT:-8000} would be passed literally,
 #     causing "Invalid value for '--port'". Let the Dockerfile CMD win.
 #   - MEH-2903: migrations run through scripts/migrate_on_boot.py, which

@@ -291,6 +291,6 @@ test.describe("group-buy form — clarity", () => {
   // MT:MEH-992:4 — one line under the heading says what a group buy is.
   test("the form opens with a one-line concept intro under its heading", async ({ page }) => {
     await openForm(page);
-    await expect(page.getByText("קבוצת רכישה: כשמספיק לקוחות מצטרפים, כולם מקבלים מחיר סיטונאי.")).toBeVisible();
+    await expect(page.getByText("קבוצת רכישה: כשמספיק לקוחות מצטרפים, כולם מקבלים את המחיר הקבוצתי.")).toBeVisible();
   });
 });
