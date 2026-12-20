@@ -21,7 +21,7 @@ import Pressable from "@/components/ui/Pressable";
  * Does NOT: offer a WhatsApp-only share (Sapir 08/11 — sharing is the generic
  *           sheet; contact-the-business WhatsApp buttons are a different thing
  *           and live elsewhere) or share a single business page (ShareButton.jsx).
- * Related:  app/[locale]/share/ShareClient.jsx (the «שתפו את מהמקור» section on
+ * Related:  app/[locale]/share/ShareClient.jsx (the «ספרו עלינו» section on
  *           /recommend) · components/Footer.jsx (after the newsletter) ·
  *           components/RegistrationCta.jsx (after an event sign-up).
  * History:  MEH-1160 (actions created in ShareClient) · MEH-1220/1223 (silent
