@@ -221,7 +221,8 @@ above was inactive in threads until this section.
   in this thread, and hand it to a thread on Sapir's PC (2) or to a later
   thread, which probes again. A file at
   `/etc/claude-code/managed-settings.json` proves nothing: on 11/12 it existed
-  and nothing loaded.
+  and nothing loaded. A thread that sends probes before every send burst, not
+  once (20/12, a long-lived thread lost its hooks: browser.md «Hooks in the keeper»).
 - **Token guard** (`scripts/hooks/token_guard.py`, MEH-4467): `bash` refuses a
   foreground wait inside the turn (`sleep` over 60 s, `gh run watch`,
   `gh pr checks --watch`, `watch`, a loop that polls CI) and the 4th CI-status
