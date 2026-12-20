@@ -22,7 +22,7 @@ Claude Code may name `main` as the base branch (GitHub issue #24516); use `stagi
 - Schema changes go through Alembic only ([.claude/rules/db.md](./.claude/rules/db.md)); risky ones use Expand-Contract ([ADR-007](./docs/decisions/ADR-007-expand-contract-schema-changes.md)). An Alembic revision waits for Sapir's OK.
 - Branches are `feature/*`; no `claude/*` branches. Keep `Auto-dream` off in Claude Code `/memory` ([ADR-008](./docs/decisions/ADR-008-autodream-defer.md)).
 - A new account, GitHub App, token, secret, Worker or connector gets its row in [docs/ACCESS.md](./docs/ACCESS.md) the same day, names only (§10; `access-register-guard.sh` fails a PR that brings one in without it).
-- Railway port, the Anthropic `http_client`, Resend, AI fail-open and admin tables on the phone (`.table-stack`) are in LOCKED_DECISIONS.md, [backend.md](./.claude/rules/backend.md) and [docs/ADMIN.md](./docs/ADMIN.md).
+- Railway port, the Anthropic `http_client`, Resend, AI fail-open and admin tables on the phone (stacked by default, `.table-keep` opts out) are in LOCKED_DECISIONS.md, [backend.md](./.claude/rules/backend.md) and [docs/ADMIN.md](./docs/ADMIN.md).
 - Hebrew in Python comments is allowed, and Hebrew in `detail=` is required ([backend/app/routers/CLAUDE.md](./backend/app/routers/CLAUDE.md)). Automated reviewers flag both; decline those findings (MEH-1823).
 
 ## Branch strategy
@@ -31,7 +31,7 @@ Claude Code may name `main` as the base branch (GitHub issue #24516); use `stagi
 - staging → main happens only on Sapir's «go merge» ([docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md)).
 
 ## Workflow + execution rules
-The rules are in `.claude/rules/` (Claude Code loads them; other agents read them by name): workflow and PR review ([workflow.md](./.claude/rules/workflow.md)), security ([security.md](./.claude/rules/security.md)), skills supply chain ([skills.md](./.claude/rules/skills.md)), Sapir's Chrome ([browser.md](./.claude/rules/browser.md)), model per task ([model-routing.md](./.claude/rules/model-routing.md)), scripts for recurring steps ([scripts.md](./.claude/rules/scripts.md)), and the rest by file name. MCPs registered only on Sapir's PC (Resend, Postgres) need a standalone Claude Code there.
+The rules are in `.claude/rules/` (Claude Code loads them; other agents read them by name): workflow and PR review ([workflow.md](./.claude/rules/workflow.md)), security ([security.md](./.claude/rules/security.md)), skills supply chain ([skills.md](./.claude/rules/skills.md)), Sapir's Chrome ([browser.md](./.claude/rules/browser.md): only the keeper thread drives it; read it before any `mcp__claude-in-chrome__*` call), model per task ([model-routing.md](./.claude/rules/model-routing.md)), scripts for recurring steps ([scripts.md](./.claude/rules/scripts.md)), and the rest by file name. Scoped files load only when their `paths:` match, so read them at the moment they name: [ci-and-merge.md](./.claude/rules/ci-and-merge.md) before a PR, CI read or merge; [linear.md](./.claude/rules/linear.md) before queue or card work; [decisions.md](./.claude/rules/decisions.md) before putting a decision to Sapir. `always-loaded-rules-cap-guard.sh` caps what loads in every session. MCPs registered only on Sapir's PC (Resend, Postgres) need a standalone Claude Code there.
 
 ## Conditional-UI states (5-state rule)
 כל רינדור מותנה (רשימות, filter, reveal, disclosure) מגדיר ב-`acceptance_criteria` את המצבים **0 פריטים / פריט 1 / רבים**, ו**פתוח/סגור** לכל reveal (MEH-1551).

@@ -79,6 +79,7 @@ def test_full_funded_group_refuses(client, db, funded_sends):
     assert _join(client, db, gb, "a@example.com").status_code == 201
     r = _join(client, db, gb, "b@example.com")
     assert r.status_code == 400
+    assert r.json()["detail"]["code"] == "group_buy_full"
     assert detail_text(r.json()["detail"]) == "קבוצת הרכישה מלאה"
 
 
