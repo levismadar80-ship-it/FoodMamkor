@@ -34,7 +34,8 @@ Secret **values** never go here. Names, scopes and owners only.
 | Linear, Linear Code | Linear | — | — | Issue ↔ PR linking, auto-close |
 | Railway App | Railway | — | — | Auto-deploy on push |
 | Vercel | Vercel | — | — | Frontend deploys |
-| **`mehamakor-cc`** | Sapir (`levismadar80-ship-it`), created 2026-09-02 | **All repositories, current and future** | Contents RW · Pull requests RW · **Workflows RW** · Metadata R. No webhook | **Not recorded.** Sapir confirmed it is hers (26/10) |
+| ~~`mehamakor-cc`~~ | Sapir | — | — | **Deleted 2026-12-03** on Sapir's word (purpose never recorded; held Workflows RW on all repos) |
+| `mehamakor-vrt-bot` (App ID 6049358) | Sapir, created 2026-12-03 | **FoodMamkor only** | Contents RW · Pull requests RW · Metadata R. No webhook, no Workflows | `vrt-update.yml` push token, so the gates run on a baseline regen (MEH-4249). Secrets `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` |
 
 ## 3. OAuth apps and personal tokens (account `levismadar80-ship-it`)
 
@@ -81,29 +82,67 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Linear, Sentry, PostHog | Sapir | Tasks, errors, analytics | Sentry: the Developer ($0) plan allows **one** cron monitor and **one** uptime monitor, and both are full — see `docs/audits/2026-11-sentry-crons.md` |
 | ~~UptimeRobot~~ | — | **Nothing.** No code or workflow uses it | `.github/workflows/uptime.yml:5` says so in as many words: *«No account»*. It is a GitHub Actions probe that opens an issue on failure (MEH-2202). If an UptimeRobot account exists, nothing here depends on it |
 
-### 5b. Meta: business portfolios and assets (22/11/2026, MEH-3710)
+### 5b. Meta: business portfolios and assets (MEH-3710; remapped 16/12/2026)
 
-Recorded after Meta restricted portfolio `1814713552900594` on 22/11 (ads and
-audiences only; Instagram and WhatsApp kept working). Nothing said which
-Facebook account owned which portfolio, so it had to be rediscovered.
-Seen in Sapir's Chrome on 22/11 (Business Support Home → «החשבונות שלי»).
-`?` = not yet checked; fill it from that owner's login, never from the API.
+One row per asset: what it is, which portfolio owns it, who holds access,
+where its secret lives (a name, never a value), when it expires, and when
+someone last looked. This is the shape asset inventories use in big companies
+(owner · location · access · secret location · rotation · last verified;
+NIST SP 800-53 CM-8). Fill a row only from the owner's login in Meta Business
+settings, never from the API.
 
-| Asset | ID | Owner / where | Status 22/11 |
+**Verified 16/12/2026**, read on screen in Sapir's Chrome (Business settings).
+The 22/11 version of this section said Sapir was not a member of
+`1814713552900594` on her own login. That is no longer true: she is a member
+with full access. All three portfolios are under her Facebook account.
+Meta restricted `1814713552900594` on 22/11 (ads and audiences only; Instagram
+and WhatsApp kept working). No portfolio marks a single «owner»: people with
+full access are Sapir and one more person on `meha_makor` and `מהמקור`;
+Sapir alone on the empty one.
+
+**Portfolios (3)**
+
+| Portfolio | ID | Owns | Notes |
 |---|---|---|---|
-| Facebook account «Sapir Schnapp» | — | Sapir | No advertising issues |
-| Portfolio «מהמקור» | `1422363846599298` | Sapir · **0 assets** | No advertising issues |
-| Portfolio «מהמקור \| אוכל מקומי» | `2686992615091560` | Sapir · **0 assets** | No advertising issues |
-| **Portfolio «meha_makor»** | **`1814713552900594`** | **Smadar's Facebook account** (Sapir is not a member on her own login) | **Restricted: ads + audiences** (Meta mail 22/11 11:54) |
-| Instagram `mehamakor` (`meha_makor` until 18/12/2026) | IG user `17841427777150370` | ? (probably in `1814713552900594`) | Working |
-| Facebook Page «מהמקור» | Page `1088677131001002` | ? | Working |
-| WhatsApp Business (WABA + number) | Railway `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID` | ? | Working |
-| Meta app + system user (Graph API token for posting) | ? | ? | Token still set as a network secret in Claude's cloud environment; nothing uses it |
+| **«meha_makor»** | `1814713552900594` | Facebook Page, Instagram account | **Restricted: ads + audiences** (Meta mail 22/11). Content publishing works |
+| **«מהמקור»** | `1422363846599298` | The 4 apps, system user «Mehamakor API», WhatsApp account (WABA) | Partner on the Page; since 16/12 also partner on the Instagram account (content only) |
+| «מהמקור \| אוכל מקומי» | `2686992615091560` | Nothing (0 assets) | Sapir alone. Candidate for deletion; nothing depends on it |
 
-Sapir's two portfolios are empty, so every live asset is most likely in
-Smadar's. To close the `?` rows, Smadar opens business.facebook.com →
-Business settings: the assets of `1814713552900594`, «System users», and
-«People» (is Sapir a member, with what role).
+**Assets**
+
+| Asset | ID | Owned by | Access | Secret (name only) |
+|---|---|---|---|---|
+| Facebook Page «מהמקור» | `1088677131001002` | `meha_makor` | 1 partner (`מהמקור`); system user: partial (content, messages, community activity, data, ads, creator content and management) | none |
+| Instagram `mehamakor` (`meha_makor` until 18/12/2026) | IG user `17841427777150370`, asset `1300734263133377` | `meha_makor` | Partner `מהמקור`, **content only**, since 16/12; system user: partial (content) | none |
+| App «Mehamakor Publishing» | `1157611323396208` | `מהמקור` | System user: full. The publish token is made from this app | none |
+| App «Mehamakor» | `1486385133267161` | `מהמקור` | System user: full | WhatsApp webhook verify token: Railway |
+| App «Mehamakor Staging» | `1494220749556011` | `מהמקור` | none seen | none |
+| App named after a person | `1519847949874203` | `מהמקור` | none seen | none. Purpose unknown; check before deleting |
+| System user «Mehamakor API» | `61589193733530` | `מהמקור` | Page, Instagram, the two apps above, WhatsApp accounts | `META_PUBLISH_TOKEN` |
+| WhatsApp Business account (WABA) | `2030655854463347` | `מהמקור` | Sends from `backend/app/services/whatsapp.py` | `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID`: Railway |
+
+**`META_PUBLISH_TOKEN`**: set in Railway **production** by Sapir on 16/12 (the
+service was reported as `FoodMamkor`; an earlier note said `api`, so check the
+service before relying on either). A system-user token from the app «Mehamakor
+Publishing», **no expiry**, 13 scopes. Meta locks the scopes of earlier tokens,
+so they cannot be narrowed: rotate only if it leaks or the system user changes.
+Sapir generates and pastes it herself (Business settings › System users ›
+«Mehamakor API» › generate token). Claude never sees or types it, and it never
+goes in the repo.
+
+**Traps**
+
+- The app offers no `pages_*` permission (`pages_manage_posts`,
+  `pages_read_engagement`, `pages_show_list`) in the token dialog until a use
+  case that adds them is enabled on the app in developers.facebook.com.
+- «Add Instagram profile» started from an automated click hangs (the popup is
+  blocked). Sapir clicks it herself.
+- Undo of the 16/12 share: meha_makor › Instagram profiles › Partners › remove
+  `מהמקור`.
+- Not done, on purpose: moving everything into one portfolio (the clean
+  long-term shape). Moving the Page and Instagram needs the Instagram login and
+  is the riskiest path.
+- Still unknown: what the fourth app and «Mehamakor Staging» are used for.
 
 **What reached Meta automatically** (scheduled tasks in the Claude project, not repo code):
 
@@ -181,10 +220,8 @@ Then Claude Code updates this file (a docs-only PR), including `Last reviewed:`.
 
 ## 7. Open items (26/10)
 
-- [ ] `mehamakor-cc`: record its purpose. Reduce it from "all repositories" to
-  FoodMamkor only, or uninstall it if nothing uses it. It holds **Workflows RW**,
-  so it can edit `.github/workflows/**`, the path that convention reserves for
-  Sapir (`.claude/rules/security.md`).
+- [x] `mehamakor-cc`: deleted 2026-12-03 (Sapir). Replaced, for the one job a
+  bot needs, by `mehamakor-vrt-bot` (FoodMamkor only, no Workflows permission).
 - [ ] `mehamakor-bot`: record its purpose, or remove it as a collaborator if unused.
 - [ ] GitHub iOS holds `admin:org`. Fine if intentional; revoke if the app isn't used.
 
@@ -231,6 +268,8 @@ When an item is renewed, change its date here in a docs-only PR.
 | `WHATSAPP_ACCESS_TOKEN` (Railway, production + staging; MEH-4132) | unknown — a System User token does not expire; a user token lasts 60 days. Staging's expired on 01/12/2026 | Sapir (Meta Business Settings → System users) | Generate a new token, replace it in Railway. `/api/health/whatsapp` (uptime, every 30 min) answers `token_invalid` the hour it dies |
 | `RESEND_API_KEY` (Railway; MEH-4132) | none (does not expire; can be revoked) | Sapir (resend.com → API Keys) | Create a key, replace it in Railway. `/api/health/email` answers `token_invalid` if it is revoked |
 | Fine-grained token `uptime-probe` (Cloudflare Worker secret `GITHUB_TOKEN`, Issues read+write on FoodMamkor only; 15/12/2026) | 2027-12-15 | Sapir (GitHub → Settings → Developer settings → Fine-grained tokens) | Regenerate, then Cloudflare → Workers → `uptime-probe` → Settings → Variables and Secrets → `GITHUB_TOKEN`. A dead token alerts nothing: the Worker's log shows `GitHub GET … -> 401` and `uptime.yml` stays the only probe that writes issues (`infra/cloudflare/uptime-probe/README.md`) |
+| Meta business assets, re-check of §5b (MEH-3710) | 2027-03-16 | Claude (Chrome keeper) | Quarterly, with the §6 review. Open Business settings, compare every row of §5b with the screen, fix it, then move this date three months on. Also decide then what to do with the empty portfolio `2686992615091560` and the app named after a person (`1519847949874203`) |
+| `META_PUBLISH_TOKEN` (Railway production; system-user token, 16/12/2026) | none (a system-user token does not expire; it can be revoked) | Sapir (Business settings › System users › «Mehamakor API») | Regenerate and replace it in Railway only if it leaks or the system user changes. Never put the value in the repo |
 | Anthropic plan credit, org «Smadar's Individual Org» (§5c) | 2026-12-29 | Sapir (claude.ai → Billing) | The site's credit. A new monthly grant arrives with the plan cycle; if it does not, the site's AI answers fail open (no moderation, offline chat). Check the balance in the Console, never click Add funds |
 | Anthropic plan credit, org «Mehamakor» (§5c) | 2027-01-16 | Sapir | $100 granted 16/12; key `topaz-api-key` burns it. No card on the org, so nothing can be charged |
 <!-- expiry-register:end -->

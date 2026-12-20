@@ -162,7 +162,6 @@ sibling	dashboard.producer.vanity_link.label	dashboard.producer.vanity_link.hint
 sibling	dashboard.producer.video.input_label	dashboard.producer.video.hint
 sibling	dashboard.producer.video.replace_label	dashboard.producer.video.hint
 sibling	events.form.repeat.label	events.form.repeat.until_hint
-sibling	events.form.repeat.until_label	events.form.repeat.until_hint
 sibling	events.list.title	events.list.empty_experiences_body
 sibling	google_profile.link_title	google_profile.lead
 sibling	google_profile.search_label	google_profile.lead

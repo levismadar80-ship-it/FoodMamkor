@@ -75,7 +75,8 @@ describe("admin audit log screen", () => {
     expect(screen.getByText("/admin/users/{user_id}/role")).toBeTruthy();
     expect(screen.getByText(/role: consumer → admin/)).toBeTruthy();
     expect(screen.queryByTestId("audit-log-more")).toBeNull();
-    expect(screen.getByRole("table").className).toContain("table-stack");
+    // MEH-3531: stacking is the admin shell default; the page must not opt out.
+    expect(screen.getByRole("table")).not.toHaveClass("table-keep");
   });
 
   it("an actor whose account is gone reads as deleted, not as null", async () => {

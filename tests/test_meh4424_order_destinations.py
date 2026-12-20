@@ -29,6 +29,7 @@ from tests.conftest import auth_header, make_user
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import Shop, send, stored_order
 from tests.test_meh3296_order_notifications import Wire
+from app.api_errors import detail_text
 
 flag_on = route.flag_on
 sent = route.sent
@@ -397,7 +398,7 @@ def test_admin_add_stops_at_the_cap(client, db, admin):
         headers=admin,
     )
     assert res.status_code == 409
-    assert "5" in res.json()["detail"]
+    assert "5" in detail_text(res.json()["detail"])
 
 
 def test_admin_cannot_reach_another_business_destination_or_pickup_point(

@@ -1,5 +1,5 @@
 /**
- * MEH-3140: .claude/rules/testing.md tells every session which demo accounts
+ * MEH-3140: .claude/rules/testing-specs.md tells every session which demo accounts
  * exist on staging. The accounts are defined once, in e2e/global-setup.ts
  * (ROLES). This fails when the rule and that list stop agreeing, so the rule
  * cannot keep naming an account the E2E run no longer logs in with.
@@ -10,7 +10,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "..");
 const setup = fs.readFileSync(path.join(ROOT, "e2e", "global-setup.ts"), "utf8");
-const rule = fs.readFileSync(path.join(ROOT, "..", ".claude", "rules", "testing.md"), "utf8");
+const rule = fs.readFileSync(path.join(ROOT, "..", ".claude", "rules", "testing-specs.md"), "utf8");
 
 /** Fixed-email roles in global-setup's ROLES: [{ email, passwordEnv }]. */
 function seededRoles(src) {

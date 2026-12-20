@@ -689,7 +689,7 @@ export default function AdminProducersTable({
   return (
     <div className="bg-surface border border-border rounded-md overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm max-md:block">
+        <table className="table-keep w-full text-sm max-md:block">
           <TableHead />
           {/* MEH-3818: a new set of rows (a search, a filter, another page) is
               a new list, drawn in place of the old one. Keyed by its ids, a

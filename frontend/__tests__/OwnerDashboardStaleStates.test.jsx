@@ -150,7 +150,7 @@ describe("experiences list (MEH-2430 §1)", () => {
 });
 
 describe("group buys list (MEH-2430 §2)", () => {
-  it("an open group buy past its deadline says «המועד עבר»", async () => {
+  it("an open group buy past its deadline says «מועד ההצטרפות עבר»", async () => {
     const gb = (id, title, deadline) => ({
       id: uuidFor(id), title, product_name: "קמח", producer_id: uuidFor("p1"), status: "open", deadline,
       price_per_unit_group: "13.00", price_per_unit_regular: "18.00", commits_count: 1, min_participants: 2,

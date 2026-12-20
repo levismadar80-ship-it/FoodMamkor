@@ -8,6 +8,7 @@ emits [] / null, so the page renders the same row).
 """
 
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _owner(db):
@@ -126,7 +127,7 @@ def test_clearing_one_half_of_a_stored_cutoff_is_refused(client, db):
     loc = _point_with_cutoff(client, user)
     resp = _put(client, user, loc["id"], {"order_cutoff_day": None})
     assert resp.status_code == 422, resp.text
-    assert "גם יום וגם שעה" in resp.json()["detail"]
+    assert "גם יום וגם שעה" in detail_text(resp.json()["detail"])
     db.expire_all()
     from app.models import ProducerLocation
 

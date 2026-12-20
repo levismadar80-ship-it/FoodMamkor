@@ -20,6 +20,7 @@ from app.utils.pii import redact_url_tokens
 from app.utils.clock import utc_now
 from tests._test_meh3263_order_route__common import Shop, flag_on, stored_order  # noqa: F401
 from tests.conftest import auth_header, make_user
+from app.api_errors import detail_text
 
 INVITES = "/producers/me/staff"
 ACCEPT = "/staff-invites/accept"
@@ -102,7 +103,7 @@ def test_a_sixth_live_invite_is_refused(client, db, flag_on, mails):
         assert _invite(client, shop, f"p{n}@example.com").status_code == 200
     r = _invite(client, shop, "p5@example.com")
     assert r.status_code == 409
-    assert "עד 5" in r.json()["detail"]
+    assert "עד 5" in detail_text(r.json()["detail"])
 
 
 def test_a_lapsed_invite_stops_counting(client, db, flag_on, mails):

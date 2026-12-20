@@ -49,6 +49,7 @@ from app.models.models import Event, Product  # noqa: E402
 from app.rate_limit import limiter  # noqa: E402
 from app.utils.clock import israel_today  # noqa: E402
 from conftest import auth_header, make_producer, make_user  # noqa: E402
+from app.api_errors import detail_text
 
 _WRITE = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -285,7 +286,7 @@ def test_event_cap_counts_upcoming_only(client, db):
     db.commit()
     over = client.post("/events", json=payload, headers=auth_header(user))
     assert over.status_code == 409
-    assert "אירועים עתידיים" in over.json()["detail"]
+    assert "אירועים עתידיים" in detail_text(over.json()["detail"])
 
 
 def test_gallery_over_cap_is_refused_in_hebrew(client, db):
@@ -340,7 +341,7 @@ def test_event_reactivation_cannot_bypass_the_cap(client, db):
         f"/events/{cancelled.id}", json={"is_active": True}, headers=auth_header(user)
     )
     assert r.status_code == 409, r.text
-    assert "אירועים עתידיים" in r.json()["detail"]
+    assert "אירועים עתידיים" in detail_text(r.json()["detail"])
     # The mirror: an edit that leaves an already-counted event counted is not a
     # new slot, so it passes even at the cap.
     active = (
@@ -421,7 +422,7 @@ def test_group_buy_cap_counts_open_and_funded_only(client, db):
     }
     over = client.post("/group-buys", json=payload, headers=auth_header(user))
     assert over.status_code == 409, over.text
-    assert "קבוצות רכישה פתוחות" in over.json()["detail"]
+    assert "קבוצות רכישה פתוחות" in detail_text(over.json()["detail"])
 
     gb = db.query(GroupBuy).filter(GroupBuy.status == "open").first()
     gb.status = "cancelled"
