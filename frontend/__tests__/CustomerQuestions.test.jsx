@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463: «שאלות שכדאי לענות עליהן בעמוד». The server sends the missing
@@ -20,7 +21,7 @@ vi.mock("next-intl", async () => {
   };
 });
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => React.createElement("a", { href, ...rest }, children),
 }));
 const put = vi.fn();
 const track = vi.fn();

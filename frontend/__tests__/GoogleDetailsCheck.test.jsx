@@ -1,6 +1,7 @@
+import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { StrictMode } from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463 (15/12): the Google line under the customer questions. A linked
@@ -16,7 +17,7 @@ vi.mock("next-intl", () => ({
   },
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => React.createElement("a", { href, ...rest }, children),
 }));
 const get = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
@@ -26,7 +27,8 @@ import { israelToday } from "@/lib/israel-date";
 
 const linked = { id: 7, google_place_id: "ChIJabc" };
 const KEY = googleCheckKey("ChIJabc");
-const stored = () => JSON.parse(window.localStorage.getItem(KEY));
+// eslint-disable-next-line no-restricted-syntax -- Read the test fixture from storage.
+const stored = () => JSON.parse(globalThis.localStorage.getItem(KEY));
 const rows = (name, phone, website) => ({
   data: {
     rows: [
@@ -41,10 +43,10 @@ const rows = (name, phone, website) => ({
 describe("GoogleDetailsCheck", () => {
   beforeEach(() => {
     get.mockReset();
-    window.localStorage.clear();
+    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
+    globalThis.localStorage.clear();
   });
   afterEach(() => {
-    cleanup();
     vi.useRealTimers();
   });
 
@@ -65,13 +67,16 @@ describe("GoogleDetailsCheck", () => {
     expect(screen.getByTestId("google-details-website")).toHaveTextContent(GP.verdict_missing);
     expect(screen.queryByTestId("google-details-name")).not.toBeInTheDocument();
     const kept = stored();
+    // eslint-disable-next-line no-restricted-syntax -- Compare against the test fixture's current Israel day.
     expect(kept).toEqual({ day: israelToday(), verdicts: { name: "same", phone: "different", website: "missing" } });
     expect(JSON.stringify(kept)).not.toMatch(/ב|"2"|"y"/);
   });
 
   it("checked today already: no second call, the saved answer shows", () => {
-    window.localStorage.setItem(
+    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
+    globalThis.localStorage.setItem(
       KEY,
+      // eslint-disable-next-line no-restricted-syntax -- Fixture uses the current Israel day.
       JSON.stringify({ day: israelToday(), verdicts: { name: "same", phone: "same", website: "same" } }),
     );
     render(<GoogleDetailsCheck producer={linked} />);
@@ -81,7 +86,8 @@ describe("GoogleDetailsCheck", () => {
   });
 
   it("a check from yesterday is checked again", async () => {
-    window.localStorage.setItem(
+    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
+    globalThis.localStorage.setItem(
       KEY,
       JSON.stringify({ day: "2000-01-01", verdicts: { name: "different", phone: "same", website: "same" } }),
     );
@@ -102,16 +108,19 @@ describe("GoogleDetailsCheck", () => {
 
   it("a failed check is kept, not asked again within the hour, asked again after it", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
+    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
     vi.setSystemTime(new Date("2026-12-15T09:00:00+02:00"));
     get.mockRejectedValue(Object.assign(new Error("429"), { response: { status: 429 } }));
-    const first = render(<GoogleDetailsCheck producer={linked} />);
+    const { unmount: unmountFirst } = render(<GoogleDetailsCheck producer={linked} />);
     await waitFor(() => expect(stored()?.failedAt).toEqual(expect.any(Number)));
-    first.unmount();
+    unmountFirst();
+    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
     vi.setSystemTime(new Date("2026-12-15T09:30:00+02:00"));
-    const second = render(<GoogleDetailsCheck producer={linked} />);
+    const { unmount: unmountSecond } = render(<GoogleDetailsCheck producer={linked} />);
     expect(get).toHaveBeenCalledTimes(1);
-    second.unmount();
+    unmountSecond();
     get.mockResolvedValue(rows("same", "same", "same"));
+    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
     vi.setSystemTime(new Date("2026-12-15T10:05:00+02:00"));
     render(<GoogleDetailsCheck producer={linked} />);
     await waitFor(() => expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "same"));
@@ -149,7 +158,8 @@ describe("GoogleDetailsCheck", () => {
   });
 
   it("another place linked since: yesterday's verdict for the old place is not shown", () => {
-    window.localStorage.setItem(googleCheckKey("ChIJold"), JSON.stringify({ day: israelToday(), verdicts: { name: "different", phone: "same", website: "same" } }));
+    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
+    globalThis.localStorage.setItem(googleCheckKey("ChIJold"), JSON.stringify({ day: israelToday(), verdicts: { name: "different", phone: "same", website: "same" } }));
     get.mockReturnValue(new Promise(() => {}));
     render(<GoogleDetailsCheck producer={linked} />);
     expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "pending");
@@ -157,12 +167,12 @@ describe("GoogleDetailsCheck", () => {
 
   it("quiet: nothing when all is the same or not linked, the difference when there is one", () => {
     saveGoogleCheck("ChIJabc", { name: "same", phone: "same", website: "same" });
-    const same = render(<GoogleDetailsCheck producer={linked} quiet />);
-    expect(same.container).toBeEmptyDOMElement();
-    same.unmount();
-    const unlinked = render(<GoogleDetailsCheck producer={{ id: 7 }} quiet />);
-    expect(unlinked.container).toBeEmptyDOMElement();
-    unlinked.unmount();
+    const { unmount: unmountSame, container: containerSame } = render(<GoogleDetailsCheck producer={linked} quiet />);
+    expect(containerSame).toBeEmptyDOMElement();
+    unmountSame();
+    const { unmount: unmountUnlinked, container: containerUnlinked } = render(<GoogleDetailsCheck producer={{ id: 7 }} quiet />);
+    expect(containerUnlinked).toBeEmptyDOMElement();
+    unmountUnlinked();
     saveGoogleCheck("ChIJabc", { name: "same", phone: "different", website: "same" });
     render(<GoogleDetailsCheck producer={linked} quiet />);
     expect(screen.getByTestId("google-details-phone")).toHaveTextContent(GP.verdict_different);
