@@ -147,7 +147,7 @@ describe("MEH-1685 AC2 — producer thumbnails", () => {
     const img = rowFor("לחם מחמצת").querySelector("img");
     expect(img).not.toBeNull();
     expect(img.getAttribute("src")).toBe(
-      "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,ar_1:1,w_80/v1/bread.jpg",
+      "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,ar_1:1,w_320/v1/bread.jpg" // MEH-4190: snapped to an allowed width,
     );
     expect(img.getAttribute("alt")).toBe("");
     expect(img.className).toMatch(/\brounded-full\b/);

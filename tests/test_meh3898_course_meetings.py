@@ -17,6 +17,7 @@ from app.utils.clock import israel_today
 from tests.conftest import auth_header
 from test_meh2763_registrations import _experience, _owner, _signup
 from _test_experiences__common import _mock_moderation, _payload
+from app.api_errors import detail_text
 
 D1 = israel_today() + timedelta(days=7)
 D2 = israel_today() + timedelta(days=14)
@@ -106,7 +107,7 @@ class TestOwnerSavesCourse:
         many = [_m(D1 + timedelta(days=i)) for i in range(21)]
         res = _create(client, host, course_meetings=many)
         assert res.status_code == 422, res.text
-        assert res.json()["detail"] == "אפשר להוסיף עד 20 מפגשים לקורס."
+        assert detail_text(res.json()["detail"]) == "אפשר להוסיף עד 20 מפגשים לקורס."
 
     def test_a_course_cannot_also_be_recurring(self, client, db, monkeypatch):
         _mock_moderation(monkeypatch)
@@ -115,7 +116,7 @@ class TestOwnerSavesCourse:
             client, host, is_recurring=True, course_meetings=[_m(D1), _m(D2)]
         )
         assert res.status_code == 422, res.text
-        assert res.json()["detail"] == "קורס לא יכול להיות גם חוויה חוזרת."
+        assert detail_text(res.json()["detail"]) == "קורס לא יכול להיות גם חוויה חוזרת."
 
 
 class TestOwnerEditsCourse:
@@ -162,7 +163,7 @@ class TestOwnerEditsCourse:
             headers=auth_header(host),
         )
         assert res.status_code == 422, res.text
-        assert res.json()["detail"] == "קורס לא יכול להיות גם חוויה חוזרת."
+        assert detail_text(res.json()["detail"]) == "קורס לא יכול להיות גם חוויה חוזרת."
 
     def test_an_empty_list_makes_it_a_one_off_again(self, client, db, monkeypatch):
         _mock_moderation(monkeypatch)
@@ -196,7 +197,7 @@ class TestRunningCourse:
             headers=auth_header(host),
         )
         assert res.status_code == 422, res.text
-        assert "שכבר התקיים" in res.json()["detail"]
+        assert "שכבר התקיים" in detail_text(res.json()["detail"])
         db.expire_all()
         assert db.get(Experience, ex.id).event_date == self.PAST
 
@@ -240,7 +241,7 @@ class TestRunningCourse:
             headers=auth_header(host),
         )
         assert res.status_code == 422, res.text
-        assert res.json()["detail"] == "בחרו תאריך עתידי."
+        assert detail_text(res.json()["detail"]) == "בחרו תאריך עתידי."
 
 
 class TestRegistrantsTold:
@@ -351,7 +352,7 @@ class TestOddInput:
             course_meetings=[_m(D1, "18:00"), _m(D1, "18:00:30"), _m(D2)],
         )
         assert res.status_code == 422, res.text
-        assert res.json()["detail"] == "המפגש הזה כבר ברשימה."
+        assert detail_text(res.json()["detail"]) == "המפגש הזה כבר ברשימה."
 
 
 # ---------- a visitor signs up once ----------

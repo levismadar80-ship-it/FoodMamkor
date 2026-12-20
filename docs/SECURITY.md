@@ -336,6 +336,8 @@ async def validate_and_upload_image(file: UploadFile) -> str:
     return result["secure_url"]
 ```
 
+**מכסת Cloudinary מול בקשות מבחוץ (MEH-4190, 14/12):** כל אחד יכול לבקש מ-Cloudinary גודל חדש של תמונה שלנו, וכל גודל חדש נספר במכסה. כמו imgix, ‏Cloudflare Images ו-Google Cloud CDN, האתר מבקש רק רשימה סגורה של גדלים (רוחב 320/640/1200/1920 ושישה יחסי חיתוך, `CLOUDINARY_WIDTHS` / `CLOUDINARY_RATIOS` ב-`frontend/lib/cloudinary.js`), והרשימה המלאה ב-`backend/app/data/cloudinary_allowed_transformations.json` מסומנת «allowed for strict transformations» בכל לילה (`services/cloudinary_strict.py`). כשההגדרה Strict transformations דולקת בקונסולה של Cloudinary ‏(Settings > Security), כל גודל אחר מקבל 404. `CloudinaryStrictAllowlist.test.js` נכשל כשקוד בונה גודל שלא ברשימה.
+
 **מחיקת תמונה ישנה (MEH-3247):** ניקוי תמונה מ-Cloudinary בודק קודם שאף שורה
 אחרת לא משתמשת באותו public_id (`services/image_refs.py`), ואם הבדיקה נכשלת —
 לא מוחקים. בלי זה, בעלת עסק יכלה להכניס לגלריה שלה כתובת של תמונה של עסק אחר,

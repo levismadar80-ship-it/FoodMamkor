@@ -16,6 +16,7 @@ from _test_experiences__common import _make_experience  # noqa: F401
 from _test_experiences__common import _make_host  # noqa: F401
 from _test_experiences__common import _mock_moderation  # noqa: F401
 from _test_experiences__common import _payload  # noqa: F401
+from app.api_errors import detail_text
 
 # ---------- Submission ----------
 
@@ -37,7 +38,7 @@ class TestExperienceSubmission:
             "/experiences", json=_payload(), headers=auth_header(user)
         )
         assert resp.status_code == 403, resp.text
-        assert resp.json()["detail"] == "Producer access required"
+        assert detail_text(resp.json()["detail"]) == "Producer access required"
         # Nothing persisted — the gate runs before moderation and the insert.
         assert db.query(Experience).count() == 0
 
