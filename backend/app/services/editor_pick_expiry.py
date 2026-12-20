@@ -66,6 +66,9 @@ def run_editor_pick_expiry(db: Session) -> None:
     try:
         expire_editor_picks(db)
     except Exception as exc:  # noqa: BLE001 — the scheduler thread must live
-        db.rollback()
+        try:
+            db.rollback()
+        except Exception:  # noqa: BLE001 — a dead connection must not skip db.close()
+            logger.error("[EDITOR-PICK] rollback failed", exc_info=True)
         capture_background_exception(exc, task="editor_pick_expiry")
         logger.error("[EDITOR-PICK] daily run crashed", exc_info=True)

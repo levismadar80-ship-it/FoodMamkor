@@ -84,3 +84,24 @@ def test_a_crash_is_rolled_back_and_reported_not_raised(monkeypatch):
     )
     mod.run_editor_pick_expiry(_Db())
     assert seen == ["rollback", "editor_pick_expiry"]
+
+
+def test_a_failed_rollback_is_still_not_raised(monkeypatch):
+    """A dead connection makes rollback() raise too; that must not escape, or
+    the caller's finally skips db.close() and the scheduler sees the error."""
+    from app.services import editor_pick_expiry as mod
+
+    seen: list[str] = []
+
+    class _DeadDb:
+        def query(self, *_a):
+            raise RuntimeError("db down")
+
+        def rollback(self):
+            raise RuntimeError("connection gone")
+
+    monkeypatch.setattr(
+        mod, "capture_background_exception", lambda exc, task: seen.append(task)
+    )
+    mod.run_editor_pick_expiry(_DeadDb())
+    assert seen == ["editor_pick_expiry"]

@@ -32,7 +32,7 @@ export function israelWeekNumber(now) {
 function weeklyPick(eligible, now) {
   const pool = eligible
     .filter((producer) => producer.images?.[0])
-    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    .sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1)); // byte order: same on server and browser
   if (pool.length === 0) return null;
   return pool[israelWeekNumber(now) % pool.length];
 }
@@ -69,10 +69,10 @@ function newestPick(candidates) {
  * @param {Date} [now] clock, for tests
  * @returns {?object} editorial object, or null when nothing is featurable
  */
-export function selectFeaturedProducer(producers, now = new Date()) {
+export function selectFeaturedProducer(producers, now = undefined) {
   const eligible = (producers || []).filter((producer) => (producer.short_description || "").trim());
   const recommended = eligible.filter((producer) => producer.is_recommended);
-  const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, now);
+  const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, now ?? new Date());
   if (!source) return null;
   return {
     name: source.name,

@@ -124,7 +124,8 @@ def attach_aging(producer: Any) -> None:
 #
 # Since MEH-4406 nobody has to act on the due set: editor_pick_expiry ends a
 # pick past the window every day, and starts the clock of an undated one. The
-# admin filter stays, to see what is about to end.
+# admin filter now shows what ends within REVIEW_NOTICE_DAYS, so a pick worth
+# keeping can be renewed before it drops.
 #
 # `recommended_at IS NULL` is IN the due set on purpose, and it is the case
 # that matters most today. Chunk A deliberately did not backfill a date onto
@@ -136,11 +137,12 @@ def attach_aging(producer: Any) -> None:
 # review cadence measured in months, and `timedelta` costs no dependency. If
 # the boundary ever has to be exact, this is the one line to change.
 REVIEW_WINDOW_DAYS = 365
+REVIEW_NOTICE_DAYS = 30  # MEH-4406: the filter lists picks this close to ending
 
 
 def recommended_review_due_clause() -> ColumnElement[bool]:
-    """SQL: the row carries the pick AND its clock is unset or past the window."""
-    cutoff = israel_now() - timedelta(days=REVIEW_WINDOW_DAYS)
+    """SQL: the row carries the pick AND its clock is unset or ends within the notice."""
+    cutoff = israel_now() - timedelta(days=REVIEW_WINDOW_DAYS - REVIEW_NOTICE_DAYS)
     return Producer.is_recommended.is_(True) & (
         Producer.recommended_at.is_(None) | (Producer.recommended_at < cutoff)
     )
