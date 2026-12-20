@@ -1,0 +1,64 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   OwnerAssistantChangeCard
+ * Purpose:  The button under a change the assistant prepared on her page (a
+ *           price, hours, a text, an answer to a review, an order): «אישור
+ *           השינוי» applies it, «ביטול» drops it. Nothing is saved before
+ *           she presses (MEH-2109).
+ * Touches:  POST /chat/owner/confirm (the same owner tool, confirm=true, with
+ *           the preview's token; the server re-checks everything).
+ * Does NOT: describe the change (the assistant's answer above it does) or
+ *           hold the conversation (OwnerAssistantPanel.jsx).
+ * Related:  backend/app/services/owner_assistant_tools.py · OwnerAssistantCard.jsx
+ * History:  MEH-2109 (20/12/2026): the assistant gets the owner MCP tools.
+ */
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import api from "@/lib/api";
+import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
+import { OwnerChatConfirmChatOwnerConfirmPostResponse as ConfirmOut } from "@/lib/generated/api.zod";
+
+/**
+ * @param {{ change: { tool: string, arguments: Record<string, any>, confirm_token: string },
+ *   onDone: (result: { ok: boolean, line: string }) => void }} props
+ */
+export default function OwnerAssistantChangeCard({ change, onDone }) {
+  const t = useTranslations("owner_assistant.change");
+  const tAssistant = useTranslations("owner_assistant");
+  const locale = useLocale();
+  const [busy, setBusy] = useState(false);
+
+  const apply = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await api.post("/chat/owner/confirm", { ...change, locale: locale === "en" ? "en" : "he" });
+      const parsed = ConfirmOut.safeParse(res.data);
+      if (!parsed.success) throw new Error("shape");
+      onDone({ ok: parsed.data.ok, line: parsed.data.reply });
+    } catch (e) {
+      const status = /** @type {any} */ (e)?.response?.status;
+      onDone({ ok: false, line: status === 429 ? tAssistant("error_rate_limit") : tAssistant("error_generic") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-md border border-border bg-surface p-3" data-testid="owner-assistant-change">
+      <ActionRow>
+        <Button size="sm" onClick={apply} loading={busy} data-testid="owner-assistant-change-apply">
+          {t("apply")}
+        </Button>
+        <Button size="sm" variant="outlined" disabled={busy}
+          onClick={() => onDone({ ok: false, line: t("dropped") })} data-testid="owner-assistant-change-drop">
+          {t("drop")}
+        </Button>
+      </ActionRow>
+    </div>
+  );
+}

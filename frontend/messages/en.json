@@ -11644,6 +11644,11 @@
       "followers": "Followers",
       "whats_new": "What's new"
     },
+    "change": {
+      "apply": "Apply change",
+      "drop": "Cancel",
+      "dropped": "The change was not saved. Your page stays as it was."
+    },
     "done": {
       "fields": "The details were saved to your page.",
       "products": "The products were added to your page.",

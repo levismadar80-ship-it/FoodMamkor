@@ -87,6 +87,7 @@ def test_an_owner_gets_an_answer(client, db, monkeypatch):
     assert res.status_code == 200
     assert res.json() == {
         "reply": "תשובה", "draft": None, "products": None, "action": None, "unanswered": None,
+        "change": None,
     }
 
 

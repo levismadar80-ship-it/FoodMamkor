@@ -310,6 +310,7 @@ graph LR
     Owner[OwnerAssistant.jsx in the dashboard tab row] --> ChatOwner[POST /chat/owner<br/>👤 owner · MEH-3902<br/>her status + missing items + screen]
     ChatOwner -->|fill_page_from_chat| PageFiller[page_filler.read_page<br/>draft only, she ticks what to save<br/>PUT /producers/me]
     Owner -->|camera button| OwnerPhoto[POST /chat/owner/product-photo<br/>👤 owner · MEH-4013<br/>stored in her folder, then a name suggestion<br/>product added only by POST /producers/me/products]
+    ChatOwner -->|a change, previewed| OwnerConfirm[POST /chat/owner/confirm<br/>👤 owner · MEH-2109<br/>her button applies the owner MCP tool<br/>confirm=true + the preview's token]
     ChatQA -->|names one business| ChatBiz[chat_business_context<br/>MEH-3481: whitelisted page facts<br/>no phone/email/address · fail-open]
 ```
 

@@ -1,0 +1,80 @@
+/**
+ * MEH-2109 — a change the dashboard assistant prepared with an owner tool.
+ * No change: no button. A change: «אישור השינוי» sends exactly the preview the
+ * server handed back to /chat/owner/confirm and shows the server's line; «ביטול»
+ * sends nothing; a refused change shows the server's line and the
+ * buttons go away either way.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+import api from "@/lib/api";
+
+vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/producer/dashboard",
+  Link: ({ href, children, onClick, ...rest }) => <a href={href} onClick={onClick} {...rest}>{children}</a>,
+}));
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
+vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: 7, role: "producer", producer_id: 3 } }) }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+const { default: OwnerAssistant } = await import("@/components/owner-assistant/OwnerAssistant");
+
+const C = he.owner_assistant.change;
+const CHANGE = {
+  tool: "update_business_profile",
+  arguments: { short_description: "לחם מחמצת" },
+  confirm_token: "1734700000.abc",
+};
+
+const renderIt = () =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he}>
+      <OwnerAssistant />
+    </NextIntlClientProvider>,
+  );
+const ask = async (data) => {
+  api.post.mockResolvedValueOnce({ data });
+  renderIt();
+  fireEvent.click(screen.getByTestId("owner-assistant-open"));
+  fireEvent.change(screen.getByTestId("owner-assistant-input"), { target: { value: "תשני את התיאור" } });
+  fireEvent.submit(screen.getByTestId("owner-assistant-input").closest("form"));
+  await screen.findByText(data.reply);
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+});
+
+describe("a change the assistant prepared", () => {
+  it("an answer with no change shows no button", async () => {
+    await ask({ reply: "סתם תשובה" });
+    expect(screen.queryByTestId("owner-assistant-change")).toBeNull();
+  });
+
+  it("«אישור השינוי» sends the preview as it came and shows the saved line", async () => {
+    await ask({ reply: "התיאור ישתנה", change: CHANGE });
+    api.post.mockResolvedValueOnce({ data: { ok: true, reply: "השינוי נשמר." } });
+    fireEvent.click(screen.getByRole("button", { name: C.apply }));
+    expect((await screen.findByTestId("owner-assistant-change-line")).textContent).toBe("השינוי נשמר.");
+    expect(api.post).toHaveBeenLastCalledWith("/chat/owner/confirm", { ...CHANGE, locale: "he" });
+    expect(screen.queryByTestId("owner-assistant-change")).toBeNull();
+  });
+
+  it("«ביטול» sends nothing", async () => {
+    await ask({ reply: "התיאור ישתנה", change: CHANGE });
+    fireEvent.click(screen.getByRole("button", { name: C.drop }));
+    expect(screen.getByTestId("owner-assistant-change-line").textContent).toBe(C.dropped);
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("owner-assistant-change")).toBeNull();
+  });
+
+  it("a refused change shows the server's line", async () => {
+    await ask({ reply: "התיאור ישתנה", change: CHANGE });
+    api.post.mockResolvedValueOnce({ data: { ok: false, reply: "השינוי הזה כבר לא בתוקף." } });
+    fireEvent.click(screen.getByRole("button", { name: C.apply }));
+    expect((await screen.findByTestId("owner-assistant-change-line")).textContent).toBe("השינוי הזה כבר לא בתוקף.");
+  });
+});

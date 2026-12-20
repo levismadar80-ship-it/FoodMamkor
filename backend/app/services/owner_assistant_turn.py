@@ -1,0 +1,118 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (assistant owner tools PR)
+"""
+Module:   owner_assistant_turn
+Purpose:  One answer of the dashboard assistant when it uses the owner tools:
+          the model reads her page with them (a few rounds), and at most one
+          change comes back as a preview for her button.
+Touches:  the Anthropic API (the client the router passes in); through
+          services/owner_assistant_tools.py her page, read only.
+Does NOT: apply a change (POST /chat/owner/confirm does, on her button), or
+          turn the answer into a card (routers/chat_owner.py `_owner_answer`).
+Related:  routers/chat_owner.py `owner_chat` · services/owner_assistant_tools.py.
+History:  MEH-2109 (20/12/2026): the assistant gets the owner MCP tools.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.models import User
+from app.services import ai_budget, owner_assistant
+from app.services import owner_assistant_tools as tools
+from app.services.mcp_owner_tools import OwnerContext
+
+logger = logging.getLogger(__name__)
+
+# Rounds of tool use before the answer must be text: list, read one, preview.
+MAX_ROUNDS = 4
+_ONE_CHANGE = json.dumps(
+    {"error": "One change at a time: she answers the first one before the next."}
+)
+
+
+def _owner_tool_uses(response: Any) -> list[Any]:
+    return [
+        b
+        for b in response.content
+        if b.type == "tool_use" and (b.name in tools.READ_TOOLS or b.name in tools.WRITE_TOOLS)
+    ]
+
+
+def _has_other_tool(response: Any) -> bool:
+    """A fill, a product read, a card or a note: the router answers those, and
+    the API wants every tool_use answered, so the loop stops there."""
+    return any(
+        b.type == "tool_use"
+        and b.name not in tools.READ_TOOLS
+        and b.name not in tools.WRITE_TOOLS
+        for b in response.content
+    )
+
+
+def _results(
+    ctx: OwnerContext, uses: list[Any], change: tools.PendingChange | None
+) -> tuple[list[dict[str, Any]], tools.PendingChange | None]:
+    out: list[dict[str, Any]] = []
+    for use in uses:
+        if use.name in tools.WRITE_TOOLS and change is not None:
+            text, is_error, new = _ONE_CHANGE, True, None
+        else:
+            text, is_error, new = tools.run_for_model(ctx, use.name, use.input)
+        change = change or new
+        out.append(
+            {
+                "type": "tool_result",
+                "tool_use_id": use.id,
+                "content": text,
+                "is_error": is_error,
+            }
+        )
+    return out, change
+
+
+def run(
+    client: Any,
+    request: dict[str, Any],
+    db: Session,
+    user: User,
+    messages: list[dict[str, Any]],
+) -> tuple[Any, tools.PendingChange | None]:
+    """The last model response and the change waiting for her button.
+    `request` is every messages.create argument but `messages`."""
+    convo = list(messages)
+    change: tools.PendingChange | None = None
+    ctx: OwnerContext | None = None
+    response = client.messages.create(**request, messages=convo)
+    for _ in range(MAX_ROUNDS):
+        uses = _owner_tool_uses(response)
+        if not uses or _has_other_tool(response) or not ai_budget.allow("fast"):
+            break
+        try:
+            if ctx is None:
+                producer = owner_assistant.load_owner_business(db, user)
+                if producer is None:
+                    break
+                ctx = tools.dashboard_context(db, user, producer)
+            results, change = _results(ctx, uses, change)
+        finally:
+            # Nothing is written on a preview; give the connection back before
+            # the next model call (the MEH-2886 pattern in database.py).
+            db.rollback()
+        convo += [
+            {"role": "assistant", "content": response.content},
+            {"role": "user", "content": results},
+        ]
+        extra: dict[str, Any] = {}
+        if change is not None:
+            # After a preview the answer is words: what changes, before and after.
+            extra["tool_choice"] = {"type": "none"}
+        response = client.messages.create(**request, **extra, messages=convo)
+        if change is not None:
+            break
+    if change is not None:
+        logger.info("owner chat change previewed: tool=%s", change.tool)
+    return response, change
