@@ -321,6 +321,8 @@ def test_meat_fish_and_non_food_are_never_asked_vegan():
         assert "vegan" not in missing_questions(business(cats=cats, products=[_not_veg()])), cats
     # A butcher that also bakes is asked: the bakery side can be vegetarian.
     assert "vegan" in missing_questions(business(cats=("meat", "bread"), products=[_not_veg()]))
+    # meat next to a non-food category: still nothing vegetarian to ask about.
+    assert "vegan" not in missing_questions(business(cats=("meat", "candles"), products=[_not_veg()]))
     # Dairy, eggs and honey are vegetarian food.
     assert "vegan" in missing_questions(business(cats=("dairy",), products=[_not_veg()]))
 

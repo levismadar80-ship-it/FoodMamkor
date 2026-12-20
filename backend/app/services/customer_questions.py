@@ -29,12 +29,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable
 
+from app.services.dietary_scope_conflict import NON_VEGETARIAN_CATEGORY_SLUGS
+
 # Categories whose products are not eaten: no kosher, allergen or storage
 # question there.
 NON_FOOD = frozenset({"care", "cosmetics", "candles"})
-# Food that is never vegetarian: no vegan question there. The same slugs as
-# dietary_scope_conflict.NON_VEGETARIAN_CATEGORY_SLUGS.
-NON_VEGETARIAN_FOOD = frozenset({"meat", "fish"})
+# Food that is never vegetarian: no vegan question there. One list with the
+# check that refuses «all vegetarian» for such a business.
+NON_VEGETARIAN_FOOD = NON_VEGETARIAN_CATEGORY_SLUGS
 
 
 @dataclass(frozen=True)
