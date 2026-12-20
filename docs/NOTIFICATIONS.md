@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-109 send sites · 106 on a single channel.
+110 send sites · 107 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -56,6 +56,7 @@
 | `services/booking_cancellations.py` | `send_owner_delisted` | מייל | בעלת העסק |
 | `services/business_push.py` | `push_new_order` | push | בית עסק / מנהלת |
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
+| `services/content_notifications.py` | `notify_admin_brand_post_failed` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_owner_brand_post` | מייל | בעלת העסק |

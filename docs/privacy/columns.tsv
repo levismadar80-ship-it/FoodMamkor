@@ -1159,6 +1159,8 @@ social_posts.published_at	business	a post on Mehamakor's own Instagram/Facebook 
 social_posts.error	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.created_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.updated_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.approved_at	not-personal	when the admin approved / when the publisher claimed a brand post (MEH-3324)
+social_posts.publish_started_at	not-personal	when the admin approved / when the publisher claimed a brand post (MEH-3324)
 producer_search_terms_monthly.producer_id	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.month	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.term	cookies	a search typed on the site, counted per business and month
