@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# Module:   real-clock-test-guard.sh
+# Purpose:  A NEW unit-test file that reads the real clock (datetime.now,
+#           utcnow, utc_now(), date.today, time.time; Date.now, new Date())
+#           must also freeze it (freezegun / time_machine / monkeypatch of the
+#           clock; vi.useFakeTimers / setSystemTime / a Date spy), or carry
+#           `guard-ok: <reason>`. Files that already do it are listed in
+#           real-clock-test-baseline.txt and may stay; the list may only shrink.
+# Touches:  nothing — reads backend/tests and frontend/__tests__.
+# Does NOT: parse code, or look at E2E specs (their seed runs on the server's
+#           clock; see 57-order-journey's evening fix, #6890). A frozen test
+#           can still be wrong; this only stops the time-of-day class of red.
+# Related:  scripts/checks/README.md (contract), real-clock-test-baseline.txt.
+# History:  MEH-4440, 19/12/2026 (Topaz, «תתקן את הכל»): tests that passed in
+#           the morning failed after 19:00 Israel (6728's unit test, the
+#           57-order-journey seed) and pushed PRs out of the merge queue.
+#           Freezing time in tests is the standard fix (freezegun, Vitest
+#           fake timers); this guard keeps new tests from adding to the debt.
+# Usage:    scripts/checks/real-clock-test-guard.sh [--update-baseline]
+set -uo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$REPO_ROOT" || exit 1
+BASELINE=scripts/checks/real-clock-test-baseline.txt
+PY_NOW='datetime\.now\(|datetime\.utcnow\(|\butc_now\(\)|date\.today\(|\btime\.time\('
+PY_FROZEN='freezegun|freeze_time|time_machine|monkeypatch\.setattr\([^)]*(now|today|clock|time)'
+JS_NOW='Date\.now\(|new Date\(\)'
+JS_FROZEN='useFakeTimers|setSystemTime|spyOn\(Date|spyOn\(globalThis, "Date"'
+
+offenders() {
+  local f
+  for f in backend/tests/*.py backend/tests/**/*.py; do
+    [ -f "$f" ] || continue
+    grep -qE "$PY_NOW" "$f" || continue
+    grep -qE "$PY_FROZEN|guard-ok:" "$f" && continue
+    echo "$f"
+  done
+  for f in frontend/__tests__/*.js frontend/__tests__/*.jsx frontend/__tests__/*.ts frontend/__tests__/*.tsx; do
+    [ -f "$f" ] || continue
+    grep -qE "$JS_NOW" "$f" || continue
+    grep -qE "$JS_FROZEN|guard-ok:" "$f" && continue
+    echo "$f"
+  done
+}
+shopt -s globstar nullglob
+now=$(offenders | sort -u)
+if [ "${1:-}" = "--update-baseline" ]; then
+  printf '%s\n' "$now" > "$BASELINE"; echo "real-clock-test-guard: baseline written ($(wc -l < "$BASELINE") files)"; exit 0
+fi
+[ -f "$BASELINE" ] || { echo "real-clock-test-guard: FAIL — $BASELINE is missing"; exit 1; }
+new=$(comm -23 <(printf '%s\n' "$now") <(sort -u "$BASELINE") | sed '/^$/d')
+if [ -n "$new" ]; then
+  while read -r f; do
+    line=$(grep -nE "$PY_NOW|$JS_NOW" "$f" | head -1 | cut -d: -f1)
+    echo "$f:${line:-1}: reads the real clock without freezing it. Freeze time (freezegun / time_machine / monkeypatch the clock; vi.useFakeTimers + vi.setSystemTime), or add 'guard-ok: <reason>'."
+  done <<<"$new"
+  echo "real-clock-test-guard: FAIL — $(wc -l <<<"$new") new test file(s) depend on the time of day (MEH-4440)"
+  exit 1
+fi
+echo "real-clock-test-guard: OK — $(printf '%s\n' "$now" | sed '/^$/d' | wc -l) baselined file(s), no new ones"
