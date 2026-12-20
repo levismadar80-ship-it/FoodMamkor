@@ -1035,9 +1035,9 @@
       "og_description": "How local businesses get their own page on Mehamakor — about 3 minutes."
     },
     "share": {
-      "title": "Spread the word",
+      "title": "Share Mehamakor",
       "description": "Help more people discover personally vetted local food businesses — share Mehamakor.",
-      "og_title": "Spread the word",
+      "og_title": "Share Mehamakor",
       "og_description": "Help more people discover personally vetted local food businesses — share Mehamakor."
     },
     "favorites": {
@@ -5438,7 +5438,7 @@
     "quiet_label": "Share"
   },
   "share_page": {
-    "h1": "Spread the word",
+    "h1": "Share Mehamakor",
     "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover personally vetted businesses — local food, close to home.",
     "whatsapp": "Share on WhatsApp",
     "copy": "Copy link",
@@ -5450,7 +5450,7 @@
     "email_fallback_toast": "We couldn't open your email app — the message was copied, paste it into your email.",
     "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
     "message": "Discover Mehamakor, local food businesses, each one checked before going live. Worth a look: {url}",
-    "footer_link": "Spread the word"
+    "footer_link": "Share Mehamakor"
   },
   "gallery": {
     "open_aria": "Enlarge image {current}",

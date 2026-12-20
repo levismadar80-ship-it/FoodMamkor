@@ -955,7 +955,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 
 English twins land in `en.json` in the same PR (parity guard, MEH-978/840).
 
-## Section 10 — /share "ספרו עלינו" (MEH-1160)
+## Section 10 — /share "שתפו את מהמקור" (MEH-1160)
 
 > **Source:** MEH-1160 in-ticket Hebrew copy draft (dispatched 13/07/2026), shipped as drafted — no rewording needed. Share only, zero donation/payment copy (MEH-1159 track is separate). All keys under `share_page.*` + `seo.share.*` (he + en twins, MEH-978/840). Voice per ADR-024: functional UI = gender-neutral plural; intro narrative = brand-we.
 
