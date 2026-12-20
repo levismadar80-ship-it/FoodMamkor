@@ -274,10 +274,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const quoteBodyForRequest = needsCity || inert ? null : body;
   const request = useMemo(() => quoteBodyForRequest === null ? null : { body: quoteBodyForRequest, manual }, [quoteBodyForRequest, manual]);
   useQuote(request, setAnswer, setQuoteError, onStale);
-  const quote = answer?.request.body === body ? answer.quote : null;
   // A → B → A asks for a fresh quote, even when both A bodies are identical.
-  // Only the wording needs the live request identity; leave pricing and send unchanged.
-  const confirmationKey = inert ? null : afterSendKey(menu, answer?.request === request ? quote : null, manual);
+  const quote = answer?.request === request ? answer.quote : null;
+  const confirmationKey = inert ? null : afterSendKey(menu, quote, manual);
   // Only a city refusal is dropped when the form moved on: another refusal
   // (a product sold out since the page loaded) still explains the change.
   const quoteError = quoteErrorAt && (quoteErrorAt.code !== "city_not_served" || quoteErrorAt.body === body) ? quoteErrorAt : null;

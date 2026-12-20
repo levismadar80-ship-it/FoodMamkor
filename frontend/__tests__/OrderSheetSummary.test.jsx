@@ -174,7 +174,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     ["weighed", true, t.after_send, null],
     ["rejected", null, null, "התמחור לא הצליח"],
   ])(
-    "keeps the old confirmation hidden when the identical pickup quote returns %s after delivery",
+    "keeps the old confirmation and price hidden when the identical pickup quote returns %s after delivery",
     async (_outcome, hasEstimate, expectedText, expectedError) => {
       let finishDelivery;
       let finishPickup;
@@ -189,6 +189,10 @@ describe("OrderSheet summary (MEH-4004)", () => {
       renderSheet({ menu: { ...MENU, auto_confirm: true } });
       const confirmation = () => screen.queryByTestId("order-sheet-after-send");
       expect(confirmation()).not.toBeInTheDocument();
+      pick("order-sheet-slot", FRI_10.start);
+      const send = screen.getByTestId("order-sheet-send");
+      await waitFor(() => expect(send).toBeEnabled());
+      expect(send).toHaveTextContent(/56\s*₪/);
       await screen.findByText(t.auto_after_send);
 
       pick("order-sheet-fulfilment", "delivery");
@@ -197,17 +201,29 @@ describe("OrderSheet summary (MEH-4004)", () => {
       expect(confirmation()).not.toBeInTheDocument();
 
       pick("order-sheet-fulfilment", "pickup");
+      pick("order-sheet-slot", FRI_10.start);
+      expect(send).toBeDisabled();
+      expect(send).not.toHaveTextContent(/56\s*₪/);
       expect(confirmation()).not.toBeInTheDocument();
       await waitFor(() => expect(finishPickup).toBeTypeOf("function"));
       expect(api.post.mock.calls[2][1]).toEqual(api.post.mock.calls[0][1]);
       // A slower delivery response must not fill the now-current pickup footer.
-      await act(async () => finishDelivery({ data: { ...QUOTE, has_estimate: true } }));
+      await act(async () => finishDelivery({ data: { ...QUOTE, total_agorot: 8600, has_estimate: true } }));
+      expect(send).toBeDisabled();
+      expect(send).not.toHaveTextContent(/86\s*₪/);
       expect(confirmation()).not.toBeInTheDocument();
 
       await act(async () => {
         if (expectedError) failPickup({ response: { status: 422, data: { detail: expectedError } } });
-        else finishPickup({ data: { ...QUOTE, has_estimate: hasEstimate } });
+        else finishPickup({ data: { ...QUOTE, subtotal_agorot: 6100, total_agorot: 6100, has_estimate: hasEstimate } });
       });
+      if (expectedError) {
+        expect(send).toBeDisabled();
+        expect(send).not.toHaveTextContent(/56\s*₪/);
+      } else {
+        expect(send).toBeEnabled();
+        expect(send).toHaveTextContent(/61\s*₪/);
+      }
       expect(confirmation()?.textContent ?? null).toBe(expectedText);
       expect(screen.queryByText("התמחור לא הצליח")?.textContent ?? null).toBe(expectedError);
     },
