@@ -7,6 +7,9 @@
  * Related:  frontend/app/[locale]/events/EventsClient.jsx,
  *           frontend/app/[locale]/events/[id]/EventDetailClient.jsx,
  *           frontend/components/HomeProductCard.jsx
+ * Zones:    an instant (ISO with a time) prints in Israel time
+ *           (MARKET_TIME_ZONE), so the server (UTC) and the browser agree;
+ *           a bare YYYY-MM-DD prints as that calendar day (UTC). MEH-4124.
  * Does NOT: handle time-of-day — callers keep their own HH:MM string
  *           slice (locale-independent), and number/price formatting stays
  *           at the call site.
