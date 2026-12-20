@@ -106,7 +106,7 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
 
   it("the shared rule exists in globals.css, scoped below md, and is the admin default", () => {
     const css = fs.readFileSync(path.join(FRONTEND, "app", "globals.css"), "utf8");
-    const SEL = ":is(.table-stack, :where([data-admin-root] table):not(.table-keep))";
+    const SEL = ':is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"]))';
     const esc = SEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     expect(css).toMatch(new RegExp(`@media \\(max-width: 767\\.98px\\)\\s*\\{[\\s\\S]*?${esc} tr`));
     expect(css).toMatch(new RegExp(`${esc} td\\[data-label\\]::before\\s*\\{[^}]*content:\\s*attr\\(data-label\\)`));

@@ -424,7 +424,7 @@ npx playwright test             # E2E
   (globals.css, ‏`[data-admin-root]` על השורש של `AdminLayoutClient`, ‏MEH-3531):
   מתחת ל-md כל שורה = כרטיס, כל תא «תווית: ערך» מ-`data-label`, תא הפעולות
   (`data-cell="actions"`) ברוחב מלא. עמודה בלי `data-label` — `AdminTablesStackGuard.test.js`
-  אדום, וגם `.table-keep` על קובץ שאינו ברשימה. החריג היחיד, עם `.table-keep`: `AdminProducersTable` (MEH-2070: בנייד ארבע עמודות מוסתרות, וכל שורה
+  אדום, וגם `.table-keep` על קובץ שאינו ברשימה. טבלה עם `role="grid"` (החודש של בורר התאריכים) היא רכיב ולא טבלת נתונים, ולא נערמת. החריג היחיד, עם `.table-keep`: `AdminProducersTable` (MEH-2070: בנייד ארבע עמודות מוסתרות, וכל שורה
   היא שתי שורות: שם + עיר + סטטוס למעלה, כל הפעולות ברוחב מלא מתחת; מעבר עיצוב
   10/12), וסרגל החיפוש מחזיק את «חפש» ליד שדה החיפוש. רשימה ארוכה
   (משתמשים, ביקורות) מוסיפה `.table-stack--compact` (מחוץ לניהול צריך גם `.table-stack`): שורה בשתי שורות, השם

@@ -1252,10 +1252,12 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    MEH-3531: under the admin shell (`[data-admin-root]`, AdminLayoutClient)
    every <table> gets this by default, so a new admin table needs no class to
    work on a phone; `.table-keep` opts one out (AdminProducersTable, MEH-2070).
+   An ARIA grid (`role="grid"`: ui/DateCalendar's month, any interactive
+   grid) is a widget, not a data table, and keeps its own layout.
    `.table-stack` still works anywhere else. The selector keeps the old
    specificity, (0,1,0), so `.table-stack--compact` below still wins. */
 @media (max-width: 767.98px) {
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) thead {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1263,28 +1265,28 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)),
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) tbody,
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) tr,
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) td:not(.hidden) {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])),
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) tbody,
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) tr,
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td:not(.hidden) {
     display: block;
     width: 100%;
   }
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) tr {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) tr {
     padding: 0.75rem 1rem;
   }
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) td:not(.hidden) {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td:not(.hidden) {
     padding: 0.25rem 0;
     text-align: start;
   }
   /* Label in a fixed start-side gutter, value in the rest: whatever the cell
      holds (text, a badge, a link, several of them) keeps its own flow. */
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) td[data-label]:not(.hidden) {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-label]:not(.hidden) {
     position: relative;
     padding-inline-start: 6rem;
     min-height: 1.75rem;
   }
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) td[data-label]::before {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-label]::before {
     content: attr(data-label);
     position: absolute;
     inset-inline-start: 0;
@@ -1296,10 +1298,10 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     /* A `font-mono` value cell must not turn its label monospace. */
     @apply font-body-sm text-fg-muted;
   }
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) td[data-cell="actions"] {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-cell="actions"] {
     padding-top: 0.5rem;
   }
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) td[data-cell="actions"] :is(button, a) {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-cell="actions"] :is(button, a) {
     min-height: 44px;
     min-width: 44px;
     display: inline-flex;
@@ -1308,7 +1310,7 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   }
   /* A cell with nothing to say (no city, 0 favorites) is left out of the
      card instead of printing «עיר: —». Desktop keeps the column. */
-  :is(.table-stack, :where([data-admin-root] table):not(.table-keep)) td[data-empty] {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-empty] {
     display: none;
   }
 
