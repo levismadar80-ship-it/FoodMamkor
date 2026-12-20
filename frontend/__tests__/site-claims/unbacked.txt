@@ -837,11 +837,8 @@ home.featured.cta_write 278d99adc84a
 home.featured.eyebrow bc23c2fb7c20
 home.hero.friday_subtitle b038be1a1425
 home.hero.geo_failure 9b146b72d240
-home.hero.greeting.afternoon 691987fe32ac
 home.hero.greeting.chag 80a1cf0b256b
 home.hero.greeting.chanuka b4013e7d9d38
-home.hero.greeting.evening 6c892f3faed1
-home.hero.greeting.morning b4c054944376
 home.hero.greeting.purim c054c1be482b
 home.hero.greeting.shana_tova 57c48febae3f
 home.hero.greeting.tu_bishvat 17c23b8201a8
@@ -862,7 +859,6 @@ home.producers.city_chip 501a8ceae279
 home.producers.clear_category_cta 5a671f100041
 home.producers.clear_filter 26741cd81b88
 home.producers.clear_location_filter e971a47dc16d
-home.producers.counter 9655a01dee41
 home.producers.day_chip_clear_aria 255e9270423b
 home.producers.day_chip_idle 57c11633cc3d
 home.producers.day_empty_clear_cta a4037cd53441

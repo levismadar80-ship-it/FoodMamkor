@@ -544,6 +544,86 @@ export const SITE_CLAIMS = {
   // ── MEH-4406 follow-up: the strings the staging merge of 15/12 (evening) added or changed ──
 
   // the business-features list
+  "business_features.items.partner_stores.label": {
+    sha: "941d9bffdc60",
+    claims: [{ says: "«שמות החנויות שמוכרות גם את המוצרים שלכם» is a live tool of the page", check: () => hasFeature("partner_stores") }],
+  },
+  "business_features.items.prepay_deposit.label": {
+    sha: "f7372831c151",
+    claims: [{ says: "«תשלום מראש או מקדמה, שעובר ישירות אליכם» is a live tool of the page", check: () => hasFeature("prepay_deposit") }],
+  },
+  "business_features.items.restock_alerts.label": {
+    sha: "f108dcb91013",
+    claims: [{ says: "«כפתור \"לעדכן אותי כשיחזור\" על מוצר שאזל» is a live tool of the page", check: () => hasFeature("restock_alerts") }],
+  },
+  "business_features.items.staff_accounts.label": {
+    sha: "dfef13d66c20",
+    claims: [{ says: "«חשבונות לעובדים, כדי לנהל את ההזמנות יחד» is a live tool of the page", check: () => hasFeature("staff_accounts") }],
+  },
+  "business_features.items.standing_orders.label": {
+    sha: "4d4959494960",
+    claims: [{ says: "«הזמנה קבועה: לקוחות מזמינים את אותה הזמנה כל שבוע» is a live tool of the page", check: () => hasFeature("standing_orders") }],
+  },
+  "business_features.items.weekly_summary.label": {
+    sha: "197503a37fcd",
+    claims: [{ says: "«סיכום שבועי במייל עם הנתונים של העמוד» is a live tool of the page", check: () => hasFeature("weekly_summary") }],
+  },
+  "about.consumer.can_do.heading": {
+    sha: "67bbe6fdfede",
+    noClaim: "a heading: it names the list below, which is checked item by item",
+  },
+  "about.consumer.can_do.items.alerts": {
+    sha: "8e283d1008ca",
+    claims: [
+      { says: "saving a business sends its followers updates on new products, events and delivery areas", check: () => hasFeature("follower_updates", "save_share", "delivery_areas") },
+    ],
+  },
+  "about.consumer.can_do.items.orders": {
+    sha: "af733f1b5d46",
+    claims: [
+      { says: "businesses that take orders on the site can be ordered from", check: () => hasFeature("product_orders") },
+      { says: "an order can be repeated every week", check: () => hasFeature("standing_orders") },
+    ],
+  },
+  "about.consumer.can_do.items.restock": {
+    sha: "8252bee27e0f",
+    claims: [
+      { says: "a sold-out product has a notify-me control that emails", check: () => hasFeature("restock_alerts") },
+    ],
+  },
+  "about.consumer.can_do.items.waitlist": {
+    sha: "21640f81afc0",
+    claims: [
+      { says: "a city with no delivery takes an email and is told when the business starts", check: () => hasFeature("waitlist") },
+    ],
+  },
+  "about.consumer.can_do.items.payment": {
+    sha: "2b7ccb3776a9",
+    claims: [
+      { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  "about.consumer.can_do.items.app": {
+    sha: "5f14498c8fb6",
+    claims: [
+      { says: "the site can be added to the home screen and opens as an app", check: () => JSON.parse(readFileSync(path.join(FRONTEND, "public/manifest.json"), "utf8")).display === "standalone" },
+    ],
+  },
+  "pricing.preview.launch": {
+    sha: "bc4b4a7e8150",
+    claims: [
+      { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "{noticeDays} is the price list number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
+    ],
+  },
+  "pricing.preview.billing": {
+    sha: "8a406208aafb",
+    claims: [
+      { says: "the page stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "{threshold} is the price list number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+    ],
+  },
   "business_features.items.product_details.label": {
     sha: "ae95ad1ea0ed",
     claims: [
