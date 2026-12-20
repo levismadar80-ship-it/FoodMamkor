@@ -174,7 +174,7 @@
       "id": "favorite-toggle",
       "what": "save or unsave a business or item for the signed-in user",
       "owner": "frontend/components/FavoriteButton.jsx",
-      "signal": "\\.(post|delete|put)\\(\\s*[`\"']/users/me/(favorites|saved)",
+      "signal": "\\.(post|delete|put)\\(\\s*[`\"']/users/me/(favorites|saved(?!-carts))",
       "known": [
         {
           "file": "frontend/components/AlertPrefsPanel.jsx"
