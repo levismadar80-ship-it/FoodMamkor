@@ -553,6 +553,24 @@ html[data-from-map] [data-map-replaces-back] [data-history-back-only] {
     display: none;
   }
 }
+/* MEH-4711: /producers loads its next page when the visitor nears the end of
+   the list. A screen of room under the list (ProducersClient.jsx, MEH-3874)
+   keeps the footer away, but a fast scroll on a slow backend still reaches the
+   footer before the page lands. The browser's scroll anchor was then <main>
+   or a box inside it, whose top never moves, so nothing held the footer and
+   it jumped out of view when the cards came in (CLS 0.42, phone, measured
+   locally and in the staging tap-steal sweep). Taking the boxes that hold the
+   infinite list out of anchor selection leaves the footer as the anchor, and
+   the browser keeps it where it was while the cards land above it (CSS Scroll
+   Anchoring, overflow-anchor). The mark stays for the whole infinite mode, not
+   only while pages remain: it must not change in the same render as the last
+   page, or the browser picks <main> again for that very change. */
+@supports selector(:has(*)) {
+  :is(main, main *):has([data-footer-anchor]),
+  [data-footer-anchor] {
+    overflow-anchor: none;
+  }
+}
 /* MEH-4112: the same for what follows a page that loads in the browser.
    [data-after-page] marks the dashboard's slim footer and its phone «התנתקות»
    row; the dashboard's own loaders carry data-route-loader. On a reload the
