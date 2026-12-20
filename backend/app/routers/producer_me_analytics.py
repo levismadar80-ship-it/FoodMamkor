@@ -11,9 +11,10 @@ Split out of producer_me.py (MEH-3266); the code is moved verbatim.
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from app.services.producer_queries import business_not_found
 from app.auth import require_producer
 from app.database import get_db
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -98,7 +99,7 @@ def producer_analytics(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     pid = cast(UUID, producer.id)
 

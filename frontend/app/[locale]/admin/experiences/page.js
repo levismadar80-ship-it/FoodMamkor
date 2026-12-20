@@ -151,7 +151,7 @@ export default function AdminExperiencesPage() {
         // column out of reach. Below md the table is one card per row
         // (`.table-stack`, globals.css), so nothing scrolls sideways at all.
         <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead className="bg-green-50 text-fg-muted text-xs">
               <tr>
                 <th className="text-start p-3 font-medium">{t("experiences.columns.title")}</th>

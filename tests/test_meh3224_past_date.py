@@ -19,6 +19,7 @@ from app.utils.clock import israel_today
 from conftest import auth_header
 from test_events import _approved_producer_user, _payload as _event_payload
 from test_experiences import _make_experience, _make_host, _payload as _ex_payload
+from app.api_errors import detail_text
 
 
 def _yesterday() -> str:
@@ -45,7 +46,7 @@ class TestEvents:
             headers=auth_header(user),
         )
         assert resp.status_code == 422
-        assert resp.json()["detail"] == PAST_DATE_DETAIL
+        assert detail_text(resp.json()["detail"]) == PAST_DATE_DETAIL
         assert db.query(Event).count() == 0
 
     def test_create_today_is_allowed(self, client, db):
@@ -68,7 +69,7 @@ class TestEvents:
             headers=auth_header(user),
         )
         assert resp.status_code == 422
-        assert resp.json()["detail"] == PAST_DATE_DETAIL
+        assert detail_text(resp.json()["detail"]) == PAST_DATE_DETAIL
 
     def test_editing_a_past_event_without_moving_it_still_saves(self, client, db):
         user = _approved_producer_user(db, "past4@example.com")
@@ -100,7 +101,7 @@ class TestExperiences:
             headers=auth_header(host),
         )
         assert resp.status_code == 422
-        assert resp.json()["detail"] == PAST_DATE_DETAIL
+        assert detail_text(resp.json()["detail"]) == PAST_DATE_DETAIL
 
     def test_create_today_is_allowed(self, client, db):
         host = _make_host(db, role="producer", email="h2@example.com")
@@ -120,7 +121,7 @@ class TestExperiences:
             headers=auth_header(host),
         )
         assert resp.status_code == 422
-        assert resp.json()["detail"] == PAST_DATE_DETAIL
+        assert detail_text(resp.json()["detail"]) == PAST_DATE_DETAIL
 
     def test_a_past_experience_keeps_saving_when_its_date_is_untouched(
         self, client, db
