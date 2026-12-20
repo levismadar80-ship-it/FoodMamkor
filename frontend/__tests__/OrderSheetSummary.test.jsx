@@ -6,7 +6,7 @@
 // estimate) · order-by (lead 0 / > 24 h / < 24 h) · days (1 day × 1 time /
 // 1 day × many / many days; «מועדים נוספים» closed / open).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -20,6 +20,7 @@ import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderByDeadline } from "@/lib/order-sheet";
 
 const t = he.producer.detail.order_sheet;
+const onStale = () => {};
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
 const slot = (start, end, over = {}) => ({ start, end, fulfilment: "pickup", alcohol_ok: true, ...over });
@@ -40,7 +41,7 @@ const MENU = {
 const QUOTE = { subtotal_agorot: 5600, delivery_fee_agorot: 0, total_agorot: 5600, has_estimate: false };
 
 function renderSheet({ menu = MENU, producer = { id: PRODUCER, name: "מאפיית רוח השדה" }, preview = false } = {}) {
-  const tree = <OrderSheet producer={producer} menu={menu} picks={{ [BREAD]: 2 }} onClose={vi.fn()} />;
+  const tree = <OrderSheet producer={producer} menu={menu} picks={{ [BREAD]: 2 }} onStale={onStale} onClose={vi.fn()} />;
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       {preview ? <PreviewModeProvider ownerOrderMenu>{tree}</PreviewModeProvider> : tree}
@@ -167,6 +168,50 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
     expect(screen.getByTestId("order-sheet-send")).toBeDisabled();
   });
+
+  it.each([
+    ["fixed", false, t.auto_title + t.auto_after_send, null],
+    ["weighed", true, t.after_send, null],
+    ["rejected", null, null, "התמחור לא הצליח"],
+  ])(
+    "keeps the old confirmation hidden when the identical pickup quote returns %s after delivery",
+    async (_outcome, hasEstimate, expectedText, expectedError) => {
+      let finishDelivery;
+      let finishPickup;
+      let failPickup;
+      vi.mocked(api.post)
+        .mockResolvedValueOnce({ data: QUOTE })
+        .mockImplementationOnce(() => new Promise((resolve) => { finishDelivery = resolve; }))
+        .mockImplementationOnce(() => new Promise((resolve, reject) => {
+          finishPickup = resolve;
+          failPickup = reject;
+        }));
+      renderSheet({ menu: { ...MENU, auto_confirm: true } });
+      const confirmation = () => screen.queryByTestId("order-sheet-after-send");
+      expect(confirmation()).not.toBeInTheDocument();
+      await screen.findByText(t.auto_after_send);
+
+      pick("order-sheet-fulfilment", "delivery");
+      fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
+      await waitFor(() => expect(finishDelivery).toBeTypeOf("function"));
+      expect(confirmation()).not.toBeInTheDocument();
+
+      pick("order-sheet-fulfilment", "pickup");
+      expect(confirmation()).not.toBeInTheDocument();
+      await waitFor(() => expect(finishPickup).toBeTypeOf("function"));
+      expect(api.post.mock.calls[2][1]).toEqual(api.post.mock.calls[0][1]);
+      // A slower delivery response must not fill the now-current pickup footer.
+      await act(async () => finishDelivery({ data: { ...QUOTE, has_estimate: true } }));
+      expect(confirmation()).not.toBeInTheDocument();
+
+      await act(async () => {
+        if (expectedError) failPickup({ response: { status: 422, data: { detail: expectedError } } });
+        else finishPickup({ data: { ...QUOTE, has_estimate: hasEstimate } });
+      });
+      expect(confirmation()?.textContent ?? null).toBe(expectedText);
+      expect(screen.queryByText("התמחור לא הצליח")?.textContent ?? null).toBe(expectedError);
+    },
+  );
 
   it("pickup: no breakdown (the total is on the button)", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });

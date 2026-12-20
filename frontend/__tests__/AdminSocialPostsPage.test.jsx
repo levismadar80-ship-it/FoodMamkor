@@ -8,6 +8,10 @@
  *   1 queued, form open    → «סימון: עלה» shows via + link; saving posts them and
  *                            the row leaves the waiting list
  *   many, history tab      → statuses read in Hebrew, no actions, link to post
+ * Approve (Sapir 16/12): not approved → «אישור לפרסום» posts /approve and the
+ * row reads «אושר. יעלה לבד בשעה שלו.»; already approved → the line, no button;
+ * approved while the publisher is off → «...כבוי...», never «יעלה»;
+ * a refused approve says why and keeps the button.
  * Plus: «לא לפרסם» posts {status: skipped}; a 409 shows the server's reason
  * and drops the row; a failed load shows an error, not «no posts»; a deleted business reads «בית עסק שנמחק». Real he.json.
  */
@@ -154,5 +158,51 @@ describe("admin social posts", () => {
     expect(within(rows[1]).getByText(he.admin.social_posts.deleted_business)).toBeTruthy();
     expect(within(rows[2]).getByText("quota")).toBeTruthy();
     expect(screen.queryByRole("button", { name: he.admin.social_posts.actions.skipped })).toBeNull();
+  });
+
+  it("not approved → «אישור לפרסום» posts approve and the row turns approved", async () => {
+    apiMock.lists.open = [post()];
+    apiMock.post.mockResolvedValue({ data: post({ approved_at: "2026-12-16T12:00:00+00:00", publisher_on: true }) });
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    expect(within(row).queryByTestId("social-post-approved")).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve }));
+    expect(await within(row).findByText(he.admin.social_posts.approved)).toBeTruthy();
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/approve", undefined);
+    expect(within(row).queryByRole("button", { name: he.admin.social_posts.actions.approve })).toBeNull();
+  });
+
+  it("approved while the publisher is off → says it will not go out", async () => {
+    apiMock.lists.open = [post({ approved_at: "2026-12-16T09:00:00+00:00", publisher_on: false })];
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    expect(within(row).getByText(he.admin.social_posts.approved_off)).toBeTruthy();
+    expect(within(row).queryByText(he.admin.social_posts.approved)).toBeNull();
+  });
+
+  it("already approved → the line, no approve button", async () => {
+    apiMock.lists.open = [post({ approved_at: "2026-12-16T09:00:00+00:00", publisher_on: true })];
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    expect(within(row).getByText(he.admin.social_posts.approved)).toBeTruthy();
+    expect(within(row).queryByRole("button", { name: he.admin.social_posts.actions.approve })).toBeNull();
+  });
+
+  it("a refused approve shows the server's reason and keeps the button", async () => {
+    apiMock.lists.open = [post()];
+    apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "הפוסט כבר לא בתור — רעננו את הרשימה" } } });
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve }));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
+    expect(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve })).toBeTruthy();
+  });
+
+  it("a published post whose Facebook half failed shows the note", async () => {
+    apiMock.lists.done = [post({ id: "d1", status: "published", published_via: "meta", error: "פייסבוק: denied" })];
+    renderPage();
+    await screen.findByText(he.admin.social_posts.empty_open);
+    fireEvent.click(screen.getByRole("tab", { name: he.admin.social_posts.tabs.done }));
+    expect(await screen.findByText("פייסבוק: denied")).toBeTruthy();
   });
 });

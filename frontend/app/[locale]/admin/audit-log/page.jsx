@@ -124,7 +124,7 @@ export default function AdminAuditLogPage() {
       ) : (
         // MEH-2426: one card per row below md (.table-stack).
         <div className="bg-surface border border-border rounded-md overflow-x-auto">
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead>
               <tr className="bg-background-alt text-fg-muted text-xs">
                 <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.when")}</th>

@@ -206,7 +206,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // The quote together with the request it answers: a total is shown, and
   // «שליחת הבקשה» enabled, only when it answers what is on the form now — a
   // pickup total must never stand in for a delivery (fresh review of #4837).
-  const [answer, setAnswer] = useState(/** @type {{ body: string, quote: any } | null} */ (null));
+  const [answer, setAnswer] = useState(/** @type {{ request: QuoteRequest, quote: any } | null} */ (null));
   const [error, setError] = useState(/** @type {string | null} */ (null));
   // Kept apart from `error`: a quote that arrives after a failed send must
   // not wipe the send's message. MEH-4231: `code` tells a city the business
@@ -271,9 +271,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // MEH-3746: the owner's preview asks no quote — the quote route refuses a
   // business whose ordering is off — and cannot send.
   // MEH-4200: inside it, the owner adding an order quotes and sends.
-  useQuote(needsCity || inert ? null : body, setAnswer, setQuoteError, onStale, manual);
-  const quote = answer && answer.body === body ? answer.quote : null;
-  const confirmationKey = inert ? null : afterSendKey(menu, quote, manual);
+  const quoteBodyForRequest = needsCity || inert ? null : body;
+  const request = useMemo(() => quoteBodyForRequest === null ? null : { body: quoteBodyForRequest, manual }, [quoteBodyForRequest, manual]);
+  useQuote(request, setAnswer, setQuoteError, onStale);
+  const quote = answer?.request.body === body ? answer.quote : null;
+  // A → B → A asks for a fresh quote, even when both A bodies are identical.
+  // Only the wording needs the live request identity; leave pricing and send unchanged.
+  const confirmationKey = inert ? null : afterSendKey(menu, answer?.request === request ? quote : null, manual);
   // Only a city refusal is dropped when the form moved on: another refusal
   // (a product sold out since the page loaded) still explains the change.
   const quoteError = quoteErrorAt && (quoteErrorAt.code !== "city_not_served" || quoteErrorAt.body === body) ? quoteErrorAt : null;
@@ -452,18 +456,21 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   );
 }
 
+/** @typedef {{ body: string, manual: boolean }} QuoteRequest */
+
 /**
  * The quote for `body` (null: nothing to ask yet, e.g. a delivery with no
  * city). A 409 may mean a pick sold out since the page loaded, so the menu is
  * read again; the picks then drop it and the body changes.
  */
-function useQuote(body, setAnswer, setError, onStale, manual) {
+function useQuote(request, setAnswer, setError, onStale) {
   useEffect(() => {
-    if (!body) return undefined;
+    if (!request) return undefined;
+    const { body, manual } = request;
     let live = true;
     const timer = setTimeout(() => {
       quoteOrder(JSON.parse(body), manual)
-        .then((quote) => { if (live) { setAnswer({ body, quote }); setError(null); } })
+        .then((quote) => { if (live) { setAnswer({ request, quote }); setError(null); } })
         .catch((err) => {
           if (!live) return;
           const detail = err?.response?.data?.detail;
@@ -472,7 +479,7 @@ function useQuote(body, setAnswer, setError, onStale, manual) {
         });
     }, QUOTE_DELAY_MS);
     return () => { live = false; clearTimeout(timer); };
-  }, [body, setAnswer, setError, onStale, manual]);
+  }, [request, setAnswer, setError, onStale]);
 }
 
 /** Who confirms the order, said before the buyer sends. A business that
