@@ -70,8 +70,10 @@ export default function ShippingSettings({ form, set }) {
         <div className="space-y-2" data-testid="orders-shipping-panel">
           <p className="text-xs text-fg-muted">{t("shipping_hint")}</p>
           <Input id={`${uid}fee`} label={t("shipping_fee")} inputMode="decimal" dir="ltr" required
+            name="shipping_fee" autoComplete="off" placeholder="30"
             value={form.shippingFee} onChange={(e) => set("shippingFee", e.target.value)} data-testid="orders-shipping-fee" />
           <Input id={`${uid}free`} label={t("shipping_free_above")} inputMode="decimal" dir="ltr"
+            name="shipping_free_above" autoComplete="off" placeholder="250"
             value={form.shippingFreeAbove} onChange={(e) => set("shippingFreeAbove", e.target.value)} data-testid="orders-shipping-free" />
           <Select id={`${uid}days`} label={t("shipping_transit")} value={form.shipping_transit_days ?? ""}
             onChange={(e) => set("shipping_transit_days", e.target.value === "" ? null : Number(e.target.value))} data-testid="orders-shipping-days">
