@@ -7238,9 +7238,9 @@
           "intro": "ב-4 השבועות האחרונים, לפי שעון ישראל.",
           "top": "הכי הרבה נכנסו לעמוד ב{day}, ובשעות {from}–{to}. זה זמן טוב לענות מהר ולפרסם.",
           "chart_label": "כניסות לעמוד לפי יום בשבוע",
-          "contacts_short": "{count, plural, =0 {–} one {פנייה} other {# פניות}}",
+          "contacts_short": "{count, plural, =0 {–} one {פנייה} two {שתי פניות} other {# פניות}}",
           "contacts_note": "מתחת לכל יום: פניות בוואטסאפ ובדרכים אחרות.",
-          "day_sr": "{day}: {views, plural, one {כניסה אחת} other {# כניסות}}, {contacts, plural, =0 {בלי פניות} one {פנייה אחת} other {# פניות}}"
+          "day_sr": "{day}: {views, plural, one {כניסה אחת} two {שתי כניסות} other {# כניסות}}, {contacts, plural, =0 {בלי פניות} one {פנייה אחת} two {שתי פניות} other {# פניות}}"
         },
         "ai_visibility": {
           "title": "האם הבינה המלאכותית ממליצה עליכם?",
