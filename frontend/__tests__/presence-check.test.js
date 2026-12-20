@@ -24,20 +24,20 @@ describe("presence check score", () => {
     expect(CATEGORY_MAX).toEqual({ found: 40, order: 40, trust: 20 });
   });
 
-  it("best answers everywhere: 100, no gaps, nine strengths", () => {
+  it("best answers everywhere: 100, no gaps, ten strengths", () => {
     const r = scorePresence(answersAt("first"));
     expect(r.score).toBe(100);
     expect(r.band).toBe("strong");
     expect(r.gaps).toEqual([]);
-    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "reviews", "replies"]);
+    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "photos", "reviews", "replies"]);
   });
 
-  it("worst answers everywhere: 0, nine gaps, no strengths, biggest loss first", () => {
+  it("worst answers everywhere: 0, ten gaps, no strengths, biggest loss first", () => {
     const r = scorePresence(answersAt("last"));
     expect(r.score).toBe(0);
     expect(r.band).toBe("weak");
     expect(r.strengths).toEqual([]);
-    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "reviews", "maps", "products", "hours", "ai", "page", "details", "replies"]);
+    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "maps", "products", "hours", "ai", "page", "reviews", "details", "photos", "replies"]);
   });
 
   it("no reviews yet: replies keep full points and are neither a gap nor a strength", () => {
@@ -45,6 +45,20 @@ describe("presence check score", () => {
     expect(r.score).toBe(100);
     expect(r.gaps).toEqual([]);
     expect(r.strengths.map((s) => s.question)).not.toContain("replies");
+  });
+
+  it("no Google profile: photos keep full points and are neither a gap nor a strength", () => {
+    const r = scorePresence({ ...answersAt("first"), photos: "no_profile" });
+    expect(r.score).toBe(100);
+    expect(r.gaps).toEqual([]);
+    expect(r.strengths.map((s) => s.question)).not.toContain("photos");
+  });
+
+  it("a few photos lose 3 of the 6 photo points to the photos fill", () => {
+    const r = scorePresence({ ...answersAt("first"), photos: "few" });
+    expect(r.score).toBe(97);
+    expect(r.gaps).toEqual([{ question: "photos", answer: "few", fill: "photos", lost: 3 }]);
+    expect(r.categories.trust).toEqual({ score: 17, max: 20 });
   });
 
   it("one gap: only ordering by WhatsApp loses 9 points to the orders tool", () => {
@@ -57,7 +71,7 @@ describe("presence check score", () => {
   it("a typical home bakery: Instagram, WhatsApp orders, no prices", () => {
     const r = scorePresence({
       type: "bakery", maps: "unsure", website: "social_only", details: "unsure", ai: "unknown",
-      products: "no_prices", ordering: "whatsapp", hours: "partly", reviews: "few", replies: "sometimes",
+      products: "no_prices", ordering: "whatsapp", hours: "partly", photos: "few", reviews: "few", replies: "sometimes",
     });
     expect(r.categories).toEqual({ found: { score: 12, max: 40 }, order: { score: 19, max: 40 }, trust: { score: 10, max: 20 } });
     expect(r.score).toBe(41);

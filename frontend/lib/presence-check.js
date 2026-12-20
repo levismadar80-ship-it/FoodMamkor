@@ -117,12 +117,29 @@ export const QUESTIONS = [
     ],
   },
   {
+    // Sapir 21/12/2026: photos on the Google profile. Google's own guidance
+    // asks for at least 3 photos of what you sell, and local-SEO audits
+    // (BrightLocal, SEJ) check them. Points come from the two review questions
+    // (14 → 10, 6 → 4), so «trust» stays 20.
+    id: "photos",
+    category: "trust",
+    fill: "photos",
+    answers: [
+      { id: "many", points: 6 },
+      { id: "few", points: 3 },
+      { id: "none", points: 0 },
+      // No Google profile: the «maps» question already took those points, so
+      // this one is not counted twice (the same reasoning as replies/none_yet).
+      { id: "no_profile", points: 6, neutral: true },
+    ],
+  },
+  {
     id: "reviews",
     category: "trust",
     fill: "reviews",
     answers: [
-      { id: "many", points: 14 },
-      { id: "few", points: 7 },
+      { id: "many", points: 10 },
+      { id: "few", points: 5 },
       { id: "almost_none", points: 0 },
     ],
   },
@@ -132,12 +149,12 @@ export const QUESTIONS = [
     category: "trust",
     fill: "replies",
     answers: [
-      { id: "always", points: 6 },
-      { id: "sometimes", points: 3 },
+      { id: "always", points: 4 },
+      { id: "sometimes", points: 2 },
       { id: "never", points: 0 },
       // Cold read 13/12: with no reviews there is nothing to answer. Full
       // points, and neither a gap nor a strength («אתם עונים לביקורות» would be untrue).
-      { id: "none_yet", points: 6, neutral: true },
+      { id: "none_yet", points: 4, neutral: true },
     ],
   },
 ];
