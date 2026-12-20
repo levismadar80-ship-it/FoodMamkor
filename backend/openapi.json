@@ -22350,6 +22350,17 @@
             ],
             "title": "Distance Km"
           },
+          "external_order_form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Order Form"
+          },
           "extra_hours": {
             "anyOf": [
               {
@@ -22884,6 +22895,17 @@
               }
             ],
             "title": "Verified At"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
           }
         },
         "required": [
