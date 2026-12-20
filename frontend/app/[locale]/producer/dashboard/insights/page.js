@@ -41,10 +41,10 @@ import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
 import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
 import SearchTermsCard from "@/components/producer/SearchTermsCard";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
-import PagePayoffsCard from "@/components/producer/PagePayoffsCard";
-import BusyTimesCard from "@/components/producer/BusyTimesCard";
 import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
+import PagePayoffsCard from "@/components/producer/PagePayoffsCard";
+import BusyTimesCard from "@/components/producer/BusyTimesCard";
 import ItemInterestCard from "@/components/producer/ItemInterestCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
@@ -310,11 +310,11 @@ function DeepAnalyticsSection({ analytics, profile }) {
       <TrafficSourcesCard sources={traffic_sources} period={period} />
       <AiAppearancesCard appearances={agent_appearances} period={period} />
       <AiGapsCard gaps={agent_gaps} opened={agent_appearances?.last_30d?.opened ?? 0} />
-      <PagePayoffsCard payoffs={page_payoffs} />
       <AiVisibilityCard
         visibility={ai_visibility}
         gapsCardShown={shownGapKeys(agent_gaps).length > 0}
       />
+      <PagePayoffsCard payoffs={page_payoffs} />
       <SearchTermsCard terms={search_terms} />
       <BusyTimesCard busy={busy_times} />
       <ItemInterestCard interest={item_interest} />
