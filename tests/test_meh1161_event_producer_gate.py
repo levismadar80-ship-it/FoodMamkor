@@ -20,6 +20,7 @@ from datetime import date
 
 from app.models.models import Event
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 # ---------- helpers ----------
@@ -132,7 +133,7 @@ class TestEventDetailProducerGate:
 
         resp = client.get(f"/events/{event.id}")
         assert resp.status_code == 404
-        assert resp.json()["detail"] == "האירוע לא נמצא"
+        assert detail_text(resp.json()["detail"]) == "האירוע לא נמצא"
 
     def test_pending_producer_event_404_for_stranger(self, client, db):
         pending, _ = _make_producer_user(db, email="p5@example.com", status="pending")

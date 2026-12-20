@@ -63,7 +63,9 @@ def change_user_role(
         .first()
     )
     if not target:
-        raise HTTPException(status_code=404, detail="משתמש לא נמצא")
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("user_not_found", "משתמש לא נמצא")
+        )
     # MEH-955: never assign role="producer" here. require_producer
     # (auth.py:268-273) gates on role alone, so a manual producer bump
     # without a linked Producer creates an orphan (role=producer,
@@ -81,10 +83,19 @@ def change_user_role(
         )
     if is_super_admin(target):
         raise HTTPException(
-            status_code=403, detail="לא ניתן לשנות הרשאות של האדמין הראשי"
+            status_code=403,
+            detail=api_error_detail(
+                "admin_super_admin_permissions_protected",
+                "לא ניתן לשנות הרשאות של האדמין הראשי",
+            ),
         )
     if target.id == user.id and data.role != "admin":
-        raise HTTPException(status_code=403, detail="אדמין לא יכולה להוריד את עצמה")
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "admin_cannot_demote_self", "אדמין לא יכולה להוריד את עצמה"
+            ),
+        )
     # MEH-3376: a business must never be left linked to an account that cannot
     # run it. Demoting to consumer keeps `producer_id`, so the business would
     # stay live with no working owner. Refused, whatever the business status;
@@ -95,9 +106,19 @@ def change_user_role(
     # other direction. An admin with a business loses her dashboard
     # (require_producer gates on role) and cannot be detached later.
     if data.role == "admin" and target.producer_id is not None:
-        raise HTTPException(status_code=409, detail=_PROMOTE_LINKED_OWNER)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_grant_linked_to_business", _PROMOTE_LINKED_OWNER
+            ),
+        )
     if data.role == "consumer" and target.producer_id is not None:
-        raise HTTPException(status_code=409, detail=_DEMOTE_LINKED_OWNER)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_revoke_linked_to_business", _DEMOTE_LINKED_OWNER
+            ),
+        )
     admin_audit.note(user, before={"role": target.role}, after={"role": data.role})
     target.role = data.role  # type: ignore[assignment]
     db.commit()
@@ -124,14 +145,27 @@ def _business_left_ownerless(db: Session, target: User) -> Producer | None:
     return None if other_owner else producer
 
 
+def user_or_404(db: Session, user_id: UUID) -> User:
+    """The user row, or the standard 404 (`user_not_found`)."""
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("user_not_found", "משתמש לא נמצא")
+        )
+    return target
+
+
 def toggle_user_block(
     db: Session, user: User, user_id: UUID, background_tasks: BackgroundTasks
 ) -> dict[str, Any]:
-    target = db.query(User).filter(User.id == user_id).first()
-    if not target:
-        raise HTTPException(status_code=404, detail="משתמש לא נמצא")
+    target = user_or_404(db, user_id)
     if target.id == user.id:
-        raise HTTPException(status_code=400, detail="אי אפשר לחסום את החשבון שלך")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "admin_cannot_block_self", "אי אפשר לחסום את החשבון שלך"
+            ),
+        )
     target.is_blocked = not bool(target.is_blocked)  # type: ignore[assignment]
     admin_audit.note(user, after={"is_blocked": bool(target.is_blocked)})
     # MEH-2871 (Sapir 18/11): blocking the only owner of a live business takes
@@ -162,9 +196,7 @@ def toggle_user_block(
 
 
 def read_block_impact(db: Session, user_id: UUID) -> BlockImpactOut:
-    target = db.query(User).filter(User.id == user_id).first()
-    if not target:
-        raise HTTPException(status_code=404, detail="משתמש לא נמצא")
+    target = user_or_404(db, user_id)
     business = None if target.is_blocked else _business_left_ownerless(db, target)
     if business is None:
         return BlockImpactOut(business_name=None, open_bookings=0)
