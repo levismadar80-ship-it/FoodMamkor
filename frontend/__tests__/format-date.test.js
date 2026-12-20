@@ -5,6 +5,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { formatEventDate } from "@/lib/format-date";
 
+const formatDateModule = pathToFileURL(path.resolve(__dirname, "../lib/format-date.js")).href;
+
 describe("formatEventDate", () => {
   it("returns '' for nullish / empty input", () => {
     expect(formatEventDate(null, "he")).toBe("");
@@ -32,12 +34,27 @@ describe("formatEventDate", () => {
   it.each(["America/Los_Angeles", "UTC", "Asia/Jerusalem", "Pacific/Auckland"])(
     "a bare YYYY-MM-DD keeps its calendar day in %s",
     (tz) => {
-      const mod = pathToFileURL(path.resolve(__dirname, "../lib/format-date.js")).href;
-      const code = `import("${mod}").then((m) => process.stdout.write(m.formatEventDate("2026-11-19", "en", { day: "numeric" })))`;
+      const code = `import("${formatDateModule}").then((m) => process.stdout.write(m.formatEventDate("2026-11-19", "en", { day: "numeric" })))`;
       const out = execFileSync(process.execPath, ["--no-warnings", "-e", code], {
         env: { ...process.env, TZ: tz },
       });
       expect(out.toString()).toBe("19");
+    },
+  );
+});
+
+describe("formatDate monthYear", () => {
+  it.each(["America/Los_Angeles", "UTC", "Asia/Jerusalem", "Pacific/Auckland"])(
+    "uses the Israel month across a year boundary in %s",
+    (tz) => {
+      const code = `import(${JSON.stringify(formatDateModule)}).then(({formatDate}) => {
+        process.stdout.write(JSON.stringify(["he", "en"].map((locale) =>
+          formatDate("2026-12-31T23:30:00Z", locale, "monthYear"))));
+      })`;
+      const out = execFileSync(process.execPath, ["--no-warnings", "-e", code], {
+        env: { ...process.env, TZ: tz },
+      });
+      expect(JSON.parse(out.toString())).toEqual(["ינואר 2027", "January 2027"]);
     },
   );
 });
