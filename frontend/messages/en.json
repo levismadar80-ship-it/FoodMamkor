@@ -1674,7 +1674,7 @@
       "sample_meta": "Baking · 30 min",
       "notes_needs_revision": "Reviewer note:",
       "notes_rejected": "Rejection reason:",
-      "pending_eta": "Approved within 3 business days — usually sooner",
+      "pending_eta": "We approve within 3 business days, usually sooner",
       "published": "Published on the site",
       "not_published": "Not yet published",
       "edit": "Edit",
@@ -1898,7 +1898,7 @@
         "back": "Back",
         "cancel_title": "Cancel this group buy?",
         "cancel_body": "The group will be removed from the site and cannot be reopened.",
-        "cancel_funded_note": "{count} participants have already joined and are waiting for delivery.",
+        "cancel_funded_note": "{count, plural, one {One join is already waiting for delivery.} other {# joins are already waiting for delivery.}}",
         "cancel_confirm": "Yes, cancel",
         "close_title": "Close this group buy?",
         "close_body": "The group did not reach the minimum by the deadline and will be recorded as cancelled.",
@@ -4303,7 +4303,7 @@
         "until_hint": "We'll create an event for every week, on the same day and time, up to this date.",
         "error_until_after_start": "The last date must be after the event date.",
         "error_too_long": "You can choose up to 26 weeks from the event date.",
-        "created": "Added {count} events, one for each week"
+        "created": "{count, plural, one {Added one event} other {Added # events, one per week}}"
       }
     }
   },
@@ -10345,7 +10345,7 @@
       "offline_label": "Signed up outside the site",
       "load_error": "Couldn't load the list.",
       "waitlist": "Waitlist ({count})",
-      "party": "{count} people",
+      "party": "{count, plural, one {1 person} other {# people}}",
       "attendance": "Did they come",
       "attended": "Came",
       "no_show": "Didn't come",
