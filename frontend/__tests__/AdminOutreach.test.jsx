@@ -71,7 +71,7 @@ vi.mock("next-intl", () => {
     "admin.outreach.modal_add.category_placeholder": "קטגוריה",
     "admin.outreach.modal_add.phone_placeholder": "טלפון",
     "admin.outreach.modal_add.instagram_placeholder": "אינסטגרם (שם משתמשת, בלי @)",
-    "admin.outreach.modal_add.website_placeholder": "אתר (אופציונלי)",
+    "admin.outreach.modal_add.website_placeholder": "אתר (לא חובה)",
     "admin.outreach.modal_add.notes_placeholder": "הערות פנימיות",
     "admin.outreach.modal_add.submit_saving": "שומרת...",
     "admin.outreach.modal_add.submit": "הוסיפי",

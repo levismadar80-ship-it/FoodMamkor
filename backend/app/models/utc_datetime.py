@@ -41,7 +41,8 @@ class UtcDateTime(TypeDecorator[datetime]):
 
     def __init__(self, timezone: bool = False, **kw: Any) -> None:
         super().__init__(timezone=timezone, **kw)
-        self._column_is_aware = timezone
+        # SQLAlchemy's cache key reads attributes named by __init__ parameters.
+        self.timezone = timezone
 
     def process_bind_param(
         self, value: datetime | None, dialect: Dialect
@@ -52,7 +53,7 @@ class UtcDateTime(TypeDecorator[datetime]):
             # A plain date or a string: leave it to the driver, as before.
             return value
         aware = as_utc(value)
-        if self._column_is_aware:
+        if self.timezone:
             return aware
         return aware.replace(tzinfo=None)
 

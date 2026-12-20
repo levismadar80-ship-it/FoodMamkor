@@ -52,7 +52,8 @@ class ProductOrderSlotAlert(Base):
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    slot_start = Column(UtcDateTime, nullable=False)  # aware UTC, as Slot.start (MEH-4443 C3)
+    # Aware UTC, as Slot.start (MEH-4443 C3).
+    slot_start = Column(UtcDateTime, nullable=False)
     slot_end = Column(UtcDateTime, nullable=False)  # for the email's «10:00–11:00»
     fulfilment = Column(String(10), nullable=False)
     # Slot.place(): the pickup point's id as text, or "".

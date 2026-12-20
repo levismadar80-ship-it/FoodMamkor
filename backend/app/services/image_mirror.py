@@ -653,8 +653,12 @@ def check_bucket_size(size: int) -> None:
 
 @heartbeat("image-mirror-nightly", cron_monitor_config(SWEEP_CRON, timezone=SWEEP_TZ))
 def run_image_mirror_sweep() -> None:
-    """Copy up to 400 missing images to R2, delete orphan copies, check size."""
+    """Copy up to 400 missing images to R2, delete orphan copies, check size,
+    and keep the site's Cloudinary transformations allowed (MEH-4190)."""
     sweep_missing()
+    from app.services.cloudinary_strict import allow_site_transformations
+
+    allow_site_transformations()
 
 
 def register_image_mirror_sweep(scheduler: Any) -> bool:

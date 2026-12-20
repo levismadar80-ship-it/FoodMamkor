@@ -15,7 +15,7 @@ History:  MEH-3216 follow-up (creation, 15/12/2026)
 """
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -91,7 +91,7 @@ def get_my_slot_alerts(
     return {
         "alerts": [
             {
-                "start": as_utc(row.slot_start),
+                "start": as_utc(cast(datetime, row.slot_start)),
                 "fulfilment": row.fulfilment,
                 "location_id": row.location_key or None,
                 "zone_name": row.zone_name or None,

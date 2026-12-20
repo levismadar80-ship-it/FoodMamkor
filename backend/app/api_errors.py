@@ -38,3 +38,13 @@ def api_error_detail(code: str, message: str, **params: Any) -> dict[str, Any]:
         "message": message.format(**params) if params else message,
         "params": params,
     }
+
+
+def detail_text(detail: Any) -> str:
+    """The plain sentence of an HTTPException detail, for code that passes an
+    error on as text (the MCP servers, logs): the object shape's `message`,
+    or the string itself. Never the dict's repr.
+    """
+    if isinstance(detail, dict):
+        return str(detail.get("message") or detail.get("code") or "")
+    return str(detail)

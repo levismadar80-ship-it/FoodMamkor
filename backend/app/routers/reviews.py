@@ -32,6 +32,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
+from app.services.producer_queries import business_not_found
 from app.config import AI_FAST_MODEL, AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
 from app.services.moderation_prompt import wrap_submission
@@ -567,7 +568,7 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
     # pending) takes no new reviews — same 404 as a missing one, since its
     # public page is a 404 too.
     if not producer or producer.status != "approved":
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     # MEH-2465: a review is about a business; an organizer is not one (ADR-036).
     if producer.kind != "producer":
         raise HTTPException(status_code=409, detail="אי אפשר לכתוב ביקורת על מארגן")

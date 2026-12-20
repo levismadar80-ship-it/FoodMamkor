@@ -2306,6 +2306,7 @@ GET    /producers/me/social-consent              producer  — MEH-3326: the own
 PUT    /producers/me/social-consent              producer  — MEH-3326: {on}. On stamps social_consent_at + source «dashboard» (an existing consent keeps its first date and source); off clears both and cancels this business's queued social_posts row; on, for a business already approved, queues its post (MEH-3327) (10/min)
 PUT    /admin/producers/{producer_id}/social-consent admin — MEH-3326: {on}, a yes given on WhatsApp → source «whatsapp_admin»; same off rule; unknown business → 404 video_business_not_found (the shared «בית עסק לא נמצא» code) (60/min)
 GET    /admin/social-posts?view=open|done         admin     — MEH-3327: posts for Mehamakor's Instagram/Facebook. open = queued, soonest first; done = published|failed|skipped|cancelled, newest first; at most 200. Each row carries the business's current name, slug and status (null after a delete) (60/min)
+POST   /admin/social-posts/{post_id}/approve      admin     — MEH-3327 (Sapir 16/12): sets `approved_at` on a queued post (a second call keeps the first time); the site publishes it at its 12:00 slot through Meta (`services/social_publisher.py`). Not queued → 409 social_post_not_queued; unknown → 404 social_post_not_found. Returns the row, with `approved_at` and `publisher_on` (whether this environment can publish at all: production and `META_PUBLISH_TOKEN`; the list carries it too) (60/min)
 POST   /admin/social-posts/{post_id}/outcome      admin     — MEH-3327: {status: published|failed|skipped, via (metricool|meta, required for published), external_post_id, post_url (https on instagram.com / facebook.com), error (required for failed)}. Only a queued post, or a cancelled one being marked published (it went out before the cancel; a day already taken → 409 social_post_day_taken); else 409 social_post_not_queued; unknown → 404 social_post_not_found. Blank strings are stored as null. published (not a late one) mails the business owner the post link (`notify_owner_brand_post`) (60/min)
 GET    /producers/me/video                       producer  — MEH-339: the owner's video card {live, pending, pending_at, rejection_reason, status} (60/min)
 PUT    /producers/me/video                       producer  — MEH-339: {url} a YouTube / Instagram / Facebook link to ONE video (services/producer_video.py, closed host list) → waits as video_pending_*; the approved video stays public until the admin approves the new one. Unsupported link → 422 code video_link_unsupported. The live link again → clears pending (10/min)
@@ -3733,9 +3734,10 @@ GET/HEAD /health/readiness       public — 200 {"status":"ready","migrations":<
                                    db_init_pending           db_init_status == "initializing"
                                  A 503 here means the boot-time DB init (create_all + seed)
                                  failed or has not finished — NOT that the service is down.
-                                 The process is serving; it is not ready. MEH-1530 Chunk 2
-                                 points the Railway healthcheck here, so read the `reason`
-                                 before concluding anything.
+                                 The process is serving; it is not ready. Railway's deploy
+                                 healthcheck polls this path (`healthcheck` in
+                                 `.railway/railway.ts`), so read the `reason` before
+                                 concluding anything.
                                  `migrations` is "unknown" when the alembic_version table is
                                  absent (e.g. a create_all-bootstrapped DB) — informational,
                                  never a readiness failure.
