@@ -184,7 +184,7 @@ describe("AccountSheet", () => {
     render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "producer", producer_id: "p1", producer_status: "pending", producer_kind: "producer" }} />);
     expect(linkPaths()).toEqual(["/my-orders", "/favorites", "/producer/dashboard", "/settings"]);
     expect(screen.getByRole("link", { name: "account.sheet.join_status" })).toHaveAttribute("href", "/producer/dashboard");
-    expect(screen.queryByText("account.sheet.manage_business")).not.toBeInTheDocument();
+    expect(screen.queryByText("sweep_tail.event_new.crumb_dashboard")).not.toBeInTheDocument();
     expect(screen.queryByText("account.sheet.add_business")).not.toBeInTheDocument();
   });
 
@@ -192,7 +192,7 @@ describe("AccountSheet", () => {
     gate.ordersOn = true;
     render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "producer", producer_id: "p1", producer_status: "approved", producer_kind: "producer" }} />);
     expect(linkPaths()).toEqual(["/producer/dashboard", "/my-orders", "/favorites", "/settings"]);
-    expect(screen.getByRole("link", { name: "account.sheet.manage_business" })).toHaveAttribute("href", "/producer/dashboard");
+    expect(screen.getByRole("link", { name: "sweep_tail.event_new.crumb_dashboard" })).toHaveAttribute("href", "/producer/dashboard");
     expect(screen.getByRole("link", { name: "my_orders.title_business" })).toBeInTheDocument();
   });
 
@@ -200,7 +200,7 @@ describe("AccountSheet", () => {
     "keeps the safe existing dashboard label for %s/%s", (producer_status, producer_kind) => {
       render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "producer", producer_id: "p1", producer_status, producer_kind }} />);
       expect(screen.getByRole("link", { name: "account.menu.dashboard" })).toBeInTheDocument();
-      expect(screen.queryByText("account.sheet.manage_business")).not.toBeInTheDocument();
+      expect(screen.queryByText("sweep_tail.event_new.crumb_dashboard")).not.toBeInTheDocument();
       expect(screen.queryByText("account.sheet.join_status")).not.toBeInTheDocument();
     },
   );

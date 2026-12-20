@@ -365,7 +365,7 @@ export const NAV_ITEMS = Object.freeze([
       accountSheet: {
         labelKey: "account.menu.dashboard",
         pendingBusinessLabelKey: "account.sheet.join_status",
-        approvedBusinessLabelKey: "account.sheet.manage_business",
+        approvedBusinessLabelKey: "sweep_tail.event_new.crumb_dashboard",
         audience: "producer",
       },
     },
