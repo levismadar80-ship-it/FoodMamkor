@@ -4,7 +4,8 @@ Purpose:  «הלקוחות שלכם» — who ordered from a business through th
           row per customer: the name on their latest order, the phone, how many
           orders, what they came to, and when the last one was. The business
           downloads it as CSV. Also how many orders one phone has placed, for
-          the «לקוח חוזר» tag on each order card (customer_order_counts).
+          the «לקוח חוזר» tag on each order card (customer_order_counts),
+          and in the business's new-order email (orders_so_far).
 Touches:  DB read only (product_orders, producer_customer_notes).
 Does NOT: count an order the business never took — declined, expired, or
           cancelled (CUSTOMER_EXCLUDED_STATUSES). Does NOT join users: a guest
@@ -15,7 +16,8 @@ Related:  app/routers/product_order_business.py (GET …/customers);
           frontend/components/dashboard/orders/OrderCustomersCard.jsx
 History:  MEH-3561 (creation); MEH-4038 (each row carries the business's note);
           Refs MEH-3962 (9/12/2026, Cake it: the sum per customer, and the
-          count per phone on the order card)
+          count per phone on the order card); Refs MEH-3962 (21/12/2026,
+          the same tag in the new-order email, orders_so_far)
 """
 
 from collections.abc import Iterable
@@ -134,3 +136,24 @@ def customer_order_counts(
         .all()
     )
     return {str(phone): int(count) for phone, count in rows}
+
+
+def orders_so_far(db: Session, order: ProductOrder) -> int:
+    """How many orders this order's phone has placed with the business, up to
+    and including this one, counted as the order card counts them
+    (customer_order_counts). The new-order email names a returning customer
+    with it. Orders placed after this one are left out, so a mail that goes
+    out late (Shabbat hold, retry) says what was true when the order came in."""
+    phone = str(order.customer_phone or "")
+    if not phone:
+        return 0
+    count = (
+        db.query(func.count(ProductOrder.id))
+        .filter(
+            *_customer_orders_filter(order.producer_id),
+            ProductOrder.customer_phone == phone,
+            ProductOrder.created_at <= order.created_at,
+        )
+        .scalar()
+    )
+    return int(count or 0)
