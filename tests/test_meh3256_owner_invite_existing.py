@@ -13,6 +13,7 @@ from conftest import auth_header, make_user
 from app.models import Producer, User
 from app.routers import producer_owner_invite_existing as poe
 from test_producer_owner_invite import _row, approved, invite, own
+from app.api_errors import detail_text
 
 CODE_URL = "/auth/owner-invite/email-code-existing"
 ACCEPT_URL = "/auth/owner-invite/accept-existing"
@@ -127,7 +128,7 @@ def test_account_with_a_business_is_refused(client, db):
     owner = own(db, other, email="has-one@example.com")
     r = client.post(CODE_URL, json={"token": token}, headers=auth_header(owner))
     assert r.status_code == 409
-    assert "כבר יש בית עסק" in r.json()["detail"]
+    assert "כבר יש בית עסק" in detail_text(r.json()["detail"])
 
 
 def test_unverified_and_anonymous_are_refused(client, db):
@@ -311,7 +312,7 @@ def test_grower_page_without_the_flag_is_422_and_nothing_is_spent(client, db):
     code = _arm(client, token, user)[2]
     r = _accept(client, token, user, code)
     assert r.status_code == 422, r.text
-    assert r.json()["detail"] == "יש לאשר את הצהרת המגדל כדי להמשיך"
+    assert detail_text(r.json()["detail"]) == "יש לאשר את הצהרת המגדל כדי להמשיך"
     row = _row(db, producer)
     assert row.owner_invite_accepted_at is None
     assert row.owner_invite_code_attempts in (None, 0)

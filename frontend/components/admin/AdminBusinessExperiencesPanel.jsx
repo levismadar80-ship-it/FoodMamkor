@@ -136,6 +136,9 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
  */
 function PanelAction({ producerId, hasOwner, open, setOpen, onSaved }) {
   const t = useTranslations("admin.business_experiences");
+  // One home for this sentence: the same text the server sends with
+  // `admin_experience_needs_owner` (MEH-1943), not a copy under this namespace.
+  const tApi = useTranslations("error.api");
   if (open !== null) {
     return (
       <ExperienceForm
@@ -153,7 +156,7 @@ function PanelAction({ producerId, hasOwner, open, setOpen, onSaved }) {
   if (hasOwner !== true) {
     return (
       <p className="text-sm text-text-muted" data-testid="admin-business-experiences-no-owner">
-        {t("no_owner")}
+        {tApi("admin_experience_needs_owner")}
       </p>
     );
   }

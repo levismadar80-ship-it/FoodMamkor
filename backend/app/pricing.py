@@ -132,6 +132,9 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
 # 122,833 ₪ in force from 1/1/2026: the Tax Authority's VAT amounts table
 # (gov.il/he/departments/general/vat-rate-amount-new, read 21/11/2026). The
 # amount is updated every January; update the amount AND the year together.
+# MEH-4406: nobody has to remember it. LEGACY(2027-01-31, MEH-4406): the
+# 2027 amount replaces this one; from 1/2/2027 scripts/checks/legacy-expiry-check.sh
+# fails CI until it does, and the new date moves the marker a year on.
 # The admin screen shows the year next to it, so a stale amount is visible.
 # frontend/lib/pricing-calculator.js holds the same two values for the pricing
 # calculator (MEH-3739); frontend/__tests__/PricingCeilingSync.test.js fails

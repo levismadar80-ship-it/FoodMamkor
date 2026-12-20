@@ -15,16 +15,20 @@ on:
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
+    - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | monthly | quarterly | ai_golden"
+        description: "weekly | monthly | quarterly | ai_golden | ready_not_queued"
         required: true
         default: weekly
 
 permissions:
   contents: read
   issues: write
+  pull-requests: read
+  checks: read
+  statuses: read
 
 # A dispatch and a cron of the same job never run side by side, so two runs
 # cannot both miss the open issue and open two.
@@ -33,6 +37,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # MEH-4440 (Topaz 19/12): a PR that is green but never got the merge-queue
+  # label sits forever (6737). Mergify does not queue unlabeled PRs on
+  # purpose (do-not-merge, held work), so this only LISTS them once a day.
+  ready_not_queued:
+    name: Green PRs not in the merge queue
+    if: github.event.schedule == '17 5 * * *' || inputs.job == 'ready_not_queued'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: List them in one issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prs = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', base: 'staging', per_page: 100 });
+            const skip = new Set(['merge-queue', 'do-not-merge', 'queued']);
+            const rows = [];
+            for (const pr of prs) {
+              if (pr.draft || pr.labels.some((l) => skip.has(l.name))) continue;
+              const runs = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: pr.head.sha, per_page: 100 });
+              const gate = runs.filter((r) => /^(CI gate \(required\)|Deploy gate \(required\)|Repo guards)$/.test(r.name));
+              if (gate.length < 3 || gate.some((r) => r.conclusion !== 'success')) continue;
+              rows.push(`- #${pr.number} ${pr.title}`);
+            }
+            const title = 'PR ירוקים שלא נכנסו לתור';
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (!rows.length) {
+              if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed' });
+              return;
+            }
+            const body = ['ה-PR האלה ירוקים (CI, Deploy, Repo guards) ובלי התווית merge-queue. כל אחד: להוסיף merge-queue, או do-not-merge עם הסיבה.', '', ...rows].join('\n');
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
   weekly:
     name: Weekly maintenance
     if: github.event.schedule == '40 4 * * 1' || inputs.job == 'weekly'
