@@ -22,6 +22,8 @@ POST /chat	the site assistant answers visitors; rate limited, AI fail-open
 POST /cities/match	autocomplete on public forms; reads only
 POST /contact	the public contact form; stores the message for the admin; 5/hour per IP
 POST /delivery-waitlist/host-confirm	the e-mailed host token is the credential
+POST /cart-reminders/unsubscribe	the buyer stops the cart reminder from the email's page; the e-mailed token is the credential; 20/hour per IP (Refs MEH-4069)
+POST /cart-reminders/unsubscribe/one-click	RFC 8058 one-click stop of the cart reminder from the mail client; the token is the credential (Refs MEH-4069)
 POST /delivery-waitlist/unsubscribe	the e-mailed token is the credential
 POST /events/{event_id}/registrations	guests sign up to an event without an account
 POST /experiences/validate	checks a workshop form while it is filled in; stores nothing; spends AI budget with only a per-IP cap (30/hour), no site-wide cap

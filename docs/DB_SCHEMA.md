@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-94 tables, 1163 columns.
+96 tables, 1174 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -31,6 +31,7 @@
 | `billable_events` | 13 | producers |
 | `business_billing` | 7 | producers |
 | `business_push_subscriptions` | 7 | producers, users |
+| `cart_reminder_consents` | 4 | users |
 | `catalog_connections` | 15 | producers, users |
 | `catalog_sync_runs` | 12 | catalog_connections |
 | `categories` | 6 | — |
@@ -106,6 +107,7 @@
 | `rescue_typical_items` | 6 | producers |
 | `retired_slugs` | 4 | producers |
 | `review_photos` | 7 | producer_reviews |
+| `saved_carts` | 7 | producers, users |
 | `saved_items` | 5 | users |
 | `search_queries` | 4 | — |
 | `share_links` | 7 | producers, users |
@@ -318,6 +320,15 @@
 
 - `ix_business_push_subscriptions_producer_id` (producer_id)
 - `ix_business_push_subscriptions_user_id` (user_id)
+
+### `cart_reminder_consents`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `user_id` | `UUID` | NOT NULL |  | PK<br>FK → `users.id` ON DELETE CASCADE | identity |
+| `consent_version` | `VARCHAR(40)` | NOT NULL |  |  | identity |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | identity |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | identity |
 
 ### `catalog_connections`
 
@@ -2387,6 +2398,27 @@
 **Indexes**
 
 - `ix_review_photos_review_id` (review_id)
+
+### `saved_carts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | orders |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
+| `picks` | `JSONB` | NOT NULL |  |  | orders |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `reminded_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+
+**UNIQUE**
+
+- `uq_saved_carts_user_producer`: (user_id, producer_id)
+
+**Indexes**
+
+- `ix_saved_carts_producer_id` (producer_id)
+- `ix_saved_carts_updated_at` (updated_at)
 
 ### `saved_items`
 
