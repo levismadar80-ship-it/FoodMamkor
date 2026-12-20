@@ -1,6 +1,6 @@
 # lighthouse-pr-budget — a warn-only Lighthouse budget on the PR's own build (Sapir 20/12)
 
-State: **pending**. `.github/**` is denied to agent sessions; the Chrome keeper (or Sapir) applies it on this PR's branch and the PR moves the register row to `applied`.
+State: **applied** (20/12, by the Chrome keeper on PR #6976, commit a2702d1; e2e.yml matched the prepared sha256 97b8ec07…aff2bd).
 
 ## Why
 The Lighthouse budget (MEH-2749, `scripts/checks/lighthouserc.cjs`) runs only after a deploy, on production, so a heavier page is found after release. Sapir asked for a warn-only check before merge and chose (20/12, decision card) to measure the PR's own build, reusing the existing config, not the Vercel preview: a preview needs the protection-bypass secret, and Lighthouse would send it to every third-party host the page loads (the config's header explains this).
