@@ -69,10 +69,13 @@ export const GROUP_PHOTO = Object.freeze({
 
 /**
  * The home category tiles: one per group the chip row offers, in its order.
- * @param {Array<{key: string, dbCategory?: {slug?: string}, glyphSlug?: string, iconSlug?: string}>} row
+ * @param {Array<{key: string, ids?: Array<string|number>, dbCategory?: {slug?: string}, glyphSlug?: string, iconSlug?: string}>} row
  *   categoryGroupRow's output (via useCategoryChips().row).
  * @param {Array<{key: string, label: string}>} chips  useCategoryChips().chips (for the names).
- * @returns {Array<{key: string, label: string, image: string|null, glyphSource: any}>}
+ * @returns {Array<{key: string, label: string, image: string|null, glyphSource: any, href: string, categoryIds: string[]}>}
+ *   href — the category page (ADR-046 row 5, Sapir 12/12: a tile opens it, as
+ *   it did up to v1.5.46): /producers with the group's category ids, the
+ *   query /producers' own chips read (ProducersClient.jsx getAll("category")).
  */
 export function categoryTiles(row, chips) {
   const labels = new Map(chips.map((c) => [c.key, c.label]));
@@ -81,11 +84,40 @@ export function categoryTiles(row, chips) {
     const image = Object.hasOwn(GROUP_PHOTO, g.key)
       ? GROUP_PHOTO[/** @type {keyof typeof GROUP_PHOTO} */ (g.key)]
       : (slug && PHOTO_BY_SLUG[slug]) || null;
+    const categoryIds = (g.ids ?? []).map(String);
     return {
       key: g.key,
+      categoryIds,
       label: labels.get(g.key) ?? g.key,
       image,
       glyphSource: g.dbCategory ?? g.glyphSlug ?? g.iconSlug ?? "",
+      href: `/producers?${categoryIds.map((id) => `category=${encodeURIComponent(id)}`).join("&")}`,
     };
   });
+}
+
+// Sapir 13/12 (Fiverr / Airbnb show suggestions before the first letter): the
+// categories the search offers when it is focused and still empty. Fixed
+// order, Sapir's tile order above (MEH-2441), never search logs: MEH-3257
+// removed «popular searches» because one IP could steer them.
+export const POPULAR_SEARCH_COUNT = 5;
+
+/**
+ * The first POPULAR_SEARCH_COUNT categories of CATEGORY_CARDS that exist in
+ * the DB list, as the DB rows themselves.
+ * @template {{ slug?: string | null }} C
+ * @param {C[] | null | undefined} categories
+ * @returns {C[]}
+ */
+export function popularSearchCategories(categories) {
+  if (!Array.isArray(categories) || categories.length === 0) return [];
+  const bySlug = new Map(categories.filter((c) => c?.slug).map((c) => [c.slug, c]));
+  /** @type {C[]} */
+  const out = [];
+  for (const card of CATEGORY_CARDS) {
+    const c = bySlug.get(card.slug);
+    if (c) out.push(c);
+    if (out.length === POPULAR_SEARCH_COUNT) break;
+  }
+  return out;
 }

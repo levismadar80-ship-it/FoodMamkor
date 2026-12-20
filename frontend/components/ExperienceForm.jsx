@@ -42,6 +42,7 @@ import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -56,6 +57,7 @@ import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draf
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -381,7 +383,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       const detail = err?.response?.data?.detail;
       setFieldErrors((errs) => ({
         ...errs,
-        image_url: typeof detail === "string" && detail ? detail : t("error_image_upload"),
+        image_url: detailToMessage(detail) || t("error_image_upload"),
       }));
     } finally {
       setUploading(false);
@@ -550,6 +552,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       />
 
       <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
+        {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
         <Textarea
           id="experience-description"
           aria-required={true}
@@ -638,7 +641,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 (CI reviewer, PR #2814.) */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={form.image_url}
+              src={optimizeCloudinary(form.image_url, { width: 320 })}
               alt={t("field_image")}
               className="w-24 h-24 object-cover rounded-sm border border-border"
             />
@@ -710,14 +713,15 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       />
       {!form.is_course && !form.by_arrangement && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input
+          <DateField
+            size="md"
             id="experience-date"
             label={t("field_date")}
-            type="date"
             value={form.event_date}
-            onChange={setField("event_date")}
+            onChange={(v) => setField("event_date")({ target: { value: v } })}
             required
-            error={fieldErrors.event_date}
+            helperText={fieldErrors.event_date}
+            invalid={Boolean(fieldErrors.event_date)}
           />
           <TimeOfDaySelect label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
         </div>
@@ -818,7 +822,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
         >
           {LOCATION_TYPE_KEYS.map((lt, i) => (
-            <button
+            <Pressable
               key={lt.value}
               id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
               type="button"
@@ -831,7 +835,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               }`}
             >
               {t(lt.labelKey)}
-            </button>
+            </Pressable>
           ))}
         </div>
         {fieldErrors.location_type && (
@@ -936,6 +940,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </div>
 
       <Field id="experience-requirements" label={t("field_requirements")}>
+        {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
         <Textarea inline size="sm"
           id="experience-requirements"
           value={form.requirements}

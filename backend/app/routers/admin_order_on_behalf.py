@@ -8,16 +8,19 @@ Touches:  producer_order_settings (enabled; the row is created if missing),
           producer_order_windows (whole-week replace, when sent), products
           (is_orderable on priced, non-draft products); the admin audit log
           (the consent and the switch are recorded on the audit row).
-Does NOT: Set the business number, the lead time or any other setting — those
-          stay the owner's (PUT /producers/me/order-settings). Does NOT open a
-          product without a price, nor touch a draft. Does NOT add a consent
+Does NOT: Change a saved business number, the lead time or any other
+          setting — those stay the owner's (PUT /producers/me/order-settings).
+          It writes the number the owner gave only when none is saved.
+          Does NOT open a product without a price, nor touch a draft. Does NOT add a consent
           column: who and when are on the audit row (MEH-3306), as MEH-3873.
 Related:  routers/product_orders.py (flag gate, the settings row),
           routers/product_order_offer.py replace_week (the owner's week write),
           services/product_order_menu.py takes_orders (what "on" needs),
           schemas/admin_on_behalf.py AdminOrdersOnBehalfIn.
 History:  MEH-4022 (creation — 29/11: Irit Avivi agreed by phone; the owner
-          setup took 50 minutes on the phone and did not finish).
+          setup took 50 minutes on the phone and did not finish);
+          follow-up 14/12 (the number the owner gave, when none is saved:
+          5 of 34 live businesses took site orders).
 """
 
 from typing import Any
@@ -45,7 +48,8 @@ from app.services.product_order_menu import windows
 router = APIRouter(prefix="/admin", tags=["product-orders"])
 
 # MEH-3216: the order form shows the seller's number, so "on" needs one. The
-# owner types it on her dashboard; the admin route does not take it.
+# owner types it on her dashboard; the admin route takes one only while none
+# is saved (14/12), and never changes a saved one.
 NEEDS_BUSINESS_ID_DETAIL = api_error_detail(  # MEH-1943
     "orders_on_behalf_needs_business_id",
     "לבית העסק עוד אין מספר עוסק שמור, ולכן אי אפשר להדליק הזמנות. "
@@ -64,7 +68,11 @@ def _owned_products(db: Session, producer_id: UUID) -> list[Product]:
     # MEH-2312: a draft is not the business's product yet.
     return (
         db.query(Product)
-        .filter(Product.producer_id == producer_id, Product.is_draft.is_(False))
+        .filter(
+            Product.producer_id == producer_id,
+            Product.is_draft.is_(False),
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
+        )
         .all()
     )
 
@@ -117,7 +125,12 @@ def put_orders_on_behalf(
     a refusal (no business number) writes nothing at all."""
     _require_business(db, producer_id)
     current = _settings_row(db, producer_id)
-    if body.enabled and not (current is not None and current.business_id_number):
+    saved_number = current is not None and bool(current.business_id_number)
+    # 14/12: the number the owner gave counts, but only fills an empty one.
+    # DO NOT overwrite a saved number from here — it is shown to buyers as the
+    # seller's (§14ג) and the owner owns it (PUT /producers/me/order-settings).
+    new_number = None if saved_number else body.business_id_number
+    if body.enabled and not (saved_number or new_number):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=NEEDS_BUSINESS_ID_DETAIL
         )
@@ -130,6 +143,8 @@ def put_orders_on_behalf(
                 product.is_orderable = True  # type: ignore[assignment]
                 opened += 1
     row = _settings_row_for_write(db, producer_id)
+    if new_number and not row.business_id_number:  # re-read: owner may have saved one
+        row.business_id_number = new_number  # type: ignore[assignment]
     row.enabled = body.enabled  # type: ignore[assignment]
     db.commit()
     # MEH-3306 keeps only bools/ints/codes: who and when are the row itself.
@@ -139,6 +154,7 @@ def put_orders_on_behalf(
             "owner_consent": True,
             "enabled": body.enabled,
             "opened_products": opened,
+            "business_id_set": bool(new_number),
         },
     )
     return _state(db, producer_id)

@@ -82,7 +82,7 @@ describe("the link", () => {
 
 describe("one approved headline per status", () => {
   const cases = [
-    ["pending", "הבקשה נשלחה. \u2068המאפייה של רותי\u2069 יאשרו בקרוב."],
+    ["pending", "הבקשה נשלחה אל \u2068המאפייה של רותי\u2069 ומחכה לאישור."],
     ["confirmed", "ההזמנה אושרה"],
     ["ready", "ההזמנה מוכנה לאיסוף"],
     ["declined", "בית העסק לא יכול למלא את ההזמנה הזאת."],
@@ -149,14 +149,20 @@ describe("what each status shows", () => {
     },
   );
 
+  it("an invalid legacy ready delivery does not claim it is ready for pickup", () => {
+    show(order({ status: "ready", fulfilment: "delivery" }));
+    expect(screen.getByTestId("order-headline").textContent).toBe("ההזמנה אושרה");
+  });
+
   it("confirmed pickup: when and where, the code with its line, what to pay", () => {
     show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", final_total_agorot: 5600 }));
     const when = screen.getByTestId("order-when").textContent;
     expect(when.startsWith("איסוף ב")).toBe(true);
+    expect(screen.getByTestId("order-confirmed-pickup").textContent).toMatch(/גם בלי הודעה נוספת/);
     expect(when).toContain("09:00");
     expect(when.endsWith(" · \u2068הרצל 12, רחובות\u2069")).toBe(true);
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
-    expect(screen.getByText("אומרים את הקוד באיסוף")).toBeTruthy();
+    expect(screen.getByText("את הקוד אומרים לבית העסק באיסוף")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
   });
 
@@ -262,6 +268,10 @@ describe("acting on the order", () => {
     const onChange = vi.fn();
     show(order({ status: "change_proposed", proposal }), onChange);
     expect(screen.getByTestId("order-headline").textContent).toBe("בית העסק מציע שינוי");
+    expect(screen.getByTestId("order-proposal-pending").textContent).toMatch(/עדיין לא אושרה/);
+    expect(screen.getByTestId("order-proposed-time").textContent).toMatch(/^איסוף מוצע:/);
+    expect(screen.queryByTestId("order-when")).toBeNull();
+    expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
     expect(screen.getByText("נשארה חלה אחת")).toBeTruthy();
     expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50 ₪"]);
     expect(screen.queryByTestId("order-cancel")).toBeNull(); // the proposal carries its own
@@ -295,6 +305,19 @@ describe("the page around it", () => {
     await act(async () => mount(`#t=${TOKEN}`));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status", { token: TOKEN }, { _noAuth: true });
     expect(screen.getByTestId("order-headline")).toBeTruthy();
+  });
+
+  it("reads the ready-only navigation address through the actual status response parser", async () => {
+    api.post.mockResolvedValue({ data: order({
+      status: "ready", pickup_address: "המכולת, רחובות",
+      pickup_navigation_address: "הרצל 12, רחובות",
+    }) });
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(screen.getByTestId("order-headline").textContent).toBe(he.order_status.ready);
+    const nav = screen.getByTestId("order-nav");
+    const links = Array.from(nav.querySelectorAll("a")).map((a) => decodeURIComponent(a.href));
+    expect(links.some((href) => href.includes("הרצל"))).toBe(true);
+    expect(links.every((href) => !href.includes(TOKEN))).toBe(true);
   });
 
   // MEH-4543 (pilot 10/12): `#t=` is no element, so Next keeps the order

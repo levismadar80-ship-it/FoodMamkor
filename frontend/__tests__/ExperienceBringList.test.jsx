@@ -2,7 +2,7 @@
  * «מה להביא» on the experience page: the host's free text becomes a checklist.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -50,7 +50,7 @@ async function renderWith(extra) {
       <ExperienceDetailClient />
     </NextIntlClientProvider>,
   );
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
+  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
 }
 
 describe("experience page — «מה להביא»", () => {

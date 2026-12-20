@@ -10,6 +10,8 @@ Related:  backend/app/services/product_order_outbox.py (on_status, _compose),
 History:  MEH-4066 (creation)
 """
 
+import re
+
 from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
 from app.services.email_layout import text_to_html
@@ -87,12 +89,14 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
     assert outcome_of(db, row) == ("sent", None, 0)
     to, subject, body, _ = wire.mail[0]
     assert to == "items-4066@example.com"
-    assert subject == f"ההזמנה נשלחה ל{shop.producer.name}"
+    assert subject == f"ההזמנה נשלחה אל {shop.producer.name}"
     assert body.startswith(
-        f"ההזמנה שלכם נשלחה ל{shop.producer.name} ומחכה לאישור שלהם."
+        f"ההזמנה שלכם נשלחה אל {shop.producer.name} ומחכה לאישור שלהם."
     )
-    assert "מה הזמנתם:\n2 × חלה\n1 × עוגיות קראנץ׳ · קופסה של 12\n" in body
-    assert "לתשלום 56 ₪. התשלום נעשה ישירות מול בית העסק." in body
+    assert re.search(r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n", body)
+    # The time is still a request until the business answers (preview lane).
+    assert re.search(r"ביקשתם (איסוף|משלוח) ב", body)
+    assert "סכום לתשלום: 56 ₪. התשלום נעשה ישירות מול בית העסק, לא דרך האתר." in body
     # On its own line, so the email frame turns it into a button.
     assert "\nפרטי ההזמנה: http" in body and "/he/order/" in body
 
@@ -131,7 +135,7 @@ def test_the_confirmation_email_lists_each_item(db, monkeypatch):
     owe_now(db, order, "confirmed", "email")
     outbox.dispatch_due(db)
     body = wire.mail[0][2]
-    assert "מה הזמנתם:\n2 × חלה\n" in body
+    assert "מה הזמנתם:\n2 × חלה · " in body  # + the line price (13/12)
     assert "המוכר:" in body  # MEH-4008's seller line is still there
 
 
@@ -310,5 +314,5 @@ def test_the_business_preview_lists_the_received_email_and_not_the_closed_one(db
     assert ("received", "email") in rows
     assert ("closed_email", "email") not in rows  # MEH-4345: a fallback only
     assert rows[("received", "email")].startswith(
-        f"ההזמנה שלכם נשלחה ל{shop.producer.name}"
+        f"ההזמנה שלכם נשלחה אל {shop.producer.name}"
     )

@@ -63,6 +63,17 @@ describe("MEH-2567 · StatusPage", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  // MEH-2109: the phone chat launcher steps aside while the actions are on
+  // screen (ChatWidget watches [data-chat-hide]); it covered «לא לאשר» on the
+  // AI-app consent page. No actions → no mark, so the launcher stays.
+  it("the actions row asks the chat launcher to step aside; no actions, no mark", () => {
+    const { container, unmount } = render(<StatusPage title="x" primary={{ label: "שוב", onClick: () => {} }} />);
+    expect(container.querySelector("[data-chat-hide]")).toContainElement(screen.getByRole("button"));
+    unmount();
+    const bare = render(<StatusPage title="x" />);
+    expect(bare.container.querySelector("[data-chat-hide]")).toBeNull();
+  });
+
   it("the 404 page renders through it", () => {
     wrap(<NotFound />);
     expect(screen.getByTestId("status-page")).toHaveTextContent(he.errors.not_found.heading);

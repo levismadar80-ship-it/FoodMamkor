@@ -20,6 +20,7 @@ import { layoutSettled } from "./_layout-settled";
 {
   const path = "/events";
   const label = "אירועים";
+
   test(`footer «${label}» from the bottom of /about opens ${path} at the top`, async ({ page }) => {
     await page.route((u) => /\/api\/events\/upcoming\/?$/.test(u.pathname), (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: "[{}]" })
@@ -29,9 +30,12 @@ import { layoutSettled } from "./_layout-settled";
     await footer.scrollIntoViewIfNeeded();
 
     // On a phone each footer group is a closed accordion row; on desktop the
-    // heading is plain text. Gated on the project, never on the element.
+    // heading is plain text. Gated on the project, never on the element, and
+    // in the `!== "desktop"` form (MEH-1590, 07-gps-button.spec.ts): the
+    // `=== "mobile"` form skipped the accordion on webkit-iphone13, also a
+    // phone, so the link stayed folded and the iPhone run failed on it.
     // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project name, which the product cannot move; desktop has no accordion button
-    if (test.info().project.name === "mobile") await footer.getByRole("button", { name: "גלו" }).click();
+    if (test.info().project.name !== "desktop") await footer.getByRole("button", { name: "גלו" }).click();
 
     const link = footer.getByRole("link", { name: label, exact: true });
     await expect(link).toBeVisible({ timeout: 15_000 });
