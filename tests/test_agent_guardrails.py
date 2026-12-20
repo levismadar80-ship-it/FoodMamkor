@@ -27,6 +27,8 @@ GUARD = Path(
     or REPO / ".claude" / "hooks" / "agent_guardrails.py"
 )
 INSTALL = REPO / ".claude" / "hooks" / "install_thread_settings.py"
+# The banned phrases the CI guards read; the gate must read the same file.
+PHRASES = REPO / "scripts" / "checks" / "outreach-banned-phrases.txt"
 
 CLEAN = (
     "שלום, ראיתי את העמוד שלכם ושמחה לספר שהכנו לכם עמוד במהמקור. אשמח לשמוע מה דעתכם."
@@ -73,6 +75,7 @@ def _env(tmp: Path, session: str = SID) -> dict:
     env = dict(os.environ)
     env["AGENT_GUARD_DIR"] = str(tmp)
     env["CLAUDE_CODE_SESSION_ID"] = session
+    env.setdefault("AGENT_GUARD_PHRASES", str(PHRASES))
     return env
 
 
@@ -184,6 +187,51 @@ def test_lint_flags_each_rule(guard: Path, text: str, needle: str) -> None:
     r = run(guard, "lint", stdin=text)
     assert r.returncode == 1
     assert needle in r.stdout
+
+
+def _phrase_rows() -> list[tuple[str, str]]:
+    rows = []
+    for line in PHRASES.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#") and "\t" in line:
+            rule_id, pattern = line.split("\t", 1)
+            rows.append((rule_id, pattern.split("|")[0].replace("?", "").replace("\\b", "")))
+    return rows
+
+
+@pytest.mark.parametrize(("rule_id", "phrase"), _phrase_rows())
+def test_lint_flags_every_phrase_the_ci_guards_ban(
+    guard: Path, rule_id: str, phrase: str
+) -> None:
+    # Sapir 20/12/2026: the send gate checks the same list CI reads, so a
+    # phrase added to the file is refused at send time with no code change.
+    r = run(guard, "lint", stdin=f"היי דנה, {phrase} ושאר העמוד נשאר כמו שהוא")
+    assert r.returncode == 1, (rule_id, r.stdout)
+    assert f"banned phrase [{rule_id}]" in r.stdout
+
+
+def test_the_phrase_list_feeds_both_ci_guards() -> None:
+    ids = [rule_id for rule_id, _ in _phrase_rows()]
+    assert any(i.startswith("fee-") for i in ids)  # fee-promise-guard.sh
+    assert any(not i.startswith("fee-") for i in ids)  # outreach-wording-guard.sh
+    for guard_sh in ("outreach-wording-guard.sh", "fee-promise-guard.sh"):
+        assert "outreach-banned-phrases.txt" in (
+            REPO / "scripts" / "checks" / guard_sh
+        ).read_text(encoding="utf-8")
+
+
+def test_missing_phrase_list_fails_closed(guard: Path) -> None:
+    env = _env(guard)
+    env["AGENT_GUARD_PHRASES"] = str(guard / "no-such-file.txt")
+    r = subprocess.run(
+        [sys.executable, str(GUARD), "lint"],
+        input=CLEAN,
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert r.returncode == 1
+    assert "banned-phrase list missing" in r.stdout
 
 
 def test_lint_passes_clean_text_and_its_carve_outs(guard: Path) -> None:

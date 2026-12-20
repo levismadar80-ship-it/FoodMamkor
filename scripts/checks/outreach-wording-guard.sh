@@ -41,7 +41,14 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BANNED='וכך יישאר|אם לא מתאים|בתקופת ההשקה|לא צריך לעשות כלום|לא מחייב|פרסומת|מחקתי|מחקנו|אמחק|אמחוק|נמחוק'
+# The phrases live in one file that the send gate reads too (MEH-4377
+# follow-up, 20/12/2026): every id there except the fee- ones.
+PHRASES="$ROOT/scripts/checks/outreach-banned-phrases.txt"
+BANNED="$(awk -F'\t' '!/^#/ && NF >= 2 && $1 !~ /^fee-/ { print $2 }' "$PHRASES" 2>/dev/null | paste -sd'|' -)"
+if [ -z "$BANNED" ]; then
+  echo "::error::outreach-wording-guard: no phrases read from $PHRASES; a scan for nothing is not a pass."
+  exit 1
+fi
 
 scan() {
   local found=0 f n line

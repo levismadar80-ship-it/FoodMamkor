@@ -34,7 +34,14 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PATTERN='בלי עמלות|ללא עמלות|אין עמלות|no commissions?\b|no transaction fees?\b|zero fees?\b|commission-free'
+# The phrases live in scripts/checks/outreach-banned-phrases.txt (the fee- ids),
+# which the send gate reads too (MEH-4377 follow-up, 20/12/2026).
+PHRASES="$ROOT/scripts/checks/outreach-banned-phrases.txt"
+PATTERN="$(awk -F'\t' '!/^#/ && NF >= 2 && $1 ~ /^fee-/ { print $2 }' "$PHRASES" 2>/dev/null | paste -sd'|' -)"
+if [ -z "$PATTERN" ]; then
+  echo "::error::fee-promise-guard: no fee- phrases read from $PHRASES; a scan for nothing is not a pass."
+  exit 1
+fi
 
 scan() {
   # Prints "path:line: text" for each finding; returns the count via stdout tail.
