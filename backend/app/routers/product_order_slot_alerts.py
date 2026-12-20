@@ -14,7 +14,7 @@ Related:  app/services/product_order_slot_alerts.py,
 History:  MEH-3216 follow-up (creation, 15/12/2026)
 """
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -27,6 +27,7 @@ from app.auth import get_current_user, require_verified_email
 from app.database import get_db
 from app.models.models import Producer, User
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
+from app.models.utc_datetime import as_utc
 from app.rate_limit import limiter
 from app.routers.product_orders import require_product_orders_enabled
 from app.schemas.product_order_offer import Fulfilment
@@ -51,15 +52,14 @@ CAP_DETAIL = api_error_detail(
 )
 
 
-def _alert_naive_utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        return value
-    return value.astimezone(UTC).replace(tzinfo=None)
+def _alert_utc(value: datetime) -> datetime:
+    # MEH-4443 C3: Slot.start is aware UTC; a naive body value is taken as UTC.
+    return as_utc(value)
 
 
 def _alert_key(body: SlotAlertIn) -> alerts.SlotKey:
     return (
-        _alert_naive_utc(body.start),
+        _alert_utc(body.start),
         body.fulfilment,
         str(body.location_id or ""),
         body.zone_name or "",
@@ -91,7 +91,7 @@ def get_my_slot_alerts(
     return {
         "alerts": [
             {
-                "start": row.slot_start.replace(tzinfo=UTC),
+                "start": as_utc(row.slot_start),
                 "fulfilment": row.fulfilment,
                 "location_id": row.location_key or None,
                 "zone_name": row.zone_name or None,
