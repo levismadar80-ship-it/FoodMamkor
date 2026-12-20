@@ -7,7 +7,7 @@ MEH-4180) still counts at every place of its hour, and a business with no
 points is unchanged.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from app.models.catalog import ProducerLocation
 from app.services.order_places import NO_PLACE, SlotLoad, place_key
@@ -86,7 +86,7 @@ def test_without_points_the_cap_is_per_hour_as_before(client, db, flag_on, sent)
 def test_an_order_with_no_place_fills_the_hour_at_every_point(client, db, flag_on):
     shop, (a, b) = _shop(db, points=2, auto_confirm=False, auto_confirm_slot_cap=1)
     start = _second_hour(_pickup(client, shop))
-    when = datetime.fromisoformat(start.replace("Z", "+00:00")).replace(tzinfo=None)
+    when = datetime.fromisoformat(start.replace("Z", "+00:00"))
     stored_order(
         db, shop, slot_start=when, slot_end=when.replace(hour=(when.hour + 1) % 24)
     )
@@ -112,7 +112,7 @@ def test_auto_confirm_counts_at_the_orders_own_point(client, db, flag_on, sent):
 
 
 def test_slot_load_rules():
-    nine, ten = datetime(2026, 12, 4, 7), datetime(2026, 12, 4, 8)
+    nine, ten = datetime(2026, 12, 4, 7, tzinfo=UTC), datetime(2026, 12, 4, 8, tzinfo=UTC)
     a, b = place_key("a", None), place_key("b", None)
     north, south = place_key(None, "צפון"), place_key(None, "דרום")
     load = SlotLoad(
@@ -144,7 +144,7 @@ def test_the_listing_date_filter_counts_per_point(db):
     from app.services import order_date_filter
 
     shop, (a, b) = _shop(db, points=2, auto_confirm=False, auto_confirm_slot_cap=1)
-    when = datetime(2026, 12, 4, 7)
+    when = datetime(2026, 12, 4, 7, tzinfo=UTC)
     stored_order(
         db,
         shop,
@@ -153,7 +153,7 @@ def test_the_listing_date_filter_counts_per_point(db):
         pickup_location_id=a.id,
     )
     loads = order_date_filter._loads(
-        db, {shop.producer.id: 1}, datetime(2026, 12, 3, 22), datetime(2026, 12, 4, 22)
+        db, {shop.producer.id: 1}, datetime(2026, 12, 3, 22, tzinfo=UTC), datetime(2026, 12, 4, 22, tzinfo=UTC)
     )
     assert loads[shop.producer.id].taken(when, "pickup", place_key(a.id, None)) == 1
     assert loads[shop.producer.id].taken(when, "pickup", place_key(b.id, None)) == 0
