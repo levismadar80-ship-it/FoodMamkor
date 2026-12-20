@@ -856,6 +856,15 @@ GOOGLE_CLIENT_SECRET=your_google_secret
 APPLE_CLIENT_ID=com.mehamakor.app
 ```
 
+**Secret scanning (20/12/2026).** `scripts/checks/secret-scan-guard.sh` runs in
+Repo guards on every PR and staging push. It reads the lines the change adds and
+fails on a private key, a cloud or API token (AWS, GitHub, Anthropic, OpenAI,
+Google, Stripe, Slack, Resend, Linear, Sentry, Cloudinary) or a database URL with
+a real password. It does not read history or the whole tree; GitHub's own secret
+scanning and push protection do that, from the repo's settings (Code
+security); their state is not visible from a Claude session, so check it there. A flagged key is treated as leaked: rotate it first.
+`--tree` scans every tracked file (0 findings in 7,058 files on 20/12).
+
 ### 11. Admin endpoint — הגנה כפולה
 
 ```python
