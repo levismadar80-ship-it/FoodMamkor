@@ -10350,7 +10350,7 @@
       "attended": "Came",
       "no_show": "Didn't come",
       "attendance_error": "Couldn't save. Try again.",
-      "session_group": "{date}, {time} · {count} signed up",
+      "session_group": "{date}, {time} · {count, plural, one {# signed up} other {# signed up}}",
       "interested": "Waiting for a date ({count})"
     },
     "cta": {
