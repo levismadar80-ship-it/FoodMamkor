@@ -37,6 +37,7 @@ PATTERNS = [
     ("GitHub fine-grained token", r"\bgithub_pat_[A-Za-z0-9_]{60,}"),
     ("Anthropic key", r"\bsk-ant-(?:api|admin|oat)\d{2}-[A-Za-z0-9_\-]{40,}"),
     ("OpenAI key", r"\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_\-]{40,}"),
+    ("OpenAI legacy key", r"\bsk-[A-Za-z0-9]{20}T3BlbkFJ[A-Za-z0-9]{20}\b"),
     ("Google API key", r"\bAIza[0-9A-Za-z_\-]{35}\b"),
     ("Stripe live key", r"\b(?:sk|rk)_live_[0-9A-Za-z]{20,}\b"),
     ("Slack token", r"\bxox[abprs]-[0-9A-Za-z\-]{10,}"),
@@ -71,6 +72,7 @@ def self_test():
         "AWS access key": j(["AKIA", "Q3EGRIYV2PLM7W5N"]),
         "GitHub token": j(["ghp_", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"]),
         "Anthropic key": j(["sk-ant-", "api03-", "Zq9" * 30]),
+        "OpenAI legacy key": j(["sk-", "Ab3dE6gH9jK2mN5pQ8sT", "T3Blbk", "FJ", "uV1wX4yZ7aB0cD3eF6gH"]),
         "Stripe live key": j(["sk_", "live_", "51HgT5kLmNqR8sV2wX4yZ6"]),
         "Resend key": j(["re_", "Ab12Cd34_", "Ef56Gh78Ij90Kl12Mn34"]),
         "database URL with a password": j(["postgresql://app:", "Tq8vLm2wXz9K", "@roundhouse.proxy.rlwy.net:5432/railway"]),
@@ -133,7 +135,7 @@ sys.exit(1 if found else 0)
 case "${1:-}" in
   --self-test) exec python3 -c "$PY" self-test ;;
   --tree)
-    git ls-files -z | xargs -0 python3 -c "$PY" tree
+    git -c core.quotePath=false ls-files -z | xargs -0 python3 -c "$PY" tree
     exit $? ;;
 esac
 
@@ -151,7 +153,7 @@ if [ -z "$BASE" ]; then
   exit 1
 fi
 
-if git diff --no-color -U1 --diff-filter=AMR "$BASE" HEAD | python3 -c "$PY" diff; then
+if git -c core.quotePath=false diff --no-color -U1 --diff-filter=AMR "$BASE" HEAD | python3 -c "$PY" diff; then
   echo "secret-scan-guard: OK — no added line looks like a credential (vs ${BASE:0:9})."
   exit 0
 fi
