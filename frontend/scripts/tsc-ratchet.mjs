@@ -9,10 +9,14 @@
 // Line numbers are not part of the key, so moving code does not fail.
 //
 //   node scripts/tsc-ratchet.mjs              compare (CI)
-//   node scripts/tsc-ratchet.mjs --update     rewrite the baseline (only to lower it)
+//   node scripts/tsc-ratchet.mjs --update     rewrite the baseline (refuses to raise it
+//                                             unless --allow-raise is also given)
 //   node scripts/tsc-ratchet.mjs --self-test  prove the comparator discriminates
 //
-// Run from frontend/.
+// Run from frontend/, after `npm ci` (its postinstall generates
+// lib/generated/api.zod.js; without it five manual specs report TS2307
+// instead of TS7016 and the counts differ from CI's). A renamed or moved file
+// is a new (file, code) key: run --update in the same PR.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -66,21 +70,40 @@ function writeBaseline(counts) {
   );
 }
 
+// A tsc run is trusted only when its exit status and its output agree:
+// 0 with no error lines, or 2 with at least one error line and EVERY error
+// line in `file(l,c): error TSxxxx` form. A crash, a kill, a config error
+// (`error TS5058` with no file) or an empty run is a failure, never "fewer
+// errors" — a null output must not read as the reassuring one.
+export function checkRun(status, output) {
+  const errLines = output.split("\n").map((l) => l.trim()).filter((l) => /(^|: )error TS\d+/.test(l));
+  const unparsed = errLines.filter((l) => !LINE.test(l));
+  if (unparsed.length) return `tsc printed errors the ratchet cannot key: ${unparsed[0]}`;
+  if (status === 0) return errLines.length ? "tsc exited 0 but printed errors" : null;
+  if (status === 2) return errLines.length ? null : "tsc exited 2 without reporting type errors";
+  return `tsc exited ${status}`;
+}
+
 function runTsc() {
+  let status = 0;
+  let out;
+  let err = "";
   try {
-    return execFileSync("npx", ["tsc", "--project", "tsconfig.e2e.json", "--noEmit", "--pretty", "false"], {
+    out = execFileSync("npx", ["tsc", "--project", "tsconfig.e2e.json", "--noEmit", "--pretty", "false"], {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     });
   } catch (e) {
-    // tsc exits 2 when it found errors; anything without parsable output is a real failure.
-    const out = `${e.stdout || ""}`;
-    if (!LINE.test(out.split("\n").find((l) => LINE.test(l)) || "")) {
-      process.stderr.write(out + (e.stderr || ""));
-      throw new Error("tsc failed without reporting type errors");
-    }
-    return out;
+    status = typeof e.status === "number" ? e.status : -1;
+    out = `${e.stdout || ""}`;
+    err = `${e.stderr || ""}`;
   }
+  const problem = checkRun(status, out);
+  if (problem) {
+    process.stderr.write(out + err);
+    throw new Error(problem);
+  }
+  return out;
 }
 
 function selfTest() {
@@ -95,6 +118,12 @@ function selfTest() {
     ["new error code fails", compare(base, newCode).rose.length === 1],
     ["fewer errors pass and are reported", compare(base, fewer).rose.length === 0 && compare(base, fewer).fell.length === 1],
     ["non-error lines ignored", parse("Found 2 errors.\n  e2e/x.ts:3 note").size === 0],
+    ["exit 2 with keyed errors is trusted", checkRun(2, "e2e/a.ts(1,1): error TS7006: x\n") === null],
+    ["clean exit 0 is trusted", checkRun(0, "") === null],
+    ["exit 2 with no output fails", checkRun(2, "") !== null],
+    ["killed tsc (exit 137) fails", checkRun(137, "e2e/a.ts(1,1): error TS7006: x\n") !== null],
+    ["config error without a file fails", checkRun(2, "error TS5058: The specified path does not exist\n") !== null],
+    ["exit 0 that printed errors fails", checkRun(0, "e2e/a.ts(1,1): error TS7006: x\n") !== null],
   ];
   let bad = 0;
   for (const [name, ok] of cases) {
@@ -108,6 +137,12 @@ if (process.argv.includes("--self-test")) selfTest();
 else {
   const current = parse(runTsc());
   if (process.argv.includes("--update")) {
+    const { rose } = compare(readBaseline(), current);
+    if (rose.length && !process.argv.includes("--allow-raise")) {
+      for (const r of rose) console.log(`would raise: ${r}`);
+      console.log("--update only lowers the baseline. A rename or move needs --allow-raise, and the PR says why.");
+      process.exit(1);
+    }
     writeBaseline(current);
     console.log(`baseline written: ${[...current.values()].reduce((a, b) => a + b, 0)} errors`);
   } else {
