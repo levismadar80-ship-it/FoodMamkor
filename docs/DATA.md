@@ -3229,7 +3229,7 @@ unless `as_typed`. Order (both endpoints): exact name, then a name that holds ev
 then a match in the description only. `can_add` is true only when the business takes site orders
 (`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
 priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
-tap adds it to the business's saved cart in the browser (`lib/search-cart.js`).
+tap adds it to the business's saved cart in the browser (`addToSavedCart` in `lib/order-cart-saved.js`), which the header badge and `/cart` read.
 
 **What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
 business the same way (`natural_search.search_condition`): every word on `name` ·
