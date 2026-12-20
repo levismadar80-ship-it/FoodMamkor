@@ -725,8 +725,7 @@ def _run_owner_tomorrow_job() -> None:
     "document-expiry-daily",
     cron_monitor_config(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
 )
-def _run_document_expiry_job() -> None:
-    """Fresh session per run; the service swallows its own errors."""
+def _run_document_expiry_job() -> None:  # the service opens its own session
     from app.services.document_expiry_email import run_document_expiry_job
 
     run_document_expiry_job()
@@ -1244,8 +1243,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=50 * 60,
     )
-    # MEH-4406: document expiry. A late fire past 09:00 sends nothing (the
-    # service checks the hour), so the grace is under an hour.
+    # MEH-4406: a fire past 09:00 sends nothing (hour check), so grace < 1 h.
     followup_scheduler.add_job(
         _run_document_expiry_job,
         CronTrigger.from_crontab(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
