@@ -3229,7 +3229,7 @@ unless `as_typed`. Order (both endpoints): exact name, then a name that holds ev
 then a match in the description only. `can_add` is true only when the business takes site orders
 (`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
 priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
-tap adds it to the business's saved cart in the browser (`lib/search-cart.js`).
+tap adds it to the business's saved cart in the browser (`addToSavedCart` in `lib/order-cart-saved.js`), which the header badge and `/cart` read.
 
 **What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
 business the same way (`natural_search.search_condition`): every word on `name` ·
@@ -3725,9 +3725,10 @@ GET/HEAD /health/readiness       public — 200 {"status":"ready","migrations":<
                                    db_init_pending           db_init_status == "initializing"
                                  A 503 here means the boot-time DB init (create_all + seed)
                                  failed or has not finished — NOT that the service is down.
-                                 The process is serving; it is not ready. MEH-1530 Chunk 2
-                                 points the Railway healthcheck here, so read the `reason`
-                                 before concluding anything.
+                                 The process is serving; it is not ready. Railway's deploy
+                                 healthcheck polls this path (`healthcheck` in
+                                 `.railway/railway.ts`), so read the `reason` before
+                                 concluding anything.
                                  `migrations` is "unknown" when the alembic_version table is
                                  absent (e.g. a create_all-bootstrapped DB) — informational,
                                  never a readiness failure.

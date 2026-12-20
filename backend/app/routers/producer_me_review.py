@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
+from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
@@ -159,7 +160,7 @@ def send_phone_otp(
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     if not producer.phone:
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
@@ -198,7 +199,7 @@ def confirm_phone_otp(
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     if producer.phone_verified:
         return {"detail": "הטלפון כבר מאומת"}
 
@@ -308,7 +309,7 @@ def request_kashrut_badge(
         )
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     existing = (
         db.query(KashrutBadgeRequest)
@@ -361,10 +362,7 @@ def set_kashrut_none(
     if not producer:
         # The one he.json key with these words (error.api); its name is the
         # route that added it first, the sentence is the same for any route.
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     certified = kashrut_current(
         producer.kashrut_verified_at,  # type: ignore[arg-type]
         producer.kashrut_expires_at,  # type: ignore[arg-type]
@@ -438,7 +436,7 @@ def get_review_invite_link(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     if producer.status != "approved":
         raise HTTPException(
             status_code=403,
@@ -504,7 +502,7 @@ def request_producer_review(
         .first()
     )
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     # MEH-2210: `rejected` is the second admitted status — the resubmit loop.
     # Fail-closed (MEH-1587 pattern): explicit membership, every other status
     # (draft / approved / inactive / anything unknown) stays 409.
@@ -628,7 +626,7 @@ def submit_for_review(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     if producer.status != "draft":
         raise HTTPException(

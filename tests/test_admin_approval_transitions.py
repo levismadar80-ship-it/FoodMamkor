@@ -534,7 +534,7 @@ def test_admin_put_refuses_status(client, db, monkeypatch, source, target):
     pid = producer.id
     resp = _put(client, pid, _admin(db), {"status": target, "name": "שם חדש לגמרי"})
     assert resp.status_code == 422, resp.text
-    assert "אישור" in resp.json()["detail"]
+    assert resp.json()["detail"]["code"] == "admin_business_status_edit_blocked"
     db.expire_all()
     after = db.query(Producer).filter(Producer.id == pid).one()
     # nothing in the body lands, not only the status
