@@ -84,5 +84,13 @@ def send_admin_pending_reminder(db: Session, *, now: datetime | None = None) -> 
     Kept under this name because the MEH-3147 job and its Sentry monitor call
     it. Returns how many lines the digest listed."""
     from app.services.admin_digest import send_morning_digest
+    from app.services.social_post_queue import israel_date_of, slide_overdue
 
+    # MEH-3327: a brand post nobody said «כן» to moves on before the digest
+    # lists today's post. A failure here never stops the digest.
+    try:
+        slide_overdue(db, today=israel_date_of(now))
+    except Exception:  # noqa: BLE001 — fail-open, logged with the trace
+        db.rollback()
+        logger.exception("[SOCIAL] sliding overdue posts failed")
     return send_morning_digest(db, now=now)
