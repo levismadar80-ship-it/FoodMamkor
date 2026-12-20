@@ -387,7 +387,7 @@ export default function ContactCard({ producer, isVacation }) {
   };
 
   return (
-    <div className="bg-surface rounded-lg p-6 border border-border" data-testid="contact-card">
+    <div className="bg-surface rounded-lg p-6 border border-border [container-type:inline-size]" data-testid="contact-card">
       <div className={isVacation ? "opacity-50 pointer-events-auto" : ""}>
         {/* MEH-1334: the "פתוח להזמנות" status line moved to the header meta
             line (3 states, one status home per page — revision-2 #2). */}
@@ -446,7 +446,7 @@ export default function ContactCard({ producer, isVacation }) {
                 ? "flex flex-col gap-1 mt-4"
                 // Preserve four tracks at normal size, but reflow when the
                 // 2.75rem circles no longer fit at enlarged text (MEH-4300).
-                : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(22%,2.75rem)),1fr))] gap-x-1 gap-y-3 mt-5"
+                : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(22%,2.75rem)),1fr))] gap-x-1 gap-y-3 mt-5 [overflow-wrap:anywhere]"
             }
             // MEH-3191: no list roles — a listitem role on an <a> replaces the
             // link role (axe aria-allowed-role), so a screen reader lost "link".

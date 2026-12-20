@@ -16,6 +16,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page"; // MEH-4615
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
@@ -171,6 +173,7 @@ export function HomeProducersGrid({
   afterFirstRow = null,
 }) {
   const t = useTranslations();
+  const intent = useIntentPrefetch(); // MEH-3748
   // MEH-2714: the card entrance plays on the first visit only (see route-memory).
   const skipReveal = useRevealSkip();
   // MEH-1418: attach Phosphor leading icons once (static config → stable ref).
@@ -405,6 +408,15 @@ export function HomeProducersGrid({
       <SectionHeading className="sr-only">
         {t("home.producers.heading")}
       </SectionHeading>
+      {/* MEH-4615 (#6747): «כל הקטגוריות», the Wolt «see all» beside the one
+          category row, and only with it. Server-rendered with the row. */}
+      {tiles.length > 0 && (
+        <div className="flex justify-end mb-3">
+          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            {t("producers.filters.category_all")}
+          </Link>
+        </div>
+      )}
 
 
       {/* MEH-2173 — "promoted + all": the flat 8-chip scroll row is replaced by

@@ -54,6 +54,7 @@ EXEMPT: dict[str, str] = {
     "producer_order_windows.zone_name": "same public zone name, on an ordering window (MEH-4157)",
     "product_orders.delivery_zone_name": "public zone name the order was for (MEH-4157)",
     "product_order_repeats.delivery_zone_name": "public zone name the repeat was for (MEH-4157)",
+    "product_order_slot_alerts.zone_name": "public zone name of the full time the alert waits for (MEH-3216)",
     "producers.owner_photo_url": "photo the business published",
     "producers.rejection_reason_code": "admin enum, no personal data",
     "producers.email_opt_outs": "owner-email categories a business stopped (enum list), no personal data",

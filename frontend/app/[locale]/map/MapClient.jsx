@@ -814,11 +814,13 @@ export default function MapPage({ initialChipGate = null }) {
   // Until that attempt has run, nothing is persisted, so the empty initial
   // selection cannot erase the stored one before it is read.
   const selectionRestoredRef = useRef(false);
-  const { loading: feedLoading } = feed;
+  const { loading: feedLoading, loadError: feedLoadError } = feed;
   const { filteredByCategory, selectedProducer } = filters;
   const { restoreSelection, selectedLocation } = sync;
   useEffect(() => {
-    if (selectionRestoredRef.current || feedLoading) return;
+    // Keep the one restoration attempt for an actual result, not a failed
+    // cursor walk. Retry can still reopen the business the visitor saved.
+    if (selectionRestoredRef.current || feedLoading || feedLoadError) return;
     selectionRestoredRef.current = true;
     const saved = readMapSelection();
     if (!saved) return;
@@ -833,7 +835,7 @@ export default function MapPage({ initialChipGate = null }) {
       ? null
       : (producer.locations || []).find((l) => String(l.id) === String(saved.locationId)) ?? null;
     restoreSelection(producer, location);
-  }, [feedLoading, filteredByCategory, restoreSelection]);
+  }, [feedLoading, feedLoadError, filteredByCategory, restoreSelection]);
 
   // Persist every later change; closing the card clears it. A pick that does
   // not move the map (no pin to fly to, or a marker already on screen) saves

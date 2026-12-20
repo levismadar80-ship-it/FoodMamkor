@@ -7,8 +7,12 @@
 #             - frontend/messages/*.json: a three-way merge by key
 #               (scripts/git-json-merge.mjs), so two branches that add
 #               different keys merge cleanly.
-#             - backend/openapi.json: kept from this branch during the merge,
-#               then regenerated from the merged backend. (lib/generated/ and
+#             - backend/openapi.json and the generated docs (DB_SCHEMA,
+#               ENVIRONMENT, JOBS, NOTIFICATIONS, ROUTE_ACCESS, MCP
+#               fingerprints, action map, server constants): kept from this
+#               branch during the merge, then regenerated from the merged code.
+#             - append-only registers (patch register, retention, columns):
+#               git's union driver keeps both sides. (lib/generated/ and
 #               the code index are not committed since MEH-4440.)
 #           A real conflict (code, or one message key with two values) stops
 #           the script with the list, as `git merge` does.
@@ -65,7 +69,23 @@ if true; then
     regen_failed+=("API chain: bash scripts/checks/openapi-codegen-drift-guard.sh --write (log /tmp/merge-staging-api.log)")
   fi
 fi
-regen_files=(backend/openapi.json)
+# MEH-4440 (19/12): the generated docs that merge=regen keeps, rebuilt the
+# way their tests and scripts write them.
+if UPDATE_DB_SCHEMA_DOC=1 UPDATE_ENV_MAP=1 UPDATE_JOBS_MAP=1 UPDATE_MCP_FINGERPRINTS=1 \
+  UPDATE_NOTIFICATIONS_MAP=1 UPDATE_ROUTE_ACCESS=1 "$PY" -m pytest -q -p no:cacheprovider \
+  tests/test_db_schema_doc.py tests/test_meh3598_env_map.py tests/test_meh3599_jobs_map.py \
+  tests/test_meh2109_mcp_contract.py tests/test_meh3594_notifications_map.py \
+  tests/test_meh4454_route_access_map.py >/tmp/merge-staging-docs.log 2>&1; then
+  echo "merge-staging: generated docs regenerated."
+else
+  regen_failed+=("generated docs: the UPDATE_* pytest run (log /tmp/merge-staging-docs.log)")
+fi
+if ! { PYTHONPATH=backend:. "$PY" scripts/release/action_map.py --write && PYTHONPATH=backend:. "$PY" scripts/shared_constants.py; } >/tmp/merge-staging-maps.log 2>&1; then
+  regen_failed+=("action map / shared constants (log /tmp/merge-staging-maps.log)")
+fi
+regen_files=(backend/openapi.json docs/DB_SCHEMA.md docs/ENVIRONMENT.md docs/JOBS.md
+  docs/NOTIFICATIONS.md docs/ROUTE_ACCESS.md docs/mcp-tool-fingerprints.json
+  docs/release/action-map.md frontend/lib/server-constants.json)
 if ! git diff --quiet -- "${regen_files[@]}"; then
   git add -- "${regen_files[@]}"
   # Folded into the merge commit this run just made (local, not yet pushed),

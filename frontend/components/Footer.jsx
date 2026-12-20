@@ -19,6 +19,7 @@ import { detailToMessage } from "@/lib/errors";
 import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
+import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
@@ -223,6 +224,9 @@ export default function Footer({ year }) {
   ];
   const aboutLinks = [
     { href: "/about", label: t("nav.footer.about") },
+    // MEH-4506: what a customer can do beyond searching (alerts, orders,
+    // restock, waitlist), the /about block of components/about/WhatYouCanDo.jsx.
+    { href: `/about#${WHAT_YOU_CAN_DO_ID}`, label: t("nav.footer.how_it_works") },
     // MEH-1289: reader-facing "why local" editorial page.
     { href: "/about/why-local", label: t("nav.footer.why_local") },
     // MEH-3265: the badges explainer was linked only from /about and the badge
