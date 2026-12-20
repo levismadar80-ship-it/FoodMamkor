@@ -493,7 +493,14 @@ jobs:
         # Playwright jobs executed was red (5/5), each on 1–2 of ~1,550 tests,
         # and rule 41 then froze every PR. A test that FAILS both attempts is
         # still red everywhere.
-        run: npx playwright test ${{ github.event_name == 'pull_request' && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 2 }}
+        #
+        # MEH-4440 (Topaz 19/12, «אי אפשר ככה למזג»): a Mergify queue batch
+        # is a pull_request run too, but its PRs already passed the strict
+        # flag on their own runs. There a passed-on-retry test is reported and
+        # gets its Linear card, as on staging, instead of ejecting the whole
+        # batch (6894 left the queue for Favorites D1 on 19/12, 430 passed, 1
+        # flaky). A test that fails both attempts still fails the batch.
+        run: npx playwright test ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 2 }}
         working-directory: frontend
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
@@ -989,7 +996,7 @@ jobs:
       # the script's own ::error line still shows on the run.
       - name: Open Linear cards for flaky tests
         if: >-
-          always() && github.event_name != 'pull_request' &&
+          always() && !(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/')) &&
           steps.coverage-floor.outputs.flaky != '' &&
           steps.coverage-floor.outputs.flaky != '0'
         continue-on-error: true
@@ -1532,7 +1539,7 @@ jobs:
             echo "::error::e2e/webkit-core.txt lists no spec — the gate would test nothing."
             exit 1
           fi
-          npx playwright test --project=webkit-iphone13 --fail-on-flaky-tests "${SPECS[@]}"
+          npx playwright test --project=webkit-iphone13 ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} "${SPECS[@]}"
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
