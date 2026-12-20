@@ -1,6 +1,6 @@
 # npm-audit-gate — block a PR whose frontend dependencies have a high CVE (Sapir 20/12)
 
-State: **pending**. `.github/**` is denied to agent sessions; the Chrome keeper (or Sapir) applies it on this PR's branch and the PR moves the register row to `applied`.
+State: **applied** (20/12, by the Chrome keeper on PR #6959; the workflow file matched the prepared sha256 0017c222…690a).
 
 ## Why
 `pip-audit` blocks a PR that changes the backend manifests (MEH-1585). The frontend had no twin: `dependency-audit.yml` runs `npm audit`, but on its own paths filter and outside the `CI gate`, so a PR can merge with a new high-severity npm advisory. Sapir asked for npm audit at level high to block like pip-audit.
