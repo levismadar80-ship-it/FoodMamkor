@@ -60,7 +60,7 @@ MORNING_RUN_AT = time(8, 0)
 def _israel_utc(day: date, at: time) -> datetime:
     """`at` on `day` on the Israel clock, as the naive UTC the columns store."""
     start = datetime.combine(day, at, tzinfo=ISRAEL_TZ)
-    return start.astimezone(timezone.utc).replace(tzinfo=None)
+    return start.astimezone(timezone.utc)
 
 
 def _day_start_utc(today: date) -> datetime:
