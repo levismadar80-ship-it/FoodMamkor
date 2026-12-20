@@ -2788,7 +2788,7 @@ GET    /admin/pages/{slug}                     admin
 PUT    /admin/pages/{slug}                     admin
 
 # Analytics + settings + dashboard
-GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20. Refs MEH-2109 (07/12): + agent_usage {days, requests, active_days, clients:[{name,count}], tools:[{name,count}]}, from `agent_usage_daily`, last 30 Israel days
+GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20. Refs MEH-2109 (07/12): + agent_usage {days, requests, active_days, clients:[{name,count}], tools:[{name,count}]}, from `agent_usage_daily`, last 30 Israel days. Refs MEH-2109 (20/12): + site_orders {days, total, businesses, handed, open, not_done, via_ai} — orders with source "site" to live businesses (`is_business()`) created in the last 30 days, by current status (handed; pending/confirmed/change_proposed/ready; declined/cancelled/expired/no_show), via_ai = via_app set
 GET    /admin/analytics/liquidity              admin — MEH-4553: per live business {id, name, slug, city, has_owner, views, views_prev, contacts, contacts_prev} (last 7 days vs the 7 before; contacts = WhatsApp + other channels; same counting as producer_insights), fewest contacts first; + totals {businesses, views, contacts, contacts_prev, no_contacts, no_owner}
 GET    /admin/settings                         admin
 PUT    /admin/settings                         admin
