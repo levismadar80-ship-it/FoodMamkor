@@ -160,17 +160,19 @@ def _is_public_whatsapp_phone(phone: str, digits: str) -> bool:
     code = MARKET.phone_country_code
     international = f"00{code}"
     if digits.startswith(international):
-        national = digits[len(international):].removeprefix("0")
+        national = digits[len(international) :].removeprefix("0")
     elif text.startswith(("+", "(+")):
         if digits.startswith(code):
-            national = digits[len(code):].removeprefix("0")
+            national = digits[len(code) :].removeprefix("0")
         elif digits.startswith("0"):
             national = digits[1:]
         else:
             return False
     else:
-        rest = digits[len(code):].removeprefix("0") if digits.startswith(code) else ""
-        national = rest if _MARKET_NATIONAL.fullmatch(rest) else digits.removeprefix("0")
+        rest = digits[len(code) :].removeprefix("0") if digits.startswith(code) else ""
+        national = (
+            rest if _MARKET_NATIONAL.fullmatch(rest) else digits.removeprefix("0")
+        )
     return _WHATSAPP_NATIONAL.fullmatch(national) is not None
 
 
