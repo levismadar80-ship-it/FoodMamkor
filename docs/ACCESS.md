@@ -42,7 +42,7 @@ Secret **values** never go here. Names, scopes and owners only.
 | `mehamakor-vrt-bot` (App ID 6049358) | Sapir (owned by the account), created 2026-12-03 | Selected repositories, FoodMamkor (installation 188802354) | Contents RW · Pull requests RW · Metadata R. No webhook, no Workflows | `vrt-update.yml` push token, so the gates run on a baseline regen (MEH-4249, PR #5806). Secrets `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY`. The only other GitHub App on the account on 20/12, so `mehamakor-sync` is not a duplicate | unchecked |
 | Mergify | Mergify | Selected repositories (installation 190496710) | unchecked | The staging merge queue since 13/12/2026 (`.mergify.yml`, MEH-4440) | 2026-12-20 |
 | ChatGPT Codex Connector | OpenAI | All repositories (installation 192523650) | Read and write on actions, code, issues, pull requests, **workflows** | Sapir uses it from ChatGPT and keeps it as is (20/12). Not recorded until 20/12. It can edit `.github/workflows/**` | 2026-12-20 |
-| Cursor | Anysphere | All repositories (installation 192063497); being narrowed to FoodMamkor only (Sapir, 20/12) | unchecked | Sapir's editor. Not recorded until 20/12 | 2026-12-20 |
+| Cursor | Anysphere | Changed by Sapir herself on 20/12 (a first try from the Chrome thread queued an uninstall); limited or removed: unconfirmed | unchecked | Sapir's editor. Not recorded until 20/12 | 2026-12-20 |
 <!-- last-checked:end -->
 
 ## 3. OAuth apps and personal tokens (account `levismadar80-ship-it`)
@@ -58,7 +58,7 @@ No fine-grained tokens, no SSH/GPG keys, no deploy keys, no repo webhooks (26/10
 
 ## 4. GitHub Actions secrets (names only)
 
-Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -u`, held by `scripts/checks/access-register-guard.sh`. Compared with the repo's Settings page on 2026-12-20: 23 secrets, no environment secrets.
+Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -u`, held by `scripts/checks/access-register-guard.sh`. Compared with the repo's Settings page on 2026-12-20: 23 secrets, no environment secrets; 22 after `ANTHROPIC_API_KEY` was deleted the same day.
 
 | Secret | Used for | Rotated |
 |---|---|---|
@@ -75,7 +75,7 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml`: a real iPhone run at BrowserStack, by hand only (free minutes, MEH-4167) | unchecked |
 | `K6_CLOUD_TOKEN`, `K6_CLOUD_PROJECT_ID`, `K6_CLOUD_STACK_ID` | `load-test.yml`: k6 load test against staging, by hand only, results in Grafana Cloud (MEH-3564) | unchecked |
 | `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` | GitHub App `mehamakor-vrt-bot` (§2): `vrt-update.yml` once PR #5806 (MEH-4249) merges; until then no workflow on staging reads them | set by 2026-12-20 |
-| ~~`ANTHROPIC_API_KEY`~~ | Leftover: `claude-review.yml` stopped reading it in PR #842 (switch to `CLAUDE_CODE_OAUTH_TOKEN`) and no workflow has read it since. Deletion approved by Sapir 20/12. The site's key is the Railway one (§5c) | deleting 2026-12-20 |
+| ~~`ANTHROPIC_API_KEY`~~ | Leftover: `claude-review.yml` stopped reading it in PR #842 (switch to `CLAUDE_CODE_OAUTH_TOKEN`) and no workflow has read it since. Deleted 2026-12-20 on Sapir's word. The site's key is the Railway one (§5c) | 2026-12-20 |
 
 Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 `backend/.env.example`. This file does not repeat them.
@@ -219,8 +219,8 @@ Then Claude Code updates this file (a docs-only PR), including `Last reviewed:`.
 - [ ] GitHub iOS holds `admin:org`. Fine if intentional; revoke if the app isn't used.
 - [x] `mehamakor-cc`: deleted 2026-12-03 (Sapir; confirmed again 20/12). Replaced, for the one job a
   bot needs, by `mehamakor-vrt-bot` (FoodMamkor only, no Workflows permission).
-- [x] (20/12) ChatGPT Codex Connector: Sapir's, kept on all repositories. Cursor: Sapir's, narrowed to FoodMamkor only (20/12).
-- [x] (20/12) `ANTHROPIC_API_KEY` repo secret: unused since PR #842, deleted on Sapir's word. `VRT_BOT_*` stay for PR #5806.
+- [x] (20/12) ChatGPT Codex Connector: Sapir's, kept on all repositories. Cursor: Sapir changed its access herself on 20/12; whether it is limited or removed is not yet recorded.
+- [x] (20/12) `ANTHROPIC_API_KEY` repo secret: unused since PR #842, deleted on Sapir's word 2026-12-20 (22 secrets remain). `VRT_BOT_*` stay for PR #5806.
 
 ## 8. Repo visibility: Sapir switches it by hand
 
