@@ -154,6 +154,7 @@ export default function InstallPrompt() {
       role="dialog"
       aria-modal="false"
       aria-label={t("aria_label")}
+      data-pwa-install-prompt=""
       // MEH-2148: bottom-24 (96px) was a static copy of the nav clearance plus a
       // gap. Derived; 72 + 24 = 96 at the fallback, so nothing moves without the
       // var. `md:bottom-6` unchanged and still wins at md+, where no pill renders.

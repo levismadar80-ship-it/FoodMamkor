@@ -166,6 +166,8 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(value.textContent).toBe(he.home.hero.subtitle);
     expect(title.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(value.parentElement).toHaveClass("text-center");
+    expect(title.parentElement).toBe(value.parentElement);
+    expect(title).not.toHaveClass("reveal");
   });
 
   it("the header's search sheet wraps the field in a full pill with the one filled submit", () => {

@@ -4,9 +4,8 @@ import api from "@/lib/api";
 import HeroSearch from "@/components/HeroSearch";
 
 // MEH-3257 (Sapir 14/11): «חיפושים פופולריים» is gone until there is a
-// real audience — one IP could steer it. With no recent searches the empty
-// field opens nothing and asks the server for nothing; with recent searches
-// the dropdown is exactly those, as before.
+// real audience — one IP could steer it. With no categories supplied by
+// the fixture the empty field shows only local history, never trends.
 vi.mock("next-intl", () => ({
   useTranslations: () => {
     const fn = (k) => k;
@@ -48,7 +47,7 @@ describe("hero search empty-field dropdown (MEH-3257)", () => {
 
   it("0 recent searches: no dropdown, no trending request", async () => {
     await focusEmpty();
-    expect(screen.queryByTestId("hero-search-history")).toBeNull();
+    expect(screen.queryByRole("listbox")).toBeNull();
     expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).not.toContain("/search/trending");
   });
 

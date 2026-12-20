@@ -409,6 +409,14 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     return { fresh, next, field };
   }
 
+  const enterAt = Date.UTC(2026, 7, 2, 12);
+  function freezeEnterClock(onTestFinished) {
+    // The replay expiry checks Date.now(); keep React's async scheduler real.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => vi.useRealTimers());
+    vi.setSystemTime(enterAt);
+  }
+
   // MEH-4710: what the <head> script records for an Enter on a field React
   // does not own yet (jsdom cannot dispatch a trusted keydown).
   function enterPressedOn(field) {
@@ -425,12 +433,14 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     return { submitted, done: () => document.removeEventListener("submit", onSubmit) };
   }
 
-  it("submits, once and with her text, the form that replaced the one her Enter was meant for (MEH-4710)", async () => {
+  it("submits, once and with her text, the form that replaced the one her Enter was meant for (MEH-4710)", async ({ onTestFinished }) => {
+    freezeEnterClock(onTestFinished);
     const { fresh, next, field } = await typeThenRenderAgain("early@example.com");
     enterPressedOn(field);
     const { submitted, done } = recordSubmits();
     await React.act(async () => {
       replayPrehydrationInput(document, { capturedOnly: true });
+      vi.setSystemTime(enterAt + 50);
       replayPrehydrationInput(document, { capturedOnly: true }); // the next 50 ms pass
     });
     done();
@@ -439,7 +449,8 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     fresh.remove();
   });
 
-  it("does not submit a lost Enter once she types again in the new field (MEH-4710)", async () => {
+  it("does not submit a lost Enter once she types again in the new field (MEH-4710)", async ({ onTestFinished }) => {
+    freezeEnterClock(onTestFinished);
     const { fresh, next, field } = await typeThenRenderAgain("early@example.com");
     enterPressedOn(field);
     const { submitted, done } = recordSubmits();
@@ -454,7 +465,8 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     fresh.remove();
   });
 
-  it("does not submit for an Enter whose form is still in the page (MEH-4710)", async () => {
+  it("does not submit for an Enter whose form is still in the page (MEH-4710)", async ({ onTestFinished }) => {
+    freezeEnterClock(onTestFinished);
     const { container, root } = await hydrateAfterTyping({ email: "early@example.com" });
     enterPressedOn(container.querySelector("#email"));
     const { submitted, done } = recordSubmits();

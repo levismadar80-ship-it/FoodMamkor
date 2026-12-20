@@ -30,6 +30,9 @@ describe("business chat card placement", () => {
     expect(src.match(/<BusinessQuickFind\b/g)).toHaveLength(1);
     expect(at("scopedSearch:")).toBeLessThan(at("<BusinessQuickFind"));
   });
+  it("the header finder does not hide the mobile assistant below the FAQ", () => {
+    expect(src).not.toMatch(/<BusinessQuestions\b[^>]*\bhideAssistant\s*=/);
+  });
   it("«שאלות נפוצות» is not rendered apart from the block", () => {
     expect(src.match(/<WhatsAppQuestionChips\b/g)).toBeNull();
   });

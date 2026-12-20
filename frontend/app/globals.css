@@ -735,6 +735,13 @@ body:has([data-meets-footer]) footer[data-site-footer] {
 body.sheet-open .cookie-banner {
   display: none;
 }
+/* Keep the optional install card out of the way of consent and active
+   refinements. Preserve the native install event and the iOS instructions
+   through client navigation. The existing offsets remain the fallback. */
+body:has(.cookie-banner, [data-applied-filter]) [data-pwa-install-prompt] {
+  display: none;
+}
+
 /* MEH-2233: the banner and the login form are in the server HTML, so they
    paint with the page instead of after hydration. Until React takes over, a
    visitor who already answered the banner, or who holds a stored session,
