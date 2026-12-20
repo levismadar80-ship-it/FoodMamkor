@@ -1,8 +1,9 @@
 """Refs MEH-4069: the server copy of a signed-in buyer's cart and the one
 reminder email about a cart she left.
 
-Who gets one (consent row, verified address, quiet 3 h, under 48 h, never
-reminded, none in the last week), what it says («פרסומת:» first, the items,
+Who gets one (consent on, verified address, not blocked, quiet 3 h, under
+48 h, never reminded, none to the account in the last week, kept on the
+consent row so an order that deletes the cart does not reset it), what it says («פרסומת:» first, the items,
 a `?cart=` link, a way out), when it does not leave (Shabbat, an order sent
 since, the business stopped taking orders, nothing still orderable), and the
 routes that write the cart, the consent and the unsubscribe.
@@ -21,6 +22,7 @@ from app.models.product_orders import (
 )
 from app.models.saved_carts import CartReminderConsent, SavedCart
 from app.services import cart_reminder as svc
+from app.services import email_link_token
 from tests.conftest import auth_header, make_producer, make_user
 
 # Tuesday 05/01/2027 12:00 Israel = 10:00 UTC; Saturday 02/01/2027 12:00 Israel.
@@ -103,7 +105,7 @@ class TestWhoIsDue:
         user = _buyer(db)
         producer, products = _business(db)
         _cart(db, user, producer, products, qty=2)
-        counters = svc.send_due(db, now=WEEKDAY_NOON)
+        counters = svc.send_due_reminders(db, now=WEEKDAY_NOON)
         assert counters == {"sent": 1}
         to, subject, body, k = sent[0]
         assert to == user.email
@@ -124,8 +126,8 @@ class TestWhoIsDue:
         user = _buyer(db)
         producer, products = _business(db)
         _cart(db, user, producer, products)
-        svc.send_due(db, now=WEEKDAY_NOON)
-        assert svc.send_due(db, now=WEEKDAY_NOON + timedelta(hours=1)) == {}
+        svc.send_due_reminders(db, now=WEEKDAY_NOON)
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON + timedelta(hours=1)) == {}
         assert len(sent) == 1
 
     @pytest.mark.parametrize(
@@ -135,20 +137,20 @@ class TestWhoIsDue:
         user = _buyer(db)
         producer, products = _business(db)
         _cart(db, user, producer, products, age=age)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {}
         assert sent == []
 
     def test_no_consent_no_email(self, db, sent):
         user = _buyer(db, consent=False)
         producer, products = _business(db)
         _cart(db, user, producer, products)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {}
 
     def test_unverified_address_no_email(self, db, sent):
         user = _buyer(db, verified=False)
         producer, products = _business(db)
         _cart(db, user, producer, products)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {}
 
     def test_nothing_on_shabbat(self, db, sent):
         user = _buyer(db)
@@ -156,30 +158,104 @@ class TestWhoIsDue:
         row = _cart(db, user, producer, products)
         row.updated_at = SHABBAT_NOON - timedelta(hours=4)
         db.commit()
-        assert svc.send_due(db, now=SHABBAT_NOON) == {"rest": 1}
+        assert svc.send_due_reminders(db, now=SHABBAT_NOON) == {"rest": 1}
         assert sent == []
 
     def test_one_per_account_per_week(self, db, sent):
         user = _buyer(db)
+        db.get(CartReminderConsent, user.id).last_reminded_at = (
+            WEEKDAY_NOON - timedelta(days=2)
+        )
+        db.commit()
+        b, pb = _business(db)
+        _cart(db, user, b, pb)
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {}
+        assert sent == []
+
+    def test_two_carts_due_at_once_get_one_email(self, db, sent):
+        user = _buyer(db)
         a, pa = _business(db)
         b, pb = _business(db)
-        _cart(
-            db,
-            user,
-            a,
-            pa,
-            reminded_at=WEEKDAY_NOON - timedelta(days=2),
-            age=timedelta(hours=30),
-        )
+        _cart(db, user, a, pa)
         _cart(db, user, b, pb)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {"lately": 1}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1, "taken": 1}
+        assert len(sent) == 1
+
+    def test_the_week_holds_after_an_order_deletes_the_reminded_cart(self, db, sent):
+        """Reviewer finding 1: reminded Monday, ordered, new cart Tuesday."""
+        user = _buyer(db)
+        a, pa = _business(db)
+        _cart(db, user, a, pa)
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1}
+        svc.forget(db, user.id, a.id)  # the order was sent: the page clears it
+        b, pb = _business(db)
+        tomorrow = WEEKDAY_NOON + timedelta(days=1)
+        row = _cart(db, user, b, pb)
+        row.updated_at = tomorrow - timedelta(hours=4)
+        db.commit()
+        assert svc.send_due_reminders(db, now=tomorrow) == {}
+        assert len(sent) == 1
+
+    def test_a_failed_send_gives_the_cart_and_the_week_back(self, db, monkeypatch):
+        user = _buyer(db)
+        producer, products = _business(db)
+        _cart(db, user, producer, products)
+        answers = iter(["failed", "sent"])
+        monkeypatch.setattr(svc, "send_email_result", lambda *a, **k: next(answers))
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"failed": 1}
+        db.expire_all()
+        assert db.query(SavedCart).one().reminded_at is None
+        assert db.get(CartReminderConsent, user.id).last_reminded_at is None
+        later = WEEKDAY_NOON + timedelta(hours=1)
+        assert svc.send_due_reminders(db, now=later) == {"sent": 1}
+
+    def test_blocked_account_no_email(self, db, sent):
+        user = _buyer(db)
+        user.is_blocked = True
+        db.commit()
+        producer, products = _business(db)
+        _cart(db, user, producer, products)
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {}
+
+    def test_a_test_account_is_marked_as_a_test_send(self, db, sent):
+        user = _buyer(db)
+        user.is_test = True
+        db.commit()
+        producer, products = _business(db)
+        _cart(db, user, producer, products)
+        svc.send_due_reminders(db, now=WEEKDAY_NOON)
+        assert sent[0][3]["test_cause"] is True
+
+    def test_an_order_sent_since_forgets_the_cart(self, db, sent, monkeypatch):
+        user = _buyer(db)
+        producer, products = _business(db)
+        _cart(db, user, producer, products)
+        monkeypatch.setattr(svc, "_ordered_since", lambda db, cart: True)
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"ordered": 1}
+        assert db.query(SavedCart).count() == 0
         assert sent == []
+
+    def test_withdrawn_consent_no_email_and_carts_go(self, db, sent):
+        user = _buyer(db)
+        producer, products = _business(db)
+        _cart(db, user, producer, products)
+        svc.withdraw_consent(db, user.id)
+        db.expire_all()
+        assert db.query(SavedCart).count() == 0
+        row = db.get(CartReminderConsent, user.id)
+        assert row.withdrawn_at is not None  # the record of what she agreed to
+        assert svc.has_consent(db, user.id) is False
+        svc.give_consent(db, user.id, "order_sheet")
+        db.expire_all()
+        row = db.get(CartReminderConsent, user.id)
+        assert row.withdrawn_at is None
+        assert row.consent_version == "2026-12-order-sheet-v2"
 
     def test_business_that_stopped_taking_orders(self, db, sent):
         user = _buyer(db)
         producer, products = _business(db, enabled=False)
         _cart(db, user, producer, products)
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {"closed": 1}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"closed": 1}
 
     def test_nothing_left_on_the_menu(self, db, sent):
         user = _buyer(db)
@@ -190,7 +266,7 @@ class TestWhoIsDue:
         db.add(gone)
         db.commit()
         _cart(db, user, producer, [gone])
-        assert svc.send_due(db, now=WEEKDAY_NOON) == {"empty": 1}
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"empty": 1}
 
 
 class TestItemsLine:
@@ -216,7 +292,7 @@ class TestItemsLine:
 
 class TestRoutes:
     def test_put_and_delete_cart(self, client, db):
-        user = _buyer(db, consent=False)
+        user = _buyer(db)
         producer, products = _business(db)
         h = auth_header(user)
         url = f"/users/me/saved-carts/{producer.id}"
@@ -236,9 +312,47 @@ class TestRoutes:
         )
         assert r.status_code == 404
 
+    def test_without_consent_nothing_is_kept(self, client, db):
+        user = _buyer(db, consent=False)
+        producer, products = _business(db)
+        r = client.put(
+            f"/users/me/saved-carts/{producer.id}",
+            json={"picks": {str(products[0].id): 1}},
+            headers=auth_header(user),
+        )
+        assert r.status_code == 204
+        assert db.query(SavedCart).count() == 0
+
+    @pytest.mark.parametrize("shape", ["pending", "not-taking-orders"])
+    def test_put_for_a_business_not_open_to_orders_404(self, client, db, shape):
+        user = _buyer(db)
+        producer, products = _business(db, enabled=shape != "not-taking-orders")
+        if shape == "pending":
+            producer.status = "pending"
+            db.commit()
+        r = client.put(
+            f"/users/me/saved-carts/{producer.id}",
+            json={"picks": {str(products[0].id): 1}},
+            headers=auth_header(user),
+        )
+        assert r.status_code == 404
+        assert r.json()["detail"]["code"] == "saved_cart_business_closed"
+        assert db.query(SavedCart).count() == 0
+
+    def test_too_many_lines_422(self, client, db):
+        user = _buyer(db)
+        producer, _ = _business(db)
+        picks = {str(uuid.uuid4()): 1 for _ in range(200)}
+        r = client.put(
+            f"/users/me/saved-carts/{producer.id}",
+            json={"picks": picks},
+            headers=auth_header(user),
+        )
+        assert r.status_code == 422
+
     def test_cap_409(self, client, db, monkeypatch):
         monkeypatch.setattr(svc, "MAX_SAVED_CARTS_PER_USER", 1)
-        user = _buyer(db, consent=False)
+        user = _buyer(db)
         a, pa = _business(db)
         b, pb = _business(db)
         h = auth_header(user)
@@ -256,6 +370,7 @@ class TestRoutes:
             headers=h,
         )
         assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "saved_carts_cap"
 
     def test_cart_needs_login(self, client, db):
         producer, products = _business(db)
@@ -275,7 +390,19 @@ class TestRoutes:
             "on": False
         }
         db.expire_all()
-        assert db.query(CartReminderConsent).count() == 0
+        assert db.get(CartReminderConsent, user.id).withdrawn_at is not None
+        assert client.get("/users/me/cart-reminder", headers=h).json() == {"on": False}
+
+    def test_consent_records_where_she_agreed(self, client, db):
+        user = _buyer(db, consent=False)
+        r = client.put(
+            "/users/me/cart-reminder?source=order_sheet", headers=auth_header(user)
+        )
+        assert r.json() == {"on": True}
+        assert (
+            db.get(CartReminderConsent, user.id).consent_version
+            == "2026-12-order-sheet-v2"
+        )
 
     def test_consent_needs_verified_email(self, client, db):
         user = _buyer(db, consent=False, verified=False)
@@ -285,7 +412,7 @@ class TestRoutes:
 
     def test_unsubscribe_by_token_and_one_click(self, client, db):
         user = _buyer(db)
-        token = svc.unsubscribe_token(user.id)
+        token = svc.reminder_unsubscribe_token(user.id)
         assert (
             client.post(
                 "/cart-reminders/unsubscribe", json={"token": token}
@@ -293,12 +420,30 @@ class TestRoutes:
             == 200
         )
         db.expire_all()
-        assert db.query(CartReminderConsent).count() == 0
+        assert svc.has_consent(db, user.id) is False
         svc.give_consent(db, user.id)
         r = client.post(f"/cart-reminders/unsubscribe/one-click?token={token}")
         assert r.status_code == 200
         db.expire_all()
-        assert db.query(CartReminderConsent).count() == 0
+        assert svc.has_consent(db, user.id) is False
+
+    def test_one_click_get_lands_on_the_page_and_changes_nothing(self, client, db):
+        user = _buyer(db)
+        token = svc.reminder_unsubscribe_token(user.id)
+        r = client.get(
+            f"/cart-reminders/unsubscribe/one-click?token={token}",
+            follow_redirects=False,
+        )
+        assert r.status_code == 303
+        assert "/unsubscribe/cart-reminders?token=" in r.headers["location"]
+        assert svc.has_consent(db, user.id) is True
+
+    def test_a_token_of_another_scope_400(self, client, db):
+        user = _buyer(db)
+        token = email_link_token.sign_link("weekly_summary_unsubscribe", str(user.id))
+        r = client.post("/cart-reminders/unsubscribe", json={"token": token})
+        assert r.status_code == 400
+        assert svc.has_consent(db, user.id) is True
 
     def test_bad_token_400(self, client):
         r = client.post("/cart-reminders/unsubscribe", json={"token": "nope"})

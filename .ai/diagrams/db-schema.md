@@ -397,7 +397,9 @@ erDiagram
 
     cart_reminder_consents {
         uuid user_id PK "FK users CASCADE"
-        string consent_version "s. 30A prior consent"
+        string consent_version "s. 30A prior consent, per source"
+        timestamp last_reminded_at "one reminder a week per account"
+        timestamp withdrawn_at "kept as proof after withdrawal"
     }
 
     product_order_notifications {

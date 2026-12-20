@@ -22,7 +22,6 @@ import { useTranslations } from "next-intl";
 import Switch from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { CART_REMINDER_PATH } from "@/components/public/OrderSheetCartReminder";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useUserApi } from "@/lib/use-api";
@@ -31,7 +30,7 @@ export default function CartReminderSetting() {
   const t = useTranslations("settings.profile.cart_reminder");
   const { user } = /** @type {any} */ (useAuth());
   const verified = user?.email_verified !== false;
-  const { data, mutate } = useUserApi(CART_REMINDER_PATH);
+  const { data, mutate } = useUserApi("/users/me/cart-reminder");
   const [failed, setFailed] = useState(false);
   const on = Boolean(data?.on);
 
@@ -39,7 +38,7 @@ export default function CartReminderSetting() {
     const next = !on;
     setFailed(false);
     mutate({ on: next }, { revalidate: false });
-    (next ? api.put(CART_REMINDER_PATH) : api.delete(CART_REMINDER_PATH)).catch(() => {
+    (next ? api.put("/users/me/cart-reminder") : api.delete("/users/me/cart-reminder")).catch(() => {
       mutate({ on }, { revalidate: false });
       setFailed(true);
     });

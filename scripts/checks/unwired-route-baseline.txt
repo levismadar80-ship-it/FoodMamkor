@@ -13,6 +13,7 @@ POST	/weekly-summary/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/
 POST	/owner-emails/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/owner/OwnerUnsubscribeClient.jsx
 POST	/newsletter/confirm	scanner-miss	frontend/app/[locale]/newsletter/confirm/ConfirmClient.jsx
 POST	/order-destinations/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/order-copies/UnsubscribeClient.jsx
+POST	/cart-reminders/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/cart-reminders/UnsubscribeClient.jsx
 GET	/organizers/{_}	scanner-miss	frontend/app/[locale]/organizers/[slug]/page.js
 POST	/producers/me/page-fill/read	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/page.js
 POST	/admin/producers/{_}/page-fill/read	scanner-miss	frontend/app/[locale]/admin/producers/[id]/edit/page.js

@@ -339,7 +339,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => set({ repeat })} />
-        {!inert && !manual && <OrderSheetCartReminder />}
+        {!inert && !manual && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox
             className="flex items-start gap-2 text-sm text-text"

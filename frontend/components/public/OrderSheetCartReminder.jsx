@@ -7,7 +7,9 @@
  *           did not send (Refs MEH-4069), in the order sheet of a signed-in
  *           buyer whose email is verified.
  * Touches:  GET / PUT / DELETE /users/me/cart-reminder (saved at the tick, not
- *           with the order: the box is for the order she may not send).
+ *           with the order: the box is for the order she may not send), then
+ *           the cart she has now (lib/saved-cart-server.js): the server keeps
+ *           carts only with her consent, so the one in hand was not sent yet.
  * Does NOT: send or schedule anything (backend services/cart_reminder.py).
  *           Hidden from a guest, an unverified address, and once the reminder
  *           is already on (switched off in /settings or from the email).
@@ -25,11 +27,13 @@ import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { mirrorCart } from "@/lib/saved-cart-server";
 import { useApi } from "@/lib/use-api";
 
-export const CART_REMINDER_PATH = "/users/me/cart-reminder";
+const CART_REMINDER_PATH = "/users/me/cart-reminder";
 
-export default function OrderSheetCartReminder() {
+/** @param {{ producerId: string, picks: Record<string, number> }} props */
+export default function OrderSheetCartReminder({ producerId, picks }) {
   const t = useTranslations("producer.detail.order_sheet");
   const user = /** @type {any} */ (useOptionalAuth())?.user ?? null;
   const verified = Boolean(user) && user.email_verified !== false;
@@ -45,7 +49,10 @@ export default function OrderSheetCartReminder() {
   const change = (on) => {
     setChecked(on);
     setFailed(false);
-    (on ? api.put(CART_REMINDER_PATH) : api.delete(CART_REMINDER_PATH)).catch(() => {
+    const call = on
+      ? api.put(`${CART_REMINDER_PATH}?source=order_sheet`).then(() => mirrorCart(producerId, picks))
+      : api.delete(CART_REMINDER_PATH);
+    call.catch(() => {
       setChecked(!on);
       setFailed(true);
     });

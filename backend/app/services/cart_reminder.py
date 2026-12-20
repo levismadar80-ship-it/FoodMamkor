@@ -24,7 +24,8 @@ from typing import Any
 from urllib.parse import urlencode
 from uuid import UUID
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -32,13 +33,14 @@ from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.models.saved_carts import (
-    CART_REMINDER_CONSENT_VERSION,
+    CART_REMINDER_CONSENT_VERSIONS,
     CartReminderConsent,
     SavedCart,
 )
 from app.services import email_link_token
 from app.services.email import send_email_result
 from app.services.email_layout import button, frame, note_row
+from app.services.mcp_orders import cart_link
 from app.services.product_order_clock import rest_end_if_inside
 from app.services.product_order_menu import menu_product_clause, takes_site_orders
 from app.services.product_variants import has_stock
@@ -81,10 +83,23 @@ _LINK_KEY = re.compile(rf"^({_UUID})(?:~({_UUID}))?$")
 def save(db: Session, user_id: Any, producer_id: UUID, picks: dict[str, int]) -> bool:
     """Write her picks at this business; an empty cart deletes the row.
     False = she is at the cap and this would be a new cart (nothing written).
+    Without her consent nothing is kept: only the reminder reads this table.
     A change keeps `reminded_at`: one reminder per cart, not per edit."""
     if not picks:
         forget(db, user_id, producer_id)
         return True
+    if not has_consent(db, user_id):
+        return True
+    try:
+        return _write_cart(db, user_id, producer_id, picks)
+    except IntegrityError:
+        # Two tabs wrote the first copy at once: the other insert won, so
+        # this one is an edit of it.
+        db.rollback()
+        return _write_cart(db, user_id, producer_id, picks)
+
+
+def _write_cart(db: Session, user_id: Any, producer_id: UUID, picks: dict[str, int]) -> bool:
     row = (
         db.query(SavedCart)
         .filter(SavedCart.user_id == user_id, SavedCart.producer_id == producer_id)
@@ -113,28 +128,43 @@ def forget(db: Session, user_id: Any, producer_id: UUID) -> None:
 
 
 def has_consent(db: Session, user_id: Any) -> bool:
-    return db.get(CartReminderConsent, user_id) is not None
+    row = db.get(CartReminderConsent, user_id)
+    return row is not None and row.withdrawn_at is None
 
 
-def give_consent(db: Session, user_id: Any) -> None:
-    """Idempotent. Keeps the first row: the proof is when she first agreed."""
-    if not has_consent(db, user_id):
-        db.add(
-            CartReminderConsent(
-                user_id=user_id, consent_version=CART_REMINDER_CONSENT_VERSION
-            )
-        )
+def give_consent(db: Session, user_id: Any, source: str = "settings") -> None:
+    """Idempotent while on: the time and wording of this consent are kept.
+    After a withdrawal it is a new consent, with its own time and wording."""
+    version = CART_REMINDER_CONSENT_VERSIONS[source]
+    row = db.get(CartReminderConsent, user_id)
+    if row is None:
+        db.add(CartReminderConsent(user_id=user_id, consent_version=version))
+    elif row.withdrawn_at is not None:
+        row.withdrawn_at = None  # type: ignore[assignment]
+        row.consent_version = version  # type: ignore[assignment]
+        row.created_at = utc_now()  # type: ignore[assignment]
+    else:
+        return
+    try:
         db.commit()
+    except IntegrityError:
+        db.rollback()  # a second tap at the same moment wrote it
 
 
 def withdraw_consent(db: Session, user_id: Any) -> None:
-    db.query(CartReminderConsent).filter(CartReminderConsent.user_id == user_id).delete(
+    """Off, and her server carts go: nothing reads them any more. The row
+    stays, marked, as the record of what she had agreed to."""
+    db.query(CartReminderConsent).filter(
+        CartReminderConsent.user_id == user_id,
+        CartReminderConsent.withdrawn_at.is_(None),
+    ).update({"withdrawn_at": utc_now()}, synchronize_session=False)
+    db.query(SavedCart).filter(SavedCart.user_id == user_id).delete(
         synchronize_session=False
     )
     db.commit()
 
 
-def unsubscribe_token(user_id: Any) -> str:
+def reminder_unsubscribe_token(user_id: Any) -> str:
     return email_link_token.sign_link(UNSUBSCRIBE_SCOPE, str(user_id))
 
 
@@ -155,15 +185,18 @@ def withdraw_by_token(db: Session, token: str) -> bool:
 # --- who is due ----------------------------------------------------------------
 
 
-def _due(db: Session, now: datetime) -> list[SavedCart]:
+def _due_carts(db: Session, now: datetime) -> list[SavedCart]:
     """Carts untouched for QUIET_FOR but not TOO_OLD, never reminded, of an
-    account that consented, whose address is verified and not blocked."""
+    account whose consent is on and not used in the last ONE_PER, whose
+    address is verified and not blocked."""
     return (
         db.query(SavedCart)
         .join(CartReminderConsent, CartReminderConsent.user_id == SavedCart.user_id)
         .join(User, User.id == SavedCart.user_id)
         .filter(
             SavedCart.reminded_at.is_(None),
+            CartReminderConsent.withdrawn_at.is_(None),
+            _not_reminded_lately(now),
             SavedCart.updated_at <= now - QUIET_FOR,
             SavedCart.updated_at > now - TOO_OLD,
             User.email_verified.is_(True),
@@ -174,12 +207,10 @@ def _due(db: Session, now: datetime) -> list[SavedCart]:
     )
 
 
-def _reminded_lately(db: Session, user_id: Any, now: datetime) -> bool:
-    return (
-        db.query(SavedCart.id)
-        .filter(SavedCart.user_id == user_id, SavedCart.reminded_at > now - ONE_PER)
-        .first()
-        is not None
+def _not_reminded_lately(now: datetime) -> Any:
+    return or_(
+        CartReminderConsent.last_reminded_at.is_(None),
+        CartReminderConsent.last_reminded_at <= now - ONE_PER,
     )
 
 
@@ -198,7 +229,7 @@ def _ordered_since(db: Session, cart: SavedCart) -> bool:
     )
 
 
-def _product_id(key: str) -> UUID | None:
+def _line_product_id(key: str) -> UUID | None:
     try:
         return UUID(key.split("~", 1)[0])
     except ValueError:
@@ -210,7 +241,7 @@ def orderable_lines(
 ) -> list[tuple[str, str, int]]:
     """(key, product name, qty) for every line still on the menu and in stock
     now, in the cart's order. Empty = nothing to remind her of."""
-    ids = {pid for key in picks if (pid := _product_id(key)) is not None}
+    ids = {pid for key in picks if (pid := _line_product_id(key)) is not None}
     if not ids:
         return []
     row = (
@@ -232,7 +263,7 @@ def orderable_lines(
     }
     lines = []
     for key, qty in picks.items():
-        product = products.get(_product_id(key))
+        product = products.get(_line_product_id(key))
         if product is not None:
             lines.append((key, str(product.name), int(qty)))
     return lines
@@ -253,23 +284,34 @@ def _items_text(lines: list[tuple[str, str, int]]) -> str:
 def page_link(producer: Producer, lines: list[tuple[str, str, int]]) -> str:
     """The business page with the cart in its `?cart=` query, so it fills on
     any device, not only the browser that kept it (lib/order-link.js)."""
-    base = settings.frontend_url.rstrip("/")
-    page = f"{base}/producer/{producer.id}"
-    parts = [f"{key.lower()}:{qty}" for key, _, qty in lines if _LINK_KEY.match(key)]
-    return f"{page}?cart={','.join(parts)}" if parts else page
+    page = f"{settings.frontend_url.rstrip('/')}/producer/{producer.id}"
+    linked = []
+    for key, _, qty in lines:
+        if (m := _LINK_KEY.match(key)) is not None:
+            linked.append(
+                {
+                    "product_id": m[1].lower(),
+                    "variant_id": m[2] and m[2].lower(),
+                    "qty": qty,
+                }
+            )
+    return cart_link(page, linked) if linked else page
 
 
-def subject(business: str) -> str:
+def reminder_subject(business: str) -> str:
     return f"{ADVERTISING_PREFIX}ההזמנה שהתחלתם אצל {business} עוד מחכה"
 
 
-def render(
+def render_reminder(
     business: str, lines: list[tuple[str, str, int]], link: str, stop_url: str
 ) -> tuple[str, str]:
     """(plain, html). Plural address, as the site writes to buyers."""
     items = _items_text(lines)
-    intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה, והבחירה שלכם שמורה בסל."
-    why = "קיבלתם את המייל הזה כי ביקשתם תזכורת על הזמנה שלא נשלחה. זו התזכורת היחידה על הסל הזה."
+    intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה."
+    why = (
+        "קיבלתם את המייל הזה כי ביקשתם תזכורת על הזמנה שלא נשלחה. "
+        "לא נשלח לכם יותר ממייל אחד כזה בשבוע."
+    )
     plain = (
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
         f"להפסקת התזכורות: {stop_url}\n\nצוות מהמקור"
@@ -294,7 +336,7 @@ def _stop_url(token: str) -> str:
     return f"{base}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
 
 
-def unsubscribe_headers(token: str) -> dict[str, str]:
+def reminder_unsubscribe_headers(token: str) -> dict[str, str]:
     """RFC 8058 one-click, so the mail client offers its own button."""
     # REUSES: services/order_destination_outbox.py _unsubscribe_headers.
     base = settings.frontend_url.rstrip("/")
@@ -304,22 +346,54 @@ def unsubscribe_headers(token: str) -> dict[str, str]:
     }
 
 
-def _claim(db: Session, cart: SavedCart, now: datetime) -> bool:
-    """reminded_at NULL → now, atomically, so two runs never send one cart."""
-    n = (
+def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> datetime | None | bool:
+    """Takes the account's week and the cart, each atomically, so two runs
+    never send twice. False = someone else has them; otherwise the account's
+    previous `last_reminded_at`, which `_release` puts back."""
+    consent = db.get(CartReminderConsent, cart.user_id)
+    before: datetime | None = (
+        consent.last_reminded_at if consent is not None else None  # type: ignore[assignment]
+    )
+    week = (
+        db.query(CartReminderConsent)
+        .filter(
+            CartReminderConsent.user_id == cart.user_id,
+            CartReminderConsent.withdrawn_at.is_(None),
+            _not_reminded_lately(now),
+        )
+        .update({"last_reminded_at": now}, synchronize_session=False)
+    )
+    taken = week and (
         db.query(SavedCart)
         .filter(SavedCart.id == cart.id, SavedCart.reminded_at.is_(None))
         .update({"reminded_at": now}, synchronize_session=False)
     )
+    if not taken:
+        db.rollback()
+        return False
     db.commit()
-    return bool(n)
+    return before
+
+
+def _release(db: Session, cart: SavedCart, before: datetime | None) -> None:
+    """Resend did not take it: the cart and the week are not spent, and the
+    next hourly run tries again while the cart is under TOO_OLD."""
+    db.query(SavedCart).filter(SavedCart.id == cart.id).update(
+        {"reminded_at": None}, synchronize_session=False
+    )
+    db.query(CartReminderConsent).filter(
+        CartReminderConsent.user_id == cart.user_id
+    ).update({"last_reminded_at": before}, synchronize_session=False)
+    db.commit()
+
+
+# Resend's answers that leave nothing sent and are worth another hour.
+_RETRY = frozenset({"failed", "unconfigured"})
 
 
 def _send(db: Session, cart: SavedCart, now: datetime) -> str:
-    """What happened to one cart: sent / ordered / closed / empty / lately /
-    taken (another run claimed it) or Resend's own outcome."""
-    if _reminded_lately(db, cart.user_id, now):
-        return "lately"
+    """What happened to one cart: sent / ordered / closed / empty /
+    taken (this run's week or cart was claimed) or Resend's own outcome."""
     if _ordered_since(db, cart):
         forget(db, cart.user_id, cart.producer_id)  # type: ignore[arg-type]
         return "ordered"
@@ -330,30 +404,36 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     if not lines:
         return "empty"
     user = db.get(User, cart.user_id)
-    if user is None or not user.email or not _claim(db, cart, now):
+    if user is None or not user.email:
         return "taken"
-    token = unsubscribe_token(user.id)
+    before = _claim_cart(db, cart, now)
+    if before is False:
+        return "taken"
+    token = reminder_unsubscribe_token(user.id)
     business = str(producer.name)
-    plain, html = render(business, lines, page_link(producer, lines), _stop_url(token))
-    return send_email_result(
+    plain, html = render_reminder(business, lines, page_link(producer, lines), _stop_url(token))
+    outcome = send_email_result(
         str(user.email),
-        subject(business),
+        reminder_subject(business),
         plain,
         html=html,
         test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
         kind=EMAIL_KIND,
-        headers=unsubscribe_headers(token),
+        headers=reminder_unsubscribe_headers(token),
     )
+    if outcome in _RETRY:
+        _release(db, cart, before)  # type: ignore[arg-type]
+    return outcome
 
 
-def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
+def send_due_reminders(db: Session, now: datetime | None = None) -> dict[str, int]:
     """One pass. Nothing on Shabbat or a festival: the cart keeps, and the
     next run after it ends picks it up while it is under TOO_OLD."""
     now = now or utc_now()
     counters: dict[str, int] = {}
     if rest_end_if_inside(now) is not None:
         return {"rest": 1}
-    for cart in _due(db, now):
+    for cart in _due_carts(db, now):
         try:
             outcome = _send(db, cart, now)
         except Exception:  # noqa: BLE001 — one cart never stops the rest

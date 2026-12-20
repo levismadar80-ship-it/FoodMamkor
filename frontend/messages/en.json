@@ -638,7 +638,9 @@
       "social_post_day_taken": "Another post already holds that day — tell Claude",
       "post_no_business": "No business is linked to this account",
       "post_not_found": "This update was already deleted. Refresh the list.",
-      "post_organizer": "Updates are for businesses. Event organizers have the events page."
+      "post_organizer": "Updates are for businesses. Event organizers have the events page.",
+      "saved_cart_business_closed": "This business does not take orders on the site",
+      "saved_carts_cap": "You can keep a cart at up to {max} businesses. To keep another, empty one of the others."
     }
   },
   "home": {
@@ -1357,9 +1359,9 @@
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
         "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)",
-        "cart_reminder_label": "Email me if I don't finish this order",
-        "cart_reminder_hint": "We'll send one email about the cart, a few hours after you stop choosing. You can turn it off in your account settings or from the link in the email.",
-        "cart_reminder_error": "We couldn't save your choice. Please try again."
+        "cart_reminder_label": "Email me when I don't finish an order",
+        "cart_reminder_hint": "This applies at every business on the site: one email about a cart you didn't send, a few hours after you stop choosing, and no more than one email a week. You can turn it off in your account settings or from the link in the email.",
+        "cart_reminder_error": "The reminder wasn't saved. Please try again."
       },
       "testimonials": {
         "heading": "What customers wrote to us",
@@ -5699,7 +5701,7 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in, the cart you chose at a business is also saved with us until you send the order or empty the cart, and if you asked for it, we send you one reminder email about it."
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days from its last change. We also keep when you asked for the reminder and when you turned it off."
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
@@ -5803,7 +5805,7 @@
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
         "storage_7": "The location or city you chose, to show businesses near you.",
         "storage_8": "An invitation link to manage a business, until you finish joining.",
-        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in, your order cart is sent to us too. The rest is not sent. You can delete all of it in your browser settings."
+        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too. The rest is not sent. You can delete what is on your device in your browser settings. The cart sent to us is deleted when you turn the reminder off."
       },
       "retention": {
         "title": "7. Data retention and security",
@@ -8643,7 +8645,7 @@
       "field_phone_placeholder": "050-1234567",
       "cart_reminder": {
         "heading": "Reminder about an order you didn't send",
-        "body": "If you chose items at a business and didn't send the order, we'll send you one email a few hours later, with a link that brings the cart back.",
+        "body": "If you chose items at a business and didn't send the order, we'll send you one email a few hours later, with a link that brings the cart back. No more than one such email a week.",
         "needs_verified": "To get the reminder, first verify your email address with the link we sent when you signed up.",
         "error": "We couldn't save your choice. Please try again."
       }

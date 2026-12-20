@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-92 tables, 1137 columns.
+92 tables, 1139 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -29,7 +29,7 @@
 | `alert_log` | 6 | producers, users |
 | `billable_events` | 13 | producers |
 | `business_billing` | 7 | producers |
-| `cart_reminder_consents` | 4 | users |
+| `cart_reminder_consents` | 6 | users |
 | `catalog_connections` | 15 | producers, users |
 | `catalog_sync_runs` | 12 | catalog_connections |
 | `categories` | 6 | — |
@@ -281,6 +281,8 @@
 | `consent_version` | `VARCHAR(40)` | NOT NULL |  |  | identity |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | identity |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | identity |
+| `last_reminded_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | — missing — |
+| `withdrawn_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | — missing — |
 
 ### `catalog_connections`
 

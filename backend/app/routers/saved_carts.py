@@ -15,6 +15,7 @@ Related:  app/services/cart_reminder.py,
 History:  Refs MEH-4069 (creation, 14/12/2026)
 """
 
+from typing import Literal
 from urllib.parse import urlencode
 from uuid import UUID
 
@@ -34,12 +35,18 @@ from app.schemas.saved_carts import (
     SavedCartIn,
 )
 from app.services import cart_reminder
+from app.services.indexnow import is_public_business
+from app.services.product_order_menu import takes_site_orders
 
 router = APIRouter(tags=["saved-carts"])
 
-CAP_DETAIL = (
-    f"אפשר לשמור סל אצל עד {cart_reminder.MAX_SAVED_CARTS_PER_USER} בתי עסק. "
-    "כדי לשמור עוד, אפשר לרוקן סל אחר."
+CAP_DETAIL = api_error_detail(
+    "saved_carts_cap",
+    "אפשר לשמור סל אצל עד {max} בתי עסק. כדי לשמור עוד, אפשר לרוקן סל אחר.",
+    max=cart_reminder.MAX_SAVED_CARTS_PER_USER,
+)
+CLOSED_DETAIL = api_error_detail(
+    "saved_cart_business_closed", "בית העסק לא מקבל הזמנות באתר"
 )
 _DONE = "לא נשלח עוד תזכורות על הזמנות שלא נשלחו."
 _MAX_TOKEN = 2048
@@ -61,9 +68,12 @@ def put_saved_cart(
     db: Session = Depends(get_db),
 ) -> Response:
     """Her cart at this business, replacing what was there; an empty cart
-    deletes it. 404 for no such business, 409 at the cap."""
-    if db.get(Producer, producer_id) is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+    deletes it. 404 unless the business is live and takes orders here (a
+    draft's id is not confirmed), 409 at the cap. Kept only with her
+    consent (services/cart_reminder.save)."""
+    producer = db.get(Producer, producer_id)
+    if not is_public_business(producer) or not takes_site_orders(db, producer):
+        raise HTTPException(status_code=404, detail=CLOSED_DETAIL)
     if not cart_reminder.save(db, user.id, producer_id, data.picks):
         raise HTTPException(status_code=409, detail=CAP_DETAIL)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -100,12 +110,14 @@ def get_cart_reminder(
 @limiter.limit("30/hour")
 def put_cart_reminder(
     request: Request,
+    # Where she agreed: the wording she saw there is what is recorded.
+    source: Literal["order_sheet", "settings"] = "settings",
     # Verified only: the reminder goes to this address.
     user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> CartReminderOut:
-    """She ticked the box. Idempotent; the first consent's time is kept."""
-    cart_reminder.give_consent(db, user.id)
+    """She ticked the box. Idempotent while on; the consent's time is kept."""
+    cart_reminder.give_consent(db, user.id, source)
     return CartReminderOut(on=True)
 
 
@@ -120,7 +132,7 @@ def delete_cart_reminder(
     return CartReminderOut(on=False)
 
 
-def _by_token(db: Session, token: str) -> dict[str, str]:
+def _withdraw_or_400(db: Session, token: str) -> dict[str, str]:
     if not cart_reminder.withdraw_by_token(db, token):
         # Reuses the newsletter's code: the same sentence, the same key.
         raise HTTPException(
@@ -138,7 +150,7 @@ def unsubscribe_cart_reminders(
     request: Request, data: CartReminderUnsubscribeIn, db: Session = Depends(get_db)
 ) -> dict[str, str]:
     """The email page's POST. The token is the authorization; idempotent."""
-    return _by_token(db, data.token)
+    return _withdraw_or_400(db, data.token)
 
 
 @router.post(cart_reminder.ONE_CLICK_PATH, status_code=200)
@@ -151,7 +163,7 @@ def one_click_unsubscribe_cart_reminders(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """RFC 8058: only a POST changes anything; a scanner's GET does not."""
-    return _by_token(db, token)
+    return _withdraw_or_400(db, token)
 
 
 @router.get(cart_reminder.ONE_CLICK_PATH, status_code=303)

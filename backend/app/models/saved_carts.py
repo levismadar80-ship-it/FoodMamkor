@@ -20,9 +20,13 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from app.database import Base
 from app.utils.clock import utc_now
 
-# The wording of the opt-in she agreed to (s. 30A: consent is proven by what
-# she saw). Change it with the copy, never in place of it.
-CART_REMINDER_CONSENT_VERSION = "2026-12-order-sheet-v1"
+# The wording of the opt-in she agreed to, by where she agreed (s. 30A:
+# consent is proven by what she saw). Change a value with its copy, never in
+# place of it.
+CART_REMINDER_CONSENT_VERSIONS = {
+    "order_sheet": "2026-12-order-sheet-v2",
+    "settings": "2026-12-settings-v1",
+}
 
 
 class SavedCart(Base):
@@ -57,8 +61,10 @@ class SavedCart(Base):
 
 
 class CartReminderConsent(Base):
-    """A row = she agreed to a reminder email about a cart she left. No row =
-    no email. «הסרה» deletes the row; agreeing again writes a new one."""
+    """A row = she agreed to a reminder email about a cart she left.
+    «הסרה» sets `withdrawn_at` and keeps the row, so the consent behind
+    every email already sent can still be shown; agreeing again clears it
+    and stamps the new time and wording. No row, or withdrawn = no email."""
 
     __tablename__ = "cart_reminder_consents"
 
@@ -70,3 +76,8 @@ class CartReminderConsent(Base):
     consent_version = Column(String(40), nullable=False)
     created_at = Column(DateTime, default=utc_now, nullable=False)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    # The account's last reminder, whichever cart it was about: the weekly
+    # cap. DO NOT read it from saved_carts — an order deletes that row.
+    last_reminded_at = Column(DateTime, nullable=True)
+    # When she turned it off. NULL = on.
+    withdrawn_at = Column(DateTime, nullable=True)

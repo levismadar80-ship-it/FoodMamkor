@@ -10,11 +10,16 @@ const { auth } = vi.hoisted(() => ({ auth: { value: null } }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
-vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
+vi.mock("@/lib/auth-context", () => ({
+  useOptionalAuth: () => auth.value,
+  useAuth: () => auth.value,
+}));
 
 import api from "@/lib/api";
 import { mirrorCart } from "@/lib/saved-cart-server";
 import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder";
+import CartReminderSetting from "@/components/CartReminderSetting";
+import CartRemindersUnsubscribe from "@/app/[locale]/unsubscribe/cart-reminders/UnsubscribeClient";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -51,6 +56,18 @@ describe("mirrorCart", () => {
     });
   });
 
+  it("leaving the page sends a waiting write at once", () => {
+    vi.useFakeTimers();
+    localStorage.setItem("token", "x");
+    mirrorCart(PRODUCER, { [BREAD]: 4 });
+    window.dispatchEvent(new Event("pagehide"));
+    expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, {
+      picks: { [BREAD]: 4 },
+    });
+    vi.advanceTimersByTime(3000);
+    expect(api.put).toHaveBeenCalledTimes(1);
+  });
+
   it("an emptied cart is deleted at once and cancels a pending write", () => {
     vi.useFakeTimers();
     localStorage.setItem("token", "x");
@@ -67,7 +84,7 @@ function renderBox(on) {
   return render(
     <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrderSheetCartReminder />
+        <OrderSheetCartReminder producerId={PRODUCER} picks={{ [BREAD]: 2 }} />
       </NextIntlClientProvider>
     </SWRConfig>,
   );
@@ -98,14 +115,96 @@ describe("OrderSheetCartReminder", () => {
     auth.value = { user: { email_verified: true } };
     renderBox(false);
     const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
-    fireEvent.click(box);
-    expect(api.put).toHaveBeenCalledWith("/users/me/cart-reminder");
+    localStorage.setItem("token", "x");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await act(async () => {
+      fireEvent.click(box);
+    });
+    expect(api.put).toHaveBeenCalledWith("/users/me/cart-reminder?source=order_sheet");
     expect(box).toBeChecked();
+    // The cart in hand goes to the server once she agreed (nothing was kept before).
+    vi.advanceTimersByTime(1500);
+    expect(api.put).toHaveBeenCalledWith(`/users/me/saved-carts/${PRODUCER}`, {
+      picks: { [BREAD]: 2 },
+    });
+    vi.useRealTimers();
     vi.mocked(api.delete).mockRejectedValueOnce(new Error("down"));
     await act(async () => {
       fireEvent.click(box);
     });
     await waitFor(() => expect(box).toBeChecked());
     expect(screen.getByText(he.producer.detail.order_sheet.cart_reminder_error)).toBeTruthy();
+  });
+});
+
+function renderWith(node) {
+  return render(
+    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        {node}
+      </NextIntlClientProvider>
+    </SWRConfig>,
+  );
+}
+
+describe("CartReminderSetting (/settings)", () => {
+  const t = he.settings.profile.cart_reminder;
+
+  it("off → the switch turns it on with the settings wording", async () => {
+    auth.value = { user: { id: "u1", email_verified: true }, loading: false };
+    vi.mocked(api.get).mockResolvedValue({ data: { on: false } });
+    renderWith(<CartReminderSetting />);
+    const sw = await screen.findByTestId("settings-cart-reminder-switch");
+    expect(screen.getByText(t.body)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(sw);
+    });
+    expect(api.put).toHaveBeenCalledWith("/users/me/cart-reminder");
+  });
+
+  it("on → the switch turns it off; a failed save shows the error", async () => {
+    auth.value = { user: { id: "u1", email_verified: true }, loading: false };
+    vi.mocked(api.get).mockResolvedValue({ data: { on: true } });
+    vi.mocked(api.delete).mockRejectedValueOnce(new Error("down"));
+    renderWith(<CartReminderSetting />);
+    const sw = await screen.findByTestId("settings-cart-reminder-switch");
+    await act(async () => {
+      fireEvent.click(sw);
+    });
+    expect(api.delete).toHaveBeenCalledWith("/users/me/cart-reminder");
+    expect(await screen.findByText(t.error)).toBeTruthy();
+  });
+
+  it("an unverified address reads why, and the switch is disabled", async () => {
+    auth.value = { user: { id: "u1", email_verified: false }, loading: false };
+    vi.mocked(api.get).mockResolvedValue({ data: { on: false } });
+    renderWith(<CartReminderSetting />);
+    const sw = await screen.findByTestId("settings-cart-reminder-switch");
+    expect(screen.getByText(t.needs_verified)).toBeTruthy();
+    expect(sw).toBeDisabled();
+  });
+});
+
+describe("cart reminders unsubscribe page", () => {
+  const t = he.cart_reminder_unsubscribe;
+
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("posts the token once and shows the confirmation", async () => {
+    api.post = vi.fn().mockResolvedValue({ data: {} });
+    renderWith(<CartRemindersUnsubscribe token="tok-1" />);
+    expect(await screen.findByRole("heading", { name: t.success_title })).toBeTruthy();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith("/cart-reminders/unsubscribe", { token: "tok-1" });
+    expect(screen.getByText(t.success_body)).toBeTruthy();
+  });
+
+  it("no token → the error title, nothing posted", () => {
+    api.post = vi.fn();
+    renderWith(<CartRemindersUnsubscribe token="" />);
+    expect(screen.getByRole("heading", { name: t.error_title })).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
   });
 });
