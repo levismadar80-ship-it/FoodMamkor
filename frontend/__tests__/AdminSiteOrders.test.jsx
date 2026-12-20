@@ -33,8 +33,8 @@ describe("AdminSiteOrders", () => {
     renderCard({ total: 7, businesses: 3, handed: 2, open: 3, not_done: 2, via_ai: 2 });
     expect(screen.getByText("7 הזמנות ל-3 בתי עסק")).toBeTruthy();
     expect(screen.getByText("עדיין פתוחות").nextSibling.textContent).toBe("3");
-    expect(screen.getByText("לא יצאו לפועל: נדחו, בוטלו או שהלקוח לא הגיע").nextSibling.textContent).toBe("2");
-    expect(screen.getByText("שתיים נשלחו דרך סוכן AI.")).toBeTruthy();
+    expect(screen.getByText("לא יצאו לפועל (נדחו, בוטלו, הלקוח לא הגיע)").nextSibling.textContent).toBe("2");
+    expect(screen.getByText("מתוכן, 2 נשלחו דרך סוכן AI.")).toBeTruthy();
   });
 
   it("no data from the server reads as no orders", () => {
