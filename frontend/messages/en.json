@@ -252,7 +252,7 @@
           "item_account": "An email address for your account (or Google sign-in)",
           "item_story": "A short story about your business",
           "item_photos": "2–3 photos of your business or products",
-          "item_license": "Producer license number, if your category requires one. Don't have it yet? You can add it later",
+          "item_license": "Producer license, if you have one. Without it the page goes live without the \"verified\" badge, and you can add it later",
           "duration": "The whole process takes about 3 minutes",
           "after_title": "What happens next",
           "after_body": "After signing up you complete your page in the dashboard and send it for review. Every business is checked before it goes live, and your business goes live within 3 business days of sending it.",
@@ -4495,7 +4495,7 @@
         },
         "safety": {
           "title": "Safety",
-          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge."
+          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge. A business that has not shown one yet is listed without it."
         }
       },
       "verification": {
@@ -5429,7 +5429,7 @@
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
       "step2_title": "Complete your page",
       "step2_text": "In the dashboard you add a photo and one product, verify your phone and email, then press «Send for review».",
-      "step3_title": "A check before going live",
+      "step3_title": "We check before your page goes live",
       "step3_text": "Our team goes over the business and the story, and reaches out for a short intro if needed. Within 3 business days of sending it, your business is on the site.",
       "step4_title": "Customers reach you directly",
       "step4_text": "The contact button on the page opens a direct conversation with you — WhatsApp, phone, or another channel. Contact and payment stay strictly between you and your customers.",
@@ -5439,7 +5439,7 @@
       "title": "Good to have ready",
       "item_story": "A short story about your business",
       "item_photos": "2–3 photos of your business or products",
-      "item_license": "Producer license number, if your category requires one. Don't have it yet? You can add it later"
+      "item_license": "Producer license, if you have one. Without it the page goes live without the \"verified\" badge, and you can add it later"
     },
     "faq": {
       "eyebrow": "Common questions",
@@ -5474,9 +5474,9 @@
     "features": {
       "eyebrow": "What you get",
       "heading": "Fill in your details once. Your page works for you.",
-      "shelf_aria": "Sections",
+      "shelf_aria": "Kinds of tools",
       "more": "All {n} tools",
-      "panel_hint": "This section's tools are shown below",
+      "panel_hint": "Tap to see this group's tools below",
       "pause": "Pause video",
       "play": "Play video",
       "sample_label": "Sample business",
@@ -5492,9 +5492,9 @@
     "closing": {
       "heading": "Join the local businesses already here",
       "line": "One link with everything people need to know about you: for your Instagram bio, your WhatsApp status, and anyone who asks.",
-      "question": "A question first?"
+      "question": "Have a question before you join?"
     },
-    "meta_line": "Free to join · about 3 minutes · live within 3 business days",
+    "meta_line": "Free to join · about 3 minutes to sign up · live within 3 business days of sending it for review",
     "guide_link": "How orders work",
     "guide_links": {
       "rescue_bags": "How to sell surprise bags",
@@ -5506,7 +5506,7 @@
       "direct_title": "Customers contact you directly",
       "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
-      "one_place_text": "Orders, delivery and reviews, managed from one dashboard. Everything is free during the launch."
+      "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
     }
   },
   "about_business": {
@@ -5526,7 +5526,7 @@
     "faq": {
       "cost": {
         "q": "How much does it cost — and what happens when you start charging?",
-        "a": "Your page is free. Some tools, such as orders through the site, carry a fee. Before we start charging we will tell you in writing, {noticeDays} days ahead. All the amounts are on the pricing page."
+        "a": "Your page is free. A fee applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead, and you can keep just the page, for free. All the amounts are on the pricing page."
       },
       "revenue_model": {
         "q": "If everything is free — how does Mehamakor make money?",
@@ -5558,7 +5558,7 @@
       },
       "time": {
         "q": "How much time and effort does this take from me?",
-        "a": "Signing up takes about 3 minutes, and our team reviews and approves your business within 3 business days. After that the page works for you: it automatically answers \"do you deliver to me?\" and \"how do I order?\", and if wording is hard for you — there's a tool that writes your business description with you. An updated photo once a week is enough, and when you need a break — there's vacation mode."
+        "a": "Signing up takes about 3 minutes. Once you complete your page and send it for review, our team checks and approves it within 3 business days. From then on the page works for you: it answers \"do you deliver to me?\" and \"how do I order?\" by itself, and there's a tool that helps write your business description. You update it only when something changes, and when you need a break there's vacation mode."
       },
       "difference": {
         "q": "How is this different from Instagram or delivery apps — and who's behind it?",
@@ -7509,7 +7509,7 @@
         "remove_range": "Remove range",
         "save_cta": "Save",
         "saving": "Saving…",
-        "save_success": "Order window saved",
+        "save_success": "Order hours saved",
         "save_error": "Save failed. Please try again.",
         "revert_cta": "Discard changes",
         "clear_cta": "Clear all",
@@ -7828,7 +7828,7 @@
           "lead": "Customers pick products and a time on your page, and you confirm. They pay you directly. You can switch it off at any time.",
           "enabled": "Take orders on the site",
           "auto_confirm": "Confirm orders automatically, up to {count} per slot",
-          "slot_cap": "Up to how many orders per slot (optional)",
+          "slot_cap": "Most orders per slot (required only for automatic approval)",
           "cutoff": "{hours, plural, =72 {Customers can cancel up to 3 days before the slot} =96 {Customers can cancel up to 4 days before the slot} =120 {Customers can cancel up to 5 days before the slot} =168 {Customers can cancel up to a week before the slot} one {Customers can cancel up to 1 hour before the slot} other {Customers can cancel up to {hours} hours before the slot}}",
           "cutoff_label": "Cancellation by customers",
           "shabbat": "No orders or messages on Shabbat and holidays",
@@ -7947,7 +7947,7 @@
         },
         "status": {
           "pending": "New",
-          "change_proposed": "Waiting for the customer",
+          "change_proposed": "Waiting for the customer to reply",
           "confirmed": "Confirmed",
           "ready": "Ready for pickup",
           "handed": "Handed over",
@@ -8007,7 +8007,7 @@
           "limit_total": "Per day, all kinds together",
           "limit_by_variant": "You can also limit each kind on its own:",
           "limit_none": "No limit",
-          "limit_unit_100g": "× 100 g",
+          "limit_unit_100g": "units of 100 g",
           "limit_invalid": "A whole number from 1 to 999, or empty for no limit",
           "lead": "How far ahead to order",
           "lead_none": "No need to order ahead",
@@ -10625,7 +10625,7 @@
       "sub_fit": "A fit for a business with many paid bookings.",
       "sub_example": "The subscription pays off in any month your commissions without it would reach ₪{breakEvenFees} or more.",
       "fee_fit": "A fit for a business that is starting out or has few bookings.",
-      "fee_note": "You pay only for a month in which paid bookings reached ₪{threshold}.",
+      "fee_note": "In a month when your paid orders through the site reach ₪{threshold}, you pay a fee on that month's orders. In other months you pay nothing.",
       "fee_example": "For example: on a ₪{examplePrice} booking, the fee is ₪{exampleFee} and you keep ₪{exampleKeep}.",
       "tools_link": "See the full list of tools",
       "as_of": "Price list as of {asOf}.",
@@ -10636,7 +10636,7 @@
       "step3_body": "A commission applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. We tell you {noticeDays} days ahead, and you choose: a subscription, a commission per order, or just the page, free.",
       "stay_title": "Just the page",
       "stay_price": "Free",
-      "stay_body": "No paid tools and nothing to pay. Your page stays on the site, as it is today.",
+      "stay_body": "Your page stays on the site, for free. New paid orders and bookings through the site close, orders already placed go ahead as usual, and customers keep contacting you directly.",
       "cta": "Join, free"
     }
   },

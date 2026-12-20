@@ -1535,7 +1535,7 @@ input belongs to the form-field primitives (MEH-3060). Guard:
 ## Small brand touches (Sapir 07/12/2026)
 
 Details a visitor meets without looking for them. Each one is quiet, uses the
-brand green, and costs no JavaScript where CSS can do it.
+brand's own colours, and costs no JavaScript where CSS can do it.
 
 - **Selected text** is a 22% tint of the green ink (`::selection` in
   `frontend/app/globals.css`); the text keeps its own colour, so contrast does
@@ -1548,6 +1548,11 @@ brand green, and costs no JavaScript where CSS can do it.
   article ends. CSS scroll-driven animation on the article's view timeline; a
   browser without support or with reduced motion enabled draws nothing. Guard:
   `frontend/e2e/flows/67-reading-progress.spec.ts`.
+- **Theme switch fades.** A pick in the theme picker repaints inside a view
+  transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
+  page and the logo fade across in 320 ms instead of jumping. None under
+  reduced motion; a browser without the View Transitions API just switches.
+  Guard: `frontend/__tests__/ThemeChoiceFade.test.js`.
 
 ## References
 

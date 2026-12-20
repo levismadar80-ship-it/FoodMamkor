@@ -142,7 +142,7 @@ const removeBtns = (page: Page) => body(page).locator('[data-testid^="order-wind
 const alerts = (page: Page) => body(page).getByRole("alert");
 /** Exact alternation — `name: "שמירה"` alone is a substring match blind to other labels (chunk 11d). */
 const saveBtn = (page: Page) => body(page).getByRole("button", { name: /^(שמירה|בשמירה…)$/ });
-const OVERLAP = "הטווחים חייבים להיות לפי הסדר ובלי חפיפה ביניהם";
+const OVERLAP = "הטווחים צריכים להיות מהמוקדם למאוחר, בלי שעות חופפות";
 const SUN = "יום ראשון";
 
 async function openWindow(page: Page): Promise<void> {
@@ -189,7 +189,7 @@ test.describe("order-window card — several ranges per day", () => {
     await setTime(to(page, SUN, 2), "20:00");
     await clickSaveAfterEdit(page, saveBtn(page));
     await expect.poll(() => puts.length, { message: "the PUT never left the browser" }).toBe(1);
-    await expect(page.getByTestId("order-window-save-success")).toHaveText("חלון ההזמנות נשמר");
+    await expect(page.getByTestId("order-window-save-success")).toHaveText("שעות ההזמנה נשמרו");
     expect(puts[0]).toEqual({ order_window: { sunday: [{ open: "09:00", close: "13:00" }, { open: "16:00", close: "20:00" }] } });
 
     // MEH-3153: openWindow() is itself a full document load (page.goto), so it is

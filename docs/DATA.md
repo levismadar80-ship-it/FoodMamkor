@@ -3692,7 +3692,7 @@ GET /health/email                public, 10/min — does Resend still accept the
                                  http_<status> | <exception name>.
 
 GET/HEAD /health                 public — backwards-compat alias, the path Railway currently
-                                 polls (railway.json). ALWAYS 200; it never reports failure
+                                 polls (.railway/railway.ts). ALWAYS 200; it never reports failure
                                  via status code, only via the db_init field.
                                  {"status":"ok","db_init":<state>,"version":{...}}
                                  `version` carries EXACTLY FOUR fields (MEH-1596):

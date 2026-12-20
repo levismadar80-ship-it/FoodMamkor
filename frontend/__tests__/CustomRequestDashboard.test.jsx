@@ -64,7 +64,7 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
     expect(screen.getByTestId("order-custom-badge").textContent).toBe("בקשה אישית");
     const custom = screen.getByTestId("order-custom");
     expect(within(custom).getByText("בקשה אישית ל-40 מוזמנים")).toBeTruthy();
-    expect(screen.getByTestId("order-custom-note").textContent).toBe("מה ביקשו: ⁨עוגת יום הולדת עם פרחים⁩");
+    expect(screen.getByTestId("order-custom-note").textContent).toBe("מה הלקוח ביקש: ⁨עוגת יום הולדת עם פרחים⁩");
     expect(screen.getByTestId("order-total").textContent).toBe("מחכה למחיר שלכם");
     expect(screen.queryByTestId("order-lines")).toBeNull();
     expect(screen.queryByTestId("order-custom-photo")).toBeNull();
@@ -86,7 +86,7 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
   it("shows the buyer's photo as a picture inside that link, named for a screen reader", () => {
     render(wrap(<ul><OrderCard order={order({ inspiration_image_url: PHOTO })} onChanged={() => {}} /></ul>));
     const img = screen.getByTestId("order-custom-photo").querySelector("img");
-    expect(img?.getAttribute("alt")).toBe("תמונה לדוגמה");
+    expect(img?.getAttribute("alt")).toBe("תמונה לדוגמה מהלקוח");
   });
 
   it("a photo URL that is not https is not a link", () => {
@@ -168,7 +168,7 @@ describe("OrderDayRow: the day sheet (MEH-4389)", () => {
   it("says it is a custom request, for how many, and what was asked", () => {
     render(wrap(<ul><OrderDayRow order={order()} /></ul>));
     expect(screen.getByTestId("order-day-custom").textContent).toBe("בקשה אישית ל-40 מוזמנים");
-    expect(screen.getByText("מה ביקשו: ⁨עוגת יום הולדת עם פרחים⁩")).toBeTruthy();
+    expect(screen.getByText("מה הלקוח ביקש: ⁨עוגת יום הולדת עם פרחים⁩")).toBeTruthy();
   });
 });
 

@@ -231,7 +231,7 @@ test.describe("load guard self-test (MEH-3809)", () => {
   // 14/12 (CI runs 49203219464, 49203227333, WebKit, producer-detail.spec.ts:471):
   // the old page's ChunkLoadError for a chunk WebKit cancelled before its
   // request was ever reported, raised while the test's `goto` was under way.
-  test("a never-requested chunk's ChunkLoadError is excused only when the old page raised it on its way out", () => {
+  test("a ChunkLoadError no request shows missing is excused only when the old page raised it on its way out", () => {
     const chunk = "/_next/static/chunks/3gcttu1y6z72_.js";
     const err = `pageerror: ChunkLoadError: Failed to load chunk ${chunk} from module 943331`;
     const fails = (errors: string[], leavingErrors: number[], chunkRequests: { path: string; status: number | null }[] = []) =>
@@ -241,9 +241,21 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(fails([err], [])).toBe(1);
     // The same text once while the page stayed, once on the way out: only the second is excused.
     expect(fails([err, err], [1])).toBe(1);
-    // The chunk was requested (a 404 is a missing file, a 502 a broken server): not excused.
+    // A request answered 404 (a missing file) or 502 (a broken server): not excused.
     expect(fails([err], [0], [{ path: chunk, status: 404 }])).toBe(1);
     expect(fails([err], [0], [{ path: chunk, status: 502 }])).toBe(1);
+    expect(fails([err], [0], [{ path: chunk, status: 200 }, { path: chunk, status: 404 }])).toBe(1);
+    // CI run 49240323461 (:557): the next page asked for the same chunk and got
+    // a 200, on the same tab's record. Nothing shows the chunk missing: excused.
+    expect(fails([err], [0], [{ path: chunk, status: 200 }])).toBe(0);
+    expect(fails([err], [0], [{ path: chunk, status: null }])).toBe(0);
+    // Chromium can record the next page's request for the chunk as a 304 (served
+    // from the revalidated cache): the file is there, so it is excused like a 200...
+    expect(fails([err], [0], [{ path: chunk, status: 304 }])).toBe(0);
+    // ...while a 404 next to it still fails.
+    expect(fails([err], [0], [{ path: chunk, status: 304 }, { path: chunk, status: 404 }])).toBe(1);
+    // ...but only on the way out.
+    expect(fails([err], [], [{ path: chunk, status: 200 }])).toBe(1);
     // Another error raised on the way out is not excused by this rule.
     expect(fails(["pageerror: TypeError: x is undefined"], [0])).toBe(1);
   });
