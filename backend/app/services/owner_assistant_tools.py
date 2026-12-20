@@ -91,7 +91,9 @@ def dashboard_context(db: Session, user: User, producer: Producer) -> OwnerConte
 
 def _schema_for_model(schema: dict[str, Any]) -> dict[str, Any]:
     props = {
-        k: v for k, v in (schema.get("properties") or {}).items() if k not in _CONFIRM_KEYS
+        k: v
+        for k, v in (schema.get("properties") or {}).items()
+        if k not in _CONFIRM_KEYS
     }
     out = {**schema, "properties": props}
     if "required" in schema:
@@ -135,11 +137,16 @@ def _payload(result: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     )
 
 
-def _call_tool(ctx: OwnerContext, name: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+def _call_tool(
+    ctx: OwnerContext, name: str, arguments: dict[str, Any]
+) -> tuple[dict[str, Any], bool]:
     try:
         return _payload(call_tool(OWNER_SERVER, ctx, name, arguments))
     except ToolCrash:
-        return {"error": "This tool failed. Ask her to try again later.", "crashed": True}, True
+        return {
+            "error": "This tool failed. Ask her to try again later.",
+            "crashed": True,
+        }, True
 
 
 def run_for_model(
@@ -160,9 +167,14 @@ def run_for_model(
     if name in WRITE_TOOLS and not is_error and isinstance(token, str):
         change = PendingChange(tool=name, arguments=args, confirm_token=token)
         # next_step first: it is the part the model must not lose.
-        payload = {"next_step": _DASHBOARD_NEXT_STEP, **{
-            k: v for k, v in payload.items() if k not in ("confirm_token", "next_step")
-        }}
+        payload = {
+            "next_step": _DASHBOARD_NEXT_STEP,
+            **{
+                k: v
+                for k, v in payload.items()
+                if k not in ("confirm_token", "next_step")
+            },
+        }
     return _fit(payload), is_error, change
 
 
@@ -179,7 +191,10 @@ def _fit(payload: dict[str, Any]) -> str:
                 {"truncated": True, "error": "The result is too long to show."},
                 ensure_ascii=False,
             )
-        longest = max(lists, key=lambda k: len(json.dumps(shrunk[k], ensure_ascii=False, default=str)))
+        longest = max(
+            lists,
+            key=lambda k: len(json.dumps(shrunk[k], ensure_ascii=False, default=str)),
+        )
         shrunk[longest] = shrunk[longest][: len(shrunk[longest]) // 2]
         shrunk["truncated"] = True
         text = json.dumps(shrunk, ensure_ascii=False, default=str)

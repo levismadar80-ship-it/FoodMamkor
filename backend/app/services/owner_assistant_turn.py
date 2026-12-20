@@ -38,7 +38,8 @@ def _owner_tool_uses(response: Any) -> list[Any]:
     return [
         b
         for b in response.content
-        if b.type == "tool_use" and (b.name in tools.READ_TOOLS or b.name in tools.WRITE_TOOLS)
+        if b.type == "tool_use"
+        and (b.name in tools.READ_TOOLS or b.name in tools.WRITE_TOOLS)
     ]
 
 
