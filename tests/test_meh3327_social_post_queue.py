@@ -740,3 +740,79 @@ def test_a_test_business_mail_is_marked_test(client, db, sent):
     )
     [(_to, _s, _b, kw)] = sent
     assert kw["test_cause"] is True
+
+
+# --- Sapir 16/12: event, not a Claude scheduled task ---------------------------
+# Today's post goes into her 08:00 digest; a post she never said «כן» to moves
+# to the next free day. Nothing publishes on its own.
+
+
+def _queued_on(db, producer, day):
+    row = SocialPost(
+        producer_id=producer.id,
+        status="queued",
+        scheduled_for=_noon(day),
+        image_url=CROPPED,
+        caption="x",
+        consent_at=CONSENT,
+    )
+    db.add(row)
+    db.commit()
+    return row
+
+
+def test_digest_line_names_only_todays_queued_post(db):
+    _queued_on(db, _biz(db, n=1), TODAY)
+    _queued_on(db, _biz(db, n=2), TODAY + timedelta(days=1))
+    lines = queue.todays_post_lines(db, today=TODAY)
+    assert len(lines) == 1
+    assert "משק 1" in lines[0] and "משק 2" not in lines[0]
+    assert lines[0].endswith("/admin/social-posts")
+
+
+def test_no_post_today_no_digest_line(db):
+    _queued_on(db, _biz(db, n=1), TODAY + timedelta(days=1))
+    assert queue.todays_post_lines(db, today=TODAY) == []
+
+
+def test_an_unanswered_post_moves_to_today(db):
+    p = _biz(db, n=1)
+    _queued_on(db, p, TODAY - timedelta(days=2))
+    assert queue.slide_overdue(db, today=TODAY) == 1
+    assert [r.scheduled_for for r in _rows(db, p.id)] == [_noon(TODAY)]
+
+
+def test_a_moved_post_skips_taken_days_and_shabbat(db):
+    # TODAY is Thursday 10/12: Thursday and Friday are taken, Saturday is
+    # Shabbat, so the late post lands on Sunday 13/12.
+    _queued_on(db, _biz(db, n=1), TODAY)
+    _queued_on(db, _biz(db, n=2), TODAY + timedelta(days=1))
+    late = _biz(db, n=3)
+    _queued_on(db, late, TODAY - timedelta(days=1))
+    assert queue.slide_overdue(db, today=TODAY) == 1
+    assert [r.scheduled_for for r in _rows(db, late.id)] == [_noon(date(2026, 12, 13))]
+
+
+def test_slide_leaves_published_and_future_posts(db):
+    p = _biz(db, n=1)
+    row = _queued_on(db, p, TODAY - timedelta(days=3))
+    row.status = "published"
+    row.published_at = datetime(2026, 12, 7, 10, 0, tzinfo=timezone.utc)
+    row.published_via = "metricool"
+    db.commit()
+    _queued_on(db, _biz(db, n=2), TODAY + timedelta(days=4))
+    assert queue.slide_overdue(db, today=TODAY) == 0
+
+
+def test_morning_job_slides_then_lists_the_post(db, monkeypatch):
+    from unittest.mock import patch
+
+    from app.config import settings
+    from app.services.admin_pending_reminder import send_admin_pending_reminder
+
+    monkeypatch.setattr(settings, "admin_email", "admin@example.com")
+    _queued_on(db, _biz(db, n=1), TODAY - timedelta(days=1))
+    with patch("app.services.email.send_email_result", return_value="sent") as send:
+        send_admin_pending_reminder(db, now=datetime(2026, 12, 10, 6, 0))
+    body = send.call_args.args[2]
+    assert "פוסט על משק 1 מתוזמן להיום ב-12:00" in body
