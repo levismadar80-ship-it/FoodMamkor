@@ -347,7 +347,7 @@ def owner_chat(
         owner_assistant.SHOW_TOOL,
         owner_assistant.unanswered_tool(ctx.topics),
     ]
-    request = {
+    turn_request = {
         **ai_fast_request_kwargs(),
         "max_tokens": MAX_OUTPUT_TOKENS,
         "system": [
@@ -358,7 +358,7 @@ def owner_chat(
     }
     try:
         response, change = owner_assistant_turn.run_turn(
-            client, request, db, user, api_messages
+            client, turn_request, db, user, api_messages
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)
