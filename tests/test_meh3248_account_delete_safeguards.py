@@ -18,6 +18,7 @@ from app.config import settings
 from app.models.models import User
 from app.services import account_guards, oauth_verifiers
 from tests.conftest import auth_header, make_user
+from app.api_errors import detail_text
 
 # guard-ok: make_user's default test password, not a credential
 PASSWORD = "Zx7Yp9Mq2Lr4"
@@ -78,7 +79,7 @@ def test_password_account_needs_its_password(client, db, body):
     user = make_user(db)
     r = client.post(URL, json=body, headers=auth_header(user))
     assert r.status_code == 403
-    assert r.json()["detail"] == "הסיסמה הנוכחית שגויה"
+    assert detail_text(r.json()["detail"]) == "הסיסמה הנוכחית שגויה"
     assert not _gone(db, user.id)
 
 
@@ -107,7 +108,7 @@ def test_oauth_account_without_token_is_told_to_sign_in_again(client, db):
     user = _oauth_user(db)
     r = client.post(URL, json={}, headers=auth_header(user))
     assert r.status_code == 403
-    assert r.json()["detail"] == "כדי לאשר את המחיקה, התחברי שוב עם Google."
+    assert detail_text(r.json()["detail"]) == "כדי לאשר את המחיקה, התחברי שוב עם Google."
     assert not _gone(db, user.id)
 
 

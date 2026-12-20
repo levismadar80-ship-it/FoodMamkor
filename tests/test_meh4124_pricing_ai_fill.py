@@ -10,6 +10,7 @@ import json
 from types import SimpleNamespace
 
 from app.services import ai_budget, form_filler, pricing_reader
+from app.api_errors import detail_text
 
 URL = "/pricing/ai-fill"
 POST = (
@@ -261,7 +262,7 @@ def test_no_key_is_the_hebrew_503(client, monkeypatch):
     monkeypatch.setattr(pricing_reader, "_get_client", lambda: None)
     res = client.post(URL, json={"text": POST})
     assert res.status_code == 503
-    assert "ידנית" in res.json()["detail"]
+    assert "ידנית" in detail_text(res.json()["detail"])
 
 
 def test_a_question_gets_a_short_answer_that_changes_no_number(client, monkeypatch):

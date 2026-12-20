@@ -14,6 +14,7 @@ from conftest import auth_header
 from conftest import make_producer
 from conftest import make_user
 from conftest import valid_review_payload
+from app.api_errors import detail_text
 
 # ---------- WhatsApp Click Tracking ----------
 
@@ -273,7 +274,7 @@ class TestReservedSlugs:
             headers=auth_header(admin),
         )
         assert resp.status_code == 400
-        assert "שמור" in resp.json()["detail"]
+        assert "שמור" in detail_text(resp.json()["detail"])
 
     def test_admin_create_reserved_slug_variants(self, client, db):
         admin = make_user(db, role="admin")
@@ -345,7 +346,7 @@ class TestReservedSlugs:
             headers=auth_header(admin),
         )
         assert resp.status_code == 400
-        assert "שמור" in resp.json()["detail"]
+        assert "שמור" in detail_text(resp.json()["detail"])
 
     def test_producer_me_update_cannot_set_slug_at_all(self, client, db):
         """MEH-1856: a producer user cannot set her own slug — reserved or not.

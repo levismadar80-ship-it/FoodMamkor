@@ -10,6 +10,7 @@ import uuid
 from app.models import Product
 from app.services import ai_text, description_writer
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 URL = "/producers/me/product-description/suggest"
 BODY = {"name": "לחם מחמצת", "group": "לחמים", "price_min": "32", "price_unit": "unit"}
@@ -69,7 +70,7 @@ def test_no_key_or_failed_call_is_a_hebrew_503(client, db, monkeypatch):
     _answer(monkeypatch, None)
     r = client.post(URL, json=BODY, headers=auth_header(user))
     assert r.status_code == 503
-    assert r.json()["detail"] == "לא הצלחנו להציע תיאור הפעם. אפשר לכתוב אותו ידנית."
+    assert detail_text(r.json()["detail"]) == "לא הצלחנו להציע תיאור הפעם. אפשר לכתוב אותו ידנית."
 
 
 def test_missing_client_fails_open(client, db, monkeypatch):

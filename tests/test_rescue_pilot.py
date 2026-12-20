@@ -106,7 +106,7 @@ class TestTownGate:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 403
-        assert "ביישוב" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "rescue_city_not_open"
 
     def test_the_read_is_gated_too_so_a_removed_town_stops_serving(
         self, client, db, shop, monkeypatch, rescue_on
