@@ -38,6 +38,7 @@ from app.routers.rescue import (
 )
 from app.utils.clock import israel_today, utc_now
 from app.utils import clock as clock_module
+from app.api_errors import detail_text
 
 
 @pytest.fixture
@@ -199,6 +200,7 @@ class TestPublish:
         )
         assert r.status_code == 422
         assert r.json()["detail"]["code"] == "rescue_pickup_point_needs_address"
+        assert "מדויקת" in detail_text(r.json()["detail"])
 
     def test_another_business_cannot_publish_on_this_point(
         self, client, db, shop, rescue_on
@@ -398,6 +400,7 @@ class TestHandOver:
         detail = again.json()["detail"]
         assert detail["code"] == "rescue_already_handed_at"
         assert detail["params"]["handed_at"]
+        assert "כבר נמסר" in detail_text(detail)
 
     def test_a_stranger_cannot_mark_a_bag_handed(self, client, db, shop, rescue_on):
         _, buyer, order = self._reserved(client, db, shop, email="notowner@example.com")
@@ -712,6 +715,7 @@ class TestNoShowBlock:
         )
         assert r.status_code == 422
         assert r.json()["detail"]["code"] == "rescue_two_uncollected_blocked"
+        assert detail_text(r.json()["detail"]) == "שני סלים לא נאספו, ולכן אי אפשר לשריין סלים חדשים כרגע. כתבו לנו"
 
     def test_two_no_shows_outside_the_window_do_not_block(
         self, client, db, shop, rescue_on
@@ -864,6 +868,7 @@ class TestPublicList:
         )
         assert r.status_code == 409, r.text
         assert r.json()["detail"]["code"] == "rescue_pickup_time_passed"
+        assert detail_text(r.json()["detail"]) == "זמן האיסוף חלף"
 
         late.pickup_end = now + timedelta(minutes=20)
         db.commit()

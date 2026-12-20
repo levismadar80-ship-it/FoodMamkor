@@ -21,13 +21,22 @@ Does NOT: check that a PR names the RIGHT skills (the CI guards do), a PR
 Related:  .claude/hooks/agent_guardrails.py (session_skills, mark-skill) ·
           .claude/settings.json PreToolUse · tests/test_pr_skills_gate.py
 History:  11/12/2026 creation (Sapir chose «לחסום ביצירת ה-PR»).
+          19/12/2026 (MEH-4731): also blocks a PR whose changed files need a
+          skill (.claude/required-skills.json) that this session never ran,
+          whatever its Skills: line says. 30 days of merged PRs showed
+          web-design-guidelines on 2 and israeli-privacy-shield skipped on
+          17% of the PRs that named it. Path-triggered required checks, as in
+          policy-bot and OPA PR checks; fail-open when git cannot list the
+          changed files.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -123,16 +132,67 @@ def pr_body(payload: dict) -> str | None:
     return None
 
 
+def changed_files(cwd: str) -> list[str] | None:
+    """Files the branch changes against staging, or None when git cannot
+    tell (shallow clone, no remote): the required-skills check then passes.
+    PR_SKILLS_GATE_CHANGED (newline-separated) overrides it, for tests."""
+    forced = os.environ.get("PR_SKILLS_GATE_CHANGED")
+    if forced is not None:
+        return [f for f in forced.splitlines() if f.strip()]
+    try:
+        out = subprocess.run(
+            ["git", "diff", "--name-only", "origin/staging...HEAD"],
+            cwd=cwd or None, capture_output=True, text=True, timeout=20,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    return [f for f in out.stdout.splitlines() if f.strip()]
+
+
+def required_skills(files: list[str]) -> dict[str, str]:
+    """{skill: why} for every row of .claude/required-skills.json whose
+    prefixes and suffixes match one of the files."""
+    try:
+        rows = json.loads(
+            (REPO / ".claude" / "required-skills.json").read_text(encoding="utf-8")
+        )["required"]
+    except (OSError, ValueError, KeyError):
+        return {}
+    need: dict[str, str] = {}
+    for r in rows:
+        pre = tuple(r.get("prefixes") or ())
+        suf = tuple(r.get("suffixes") or ())
+        if any(f.startswith(pre) and (not suf or f.endswith(suf)) for f in files):
+            need[r["skill"]] = r.get("why", "")
+    return need
+
+
 def check(payload: dict) -> int:
     body = pr_body(payload)
     sid = payload.get("session_id") or ""
     if body is None or not sid:
         return 0
+    ran = {s.split(":")[-1] for s in session_skills(sid)}
+    files = changed_files(payload.get("cwd") or "")
+    need = required_skills(files) if files else {}
+    skipped = {k: v for k, v in need.items() if k not in ran}
+    if skipped:
+        print(
+            "Blocked by the PR skills gate (MEH-4731): this branch changes files that need "
+            + "; ".join(f"{k} ({v})" for k, v in skipped.items())
+            + ", and this session never ran "
+            + ("it" if len(skipped) == 1 else "them")
+            + ". Run each with the Skill tool, apply what it finds, and retry."
+            + " A «not run» on the Skills: line does not count here.",
+            file=sys.stderr,
+        )
+        return 2
     m = SKILLS_LINE.search(body)
     if not m:
         return 0  # no line: skills-line-guard.sh reds it in CI
     names = claimed(m.group(1), known_skills())
-    ran = {s.split(":")[-1] for s in session_skills(sid)}
     missing = [n for n in names if n not in ran]
     if not missing:
         return 0

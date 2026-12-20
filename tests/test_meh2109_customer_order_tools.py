@@ -391,9 +391,8 @@ def test_past_the_codeless_cap_she_is_sent_to_the_site(client, db, on, monkeypat
     token = _connect(client, me)
     monkeypatch.setattr(create_module, "_codeless_orders_left", lambda db, p: False)
     cart = _cart(client, _shop(db))
-    preview = _ok(_call(client, token, "send_order", cart))
-    yes = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
-    assert "phone code" in _error(_call(client, token, "send_order", yes))
+    # MEH-4620: the preview runs the same check, so she is told before her yes.
+    assert "phone code" in _error(_call(client, token, "send_order", cart))
     assert _count(db, me) == 0
 
 

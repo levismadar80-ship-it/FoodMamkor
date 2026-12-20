@@ -5,9 +5,9 @@ Purpose:   The queue of «בית עסק חדש במהמקור» posts on Mehamak
            when the business is approved, for 12:00 Israel on the first free
            day from the next day on (MEH-3324, Sapir 09/12: «שהעסק יעלה יום אחרי»).
 Touches:   social_posts.
-Does NOT:  Publish anything. The post goes out through Metricool, or through
-           Meta when Metricool's monthly quota is spent, only after Sapir's
-           «כן» (docs/STANDING_RULES.md «Social and brand»). Rows are made and
+Does NOT:  Publish anything. An approved post (approved_at, Sapir's tap on
+           /admin/social-posts) is published at its slot through the Meta
+           Graph API by app/services/social_publisher.py (MEH-3327, 16/12). Rows are made and
            cancelled by app/services/social_post_queue.py, and their outcome
            recorded by app/routers/admin_social_posts.py (MEH-3327).
            The consent itself lives on producers (social_consent_at/_source).
@@ -33,10 +33,12 @@ SOCIAL_CONSENT_SOURCES = ("register", "claim", "dashboard", "whatsapp_admin")
 class SocialPost(Base):
     """One brand post about one business.
 
-    queued → published (posted after Sapir's «כן»; `published_via` says
-    whether Metricool or Meta carried it) · queued → cancelled (the owner
+    queued → published (Sapir approved it, `approved_at`, and the publisher
+    sent it through Meta at its slot, or it was sent by hand through
+    Metricool and recorded; `published_via` says which) · queued → cancelled (the owner
     turned consent off, or the business left «approved», before it went out)
-    · queued → failed (the channel refused it; `error`) · queued → skipped
+    · queued → failed (the channel refused it, or a publisher claim,
+    `publish_started_at`, never finished; `error`) · queued → skipped
     (on the day the page was not live or had no image any more). A row
     leaves «queued» once and never comes back; a new post is a new row.
     At most one queued row per business, and at most one queued or
@@ -107,6 +109,12 @@ class SocialPost(Base):
     post_url = Column(String(500), nullable=True)
     published_at = Column(DateTime(timezone=True), nullable=True)
     error = Column(Text, nullable=True)
+    # MEH-3327 (Sapir 16/12): her tap on /admin/social-posts. Only an approved
+    # queued post is published by the site, at its slot (social_publisher).
+    approved_at = Column(DateTime(timezone=True), nullable=True)
+    # Set, and committed, before the publisher calls Meta: the claim that
+    # stops a second send after a crash (social_publisher._claim).
+    publish_started_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
