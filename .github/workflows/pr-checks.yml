@@ -348,7 +348,7 @@ jobs:
                 R_SEED_COVERAGE: leg("Seed coverage contract (MEH-1706)"),
                 R_BACKEND_MYPY: leg("Backend mypy (ratchet)"),
                 R_FRONTEND_KNIP: leg("Frontend Knip (dead-code ratchet)"),
-                R_FRONTEND_TSC: leg("Frontend tsc strict (warn-only)"),
+                R_FRONTEND_TSC: leg("Frontend tsc strict (ratchet)"),
                 R_FRONTEND_VITEST: leg("Frontend unit tests (vitest)"),
                 R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)") }' <<<"$jobs"
           }
@@ -1047,18 +1047,16 @@ jobs:
   # ─────────────────────────────────────────────
   # JOB 7: frontend-tsc-strict (MEH-562 Layer 2)
   # TypeScript strict on e2e/*.ts files via
-  # tsconfig.e2e.json. Baseline: 24 errors in
-  # e2e/rtl.spec.ts (JSDoc `left-*/right-*` comment
-  # terminates block early — pre-existing, TS6 bug).
-  # Two-layer warn-only — see backend-mypy comment above.
+  # tsconfig.e2e.json. Ratcheted (Sapir 20/12): the 96 errors measured that
+  # day are frozen per file and error code in
+  # frontend/scripts/tsc-ratchet-baseline.tsv; only a new one fails.
   # ─────────────────────────────────────────────
   frontend-tsc-strict:
-    name: Frontend tsc strict (warn-only)
+    name: Frontend tsc strict (ratchet)
     needs: changes
     if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && needs.changes.outputs.reuse != 'true' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
-    continue-on-error: true
     defaults:
       run:
         working-directory: frontend
@@ -1076,8 +1074,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts && npm run postinstall
 
-      - name: Run tsc strict (e2e files, warn-only — errors logged, check passes)
-        run: npx tsc --project tsconfig.e2e.json --noEmit || true
+      - name: Ratchet self-test (the comparator must still discriminate)
+        run: node scripts/tsc-ratchet.mjs --self-test
+
+      - name: tsc ratchet (baseline frozen; only NEW errors fail)
+        run: node scripts/tsc-ratchet.mjs
 
   # MEH-2779: 3 parallel shards (`vitest --shard`, blob reporter); the
   # `frontend-vitest` job below merges them (`--merge-reports --coverage`)
@@ -1485,7 +1486,7 @@ jobs:
             check_ran "Frontend build (Next.js)" "$R_BUILD"
             check_ran "AI artifact scan (MEH-449)" "$R_AI_SCAN"
             check_ran "Frontend Knip (ratchet)" "$R_FRONTEND_KNIP"
-            check "Frontend tsc strict (warn-only)" "$R_FRONTEND_TSC"
+            check_ran "Frontend tsc strict (ratchet)" "$R_FRONTEND_TSC"
             check_ran "Frontend unit tests (vitest)" "$R_FRONTEND_VITEST"
           else
             echo "Frontend stack not touched — frontend checks not enforced."
