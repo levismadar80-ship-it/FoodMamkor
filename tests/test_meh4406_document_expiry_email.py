@@ -121,3 +121,46 @@ def test_the_run_emails_each_due_owner_once_a_day(db):
     # A second run the same day (another replica, a restart) sends nothing.
     assert expiry.send_document_expiry_emails(db, now=MON_9 + timedelta(minutes=5)) == 0
     assert db.query(EmailOutbox).filter(EmailOutbox.kind == expiry.KIND).count() == 2
+
+
+def _last_email_on(db, day: date):
+    """An earlier run's email of this kind, queued at 09:00 on `day`."""
+    from app.services.email_outbox import enqueue_email
+
+    enqueue_email(db, expiry.KIND, "earlier@example.com", "s", "b")
+    db.flush()
+    db.query(EmailOutbox).filter(EmailOutbox.kind == expiry.KIND).update(
+        {"created_at": _naive_utc(day, 9)}
+    )
+    db.commit()
+
+
+def test_a_missed_sending_day_is_covered_by_the_next_run(db):
+    # Review of #6530: the job did not run on Thursday 10/12 (a deploy at
+    # 09:00); the last email went out on Wednesday. Monday's run covers
+    # Thursday's 30-day mark instead of dropping it.
+    thursday = date(2026, 12, 10)
+    _last_email_on(db, date(2026, 12, 9))
+    _owned(
+        db,
+        "missed",
+        license_expires_at=thursday + timedelta(days=30),
+        verified_at=TODAY,
+    )
+    assert expiry.catch_up_since(db, TODAY) == date(2026, 12, 9)
+    assert expiry.send_document_expiry_emails(db, now=MON_9) == 1
+
+
+def test_a_day_that_already_sent_is_not_sent_again(db):
+    # Thursday's run did send (its email is in the outbox), so Monday covers
+    # only the days after the previous sending day.
+    thursday = date(2026, 12, 10)
+    _last_email_on(db, date(2026, 12, 13))
+    _owned(
+        db,
+        "sentthursday",
+        license_expires_at=thursday + timedelta(days=30),
+        verified_at=TODAY,
+    )
+    assert expiry.catch_up_since(db, TODAY) == date(2026, 12, 13)
+    assert expiry.send_document_expiry_emails(db, now=MON_9) == 0

@@ -14,10 +14,11 @@ History:  MEH-4406 (creation; the description too, after the live-site check).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.catalog import Product
@@ -66,6 +67,29 @@ CROP_MONTHS: tuple[tuple[tuple[str, ...], frozenset[int]], ...] = (
 NAME_ONLY_STEMS = frozenset({"תמר", "משמש", "מלון", "ענב"})
 
 
+# MEH-4406 review: a stem counts only at the start of a word, after at most
+# two Hebrew prefix letters («בתותים», «והרימונים»), so «מתאנול» or a stem in
+# the middle of a word does not read as a crop. A few ordinary words start
+# with a crop stem; the lookahead after the stem rules each out. One pattern
+# serves Python and Postgres (both read (?!…) and [^…]).
+_WORD_START = "(^|[^א-ת])[ובהלמשכ]{0,2}"
+_NOT_A_CROP = {"תות": "ח", "תמר": "וק", "ענב": "ל", "תאנ": "ול"}
+
+
+def _stem_re(stem: str) -> str:
+    tail = _NOT_A_CROP.get(stem)
+    return re.escape(stem) + (f"(?!{tail})" if tail else "")
+
+
+def season_pattern(stems: Iterable[str]) -> str:
+    """A regex that finds any of these crop stems at the start of a word."""
+    return _WORD_START + "(" + "|".join(_stem_re(s) for s in stems) + ")"
+
+
+def _names(stem: str, text: str) -> bool:
+    return re.search(season_pattern([stem]), text) is not None
+
+
 def stems_in_season(month: int) -> list[str]:
     """Every crop stem whose harvest month this is."""
     return [s for stems, months in CROP_MONTHS if month in months for s in stems]
@@ -77,7 +101,7 @@ def _description_stems(month: int) -> list[str]:
 
 def name_in_season(name: str, month: int) -> bool:
     """Whether a product name names a crop in season this month."""
-    return any(stem in name for stem in stems_in_season(month))
+    return any(_names(stem, name) for stem in stems_in_season(month))
 
 
 def _is_produce(p: Any) -> bool:
@@ -91,7 +115,7 @@ def crop_kind(name: str, month: int, *, description: bool = False) -> str | None
     none."""
     stems = _description_stems(month) if description else stems_in_season(month)
     for stem in stems:
-        if stem in name:
+        if _names(stem, name):
             return "veg" if stem in VEG_STEMS else "fruit"
     return None
 
@@ -111,9 +135,9 @@ def produce_in_season(
         db.query(Product.producer_id, Product.name)
         .filter(
             Product.producer_id.in_(ids),
-            Product.is_draft.is_(False),
+            Product.on_public_page(),
             Product.in_stock.is_(True),
-            or_(*(Product.name.contains(s) for s in stems)),
+            Product.name.op("~")(season_pattern(stems)),
         )
         .all()
     )
@@ -140,10 +164,14 @@ def produce_in_season_clause(month: int) -> Any:
         return None
     in_text = [
         Producer.products.any(
-            Product.in_stock.is_(True) & or_(*(Product.name.contains(s) for s in stems))
+            Product.on_public_page()
+            & Product.in_stock.is_(True)
+            & Product.name.op("~")(season_pattern(stems))
         )
     ]
     safe = _description_stems(month)
     if safe:
-        in_text.append(or_(*(Producer.description.contains(s) for s in safe)))
+        # coalesce: a NULL description must read as "no crop", not NULL.
+        described = func.coalesce(Producer.description, "")
+        in_text.append(described.op("~")(season_pattern(safe)))
     return Producer.categories.any(Category.slug.in_(PRODUCE_SLUGS)) & or_(*in_text)

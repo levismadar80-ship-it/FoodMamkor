@@ -225,3 +225,47 @@ def test_an_out_of_stock_crop_does_not_count(db, client, monkeypatch):
     db.commit()
     assert "משק הגמר" not in _names(client, {"in_season": "true"})
     assert _row(client, "משק הגמר")["in_season"] is None
+
+
+def test_a_crop_stem_counts_only_at_the_start_of_a_word():
+    # Review of #6530: plain substring matching read «מתאנול» as figs and
+    # «תותח» as strawberries. A stem counts at a word start, after up to two
+    # prefix letters, and a few ordinary words that start with one are ruled out.
+    from app.services.produce_season import crop_kind
+
+    assert crop_kind("בתותים משתמשים בהדברה", 12, description=True) == "fruit"
+    assert crop_kind("והרימונים", 10) == "fruit"
+    assert crop_kind("תותח", 1) is None
+    assert crop_kind("מתאנול", 7) is None
+    assert crop_kind("תמרוקי טבע", 9) is None
+    assert crop_kind("ענבל", 7) is None
+    assert crop_kind("ענבים", 7) == "fruit"
+
+
+def test_a_business_with_no_description_still_lists_by_its_products(
+    db, client, monkeypatch
+):
+    # A NULL description must not turn the whole season test NULL.
+    _freeze(monkeypatch, DECEMBER)
+    p = _with_product(db, name="משק בלי תיאור", slug="fruit", product="תותים")
+    p.description = None
+    db.commit()
+    assert "משק בלי תיאור" in _names(client, {"in_season": "true"})
+    q = _in_category(db, name="משק ריק", slug="fruit")
+    q.description = None
+    db.commit()
+    assert "משק ריק" not in _names(client, {"in_season": "true"})
+
+
+def test_a_product_the_admin_hid_does_not_count(db, client, monkeypatch):
+    from app.models.catalog import Product
+    from app.utils.clock import utc_now
+
+    _freeze(monkeypatch, DECEMBER)
+    p = _with_product(db, name="משק המוסתר", slug="fruit", product="תותים")
+    db.query(Product).filter(Product.producer_id == p.id).update(
+        {"hidden_by_admin_at": utc_now()}
+    )
+    db.commit()
+    assert "משק המוסתר" not in _names(client, {"in_season": "true"})
+    assert _row(client, "משק המוסתר")["in_season"] is None

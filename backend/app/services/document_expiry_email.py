@@ -25,8 +25,11 @@ Once a day: the run holds an advisory lock and skips when an email of this
 kind was already queued since midnight Israel. A document is due on the day
 30 or 7 days before its date; when that day is Shabbat or a festival, the next
 sending day covers it (previous_sending_day), so no column is needed to
-remember a sent reminder. A day the job did not run at all sends nothing late:
-the job heartbeat (job_heartbeat.DOCUMENT_EXPIRY_CRON) reports that day.
+remember a sent reminder. A sending day the job missed altogether (a deploy
+at 09:00, a server down) is covered by the next run: the newest queued email
+of this kind marks the last run that sent, and nothing older than
+MAX_GAP_DAYS goes out late (catch_up_since). The job heartbeat
+(job_heartbeat.DOCUMENT_EXPIRY_CRON) still reports the missed day.
 
 An account notice, not a reminder she can stop (owner_email_prefs: «account
 notices … cannot be stopped»): it is about a badge on her own page, and
@@ -40,9 +43,11 @@ import logging
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
@@ -131,6 +136,23 @@ def previous_sending_day(today: date) -> date:
     return day
 
 
+def catch_up_since(db: Session, today: date) -> date:
+    """MEH-4406 review: the day after which today's run covers reminders.
+    Usually the previous sending day; earlier when the job missed sending days
+    since its last email of this kind (one queued on day D covered up to D),
+    but never more than MAX_GAP_DAYS back. Outbox rows live 30 days
+    (retention_purge), longer than that window."""
+    usual = previous_sending_day(today)
+    floor = today - timedelta(days=MAX_GAP_DAYS)
+    newest = (
+        db.query(func.max(EmailOutbox.created_at))
+        .filter(EmailOutbox.kind == KIND)
+        .scalar()
+    )
+    last = floor if newest is None else max(floor, _kashrut_day(newest) or floor)
+    return min(usual, last)
+
+
 def _covered(expires: date | None, today: date, since: date) -> bool:
     """MEH-4406 (review): a reminder whose day N-before fell on a rest day
     goes out on the next sending day, not never. Today covers the targets
@@ -140,13 +162,15 @@ def _covered(expires: date | None, today: date, since: date) -> bool:
     return any(since < expires - timedelta(days=n) <= today for n in DAYS_BEFORE)
 
 
-def due_documents(producer: Any, today: date) -> list[tuple[str, date]]:
+def due_documents(
+    producer: Any, today: date, since: date | None = None
+) -> list[tuple[str, date]]:
     """The documents of one business that are due a reminder today. Only a
     document whose badge is on the page: «מאומת» needs a checked document
     (verified_at), the kashrut badge a checked certificate
     (kashrut_verified_at), or the email would promise a badge that is not
-    there."""
-    since = previous_sending_day(today)
+    there. `since` defaults to the previous sending day."""
+    since = since or previous_sending_day(today)
     found: list[tuple[str, date]] = []
     licence = producer.license_expires_at
     if producer.verified_at is not None and _covered(licence, today, since):
@@ -158,8 +182,8 @@ def due_documents(producer: Any, today: date) -> list[tuple[str, date]]:
     return found
 
 
-def _queue_for(db: Session, producer: Any, today: date) -> int:
-    documents = due_documents(producer, today)
+def _queue_for(db: Session, producer: Any, today: date, since: date) -> int:
+    documents = due_documents(producer, today, since)
     if not documents:
         return 0
     owner = _owner(db, producer.id)
@@ -189,6 +213,7 @@ def send_document_expiry_emails(db: Session, now: datetime | None = None) -> int
         db.rollback()
         logger.info("[DOC-EXPIRY] already queued today — skipped")
         return 0
+    since = catch_up_since(db, today)
     last = today + timedelta(days=max(DAYS_BEFORE) + MAX_GAP_DAYS + 1)
     producers = (
         db.query(Producer)
@@ -217,7 +242,7 @@ def send_document_expiry_emails(db: Session, now: datetime | None = None) -> int
         # One bad row must not cost every other owner her reminder.
         try:
             with db.begin_nested():
-                queued += _queue_for(db, producer, today)
+                queued += _queue_for(db, producer, today, since)
         except Exception as exc:  # noqa: BLE001 — isolate one business
             capture_background_exception(exc, task="document_expiry.producer")
     db.commit()

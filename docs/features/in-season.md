@@ -10,7 +10,7 @@
 
 **קבצים מרכזיים**
 * `backend/app/services/cert_badges.py` — `SEASON_MONTHS`, ‏`in_season_now_clause` (הכלל בשאילתה) ו-`attach_in_season` (התג).
-* `backend/app/services/produce_season.py` — לוח הפירות והירקות (`CROP_MONTHS`) והקריאה בשמות המוצרים; התג `in_season_fruit` / ‏`in_season_veg` עם אייקון הקטגוריה.
+* `backend/app/services/produce_season.py` — לוח הפירות והירקות (`CROP_MONTHS`) והקריאה בשמות המוצרים הציבוריים ובתיאור העסק (גידול נספר רק בתחילת מילה, `season_pattern`); התג `in_season_fruit` / ‏`in_season_veg` עם אייקון הקטגוריה.
 * `backend/app/services/producer_listing.py` — המסנן.
 * `frontend/lib/holiday-pages.js` — `holidaysByNextDate`, רשימת החגים של העמוד.
 * `frontend/app/[locale]/home/HomeHolidayShelf.jsx` — הקישור מהבית.
