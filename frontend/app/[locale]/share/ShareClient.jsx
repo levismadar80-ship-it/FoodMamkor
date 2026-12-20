@@ -7,7 +7,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 
 /**
  * Module:   ShareClient
- * Purpose:  The «ספרו עלינו» section: heading, intro, and the shared site
+ * Purpose:  The «שתפו את מהמקור» section: heading, intro, and the shared site
  *           share actions. Since MEH-2827 PR 5 it lives on /recommend (under
  *           the form, and under the thank-you panel after a send) — one
  *           «help us grow» page instead of two. /share redirects there.

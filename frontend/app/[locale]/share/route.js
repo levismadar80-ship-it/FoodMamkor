@@ -4,7 +4,7 @@ import { getPathname } from "@/i18n/navigation";
 /**
  * /share — permanent redirect to /recommend#share (MEH-2827 PR 5).
  *
- * Purpose:  keeps every old /share link working after «ספרו עלינו» moved onto
+ * Purpose:  keeps every old /share link working after «שתפו את מהמקור» moved onto
  *           /recommend — one «help us grow» page instead of two.
  * Why a route handler, not page.js: the [locale] layout streams, so a
  *           redirect() thrown from a page arrives as a 200 with the redirect

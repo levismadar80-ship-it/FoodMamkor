@@ -234,9 +234,9 @@ export default function Footer({ year }) {
     // its own key, because about_badges is a server-only namespace.
     { href: "/about/badges", label: t("nav.footer.badges") },
     // MEH-1160: reader-facing share page — the site-level viral loop.
-    // MEH-2827 PR 5: /share became the «ספרו עלינו» section of /recommend
+    // MEH-2827 PR 5: /share became the «שתפו את מהמקור» section of /recommend
     // (/share 308s there too); the label is unchanged.
-    // «המליצו על בית עסק» sits in «עלינו» next to «ספרו עלינו» (Sapir 13/11):
+    // «המליצו על בית עסק» sits in «עלינו» next to «שתפו את מהמקור» (Sapir 13/11):
     // both are a reader helping the site, both land on /recommend. It was in
     // the utility row (MEH-2633), then briefly in «גלו» (MEH-3042).
     { href: "/recommend", label: t("nav.footer.recommend") },

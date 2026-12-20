@@ -505,11 +505,11 @@ duplicate	4	משלוח חינם
 duplicate	4	משלוחים
 duplicate	4	נדחתה
 duplicate	4	נשמר ✓
-duplicate	4	ספרו עלינו
 duplicate	4	צמחוני
 duplicate	4	רכיבים
 duplicate	4	שאלות נפוצות
 duplicate	4	שומרת…
+duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	גראס פד
