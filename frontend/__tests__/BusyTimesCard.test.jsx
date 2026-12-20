@@ -25,7 +25,7 @@ describe("BusyTimesCard", () => {
     for (let d = 0; d < 7; d++) expect(screen.getByTestId(`insights-busy-day-${d}`)).toBeTruthy();
     const top = screen.getByTestId("insights-busy-times-top").textContent;
     expect(top).toContain('"from":"08:00"');
-    expect(top).toContain('"to":"11:00"');
+    expect(top).toContain('"to":"\u206011:00"');
     expect(top).toContain('"day":"Friday"');
     expect(screen.queryByTestId("insights-busy-contacts-5")).toBeNull();
   });
@@ -36,7 +36,7 @@ describe("BusyTimesCard", () => {
         busy={{ days: days([5, 5, 5, 5, 5, 5, 5], [0, 0, 0, 0, 0, 2, 0]), top_weekday: 0, top_from_hour: 21, top_to_hour: 24 }}
       />,
     );
-    expect(screen.getByTestId("insights-busy-times-top").textContent).toContain('"to":"00:00"');
+    expect(screen.getByTestId("insights-busy-times-top").textContent).toContain('"to":"\u206000:00"');
     expect(screen.getByTestId("insights-busy-contacts-0")).toBeTruthy();
     expect(screen.getByTestId("insights-busy-contacts-5").textContent).toContain('"count":2');
   });

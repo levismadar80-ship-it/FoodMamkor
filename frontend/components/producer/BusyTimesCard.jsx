@@ -71,10 +71,11 @@ export default function BusyTimesCard({ busy }) {
         {t("top", {
           day: weekdayName(locale, data.top_weekday, "long"),
           from: hh(data.top_from_hour),
-          to: hh(data.top_to_hour),
+          // A word joiner keeps «09:00–12:00» on one line on a phone (QA 20/12).
+          to: `\u2060${hh(data.top_to_hour)}`,
         })}
       </p>
-      <ul className="grid grid-cols-7 gap-1.5 items-end" aria-label={t("chart_label")}>
+      <ul className="grid grid-cols-7 gap-1.5 items-start" aria-label={t("chart_label")}>
         {data.days.map((d) => (
           <li key={d.weekday} className="flex flex-col items-center gap-1" data-testid={`insights-busy-day-${d.weekday}`}>
             <span className="text-2xs text-fg-muted tabular-nums" aria-hidden="true">{d.views}</span>
@@ -86,7 +87,7 @@ export default function BusyTimesCard({ busy }) {
             </span>
             <span className="text-xs text-text" aria-hidden="true">{weekdayName(locale, d.weekday, shortStyle)}</span>
             {anyContacts && (
-              <span className="text-2xs text-fg-muted tabular-nums" aria-hidden="true" data-testid={`insights-busy-contacts-${d.weekday}`}>
+              <span className="text-2xs text-fg-muted tabular-nums text-center leading-tight" aria-hidden="true" data-testid={`insights-busy-contacts-${d.weekday}`}>
                 {t("contacts_short", { count: d.contacts })}
               </span>
             )}
