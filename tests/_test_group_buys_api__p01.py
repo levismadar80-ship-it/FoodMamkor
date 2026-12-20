@@ -26,6 +26,7 @@ from _test_group_buys_api__common import _contact_details_in  # noqa: F401
 from _test_group_buys_api__common import _make_group_buy  # noqa: F401
 from _test_group_buys_api__common import _producer_user  # noqa: F401
 from _test_group_buys_api__common import _valid_create_payload  # noqa: F401
+from app.api_errors import detail_text
 
 # ---------- list / detail ----------
 class TestListAndGet:
@@ -147,7 +148,7 @@ class TestApprovedBusinessOnly:
         assert client.get(f"/group-buys/{gb.id}").status_code == 404
         resp = client.get(f"/group-buys/{gb.id}", headers=auth_header(stranger))
         assert resp.status_code == 404
-        assert resp.json()["detail"] == "קבוצת הרכישה לא נמצאה"
+        assert detail_text(resp.json()["detail"]) == "קבוצת הרכישה לא נמצאה"
 
     def test_detail_stays_visible_to_its_owner_and_to_admin(self, client, db):
         producer, owner = _producer_user(db, email="gb-own@test.com", status="pending")
@@ -547,7 +548,7 @@ class TestCreate:
             headers=auth_header(user),
         )
         assert resp.status_code == 400, resp.text
-        assert resp.json()["detail"] == "המועד האחרון חייב להיות בעתיד"
+        assert detail_text(resp.json()["detail"]) == "המועד האחרון חייב להיות בעתיד"
 
 
 # ---------- commit / cancel lifecycle ----------
