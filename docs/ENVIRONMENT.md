@@ -231,7 +231,9 @@
 | `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
 | `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +4 |
 | `ENV` | `scripts/backup_production_db.py` |
-| `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
+| `GITHUB_EVENT_NAME` | `scripts/ci/stale_pr_runs.py` |
+| `GITHUB_REF` | `scripts/ci/stale_pr_runs.py` |
+| `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
 | `IOS_GATE` | `scripts/ios-sim/swipe_host.py` |
