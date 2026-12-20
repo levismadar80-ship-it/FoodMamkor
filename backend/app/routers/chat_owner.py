@@ -105,8 +105,8 @@ LINES: dict[str, dict[str, str]] = {
         # MEH-2109: a change to her page, waiting for her button.
         "change_saved": "השינוי נשמר בעמוד.",
         "change_stale": (
-            "השינוי לא נשמר, כי עבר זמן או שהעמוד השתנה בינתיים. כתבו לי שוב "
-            "מה לשנות ואכין שינוי חדש."
+            "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהעמוד עודכן בינתיים. "
+            "כתבו לי שוב מה לשנות ואכין שינוי חדש."
         ),
     },
     "en": {
@@ -144,8 +144,9 @@ LINES: dict[str, dict[str, str]] = {
         "offline": "The assistant isn't available right now. Please try again later.",
         "change_saved": "The change is saved on your page.",
         "change_stale": (
-            "The change was not saved: time has passed or the page changed in "
-            "the meantime. Tell me again what to change and I'll prepare a new one."
+            "The change was not saved: more than 15 minutes have passed or the "
+            "page was updated in the meantime. Tell me again what to change and "
+            "I'll prepare a new one."
         ),
     },
 }
