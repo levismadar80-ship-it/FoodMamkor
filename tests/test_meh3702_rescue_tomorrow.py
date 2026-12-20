@@ -133,6 +133,7 @@ class TestPublish:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
+        assert r.json()["detail"]["code"] == "rescue_date_today_or_tomorrow"
         assert detail_text(r.json()["detail"]) == "אפשר לפרסם סל רק להיום או למחר"
 
     def test_a_bag_for_tomorrow_with_todays_hours_is_refused(
@@ -157,6 +158,7 @@ class TestPublish:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
+        assert r.json()["detail"]["code"] == "rescue_pickup_hours_wrong_day"
         assert detail_text(r.json()["detail"]) == "שעות האיסוף צריכות להיות ביום של הסל"
 
     def test_a_bag_whose_window_is_over_is_refused(self, client, db, shop, rescue_on):
@@ -172,6 +174,7 @@ class TestPublish:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
+        assert r.json()["detail"]["code"] == "rescue_pickup_end_passed"
         assert detail_text(r.json()["detail"]) == "שעת סיום האיסוף כבר עברה"
 
 
@@ -208,6 +211,7 @@ class TestReserveTomorrow:
             headers=auth_header(buyer),
         )
         assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "rescue_reserve_today_tomorrow_only"
         assert detail_text(r.json()["detail"]) == "אפשר לשריין רק סלים של היום ושל מחר"
 
     def test_the_owner_sees_tomorrows_bag_and_its_orders_with_the_date(
@@ -511,6 +515,7 @@ class TestHandOverOnlyOnThePickupDay:
             f"/rescue/orders/{order.id}/handed", headers=auth_header(shop["owner"])
         )
         assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "rescue_handover_pickup_day_only"
         assert detail_text(r.json()["detail"]) == "אפשר למסור את הסל רק ביום האיסוף"
         db.refresh(order)
         assert order.status == "reserved"
