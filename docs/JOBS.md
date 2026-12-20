@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-27 server jobs · 16 GitHub Actions schedules.
+28 server jobs · 16 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -58,6 +58,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_3805_rescue_evening_reminder` | `_run_rescue_evening_reminder_job` | cron `0 20 * * *` (`RESCUE_REMINDER_TZ`) | `settings.rescue_bags_enabled` (app.config.settings) | rescue-evening-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3805: queue tomorrow's early-window reminders. |
 | `meh_3933_order_repeats` | `run_order_repeats` | cron `0 9-20 * * *` (`REPEAT_TZ`) | `product_orders_enabled()` (app.routers.product_orders.product_orders_enabled) | order-repeats-hourly | backend/app/services/product_order_repeat_job.py · register_order_repeats | One pass. |
 | `meh_3962_owner_orders_tomorrow` | `_run_owner_tomorrow_job` | cron `0 12,18,21 * * *` (`OWNER_TOMORROW_TZ`) | תמיד | owner-orders-tomorrow | backend/app/startup.py · register_scheduler_jobs | Fresh session per run; any exception is swallowed so the scheduler thread never dies. |
+| `meh_4069_cart_reminders` | `run_cart_reminders` | cron `20 9-19 * * *` (`REMINDER_TZ`) | תמיד | cart-reminders-hourly | backend/app/services/cart_reminder_job.py · register_cart_reminders | — |
 | `meh_4089_identity_scan_nightly` | `_run_identity_scan_job` | cron `15 3 * * *` (UTC) | תמיד | identity-scan-nightly | backend/app/startup.py · register_scheduler_jobs | MEH-4089: compare every business with every other one and email the admin the pairs not reported before. |
 | `meh_4189_cloudinary_usage_alert` | `run_cloudinary_usage_check` | cron `0 9 * * *` (`ALERT_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | cloudinary-usage-daily | backend/app/services/cloudinary_usage_alert.py · register_cloudinary_usage_check | The daily job. |
 | `meh_4190_image_mirror_sweep` | `run_image_mirror_sweep` | cron `30 3 * * *` (`SWEEP_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | image-mirror-nightly | backend/app/services/image_mirror.py · register_image_mirror_sweep | Copy up to 400 missing images to R2, delete orphan copies, check size. |
