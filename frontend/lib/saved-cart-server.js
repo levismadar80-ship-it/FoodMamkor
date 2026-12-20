@@ -16,7 +16,17 @@
  */
 
 import api from "@/lib/api";
-import { hasSavedLogin } from "@/lib/buyer-order";
+
+// Not lib/buyer-order hasSavedLogin: that module is the order page's, and the
+// root layout reaches this file through the cart badge (RouteMessagesScope).
+function signedIn() {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- the session token, read to pick a code path; it is never painted
+    return localStorage.getItem("token") !== null;
+  } catch {
+    return false;
+  }
+}
 
 // A +/− burst becomes one write: the last picks win.
 const DEBOUNCE_MS = 1500;
@@ -46,7 +56,7 @@ function listenForLeave() {
  * @param {Record<string, number>} picks  empty = the cart was emptied or sent
  */
 export function mirrorCart(producerId, picks) {
-  if (!producerId || !hasSavedLogin()) return;
+  if (!producerId || !signedIn()) return;
   const waiting = pending.get(producerId);
   if (waiting) clearTimeout(waiting.timer);
   const empty = Object.keys(picks).length === 0;

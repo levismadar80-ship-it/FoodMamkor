@@ -14,7 +14,7 @@
 * `frontend/components/public/OrderSheetCartReminder.jsx` — תיבת הסימון בגיליון ההזמנה.
 * `frontend/components/CartReminderSetting.jsx` — המתג ב-/settings.
 
-**Flags.** אין דגל משלו. המייל יוצא רק לבית עסק שמקבל הזמנות באתר, כך שהוא רדום כל עוד `product_orders_enabled` כבוי.
+**Flags.** אין דגל משלו. המייל יוצא רק לבית עסק שמקבל הזמנות באתר, והמשימה השעתית לא נרשמת בכלל כל עוד `product_orders_enabled` כבוי (כמו ההזמנות הקבועות).
 
 **טסטים**
 * `tests/test_meh4069_cart_reminder.py`

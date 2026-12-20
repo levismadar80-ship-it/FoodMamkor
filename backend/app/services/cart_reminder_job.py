@@ -45,9 +45,15 @@ def run_cart_reminders() -> None:
         db.close()
 
 
-def register_cart_reminders(scheduler: Any) -> None:
+def register_cart_reminders(scheduler: Any) -> bool:
+    """Add the job while on-site ordering is on (PRODUCT_ORDERS_ENABLED)."""
+    # REUSES: app/services/product_order_repeat_job.py register_order_repeats.
     from apscheduler.triggers.cron import CronTrigger
 
+    from app.routers.product_orders import product_orders_enabled
+
+    if not product_orders_enabled():
+        return False
     scheduler.add_job(
         run_cart_reminders,
         CronTrigger.from_crontab(REMINDER_CRON, timezone=REMINDER_TZ),
@@ -58,3 +64,4 @@ def register_cart_reminders(scheduler: Any) -> None:
         misfire_grace_time=1800,
     )
     log.info("[CART-REMINDER] job registered (%s %s)", REMINDER_CRON, REMINDER_TZ)
+    return True

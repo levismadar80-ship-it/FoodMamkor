@@ -38,10 +38,22 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("reminded_at", sa.DateTime(), nullable=True),
-        sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["producer_id"], ["producers.id"], ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("user_id", "producer_id", name="uq_saved_carts_user_producer"),
+        sa.ForeignKeyConstraint(
+            ["user_id"],
+            ["users.id"],
+            ondelete="CASCADE",
+            name="fk_saved_carts_user_id_users",
+        ),
+        sa.ForeignKeyConstraint(
+            ["producer_id"],
+            ["producers.id"],
+            ondelete="CASCADE",
+            name="fk_saved_carts_producer_id_producers",
+        ),
+        sa.PrimaryKeyConstraint("id", name="pk_saved_carts"),
+        sa.UniqueConstraint(
+            "user_id", "producer_id", name="uq_saved_carts_user_producer"
+        ),
     )
     op.create_index("ix_saved_carts_producer_id", "saved_carts", ["producer_id"])
     op.create_index("ix_saved_carts_updated_at", "saved_carts", ["updated_at"])
@@ -53,8 +65,13 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("last_reminded_at", sa.DateTime(), nullable=True),
         sa.Column("withdrawn_at", sa.DateTime(), nullable=True),
-        sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("user_id"),
+        sa.ForeignKeyConstraint(
+            ["user_id"],
+            ["users.id"],
+            ondelete="CASCADE",
+            name="fk_cart_reminder_consents_user_id_users",
+        ),
+        sa.PrimaryKeyConstraint("user_id", name="pk_cart_reminder_consents"),
     )
 
 
