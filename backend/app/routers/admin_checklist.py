@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.auth import require_admin
 from app.database import get_db
 from app.models import User
@@ -36,6 +37,7 @@ from app.schemas.schemas import (
     ProducerReviewChecksIn,
     ProducerReviewChecksOut,
 )
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin", tags=["admin-checklist"])
 
@@ -162,7 +164,12 @@ def save_checklist_items(
         else:
             item = existing.get(payload.id)  # type: ignore[assignment]
             if item is None:
-                raise HTTPException(status_code=404, detail="סעיף לא נמצא")
+                raise HTTPException(
+                    status_code=404,
+                    detail=api_error_detail(
+                        "admin_checklist_item_not_found", "סעיף לא נמצא"
+                    ),
+                )
             item.position = position  # type: ignore[assignment]
             item.label = payload.label  # type: ignore[assignment]
             item.hint = payload.hint  # type: ignore[assignment]
@@ -200,7 +207,7 @@ def get_review_checks(
     clean checklist for a producer that is gone.
     """
     if not db.query(Producer.id).filter(Producer.id == producer_id).first():
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     rows = (
         db.query(ProducerReviewCheck)
@@ -275,7 +282,7 @@ def save_review_checks(
     review flow will stop OFFERING the item on the next load.
     """
     if not db.query(Producer.id).filter(Producer.id == producer_id).first():
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     wanted = set(data.item_ids)
     if wanted:
@@ -287,7 +294,12 @@ def save_review_checks(
         }
         missing = wanted - set(found)
         if missing:
-            raise HTTPException(status_code=404, detail="סעיף לא נמצא")
+            raise HTTPException(
+                status_code=404,
+                detail=api_error_detail(
+                    "admin_checklist_item_not_found", "סעיף לא נמצא"
+                ),
+            )
     else:
         found = {}
 

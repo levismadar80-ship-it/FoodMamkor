@@ -62,6 +62,7 @@ import {
   pinWeekdayNoon,
 } from "./_home-shared";
 import { icu } from "./_map-shared";
+import { layoutSettled } from "../_layout-settled";
 
 
 test.beforeAll(() => {
@@ -741,7 +742,18 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
     const nonPromoted = HOME_CHIPS.find((c) => !(PROMOTED as readonly string[]).includes(c.key));
     if (!nonPromoted) throw new Error("every home axis is promoted — the tag row has no possible subject");
-    await sheetPanel(page).getByTestId(`chip-${nonPromoted.key}`).click();
+    const row = sheetPanel(page).getByTestId(`chip-${nonPromoted.key}`);
+    // Staging run 50600567593 (20/12): this click waited its whole 20 s on
+    // "visible, enabled and stable" and passed on retry, with no line saying
+    // which of the three never held. Each is now its own gate, so a repeat names
+    // its cause. The panel is anchored to the filter bar, and a loaded local run
+    // saw that bar move 152 px up 3.3 s after load with the sheet open, so the
+    // row is also let settle (MEH-3449's gate, which also fails by name when
+    // animation frames stop: `last` stays empty) before the click.
+    await expect(row, "the sheet's row is on screen").toBeVisible();
+    await expect(row, "the sheet's row is enabled").toBeEnabled();
+    await layoutSettled(row);
+    await row.click();
     await page.keyboard.press("Escape");
     await expect(scope(page).getByTestId(`home-active-filter-${nonPromoted.key}`)).toBeVisible();
     await expect(litTiles(page)).toHaveCount(1);

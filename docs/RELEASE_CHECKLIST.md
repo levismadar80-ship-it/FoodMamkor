@@ -13,16 +13,20 @@
 - שורה נכנסת לכאן רק אם טסט ב-CI לא יכול לבדוק אותה. גם אז המבצע הוא ה-thread (סימולציית WebKit,
   connector, Claude ב-Chrome), לעולם לא ספיר. מה שגם הם לא יכולים להוכיח הולך ל«סיכון שנותר» בסעיף ד׳.
 - התקרה היא 30 שורות. כשמגיעים אליה, מוציאים שורה ישנה לפני שמוסיפים חדשה.
-- שורה שהפכה לטסט אוטומטי נמחקת מכאן באותו PR.
+- אם בדיקה אוטומטית כבר רצה על הקומיט והסביבה הנכונים, מקשרים פעם אחת לתוצאה של הבדיקה עצמה. אם היא דולגה והכיסוי נדרש לגרסה, משלימים רק את הבדיקה החסרה.
+- בדיקת תצורה שכבר אומתה נשענת על הראיה הקודמת כל עוד הסביבה והתצורה הרלוונטית לא השתנו. כשאין ראיה, לא ידוע אם התצורה השתנתה, או שיש תקלה קשורה, מאמתים מחדש.
+- בדיקה תקופתית מסתמכת על הריצה האחרונה לפי ה-runbook.
+
+מקורות לגישה: [Google SRE על אוטומציה של שחרורים](https://sre.google/workbook/canarying-releases/), [AWS על אוטומציה ובקרת שינויי תצורה](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel08-bp05.html), [Microsoft על בדיקות בריאות ובדיקות לפי השינוי](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments).
 
 ---
 
 ## א׳ — שערים אוטומטיים (ה-thread)
 
 - [ ] `CI gate` ו-`Deploy gate` ירוקים על ה-head של `staging`
-- [ ] ריצת `Playwright E2E` ירוקה על ה-push האחרון ל-`staging` (היא רצה תמיד על staging, MEH-2779)
-- [ ] «Post-deploy checks» (`post-deploy-checks.yml`) ירוק אחרי ה-deploy האחרון של staging. ‏`staging-smoke` לא רץ מאז 05/2026 (MEH-2846)
-- [ ] Sentry: אין issues חדשים מה-deploy של staging
+- [ ] ריצת `Playwright E2E` ירוקה על ה-push האחרון ל-`staging` (MEH-2779). בפלט של אותה ריצה מצטטים את פרויקט `mobile` (Pixel 5) ואת `WebKit core — blocking` כשהם נדרשים.
+- [ ] «Post-deploy checks» ירוק אחרי פריסת staging. מקשרים ל־Summary של הריצה ובודקים בו את הסביבה, הקומיט ואת מצב אימות הפריסה. תוצאה «Not confirmed» מצריכה אימות לפני שמייחסים את הבדיקות לגרסה.
+- [ ] Sentry: אין issues חדשים מפריסת staging מאז שעלתה. תוצאת production מתועדת בסעיף ו׳.
 - [ ] תיאור ה-PR מפרט כל שינוי התנהגות שנכנס מאז הגרסה הקודמת
 - [ ] «מה חדש» לבתי עסק: רשומה לגרסה הזו ב-`frontend/lib/whats-new.js`, בנוסח שספיר אישרה, או `items: 0` כשאין שינוי שבית עסק מרגיש ([release/whats-new.md](./release/whats-new.md)). `whats-new-release-guard.sh` חוסם PR ל-main בלעדיה
 
@@ -42,22 +46,20 @@
 
 - [ ] לכל פיצ'ר שנכנס מאז הגרסה הקודמת ותלוי בדגל, במשתנה סביבה או בתבנית Meta: המצב הרצוי בפרודקשן (דולק/כבוי) מול המצב בפועל. דוגמאות נכון ל-07/11: `RESCUE_BAGS_ENABLED` + `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` + `RESCUE_BAGS_CITIES`, `RESCUE_DIGEST_ENABLED` + תבנית `rescue_codes_digest_v1`, `WATCHDOG_ENABLED`, תבנית `admin_business_pending_v1` (התראת וואטסאפ למנהלת על עסק שמחכה לאישור, MEH-3147 — עד ש-Meta מאשרת רק המייל מגיע)
 - [ ] משתנה סביבה חדש בפרודקשן? רק אחרי אישור של ספיר (כלל רגרסיה 8)
-- [ ] `SUPER_ADMIN_EMAIL` מוגדר ב-Railway **production** לפני המיזוג ל-main. בלעדיו הבקאנד לא עולה (MEH-2890). הערך: האימייל של חשבון הבעלים בדיוק כפי שהוא מופיע ב-`/admin/users`. ה-thread בודק שהמשתנה קיים דרך Railway connector (`list-variables`, שם בלבד, בלי להדפיס ערך)
+- [ ] `SUPER_ADMIN_EMAIL` ב-Railway production (MEH-2890): אם כבר אומת באותה סביבה, מציינים «אומת בעבר» ומפנים לראיה קיימת כשיש. בודקים שוב לפני מיזוג אם השתנו השירות, חשבון הבעלים, המשתנה או תצורת הפריסה הרלוונטית, אם אין אימות קודם, או אם יש תקלה שמצביעה עליו. מתעדים נוכחות בלבד, בלי הערך.
 
 ## ד׳ — מה שה-CI לא רואה (ה-thread, לא ספיר)
 
-ה-CI החוסם מריץ Chromium בלבד (Pixel 5 באמולציה + Desktop). WebKit (מנוע Safari, iPhone 13) רץ כל לילה ולא חוסם (`e2e.yml` → `e2e-webkit`). השורות כאן משלימות את זה. ה-thread בוחר **רק את השורות שהאזור שלהן השתנה בגרסה**; אם אף אזור לא השתנה, PR הגרסה אומר את זה.
+ה-CI כולל Chromium (Pixel 5 ו-Desktop) ו-WebKit Core חוסם כשהוא נדרש. ריצת WebKit הלילית הנפרדת היא בדיקה משלימה שאינה חוסמת. בוחרים כאן רק בדיקות שנוגעות לשינוי ואינן מכוסות בתוצאות של סעיפים א׳–ב׳. אם אף תחום לא השתנה, מציינים זאת ב-PR הגרסה.
 
-- [ ] **אייפון (WebKit 390):** חבילת ה-golden ו-`webkit-iphone13` (‏`PW_WEBKIT=1`) על staging עם ה-headers של testing.md; צילומי לוח בקרה, דף בית עסק ומפה שה-thread קרא. ריצת ה-WebKit הלילית האחרונה מצוטטת
-- [ ] **אנדרואיד:** פרויקט `mobile` (Pixel 5) ירוק בריצת ה-E2E של staging (כבר בסעיף א׳; מצטטים את השורה)
+- [ ] **אייפון (WebKit 390):** משתמשים בראיות מסעיפים א׳–ב׳ לאותם תרחישים. משלימים צילום או בדיקה ידנית ב-staging רק במסכים שהשתנו וטרם כוסו. תרחישים שדורשים יישום או מכשיר אמיתי מתועדים בנפרד.
 - [ ] **מיילים ב-staging:** ה-thread נרשם עם כתובת `+` חדשה בתיבת ה-Gmail שה-connector קורא (`<תיבה>+v<גרסה>-<סוג>@gmail.com`) (לקוח, עסק, איפוס, ניוזלטר, אירוע). Resend connector: `delivered`. Gmail connector: המייל בתיבה; הקישור נשלף ונפתח ב-WebKit 390
-- [ ] **ספאם ב-production** (אחרי ה-deploy ל-main): איפוס סיסמה + ניוזלטר לכתובת `+` חדשה באותה תיבה. ב-Gmail connector ה-`labelIds` כולל `INBOX` ולא `SPAM`; Resend `get-domain` מראה SPF/DKIM מאומתים
-- [ ] **תצוגת קישור ב-WhatsApp:** ה-thread מריץ `python scripts/checks/smoke_production.py` אחרי ה-deploy ל-main ומצטט את שורות `WhatsApp link preview`. (ב-«Post-deploy checks» היא רצה רק כשה-push נגע ב-frontend/backend, ועם `continue-on-error` — לכן ירוק של ה-workflow לא מספיק; קוראים את השורה.) דף בית עסק: SKIP עד שיש עסק ב-production
+- [ ] **מסירת מייל ב-production** (אחרי הפריסה, כשהשתנה מסלול שליחה): בודקים הגעה לתיבה ולא לספאם באמצעות כתובת בדיקה. את אימות SPF/DKIM ב-Resend חוזרים לבצע בעקבות שינוי בדומיין, ב-DNS או בספק המייל, כשאין ראיה קודמת תקפה, או בעקבות תקלת מסירה.
+- [ ] **תצוגת קישור ב-WhatsApp:** כשהשינוי נוגע לתצוגת קישור, משתמשים בשורת `WhatsApp link preview` מתוך שלב `Production smoke` ב-`post-deploy-checks.yml` על ה-SHA שנפרס. השלב מסומן `continue-on-error`, ולכן בודקים את השורה עצמה. אם לא התקבלה תוצאה והבדיקה נדרשת, מריצים `python scripts/checks/smoke_production.py`. תוצאת SKIP מתועדת ככזו.
 - [ ] **קוד OTP ב-WhatsApp:** הממשק מכוסה ב-E2E עם מספר בדיקה. המסירה: ה-thread שולח קוד ב-staging למספר אמיתי שלא ב-`OTP_TEST_NUMBERS`, וקורא את סטטוס המסירה מ-Meta (`OutboundMessage.status` = `delivered`/`read`, ‏`admin_whatsapp.py`)
 - [ ] **התחברות Google:** Claude ב-Chrome במחשב של ספיר (קובץ prompt ב-`/mnt/project-files/sapir-tasks/`). כולל הכפתור בתוך החלונית «רוצה לשמור?» בדף בית עסק: אחרי ההתחברות נשארים בדף והעסק שמור (MEH-3661). זו לא בדיקה שלה: היא רק מאשרת את כרטיס החיבור, כמו בכל משימת Chrome. אם המחשב לא זמין, השורה נרשמת «לא נבדק» ולא נשלחת אליה
 - [ ] **יומן ההזמנות (MEH-3962):** אחרי ה-deploy ל-main, ה-thread יוצר קישור בעסק בדיקה, מוסיף אותו ל-Google Calendar ב-«מכתובת URL» בחשבון בדיקה, ומחכה שהזמנת בדיקה תופיע (Google מושך כל כמה שעות; staging לא נגיש ל-Google בגלל ה-Deployment Protection). אחר כך «הפסקת הקישור»
 - [ ] **תמונת HEIC בביקורת (MEH-3034):** ה-thread מעלה ב-staging תמונת HEIC מאייפון עם מיקום ב-`/upload/review-photo`, מוריד את ה-JPEG ש-Cloudinary מגיש ובודק ב-`exiftool` שאין בו GPS ו-EXIF. רק כשהאזור השתנה
-- [ ] **Sentry:** ה-thread דרך Sentry connector — אין issue חדש ב-environment של הגרסה מאז ה-deploy
 
 **סיכון שנותר — לא נבדק בשום כלי** (נכתב ב-PR הגרסה כ«לא נבדק», ולא חוסם):
 

@@ -289,4 +289,4 @@ def test_admin_create_category_returns_409_not_500_when_the_slug_is_taken(db):
     # assertion below still passed on a non-500.
     assert resp.status_code != 400, "the name pre-check fired; the race was never reached"
     assert resp.status_code == 409, resp.text
-    assert "במקביל" in resp.json()["detail"]
+    assert resp.json()["detail"]["code"] == "category_created_concurrently"
