@@ -32,6 +32,8 @@ import { getTranslations } from "next-intl/server";
 import { preloadHeroImage } from "@/lib/home-hero-image";
 import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 import { budgetHomeFeed } from "@/lib/home-feed-budget"; // MEH-3080
+import { selectFeaturedProducer } from "@/lib/featured-producer"; // MEH-4406
+import { homeClockNow } from "@/lib/home-clock-ssr"; // MEH-4406
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -130,7 +132,7 @@ async function fetchFirstPaint() {
       return null;
     }
   };
-  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes] = await Promise.all([
+  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes, clock] = await Promise.all([
     get("/producers"),
     get("/categories"),
     get("/producers?in_season=true"),
@@ -143,15 +145,19 @@ async function fetchFirstPaint() {
     fetchHolidayShelfSeed(),
     // MEH-4447: «מתכונים מהעונה», in the first HTML like the strip above it.
     get("/recipes/in-season"),
+    // MEH-4406: the clock the weekly «היכרות» pick reads (a clock read while
+    // prerendering must be cached, lib/home-clock-ssr.js).
+    homeClockNow(),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
-  const feed = budgetHomeFeed(slimCardList(producers), totals["/producers"]);
+  const cards = slimCardList(producers);
+  const feed = budgetHomeFeed(cards, totals["/producers"]);
   return {
     // MEH-3080: at most HOME_SSR_PRODUCER_BUDGET rows reach the browser.
     producers: feed.producers,
     producersTotal: feed.total,
-    featured: feed.featured,
+    featured: selectFeaturedProducer(Array.isArray(cards) ? cards : [], new Date(clock)),
     catalogWhole: feed.whole,
     categoryIds: feed.categoryIds,
     categories,
