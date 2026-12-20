@@ -4,12 +4,13 @@ Purpose:  Queue the post on Mehamakor's own Instagram and Facebook that
           introduces a newly approved business which agreed to it (MEH-3327),
           and cancel it when the business leaves the site.
           One post a day at the most, at 12:00 Israel time, on the first free
-          day from tomorrow (Sapir 09/12). The site only queues: Claude
-          publishes a queued row through Metricool (or the Meta Graph API when
-          Metricool's monthly quota is spent) after Sapir's «כן», and records
-          the outcome through the admin routes in routers/admin_social_posts.py.
-Touches:  social_posts (insert, queued → cancelled).
-Does NOT: publish, call Metricool or Meta, or commit — the caller commits.
+          day from tomorrow (Sapir 09/12). Sapir approves a queued row on
+          /admin/social-posts and services/social_publisher.py publishes it
+          through Meta at its slot (Sapir 16/12). Also the morning-digest line
+          for today's unapproved post, and moving an overdue post on.
+Touches:  social_posts (insert, queued → cancelled, scheduled_for moved).
+Does NOT: publish or call Meta. Queueing and cancelling never commit (the
+          caller commits); slide_overdue, a job step, commits itself.
 Related:  backend/app/models/social_posts.py · backend/app/services/social_consent.py
           · backend/app/services/booking_cancellations.py (delist_business)
           · docs/STATE_MACHINES.md «Social post».
@@ -20,7 +21,8 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Any
 
 from sqlalchemy import cast, func
 from sqlalchemy.exc import IntegrityError
@@ -137,7 +139,7 @@ def _noon_slot(day: date) -> datetime:
 
 
 def _taken_days(db: Session, start: date) -> set[date]:
-    local_day = cast(func.timezone(_INDEX_TZ, SocialPost.scheduled_for), Date)
+    local_day = _local_day()
     rows = (
         db.query(local_day)
         .filter(
@@ -149,7 +151,7 @@ def _taken_days(db: Session, start: date) -> set[date]:
     return {r[0] for r in rows}
 
 
-def _owned_by_test(db: Session, producer: Producer) -> bool:
+def owned_by_test(db: Session, producer: Producer) -> bool:
     if producer.is_test:
         return True
     owner = db.query(User.is_test).filter(User.producer_id == producer.id).first()
@@ -175,7 +177,7 @@ def skip_reason(db: Session, producer: Producer) -> str | None:
         ("no consent", lambda: producer.social_consent_at is None),
         (f"status {producer.status}", lambda: producer.status != "approved"),
         ("no page address", lambda: not producer.slug),
-        ("test business", lambda: _owned_by_test(db, producer)),
+        ("test business", lambda: owned_by_test(db, producer)),
         ("already has a post", lambda: _has_live_post(db, producer)),
         ("no photo", lambda: post_image_url(producer) is None),
     )
@@ -283,3 +285,116 @@ def queue_in_savepoint(db: Session, producer: Producer) -> None:
             queue_for_producer(db, producer)
     except Exception:  # noqa: BLE001 — fail-open, logged with the trace
         log.exception("[SOCIAL] queueing the post failed for %s", pid)
+
+
+def israel_date_of(now: datetime | None) -> date:
+    """Israel calendar day of a tz-naive UTC `now` (the jobs' shape), or today."""
+    if now is None:
+        return israel_today()
+    aware = now if now.tzinfo else now.replace(tzinfo=timezone.utc)
+    return aware.astimezone(ISRAEL_TZ).date()
+
+
+def _local_day() -> Any:
+    return cast(func.timezone(_INDEX_TZ, SocialPost.scheduled_for), Date)
+
+
+def slide_overdue(db: Session, *, today: date | None = None) -> int:
+    """A queued post whose day passed unpublished (not approved, or the
+    publisher could not run) moves to the next free day from today, skipping Shabbat and festivals (Sapir 16/12: nothing
+    publishes on its own; an unanswered post waits). Commits; fail-open for
+    each row. Returns how many moved."""
+    today = today or israel_today()
+    # A claimed row is the publisher's; a locked one is being approved or
+    # recorded right now (fresh reviewer, 16/12).
+    rows = (
+        db.query(SocialPost)
+        .filter(
+            SocialPost.status == "queued",
+            SocialPost.publish_started_at.is_(None),
+            _local_day() < today,
+        )
+        .order_by(SocialPost.scheduled_for)
+        .with_for_update(skip_locked=True)
+        .all()
+    )
+    moved = 0
+    for row in rows:
+        taken = _taken_days(db, today)
+        day = today
+        for _ in range(MAX_DAYS_AHEAD):
+            if day in taken or is_rest_day(day):
+                day += timedelta(days=1)
+                continue
+            try:
+                with db.begin_nested():
+                    row.scheduled_for = _noon_slot(day)  # type: ignore[assignment]
+                    db.flush()
+            except IntegrityError:
+                day += timedelta(days=1)
+                continue
+            moved += 1
+            log.info("[SOCIAL] post %s moved to %s", row.id, day.isoformat())
+            break
+        else:
+            log.warning(
+                "[SOCIAL] no free day in %s days for post %s", MAX_DAYS_AHEAD, row.id
+            )
+    db.commit()
+    return moved
+
+
+def todays_post_lines(db: Session, *, today: date | None = None) -> list[str]:
+    """Lines for the admin's morning digest: today's queued post that she has
+    not approved yet (MEH-3327, Sapir 16/12 — an event, not a Claude
+    scheduled task). An approved one needs nothing from her, unless the
+    publisher is off (no META_PUBLISH_TOKEN, or not production): then it
+    would never go out, and the line says so."""
+    today = today or israel_today()
+    rows = (
+        db.query(SocialPost, Producer.name)
+        .join(Producer, Producer.id == SocialPost.producer_id)
+        .filter(SocialPost.status == "queued", _local_day() == today)
+        .all()
+    )
+    if not rows:
+        return []
+    from app.config import settings
+    from app.services.auth_notifications import _sanitize_wa_param
+    from app.services.social_publisher import is_enabled
+
+    link = f"{settings.frontend_url.rstrip('/')}/admin/social-posts"
+    publisher_on = is_enabled()
+    lines = []
+    for row, name in rows:
+        biz = _sanitize_wa_param(str(name)) or "בית עסק"
+        if row.approved_at is None:
+            lines.append(
+                f"פוסט על {biz} מתוזמן להיום ב-12:00 ועוד לא אושר. "
+                f"לאישור, עם התמונה והטקסט: {link}"
+            )
+        elif not publisher_on:
+            lines.append(
+                f"פוסט על {biz} אושר להיום, אבל הפרסום האוטומטי כבוי "
+                f"(חסר הטוקן של Meta), אז הוא לא יעלה: {link}"
+            )
+    return lines
+
+
+def owner_mail_args(
+    db: Session, row: SocialPost, producer: Producer
+) -> tuple[str, str, str | None, str | None, str, bool] | None:
+    """Arguments for content_notifications.notify_owner_brand_post once a post
+    is live (Sapir 10/12), the last one test_cause, or None when there is
+    nobody to tell. Shared by the admin outcome route and the publisher."""
+    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    if owner is None or not owner.email or not producer.slug:
+        return None
+    return (
+        str(owner.email),
+        str(producer.name),
+        row.post_url,  # type: ignore[return-value]
+        row.collaborator,
+        page_path(producer),
+        bool(producer.is_test or owner.is_test),
+    )
