@@ -1046,6 +1046,22 @@ status = "active"
 set_in = ["github:secret"]
 purpose = "Vercel API token for deploy workflows."
 
+[vars.VRT_BOT_APP_ID]
+owner = "ci"
+integration = "github"
+secret = false
+status = "active"
+set_in = ["github:secret"]
+purpose = "GitHub App ID for vrt-update baseline pushes (MEH-4249). Optional. Without both settings the workflow uses the default GitHub token."
+
+[vars.VRT_BOT_PRIVATE_KEY]
+owner = "ci"
+integration = "github"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "GitHub App private key for vrt-update baseline pushes (MEH-4249). Optional. Without both settings the workflow uses the default GitHub token."
+
 [vars.WATCHDOG_ENABLED]
 owner = "api"
 integration = "feature-flag"
