@@ -37,9 +37,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # The phrases live in scripts/checks/outreach-banned-phrases.txt (the fee- ids),
 # which the send gate reads too (MEH-4377 follow-up, 20/12/2026).
 PHRASES="$ROOT/scripts/checks/outreach-banned-phrases.txt"
-PATTERN="$(awk -F'\t' '!/^#/ && NF >= 2 && $1 ~ /^fee-/ { print $2 }' "$PHRASES" 2>/dev/null | paste -sd'|' -)"
+PATTERN="$(awk -F'\t' '{ sub(/\r$/, "") } /^[[:space:]]*#/ || NF < 2 { next } { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2) } $1 ~ /^fee-/ && $2 != "" { print $2 }' "$PHRASES" 2>/dev/null | paste -sd'|' -)"
 if [ -z "$PATTERN" ]; then
   echo "::error::fee-promise-guard: no fee- phrases read from $PHRASES; a scan for nothing is not a pass."
+  exit 1
+fi
+# A pattern grep -E cannot compile exits 2, which `if grep -q` reads as
+# "no match": the scan would pass on nothing. The send gate fails closed
+# on the same row (re.error), so this guard does too.
+printf '' | grep -E -- "$PATTERN" >/dev/null 2>&1
+if [ $? -eq 2 ]; then
+  echo "::error::fee-promise-guard: a row in $PHRASES is not a valid ERE; fix it before scanning."
   exit 1
 fi
 
