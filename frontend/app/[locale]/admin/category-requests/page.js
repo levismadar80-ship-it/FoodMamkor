@@ -98,7 +98,7 @@ export default function AdminCategoryRequestsPage() {
 
           {/* MEH-2426: one card per row below md (globals.css .table-stack);
               the wrapper was overflow-hidden and clipped the actions at 375. */}
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead>
               <tr className="bg-background text-fg-muted text-xs">
                 <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.id")}</th>
