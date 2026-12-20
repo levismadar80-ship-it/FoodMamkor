@@ -260,7 +260,7 @@ export default function AdminKashrutPage() {
       ) : (
         <div className="overflow-x-auto rounded-md border border-border">
           {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead className="bg-green-50">
               <tr>
                 <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.producer")}</th>
