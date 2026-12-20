@@ -1,7 +1,7 @@
 """saved_carts + cart_reminder_consents: the server copy of a signed-in buyer's cart
 
 Revision ID: e2c9a7f4b1d6
-Revises: c4a8e2b6d1f3
+Revises: d5b9f3c7e2a1
 Create Date: 2026-12-14 09:00:00.000000+00:00
 
 Refs MEH-4069 (Sapir 14/12/2026, «מאשרת לעשות הכל בנוסף»): a buyer who is
@@ -23,7 +23,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "e2c9a7f4b1d6"
-down_revision: Union[str, None] = "c4a8e2b6d1f3"
+down_revision: Union[str, None] = "d5b9f3c7e2a1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

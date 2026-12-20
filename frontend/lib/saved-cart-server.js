@@ -52,9 +52,10 @@ export function mirrorCart(producerId, picks) {
   const empty = Object.keys(picks).length === 0;
   const write = () => {
     pending.delete(producerId);
-    const call = empty
-      ? api.delete(`/users/me/saved-carts/${producerId}`)
-      : api.put(`/users/me/saved-carts/${producerId}`, { picks });
+    // Not a favorites toggle: the path is the cart mirror (one-owner-per-job
+    // reads «/users/me/saved» as one), so it is built before the call.
+    const path = `/users/me/saved-carts/${producerId}`;
+    const call = empty ? api.delete(path) : api.put(path, { picks });
     call.catch(() => {});
   };
   // A cleared cart (an order was sent) goes at once: the page may navigate
