@@ -492,7 +492,8 @@ const chipRowGate = {
       unknownGate: "\"{{value}}\" is not a chip gate. Use one of {{gates}}, \"prop\" or \"none: <reason>\".",
       gateUnused: "data-chip-gate=\"{{value}}\" but this file never names {{value}}: the row is not gated where it says.",
       notAProp: "data-chip-gate=\"prop\" is for passing on this component's own chips prop; this chips value is not one.",
-      noReason: "data-chip-gate=\"none: …\" needs a reason of at least 10 characters.",
+      noReason: "data-chip-gate=\"none: …\" needs a reason longer than 10 characters.",
+      inline: "A gated chips row must be a name, a gate call or NAME.map(…), not an inline array or expression: give the gated chips a name.",
     },
   },
   create(context) {
@@ -514,16 +515,29 @@ const chipRowGate = {
         }
         const value = gated.value.value.trim();
         if (value.startsWith("none:")) {
-          if (value.slice(5).trim().length < 10) context.report({ node: gated, messageId: "noReason" });
+          if (value.slice(5).trim().length <= 10) context.report({ node: gated, messageId: "noReason" });
           return;
         }
         if (value === "prop") {
           const e = chips.value && chips.value.type === "JSXExpressionContainer" ? chips.value.expression : null;
           const v = e && e.type === "Identifier" ? bindingOf(sourceCode, e) : null;
-          if (!v || !v.defs.some((d) => d.type === "Parameter")) context.report({ node: gated, messageId: "notAProp" });
+          let fn = el.parent;
+          while (fn && !/Function/.test(fn.type)) fn = fn.parent;
+          // The component's own props: its first parameter, not a callback's.
+          // A function handed to a call (`.map(cb)`) is a callback, not a component.
+          const own = v && fn && fn.parent.type !== "CallExpression" && v.defs.some((d) => d.type === "Parameter" && d.node === fn && fn.params[0] && d.name.range[0] >= fn.params[0].range[0] && d.name.range[1] <= fn.params[0].range[1]);
+          if (!own) context.report({ node: gated, messageId: "notAProp" });
           return;
         }
         if (!CHIP_GATES.has(value)) return context.report({ node: gated, messageId: "unknownGate", data: { value, gates } });
+        const e = chips.value && chips.value.type === "JSXExpressionContainer" ? chips.value.expression : null;
+        const plain =
+          e &&
+          (e.type === "Identifier" ||
+            (e.type === "CallExpression" &&
+              (e.callee.type === "Identifier" ||
+                (e.callee.type === "MemberExpression" && e.callee.object.type === "Identifier" && !e.callee.computed && e.callee.property.name === "map"))));
+        if (!plain) return context.report({ node: chips, messageId: "inline" });
         pending.push({ node: gated, value });
       },
       "Program:exit"() {

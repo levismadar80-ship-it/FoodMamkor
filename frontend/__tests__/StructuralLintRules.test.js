@@ -253,6 +253,12 @@ describe("structural/chip-row-gate (MEH-3128)", () => {
     // "prop" on a value that is not the component's own prop.
     ['function Row() { const rows = []; return <ChipScrollRow data-chip-gate="prop" chips={rows} />; }', "notAProp"],
     ['<ChipScrollRow data-chip-gate="none: city" chips={rows} />', "noReason"],
+    ['<ChipScrollRow data-chip-gate="none: 10 chars!" chips={rows} />', "noReason"],
+    // A callback's parameter is not the component's own chips prop.
+    ['function Row({ groups }) { return groups.map((chips) => <ChipScrollRow data-chip-gate="prop" chips={chips} />); }', "notAProp"],
+    // An inline row cannot claim a gate: the registry this replaced failed these too.
+    ['const r = dropZeroChips({ chips, counts });\n<ChipScrollRow data-chip-gate="dropZeroChips" chips={ok ? r : all} />;', "inline"],
+    ['const r = dropZeroChips({ chips, counts });\n<ChipScrollRow data-chip-gate="dropZeroChips" chips={[...r]} />;', "inline"],
   ])("reports %s", (code, id) => {
     expect(ids(R, code)).toEqual([id]);
   });
@@ -261,6 +267,8 @@ describe("structural/chip-row-gate (MEH-3128)", () => {
     // Renamed variables change nothing: the declaration sits on the element.
     'const a = visibleAxisChips({ chips });\nconst b = withChipGroups(a);\n<FilterSheet data-chip-gate="visibleAxisChips" chips={b} />;',
     'function Row({ chips }) { return <PromotedServiceChips data-chip-gate="prop" chips={chips} />; }',
+    'const Row = ({ chips }) => <ServiceChipRow data-chip-gate="prop" chips={chips} />;',
+    'const f = (s) => s;\nconst shown = dropZeroChips({ chips, counts });\n<ChipScrollRow data-chip-gate="dropZeroChips" chips={shown.map(f)} />;',
     '<ChipScrollRow data-chip-gate="none: the chosen city, one chip that opens the picker" chips={[city]} />',
     "<ChipScrollRow items={rows} />",
   ])("leaves alone %s", (code) => {
