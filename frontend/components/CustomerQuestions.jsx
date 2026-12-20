@@ -21,7 +21,8 @@
  *           עם העוזרת» and «לכתוב את התשובה בעצמכם» are said once on the
  *           screen, not under every row (MEH-4451, e2e 68-repeated-copy).
  * History:  MEH-4463, 08/12/2026. 15/12: also its own card for a live,
- *           complete business, which never sees the checklist it sits in.
+ *           complete business, which never sees the checklist it sits in;
+ *           and the Google details line (producer/GoogleDetailsCheck.jsx).
  *           Upgrades 15/12/2026 (Sapir 8-9/12, after
  *           Booking's property page score and check.mole-ai): «X מתוך Y» not a
  *           percentage, a line on what each answer gets the business with no
@@ -40,6 +41,7 @@ import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
+import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
 
 const EDIT_HUB = "/producer/dashboard/edit";
 
@@ -84,7 +86,10 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
   const justHidden = dh.lastHidden?.startsWith("question:") ? dh.lastHidden : null;
   const known = (/** @type {string} */ id) => Boolean(QUESTION_HREF[id]);
   const missing = dh.missingQuestions.filter(known);
-  if (missing.length === 0 && !justHidden) return null;
+  // Nothing open: only a Google difference, if there is one (MEH-4463, 15/12).
+  if (missing.length === 0 && !justHidden) {
+    return <GoogleDetailsCheck producer={producer} quiet className={standalone ? "" : "mt-6 border-t border-border pt-5"} />;
+  }
   // An older server sends no asked list: count only what is missing then.
   const asked = dh.askedQuestions?.length ? dh.askedQuestions.filter(known) : missing;
   const done = (/** @type {string[]} */ ids) => ids.filter((id) => !missing.includes(id)).length;
@@ -156,6 +161,8 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
           </div>
         );
       })}
+      {/* MEH-4463 (15/12): the details customers see on Google, checked by itself. */}
+      <GoogleDetailsCheck producer={producer} />
     </section>
   );
 }
