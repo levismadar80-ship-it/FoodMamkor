@@ -1,6 +1,6 @@
 # Visual review: a Claude that did not write the code reads the PR screenshots (MEH-3816 follow-up)
 
-State: pending. Prepared 20/12/2026 on `feature/meh-3816-unchecked-screens-guard`;
+State: applied in d0ffc8f (sha256 verified 20/12/2026). Prepared 20/12/2026 on `feature/meh-3816-unchecked-screens-guard`;
 the Chrome keeper commits it to that branch through the GitHub web editor, and
 the session that wrote it checks the committed file against the SHA-256 below.
 `.mergify.yml` on the same branch already requires the `Visual review` status,
