@@ -6,6 +6,9 @@ route, and read the field back the way an MCP client reads it.
 """
 
 from datetime import timedelta
+from decimal import Decimal
+
+from app.models import Product
 
 from app.utils.clock import utc_now
 from tests.test_meh2109_mcp_activities import (
@@ -20,6 +23,8 @@ from tests.test_meh2109_mcp_activities import (
     _recipe,
     rescue_on,  # noqa: F401 (a fixture, used by name)
 )
+
+
 def test_event_says_how_to_sign_up(client, db):
     live = _business(db, "שוק האיכרים", "farmers-market")
     _event(
@@ -36,9 +41,14 @@ def test_event_says_how_to_sign_up(client, db):
     assert rows["שוק חורף"]["sign_up"] == {
         "method": "external_url",
         "url": "https://tickets.example.com/winter",
+        "phone": None,
     }
     # The default: the event's own page carries the form, so no extra link.
-    assert rows["שוק אביב"]["sign_up"] == {"method": "site_form", "url": None}
+    assert rows["שוק אביב"]["sign_up"] == {
+        "method": "site_form",
+        "url": None,
+        "phone": None,
+    }
 
 
 def test_experience_gives_minimum_place_kind_and_sign_up(client, db):
@@ -56,7 +66,9 @@ def test_experience_gives_minimum_place_kind_and_sign_up(client, db):
 
     assert row["min_participants"] == 4
     assert row["place_kind"] == "public"
-    assert row["sign_up"] == {"method": "whatsapp", "url": None}
+    # The page's WhatsApp button dials the host business; the agent gets it too.
+    assert row["sign_up"]["method"] == "whatsapp"
+    assert row["sign_up"]["url"] is None
 
 
 def test_group_buy_gives_allergens_pickup_and_delivery_notes(client, db):
@@ -112,3 +124,87 @@ def test_recipe_gives_its_instructions(client, db):
     row = _ok(client, "search_recipes")["results"][0]
 
     assert row["instructions"] == "ללוש ולאפות"
+
+
+# ---------- the six fields left undecided on 14/12 (decided 20/12) ----------
+
+
+def test_whatsapp_or_phone_sign_up_gives_the_business_number(client, db):
+    live = _business(db, "משק הזיתים", "olive-farm")
+    live.phone = "0501234567"
+    db.commit()
+    _event(db, live, "מסיק", registration_method="whatsapp")
+    _event(db, live, "סיור", registration_method="phone", days=4)
+    _event(db, live, "טעימה", days=5)
+
+    rows = {r["title"]: r for r in _ok(client, "search_events")["results"]}
+
+    assert rows["מסיק"]["sign_up"]["phone"] == "0501234567"
+    assert rows["סיור"]["sign_up"]["phone"] == "0501234567"
+    # The on-site form needs no number; the page shows none there either.
+    assert rows["טעימה"]["sign_up"]["phone"] is None
+
+
+def test_course_gives_its_meetings(client, db):
+    host = _host(db, _business(db, "בית ספר לאפייה", "baking-school"), "c@example.com")
+    first = utc_now().date() + timedelta(days=10)
+    second = first + timedelta(days=7)
+    _experience(
+        db,
+        host,
+        "קורס מחמצת",
+        course_meetings=[
+            {"date": first.isoformat(), "time": "18:00"},
+            {"date": second.isoformat(), "time": "18:00"},
+        ],
+    )
+    _experience(db, host, "סדנת לחם")
+
+    rows = {r["title"]: r for r in _ok(client, "search_experiences")["results"]}
+
+    assert rows["קורס מחמצת"]["course_meetings"] == [
+        {"date": first.isoformat(), "time": "18:00"},
+        {"date": second.isoformat(), "time": "18:00"},
+    ]
+    assert rows["סדנת לחם"]["course_meetings"] == []
+
+
+def test_group_buy_gives_price_tiers_and_the_next_one(client, db):
+    live = _business(db, "טחנת הגליל", "galil-mill")
+    _group_buy(
+        db,
+        live,
+        "קמח במדרגות",
+        price_tiers=[
+            {"min_units": 20, "price": "70"},
+            {"min_units": 10, "price": "80"},
+        ],
+    )
+    _group_buy(db, live, "קמח בלי מדרגות")
+
+    rows = {r["title"]: r for r in _ok(client, "search_group_buys")["results"]}
+
+    tiered = rows["קמח במדרגות"]
+    assert tiered["price_tiers"] == [
+        {"min_units": 10, "price": 80.0},
+        {"min_units": 20, "price": 70.0},
+    ]
+    # Nobody joined yet: ten more units bring the first step.
+    assert tiered["next_tier"] == {"units_needed": 10, "price": 80.0}
+    plain = rows["קמח בלי מדרגות"]
+    assert plain["price_tiers"] is None
+    assert plain["next_tier"] is None
+
+
+def test_recipe_names_the_products_its_page_links(client, db):
+    live = _business(db, "מאפיית השיפון", "rye-bakery")
+    recipe = _recipe(db, live, "לחם שיפון")
+    shown = Product(producer_id=live.id, name="קמח שיפון", price_min=Decimal("20"))
+    draft = Product(producer_id=live.id, name="מחמצת", is_draft=True)
+    recipe.products.extend([shown, draft])
+    db.commit()
+
+    row = _ok(client, "search_recipes")["results"][0]
+
+    # A draft product has no public card, so the page does not link it.
+    assert row["products"] == ["קמח שיפון"]

@@ -143,15 +143,21 @@ def _coord(value: Any) -> float | None:
     return round(float(value), 5) if value is not None else None
 
 
-def _sign_up(method: str | None, url: str | None) -> dict[str, Any]:
+def _sign_up(
+    method: str | None, url: str | None, phone: str | None = None
+) -> dict[str, Any]:
     """How a person signs up, as the page offers it (MEH-2763 methods).
-    site_form = on the item's own page (its url); external_url = the link."""
+    site_form = on the item's own page (its url); external_url = the link;
+    whatsapp / phone = the business's number, which the page's button dials."""
     method = method or "site_form"
     # The page follows the link only for external_url; a link left over from an
     # earlier method is not shown there, so it is not handed to the agent either.
+    # The number likewise only where the page's button uses it (MEH-2109, 20/12):
+    # it is the business's own, already public on its page (ExperienceHostOut).
     return {
         "method": method,
         "url": (url or None) if method == "external_url" else None,
+        "phone": (phone or None) if method in ("whatsapp", "phone") else None,
     }
 
 
@@ -173,7 +179,9 @@ def _event_row(ev: Any) -> dict[str, Any]:
         "price_on_request": bool(ev.price_on_request),
         "spots_left": ev.spots_left,
         # MEH-2109 (14/12): how to sign up, as the event page offers it.
-        "sign_up": _sign_up(ev.registration_method, ev.registration_url),
+        "sign_up": _sign_up(
+            ev.registration_method, ev.registration_url, ev.producer_phone
+        ),
         "description": _clip(ev.description, 300),
         "business": _owner_link(
             ev.producer_name, ev.owner_slug, organizer=ev.owner_kind == "organizer"
@@ -242,7 +250,16 @@ def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
         # MEH-2109 (14/12): what the experience page shows beside the price.
         "min_participants": data["min_participants"],
         "place_kind": data["location_type"],
-        "sign_up": _sign_up(data["registration_method"], data["registration_url"]),
+        "sign_up": _sign_up(
+            data["registration_method"],
+            data["registration_url"],
+            host.get("producer_phone"),
+        ),
+        # MEH-3898: a course's meetings, soonest first; [] = not a course.
+        "course_meetings": [
+            {"date": str(m["date"]), "time": str(m["time"])}
+            for m in data["course_meetings"]
+        ],
         "description": _clip(data["description"], 300),
         "business": _owner_link(host.get("producer_name"), host.get("producer_slug")),
     }
@@ -318,6 +335,18 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
             "per_unit": _amount(data["bulk_price_per_unit"]),
         }
         if data.get("bulk_min_units")
+        else None,
+        # MEH-4416: price by units committed, and what the next step needs.
+        "price_tiers": [
+            {"min_units": t["min_units"], "price": _amount(t["price"])}
+            for t in data["price_tiers"] or []
+        ]
+        or None,
+        "next_tier": {
+            "units_needed": data["next_tier"]["units_needed"],
+            "price": _amount(data["next_tier"]["price"]),
+        }
+        if data.get("next_tier")
         else None,
         "participants": {
             "joined": data["commits_count"],
@@ -475,6 +504,13 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         "servings": recipe.servings,
         # MEH-2109 (14/12): the method, as the recipe page shows it.
         "instructions": _clip(recipe.instructions, 1500),
+        # The products the recipe page links to, as it filters them: the
+        # business's public products only (no draft, none an admin hid).
+        "products": [
+            p.name
+            for p in recipe.products or []
+            if not p.is_draft and p.hidden_by_admin_at is None
+        ],
         "business": _owner_link(recipe.producer.name, slug),
     }
 
@@ -509,9 +545,10 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     if business:
         query = query.filter(func.lower(Producer.slug) == business.lower())
     total, rows = _page(
-        query.options(joinedload(ProducerRecipe.producer)).order_by(
-            ProducerRecipe.created_at.desc()
-        ),
+        query.options(
+            joinedload(ProducerRecipe.producer),
+            selectinload(ProducerRecipe.products),
+        ).order_by(ProducerRecipe.created_at.desc()),
         limit,
         offset,
     )
@@ -708,6 +745,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "spots_left": "spots_left",
             "registration_method": "sign_up.method",
             "registration_url": "sign_up.url",
+            "producer_phone": "sign_up.phone",
             "description": "description",
             "producer_name": "business.name",
             "owner_slug": "business.url",
@@ -722,7 +760,6 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "max_participants": "spots_left already says how many places are left.",
             "registered_count": "spots_left already says how many places are left.",
         },
-        undecided=frozenset({"producer_phone"}),
     ),
     ToolFields(
         tool="search_experiences",
@@ -746,6 +783,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "location_type": "place_kind",
             "registration_method": "sign_up.method",
             "registration_url": "sign_up.url",
+            "course_meetings": "course_meetings",
             "description": "description",
             "host": "business.name",
         },
@@ -758,7 +796,6 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "registered_count": "spots_left already says how many places are left.",
             "participants_count": "spots_left already says how many places are left.",
         },
-        undecided=frozenset({"course_meetings"}),
     ),
     ToolFields(
         tool="search_group_buys",
@@ -772,6 +809,8 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "current_unit_price": "price_per_unit.group",
             "bulk_min_units": "bulk_price.min_units",
             "bulk_price_per_unit": "bulk_price.per_unit",
+            "price_tiers": "price_tiers",
+            "next_tier": "next_tier",
             "commits_count": "participants.joined",
             "min_participants": "participants.needed",
             "units_left": "units_left",
@@ -798,8 +837,8 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "max_units": "units_left already says how many units can still be joined.",
             "units_total": "units_left already says how many units can still be joined.",
             "max_participants": "participants.needed and units_left say what a buyer needs to know.",
+            "payment_open": "Whether the page shows the payment link; the tool gives no payment link, paying happens on the page.",
         },
-        undecided=frozenset({"next_tier", "payment_open", "price_tiers"}),
     ),
     ToolFields(
         tool="search_rescue_bags",
@@ -839,6 +878,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "cook_time_min": "cook_time_min",
             "servings": "servings",
             "instructions": "instructions",
+            "product_ids": "products",
             "producer_id": "business.name",
         },
         not_shown={
@@ -849,6 +889,5 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "moderation_status": _FILTERED,
             "moderation_notes": "The reviewer's note to the owner, not for the public.",
         },
-        undecided=frozenset({"product_ids"}),
     ),
 )
