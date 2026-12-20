@@ -21,6 +21,7 @@ import pytest
 
 from app.services import image_ownership as io
 from conftest import auth_header, make_submit_ready_producer, make_user
+from app.api_errors import detail_text
 
 _CLOUD = "https://res.cloudinary.com/test-cloud/image/upload"
 _HEB = io.OWN_IMAGE_DETAIL
@@ -153,7 +154,7 @@ def test_gallery_refuses_another_business_photo_in_hebrew(client, db):
     resp = _put(client, owner_a, {"images": list(a.images) + [_own_url(owner_b)]})
 
     assert resp.status_code == 403, resp.text
-    assert resp.json()["detail"] == _HEB
+    assert detail_text(resp.json()["detail"]) == _HEB
 
 
 def test_gallery_accepts_own_upload(client, db):

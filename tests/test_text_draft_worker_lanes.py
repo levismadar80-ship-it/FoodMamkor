@@ -347,7 +347,16 @@ def test_text_draft_worker_preserves_authorization_and_provider_contract(
                 exists = False
                 missing = await client.post(path, json=BODY)
                 assert missing.status_code == 404
-                assert missing.json() == {"detail": "בית העסק לא נמצא"}
+                if path.endswith("/ai-fill/experience"):
+                    assert missing.json() == {
+                        "detail": {
+                            "code": "business_not_found",
+                            "message": "בית העסק לא נמצא",
+                            "params": {},
+                        }
+                    }
+                else:
+                    assert missing.json() == {"detail": "בית העסק לא נמצא"}
                 assert calls == []
                 exists = True
 

@@ -18,6 +18,7 @@ from app.models import Product
 from app.models.admin_ops import AdminAuditLog
 from app.routers.upload import MAX_FILE_SIZE
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 FAKE_JPG = b"\xff\xd8\xff" + b"\x00" * 100
 
@@ -84,7 +85,7 @@ def test_non_image_is_400(client, db):
         headers=auth_header(_admin(db)),
     )
     assert resp.status_code == 400
-    assert "JPG" in resp.json()["detail"]
+    assert "JPG" in detail_text(resp.json()["detail"])
     db.refresh(p)
     assert p.image_url is None
 
@@ -100,7 +101,7 @@ def test_oversized_file_is_400(client, db):
     big = FAKE_JPG + b"\x00" * MAX_FILE_SIZE
     resp = client.post(_url(p.id), files=_jpg(big), headers=auth_header(_admin(db)))
     assert resp.status_code == 400
-    assert "גדולה מדי" in resp.json()["detail"]
+    assert "גדולה מדי" in detail_text(resp.json()["detail"])
 
 
 def test_unknown_product_is_404(client, db):
