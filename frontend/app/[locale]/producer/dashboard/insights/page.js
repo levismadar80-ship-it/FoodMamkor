@@ -41,7 +41,6 @@ import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
 import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
 import SearchTermsCard from "@/components/producer/SearchTermsCard";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
-import AiGapsCard from "@/components/producer/AiGapsCard";
 import PagePayoffsCard from "@/components/producer/PagePayoffsCard";
 import BusyTimesCard from "@/components/producer/BusyTimesCard";
 import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
