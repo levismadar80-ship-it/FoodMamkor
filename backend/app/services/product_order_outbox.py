@@ -46,6 +46,7 @@ from sqlalchemy.orm import Session
 from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.models.engagement import ProducerReview
+from app.models.utc_datetime import as_utc
 from app.models.models import Producer, User
 from app.models.product_orders import (
     ProducerOrderSettings,
@@ -318,7 +319,7 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
         # business, not to us: the site sends her nothing. Only her own
         # cancel, through the link the business chose to send her, is owed.
         return
-    _owe_for_move(db, order, to_status, actor_kind, note, now or utc_now())
+    _owe_for_move(db, order, to_status, actor_kind, note, as_utc(now or utc_now()))
 
 
 def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
@@ -1344,6 +1345,7 @@ def drain(
     failed and the batch goes on. `model` is an outbox table with
     OutboxRowColumns (product_order_notifications, or the destinations'
     deliveries)."""
+    now = as_utc(now)  # MEH-4443 C3: rows read back aware
     handled = 0
     while handled < limit:
         row = (

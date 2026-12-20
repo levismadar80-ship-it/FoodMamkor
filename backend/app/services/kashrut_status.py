@@ -20,12 +20,13 @@ History:  MEH-4476 (creation; Sapir 08/12/2026, option 2 of the kashrut
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Literal
 
 from sqlalchemy import ColumnElement, and_
 
 from app.models import Producer
+from app.models.utc_datetime import as_utc
 from app.utils.clock import utc_now
 
 KashrutStatus = Literal["certified", "no_certificate"]
@@ -33,12 +34,10 @@ KashrutStatus = Literal["certified", "no_certificate"]
 
 def kashrut_current(verified_at: datetime | None, expires_at: datetime | None) -> bool:
     """Verified and not expired: the Python twin of _kosher_condition(True)
-    (naive UTC, like the columns; an aware value is converted first)."""
+    (MEH-4443 C3: compared as aware UTC; a naive value is read as UTC)."""
     if verified_at is None:
         return False
-    if expires_at is not None and expires_at.tzinfo is not None:
-        expires_at = expires_at.astimezone(timezone.utc).replace(tzinfo=None)
-    return expires_at is None or expires_at > utc_now()
+    return expires_at is None or as_utc(expires_at) > utc_now()
 
 
 def kashrut_status(
