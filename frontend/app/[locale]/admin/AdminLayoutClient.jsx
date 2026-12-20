@@ -368,7 +368,7 @@ function AdminShell({ children }) {
   };
 
   return (
-    // data-admin-root: every <table> under it stacks below md by default
+    // data-admin-root: every table element under it stacks below md by default
     // (globals.css, MEH-2426 / MEH-3531); `.table-keep` opts one out.
     <div data-admin-root className="flex flex-col md:flex-row min-h-svh">
       {/* MEH-4318: light sidebar in the site's own palette, like the owner
