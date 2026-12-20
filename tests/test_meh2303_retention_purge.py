@@ -39,7 +39,7 @@ from app.utils.clock import ISRAEL_TZ
 
 ANCHOR = date(2026, 9, 6)
 D = {n: ANCHOR - timedelta(days=n) for n in range(130)}  # D[1] = yesterday
-NOW = datetime(2026, 9, 6, 10, 0)  # naive UTC, for the alert-log window
+NOW = datetime(2026, 9, 6, 10, 0, tzinfo=timezone.utc)  # for the alert-log window
 
 
 def _utc(day: date, hour: int = 12) -> datetime:

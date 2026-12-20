@@ -326,7 +326,7 @@ class TestWhenMarkingIsOpen:
         start = utc_now() - timedelta(days=2)
         r = client.patch(
             f"/group-buys/{gb.id}/settings",
-            json={"pickup_starts_at": start.isoformat() + "Z", "pickup_ends_at": (start + timedelta(hours=2)).isoformat() + "Z"},
+            json={"pickup_starts_at": start.isoformat(), "pickup_ends_at": (start + timedelta(hours=2)).isoformat()},
             headers=auth_header(owner),
         )
         assert r.status_code == 400, r.text

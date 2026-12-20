@@ -244,11 +244,7 @@ def test_rescue_bag_satisfies_its_db_checks(db, seed_mod, bakery_category, monke
     # almost always and reds at the cutoff boundary. `.claude/rules/testing.md`
     # names this: an exact comparison against the clock is pinned with the
     # clock frozen, not left to the hour the suite happens to run.
-    frozen = (
-        datetime(2026, 11, 7, 10, 0, tzinfo=ISRAEL_TZ)
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
+    frozen = datetime(2026, 11, 7, 10, 0, tzinfo=ISRAEL_TZ).astimezone(timezone.utc)
     monkeypatch.setattr(seed_mod, "utc_now", lambda: frozen)
     seed_mod.seed_demo_business(db)
     seed_mod.seed_marketing_fixtures(db)
@@ -273,7 +269,7 @@ def test_rescue_bag_satisfies_its_db_checks(db, seed_mod, bakery_category, monke
         f"the seeded bag closes {bag.pickup_end} UTC, which the public listing "
         f"filter at rescue.py:463 hides"
     )
-    frozen_israel_day = frozen.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ).date()
+    frozen_israel_day = frozen.astimezone(ISRAEL_TZ).date()
     assert bag.date in (frozen_israel_day, frozen_israel_day + timedelta(days=1)), (
         f"the bag landed on {bag.date}, neither the frozen day nor the one after"
     )
@@ -286,8 +282,8 @@ def test_rescue_bag_satisfies_its_db_checks(db, seed_mod, bakery_category, monke
     # read back on the SAME Israel day as the offer's own `date`. A stripped
     # tzinfo would shift one of them across midnight and break that.
     for stored in (bag.pickup_start, bag.pickup_end, bag.cancel_until):
-        assert stored.tzinfo is None, "the column convention is naive-UTC"
-        in_israel = stored.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
+        assert stored.utcoffset() == timedelta(0), "the column holds aware UTC"
+        in_israel = stored.astimezone(ISRAEL_TZ)
         assert in_israel.date() == bag.date, (
             f"stored {stored} reads as {in_israel:%d/%m %H:%M %Z} in Israel, "
             f"but the offer is dated {bag.date}"

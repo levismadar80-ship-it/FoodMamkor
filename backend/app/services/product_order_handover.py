@@ -110,8 +110,8 @@ def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's 
         if ends is not None
         else local_start + DEFAULT_HANDOVER
     )
-    start_utc = local_start.astimezone(UTC).replace(tzinfo=None)
-    end_utc = local_end.astimezone(UTC).replace(tzinfo=None)
+    start_utc = local_start.astimezone(UTC)
+    end_utc = local_end.astimezone(UTC)
     if local_end <= local_start:
         raise _handover_refusal(HANDOVER_ORDER_DETAIL)
     if not (_is_real_wall_time(local_start) and _is_real_wall_time(local_end)):
