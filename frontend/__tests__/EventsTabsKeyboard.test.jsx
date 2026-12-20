@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -119,7 +120,7 @@ afterEach(() => {
 
 describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () => {
   it("exposes exactly one tab stop, on the selected tab", () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const list = mainTablist();
     expect(tabIndexes(list)).toEqual(["0", "-1"]);
     // Numeric, not a spot check: N-1 tabs must be removed from the tab order.
@@ -127,7 +128,7 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
   });
 
   it("ArrowLeft moves to the NEXT tab and activates it (RTL contract)", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const list = mainTablist();
     const [events, experiences] = tabsIn(list);
     events.focus();
@@ -141,7 +142,7 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
   });
 
   it("ArrowRight moves to the PREVIOUS tab, wrapping (RTL contract)", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const list = mainTablist();
     const [events, experiences] = tabsIn(list);
     events.focus();
@@ -152,7 +153,7 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
   });
 
   it("End selects the last tab and Home the first", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const list = mainTablist();
     const [events, experiences] = tabsIn(list);
 
@@ -167,7 +168,7 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
   });
 
   it("leaves an unhandled key alone — no preventDefault, no selection change", () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const list = mainTablist();
     const [events] = tabsIn(list);
     events.focus();
@@ -182,7 +183,7 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
   // attribute activate with `undefined`. The runtime bails silently on that by
   // design; THIS is the assertion that makes the omission loud.
   it("every tab on the page carries the wire value the handler reads", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getAllByRole("tablist").length).toBe(2));
     const all = screen.getAllByRole("tab");
     expect(all.length).toBe(4);
@@ -192,7 +193,7 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
   });
 
   it("names the tabs it moves between, so the mapping is not vacuous", () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const [events, experiences] = tabsIn(mainTablist());
     expect(events).toHaveTextContent(TAB_EVENTS);
     expect(experiences).toHaveTextContent(TAB_EXPERIENCES);
@@ -201,13 +202,13 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
 
 describe("EventsClient — list/calendar view tablist keyboard (MEH-2199)", () => {
   it("exposes exactly one tab stop, on the selected view", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const list = await viewTablist();
     expect(tabIndexes(list)).toEqual(["0", "-1"]);
   });
 
   it("ArrowLeft moves to the NEXT view control and activates it", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const list = await viewTablist();
     const [listTab, calendarTab] = tabsIn(list);
     expect(listTab).toHaveAttribute("aria-label", VIEW_LIST);
@@ -222,7 +223,7 @@ describe("EventsClient — list/calendar view tablist keyboard (MEH-2199)", () =
   });
 
   it("Home returns to the list view", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const list = await viewTablist();
     const [listTab, calendarTab] = tabsIn(list);
     listTab.focus();

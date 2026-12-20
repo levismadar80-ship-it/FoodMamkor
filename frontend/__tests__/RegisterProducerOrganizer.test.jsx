@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
+import { registerPosts } from "./helpers/register-post";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
 // 5-frame nav (MEH-847), city/address payload (MEH-853), short_description
@@ -247,11 +249,11 @@ beforeEach(() => {
 // renders it bare and the preflight CTA starts the business flow.
 async function renderWizard({ as = "producer" } = {}) {
   if (as === "organizer") {
-    render(<RegisterProducerClient kind="organizer" />);
+    render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
     await screen.findByText(`${K}.steps.account.title`);
     return;
   }
-  render(<RegisterProducerClient />);
+  render(<RegisterProducerClient />, { wrapper: FreshSwr });
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
 }
 
@@ -297,7 +299,7 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
   // switches the wizard in place — no old in-page entry control.
   // MEH-3656: the preflight is gone; the door now sits on the account frame.
   it("MEH-2773 / MEH-2917: the business wizard's organizer door is a link to the organizer route, not an in-page switch", async () => {
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("register-frame-account")).toBeInTheDocument();
     const door = screen.getByTestId("register-preflight-organizer-link");
     expect(door.tagName).toBe("A");
@@ -306,7 +308,7 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
   });
 
   it("MEH-2773: the organizer route shows the organizer heading, line and step caption", async () => {
-    render(<RegisterProducerClient kind="organizer" />);
+    render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
     const h = await screen.findByTestId("register-hero-heading");
     expect(h).toHaveTextContent(`${K}.organizer_heading`);
     expect(screen.getByText(`${K}.fields.organizer_hint`)).toBeInTheDocument();
@@ -323,7 +325,7 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
   });
 
   it("MEH-2773: the organizer route skips the business preflight", async () => {
-    render(<RegisterProducerClient kind="organizer" />);
+    render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
     expect(await screen.findByText(`${K}.steps.account.title`)).toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight")).toBeNull();
   });
@@ -362,8 +364,8 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     });
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const body = api.post.mock.calls[0][1];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const body = registerPosts(api.post)[0][1];
     expect(body.kind).toBe("organizer");
     expect(body.category_ids).toEqual([]);
     // The organizer default shape, not the business's «delivery» answer.
@@ -414,8 +416,8 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     });
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const body = api.post.mock.calls[0][1];
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    const body = registerPosts(api.post)[0][1];
     expect(body.kind).toBe("organizer");
     expect(body.category_ids).toEqual([]);
   });
@@ -431,8 +433,8 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     expect(screen.queryByPlaceholderText(STORY_MARKER)).toBeNull();
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1].kind).toBe("producer");
+    await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
+    expect(registerPosts(api.post)[0][1].kind).toBe("producer");
   });
 
   it("the organizer path never asks the fulfilment question", async () => {
@@ -463,7 +465,7 @@ describe("MEH-0000: the stepper numerals are the VISIBLE position", () => {
   });
 
   it("an organizer shows 01 02 03 — not 01 02 04", async () => {
-    render(<RegisterProducerClient kind="organizer" />);
+    render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
     await screen.findByTestId("register-frame-account");
     const got = numerals();
     expect(got).toEqual(["01", "02", "03"]);

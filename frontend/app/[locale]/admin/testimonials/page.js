@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import PillChoice from "@/components/ui/PillChoice";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /** @typedef {{ id: string, url: string }} QueueShot */
 /** @typedef {{ producer_id: string, producer_name: string, items: QueueShot[] }} Row */
@@ -42,7 +43,7 @@ function ShotTile({ shot, busy, live, onDecide }) {
       {/* The admin must read the screenshot at full size to see a name or a face. */}
       <Link href={shot.url} variant="muted" target="_blank" rel="noopener noreferrer" aria-label={t("open_full")} className="block rounded-md">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={shot.url} alt="" className="w-40 h-56 object-contain rounded-md border border-border bg-surface" />
+        <img src={optimizeCloudinary(shot.url, { width: 320 })} alt="" className="w-40 h-56 object-contain rounded-md border border-border bg-surface" />
       </Link>
       {live ? (
         <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-take-down">

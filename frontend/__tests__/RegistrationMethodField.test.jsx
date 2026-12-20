@@ -13,6 +13,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -83,7 +84,7 @@ describe("RegistrationMethodField", () => {
   it("a mobile number enables WhatsApp and phone", async () => {
     api.get.mockResolvedValue({ data: { phone: "050-1234567" } });
     field();
-    await waitFor(() => expect(screen.getByText(R.whatsapp_hint)).toBeInTheDocument());
+    expect(await screen.findByText(R.whatsapp_hint)).toBeInTheDocument();
     expect(radio("whatsapp")).not.toBeDisabled();
     expect(radio("phone")).not.toBeDisabled();
   });
@@ -136,7 +137,7 @@ describe("RegistrationMethodField", () => {
 describe("EventForm × «איך נרשמים?»", () => {
   function fillRequired() {
     fireEvent.change(document.getElementById("title"), { target: { value: "יום פתוח" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-12-01" } });
+    pickDate(document.getElementById("event_date"), "2026-12-01");
     fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
     fireEvent.change(document.getElementById("city"), { target: { value: "תל אביב" } });
   }
@@ -211,7 +212,7 @@ describe("MEH-4080 — «בלי הרשמה»", () => {
     api.post.mockResolvedValue({ data: { id: 1 } });
     wrap(<EventForm />);
     fireEvent.change(document.getElementById("title"), { target: { value: "שוק איכרים" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-12-03" } });
+    pickDate(document.getElementById("event_date"), "2026-12-03");
     fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
     fireEvent.change(document.getElementById("city"), { target: { value: "חדרה" } });
     fireEvent.change(document.getElementById("max_participants"), { target: { value: "40" } });

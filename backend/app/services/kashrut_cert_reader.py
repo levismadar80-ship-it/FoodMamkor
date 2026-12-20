@@ -33,7 +33,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from app.config import AI_MENU_MODEL
+from app.config import AI_MENU_MIN_MAX_TOKENS, AI_MENU_MODEL
 from app.services import ai_budget
 from app.services.moderation_common import make_anthropic_client
 from app.services.kashrut_cert_proxy import ALLOWED_CERT_HOSTS, MAX_CERT_BYTES
@@ -214,7 +214,7 @@ def read_certificate(
     try:
         response = client.messages.create(
             model=AI_MENU_MODEL,
-            max_tokens=1000,
+            max_tokens=AI_MENU_MIN_MAX_TOKENS,  # MEH-4717
             output_config={"format": {"type": "json_schema", "schema": _SCHEMA}},
             messages=[{"role": "user", "content": content}],
         )

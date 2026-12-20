@@ -86,9 +86,9 @@ export function AddressNavLinks({ links, testId }) {
 export function MiniMapNavRow({ links }) {
   const t = useTranslations("map.mini");
   const btn =
-    "flex-1 flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
+    "flex-1 basis-[8rem] flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
   return (
-    <div className="flex gap-3 mt-3">
+    <div className="flex flex-wrap gap-3 mt-3">
       <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>
         <WazeGlyph />
         {t("open_in_waze")}

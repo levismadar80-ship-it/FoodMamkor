@@ -14,6 +14,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -117,7 +118,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     renderForm();
 
     fireEvent.change(document.getElementById("title"), { target: { value: "יום פתוח" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-09-01" } });
+    pickDate(document.getElementById("event_date"), "2026-09-01");
     // MEH-2766: the URL box appears only once «קישור הרשמה חיצוני» is picked.
     fireEvent.click(document.getElementById("registration_method_external_url"));
     fireEvent.change(document.getElementById("registration_url"), { target: { value: "abc" } });
@@ -133,7 +134,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     renderForm();
 
     fireEvent.change(document.getElementById("title"), { target: { value: "יום פתוח" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-09-01" } });
+    pickDate(document.getElementById("event_date"), "2026-09-01");
     fireEvent.change(document.getElementById("price"), { target: { value: "5.5" } });
     fireEvent.click(screen.getByText(T.submit));
 
@@ -146,7 +147,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     api.post.mockResolvedValue({ data: { id: 3 } });
 
     fireEvent.change(document.getElementById("title"), { target: { value: "יום פתוח" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-09-01" } });
+    pickDate(document.getElementById("event_date"), "2026-09-01");
     // MEH-2766: the URL box appears only once «קישור הרשמה חיצוני» is picked.
     fireEvent.click(document.getElementById("registration_method_external_url"));
     fireEvent.change(document.getElementById("registration_url"), {
@@ -177,7 +178,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
     api.post.mockResolvedValue({ data: { id: 3 } });
 
     fireEvent.change(document.getElementById("title"), { target: { value: "יום פתוח" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-09-01" } });
+    pickDate(document.getElementById("event_date"), "2026-09-01");
     // MEH-2013: city + category are required now. Fixture only — the subject
     // of this test is unchanged. Their own coverage lives in
     // EventFormRequiredFields.test.jsx.
@@ -194,7 +195,7 @@ describe("EventForm — submit validation (MEH-1809)", () => {
   // MEH-2469 — optional end time («09:30–15:00»). Same rule as the server.
   function fillValid() {
     fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-11-07" } });
+    pickDate(document.getElementById("event_date"), "2026-11-07");
     fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
     fireEvent.change(document.getElementById("city"), { target: { value: "חיפה" } });
   }

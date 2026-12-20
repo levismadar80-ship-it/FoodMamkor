@@ -40,7 +40,7 @@ class CustomRequestIn(BaseModel):
     text: str = Field(..., max_length=ORDER_NOTE_MAX)
     image_url: str | None = Field(default=None, max_length=500)
     fulfilment: Fulfilment
-    customer_name: str = Field(..., max_length=120)
+    customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
     phone: str = Field(..., min_length=9, max_length=20)
     # As OrderCreateIn: optional only for a logged-in buyer whose verified
     # account phone is `phone` (MEH-3680).

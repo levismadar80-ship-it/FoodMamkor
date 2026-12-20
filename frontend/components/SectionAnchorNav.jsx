@@ -157,6 +157,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
         {visible.map(({ id, label }) => {
           const active = id === effectiveActive;
           return (
+            // eslint-disable-next-line design-system/no-html-anchor -- in-page section pill (#id) with its own ref for scroll-into-view, stays <a> (ui/ExternalLink doc)
             <a
               key={id}
               ref={(el) => {

@@ -250,8 +250,8 @@ def list_producers(
     no_added_sugar: bool | None = None,
     low_carb: bool | None = None,
     # MEH-1287 chunk B — the seasonal homepage module reads this. TRUE selects
-    # businesses an editor marked in season with an unexpired date; FALSE is the
-    # exact complement (unmarked OR expired). Editorial, not owner-declared:
+    # businesses an editor marked in season with an unexpired date, or (MEH-4406)
+    # whose category is in its calendar season; FALSE is the exact complement. Editorial, not owner-declared:
     # `in_season_until` is deliberately absent from ProducerUpdate (chunk A
     # guard), so a business cannot put itself here.
     in_season: bool | None = None,

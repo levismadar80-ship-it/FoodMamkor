@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /** @param {{ profile: any, onSave: (patch: object) => void }} props */
 export function LogoCard({ profile, onSave }) {
@@ -82,7 +83,7 @@ export function LogoCard({ profile, onSave }) {
              /placeholder-image.png fallback; authenticated chrome, 64px. */
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={logoUrl}
+            src={optimizeCloudinary(logoUrl, { width: 320 })}
             alt={t("label")}
             className="w-16 h-16 rounded-full object-contain bg-surface border border-border"
             data-testid="logo-preview"

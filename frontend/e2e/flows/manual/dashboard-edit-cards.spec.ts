@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import { clickSaveAfterEdit } from "../_save-after-edit";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
@@ -123,7 +124,7 @@ type EditOpts = {
 
 async function stubEdit(page: Page, opts: EditOpts = {}): Promise<void> {
   const { profile: p = FULL, status = "approved", generate = { status: 200, body: { bio: "תיאור שנוצר על ידי AI" } }, puts } = opts;
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) =>
     r.fulfill({ status: 200, contentType: "application/json",
       body: JSON.stringify({ id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }) }));
@@ -229,7 +230,7 @@ test.describe("edit tab — unsaved-changes guard", () => {
 
     await clickSaveAfterEdit(page, cardBody(page, "bio").getByRole("button", { name: "שמרו" }));
     await expect(banner(page)).toHaveCount(0);
-    expect(puts.length, "exactly one PUT must have left the client").toBe(1);
+    expect(puts, "exactly one PUT must have left the client").toHaveLength(1);
 
     let dialogs = 0;
     page.on("dialog", (d) => { dialogs += 1; void d.dismiss(); });
@@ -339,7 +340,7 @@ test.describe("edit tab — description card", () => {
     await clickSaveAfterEdit(page, cardBody(page, "bio").getByRole("button", { name: "שמרו" }));
     await expect(banner(page)).toHaveCount(0);
 
-    expect(puts.length).toBe(1);
+    expect(puts).toHaveLength(1);
     expect(puts[0]).toMatchObject({ description: "תיאור חדש", short_description: "משפט תדמית חדש" });
   });
 });
@@ -352,8 +353,8 @@ test.describe("edit tab — what's-this explainers", () => {
     await expect(btn, `control: ${testId} never rendered`).toBeVisible({ timeout: 15_000 });
     await expect(btn).toHaveText("מה זה?");
     await expect(btn).toHaveAttribute("aria-expanded", "false");
+    await expect(btn, "the trigger must control a panel").toHaveAttribute("aria-controls", /\S/);
     const panelId = await btn.getAttribute("aria-controls");
-    expect(panelId, "the trigger must control a panel").toBeTruthy();
     const panel = page.locator(`[id="${panelId}"]`);
     await expect(panel).toBeHidden();
     await btn.click();

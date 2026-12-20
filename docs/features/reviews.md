@@ -12,7 +12,7 @@
 * `backend/app/routers/review_reply_suggest.py` · `backend/app/services/reply_writer.py` — «הצעת תשובה» (MEH-3480): `POST /reviews/{review_id}/reply/suggest`, רק בעלת העסק שעליו הביקורת. טיוטה בלבד; שום דבר לא נשמר או נשלח עד «שמירה» (`PUT /reviews/{review_id}/reply`, שבודקת אותה). משפט שמבטיח החזר, זיכוי, הנחה, מתנה או משהו בחינם יורד — הסינון הוא רשימה, best-effort, ושמירת התשובה עדיין עוברת בדיקה.
 * `frontend/components/AiTextSuggest.jsx` — הכפתור והתצוגה המקדימה הניתנת לעריכה, משותפים עם «הצעת תיאור» של מוצר.
 * `backend/app/routers/testimonials.py` · `backend/app/services/testimonials.py` — צילומי מסך של המלצות שבית העסק העלה (MEH-4271), עד 10, ב-`producers.testimonial_images`. נולדים «ממתין», ורק מה שהאדמין אישר מגיע לדף (`ProducerDetailOut.testimonial_images`). זו לא ביקורת: לא בדירוג, לא בספירה ולא ב-JSON-LD.
-* `frontend/components/producer/TestimonialsCard.jsx` — הכרטיס «המלצות שקיבלת» ב-`/producer/dashboard/reviews`: העלאה, סטטוס לכל צילום, מחיקה.
+* `frontend/components/producer/TestimonialsCard.jsx` — הכרטיס «המלצות שקיבלתם» ב-`/producer/dashboard/reviews`: העלאה, סטטוס לכל צילום, מחיקה.
 * `frontend/app/[locale]/producer/[id]/components/TestimonialShots.jsx` — «מה לקוחות כתבו לנו» בדף העסק, מיד אחרי «מוצרים»: שורה בגלילה הצידה, לחיצה פותחת את ה-Lightbox. ליד הכותרת «!» קטן: לחיצה פותחת Popover עם «צילומים שבית העסק בחר להציג. מהמקור לא מאמתת את מה שכתוב בהם.»
 * `frontend/app/[locale]/admin/testimonials/page.js` — תור האישור של האדמין; המונה `pending_testimonials` ב-`/admin/dashboard`.
 * `backend/app/services/review_conflicts.py` — ביקורת של מי שהיא עכשיו הבעלים של העסק, או של עסק מאותה קטגוריה, יורדת מהרשימה הציבורית ומהדירוג. מחושב בכל קריאה, לא נשמר.
@@ -23,6 +23,7 @@
 * `backend/app/routers/admin_review_link.py` · `frontend/components/admin/ReviewLinkPanel.jsx` — אותו קישור לבקשת ביקורת, נוצר מעמוד העריכה באדמין לעסק מאושר, כדי לשלוח לבעלים מוכן (MEH-4026). הכתובת נבנית ב-`backend/app/services/review_invite.py`, כמו בצד הבעלים.
 * `frontend/components/ReviewCardCanvas.jsx` — כרטיס שיתוף של ביקורת.
 * `frontend/app/[locale]/home/HomeReviewNudge.jsx` · `frontend/lib/contact-history.js` — כרטיס «איך היה אצל X?» בדף הבית, למי שפנתה לבית עסק לפני 2–14 ימים (MEH-4092). נשמר בדפדפן בלבד; «כתבו ביקורת» מוביל לטופס בדף בית העסק, ואחרי «לא עכשיו» או הכפתור לא שואלים שוב על אותו עסק.
+* `backend/app/services/mcp_owner_reviews.py` — מחיבור AI של בית העסק (שרת ה-MCP של בעלי העסק, MEH-2109): קריאת הביקורות והנתונים של העמוד, ותשובה לביקורת בתצוגה מקדימה ואז אישור, דרך `apply_review_reply` ב-`backend/app/routers/reviews.py`, עם אותה בדיקת AI ואותה מגבלה של 30 בשעה. טסט: `tests/test_owner_mcp_reviews.py`.
 
 **Flags.** אין. בדיקת ה-AI נכשלת פתוח בלי `ANTHROPIC_API_KEY`: ביקורת נשמרת בלי verdict ונבדקת שוב בשמירה הבאה. «הצעת תשובה» בלי מפתח עונה 503 בעברית, ובעלת העסק כותבת בעצמה.
 

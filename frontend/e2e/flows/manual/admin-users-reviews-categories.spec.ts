@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Locator, Route } from "@playwright/test";
 import { openRowMenu } from "../_row-menu";
 
@@ -192,8 +193,8 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   const { deleteStatus = 200, delayMs = 0, holdRole, writes, listCalls } = opts;
   const unstubbed: string[] = [];
 
+  await signInAs(page, "admin");
   await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
     // The cookie banner is z-[1100] and sits over the lower rows on the Pixel 5;
     // a menu item under it is "intercepted" on click. Consent is incidental here.
     localStorage.setItem("cookieConsent", "essential");
@@ -338,7 +339,7 @@ async function openUsers(page: Page): Promise<void> {
 async function expectNoWrite(writes: Rec[], method: string, why: string, ms = 2_500): Promise<void> {
   const start = writes.filter((w) => w.method === method).length;
   await sleep(ms);
-  expect(writes.filter((w) => w.method === method).length, why).toBe(start);
+  expect(writes.filter((w) => w.method === method), why).toHaveLength(start);
 }
 
 /** A native confirm() must never fire — any browser dialog is recorded and dismissed. */
@@ -933,7 +934,7 @@ test.describe("/admin/content — categories", () => {
     await expect(d.getByRole("button", { name: "ביטול" })).toBeDisabled();
     await expect(d).toHaveCount(0, { timeout: 10_000 });
     expect(writes).toEqual([{ method: "DELETE", url: "/admin/categories/5", body: null }]);
-    expect(listCalls.length, "the list was re-read after the delete").toBe(before + 1);
+    expect(listCalls, "the list was re-read after the delete").toHaveLength(before + 1);
     await expect(categoryRow(page, "דבש ומרקחות")).toHaveCount(0);
     await expect(categoryList(page).getByRole("listitem")).toHaveCount(2);
   });

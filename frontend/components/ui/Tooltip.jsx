@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { boundaryRect } from "@/lib/panel-position";
 
 /**
  * Module:   Tooltip
@@ -71,13 +72,15 @@ export default function Tooltip({ content, children, position = "top", overlay =
   const [pos, setPos] = useState(null);
   const overlayActive = visible && overlay;
 
+  // MEH-4467: the boundary is read through boundaryRect(), so the compiler
+  // sees the ref object as the dependency, which is what [avoidRef] says.
   const reposition = useCallback(() => {
     const triggerEl = triggerRef.current;
     const bubbleEl = bubbleRef.current;
     if (!triggerEl || !bubbleEl) return;
 
     const t = triggerEl.getBoundingClientRect();
-    const boundary = avoidRef?.current?.getBoundingClientRect() ?? t;
+    const boundary = boundaryRect(avoidRef, t);
     const rect = bubbleEl.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;

@@ -14,6 +14,8 @@ History:  MEH-3873 (creation — Sapir 25/11: «בהסכמת בית העסק», 
           card: a confirmation on every save, no standing consent column);
           MEH-4022 (site orders switched on for the business — Smadar 29/11,
           the same: a tick on every save, recorded on the audit row);
+          MEH-4022 follow-up (14/12: the admin may save the business number
+          the owner gave, only when none is saved);
           MEH-4181 (an event on an ownerless DRAFT may be saved without the
           tick — Sapir 02/12: the business approves page + event together at
           «פרסום העמוד». The route, not this schema, decides when it may be
@@ -22,11 +24,12 @@ History:  MEH-3873 (creation — Sapir 25/11: «בהסכמת בית העסק», 
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.events import EventCreate, EventUpdate
 from app.schemas.experiences import ExperienceCreate, ExperienceUpdate
 from app.schemas.product_order_offer import OrderWindowOut, OrderWindowsIn
+from app.schemas.product_orders import normalize_business_id
 
 # DO NOT relax to `bool` — False would pass validation and the save would go
 # through without the business's consent (MEH-3873).
@@ -86,6 +89,16 @@ class AdminOrdersOnBehalfIn(BaseModel):
     owner_consent: OwnerConsent
     week: OrderWindowsIn | None = None
     open_priced_products: bool = False
+    # The number the owner gave on the phone, when none is saved yet (14/12:
+    # 5 of 34 live businesses took site orders; the owner-only number field kept
+    # the panel from switching on anyone who had not opened her dashboard).
+    # Written only when no number is saved — the owner's own stays hers.
+    business_id_number: str | None = Field(None, max_length=20)
+
+    @field_validator("business_id_number")
+    @classmethod
+    def _nine_digits(cls, value: str | None) -> str | None:
+        return normalize_business_id(value)
 
 
 class AdminOrdersOnBehalfOut(BaseModel):

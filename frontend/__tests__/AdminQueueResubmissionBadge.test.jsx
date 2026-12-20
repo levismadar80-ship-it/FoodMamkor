@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { ResubmissionBadge } from "@/app/[locale]/admin/producers/AdminProducersTable";
 
 // next-intl: dotted key + interpolated values, so the assertions pin the KEY
@@ -10,7 +10,6 @@ vi.mock("next-intl", () => ({
     `${scope}.${key}${vals ? `|${JSON.stringify(vals)}` : ""}`,
 }));
 
-afterEach(cleanup);
 
 function renderBadge(producer) {
   render(<ResubmissionBadge producer={producer} />);
