@@ -32,7 +32,7 @@ History:  07/12/2026, refs MEH-2109 (ora agent-readiness, measure first).
 import json
 import time
 from collections import Counter
-from collections.abc import Collection, Iterable
+from collections.abc import Iterable
 from contextvars import ContextVar
 from datetime import date, timedelta
 from threading import Lock
@@ -123,38 +123,32 @@ def agent_family(user_agent: str | None) -> str:
     return OTHER
 
 
-def _jsonrpc_messages(body: bytes) -> list[dict[str, Any]]:
-    """The JSON-RPC messages in a POST body (one object, or a batch)."""
+def _jsonrpc_message(body: bytes) -> dict[str, Any] | None:
+    """The one JSON-RPC message in a POST body, or None. A batch (a JSON
+    array) is None: the SDK refuses it with a 400, so it is not counted."""
     try:
         parsed = json.loads(body or b"null")
     except ValueError:
-        return []
-    items = parsed if isinstance(parsed, list) else [parsed]
-    return [item for item in items if isinstance(item, dict)]
+        return None
+    return parsed if isinstance(parsed, dict) else None
 
 
-def record_mcp_post(
-    server: str, family: str, body: bytes, tool_names: Collection[str]
-) -> None:
-    """Count one POST: the family ("client"), each initialize ("connect") and
-    each tools/call of a tool the server has ("call", as "family:tool"). A
-    tool name the server does not register is not stored, so the table stays
-    bounded. Nothing for IGNORED (MEH-4593). No I/O; never raises."""
+def record_mcp_post(server: str, family: str, body: bytes) -> None:
+    """Count one POST: the family ("client") and an initialize ("connect").
+    Each question ("call", as "family:tool") is counted by
+    mcp_protocol.call_tool once the tool ran, never from the raw body.
+    Nothing for IGNORED (MEH-4593). No I/O; never raises."""
     if family == IGNORED:
         return
     try:
         record(server, "client", family)
-        for message in _jsonrpc_messages(body):
-            method = message.get("method")
-            if method == "initialize":
-                record(server, "connect", family)
-            elif method == "tools/call":
-                params = message.get("params")
-                name = params.get("name") if isinstance(params, dict) else None
-                if isinstance(name, str) and name in tool_names:
-                    record(server, "call", f"{family}:{name}")
-    except Exception:  # noqa: BLE001 — telemetry is fail-open by design
-        logger.warning("agent_usage_record_failed", server=server)
+        message = _jsonrpc_message(body)
+        if message is not None and message.get("method") == "initialize":
+            record(server, "connect", family)
+    except Exception as exc:  # noqa: BLE001 — telemetry is fail-open by design
+        logger.warning(
+            "agent_usage_record_failed", server=server, error=type(exc).__name__
+        )
 
 
 # The counts wait in memory and are written at most every FLUSH_SECONDS, by

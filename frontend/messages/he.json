@@ -3773,7 +3773,7 @@
       "agent_usage_by_client": "לפי סוכן",
       "agent_usage_by_tool": "לפי סוג שאלה",
       "agent_usage_left_out_ours": "{count, plural, one {שאלה אחת שלנו לא נספרה} two {שתי שאלות שלנו לא נספרו} other {# שאלות שלנו לא נספרו}}: עבודה בכלי המנהל.",
-      "agent_usage_left_out_other": "{count, plural, one {שאלה אחת של סקריפט או תוכנה שאינה סוכן AI לא נספרה} two {שתי שאלות של סקריפטים ותוכנות שאינן סוכני AI לא נספרו} other {# שאלות של סקריפטים ותוכנות שאינן סוכני AI לא נספרו}}.",
+      "agent_usage_left_out_other": "{count, plural, one {שאלה אחת של סקריפט או תוכנה שלא זוהתה כסוכן AI לא נספרה} two {שתי שאלות של סקריפטים ותוכנות שלא זוהו כסוכן AI לא נספרו} other {# שאלות של סקריפטים ותוכנות שלא זוהו כסוכן AI לא נספרו}}.",
       "agent_usage_since": "הספירה הזאת התחילה ב-{date}, ולכן הימים שלפני כן לא מופיעים.",
       "agent_usage_tools": {
         "search_businesses": "חיפוש עסקים",

@@ -29,11 +29,11 @@ describe("AdminAgentUsage", () => {
     expect(screen.getByText(EMPTY)).toBeTruthy();
   });
 
-  it("0 questions but our own checks ran: still empty, and says what was left out", () => {
+  it("0 questions but admin-server and script calls: still empty, and says what was left out", () => {
     renderCard({ questions: 0, active_days: 0, assistants: [], tools: [], left_out: { ours: 48, other: 1 } });
     expect(screen.getByText(EMPTY)).toBeTruthy();
     expect(screen.getByText("48 שאלות שלנו לא נספרו: עבודה בכלי המנהל.")).toBeTruthy();
-    expect(screen.getByText("שאלה אחת של סקריפט או תוכנה שאינה סוכן AI לא נספרה.")).toBeTruthy();
+    expect(screen.getByText("שאלה אחת של סקריפט או תוכנה שלא זוהתה כסוכן AI לא נספרה.")).toBeTruthy();
   });
 
   it("1 question: the singular total, the assistant and the kind of question in Hebrew", () => {

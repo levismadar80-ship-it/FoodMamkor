@@ -86,7 +86,7 @@
 * `frontend/__tests__/AgentMarkdownNegotiation.test.js` — מי מקבל Markdown ומי HTML, והתאומים החדשים.
 * `frontend/__tests__/AgentReadyFiles.test.js` — ה-digest של ה-skill, ‏/auth.md, ה-Schema Feed ושורת robots.txt.
 * `frontend/__tests__/WebMcpTools.test.jsx` — רישום, ביטול ברישום, קריאה לשרת.
-* `tests/test_meh2109_agent_usage.py` · `frontend/__tests__/AdminAgentUsage.test.jsx` — הספירה: כל פנייה לפי עוזר, כל כלי, לחיצת יד אינה שאלה, הבדיקות שלנו ושרת המנהל נספרים בנפרד, כלי לא מוכר לא נשמר, ספירה שנכשלת לא מפילה את הפנייה, 30 ימים בלבד, והכרטיס במצבי 0 / 1 / רבים ועם שורות «לא נספרו».
+* `tests/test_meh2109_agent_usage.py` · `frontend/__tests__/AdminAgentUsage.test.jsx` — הספירה: כל פנייה לפי עוזר, כל כלי, לחיצת יד אינה שאלה, שאלה נספרת רק כשהכלי רץ (batch שנדחה לא נספר), שרת המנהל נספר בנפרד, בדיקת הזמינות והבדיקות שלנו לא נספרות בכלל, כלי לא מוכר לא נשמר, ספירה שנכשלת לא מפילה את הפנייה, 30 ימים בלבד, והכרטיס במצבי 0 / 1 / רבים ועם שורות «לא נספרו».
 * `tests/test_meh2109_mcp_server.py` — הפרוטוקול, רק בתי עסק מאושרים, מגבלה של 60 בדקה.
 * `tests/test_bulkhead_mcp_cap.py` — קריאות MCP תקועות לא חוסמות את שאר האתר: עד 3 בבת אחת, ניתוק אחרי 20 שניות; קריאה רביעית מחכה עד 3 שניות למקום (עד 16 ממתינות), כך שכמה קריאות במקביל מאותו עוזר עוברות (MEH-4560).
 * `tests/test_meh2109_mcp_core.py` — מה ששני השרתים עושים אותו דבר: ‏Origin, גרסה, בדיקת קלט, קריסה, שורת לוג.

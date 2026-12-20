@@ -3773,7 +3773,7 @@
       "agent_usage_by_client": "By agent",
       "agent_usage_by_tool": "By kind of question",
       "agent_usage_left_out_ours": "Not counted: {count, plural, one {1 question} other {# questions}} of ours (admin tools work).",
-      "agent_usage_left_out_other": "Not counted: {count, plural, one {1 question} other {# questions}} from scripts and software that is not an AI agent.",
+      "agent_usage_left_out_other": "Not counted: {count, plural, one {1 question} other {# questions}} from scripts and software not recognised as an AI agent.",
       "agent_usage_since": "This count started on {date}, so earlier days are not shown.",
       "agent_usage_tools": {
         "search_businesses": "Search businesses",

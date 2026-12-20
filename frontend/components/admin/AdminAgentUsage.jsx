@@ -4,8 +4,8 @@
  * Purpose:  The admin analytics card «סוכני AI באתר»: how many questions AI
  *           assistants (Claude, ChatGPT, …) asked the site's MCP servers for
  *           people in the last 30 days, by assistant and by kind of question,
- *           and how many calls it left out (our own checks, the admin
- *           server, scripts). Tells Sapir whether assistants use the site
+ *           and how many calls it left out (the admin server, scripts and
+ *           unknown clients; our uptime checks are not counted at all). Tells Sapir whether assistants use the site
  *           before more is built for them.
  * Does NOT: fetch. The numbers come from `GET /admin/analytics`
  *           (`agent_usage`, backend/app/services/agent_usage.py), read by the

@@ -274,3 +274,14 @@ def test_unverified_user_agent_substrings_remain_counted(
 ):
     _post(client, "tools/list", user_agent=user_agent)
     assert _rows(db) == {("mehamakor", "client", family): 1}
+
+
+def test_a_batch_the_sdk_refuses_counts_no_question(client, db):
+    # Rule-5a review 20/12: questions were counted from the raw body, so a
+    # batch the SDK refuses with a 400 still added one per tools/call in it.
+    call = {"jsonrpc": "2.0", "method": "tools/call"}
+    call["params"] = {"name": "list_categories", "arguments": {}}
+    batch = [dict(call, id=i) for i in range(50)]
+    client.post("/mcp", json=batch, headers={"user-agent": "Claude-User/1.0"})
+    rows = _rows(db)
+    assert not [key for key in rows if key[1] == "call"]

@@ -209,27 +209,22 @@ class _SdkResponse(Response):
     """Hands the ASGI request to a fresh stateless SDK manager, with the body
     the route already read replayed as the first `receive` message."""
 
-    def __init__(
-        self, server: Server[Any], body: bytes, tool_names: frozenset[str] = frozenset()
-    ) -> None:
+    def __init__(self, server: Server[Any], body: bytes) -> None:
         super().__init__()
         self._server = server
         self._body = body
-        self._tool_names = tool_names
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        # Refs MEH-2109: counts for the admin card «סוכני AI באתר» — the POST
-        # by assistant family, and (12/12) each initialize and each tool call
-        # in the body, so the card shows questions, not protocol traffic.
+        # Refs MEH-2109: counts for the admin card «סוכני AI באתר»: the POST
+        # by assistant family and (12/12) an initialize. Each question is
+        # counted by mcp_protocol.call_tool once the tool ran (20/12).
         # In memory only; never raises.
         user_agent = Headers(scope=scope).get("user-agent")
         family = agent_family(user_agent)
         # Classify this request and its tool tasks for analytics only.
         token = agent_usage.current_family.set(family)
         try:
-            agent_usage.record_mcp_post(
-                self._server.name, family, self._body, self._tool_names
-            )
+            agent_usage.record_mcp_post(self._server.name, family, self._body)
             # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
             # When anything upstream already consumed it — on production that is
             # sentry-sdk's FastAPI integration, which reads the JSON body for its
@@ -280,4 +275,4 @@ async def serve(request: Request, server: McpServer, ctx: Any) -> Response:
         # The caller already hung up: nobody reads the answer. A quiet 400,
         # not a 500 and a Sentry event per abandoned call.
         return Response(status_code=400)
-    return _SdkResponse(_sdk(server), body, frozenset(server.handlers))
+    return _SdkResponse(_sdk(server), body)
