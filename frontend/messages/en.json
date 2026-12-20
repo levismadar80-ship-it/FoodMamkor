@@ -4990,6 +4990,7 @@
       "in_cart": "In cart: {count}",
       "added": "Added to {business}'s cart",
       "to_cart": "Go to the business page",
+      "to_carts": "My carts",
       "cart_full": "Your cart at {business} is full. You can change it on the business page."
     }
   },

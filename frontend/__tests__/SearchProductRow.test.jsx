@@ -101,7 +101,7 @@ describe("SearchProductRow", () => {
     // The visible words start the name (WCAG 2.5.3, axe label-content-name-mismatch).
     expect(add.textContent).toBe("בסל: 1, הוספת עוד גבינת עיזים רכה");
     expect(showToast.success).toHaveBeenCalledWith("נוסף לסל של חוות הגדי", {
-      action: { label: T.to_cart, href: "/havat-hagdi" },
+      action: { label: T.to_carts, href: "/cart" },
     });
     fireEvent.click(add);
     expect(storedCart(FARM).picks).toEqual({ [card().id]: 2 });
