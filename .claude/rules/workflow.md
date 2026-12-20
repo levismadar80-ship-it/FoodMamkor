@@ -342,7 +342,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     before any positional copy edit; if a change seems needed, stop and ask.
 25. **Pre-push staging sync (MEH-585, 15 May 2026).** Full text: [ci-and-merge.md](./ci-and-merge.md) «rule 25»; read it before a PR, CI read or merge.
 
-26. **Verify PR scope before migration or close-without-merge.** Full text: [ci-and-merge.md](./ci-and-merge.md) «rule 26»; read it before a PR, CI read or merge.
+26. **Verify PR scope before migration or close-without-merge.** Full text: [ci-and-merge.md](./ci-and-merge.md) «rule 26»; read it before a PR, CI read, merge or closing a PR.
 
 27. **Search Linear before opening any new issue.** `list_issues` on the title's
     nouns + synonyms; overlap in an active state → extend / ask fold-sibling-new,
@@ -415,7 +415,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     (Sapir 11/11).** Full text: [ci-and-merge.md](./ci-and-merge.md) «rule 41»; read it before a PR, CI read or merge.
 
 42. **A probe or scratch test is never written inside a test glob (Sapir
-    12/11).** Full text: [code-change.md](./code-change.md) «rule 42»; read it before editing product code.
+    12/11).** Full text: [code-change.md](./code-change.md) «rule 42»; read it before writing a probe or scratch test.
 
 43. **Match the task to skills before the first plan or edit (Sapir 14/11,
     MEH-3176).** Skills load only when a task happens to resemble their

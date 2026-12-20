@@ -7,6 +7,9 @@ paths:
   - "frontend/hooks/**"
   - "frontend/messages/**"
   - "scripts/**"
+  - "tests/**"
+  - "frontend/e2e/**"
+  - "frontend/__tests__/**"
 ---
 
 # Changing product code: the full text

@@ -31,7 +31,7 @@ mismatches, 0 orphans.
 
 ## Running the tests a change affects: one command (MEH-4453)
 
-Full text: [testing-specs.md](./testing-specs.md) «Running the tests a change affects: one command (MEH-4453)»; read it before writing a test, guard, probe or staging script.
+Full text: [testing-specs.md](./testing-specs.md) «Running the tests a change affects: one command (MEH-4453)»; read it before running tests.
 
 ---
 
@@ -83,7 +83,7 @@ Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a te
 
 ## A green that has two possible causes is not a signal
 
-Full text: [testing-specs.md](./testing-specs.md) «A green that has two possible causes is not a signal»; read it before writing a test, guard, probe or staging script.
+Full text: [testing-specs.md](./testing-specs.md) «A green that has two possible causes is not a signal»; read it before writing a test, guard, probe or staging script, or reading a CI result.
 
 ### A probe whose null output is also its reassuring output is not evidence
 
