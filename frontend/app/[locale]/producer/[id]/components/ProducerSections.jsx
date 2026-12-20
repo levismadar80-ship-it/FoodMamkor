@@ -26,6 +26,7 @@ import { useBusinessChatEntry } from "./BusinessChatPrompt";
 import BusinessQuickFind from "./BusinessQuickFind";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import BusinessQuestions from "./BusinessQuestions";
+import { signatureProductOf } from "@/lib/signature-product";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
@@ -255,14 +256,7 @@ export default function ProducerSections({
   // sees it. The dashboard's `isTopProduct` already reads `!= null` and marks
   // nothing in that case; this now agrees with it, so a row featured here is
   // still exactly a row marked there. (Reviewer finding on PR #3048.)
-  const signatureProduct =
-    producer.top_product_id != null
-      ? (producer.products || []).find((p) => p.id === producer.top_product_id) || null
-      : producer.top_product_name
-        ? (producer.products || []).find(
-            (p) => p.name?.trim() === producer.top_product_name.trim(),
-          ) || null
-        : null;
+  const signatureProduct = signatureProductOf(producer);
   const signatureImg = signatureProduct?.image_url
     ? optimizeCloudinary(signatureProduct.image_url, { aspectRatio: "1:1", width: 320 })
     : null;
