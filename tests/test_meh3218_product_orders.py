@@ -381,6 +381,11 @@ def test_a_business_that_never_saved_has_ordering_off(client, db, flag_on):
         "alcohol_licensed": False,
         "business_id_number": None,
         "slot_alerts_waiting": 0,  # MEH-3216 follow-up
+        # MEH-4293: nationwide shipping is off until she turns it on.
+        "shipping_enabled": False,
+        "shipping_fee_agorot": None,
+        "shipping_free_above_agorot": None,
+        "shipping_transit_days": None,
     }
 
 
