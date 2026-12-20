@@ -1,4 +1,4 @@
-> **Status: PENDING, as of 20/12/2026.** Sapir approved it (20/12, «מאשרת», «את הכל»). The row in `docs/ci/patch-register.tsv` moves to `applied` in the PR that commits it.
+> **Status: APPLIED, 20/12/2026.** Committed by the Chrome keeper with the web editor (aef2f363); the file matches the prepared sha256 byte for byte. Sapir approved it (20/12, «מאשרת», «את הכל»).
 
 # `agent_guardrails.py`: the send gate checks the banned-phrase list CI reads
 
