@@ -7,11 +7,10 @@ Three surfaces, single owner (workflow.md "two parallel mechanisms" rule):
 - ``GET /health/readiness``  — DB SELECT 1 + lifespan ``db_init_status`` +
   alembic head probe. 200 when ready to serve traffic, 503 otherwise.
 - ``GET /health`` (alias)    — backwards-compat. Preserves the pre-MEH-483
-  shape ``{"status":"ok","db_init":<state>}`` so the Railway healthcheck
-  (currently pointed at ``/health`` per ``railway.json:8``) and existing
-  tests (``tests/test_lifespan_init.py:29`` polls this field) keep
-  working until the path is flipped to ``/health/readiness`` manually
-  post-merge.
+  shape ``{"status":"ok","db_init":<state>}`` for existing callers and
+  tests (``tests/test_lifespan_init.py:29`` polls this field). The Railway
+  deploy healthcheck polls ``/health/readiness`` (``healthcheck`` in
+  ``.railway/railway.ts``), not this alias.
 """
 
 from typing import Any
@@ -399,13 +398,12 @@ def _version_block(request: Request) -> dict[str, Any]:
 def health_alias(request: Request) -> dict[str, Any]:
     """Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.
 
-    Migrate Railway healthcheck path to ``/health/readiness`` manually
-    post-merge; this alias can be removed in a follow-up once the path
-    flip has soaked.
+    The Railway deploy healthcheck polls ``/health/readiness``
+    (``.railway/railway.ts``), not this alias.
 
     MEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,
-    positions and value types — the Railway healthcheck and
-    ``tests/test_lifespan_init.py:29`` both depend on ``db_init``. The new
+    positions and value types — existing callers and
+    ``tests/test_lifespan_init.py:29`` depend on ``db_init``. The new
     ``version`` object is appended, never interleaved, and adds no DB query:
     both DB-derived values were resolved once at startup.
     """

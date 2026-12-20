@@ -24,6 +24,7 @@ import logging
 import pytest
 
 from app.routers import marketing
+from app.api_errors import detail_text
 
 # The exact string the endpoint must return. Locked by the MEH-1588 spec —
 # if this test needs editing to pass, the copy changed and that needs sign-off.
@@ -52,7 +53,7 @@ def test_success_detail_states_the_three_day_sla(client):
     res = client.post("/contact", json=_payload())
 
     assert res.status_code == 200
-    assert res.json()["detail"] == EXPECTED_DETAIL
+    assert detail_text(res.json()["detail"]) == EXPECTED_DETAIL
 
 
 def test_success_detail_has_no_vague_timeframe_and_no_emoji(client):
@@ -87,7 +88,7 @@ def test_submission_succeeds_when_notification_raises(client, monkeypatch, caplo
         res = client.post("/contact", json=_payload())
 
     assert res.status_code == 200, "a failed notification must not fail the form"
-    assert res.json()["detail"] == EXPECTED_DETAIL
+    assert detail_text(res.json()["detail"]) == EXPECTED_DETAIL
 
 
 def test_notification_failure_is_reported_with_the_row_id(

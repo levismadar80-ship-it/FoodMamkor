@@ -590,8 +590,9 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 ### ‏`wait_for_deploy` לא שואל «האם Railway פרס», אלא «האם הקוד שרץ הוא הקוד של ה-commit»
 
 השער של ה-frontend הוא ה-build id בדף הבית. ל-backend יש grace של 3 דקות, ואחריה
-הסקריפט **לא** משווה sha ל-sha — הוא שואל את git אם קובץ תחת `backend/`,
-`Dockerfile` או `railway.json` שונה בין ה-sha שרץ לבין ה-sha שנדחף:
+הסקריפט **לא** משווה sha ל-sha — הוא שואל את git אם קובץ תחת `backend/`
+או `Dockerfile` שונה בין ה-sha שרץ לבין ה-sha שנדחף. הגדרות Railway
+(`.railway/railway.ts`) לא נספרות: הן מוחלות ב-`railway config apply`, לא בפריסה:
 
 | מצב | יציאה | למה |
 |---|---|---|

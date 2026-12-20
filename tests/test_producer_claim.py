@@ -39,6 +39,7 @@ from app.constants import DECLARATION_VERSION, TERMS_VERSION
 from app.database import SessionLocal
 from app.models import Producer, User
 from app.services.share_links import resolve_share_code
+from app.api_errors import detail_text
 
 CLAIM = "/producer-claim"
 PREVIEW = "/producer-claim/preview"
@@ -684,7 +685,7 @@ class TestClaimGrowerDeclaration:
         user = make_user(db, email="grower3137@example.com")
         r = client.post(CLAIM, json=_body(_token(p)), headers=auth_header(user))
         assert r.status_code == 422, r.text
-        assert r.json()["detail"] == "יש לאשר את הצהרת המגדל כדי להמשיך"
+        assert detail_text(r.json()["detail"]) == "יש לאשר את הצהרת המגדל כדי להמשיך"
         db.expire_all()
         assert db.get(User, user.id).producer_id is None
 

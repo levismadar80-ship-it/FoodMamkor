@@ -9,7 +9,7 @@
  *           tap when nothing needs choosing; otherwise it opens the business
  *           page, where she picks a size or option.
  * Touches:  GET /search/products; the browser's saved cart of one business
- *           (lib/search-cart.js).
+ *           (addToSavedCart in lib/order-cart-saved.js).
  * Does NOT: list every product (8 at most, 2 per business: a magazine row,
  *           not an endless product grid), count down anything, or send an
  *           order. The cart lives on the business page (lib/use-order-cart.js).
@@ -31,7 +31,7 @@ import ProductThumb from "@/components/ui/ProductThumb";
 import { useApi } from "@/lib/use-api";
 import { SearchProductsSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
-import { addOneToSavedCart } from "@/lib/search-cart";
+import { addToSavedCart, readSavedCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 
 const THUMB_PX = 160;
@@ -93,14 +93,27 @@ export default function SearchProductRow({ query = "", asTyped = false, cards: g
 }
 
 /**
+ * One more of `key` in the cart `producerId` keeps in this browser.
+ * @param {string} producerId
+ * @param {string} key
+ * @returns {boolean} false when the cart is full (lib/order-cart.js
+ *   MAX_LINES, MAX_QTY_PER_ITEM) and stayed as it was
+ */
+function addOne(producerId, key) {
+  const had = readSavedCart(producerId)?.[key] ?? 0;
+  return (addToSavedCart(producerId, key)[key] ?? 0) > had;
+}
+
+/**
  * @param {{ card: import("zod").infer<typeof SearchProductsSchema>[number] }} props
  */
 function ProductCard({ card }) {
   const t = useTranslations("producers.product_results");
+  const tCart = useTranslations("cart");
   const [added, setAdded] = useState(0);
   const href = producerPath({ slug: card.producer_slug, id: card.producer_id }) || "/producers";
   const onAdd = () => {
-    if (!addOneToSavedCart(String(card.producer_id), String(card.id))) {
+    if (!addOne(String(card.producer_id), String(card.id))) {
       showToast.info(t("cart_full", { business: card.producer_name }), {
         action: { label: t("to_cart"), href },
       });
@@ -108,7 +121,7 @@ function ProductCard({ card }) {
     }
     setAdded((n) => n + 1);
     showToast.success(t("added", { business: card.producer_name }), {
-      action: { label: t("to_cart"), href },
+      action: { label: tCart("title"), href: "/cart" },
     });
   };
   return (
