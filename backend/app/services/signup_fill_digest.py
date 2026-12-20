@@ -67,11 +67,7 @@ class FillRates:
 def measure(db: Session, now: datetime) -> FillRates:
     """Businesses (not organizers, not test rows, not owned by a test
     account, as admin_pending_reminder filters) created in the last 7 days."""
-    since = (
-        (now - timedelta(days=WINDOW_DAYS))
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
+    since = (now - timedelta(days=WINDOW_DAYS)).astimezone(timezone.utc)
     rows = (
         db.query(Producer)
         .filter(

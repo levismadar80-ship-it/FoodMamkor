@@ -145,7 +145,7 @@ def _israel_day_start_utc(day: date) -> datetime:
     """Naive-UTC instant at which Israel day `day` begins — the inverse of
     `israel_day_of` in analytics.py, DST-correct via zoneinfo."""
     local = datetime.combine(day, datetime.min.time(), tzinfo=ISRAEL_TZ)
-    return local.astimezone(timezone.utc).replace(tzinfo=None)
+    return local.astimezone(timezone.utc)
 
 
 def raw_boundary_day(db: Session, today: date) -> date | None:
@@ -401,7 +401,7 @@ def run_purge(
     """One purge pass. `today` (Israel) and `now` (naive UTC) are injectable
     so tests do not depend on the wall clock."""
     today = today or israel_today()
-    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    now = now or datetime.now(timezone.utc)
 
     views = clicks = 0
     boundary = raw_boundary_day(db, today)

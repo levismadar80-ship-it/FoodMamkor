@@ -289,6 +289,15 @@ in `backend/init_db.sql` is for cold-start Railway deploys only.
 > `pk_<table>`, `fk_<table>_<columns>_<referred table>`, `uq_<table>_<columns>`. Error logs now
 > say e.g. `uq_users_email`, not `users_email_key`. CHECK constraints keep their hand-written names.
 
+> **Instants are aware UTC in code (MEH-4443 C3, code step, 15/12/2026; no migration).** Every
+> naive `timestamp` column is declared `UtcDateTime` (`backend/app/models/utc_datetime.py`): it
+> stores the same naive UTC text as before and reads back a timezone-aware UTC value.
+> `utc_now()` (`app/utils/clock.py`) is aware. Every app connection sets `timezone=UTC`
+> (`app/database.py`). The API now writes these fields with an offset
+> (`2026-12-15T17:30:00Z`), not as a bare `2026-12-15T17:30:00`. Where this file says a column
+> is "naive UTC", that is the column type, still true until the C3 migration turns the
+> columns into `timestamptz` a release later.
+
 ### Core
 
 ```sql

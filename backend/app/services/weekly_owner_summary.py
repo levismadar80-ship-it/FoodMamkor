@@ -412,7 +412,7 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
     7-day number is counted back from.
     """
     now = now or datetime.now(timezone.utc)
-    count_now = now.astimezone(timezone.utc).replace(tzinfo=None)
+    count_now = now.astimezone(timezone.utc)
     counters = {
         "scanned": 0,
         "sent": 0,
