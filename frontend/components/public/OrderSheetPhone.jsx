@@ -13,7 +13,8 @@
  *           backend/app/routers/product_order_buyer.py::send_order_phone_code
  * History:  MEH-3216 stage 5c (creation); MEH-3658 a short label + a help line;
  *           MEH-3680 no code for the account's verified phone; MEH-4015 a
- *           pasted number loses its hidden direction marks
+ *           pasted number loses its hidden direction marks; Baymard 20/12 a
+ *           wrong number says why once she leaves the field
  */
 
 import { useState } from "react";
@@ -42,7 +43,12 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
   const [sentTo, setSentTo] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
+  // Baymard 20/12: a wrong number said in words, not only a grey button.
+  // Shown once she has left the field (never while she first types), and
+  // gone the moment the number is right.
+  const [left, setLeft] = useState(false);
   const valid = validateIsraeliPhone(phone);
+  const badNumber = left && phone.trim() !== "" && !valid;
   // MEH-3746: the owner's preview sends no WhatsApp code.
   const preview = usePreviewMode();
 
@@ -75,8 +81,12 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
             onChange({ phone: stripDirectionMarks(e.target.value), code: "" });
             setSentTo(null);
           }}
+          onBlur={() => setLeft(true)}
+          error={badNumber ? t("phone_bad") : undefined}
           className="flex-1"
-          aria-describedby={sentTo || verified ? undefined : "order-sheet-phone-help"}
+          // With an error, Input ties the field to it; a prop here, even
+          // undefined, would override that.
+          {...(badNumber || sentTo || verified ? {} : { "aria-describedby": "order-sheet-phone-help" })}
           data-testid="order-sheet-phone"
         />
         {/* MEH-3680: one tree either way, so the field keeps focus when
@@ -86,7 +96,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
         </Button>}
       </div>
       {/* MEH-3658: the label says what the field is; this says what it is for. */}
-      {!sentTo && !verified && <p id="order-sheet-phone-help" className="text-xs text-fg-muted" data-testid="order-sheet-phone-help">{t("phone_help")}</p>}
+      {!badNumber && !sentTo && !verified && <p id="order-sheet-phone-help" className="text-xs text-fg-muted" data-testid="order-sheet-phone-help">{t("phone_help")}</p>}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       {sentTo && !verified && (
         <Input
