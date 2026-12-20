@@ -11706,7 +11706,7 @@
     "login_cta": "Sign in to the business",
     "can_heading": "What the connection allows",
     "scope_read": "Read what is on your page (details, contact details, hours, products, events, workshops, group buys, surprise bags and recipes), your orders, your reviews and the figures on visits to your page",
-    "scope_write": "Update for you your page, contact details, hours, products, events, workshops, group buys, surprise bags and recipes, open and close new orders, confirm, decline or change orders, reply to reviews, delete products and recipes, and cancel events, workshops, group buys and surprise bags. Customers affected by a cancellation are notified. Every change goes through the same check as a change you make yourself on the site.",
+    "scope_write": "Update for you your page, contact details and hours. Update and delete products and recipes. Update and cancel events, workshops, group buys and surprise bags. Open and close new orders, confirm, decline or change orders, and reply to reviews. Customers affected by a cancellation are notified. Every change goes through the same check as a change you make yourself on the site.",
     "ends_note": "The connection ends when you change your password or sign out of all devices.",
     "account_note": "Signed in as {email}",
     "return_note": "After you approve, you'll go back to {host}.",
