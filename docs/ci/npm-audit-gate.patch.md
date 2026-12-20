@@ -15,4 +15,6 @@ Measured 20/12 on staging 647ab0d: `npm audit --package-lock-only --audit-level=
 The leg runs and is enforced only on a PR that changes the frontend manifests, as pip-audit does for the backend ones. A PR that changes nothing there cannot be blocked by a new advisory it did not bring; the weekly `dependency-audit.yml` run still reports those.
 
 ## Apply
-`git apply docs/ci/npm-audit-gate.diff` on this branch, or paste `/mnt/project-files/ci/pr-checks-npm-audit.yml` over the file. Check: sha256 of `.github/workflows/pr-checks.yml` after applying is `0017c222547c82116d330fe8e04bae4b873af2a379efa18ddb4e7ad9bf1d690a` (valid against staging 647ab0d's copy; if staging's copy moved, use `git apply` and re-check with `git apply --check`). Then delete the `.diff`, set this State line and the register row to `applied`.
+`git apply docs/ci/npm-audit-gate.diff` on this branch, or paste `/mnt/project-files/ci/pr-checks-npm-audit.yml` over the file. Check: sha256 of `.github/workflows/pr-checks.yml` after applying is `0017c222547c82116d330fe8e04bae4b873af2a379efa18ddb4e7ad9bf1d690a` (valid against staging 647ab0d's copy; if staging's copy moved, use `git apply` and re-check with `git apply --check`). Then set this State line and the register row to `applied`.
+
+The `.diff` stays in the repo as the record of what was applied (agent sessions cannot delete files).
