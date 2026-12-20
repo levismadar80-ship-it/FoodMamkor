@@ -1381,7 +1381,8 @@ stacked small links (the `/about` closing links) gives each link a 44px row
 with no gap instead of `.tap-area`, so two hit areas never overlap.
 Two inline links side by side (a row's «עריכה · מחיקה») take `min-h-touch
 md:min-h-0` (height only), not `.tap-area`, whose 44px-wide `::before` would
-overlap the neighbour. On a phone, `.table-stack` action cells give each
+overlap the neighbour. On a phone, stacked-table action cells (`.table-stack`, and
+every table in the admin shell by default, MEH-3531) give each
 button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
 (`globals.css`, `.leaflet-touch .leaflet-bar a`; desktop keeps 30). A compact
 admin control with `md:min-h-8` grows to the 32px pointer floor on desktop.
@@ -1512,7 +1513,7 @@ through `format-date.js`).
 **The rule: an asterisk is an enforced gate, always.** A field showing `*`
 must block submission on both sides (client `validate*Form` + Pydantic
 required). A genuinely optional field never shows an asterisk — it carries
-`common.optional_suffix` (`(אופציונלי)`) when naming its optionality helps.
+`common.optional_suffix` (`(לא חובה)`) when naming its optionality helps.
 No third state exists; a marker that does not gate is the bug this section
 exists to prevent (precedents: MEH-951's visual-only city marker, and the
 three unenforced starred fields MEH-2013/2015 closed).

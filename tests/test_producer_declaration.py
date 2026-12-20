@@ -22,6 +22,7 @@ from tests.conftest import (
     make_user,
     valid_producer_register_payload,
 )
+from app.api_errors import detail_text
 
 
 DECLARATION_DETAIL = "יש לאשר את הצהרת הרישוי כדי להמשיך"
@@ -66,7 +67,7 @@ def test_register_rejects_false_declaration(client):
     resp = client.post("/auth/register/producer", json=payload)
     assert resp.status_code == 422
     # Confirm it's the declaration guard, not an upstream contact-method 422.
-    assert resp.json()["detail"] == DECLARATION_DETAIL
+    assert detail_text(resp.json()["detail"]) == DECLARATION_DETAIL
 
 
 def test_register_rejects_absent_declaration(client):
@@ -74,7 +75,7 @@ def test_register_rejects_absent_declaration(client):
     payload.pop("declaration_accepted", None)
     resp = client.post("/auth/register/producer", json=payload)
     assert resp.status_code == 422
-    assert resp.json()["detail"] == DECLARATION_DETAIL
+    assert detail_text(resp.json()["detail"]) == DECLARATION_DETAIL
 
 
 def test_no_declaration_leaves_columns_null(db):
