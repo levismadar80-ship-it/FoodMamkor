@@ -19,6 +19,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.config import settings
@@ -324,7 +325,7 @@ def _upload_target_or_404(db: Session, producer_id: Any) -> Producer:
     the event loop of the async upload routes."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     return producer
 
 

@@ -47,6 +47,7 @@ from app.schemas.schemas import (
     ProducerLocationOwnerOut,
     ProducerLocationUpdate,
 )
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-producer-locations"])
 
@@ -54,7 +55,10 @@ router = APIRouter(prefix="/admin/producers", tags=["admin-producer-locations"])
 def _get_producer(db: Session, producer_id: UUID) -> Producer:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
+        )
     return producer
 
 
@@ -73,7 +77,10 @@ def _get_location_of(
         .first()
     )
     if loc is None:
-        raise HTTPException(status_code=404, detail="מיקום לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("location_not_found", "מיקום לא נמצא"),
+        )
     return loc
 
 
