@@ -1,7 +1,7 @@
 """producer_item_clicks_daily: how often each product and photo was opened
 
 Revision ID: e8d4b2a6f0c3
-Revises: d5b9f3c7e2a1
+Revises: 7e2b4d6a9c13
 Create Date: 2026-12-11 20:00:00.000000+00:00
 
 MEH-4623 (stage H of MEH-4608, chosen 11/12/2026): the owner's insights page
@@ -23,7 +23,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "e8d4b2a6f0c3"
-down_revision: Union[str, None] = "d5b9f3c7e2a1"
+down_revision: Union[str, None] = "7e2b4d6a9c13"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

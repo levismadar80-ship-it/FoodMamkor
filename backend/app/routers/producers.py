@@ -569,7 +569,7 @@ def record_item_click_beacon(
     if is_bot_user_agent(request.headers.get("user-agent")):
         return
     producer = get_producer_or_404(db, producer_id)
-    if producer.status != "approved" or is_internal_viewer(current_user, producer_id):
+    if not is_business_row(producer) or is_internal_viewer(current_user, producer_id):
         return
     images: list[str] | None = producer.images  # type: ignore[assignment]
     record_item_click(db, producer_id, images, data.kind, data.item)

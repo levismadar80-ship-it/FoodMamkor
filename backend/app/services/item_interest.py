@@ -55,7 +55,9 @@ def photo_key(url: str) -> str:
     return hashlib.sha256(url.strip().encode("utf-8")).hexdigest()[:16]
 
 
-def _item_key(db: Session, producer_id: UUID, images: list[str] | None, kind: Kind, raw: str) -> str | None:
+def _item_key(
+    db: Session, producer_id: UUID, images: list[str] | None, kind: Kind, raw: str
+) -> str | None:
     """The stored key for an item of THIS business, or None (counted nowhere)."""
     raw = raw.strip()
     if kind == "photo":
@@ -99,7 +101,9 @@ def record_item_click(
         db.rollback()
 
 
-def item_interest(db: Session, producer_id: UUID, images: list[str] | None) -> ItemInterest:
+def item_interest(
+    db: Session, producer_id: UUID, images: list[str] | None
+) -> ItemInterest:
     """The most-opened products and photos of the last WINDOW_DAYS days that
     are still on the page, TOP of each, most first. Empty lists = none yet."""
     empty: ItemInterest = {"products": [], "photos": []}

@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-533 routes. admin: 173 · verified business owner: 11 · business owner: 105 · signed in: 104 · anyone (sign-in optional): 20 · anyone: 120
+534 routes. admin: 173 · verified business owner: 11 · business owner: 105 · signed in: 104 · anyone (sign-in optional): 21 · anyone: 120
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -473,6 +473,7 @@
 | POST | `/producers/{producer_id}/contact-click` | anyone | 10 per 1 minute |
 | POST | `/producers/{producer_id}/delivery-waitlist` | anyone (sign-in optional) | 10 per 1 minute |
 | GET | `/producers/{producer_id}/google-rating` | anyone | 60 per 1 minute |
+| POST | `/producers/{producer_id}/item-click` | anyone (sign-in optional) | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |
 | GET | `/producers/{producer_id}/order-menu` | anyone | 60 per 1 minute |
 | POST | `/producers/{producer_id}/report` | signed in | 5 per 1 hour |

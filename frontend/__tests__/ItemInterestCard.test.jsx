@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import ItemInterestCard from "@/components/producer/ItemInterestCard";
 
 // MEH-4623 — hidden until something was opened; products and photos each
@@ -13,9 +13,11 @@ vi.mock("@/components/ui/ProductThumb", () => ({
 
 describe("ItemInterestCard", () => {
   it("renders nothing with no opens, a junk payload, or nothing at all", () => {
-    expect(render(<ItemInterestCard interest={{ products: [], photos: [] }} />).container.firstChild).toBeNull();
-    expect(render(<ItemInterestCard interest="x" />).container.firstChild).toBeNull();
-    expect(render(<ItemInterestCard />).container.firstChild).toBeNull();
+    for (const props of [{ interest: { products: [], photos: [] } }, { interest: "x" }, {}]) {
+      const { unmount } = render(<ItemInterestCard {...props} />);
+      expect(screen.queryByTestId("insights-item-interest")).toBeNull();
+      unmount();
+    }
   });
 
   it("one product, no photos: the product list only", () => {
@@ -39,12 +41,12 @@ describe("ItemInterestCard", () => {
         }}
       />,
     );
-    const items = screen.getByTestId("insights-item-interest-products").querySelectorAll("li");
-    expect([...items].map((li) => li.textContent)).toEqual([
+    const items = within(screen.getByTestId("insights-item-interest-products")).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual([
       expect.stringContaining("גבינה"),
       expect.stringContaining("יוגורט"),
     ]);
-    const imgs = screen.getByTestId("insights-item-interest-photos").querySelectorAll("img");
-    expect([...imgs].map((i) => i.getAttribute("src"))).toEqual(["https://x/1.jpg", "https://x/2.jpg"]);
+    const imgs = within(screen.getByTestId("insights-item-interest-photos")).getAllByRole("img");
+    expect(imgs.map((img) => img.getAttribute("src"))).toEqual(["https://x/1.jpg", "https://x/2.jpg"]);
   });
 });
