@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import text
+from sqlalchemy import DateTime, bindparam, select, text
 from sqlalchemy.dialects import postgresql
 
 from app.models.utc_datetime import UtcDateTime, as_utc
@@ -45,6 +45,19 @@ def test_bind_leaves_none_and_a_plain_date_alone():
     assert UtcDateTime().process_bind_param(None, DIALECT) is None
     assert UtcDateTime().process_bind_param(date(2026, 1, 1), DIALECT) == date(
         2026, 1, 1
+    )
+
+
+def test_timezone_modes_have_distinct_compiled_cache_keys_without_changing_ddl():
+    naive = UtcDateTime()
+    aware = UtcDateTime(timezone=True)
+    naive_stmt = select(bindparam("stamp", type_=naive))
+    aware_stmt = select(bindparam("stamp", type_=aware))
+
+    assert naive_stmt._generate_cache_key() != aware_stmt._generate_cache_key()
+    assert naive.compile(dialect=DIALECT) == DateTime().compile(dialect=DIALECT)
+    assert aware.compile(dialect=DIALECT) == DateTime(timezone=True).compile(
+        dialect=DIALECT
     )
 
 
