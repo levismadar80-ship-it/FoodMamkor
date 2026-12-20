@@ -11,6 +11,7 @@ import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
 import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
 import AdminLiquidity from "@/components/admin/AdminLiquidity";
+import AdminSiteOrders from "@/components/admin/AdminSiteOrders";
 import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminAnalyticsPage() {
@@ -63,6 +64,9 @@ export default function AdminAnalyticsPage() {
 
       {/* MEH-4553: demand per business comes first — it is the number the rest of the page is for. */}
       <AdminLiquidity />
+
+      {/* Refs MEH-2109 (20/12): «were there real orders through the site?» */}
+      <AdminSiteOrders orders={data.site_orders} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Monthly chart */}
