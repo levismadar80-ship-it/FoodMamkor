@@ -1,3 +1,11 @@
+---
+paths:
+  - "frontend/hooks/useUnsavedGuard.js"
+  - "frontend/app/admin/**"
+  - "docs/MCP.md"
+  - ".claude/hooks/agent_guardrails.py"
+---
+
 # Sapir's Chrome — one keeper thread, one tab, closed at the end
 
 Every thread in the project drives the same Chrome on Sapir's PC (Claude in
