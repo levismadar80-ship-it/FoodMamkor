@@ -433,6 +433,7 @@ test("mobile header keeps the same search slot as the group-buy filters load", a
   const samples = await page.evaluate(() => (window as Window & { __searchSlot?: number[][] }).__searchSlot ?? []);
   expect(samples.some((r) => r[2] === 1), "saw the reserved pre-hydration slot").toBe(true);
   expect(samples.every((r) => Math.abs(r[0] - samples[0][0]) <= 1 && Math.abs(r[1] - samples[0][1]) <= 1)).toBe(true);
+  await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
   await page.getByTestId("header-search-mobile").click();
   await expect(page.getByTestId("offer-scoped-search").getByRole("searchbox")).toBeFocused();
 });
@@ -705,6 +706,7 @@ test("Back and Forward between list and map keep filters, not transient sheets",
   await expect(chrome("/map")).toBeAttached();
   await expect(mapFilters.locator(delivery)).toBeVisible();
   await expect(mapFilters.locator(pickup)).toBeVisible();
+  await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
   await page.getByTestId("header-search-mobile").click();
   await expect(page.getByTestId("header-search-sheet")).toBeVisible();
   await page.goBack({ waitUntil: "commit" });
@@ -767,6 +769,7 @@ test("mobile business controls do not peek out of the sticky header on scroll or
   // Every listed business is approved, and an approved page supplies the
   // assistant and the scoped search (ProducerSections finderEnabled).
   await expect(page.getByTestId("header-business-assistant").filter({ visible: true })).toHaveCount(1);
+  await expect(search).toBeInViewport();
   await search.click();
   await expect(page.getByTestId("business-find-scope")).toHaveText(/^חיפוש אצל .+/);
   await page.getByTestId("header-search-sheet-close").click();
@@ -910,6 +913,7 @@ test("home keeps a place control in compact chrome and ends the category rail at
   const categories = page.locator("[data-home-category-overlay]");
   await expect(categories).toHaveAttribute("data-shown", "true");
   const y = await page.evaluate(() => scrollY);
+  await expect(compactPlace).toBeInViewport();
   await compactPlace.click();
   await expect(page.getByTestId("home-dialog-fulfillment")).toBeVisible();
   await expect(page.getByRole("radiogroup", { name: "איך מקבלים?" })).toHaveCount(1);
@@ -993,6 +997,7 @@ test("home and sticky location open the same single fulfillment picker", async (
   const place = page.getByTestId("header-home-location");
   await expect(place).toBeVisible();
   const y = await page.evaluate(() => scrollY);
+  await expect(place).toBeInViewport();
   await place.click();
   await expect(picker).toHaveCount(1);
   await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
@@ -1008,6 +1013,7 @@ test("typing a search in the directory keeps it through category and map changes
   const keyword = "לחם מחמצת";
   const mapKeyword = "מאפים";
   await page.goto("/producers");
+  await expect(header).toBeInViewport();
   await header.click();
   await sheet.getByRole("combobox").fill(keyword);
   await sheet.getByTestId("hero-search-submit").click();
@@ -1019,9 +1025,11 @@ test("typing a search in the directory keeps it through category and map changes
   await expect.poll(() => query().has("category")).toBe(true);
   expect(query().get("q")).toBe(keyword);
   const navMap = page.getByTestId("bottom-nav").locator('a[href*="/map?"]');
+  await expect(navMap).toBeInViewport();
   await navMap.click();
   await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
   await expect(header).toContainText(keyword);
+  await expect(header).toBeInViewport();
   await header.click();
   const field = sheet.getByRole("combobox");
   await expect(field).toHaveValue(keyword);
@@ -1116,6 +1124,7 @@ test("public route headers share one usable search control at phone widths", asy
       widths.push((await page.locator("[data-mobile-discovery-cluster]").filter({ visible: true }).boundingBox())!.width);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(391);
+      await expect(mobile).toBeInViewport();
       await mobile.click();
       const sheet = page.getByTestId("header-search-sheet");
       await expect(sheet).toHaveCount(1);
@@ -1150,6 +1159,7 @@ test("the mobile Area picker is shared by the list and map, with category preser
     border: getComputedStyle(el).borderTopColor,
   }));
   expect(await face(sortFace)).toEqual(await face(mapFace));
+  await expect(area).toBeInViewport();
   await area.click();
   await expect(picker).toHaveCount(1);
   await picker.getByText("איסוף עצמי בלבד", { exact: true }).click();
@@ -1163,11 +1173,13 @@ test("the mobile Area picker is shared by the list and map, with category preser
   await expect(filter.locator("input#producers-filter-city, [data-testid='chip-pickup_points']")).toHaveCount(0);
   await page.keyboard.press("Escape");
   const tab = page.getByTestId("bottom-nav").locator('a[href*="/map?"]');
+  await expect(tab).toBeInViewport();
   await tab.click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
   await expect.poll(() => params().getAll("category")).toEqual(categories);
   await expect.poll(() => params().get("pickup_points")).toBe("1");
   await expect(page.getByTestId("map-service-row").getByText("כל הקטגוריות", { exact: true })).toBeVisible();
+  await expect(area).toBeInViewport();
   await area.click();
   await expect(picker).toHaveCount(1);
   await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();

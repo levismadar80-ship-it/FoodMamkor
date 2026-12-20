@@ -54,6 +54,7 @@ test.describe("Search", () => {
     await sheet.getByTestId("header-search-sheet-close").click();
     await page.getByTestId("producer-card").nth(4).scrollIntoViewIfNeeded();
     await expect(compact).toBeVisible();
+    await expect(compact).toBeInViewport();
     await compact.click();
     await expect(sheet.getByTestId("hero-search")).toHaveValue("לחם מחמצת");
     await expect(sheet.getByTestId("hero-search")).toBeFocused();
