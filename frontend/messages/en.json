@@ -2354,8 +2354,8 @@
         "incomplete_label": "Missing details",
         "export": "Export",
         "new_producer": "+ New business",
-        "review_due_label": "Picks ending soon",
-        "review_due_title": "Businesses whose recommended tag ends by itself within 30 days (it lasts 12 months), or that have no date yet",
+        "review_due_label": "Picks before they end",
+        "review_due_title": "Businesses whose recommended tag ends within 30 days, and businesses whose tag has no date yet. A tag lasts 12 months from the day it was given.",
         "freshness_stale_label": "Not checked in 60+ days"
       },
       "table": {
@@ -2599,7 +2599,7 @@
           "recommended_note_hint": "Why this business was picked. Internal only — never shown to the business or on the site. Kept even when the tag is removed, so the history survives. Up to 500 characters.",
           "recommended_note_placeholder": "e.g. bakery that mills its own flour, site visit 03/2026",
           "recommended_at": "Picked on",
-          "recommended_at_never": "Picked before there was a date. The date is set on the next daily run",
+          "recommended_at_never": "The tag was given before it had a date. The date is added by itself on the next daily update; nothing to do.",
           "license_label": "Producer license number",
           "license_required_suffix": " (recommended)",
           "license_required_hint": "Food production in this category requires a producer license from the Ministry of Health",
