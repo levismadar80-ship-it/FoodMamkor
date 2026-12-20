@@ -63,6 +63,7 @@ echo "(grandfathered findings; a falling number is progress, a rise cannot merge
 
 section "5. Expiry dates (docs/ACCESS.md §9, code LEGACY markers)"
 bash scripts/checks/expiry-register-check.sh || echo "ERROR: expiry-register-check rc $?"
+bash scripts/health/access-staleness.sh || echo "ERROR: access-staleness rc $?"
 bash scripts/checks/legacy-expiry-check.sh >/dev/null 2>&1 && echo "legacy-expiry-check: nothing past its date" || bash scripts/checks/legacy-expiry-check.sh 2>&1 | tail -20
 
 section "6. Per-PR guards that only warn"
