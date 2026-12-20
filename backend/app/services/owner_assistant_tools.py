@@ -135,7 +135,7 @@ def _payload(result: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     )
 
 
-def _run(ctx: OwnerContext, name: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+def _call_tool(ctx: OwnerContext, name: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     try:
         return _payload(call_tool(OWNER_SERVER, ctx, name, arguments))
     except ToolCrash:
@@ -154,7 +154,7 @@ def run_for_model(
         for k, v in (arguments if isinstance(arguments, dict) else {}).items()
         if k not in _CONFIRM_KEYS
     }
-    payload, is_error = _run(ctx, name, args)
+    payload, is_error = _call_tool(ctx, name, args)
     change: PendingChange | None = None
     token = payload.get("confirm_token")
     if name in WRITE_TOOLS and not is_error and isinstance(token, str):
@@ -194,4 +194,4 @@ def apply_change(
     if tool not in WRITE_TOOLS:
         return {"error": "not a change"}, True
     args = {k: v for k, v in arguments.items() if k not in _CONFIRM_KEYS}
-    return _run(ctx, tool, {**args, "confirm": True, "confirm_token": token})
+    return _call_tool(ctx, tool, {**args, "confirm": True, "confirm_token": token})

@@ -277,7 +277,7 @@ def test_a_crashed_tool_gets_its_own_line_not_the_stale_one(db, monkeypatch):
     )
     change = _ask(db, user, "תשני את התיאור הקצר").change
     monkeypatch.setattr(
-        tools, "_run", lambda *_a, **_k: ({"error": "boom", "crashed": True}, True)
+        tools, "_call_tool", lambda *_a, **_k: ({"error": "boom", "crashed": True}, True)
     )
     out = _confirm(db, user, change)
     assert out.ok is False
@@ -295,7 +295,7 @@ def test_a_tool_answer_that_is_not_applied_is_not_reported_as_saved(db, monkeypa
         ],
     )
     change = _ask(db, user, "תשני את התיאור הקצר").change
-    monkeypatch.setattr(tools, "_run", lambda *_a, **_k: ({"preview": True}, False))
+    monkeypatch.setattr(tools, "_call_tool", lambda *_a, **_k: ({"preview": True}, False))
     out = _confirm(db, user, change)
     assert out.ok is False
     assert out.reply == chat_owner.LINES["he"]["change_stale"]

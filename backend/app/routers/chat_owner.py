@@ -357,7 +357,7 @@ def owner_chat(
         "tools": tools,
     }
     try:
-        response, change = owner_assistant_turn.run(
+        response, change = owner_assistant_turn.run_turn(
             client, request, db, user, api_messages
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
