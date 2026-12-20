@@ -8,7 +8,8 @@
  *           here, checked by itself at most once a day per browser
  *           (Sapir 8-9/12, «בדיקות אוטומטיות»). Not linked → one line and a
  *           link to connect it.
- * Touches:  GET /producers/me/google-profile/check (live, 10/hour, one Places
+ * Touches:  GET /producers/me/google-profile (availability and current link);
+ *           GET /producers/me/google-profile/check (live, 10/hour, one Places
  *           call); localStorage `mehamakor:google-check:<place id>` holds the day
  *           and our three verdicts only (same / different / missing), never a
  *           Google value (Places terms, see routers/producer_google_profile.py).
@@ -94,10 +95,18 @@ function runCheck(placeId) {
   if (inFlight.has(placeId)) return;
   // No «unmounted» guard: a Places call was spent, so its answer is kept even
   // when the owner has already left the page.
-  const done = api.get("/producers/me/google-profile/check").then(
-    ({ data }) => saveGoogleCheck(placeId, verdictsOf(data)),
-    () => saveGoogleCheck(placeId, null),
-  );
+  const done = api.get("/producers/me/google-profile")
+    .then(async ({ data: status }) => {
+      // Like the full Google tool, do not call Places when the server says it
+      // is unavailable. Also reject a stale place ID at preflight.
+      if (status?.available !== true || status.google_place_id !== placeId) return null;
+      const { data } = await api.get("/producers/me/google-profile/check");
+      return verdictsOf(data);
+    })
+    .then(
+      (verdicts) => saveGoogleCheck(placeId, verdicts),
+      () => saveGoogleCheck(placeId, null),
+    );
   inFlight.set(placeId, done.finally(() => inFlight.delete(placeId)));
 }
 

@@ -40,6 +40,7 @@ from _test_producer_owner_invite__common import approved  # noqa: F401
 from _test_producer_owner_invite__common import arm_code  # noqa: F401
 from _test_producer_owner_invite__common import invite  # noqa: F401
 from _test_producer_owner_invite__common import valid_accept_payload  # noqa: F401
+from app.api_errors import detail_text
 
 
 class TestSuspensionRevokesTheInvite:
@@ -812,7 +813,7 @@ class TestGrowerDeclarationOnAccept:
         p, token = self._veg_invite(client, db)
         r = accept_invite(client, token)
         assert r.status_code == 422, r.text
-        assert r.json()["detail"] == "יש לאשר את הצהרת המגדל כדי להמשיך"
+        assert detail_text(r.json()["detail"]) == "יש לאשר את הצהרת המגדל כדי להמשיך"
         row = _row(db, p)
         assert row.owner_invite_accepted_at is None
         assert row.farmer_declared_at is None

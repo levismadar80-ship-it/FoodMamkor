@@ -3011,6 +3011,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3025,6 +3026,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3039,6 +3041,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3053,6 +3056,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3077,6 +3081,7 @@
           "files": {
             "items": {
               "contentMediaType": "application/octet-stream",
+              "format": "binary",
               "type": "string"
             },
             "title": "Files",
@@ -3093,6 +3098,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3107,6 +3113,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3121,6 +3128,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3144,6 +3152,7 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3159,6 +3168,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3173,6 +3183,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3187,6 +3198,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3201,6 +3213,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3215,6 +3228,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3229,6 +3243,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -33852,6 +33867,18 @@
       },
       "SocialPostOut": {
         "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
           "caption": {
             "title": "Caption",
             "type": "string"
@@ -33981,6 +34008,11 @@
               }
             ],
             "title": "Published Via"
+          },
+          "publisher_on": {
+            "default": false,
+            "title": "Publisher On",
+            "type": "boolean"
           },
           "scheduled_for": {
             "format": "date-time",
@@ -43131,6 +43163,55 @@
         ]
       }
     },
+    "/admin/social-posts/{post_id}/approve": {
+      "post": {
+        "description": "Sapir's tap (16/12): the site publishes this post at its slot through\nMeta (services/social_publisher.py). Only a queued post; approving twice\nkeeps the first time.",
+        "operationId": "approve_social_post_admin_social_posts__post_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialPostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Approve Social Post",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/social-posts/{post_id}/outcome": {
       "post": {
         "operationId": "record_social_post_outcome_admin_social_posts__post_id__outcome_post",
@@ -47122,7 +47203,7 @@
     },
     "/health": {
       "get": {
-        "description": "Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.\n\nMigrate Railway healthcheck path to ``/health/readiness`` manually\npost-merge; this alias can be removed in a follow-up once the path\nflip has soaked.\n\nMEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,\npositions and value types — the Railway healthcheck and\n``tests/test_lifespan_init.py:29`` both depend on ``db_init``. The new\n``version`` object is appended, never interleaved, and adds no DB query:\nboth DB-derived values were resolved once at startup.",
+        "description": "Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.\n\nThe Railway deploy healthcheck polls ``/health/readiness``\n(``.railway/railway.ts``), not this alias.\n\nMEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,\npositions and value types — existing callers and\n``tests/test_lifespan_init.py:29`` depend on ``db_init``. The new\n``version`` object is appended, never interleaved, and adds no DB query:\nboth DB-derived values were resolved once at startup.",
         "operationId": "health_alias_get",
         "responses": {
           "200": {
@@ -47141,7 +47222,7 @@
         "summary": "Health Alias"
       },
       "head": {
-        "description": "Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.\n\nMigrate Railway healthcheck path to ``/health/readiness`` manually\npost-merge; this alias can be removed in a follow-up once the path\nflip has soaked.\n\nMEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,\npositions and value types — the Railway healthcheck and\n``tests/test_lifespan_init.py:29`` both depend on ``db_init``. The new\n``version`` object is appended, never interleaved, and adds no DB query:\nboth DB-derived values were resolved once at startup.",
+        "description": "Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.\n\nThe Railway deploy healthcheck polls ``/health/readiness``\n(``.railway/railway.ts``), not this alias.\n\nMEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,\npositions and value types — existing callers and\n``tests/test_lifespan_init.py:29`` depend on ``db_init``. The new\n``version`` object is appended, never interleaved, and adds no DB query:\nboth DB-derived values were resolved once at startup.",
         "operationId": "health_alias_head",
         "responses": {
           "200": {

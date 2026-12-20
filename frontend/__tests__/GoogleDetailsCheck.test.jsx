@@ -20,7 +20,10 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => React.createElement("a", { href, ...rest }, children),
 }));
 const get = vi.fn();
-vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
+const statusGet = vi.fn();
+vi.mock("@/lib/api", () => ({ default: {
+  get: (...args) => args[0] === "/producers/me/google-profile" ? statusGet(...args) : get(...args),
+} }));
 
 import GoogleDetailsCheck, { googleCheckKey, saveGoogleCheck } from "@/components/producer/GoogleDetailsCheck";
 import { israelToday } from "@/lib/israel-date";
@@ -43,7 +46,8 @@ const rows = (name, phone, website) => ({
 describe("GoogleDetailsCheck", () => {
   beforeEach(() => {
     get.mockReset();
-    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
+    statusGet.mockReset();
+    statusGet.mockResolvedValue({ data: { available: true, google_place_id: linked.google_place_id } });
     globalThis.localStorage.clear();
   });
   afterEach(() => {
@@ -56,12 +60,14 @@ describe("GoogleDetailsCheck", () => {
     expect(screen.getByText(G.not_linked)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: G.connect })).toHaveAttribute("href", "/producer/dashboard/google-profile");
     expect(get).not.toHaveBeenCalled();
+    expect(statusGet).not.toHaveBeenCalled();
   });
 
   it("linked, no check today: checks, keeps only the verdicts, names what differs", async () => {
     get.mockResolvedValue(rows("same", "different", "missing"));
     render(<GoogleDetailsCheck producer={linked} />);
     await waitFor(() => expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "different"));
+    expect(statusGet).toHaveBeenCalledWith("/producers/me/google-profile");
     expect(get).toHaveBeenCalledWith("/producers/me/google-profile/check");
     expect(screen.getByTestId("google-details-phone")).toHaveTextContent(`${GP.field_phone}: ${GP.verdict_different}`);
     expect(screen.getByTestId("google-details-website")).toHaveTextContent(GP.verdict_missing);
@@ -73,7 +79,6 @@ describe("GoogleDetailsCheck", () => {
   });
 
   it("checked today already: no second call, the saved answer shows", () => {
-    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
     globalThis.localStorage.setItem(
       KEY,
       // eslint-disable-next-line no-restricted-syntax -- Fixture uses the current Israel day.
@@ -83,10 +88,10 @@ describe("GoogleDetailsCheck", () => {
     expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "same");
     expect(screen.getByText(G.all_same)).toBeInTheDocument();
     expect(get).not.toHaveBeenCalled();
+    expect(statusGet).not.toHaveBeenCalled();
   });
 
   it("a check from yesterday is checked again", async () => {
-    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
     globalThis.localStorage.setItem(
       KEY,
       JSON.stringify({ day: "2000-01-01", verdicts: { name: "different", phone: "same", website: "same" } }),
@@ -97,7 +102,49 @@ describe("GoogleDetailsCheck", () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
-  it("Google unavailable: no verdict, only the link to the tool", async () => {
+  it.each([
+    { available: false, google_place_id: linked.google_place_id },
+    { available: true, google_place_id: "ChIJother" },
+  ])("unavailable or changed server status: no Places call or verdict (%j)", async (status) => {
+    statusGet.mockResolvedValue({ data: status });
+    render(<GoogleDetailsCheck producer={linked} />);
+    await waitFor(() => expect(stored()?.failedAt).toEqual(expect.any(Number)));
+    expect(get).not.toHaveBeenCalled();
+    expect(stored().verdicts).toBeUndefined();
+    expect(screen.getByRole("link", { name: G.open_check })).toBeInTheDocument();
+    expect(screen.queryByText(G.all_same)).not.toBeInTheDocument();
+  });
+
+  it("availability failure is retried after an hour, not on immediate remount", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T09:00:00+02:00"));
+    statusGet.mockResolvedValue({ data: { available: false, google_place_id: linked.google_place_id } });
+    const { unmount: unmountUnavailable } = render(<GoogleDetailsCheck producer={linked} />);
+    await waitFor(() => expect(stored()?.failedAt).toEqual(expect.any(Number)));
+    unmountUnavailable();
+    vi.setSystemTime(new Date("2026-12-15T09:30:00+02:00"));
+    const { unmount: unmountWaiting } = render(<GoogleDetailsCheck producer={linked} />);
+    expect(statusGet).toHaveBeenCalledTimes(1);
+    expect(get).not.toHaveBeenCalled();
+    unmountWaiting();
+    vi.setSystemTime(new Date("2026-12-15T10:05:00+02:00"));
+    statusGet.mockResolvedValue({ data: { available: true, google_place_id: linked.google_place_id } });
+    get.mockResolvedValue(rows("same", "same", "same"));
+    render(<GoogleDetailsCheck producer={linked} />);
+    await waitFor(() => expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "same"));
+    expect(statusGet).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("failed status read: no Places call or verdict", async () => {
+    statusGet.mockRejectedValue(new Error("503"));
+    render(<GoogleDetailsCheck producer={linked} />);
+    await waitFor(() => expect(stored()?.failedAt).toEqual(expect.any(Number)));
+    expect(get).not.toHaveBeenCalled();
+    expect(stored().verdicts).toBeUndefined();
+  });
+
+  it("live Google unavailable: no verdict, only the link to the tool", async () => {
     get.mockRejectedValue(new Error("503"));
     render(<GoogleDetailsCheck producer={linked} />);
     await waitFor(() => expect(get).toHaveBeenCalled());
@@ -108,19 +155,16 @@ describe("GoogleDetailsCheck", () => {
 
   it("a failed check is kept, not asked again within the hour, asked again after it", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
     vi.setSystemTime(new Date("2026-12-15T09:00:00+02:00"));
     get.mockRejectedValue(Object.assign(new Error("429"), { response: { status: 429 } }));
     const { unmount: unmountFirst } = render(<GoogleDetailsCheck producer={linked} />);
     await waitFor(() => expect(stored()?.failedAt).toEqual(expect.any(Number)));
     unmountFirst();
-    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
     vi.setSystemTime(new Date("2026-12-15T09:30:00+02:00"));
     const { unmount: unmountSecond } = render(<GoogleDetailsCheck producer={linked} />);
     expect(get).toHaveBeenCalledTimes(1);
     unmountSecond();
     get.mockResolvedValue(rows("same", "same", "same"));
-    // eslint-disable-next-line no-restricted-syntax -- Test-only storage and clock fixtures.
     vi.setSystemTime(new Date("2026-12-15T10:05:00+02:00"));
     render(<GoogleDetailsCheck producer={linked} />);
     await waitFor(() => expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "same"));
@@ -140,6 +184,7 @@ describe("GoogleDetailsCheck", () => {
     let answer;
     get.mockReturnValue(new Promise((r) => { answer = r; }));
     const view = render(<GoogleDetailsCheck producer={linked} />);
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
     view.unmount();
     answer(rows("same", "different", "same"));
     await waitFor(() => expect(stored()?.verdicts).toEqual({ name: "same", phone: "different", website: "same" }));
@@ -155,6 +200,7 @@ describe("GoogleDetailsCheck", () => {
     );
     await waitFor(() => expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "same"));
     expect(get).toHaveBeenCalledTimes(1);
+    expect(statusGet).toHaveBeenCalledTimes(1);
   });
 
   it("another place linked since: yesterday's verdict for the old place is not shown", () => {

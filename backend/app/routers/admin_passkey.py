@@ -47,6 +47,7 @@ from app.schemas.admin_passkey import (
 )
 from app.schemas.registration import Token
 from app.services import admin_passkey as pk
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/auth/passkey", tags=["auth"])
 
@@ -61,7 +62,10 @@ _TOO_MANY = "יותר מדי ניסיונות. אפשר לנסות שוב בעו
 
 def _require_enabled() -> None:
     if not pk.enabled():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_OFF)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("admin_passkey_unavailable", _OFF),
+        )
 
 
 def _out(row: AdminPasskey) -> PasskeyOut:
@@ -92,27 +96,44 @@ def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
     if pk.passkeys_of(db, user):
         if proof.recovery_code:
             if pk.recovery_failures_exceeded(user):
-                raise HTTPException(status_code=429, detail=_TOO_MANY)
+                raise HTTPException(
+                    status_code=429,
+                    detail=api_error_detail(
+                        "admin_passkey_too_many_attempts", _TOO_MANY
+                    ),
+                )
             if pk.spend_recovery_code(db, user, proof.recovery_code):
                 return
             pk.record_recovery_failure(user)
-            raise HTTPException(status_code=403, detail=_STEP_UP)
+            raise HTTPException(
+                status_code=403,
+                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+            )
         if not proof.ticket or proof.credential is None:
-            raise HTTPException(status_code=403, detail=_STEP_UP)
+            raise HTTPException(
+                status_code=403,
+                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+            )
         try:
             ticket_user, challenge, _jti = pk.open_ticket(db, proof.ticket, "step_up")
             if ticket_user.id != user.id:
                 raise pk.PasskeyError("other account")
             pk.authenticate(db, user, challenge, proof.credential)
         except pk.PasskeyError:
-            raise HTTPException(status_code=403, detail=_STEP_UP)
+            raise HTTPException(
+                status_code=403,
+                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+            )
         return
     if user.password_hash:
         if not proof.password or not verify_password(
             proof.password,
             user.password_hash,  # type: ignore[arg-type]
         ):
-            raise HTTPException(status_code=403, detail=_STEP_UP)
+            raise HTTPException(
+                status_code=403,
+                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+            )
     # No passkey and no password (a Google / Apple account): the session is
     # the only proof there is, and the same proof the sign-in itself gave.
 
@@ -141,7 +162,10 @@ def step_up_options(
 ) -> CeremonyOptions:
     _require_enabled()
     if not pk.passkeys_of(db, user):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_FAILED)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("admin_passkey_verification_failed", _FAILED),
+        )
     options, ticket = pk.authentication_options(db, user, "step_up")
     return CeremonyOptions(ticket=ticket, options=options)
 
@@ -156,7 +180,10 @@ def register_options(
 ) -> CeremonyOptions:
     _require_enabled()
     if len(pk.passkeys_of(db, user)) >= pk.MAX_PASSKEYS:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_CAP)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("admin_passkey_limit_reached", _CAP),
+        )
     _check_step_up(db, user, proof)
     db.commit()  # a recovery code spent as step-up stays spent
     options, ticket = pk.registration_options(db, user)
@@ -193,7 +220,10 @@ def register_verify(
     except IntegrityError:
         # Two registrations of one credential at once: the unique index wins.
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_FAILED)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=api_error_detail("admin_passkey_verification_failed", _FAILED),
+        )
     db.refresh(row)
     db.refresh(user)
     # This device stays signed in: a new session in the same response, so the
@@ -220,7 +250,10 @@ def delete_passkey(
     )
     # Another account's passkey answers exactly like a missing one.
     if row is None:
-        raise HTTPException(status_code=404, detail="מפתח הגישה לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("admin_passkey_not_found", "מפתח הגישה לא נמצא"),
+        )
     _check_step_up(db, user, proof)
     db.delete(row)
     db.flush()
@@ -239,7 +272,10 @@ def regenerate_codes(
 ) -> RecoveryCodes:
     _require_enabled()
     if not pk.passkeys_of(db, user):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_FAILED)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("admin_passkey_verification_failed", _FAILED),
+        )
     _check_step_up(db, user, proof)
     codes = pk.new_recovery_codes(db, user)
     db.commit()
@@ -257,7 +293,10 @@ def _open_login_ticket(
     try:
         return pk.open_ticket(db, ticket, "login", spend=spend)
     except pk.PasskeyError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_EXPIRED)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=api_error_detail("admin_passkey_session_expired", _EXPIRED),
+        )
 
 
 @router.post("/login/verify", response_model=Token)
@@ -273,7 +312,10 @@ def login_verify(
         pk.authenticate(db, user, challenge, data.credential)
     except pk.PasskeyError:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_FAILED)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=api_error_detail("admin_passkey_verification_failed", _FAILED),
+        )
     db.commit()
     return _issue_session(response, user)
 
@@ -291,11 +333,17 @@ def login_recovery(
     # wrong codes count against their own budget.
     user, _challenge, jti = _open_login_ticket(db, data.ticket, spend=False)
     if pk.recovery_failures_exceeded(user):
-        raise HTTPException(status_code=429, detail=_TOO_MANY)
+        raise HTTPException(
+            status_code=429,
+            detail=api_error_detail("admin_passkey_too_many_attempts", _TOO_MANY),
+        )
     if not pk.spend_recovery_code(db, user, data.code):
         db.rollback()
         pk.record_recovery_failure(user)
-        raise HTTPException(status_code=401, detail=_CODE_WRONG)
+        raise HTTPException(
+            status_code=401,
+            detail=api_error_detail("admin_passkey_recovery_code_wrong", _CODE_WRONG),
+        )
     pk.spend_ticket(jti)
     db.commit()
     return _issue_session(response, user)

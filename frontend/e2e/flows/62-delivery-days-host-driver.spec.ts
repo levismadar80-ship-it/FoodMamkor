@@ -60,4 +60,54 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       await owner.close();
     }
   });
+
+  test("a point's own list (?point=) holds nothing of the other point or the zones (MEH-4232)", async ({ page, browser }) => {
+    await page.goto("/");
+    const owner = await ownerContext(browser, new URL(page.url()).origin, MANY.owner);
+    try {
+      const seeded = await seededOrders(owner);
+      const sheet = await owner.newPage();
+      await sheet.goto(`/producer/dashboard/orders/day?d=${seeded.day}`);
+
+      // The link is on point B's group; it opens the same day filtered to B.
+      const groupB = sheet.getByTestId("order-day-pickups").getByTestId("order-day-group").filter({ hasText: seeded.pickupB });
+      await expect(groupB).toHaveCount(1, { timeout: 20_000 });
+      await expect(groupB.getByRole("heading")).toContainText(POINT_B.label);
+      const pointRows = groupB.getByTestId("order-day-row");
+      await expect(pointRows.filter({ hasText: seeded.pickupB })).toHaveCount(1);
+      // The selected group already includes the ready fixture and may include
+      // other orders at this same point. Compare its exact rows, not a count.
+      const expectedRows = await pointRows.allTextContents();
+      const onlyPoint = groupB.getByTestId("order-day-only-link");
+      const expectedPoint = new URL((await onlyPoint.getAttribute("href")) ?? "", sheet.url()).searchParams.get("point");
+      expect(expectedPoint).toContain(POINT_B.label);
+      await onlyPoint.click();
+      await expect(sheet).toHaveURL((url) =>
+        url.searchParams.get("d") === seeded.day &&
+        url.searchParams.get("point") === expectedPoint &&
+        !url.searchParams.has("zone"),
+      );
+
+      const page2 = sheet.getByTestId("order-day-page");
+      const rows = page2.getByTestId("order-day-row");
+      await expect(rows).toHaveText(expectedRows, { timeout: 20_000 });
+      await expect(page2.getByTestId("order-day-group")).toHaveCount(1);
+      // Every seeded buyer shares one phone, so the names carry the check.
+      for (const other of [seeded.pickupA, seeded.delivery, seeded.krayot]) {
+        await expect(page2).not.toContainText(other);
+      }
+      await expect(sheet.getByTestId("order-day-deliveries")).toHaveCount(0);
+      await expect(sheet.getByTestId("order-day-show-all")).toBeVisible();
+
+      await sheet.emulateMedia({ media: "print" });
+      await expect(rows).toHaveText(expectedRows);
+      await expect(rows.filter({ visible: true })).toHaveText(expectedRows);
+      await expect(page2.getByTestId("order-day-group")).toHaveCount(1);
+      await expect(sheet.getByTestId("order-day-deliveries")).toHaveCount(0);
+      await expect(sheet.getByTestId("order-day-show-all")).toBeHidden();
+      await expect(sheet.getByTestId("order-day-print")).toBeHidden();
+    } finally {
+      await owner.close();
+    }
+  });
 });

@@ -30,6 +30,7 @@ from conftest import auth_header, make_category, make_user
 from app.constants import LICENSE_REQUIRED_CATEGORIES
 from app.main import app
 from app.models.models import Category
+from app.api_errors import detail_text
 
 # A name the regulatory tuple actually contains. Read from the tuple rather
 # than hardcoded so a future MEH-ticketed edit to constants.py cannot leave
@@ -54,7 +55,7 @@ def test_renaming_a_licensed_category_is_rejected(db, client):
     )
 
     assert resp.status_code == 422, resp.text
-    detail = resp.json()["detail"]
+    detail = detail_text(resp.json()["detail"])
     # The message must explain WHY and WHERE, not just refuse.
     assert "רישיון" in detail
     assert "מיגרציה" in detail
@@ -102,7 +103,7 @@ def test_renaming_onto_an_existing_name_returns_422_not_500(db):
 
     assert resp.status_code != 500, "collision still surfaces as a 500"
     assert resp.status_code == 422, resp.text
-    assert "כבר קיימת" in resp.json()["detail"]
+    assert "כבר קיימת" in detail_text(resp.json()["detail"])
 
     db.expire_all()
     assert db.get(Category, target.id).name == UNLICENSED_NAME
