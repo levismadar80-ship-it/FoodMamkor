@@ -728,6 +728,7 @@ def _run_owner_tomorrow_job() -> None:
 def _run_document_expiry_job() -> None:
     """Fresh session per run; the service swallows its own errors."""
     from app.services.document_expiry_email import run_document_expiry_job
+
     run_document_expiry_job()
 
 

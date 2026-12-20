@@ -103,7 +103,11 @@ def _decide_template(
     if moment.tzinfo is None:  # naive = UTC, as in is_within_business_hours
         moment = moment.replace(tzinfo=ZoneInfo("UTC"))
     today = moment.astimezone(ZoneInfo(BUSINESS_HOURS_TIMEZONE)).date()
-    if vacation_active and vacation_return_date is not None and vacation_return_date >= today:
+    if (
+        vacation_active
+        and vacation_return_date is not None
+        and vacation_return_date >= today
+    ):
         return VacationResponseHeV2(recipient=VACATION_RECIPIENT)
     if not is_within_business_hours(now):
         return AfterHoursResponseHe()

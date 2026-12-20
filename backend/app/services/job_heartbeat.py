@@ -192,6 +192,9 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-4369: the hourly meaning-search refresh; fail-open, a missed run
         # only delays new embeddings. Same plan limit (MEH-3332).
         "semantic-refresh-hourly",
+        # MEH-4406: the licence / kashrut expiry reminder. Same plan limit
+        # (MEH-3332).
+        "document-expiry-daily",
     }
 )
 

@@ -578,12 +578,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test (test_cause)",
     ),
-    # MEH-4406: the owner's licence / kashrut expiry email, 30 and 7 days before.
-    ("services/document_expiry_email.py", "send_document_expiry_emails", "enqueue_email"): (
-        1,
-        OWN,
-        "owner.is_test (test_cause); is_test businesses are not read",
-    ),
     ("routers/admin_kashrut.py", "kashrut_expiry_reminders", "send_template"): (
         1,
         OWN,
@@ -983,6 +977,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         NONE,
         "aggregate admin digest; test rows are filtered out by the query",
+    ),
+    # MEH-4406: the licence / kashrut expiry reminder, to the business's own owner.
+    ("services/document_expiry_email.py", "_queue_for", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
     ),
     # MEH-4568: the pre-holiday hours reminder, to the business's own owner.
     ("services/holiday_hours.py", "send_holiday_hours_emails", "send_email"): (

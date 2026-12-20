@@ -168,7 +168,12 @@ def _queue_for(db: Session, producer: Any, today: date) -> int:
     for kind, expires in documents:
         subject, body = build_expiry_email(kind, str(producer.name), expires)
         enqueue_email(
-            db, KIND, str(owner.email), subject, body, test_cause=bool(owner.is_test)
+            db,
+            KIND,
+            str(owner.email),
+            subject,
+            body,
+            test_cause=bool(owner.is_test or producer.is_test),
         )
     return len(documents)
 
