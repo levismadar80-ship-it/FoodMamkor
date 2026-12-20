@@ -33,6 +33,7 @@ from app.services.experience_notifications import (
     notify_host_changes_requested,
     notify_host_rejected,
 )
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin/experiences", tags=["admin-experiences"])
 
@@ -79,7 +80,10 @@ def approve_experience(
         .first()
     )
     if not ex:
-        raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
+        )
 
     # MEH-4150: shared with the auto-publish of an AI-approved experience.
     publish_experience(db, ex, background_tasks, notify_host=True)
@@ -102,7 +106,10 @@ def request_changes(
     db: Session = Depends(get_db),
 ) -> ExperienceDetailOut | dict[str, Any]:
     if not action.feedback:
-        raise HTTPException(status_code=400, detail="יש לכתוב משוב")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("admin_feedback_required", "יש לכתוב משוב"),
+        )
 
     ex = (
         db.query(Experience)
@@ -111,7 +118,10 @@ def request_changes(
         .first()
     )
     if not ex:
-        raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
+        )
 
     was_live = ex.status == "approved"  # MEH-2852
     ex.status = "changes_requested"  # type: ignore[assignment]
@@ -151,7 +161,10 @@ def reject_experience(
         .first()
     )
     if not ex:
-        raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
+        )
 
     was_live = ex.status == "approved"  # MEH-2852
     ex.status = "rejected"  # type: ignore[assignment]

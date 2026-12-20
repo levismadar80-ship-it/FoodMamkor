@@ -156,4 +156,4 @@ def test_the_admin_route_is_admin_only_and_needs_a_real_business(
         headers=auth_header(_admin(db)),
     )
     assert r.status_code == 404
-    assert r.json()["detail"] == "בית העסק לא נמצא"
+    assert r.json()["detail"]["code"] == "business_not_found"

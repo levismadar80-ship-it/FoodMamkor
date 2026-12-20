@@ -252,7 +252,7 @@ def test_a_parcel_cannot_be_marked_no_show(client, db, flag_on, sent, monkeypatc
     monkeypatch.setattr(
         product_order_actions, "utc_now", lambda: order.slot_end.replace(year=2099)
     )
-    res = client.post(f"{act}/no_show", json={}, headers=shop.headers)
+    res = client.post(f"{act}/no-show", json={}, headers=shop.headers)
     assert res.status_code == 409
     assert "order_no_show_shipping" in res.text
 
@@ -339,7 +339,7 @@ def test_the_owner_marks_a_product_to_ship(client, db, flag_on):
 
 
 def test_a_product_with_alcohol_never_ships(client, db, flag_on):
-    shop = _shipping_shop(db)
+    shop = _shipping_shop(db, alcohol_licensed=True)
     res = client.put(
         f"/producers/me/products/{shop.wine.id}/ordering",
         json={

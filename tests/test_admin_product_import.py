@@ -17,6 +17,7 @@ import uuid
 
 from app.models.models import Product
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _admin(db):
@@ -287,7 +288,7 @@ def test_the_cap_counts_drafts(client, db, monkeypatch):
     producer = make_producer(db)
     resp = _import(client, db, producer)
     assert resp.status_code == 409
-    assert "2" in resp.json()["detail"]
+    assert "2" in detail_text(resp.json()["detail"])
     assert db.query(Product).filter(Product.producer_id == producer.id).count() == 0
 
 
@@ -374,7 +375,7 @@ def test_too_many_groups_refuses_the_whole_batch(client, db):
     rows = [{"name": f"מוצר {i}", "price": 10, "group": f"קבוצה {i}"} for i in range(MAX_PRODUCT_GROUPS + 1)]
     resp = _import(client, db, producer, rows=rows)
     assert resp.status_code == 409
-    assert resp.json()["detail"] == PRODUCT_GROUPS_DETAIL
+    assert detail_text(resp.json()["detail"]) == PRODUCT_GROUPS_DETAIL
     assert db.query(Product).filter(Product.producer_id == producer.id).count() == 0
     assert _groups(db, producer) == []
 
