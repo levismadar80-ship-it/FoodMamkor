@@ -196,7 +196,12 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, done: kind } : m)));
   };
   // MEH-2109: her answer to a change the assistant prepared, kept in its message.
-  const settleChange = (/** @type {number} */ index, /** @type {{ ok: boolean, line: string }} */ result) => {
+  // `gen` is read when the card renders, not when her answer arrives.
+  const settleChangeFor = (/** @type {number} */ index, /** @type {number} */ gen) =>
+    (/** @type {{ ok: boolean, line: string }} */ result) => settleChange(index, result, gen);
+  const settleChange = (/** @type {number} */ index, /** @type {{ ok: boolean, line: string }} */ result, /** @type {number} */ gen) => {
+    // A new chat started while her answer was on its way: that message is gone.
+    if (gen !== generation.current) return;
     trackEvent("owner_assistant_change_answer", { section, applied: result.ok });
     if (result.ok) announceOwnerPageUpdated();
     setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, change: undefined, changeLine: result.line } : m)));
@@ -247,7 +252,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
             </Bubble>
             <OwnerAssistantCard message={m} profile={profile} onDone={(kind) => markDone(i, kind)} onProfile={patchProfile}
               onPhotos={(rows, addedNow) => setPhotos(i, rows, addedNow)} />
-            {m.change && <OwnerAssistantChangeCard change={m.change} onDone={(result) => settleChange(i, result)} />}
+            {m.change && <OwnerAssistantChangeCard change={m.change} onDone={settleChangeFor(i, generation.current)} />}
             {m.changeLine && (
               <p className="text-xs text-fg-muted" data-testid="owner-assistant-change-line">{m.changeLine}</p>
             )}

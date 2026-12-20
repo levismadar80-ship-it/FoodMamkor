@@ -139,7 +139,7 @@ def _run(ctx: OwnerContext, name: str, arguments: dict[str, Any]) -> tuple[dict[
     try:
         return _payload(call_tool(OWNER_SERVER, ctx, name, arguments))
     except ToolCrash:
-        return {"error": "This tool failed. Ask her to try again later."}, True
+        return {"error": "This tool failed. Ask her to try again later.", "crashed": True}, True
 
 
 def run_for_model(
@@ -159,12 +159,31 @@ def run_for_model(
     token = payload.get("confirm_token")
     if name in WRITE_TOOLS and not is_error and isinstance(token, str):
         change = PendingChange(tool=name, arguments=args, confirm_token=token)
-        payload = {k: v for k, v in payload.items() if k != "confirm_token"}
-        payload["next_step"] = _DASHBOARD_NEXT_STEP
+        # next_step first: it is the part the model must not lose.
+        payload = {"next_step": _DASHBOARD_NEXT_STEP, **{
+            k: v for k, v in payload.items() if k not in ("confirm_token", "next_step")
+        }}
+    return _fit(payload), is_error, change
+
+
+def _fit(payload: dict[str, Any]) -> str:
+    """The result as JSON text under RESULT_MAX that still parses: the longest
+    list loses its tail items until it fits, and `truncated` says so. A cut
+    string would be broken JSON the model might read as the whole answer."""
     text = json.dumps(payload, ensure_ascii=False, default=str)
-    if len(text) > RESULT_MAX:
-        text = text[:RESULT_MAX] + "…"
-    return text, is_error, change
+    shrunk = dict(payload)
+    while len(text) > RESULT_MAX:
+        lists = [k for k, v in shrunk.items() if isinstance(v, list) and len(v) > 1]
+        if not lists:
+            return json.dumps(
+                {"truncated": True, "error": "The result is too long to show."},
+                ensure_ascii=False,
+            )
+        longest = max(lists, key=lambda k: len(json.dumps(shrunk[k], ensure_ascii=False, default=str)))
+        shrunk[longest] = shrunk[longest][: len(shrunk[longest]) // 2]
+        shrunk["truncated"] = True
+        text = json.dumps(shrunk, ensure_ascii=False, default=str)
+    return text
 
 
 def apply_change(

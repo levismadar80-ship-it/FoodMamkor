@@ -245,3 +245,57 @@ def test_an_oversized_arguments_body_is_refused_before_any_tool_runs(db):
     big = {"description": "א" * ARGUMENTS_MAX_BYTES}
     with pytest.raises(ValidationError):
         OwnerConfirmRequest(tool="update_business_profile", arguments=big, confirm_token="t")
+
+
+def test_a_long_result_is_shrunk_to_valid_json_and_says_so():
+    import json
+
+    rows = [{"id": i, "note": "ח" * 200} for i in range(200)]
+    text = tools._fit({"next_step": "tell her", "orders": rows})
+    data = json.loads(text)
+    assert len(text) <= tools.RESULT_MAX
+    assert data["truncated"] is True
+    assert data["next_step"] == "tell her"
+    assert 0 < len(data["orders"]) < 200
+
+
+def test_a_short_result_is_left_alone():
+    import json
+
+    data = json.loads(tools._fit({"next_step": "x", "orders": [1, 2, 3]}))
+    assert data == {"next_step": "x", "orders": [1, 2, 3]}
+
+
+def test_a_crashed_tool_gets_its_own_line_not_the_stale_one(db, monkeypatch):
+    user, _producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    monkeypatch.setattr(
+        tools, "_run", lambda *_a, **_k: ({"error": "boom", "crashed": True}, True)
+    )
+    out = _confirm(db, user, change)
+    assert out.ok is False
+    assert out.reply == chat_owner.LINES["he"]["change_failed"]
+    assert out.reply != chat_owner.LINES["he"]["change_stale"]
+
+
+def test_a_tool_answer_that_is_not_applied_is_not_reported_as_saved(db, monkeypatch):
+    user, _producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    monkeypatch.setattr(tools, "_run", lambda *_a, **_k: ({"preview": True}, False))
+    out = _confirm(db, user, change)
+    assert out.ok is False
+    assert out.reply == chat_owner.LINES["he"]["change_stale"]

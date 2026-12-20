@@ -59,6 +59,34 @@ describe("a change the assistant prepared", () => {
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(he.owner_assistant.change.tools.decline_order);
   });
 
+  it("a network error keeps the card, so she can press again", async () => {
+    await ask({ reply: "התיאור ישתנה", change: CHANGE });
+    api.post.mockRejectedValueOnce(new Error("network"));
+    fireEvent.click(screen.getByRole("button", { name: C.apply }));
+    expect(await screen.findByTestId("owner-assistant-change-error")).toBeTruthy();
+    expect(screen.getByTestId("owner-assistant-change")).toBeTruthy();
+    api.post.mockResolvedValueOnce({ data: { ok: true, reply: "השינוי נשמר." } });
+    fireEvent.click(screen.getByRole("button", { name: C.apply }));
+    expect((await screen.findByTestId("owner-assistant-change-line")).textContent).toBe("השינוי נשמר.");
+    expect(api.post).toHaveBeenCalledTimes(3);
+  });
+
+  it("an answer that arrives after «שיחה חדשה» does not touch the new chat's card", async () => {
+    await ask({ reply: "התיאור ישתנה", change: CHANGE });
+    let release;
+    api.post.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+    fireEvent.click(screen.getByRole("button", { name: C.apply }));
+    fireEvent.click(screen.getByTestId("owner-assistant-new-chat"));
+    api.post.mockResolvedValueOnce({ data: { reply: "שינוי חדש", change: CHANGE } });
+    fireEvent.change(screen.getByTestId("owner-assistant-input"), { target: { value: "עוד שינוי" } });
+    fireEvent.submit(screen.getByTestId("owner-assistant-input").closest("form"));
+    await screen.findByText("שינוי חדש");
+    release({ data: { ok: true, reply: "השינוי נשמר." } });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByTestId("owner-assistant-change")).toBeTruthy();
+    expect(screen.queryByTestId("owner-assistant-change-line")).toBeNull();
+  });
+
   it("a tool with no label still says it is a change to the page", async () => {
     await ask({ reply: "תשובה", change: { ...CHANGE, tool: "brand_new_tool" } });
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(he.owner_assistant.change.tools.other);
