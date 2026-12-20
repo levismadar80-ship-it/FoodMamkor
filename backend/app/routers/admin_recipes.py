@@ -40,6 +40,7 @@ from app.services.content_notifications import (
     notify_recipe_changes_requested,
     notify_recipe_rejected,
 )
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin/recipes", tags=["admin-recipes"])
 
@@ -97,7 +98,10 @@ def _load_or_404(db: Session, recipe_id: UUID) -> ProducerRecipe:
         .first()
     )
     if not recipe:
-        raise HTTPException(status_code=404, detail="המתכון לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("recipe_not_found", "המתכון לא נמצא"),
+        )
     return recipe
 
 
@@ -150,7 +154,10 @@ def request_recipe_changes(
     """REUSES: admin_experiences.py:90-118 — `feedback` is required for
     request-changes (admins must tell the producer what to fix)."""
     if not action.feedback:
-        raise HTTPException(status_code=400, detail="יש לכתוב משוב")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("admin_feedback_required", "יש לכתוב משוב"),
+        )
 
     recipe = _load_or_404(db, recipe_id)
     was_published = bool(recipe.published)  # MEH-2852

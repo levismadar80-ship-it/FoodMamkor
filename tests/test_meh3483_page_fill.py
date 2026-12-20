@@ -11,6 +11,7 @@ from conftest import auth_header, make_category, make_producer, make_user
 from app.routers import page_fill as route
 from app.schemas.page_fill import PageDraft
 from app.services import page_filler
+from app.api_errors import detail_text
 
 SOURCE = (
     "אנחנו מאפייה ביתית בחיפה, אופים לחמי מחמצת ועוגות. "
@@ -288,7 +289,7 @@ def test_admin_route_reads_for_an_existing_business_only(client, db, monkeypatch
         json={"text": SOURCE},
         headers=auth_header(admin),
     )
-    assert missing.status_code == 404 and missing.json()["detail"] == "בית העסק לא נמצא"
+    assert missing.status_code == 404 and detail_text(missing.json()["detail"]) == "בית העסק לא נמצא"
     owner, _ = _owner(db)
     denied = client.post(
         f"/admin/producers/{producer.id}/page-fill/read",

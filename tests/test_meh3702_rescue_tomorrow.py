@@ -39,6 +39,7 @@ from app.services.rescue_reminders import (
 )
 from app.utils.clock import utc_now
 from test_rescue import _offer_payload, _seed_offer, rescue_on, shop  # noqa: F401
+from app.api_errors import detail_text
 
 DAY = timedelta(days=1)
 
@@ -132,7 +133,7 @@ class TestPublish:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
-        assert r.json()["detail"] == "אפשר לפרסם סל רק להיום או למחר"
+        assert detail_text(r.json()["detail"]) == "אפשר לפרסם סל רק להיום או למחר"
 
     def test_a_bag_for_tomorrow_with_todays_hours_is_refused(
         self, client, db, shop, rescue_on
@@ -156,7 +157,7 @@ class TestPublish:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
-        assert r.json()["detail"] == "שעות האיסוף צריכות להיות ביום של הסל"
+        assert detail_text(r.json()["detail"]) == "שעות האיסוף צריכות להיות ביום של הסל"
 
     def test_a_bag_whose_window_is_over_is_refused(self, client, db, shop, rescue_on):
         now = utc_now()
@@ -171,7 +172,7 @@ class TestPublish:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
-        assert r.json()["detail"] == "שעת סיום האיסוף כבר עברה"
+        assert detail_text(r.json()["detail"]) == "שעת סיום האיסוף כבר עברה"
 
 
 class TestReserveTomorrow:
@@ -207,7 +208,7 @@ class TestReserveTomorrow:
             headers=auth_header(buyer),
         )
         assert r.status_code == 409
-        assert r.json()["detail"] == "אפשר לשריין רק סלים של היום ושל מחר"
+        assert detail_text(r.json()["detail"]) == "אפשר לשריין רק סלים של היום ושל מחר"
 
     def test_the_owner_sees_tomorrows_bag_and_its_orders_with_the_date(
         self, client, db, shop, rescue_on
@@ -510,7 +511,7 @@ class TestHandOverOnlyOnThePickupDay:
             f"/rescue/orders/{order.id}/handed", headers=auth_header(shop["owner"])
         )
         assert r.status_code == 409
-        assert r.json()["detail"] == "אפשר למסור את הסל רק ביום האיסוף"
+        assert detail_text(r.json()["detail"]) == "אפשר למסור את הסל רק ביום האיסוף"
         db.refresh(order)
         assert order.status == "reserved"
 
