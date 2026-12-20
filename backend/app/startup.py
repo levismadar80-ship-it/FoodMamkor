@@ -665,6 +665,15 @@ def _run_group_buy_expiry_job() -> None:
         db.rollback()
         capture_background_exception(exc, task="group_buy_expiry")
         log.error("[GROUP-BUY-EXPIRY] daily run crashed", exc_info=True)
+    # MEH-4406: same daily run, an editor's pick older than 12 months ends.
+    try:
+        from app.services.editor_pick_expiry import expire_editor_picks
+
+        expire_editor_picks(db)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="editor_pick_expiry")
+        log.error("[EDITOR-PICK] daily run crashed", exc_info=True)
     finally:
         db.close()
 

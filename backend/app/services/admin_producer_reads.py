@@ -122,6 +122,10 @@ def attach_aging(producer: Any) -> None:
 # The window is the TripAdvisor/Michelin pattern the card cites: an editorial
 # pick carries a visible clock and is re-examined, rather than being permanent.
 #
+# Since MEH-4406 nobody has to act on the due set: editor_pick_expiry ends a
+# pick past the window every day, and starts the clock of an undated one. The
+# admin filter stays, to see what is about to end.
+#
 # `recommended_at IS NULL` is IN the due set on purpose, and it is the case
 # that matters most today. Chunk A deliberately did not backfill a date onto
 # rows picked before the column existed, because inventing one would fabricate
