@@ -632,7 +632,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     PR body without it. Since 11/12 (Sapir) `.claude/hooks/pr_skills_gate.py` blocks creating a
     PR whose line names a repo skill this session never ran (the
     Skill tool, recorded by `agent_guardrails.py mark-skill`); write
-    `<name> not run — <why>` instead of claiming it. Re-check the table when a task turns into a new kind
+    `<name> not run — <why>` instead of claiming it. Since 19/12 (MEH-4731) the same gate also blocks a PR whose changed files need a skill listed in `.claude/required-skills.json` (today `web-design-guidelines` for pages and components, `israeli-privacy-shield` for models and migrations) that this session never ran; «not run» does not count there. Re-check the table when a task turns into a new kind
     of work mid-way — a draft of Hebrew copy in a doc or a card counts as copy
     (18/11). A PR that adds Hebrew to
     `frontend/messages/he.json` fails `scripts/checks/hebrew-copy-skills-guard.sh` unless its `Skills:` line names

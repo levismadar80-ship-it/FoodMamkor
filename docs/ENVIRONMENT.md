@@ -273,6 +273,8 @@
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
 | `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-reconcile.yml` |
+| `secrets.MEH_SYNC_APP_ID` | `sync-generated-conflicts.yml` |
+| `secrets.MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |
 | `secrets.RAILWAY_STAGING_TOKEN` | `deploy.yml`, `staging-smoke.yml` |
 | `secrets.SMOKESHOW_AUTH_KEY` | `pr-checks.yml` |
