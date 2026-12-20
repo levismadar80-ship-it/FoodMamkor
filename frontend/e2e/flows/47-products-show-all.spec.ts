@@ -237,10 +237,16 @@ test.describe("MEH-3055 — product group chips", () => {
     await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("product-row")).toHaveCount(4);
 
+    // Same window as the toggle test above (MEH-3449): the page is still
+    // settling (sticky sidebar measure, images), and a shift between mousedown
+    // and mouseup loses the click while Playwright reports it done.
+    await chips.nth(2).scrollIntoViewIfNeeded();
+    await layoutSettled(chips.nth(2));
     await chips.nth(2).click();
     await expect(chips.nth(2)).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("product-row")).toHaveCount(1);
 
+    await layoutSettled(chips.first());
     await chips.first().click();
     await expect(page.getByTestId("product-row")).toHaveCount(4);
   });
