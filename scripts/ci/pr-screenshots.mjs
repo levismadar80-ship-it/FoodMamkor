@@ -93,9 +93,10 @@ writeFileSync(path.join(OUT, "unresolved.txt"), unresolved.map((u) => u + "\n").
 const normRoute = (p) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
 // One file name per route: every character but [A-Za-z0-9-/] is hex-escaped
 // after "_", then "/" becomes "__", so /food/a-b and /food/a/b differ.
+// Reserve "_root": escaped characters start with two hex digits and "/" is "__".
 const slug = (p) =>
   p === "/"
-    ? "home"
+    ? "_root"
     : p
         .slice(1)
         .replace(/[^A-Za-z0-9\-/]/g, (c) => "_" + c.charCodeAt(0).toString(16).padStart(2, "0"))
