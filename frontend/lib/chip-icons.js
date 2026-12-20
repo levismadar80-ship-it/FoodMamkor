@@ -41,7 +41,7 @@ import {
   CookingPot,
   CalendarCheck,
 } from "@phosphor-icons/react";
-import { Hive, OliveOil } from "@/components/icons/FoodGlyphs";
+import { Apple, Hive, OliveOil } from "@/components/icons/FoodGlyphs";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 
 // key → Phosphor icon component. Keys mirror the attribute chip keys in
@@ -99,6 +99,11 @@ const CHIP_ICON_COMPONENTS = {
   // checked the business's stock.
   in_season_oil: OliveOil,
   in_season_honey: Hive,
+  // MEH-4406: a fruit or vegetable in season by the product list.
+  // Glyphs already in this module: CategoryIcons would pull every category
+  // glyph into pages and tests that load the chip table.
+  in_season_fruit: Apple,
+  in_season_veg: Carrot,
 };
 
 const CHIP_ICON_SIZE = 16;

@@ -97,7 +97,17 @@ def _decide_template(
     vacation). Keeps routing logic pure + unit-testable. MEH-672: returns
     a `WhatsAppTemplate` instance instead of a (name, params) tuple so the
     param contract is type-checked at the call site."""
-    if vacation_active and vacation_return_date is not None:
+    # MEH-4406: vacation ends by itself after the return date, so a mode
+    # nobody switched off never answers «we're back on <a past date>».
+    moment = now or utc_now()
+    if moment.tzinfo is None:  # naive = UTC, as in is_within_business_hours
+        moment = moment.replace(tzinfo=ZoneInfo("UTC"))
+    today = moment.astimezone(ZoneInfo(BUSINESS_HOURS_TIMEZONE)).date()
+    if (
+        vacation_active
+        and vacation_return_date is not None
+        and vacation_return_date >= today
+    ):
         return VacationResponseHeV2(recipient=VACATION_RECIPIENT)
     if not is_within_business_hours(now):
         return AfterHoursResponseHe()
