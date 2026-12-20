@@ -24,11 +24,11 @@ from app.services.mcp_output_docs import OUTPUT_DOCS
 # The undecided fields as of 14/12/2026. Remove a name when a decision moves
 # it to shown or not_shown; never add one.
 UNDECIDED_CEILING = {
-    "search_events": 3,
-    "search_experiences": 5,
-    "search_group_buys": 10,
-    "search_rescue_bags": 4,
-    "search_recipes": 2,
+    "search_events": 1,
+    "search_experiences": 1,
+    "search_group_buys": 3,
+    "search_rescue_bags": 0,
+    "search_recipes": 1,
 }
 
 

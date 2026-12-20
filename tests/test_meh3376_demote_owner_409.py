@@ -9,6 +9,7 @@ The way out is «ניתוק בעלים» (detach), after which the same request 
 from app.models import User
 
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 PROMOTE_DETAIL = "אי אפשר לתת הרשאת אדמין למי שמקושרת לבית עסק."
 DETAIL = (
@@ -55,7 +56,7 @@ def test_owner_with_a_linked_business_is_409_with_the_approved_wording(client, d
     owner, producer = _owner(db)
     resp = _demote(client, admin, owner)
     assert resp.status_code == 409
-    assert resp.json()["detail"] == DETAIL
+    assert detail_text(resp.json()["detail"]) == DETAIL
     row = _row(db, owner.id)
     assert row.role == "producer"
     assert row.producer_id == producer.id
@@ -75,7 +76,7 @@ def test_an_admin_who_also_has_a_linked_business_is_refused_too(client, db):
     owner_admin, producer = _owner(db, role="admin")
     resp = _demote(client, admin, owner_admin)
     assert resp.status_code == 409
-    assert resp.json()["detail"] == DETAIL
+    assert detail_text(resp.json()["detail"]) == DETAIL
     assert _row(db, owner_admin.id).role == "admin"
 
 
@@ -99,7 +100,7 @@ def test_an_owner_with_a_linked_business_cannot_be_made_admin(client, db):
     owner, producer = _owner(db)
     resp = _demote(client, admin, owner, role="admin")
     assert resp.status_code == 409
-    assert resp.json()["detail"] == PROMOTE_DETAIL
+    assert detail_text(resp.json()["detail"]) == PROMOTE_DETAIL
     row = _row(db, owner.id)
     assert (row.role, row.producer_id) == ("producer", producer.id)
 

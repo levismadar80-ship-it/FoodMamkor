@@ -8,6 +8,7 @@ JWT, no DB column) so these exercise the real create/decode round-trip.
 
 from app.models import NewsletterSubscriber
 from app.routers.marketing import create_unsubscribe_token
+from app.api_errors import detail_text
 
 
 def _add_subscriber(db, email="reader@example.com"):
@@ -60,7 +61,7 @@ class TestNewsletterUnsubscribe:
             "/newsletter/unsubscribe", json={"token": "not-a-real-token"}
         )
         assert resp.status_code == 400, resp.text
-        assert "תקין" in resp.json()["detail"]
+        assert "תקין" in detail_text(resp.json()["detail"])
 
     def test_missing_token_is_422(self, client, db):
         resp = client.post("/newsletter/unsubscribe", json={})

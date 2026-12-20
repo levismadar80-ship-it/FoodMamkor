@@ -26,6 +26,7 @@ from app.services.share_links import (
     resolve_share_code,
 )
 from app.utils.clock import utc_now
+from app.api_errors import detail_text
 
 CLAIM = "/producer-claim"
 CLAIM_PREVIEW = "/producer-claim/preview"
@@ -242,7 +243,7 @@ def test_every_dead_preview_code_gets_the_same_404(client, db, case):
         assert db.query(ShareLink).count() == 0
     r = client.get(f"/producer-preview/{code}")
     assert r.status_code == 404
-    assert r.json()["detail"] == PREVIEW_INVALID
+    assert detail_text(r.json()["detail"]) == PREVIEW_INVALID
 
 
 def test_guessing_codes_returns_no_draft(client, db):
@@ -258,7 +259,7 @@ def test_guessing_codes_returns_no_draft(client, db):
         assert guess != real
         r = client.get(f"/producer-preview/{guess}")
         assert r.status_code == 404
-        assert r.json()["detail"] == PREVIEW_INVALID
+        assert detail_text(r.json()["detail"]) == PREVIEW_INVALID
 
 
 # ---------- claim: /c/<code> ----------
