@@ -21,10 +21,11 @@ import Heading from "@/components/ui/Heading";
 export default function AdminSiteOrders({ orders = {} }) {
   const t = useTranslations("admin.analytics");
   const total = orders.total || 0;
+  /** @type {{ key: string, count: number }[]} */
   const rows = [
-    ["site_orders_handed", orders.handed || 0],
-    ["site_orders_open", orders.open || 0],
-    ["site_orders_not_done", orders.not_done || 0],
+    { key: "site_orders_handed", count: orders.handed || 0 },
+    { key: "site_orders_open", count: orders.open || 0 },
+    { key: "site_orders_not_done", count: orders.not_done || 0 },
   ];
   return (
     <div className="bg-surface border border-border rounded-md p-5" data-testid="admin-site-orders">
@@ -36,10 +37,10 @@ export default function AdminSiteOrders({ orders = {} }) {
         <>
           <p className="text-sm mb-3">{t("site_orders_total", { count: total, businesses: orders.businesses || 0 })}</p>
           <ul className="space-y-1.5 text-sm">
-            {rows.map(([key, n]) => (
+            {rows.map(({ key, count }) => (
               <li key={key} className="flex justify-between gap-3 border-b border-border pb-1.5">
                 <span>{t(key)}</span>
-                <span className="text-muted shrink-0">{n}</span>
+                <span className="text-muted shrink-0">{count}</span>
               </li>
             ))}
           </ul>
