@@ -189,7 +189,7 @@ def test_signup_phone_follows_public_action(
                     name="Test",
                     phone="0000000000",
                     email="test@example.com",
-                    cancel_token="synthetic-test-token",
+                    cancel_token="example-registration-fixture",
                 )
             )
             db.commit()
