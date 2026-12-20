@@ -36,7 +36,7 @@ vi.mock("next-intl", () => ({
       "fulfillment.arranged": "בתיאום מראש",
       "fulfillment.partner_stores": "נמכר בחנויות",
       "filter_axes.site_orders.label": "הזמנה במהמקור",
-      "contact_cta.card_whatsapp_contact": heMessages.contact_cta.card_whatsapp_contact,
+      "contact_cta.card_whatsapp_order": heMessages.contact_cta.card_whatsapp_order,
       "contact_cta.card_order_website": heMessages.contact_cta.card_order_website,
       // MEH-4698: the quantity price line.
       "producer.card.bulk_offer": `הנחת כמות על ${values.product}: מ-${values.units} ${values.unit} בהזמנה אחת, ${values.price} ליחידה`,
@@ -799,7 +799,7 @@ describe("ProducerCard — Phase B anatomy", () => {
   });
 
   it.each([
-    ["פנייה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
+    ["הזמנה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
     ["הזמנה באתר העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
   ])("labels the home card: %s", (label, fields) => {
     render(<ProducerCard producer={{ ...minimalProducer, ...fields }} referrer="home" />);
@@ -807,13 +807,13 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("בתיאום מראש");
   });
 
-  it("describes generic WhatsApp as contact, not an order", () => {
+  it("a WhatsApp-first business gets the approved «הזמנה בוואטסאפ» label and no site-order line", () => {
     render(<ProducerCard producer={{
       ...minimalProducer, name: "TboniBos", primary_contact_method: "whatsapp", phone: "0501234567",
     }} referrer="home" />);
     const channel = screen.getByTestId("card-external-orders");
-    expect(channel).toHaveTextContent(/^פנייה בוואטסאפ$/);
-    expect(channel).not.toHaveTextContent(/הזמנה/);
+    expect(channel).toHaveTextContent(/^הזמנה בוואטסאפ$/);
+    expect(screen.queryByTestId("card-site-orders")).toBeNull();
   });
 
   it.each([
