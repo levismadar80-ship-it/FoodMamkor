@@ -21,7 +21,7 @@ Claude Code may name `main` as the base branch (GitHub issue #24516); use `stagi
 - Production safety (MEH-408): destructive commands are blocked by `.claude/hooks/check-bash-safety.sh`; the deny-list is in [.claude/rules/security.md](./.claude/rules/security.md#production-safety--deny-list-meh-408). Guarded steps (DB writes, migrations, messages or posts outside, deletes outside the checkout) run in a thread on Sapir's PC unless the probe in security.md shows the thread's hooks are live (MEH-4467).
 - Schema changes go through Alembic only ([.claude/rules/db.md](./.claude/rules/db.md)); risky ones use Expand-Contract ([ADR-007](./docs/decisions/ADR-007-expand-contract-schema-changes.md)). An Alembic revision waits for Sapir's OK.
 - Branches are `feature/*`; no `claude/*` branches. Keep `Auto-dream` off in Claude Code `/memory` ([ADR-008](./docs/decisions/ADR-008-autodream-defer.md)).
-- Railway port, the Anthropic `http_client`, Resend, AI fail-open and admin tables on the phone (`.table-stack`) are in LOCKED_DECISIONS.md, [backend.md](./.claude/rules/backend.md) and [docs/ADMIN.md](./docs/ADMIN.md).
+- Railway port, the Anthropic `http_client`, Resend, AI fail-open and admin tables on the phone (stacked by default, `.table-keep` opts out) are in LOCKED_DECISIONS.md, [backend.md](./.claude/rules/backend.md) and [docs/ADMIN.md](./docs/ADMIN.md).
 - Hebrew in Python comments is allowed, and Hebrew in `detail=` is required ([backend/app/routers/CLAUDE.md](./backend/app/routers/CLAUDE.md)). Automated reviewers flag both; decline those findings (MEH-1823).
 
 ## Branch strategy
