@@ -5,6 +5,7 @@
  * sends nothing; a refused change shows the server's line and the
  * buttons go away either way.
  */
+import { createElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -13,7 +14,7 @@ import api from "@/lib/api";
 
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/producer/dashboard",
-  Link: ({ href, children, onClick, ...rest }) => <a href={href} onClick={onClick} {...rest}>{children}</a>,
+  Link: ({ href, children, onClick, ...rest }) => createElement("a", { href, onClick, ...rest }, children),
 }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
