@@ -9,6 +9,7 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
+    // eslint-disable-next-line design-system/no-html-anchor -- test stand-in for next-intl's Link
     <a href={href} {...rest}>
       {children}
     </a>

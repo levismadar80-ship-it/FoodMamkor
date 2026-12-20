@@ -37,6 +37,7 @@ from sqlalchemy import Integer, cast, func
 from sqlalchemy.orm import Session
 
 from app.models import Producer, ProducerAnalyticsDaily, Product
+from app.services.producer_listing import is_business
 from app.utils.clock import israel_today
 
 # In the order the card lists them.
@@ -74,15 +75,24 @@ def _features(
     }
 
 
-def _product_counts(db: Session, producer_ids: list[UUID] | None = None) -> dict[UUID, tuple[int, int]]:
+def _product_counts(
+    db: Session, producer_ids: list[UUID] | None = None
+) -> dict[UUID, tuple[int, int]]:
     q = db.query(
         Product.producer_id,
         func.count(Product.id),
-        func.sum(cast(func.coalesce(func.length(func.trim(Product.image_url)), 0) > 0, Integer)),
+        func.sum(
+            cast(
+                func.coalesce(func.length(func.trim(Product.image_url)), 0) > 0, Integer
+            )
+        ),
     ).filter(Product.is_draft.isnot(True))
     if producer_ids is not None:
         q = q.filter(Product.producer_id.in_(producer_ids))
-    return {pid: (int(n or 0), int(w or 0)) for pid, n, w in q.group_by(Product.producer_id).all()}
+    return {
+        pid: (int(n or 0), int(w or 0))
+        for pid, n, w in q.group_by(Product.producer_id).all()
+    }
 
 
 def _rate(clicks: int, views: int) -> float:
@@ -115,7 +125,7 @@ def site_rates(db: Session) -> dict[str, tuple[float, float] | None]:
         )
         .join(ProducerAnalyticsDaily, ProducerAnalyticsDaily.producer_id == Producer.id)
         .filter(
-            Producer.status == "approved",
+            is_business(),
             ProducerAnalyticsDaily.day >= start,
             ProducerAnalyticsDaily.day <= end,
         )

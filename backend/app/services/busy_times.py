@@ -88,7 +88,10 @@ def busy_times(db: Session, producer_id: UUID) -> BusyTimes | None:
         )
         views_by_dow = {
             int(d): int(n)
-            for d, n in db.query(dow, unique_views_count(day)).filter(*in_window).group_by(dow).all()
+            for d, n in db.query(dow, unique_views_count(day))
+            .filter(*in_window)
+            .group_by(dow)
+            .all()
         }
         if sum(views_by_dow.values()) < MIN_VIEWS:
             return None
@@ -97,7 +100,10 @@ def busy_times(db: Session, producer_id: UUID) -> BusyTimes | None:
         # only decides which stretch is named, never a number shown.
         views_by_hour = {
             int(h): int(n)
-            for h, n in db.query(hour, unique_views_count(day)).filter(*in_window).group_by(hour).all()
+            for h, n in db.query(hour, unique_views_count(day))
+            .filter(*in_window)
+            .group_by(hour)
+            .all()
         }
 
         contacts: dict[int, int] = {}
@@ -113,7 +119,11 @@ def busy_times(db: Session, producer_id: UUID) -> BusyTimes | None:
                 contacts[int(d)] = contacts.get(int(d), 0) + int(n)
 
         days: list[Day] = [
-            {"weekday": d, "views": views_by_dow.get(d, 0), "contacts": contacts.get(d, 0)}
+            {
+                "weekday": d,
+                "views": views_by_dow.get(d, 0),
+                "contacts": contacts.get(d, 0),
+            }
             for d in range(7)
         ]
         top_weekday = max(range(7), key=lambda d: (views_by_dow.get(d, 0), -d))
