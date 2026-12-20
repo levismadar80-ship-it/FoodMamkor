@@ -72,10 +72,12 @@ def _ship(client, shop, sent, items=None, **over):
         shop,
         day,
         code_for(client, shop, sent),
-        fulfilment="shipping",
-        delivery_city="אילת",
-        delivery_address="הדקל 4",
-        **over,
+        **{
+            "fulfilment": "shipping",
+            "delivery_city": "אילת",
+            "delivery_address": "הדקל 4",
+            **over,
+        },
     )
     if items is not None:
         body["items"] = items
