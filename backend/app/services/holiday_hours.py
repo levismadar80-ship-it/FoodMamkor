@@ -348,11 +348,7 @@ def stop_holiday_reminders(
     db: Session, producer_id: UUID, now: datetime | None = None
 ) -> None:
     """«לא לשלוח לי תזכורות לפני חג». Idempotent."""
-    stamp = (
-        (now or datetime.now(timezone.utc))
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
+    stamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     stmt = insert(HolidayHoursReminder).values(
         producer_id=producer_id, opted_out_at=stamp
     )
@@ -391,7 +387,7 @@ def build_holiday_email(
 def _claim_season(db: Session, producer_id: Any, season: str, now: datetime) -> bool:
     """One row per business; True only for the run that moves it to this
     season. An opted-out row never moves."""
-    stamp = now.astimezone(timezone.utc).replace(tzinfo=None)
+    stamp = now.astimezone(timezone.utc)
     stmt = (
         insert(HolidayHoursReminder)
         .values(producer_id=producer_id, season=season, sent_at=stamp)
