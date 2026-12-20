@@ -221,6 +221,21 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     expect(window.location.search).toBe("?category=7");
   });
 
+  it("a filter with no results and no search: the category chips are offered too (Baymard 20/12)", async () => {
+    params = { category: "2" };
+    window.history.replaceState(null, "", "/producers?category=2");
+    stubApi(CATS);
+    render(<ProducersClient {...PROPS} />);
+    await flush();
+    expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
+    const chips = screen.getAllByTestId("producers-empty-category");
+    expect(chips.map((c) => c.textContent)).toEqual(["חלב וגבינות", "דבש"]);
+    fireEvent.click(chips[1]);
+    await flush();
+    expect(producerCalls().at(-1).category).toEqual(["7"]);
+    expect(window.location.search).toBe("?category=7");
+  });
+
   it("zero categories: no chip row, the clear-all button is still there", async () => {
     stubApi([]);
     render(<ProducersClient {...PROPS} />);

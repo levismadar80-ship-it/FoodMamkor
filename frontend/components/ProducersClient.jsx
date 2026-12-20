@@ -1408,7 +1408,9 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
       <p className="text-fg-muted text-sm mb-6">
         {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
       </p>
-      {searchQ && onPickCategory && escapeChips.length > 0 && (
+      {/* Baymard 20/12: a filter-only dead end gets the same way out as a
+          search, not only «clear all». */}
+      {onPickCategory && escapeChips.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 mb-6">
           {escapeChips.map((c) => (
             <Pressable
