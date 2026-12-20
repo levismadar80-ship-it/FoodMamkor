@@ -14,6 +14,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401
     valid_order_payload,
 )
 from tests.conftest import auth_header, make_user
+from app.api_errors import detail_text
 
 
 def _buyer(db, *, phone="0501234567", verified=True):
@@ -65,7 +66,7 @@ def test_a_guest_without_a_code_is_refused_and_no_try_is_counted(
     )
     res = _post(client, shop, phone=PHONE)
     assert res.status_code == 422, res.text
-    assert res.json()["detail"] == "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
+    assert detail_text(res.json()["detail"]) == "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
     assert db.query(ProductOrder).count() == 0
     row = db.query(ProductOrderPhoneCode).one()
     assert (row.used_at, row.attempts) == (None, 0)
@@ -107,5 +108,5 @@ def test_from_the_fourth_order_in_an_hour_a_code_is_asked_again(client, db, flag
         db.commit()
     res = _post(client, shop, headers, phone=PHONE)
     assert res.status_code == 422, res.text
-    assert res.json()["detail"] == "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
+    assert detail_text(res.json()["detail"]) == "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
     assert db.query(ProductOrder).count() == 3

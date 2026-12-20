@@ -24,6 +24,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     valid_order_payload,
 )
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _variants(db, product, *rows):
@@ -363,7 +364,7 @@ def test_the_eleventh_variant_is_a_409_in_hebrew(client, db):
     assert _put(client, shop.bread.id, shop.headers, rows).status_code == 200
     res = _put(client, shop.bread.id, shop.headers, [*rows, {"name": "עוד אחת"}])
     assert res.status_code == 409
-    assert "עד 10 אפשרויות" in res.json()["detail"]
+    assert "עד 10 אפשרויות" in detail_text(res.json()["detail"])
 
 
 @pytest.mark.parametrize("name", ["", "   ", "!!"])

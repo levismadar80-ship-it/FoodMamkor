@@ -14,6 +14,7 @@ from app.models.product_orders import ProductOrder
 from tests import test_meh3263_order_route as route
 from tests.conftest import auth_header, make_user
 from tests._test_meh3263_order_route__common import Shop, send
+from app.api_errors import detail_text
 
 flag_on = route.flag_on
 sent = route.sent
@@ -184,7 +185,7 @@ def test_the_business_cap_refuses_the_next_group_in_hebrew(client, db, monkeypat
     assert _create(client, shop, EXTRAS).status_code == 201
     res = _create(client, shop, BREAD)
     assert res.status_code == 409
-    assert "קבוצות תוספות" in res.json()["detail"]
+    assert "קבוצות תוספות" in detail_text(res.json()["detail"])
 
 
 def test_one_id_sent_twice_in_a_save_is_stored_once(client, db):

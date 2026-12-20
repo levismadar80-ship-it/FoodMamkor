@@ -699,7 +699,7 @@ class TestThankSuggester:
             f"/admin/outreach/{lead.id}/thank-suggester", headers=_admin_headers(db)
         )
         assert r.status_code == 409
-        assert "אין כתובת מייל" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "admin_suggestion_no_email"
         send.assert_not_called()
 
     def test_409_when_the_suggester_did_not_opt_in(self, client, db, monkeypatch):
@@ -709,7 +709,7 @@ class TestThankSuggester:
             f"/admin/outreach/{lead.id}/thank-suggester", headers=_admin_headers(db)
         )
         assert r.status_code == 409
-        assert "לא ביקשו" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "admin_suggestion_no_update_requested"
         send.assert_not_called()
 
     def test_409_when_the_address_has_no_account(self, client, db, monkeypatch):
@@ -721,7 +721,7 @@ class TestThankSuggester:
             f"/admin/outreach/{lead.id}/thank-suggester", headers=_admin_headers(db)
         )
         assert r.status_code == 409
-        assert "חשבון מאומת" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "admin_suggestion_email_unverified"
         send.assert_not_called()
 
     def test_409_when_the_account_is_not_verified(self, client, db, monkeypatch):
@@ -731,7 +731,7 @@ class TestThankSuggester:
             f"/admin/outreach/{lead.id}/thank-suggester", headers=_admin_headers(db)
         )
         assert r.status_code == 409
-        assert "חשבון מאומת" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "admin_suggestion_email_unverified"
         send.assert_not_called()
 
     def test_account_match_ignores_case(self, client, db, monkeypatch):
@@ -753,7 +753,7 @@ class TestThankSuggester:
             f"/admin/outreach/{lead.id}/thank-suggester", headers=_admin_headers(db)
         )
         assert r.status_code == 409
-        assert "עוד לא נרשם" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "admin_business_not_registered_yet"
         send.assert_not_called()
 
     def test_second_call_is_409_and_sends_nothing(self, client, db, monkeypatch):
@@ -766,7 +766,7 @@ class TestThankSuggester:
         assert client.post(url, headers=headers).status_code == 200
         r = client.post(url, headers=headers)
         assert r.status_code == 409
-        assert "כבר נשלחה" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "admin_thank_you_already_sent"
         send.assert_called_once()
 
     def test_newline_in_the_business_name_cannot_add_a_line_to_the_email(

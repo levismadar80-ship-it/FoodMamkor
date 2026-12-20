@@ -1496,7 +1496,7 @@ through `format-date.js`).
 **The rule: an asterisk is an enforced gate, always.** A field showing `*`
 must block submission on both sides (client `validate*Form` + Pydantic
 required). A genuinely optional field never shows an asterisk — it carries
-`common.optional_suffix` (`(אופציונלי)`) when naming its optionality helps.
+`common.optional_suffix` (`(לא חובה)`) when naming its optionality helps.
 No third state exists; a marker that does not gate is the bug this section
 exists to prevent (precedents: MEH-951's visual-only city marker, and the
 three unenforced starred fields MEH-2013/2015 closed).

@@ -20,11 +20,11 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
-from fastapi import HTTPException
 from sqlalchemy import ColumnElement, func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Producer, Product, User
+from app.services.producer_queries import business_not_found
 from app.schemas.schemas import LicenseExpiryReminderOut, LicenseExpiryReminderRow
 from app.services.admin_draft_missing import attach_draft_missing  # MEH-3409
 from app.services.page_freshness import stale_clause
@@ -266,7 +266,7 @@ def admin_producer_or_404(db: Session, producer_id: UUID) -> Producer:
         .first()
     )
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     attach_badge_fields(producer)
     attach_aging(producer)
     attach_has_owner(db, [producer])
