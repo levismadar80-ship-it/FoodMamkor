@@ -170,12 +170,12 @@ describe("OrderSheet summary (MEH-4004)", () => {
   });
 
   it.each([
-    ["fixed", false, t.auto_title + t.auto_after_send, null, [61]],
-    ["weighed", true, t.after_send, null, [61]],
-    ["rejected", null, null, "התמחור לא הצליח", []],
+    ["fixed", false, t.auto_title + t.auto_after_send, null, t.send_total.replace("{total}", "61")],
+    ["weighed", true, t.after_send, null, t.send_total_estimate.replace("{total}", "61")],
+    ["rejected", null, null, "התמחור לא הצליח", t.send],
   ])(
     "keeps the old confirmation and price hidden when the identical pickup quote returns %s after delivery",
-    async (_outcome, hasEstimate, expectedText, expectedError, expectedPrices) => {
+    async (_outcome, hasEstimate, expectedText, expectedError, expectedSendLabel) => {
       let finishDelivery;
       let finishPickup;
       let failPickup;
@@ -218,8 +218,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
         else finishPickup({ data: { ...QUOTE, subtotal_agorot: 6100, total_agorot: 6100, has_estimate: hasEstimate } });
       });
       expect(send).toHaveProperty("disabled", expectedError !== null);
-      const displayedPrices = Array.from(send.textContent.matchAll(/(\d+)\s*₪/g), ([, price]) => Number(price));
-      expect(displayedPrices).toEqual(expectedPrices);
+      expect(send.textContent).toBe(expectedSendLabel);
       expect(confirmation()?.textContent ?? null).toBe(expectedText);
       expect(screen.queryByText("התמחור לא הצליח")?.textContent ?? null).toBe(expectedError);
     },
