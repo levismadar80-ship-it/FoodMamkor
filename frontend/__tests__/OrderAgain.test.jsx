@@ -216,7 +216,7 @@ describe("the business page cart (useOrderCart) takes the stash", () => {
     stashOrderAgain(SHOP, [breadLine, cheeseLine]);
     const { result } = renderHook(() => useOrderCart(takes), { wrapper });
     await waitFor(() => expect(result.current.count).toBe(3));
-    expect(toast.success).toHaveBeenCalledWith("הוספנו להזמנה את הפריטים מהפעם הקודמת");
+    expect(toast.success).toHaveBeenCalledWith("הוספנו לעגלה את הפריטים מהפעם הקודמת");
     expect(takeOrderAgain(SHOP)).toBeNull();
   });
 
