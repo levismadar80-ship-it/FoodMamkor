@@ -38,11 +38,11 @@ export function compare(baseline, current) {
   const fell = [];
   for (const [key, n] of current) {
     const b = baseline.get(key) || 0;
-    if (n > b) rose.push(`${key.replace("\t", " ")}: ${b} -> ${n}`);
+    if (n > b) rose.push(`${key.replaceAll("\t", " ")}: ${b} -> ${n}`);
   }
   for (const [key, b] of baseline) {
     const n = current.get(key) || 0;
-    if (n < b) fell.push(`${key.replace("\t", " ")}: ${b} -> ${n}`);
+    if (n < b) fell.push(`${key.replaceAll("\t", " ")}: ${b} -> ${n}`);
   }
   return { rose, fell };
 }
