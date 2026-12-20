@@ -1,6 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { renderToString as serializeServerMarkup } from "react-dom/server";
 import Header from "@/components/Header";
+import { act } from "@testing-library/react";
+import { publishHomeLocation } from "@/lib/home-location-store";
 
 const mockLogout = vi.fn();
 const mockPush = vi.fn();
@@ -72,6 +75,12 @@ vi.mock("next/link", () => ({
       {children}
     </a>
   ),
+}));
+
+// Sapir 13/12: the chip itself is tested in HomeLocationChip.test.jsx.
+vi.mock("@/app/[locale]/home/HomeLocationChip", () => ({
+  // eslint-disable-next-line design-system/no-html-button -- a test double of the lazy chip
+  default: (p) => <button type="button" data-testid="mock-location-chip">{p.cityActive || ""}</button>,
 }));
 
 // MEH-3080: the search sheet itself is tested in HomeHeroSearchZone.test.jsx («the header's search sheet»).
@@ -165,11 +174,56 @@ describe("Header", () => {
     });
   });
 
+  // Sapir 13/12 (decision card, option א): «איפה אתם?» goes up to the header
+  // with the search, inside it, while the home page is on screen. The page
+  // publishes its location (lib/home-location-store); the header draws it.
+  describe("the home page's location inside the header search", () => {
+    const loc = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" };
+    afterEach(() => act(() => publishHomeLocation(null)));
+
+    // Sapir 14/12 (Airbnb's collapsed search): the desktop pill holds the
+    // chip; the phone pill is one button whose second line says where the
+    // list is, and the location is chosen in the sheet it opens.
+    it("on home, desktop holds the chip and the phone pill names the location", async () => {
+      pathnameRef.current = "/";
+      render(<Header />);
+      expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
+      act(() => publishHomeLocation(loc));
+      // The chip is a lazy chunk (next/dynamic): it arrives a tick later.
+      const chips = await screen.findAllByTestId("mock-location-chip");
+      expect(chips).toHaveLength(1);
+      expect(chips[0].parentElement.contains(screen.getByTestId("header-search"))).toBe(true);
+      expect(chips[0]).toHaveTextContent("חיפה");
+      const phone = screen.getByTestId("header-search-mobile");
+      // The two lines are a lazy chunk too (MEH-4277 budget): the plain label shows until it arrives.
+      await waitFor(() => expect(phone).toHaveTextContent("home.location.city_set"));
+      expect(phone).toHaveTextContent("חיפוש בתי עסק וערים");
+      act(() => publishHomeLocation(null));
+      expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
+      expect(screen.getByTestId("header-search-mobile")).not.toHaveTextContent("home.location");
+    });
+
+    it("off home, a stale published location is not drawn", () => {
+      pathnameRef.current = "/about";
+      act(() => publishHomeLocation(loc));
+      render(<Header />);
+      expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
+    });
+  });
+
   describe("search entry (MEH-819 · MEH-3080)", () => {
     // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
     // Off /producers a tap opens the search sheet; on /producers, which has its
     // own field, it focuses that field (MEH-819's ?focus=1). Against the old
     // code the sheet tests go red (it pushed /producers?focus=1 everywhere).
+    it("server search controls are disabled until their client handler is ready", () => {
+      const html = serializeServerMarkup(<Header />);
+      for (const id of ["header-search", "header-search-mobile"]) {
+        const button = html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0];
+        expect(button).toMatch(/\sdisabled=""/);
+      }
+    });
+
     it("off /producers, desktop and mobile search open the search sheet", async () => {
       pathnameRef.current = "/about";
       render(<Header />);
@@ -181,6 +235,43 @@ describe("Header", () => {
       expect(mockPush).not.toHaveBeenCalled();
       // focused before opening, so the sheet hands focus back to it on close
       expect(document.activeElement).toBe(buttons[1]);
+    });
+
+    // Sapir 13/12 (Fiverr): on home the hero holds the big search, so the
+    // header's stays hidden (space kept, nothing moves) until the hero search
+    // scrolls away and HomeHero sets <html data-hero-search-past>. jsdom has
+    // no CSS, so the class that ties the two is what is checked here.
+    it("on home, both header search controls wait for the hero search to scroll away", () => {
+      pathnameRef.current = "/";
+      render(<Header />);
+      for (const id of ["header-search", "header-search-mobile"]) {
+        const cls = screen.getByTestId(id).className.split(/\s+/);
+        expect(cls, id).toContain("invisible");
+        expect(cls, id).toContain("[html[data-hero-search-past]_&]:visible");
+      }
+    });
+
+    // Rule 44 / first-frame: the home page publishes its location in an effect,
+    // after the first frame. The phone pill's height must not wait for it, or
+    // the bar grows 4px and everything under the sticky header moves.
+    it("on home, the phone search pill has its final height before the location arrives", () => {
+      pathnameRef.current = "/";
+      render(<Header />);
+      const heightOf = () =>
+        screen.getByTestId("header-search-mobile").className.split(/\s+/).filter((c) => /^h-/.test(c));
+      const before = heightOf();
+      expect(before).toEqual(["h-12"]);
+      act(() => publishHomeLocation({ onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" }));
+      expect(heightOf()).toEqual(before);
+      act(() => publishHomeLocation(null));
+    });
+
+    it("off home, the header search is visible from the start", () => {
+      pathnameRef.current = "/about";
+      render(<Header />);
+      for (const id of ["header-search", "header-search-mobile"]) {
+        expect(screen.getByTestId(id).className.split(/\s+/), id).not.toContain("invisible");
+      }
     });
 
     it('the "/" shortcut opens the search sheet', async () => {

@@ -1,5 +1,6 @@
 import type { Route } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { signInAs } from "./_real-session";
 import { MONTH_SUMMARY_ZERO } from "./_month-summary-stub";
 
 /**
@@ -37,7 +38,7 @@ const PRODUCER = {
 
 /** The dashboard read answers after `delay` ms; every other read at once. */
 async function stubDashboard(page: Page, delay: { ms: number }) {
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/producers/me/order-settings", (r) => json(r, 404, { detail: "Not Found" }));
   await page.route("**/producers/me/billing/summary", (r) => json(r, 200, MONTH_SUMMARY_ZERO));
   await page.route("**/producers/me/product-orders**", (r) => json(r, 200, { orders: [], total: 0 }));

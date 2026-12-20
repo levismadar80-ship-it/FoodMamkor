@@ -25,7 +25,7 @@ export function ProductSearchField({ query, onChange }) {
         label={t("search_label")}
         placeholder={t("search_placeholder")}
         value={query}
-        maxLength={60}
+        maxLength={60} /* MEH-4443: filters the products already on the page; no request carries it, so there is no server limit to read */
         inputMode="search"
         autoComplete="off"
         onChange={(/** @type {any} */ e) => onChange(e.target.value)}

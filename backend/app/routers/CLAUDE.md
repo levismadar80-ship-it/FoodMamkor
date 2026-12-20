@@ -45,8 +45,10 @@ new router:
   files — relocate via the same package.
 - **Error copy (MEH-1943)**: a new error a person reads is
   `detail=api_error_detail("<code>", "<עברית>", **params)` (`backend/app/api_errors.py`)
-  plus `error.api.<code>` in `frontend/messages/he.json` (same words) and `en.json`;
-  `errorMessage` renders the key, every other consumer the `message`.
+  plus `error.api.<code>` in `frontend/messages/he.json` and `en.json`. The site
+  renders the key for every `detailToMessage` call (`ApiErrorCopyBridge`); the
+  `message` is a plain fallback for MCP servers, API clients and server code, need
+  not equal he.json, and holds only `{name}` placeholders that `params` carries.
   `scripts/checks/backend-error-copy-guard.sh` fails a raw Hebrew detail that quotes a
   UI label, carries an English word or lists internal values, and a file whose count of
   raw Hebrew details rises above its baseline.
@@ -65,6 +67,18 @@ new router:
 - Rate-limit key uses `X-Real-IP` not `request.client.host` (MEH-256;
   Railway proxy strips client IP).
 - AI fail-open never bypasses auth (`.claude/rules/security.md`).
+- A route is plain `def` unless it awaits something (`await file.read()`,
+  `await request.body()`, an async client). An `async def` route runs every
+  request-session DB call off-loop through `run_db_worker` (asyncio) or
+  `run_db_worker_anyio` (formerly `run_in_threadpool`, same AnyIO limiter).
+  Keep those executor lanes separate; the default executor also serves work
+  needed by requests that already hold a DB connection. Both helpers drain
+  started work before cancellation can close its Session. This does not make
+  holding a connection across external awaits safe under overload (MEH-4715).
+  After a commit,
+  read ids before it, not after:
+  an expired row reloads on the loop. `tests/_db_loop_guard.py` fails a
+  statement run on the loop in any route test.
 
 ## Cross-refs
 - `backend/app/router_registry.py` — central registration site.

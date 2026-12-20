@@ -102,4 +102,14 @@ NOT_FOR_CHAT: dict[str, str] = {
     # MEH-4569: the updates show on the business page and reach followers by
     # the bell; the registry line (chat_site_knowledge) names the tool.
     "posts": _ON_THE_PAGE,
+    # MEH-4506: live tools added to the registry after the 09/12 audit. The
+    # visitor-facing ones show where they are used (the order sheet, the
+    # product, the business page), and the registry line (chat_site_knowledge)
+    # names each tool, as for "posts" above.
+    "prepay_deposit": _ON_THE_PAGE,
+    "staff_accounts": _DASHBOARD,
+    "partner_stores": _ON_THE_PAGE,
+    "standing_orders": _ON_THE_PAGE,
+    "restock_alerts": _ON_THE_PAGE,
+    "weekly_summary": "automatic emails to the owner",
 }

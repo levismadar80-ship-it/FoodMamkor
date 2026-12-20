@@ -13,6 +13,7 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -139,7 +140,9 @@ export default function OwnerInviteExistingAccount({
       // server's refusal is the same sentence as `owner_invite.code_required`
       // («צריך לבקש קוד אימות…»); any other refusal (the farmer line, a
       // schema error) keeps the sign-in, so she does not lose it for nothing.
-      if (viaGoogle && error?.response?.data?.detail === t("code_required"))
+      const detail = error?.response?.data?.detail;
+      // MEH-1943: `code` once the backend sends `{code, message, params}`.
+      if (viaGoogle && (detail?.code === "owner_invite_code_required" || detail === t("code_required")))
         onGoogleExpired?.();
       fail(error, t("submit_error"));
       setSubmitting(false);
@@ -203,7 +206,8 @@ export default function OwnerInviteExistingAccount({
           data-testid="owner-invite-existing-code"
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={6}
+          // 6-digit code; the server (OwnerInviteExistingAccept.code) takes up to 12 so a pasted spaced code still arrives.
+          maxLength={SHARED.one_time_code_digits}
           dir="ltr"
           value={code}
           onChange={(e) => setCode(e.target.value)}

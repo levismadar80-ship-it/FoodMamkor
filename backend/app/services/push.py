@@ -15,6 +15,15 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
+# MEH-4650: what one send came to. Callers that only fire and forget (the
+# favorite alerts) ignore it; the order push deletes a PUSH_GONE browser.
+PUSH_SENT = "sent"
+PUSH_SKIPPED = "skipped"  # not configured, or not production
+PUSH_GONE = "gone"  # the push service says the subscription no longer exists
+PUSH_FAILED = "failed"
+# RFC 8030 §6.2 / the push services: 404 and 410 mean unsubscribed or expired.
+_GONE_STATUSES = (404, 410)
+
 
 # MEH-4443: one browser push service request; a slow one is skipped.
 PUSH_TIMEOUT_S = 10
@@ -30,9 +39,15 @@ def _no_redirect_session() -> requests.Session:
     return session
 
 
-def send_push_notification(
-    subscription: dict[str, Any], *, title: str, body: str, url: str = "/"
-) -> None:
+def send_push_notification(  # noqa: PLR0913 — keyword-only options
+    subscription: dict[str, Any],
+    *,
+    title: str,
+    body: str,
+    url: str = "/",
+    ttl: int = 0,
+    timeout: float | None = PUSH_TIMEOUT_S,
+) -> str:
     """Send a single Web Push notification to one subscription endpoint.
 
     Args:
@@ -41,12 +56,18 @@ def send_push_notification(
         title: Notification title (Hebrew OK).
         body: Notification body text.
         url: URL to open when the notification is clicked.
+        ttl: seconds the push service keeps it for a device that is offline
+             (0 = deliver now or drop, pywebpush's default).
+        timeout: seconds to wait for the push service (None = no limit).
+
+    Returns one of PUSH_SENT / PUSH_SKIPPED / PUSH_GONE / PUSH_FAILED. Never
+    raises.
     """
     from app.config import settings
 
     if not settings.vapid_private_key or not settings.vapid_public_key:
         log.debug("[push] push notifications disabled — VAPID keys not set")
-        return
+        return PUSH_SKIPPED
 
     # MEH-3402: push only from production — a subscription is a browser, not
     # a staff member, and a restored production backup carries real ones.
@@ -54,7 +75,7 @@ def send_push_notification(
 
     if not push_allowed():
         log.info("[push] NOT SENT outside production")
-        return
+        return PUSH_SKIPPED
 
     # A stored subscription may predate the endpoint check on input: never
     # POST to a host that is not a browser's push service (SSRF).
@@ -62,7 +83,7 @@ def send_push_notification(
 
     if not is_push_service((subscription or {}).get("endpoint")):
         log.warning("[push] NOT SENT: endpoint is not a push service")
-        return
+        return PUSH_FAILED
 
     try:
         from pywebpush import webpush, WebPushException  # noqa: F401
@@ -72,10 +93,19 @@ def send_push_notification(
             data=json.dumps({"title": title, "body": body, "url": url}),
             vapid_private_key=settings.vapid_private_key,
             vapid_claims={"sub": settings.vapid_subject},
-            # MEH-4443: pywebpush passes timeout=None to requests (no limit),
-            # and fire_alerts sends while its DB transaction is open.
-            timeout=PUSH_TIMEOUT_S,
+            ttl=ttl,
+            timeout=timeout,
             requests_session=_no_redirect_session(),
         )
     except Exception as exc:
-        log.warning("push notification failed (non-fatal): %s", exc)
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        if status in _GONE_STATUSES:
+            log.info("[push] subscription gone (%s)", status)
+            return PUSH_GONE
+        # Exception text may contain the browser's endpoint or a provider body.
+        log.warning(
+            "push notification failed (non-fatal), HTTP status=%s",
+            status if isinstance(status, int) else "unknown",
+        )
+        return PUSH_FAILED
+    return PUSH_SENT
