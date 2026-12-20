@@ -65,7 +65,7 @@ describe("a change the assistant prepared", () => {
 
   it("«ביטול» sends nothing", async () => {
     await ask({ reply: "התיאור ישתנה", change: CHANGE });
-    fireEvent.click(screen.getByRole("button", { name: C.drop }));
+    fireEvent.click(screen.getByRole("button", { name: he.page_fill.cancel }));
     expect(screen.getByTestId("owner-assistant-change-line").textContent).toBe(C.dropped);
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("owner-assistant-change")).toBeNull();

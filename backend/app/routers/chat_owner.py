@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_producer
 from app.config import ai_fast_request_kwargs
+from app.api_errors import api_error_detail
 from app.database import get_db
 from app.models import Category, User
 from app.rate_limit import get_real_client_ip, limiter
@@ -392,7 +393,10 @@ def owner_chat_confirm(
     lines = LINES[body.locale]
     producer = owner_assistant.load_owner_business(db, user)
     if producer is None:
-        raise HTTPException(status_code=404, detail=NOT_FOUND_DETAIL)
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", NOT_FOUND_DETAIL),
+        )
     ctx = owner_assistant_tools.dashboard_context(db, user, producer)
     payload, is_error = owner_assistant_tools.apply_change(
         ctx, body.tool, body.arguments, body.confirm_token

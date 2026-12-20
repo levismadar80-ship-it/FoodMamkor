@@ -29,6 +29,8 @@ import { OwnerChatConfirmChatOwnerConfirmPostResponse as ConfirmOut } from "@/li
 export default function OwnerAssistantChangeCard({ change, onDone }) {
   const t = useTranslations("owner_assistant.change");
   const tAssistant = useTranslations("owner_assistant");
+  // The drop label reuses the dashboard's one «ביטול» (messages-hygiene).
+  const tCancel = useTranslations("page_fill");
   const locale = useLocale();
   const [busy, setBusy] = useState(false);
 
@@ -56,7 +58,7 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
         </Button>
         <Button size="sm" variant="outlined" disabled={busy}
           onClick={() => onDone({ ok: false, line: t("dropped") })} data-testid="owner-assistant-change-drop">
-          {t("drop")}
+          {tCancel("cancel")}
         </Button>
       </ActionRow>
     </div>
