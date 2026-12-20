@@ -2,7 +2,7 @@
 Module:   test_meh4621_busy_times
 Purpose:  «מתי מחפשים אתכם»: GET /producers/me/analytics returns `busy_times`,
           views and contacts per day of the week and the busiest 3-hour
-          stretch in Israel time over the last 28 days; null under 20 views.
+          stretch in Israel time over the last 28 days; null under 50 views.
 Related:  backend/app/services/busy_times.py.
 History:  MEH-4621 (creation).
 """
@@ -42,11 +42,11 @@ def test_best_span_stays_in_the_day_and_takes_the_earliest_tie():
     assert best_span({8: 2, 9: 2, 10: 2, 15: 2, 16: 2, 17: 2}) == 8
 
 
-def test_under_twenty_views_is_null(client, db):
+def test_under_fifty_views_is_null(client, db):
     producer = make_producer(db, name="מאפייה שקטה")
     owner = make_user(db, role="producer")
     owner.producer_id = producer.id
-    for i in range(19):
+    for i in range(49):
         _view(db, producer, _last(2, 10), i)
     db.commit()
     res = client.get(URL, headers=auth_header(owner))
@@ -56,8 +56,8 @@ def test_under_twenty_views_is_null(client, db):
 
 def test_days_hours_and_contacts_in_israel_time(db):
     producer = make_producer(db, name="מחלבה")
-    # Friday (5) 08:15–10:15 Israel: 15 visitors; Tuesday (2) 20:15: 6 visitors.
-    for i in range(15):
+    # Friday (5) 08:15–10:15 Israel: 45 visitors; Tuesday (2) 20:15: 6 visitors.
+    for i in range(45):
         _view(db, producer, _last(5, 8 + i % 3), i)
     for i in range(6):
         _view(db, producer, _last(2, 20), 100 + i)
@@ -74,7 +74,7 @@ def test_days_hours_and_contacts_in_israel_time(db):
     assert out is not None
     by_day = {d["weekday"]: d for d in out["days"]}
     assert [d["weekday"] for d in out["days"]] == list(range(7))
-    assert by_day[5] == {"weekday": 5, "views": 15, "contacts": 2}
+    assert by_day[5] == {"weekday": 5, "views": 45, "contacts": 2}
     assert by_day[2] == {"weekday": 2, "views": 6, "contacts": 1}
     assert by_day[0]["views"] == 0
     assert out["top_weekday"] == 5
@@ -84,7 +84,7 @@ def test_days_hours_and_contacts_in_israel_time(db):
 def test_other_business_is_not_counted(db):
     mine = make_producer(db, name="שלי")
     other = make_producer(db, name="אחר")
-    for i in range(30):
+    for i in range(60):
         _view(db, other, _last(1, 12), i)
     db.commit()
     assert busy_times(db, mine.id) is None

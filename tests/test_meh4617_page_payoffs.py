@@ -68,6 +68,20 @@ def test_nothing_missing_hides_the_card(client, db):
     assert res.json()["page_payoffs"] == []
 
 
+def test_admin_hidden_product_without_photo_is_not_counted(client, db):
+    # Reviewer 20/12: a product the admin hid is not on the page, so its
+    # missing photo must not ask the owner to add one.
+    from app.utils.clock import utc_now
+
+    producer, owner = _owner(client, db, name="מאפיית הכפר", images=PHOTOS)
+    producer.owner_photo_url = "https://res.cloudinary.com/x/owner.jpg"
+    db.add(Product(producer_id=producer.id, name="לחם", image_url="https://res.cloudinary.com/x/p.jpg"))
+    db.add(Product(producer_id=producer.id, name="עוגה", hidden_by_admin_at=utc_now()))
+    db.commit()
+    res = client.get(URL, headers=auth_header(owner))
+    assert res.json()["page_payoffs"] == []
+
+
 def test_small_sample_lists_what_is_missing_without_numbers(client, db):
     producer, owner = _owner(client, db, name="מחלבת הגבעה", images=[])
     db.add(Product(producer_id=producer.id, name="גבינה"))

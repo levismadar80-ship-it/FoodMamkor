@@ -84,7 +84,7 @@ def producer_analytics(
         null unless the sample is large and the difference clear
       - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday
         first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,
-        Israel time; null under 20 views
+        Israel time; null under 50 views
       - ai_visibility (AI-visibility test): the newest finished test of how
         Gemini and Claude answer customer questions about the business, or
         None (ai_visibility_runner.latest_summary)
