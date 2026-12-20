@@ -640,9 +640,9 @@ def _run_semantic_refresh_job() -> None:
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("group-buy-expiry-daily", cron_monitor_config(GROUP_BUY_EXPIRY_CRON))
 def _run_group_buy_expiry_job() -> None:
-    """MEH-3287: close open group buys whose deadline passed below their
-    minimum, and mail the participants; MEH-4416: freeze the final price of
-    funded groups with price tiers, and mail it. Same shape as the purge job above:
+    """MEH-3287: close open group buys whose deadline passed below their minimum, and
+    mail the participants; MEH-4416: freeze the final price of funded groups with price
+    tiers, and mail it; MEH-4406: end «בחירת העורכות» marks older than a year. Same shape:
     fresh session, own Sentry tag, exception swallowed so the scheduler thread
     never dies. A crashed run costs nothing: the next one selects the same
     rows again (the status change is the only stamp).
