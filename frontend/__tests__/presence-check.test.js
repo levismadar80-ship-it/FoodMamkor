@@ -24,20 +24,20 @@ describe("presence check score", () => {
     expect(CATEGORY_MAX).toEqual({ found: 40, order: 40, trust: 20 });
   });
 
-  it("best answers everywhere: 100, no gaps, nine strengths", () => {
+  it("best answers everywhere: 100, no gaps, ten strengths", () => {
     const r = scorePresence(answersAt("first"));
     expect(r.score).toBe(100);
     expect(r.band).toBe("strong");
     expect(r.gaps).toEqual([]);
-    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "reviews", "replies"]);
+    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "reviews", "replies", "mentions"]);
   });
 
-  it("worst answers everywhere: 0, nine gaps, no strengths, biggest loss first", () => {
+  it("worst answers everywhere: 0, ten gaps, no strengths, biggest loss first", () => {
     const r = scorePresence(answersAt("last"));
     expect(r.score).toBe(0);
     expect(r.band).toBe("weak");
     expect(r.strengths).toEqual([]);
-    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "reviews", "maps", "products", "hours", "ai", "page", "details", "replies"]);
+    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "maps", "products", "hours", "ai", "reviews", "page", "details", "mentions", "replies"]);
   });
 
   it("no reviews yet: replies keep full points and are neither a gap nor a strength", () => {
@@ -57,10 +57,21 @@ describe("presence check score", () => {
   it("a typical home bakery: Instagram, WhatsApp orders, no prices", () => {
     const r = scorePresence({
       type: "bakery", maps: "unsure", website: "social_only", details: "unsure", ai: "unknown",
-      products: "no_prices", ordering: "whatsapp", hours: "partly", reviews: "few", replies: "sometimes",
+      products: "no_prices", ordering: "whatsapp", hours: "partly", reviews: "few", replies: "sometimes", mentions: "once_twice",
     });
     expect(r.categories).toEqual({ found: { score: 12, max: 40 }, order: { score: 19, max: 40 }, trust: { score: 10, max: 20 } });
     expect(r.score).toBe(41);
+  });
+
+  it("trust is 20: reviews 11, replies 4, mentions 5", () => {
+    const full = (id) => Math.max(...QUESTIONS.find((q) => q.id === id).answers.map((a) => a.points));
+    expect([full("reviews"), full("replies"), full("mentions")]).toEqual([11, 4, 5]);
+  });
+
+  it("no outside mentions: loses 5 points to a Mehamakor page that mentions you", () => {
+    const r = scorePresence({ ...answersAt("first"), mentions: "none" });
+    expect(r.score).toBe(95);
+    expect(r.gaps).toEqual([{ question: "mentions", answer: "none", fill: "mentions", lost: 5 }]);
   });
 
   it("the business type is never scored", () => {

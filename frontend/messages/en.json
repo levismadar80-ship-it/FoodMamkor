@@ -956,9 +956,9 @@
   "seo": {
     "presence_check": {
       "title": "Free online presence check for food businesses",
-      "description": "10 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add for free.",
+      "description": "11 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add for free.",
       "og_title": "How easy is your business to find?",
-      "og_description": "10 questions, one minute, no signup. A score, and what's missing for customers to order from you."
+      "og_description": "11 questions, one minute, no signup. A score, and what's missing for customers to order from you."
     },
     "home": {
       "description": "Mehamakor is where you find food from local businesses near you, all in one place."
@@ -11866,7 +11866,8 @@
   "presence_check": {
     "eyebrow": "A free check for food businesses",
     "h1": "How easy is it for customers to find you and order from you?",
-    "lead": "10 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
+    "why": "Today customers also ask ChatGPT and Google where to buy food. What's written about you online decides whether they'll recommend you.",
+    "lead": "11 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
     "start": "Start the check",
     "progress": "Question {current} of {total}",
     "back": "Previous question",
@@ -11963,6 +11964,14 @@
           "never": "Hardly ever",
           "none_yet": "We have no reviews yet"
         }
+      },
+      "mentions": {
+        "title": "Do people write about you elsewhere, like articles, blogs or food groups?",
+        "a": {
+          "several": "Yes, several times",
+          "once_twice": "Once or twice",
+          "none": "Not that we know of"
+        }
       }
     },
     "result": {
@@ -12009,7 +12018,8 @@
         "ordering": "No clear way to order from you in advance",
         "hours": "Customers don't know when and how they get their order",
         "reviews": "Not enough reviews to help new customers decide",
-        "replies": "Reviews with no reply look like nobody is listening"
+        "replies": "Reviews with no reply look like nobody is listening",
+        "mentions": "With no outside mentions, AI engines are less sure about recommending you"
       },
       "fill": {
         "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",
@@ -12020,7 +12030,8 @@
         "orders": "Customers order on your page, you choose manual or automatic approval, and payment goes straight to you",
         "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
         "reviews": "Reviews on your page, and a review-request link you send to customers",
-        "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit"
+        "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit",
+        "mentions": "A Mehamakor page is one more place that mentions you, with a short link to share in groups"
       },
       "strengths_heading": "What already works for you",
       "works": {
@@ -12032,7 +12043,8 @@
         "ordering": "People can order from you online",
         "hours": "Hours and delivery are in one place",
         "reviews": "You have many reviews",
-        "replies": "You reply to reviews"
+        "replies": "You reply to reviews",
+        "mentions": "People write about you elsewhere too"
       },
       "no_gaps": "Your presence is complete. A Mehamakor page is one more place where people looking for local food can find you.",
       "cta_heading": "Everything missing is ready here, for free",

@@ -2,7 +2,7 @@
 /**
  * Module:   presence-check
  * Purpose:  The questions, points and scoring of the free business presence
- *           check (/join/check, MEH-4407). A business owner answers ten tap
+ *           check (/join/check, MEH-4407). A business owner answers eleven tap
  *           questions; the score is out of 100 in three parts: «found»
  *           (40), «order» (40), «trust» (20). Every answer below full
  *           points is a gap, and every gap names the Mehamakor tool that
@@ -121,8 +121,9 @@ export const QUESTIONS = [
     category: "trust",
     fill: "reviews",
     answers: [
-      { id: "many", points: 14 },
-      { id: "few", points: 7 },
+      // MEH-4735 (Sapir 20/12): rebalanced so «trust» stays 20 with mentions.
+      { id: "many", points: 11 },
+      { id: "few", points: 5 },
       { id: "almost_none", points: 0 },
     ],
   },
@@ -132,12 +133,24 @@ export const QUESTIONS = [
     category: "trust",
     fill: "replies",
     answers: [
-      { id: "always", points: 6 },
-      { id: "sometimes", points: 3 },
+      { id: "always", points: 4 },
+      { id: "sometimes", points: 2 },
       { id: "never", points: 0 },
       // Cold read 13/12: with no reviews there is nothing to answer. Full
       // points, and neither a gap nor a strength («אתם עונים לביקורות» would be untrue).
-      { id: "none_yet", points: 6, neutral: true },
+      { id: "none_yet", points: 4, neutral: true },
+    ],
+  },
+  {
+    // MEH-4735 (Sapir 20/12, from the HubSpot AI check): outside mentions
+    // (articles, blogs, food groups) make AI engines surer to recommend a business.
+    id: "mentions",
+    category: "trust",
+    fill: "mentions",
+    answers: [
+      { id: "several", points: 5 },
+      { id: "once_twice", points: 3 },
+      { id: "none", points: 0 },
     ],
   },
 ];

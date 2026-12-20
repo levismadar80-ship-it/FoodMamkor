@@ -25,6 +25,7 @@ import {
   Storefront,
   Tag,
   MapPin,
+  Megaphone,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
@@ -39,7 +40,7 @@ import PresenceActions from "@/components/join/PresenceActions";
 const REGISTER = "/register/producer";
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
-const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, reviews: Star, details: IdentificationCard, replies: ChatCircleText };
+const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone };
 const BAND_TONE = {
   strong: { stroke: "stroke-primary", text: "text-primary" },
   partial: { stroke: "stroke-warning-600", text: "text-warning-700" },
