@@ -31,51 +31,13 @@ mismatches, 0 orphans.
 
 ## Running the tests a change affects: one command (MEH-4453)
 
-`python scripts/test_related.py` runs the tests a change can affect: files
-changed vs `origin/staging` plus the working tree, or the files named. Frontend
-goes to `vitest related --run` (vitest walks imports itself); backend picks
-every `tests/test_*.py` that imports a changed `app.*` module or a module that
-imports one (`--deep`: any distance; `app.main` and `app.router_registry` never
-spread a change); a changed `tests/conftest.py` or other non-`test_*` file
-under `tests/` runs the whole backend suite; a changed `scripts/checks/*` runs
-`run-all.sh`; a backend or frontend file it cannot map is named, never
-skipped in silence. Paths are read from where the command runs. `--list`
-prints without running. Use it instead of grepping for tests by hand. It is a
-fast first pass, not the full suite: CI still runs everything, and a test that
-reaches the change only through the HTTP client is not picked.
+Full text: [testing-specs.md](./testing-specs.md) «Running the tests a change affects: one command (MEH-4453)»; read it before running tests.
 
 ---
 
 ## Every new guard test must be shown failing (MEH-1619)
 
-- Every new/strengthened assertion ships with a **demonstrated failing run**:
-  break the guarded thing → red, restore → green; both outcomes in the PR body.
-- **The construction must discriminate:** would the OLD assertion have passed
-  it? If not, the run is not evidence for the change.
-- A classifier ships a **self-test** run first, against the **real**
-  implementation (never a copy), with at least one case **anchored to a real
-  repo file** (MEH-1909). After synthetic cases pass, run the probe over the
-  real corpus and **read the output**, not the exit code.
-- Prefer `&&` over `||` between cues; split checks so the failure names the
-  missing cue.
-- An assertion entailed by the lines above it (or by its own filter) is not a
-  check — delete it. Assert counts that the change under test can falsify.
-- A guard that consults its own subject (`count()===0 → skip`, `if (!el)
-  return`) can never fail; gate on something the product cannot move (project
-  name, env var, fixture). Review question: if the element vanished, does this
-  go red? In `frontend/e2e/**/*.spec.*` this is held by
-  `scripts/checks/e2e-self-skip-ratchet.mjs` + `e2e-self-skip-guard.sh`
-  (MEH-3520; an allowed skip takes `// eslint-disable-next-line <rule> --
-  <reason>`). Blind spots: an alias (`const t = test`), a `try/catch` around an
-  `expect`, a loop that runs zero times.
-- A green VRT is not evidence the frame is unchanged (2% tolerance swallows
-  copy changes; a pass writes no PNG) — read the rendered text. Tolerance is
-  MEH-1765's call only.
-- **Restoring an old artifact is not ratification.** Before restoring a
-  baseline (or reusing any audited artifact: lock hash, cache, verdict,
-  benchmark, screenshot), count what changed since its capture; if not zero,
-  **reproduce, don't restore**. Record the as-of next to artifacts.
-- Regen by label: [docs/ci/vrt-label-trigger.patch.md](../../docs/ci/vrt-label-trigger.patch.md).
+Full text: [testing-specs.md](./testing-specs.md) «Every new guard test must be shown failing (MEH-1619)»; read it before writing a test, guard, probe or staging script.
 
 ---
 
@@ -121,72 +83,29 @@ Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a te
 
 ## A green that has two possible causes is not a signal
 
-**Check the instrument before the claim.** Before a claim rests on a tool's
-output, run that tool once against a case whose answer you already know — that
-validates both its green and its red. Read the spec before measuring a
-documented system; then check the spec covers the exact token you use.
-
-- Name at least one *other* world where this check is green; if you can, it
-  doesn't discriminate yet.
-- For any stored reference (baseline, golden file, fixture, hash) ask whether
-  reference and subject could be wrong **together**.
-- A green that appears the moment a bug is fixed elsewhere is a defect report
-  about the check.
-- A CI aggregator's `skipped` reads like `success` — a skip it enforces must
-  have *run*.
-- A citation in a rules file must resolve — check it (`get_issue`) when you
-  write it; archived ≠ never existed.
-- **A probe must not count itself.** Never `pgrep -f` / `pkill -f` (the invoking
-  shell matches). Use `ps -eo pid,comm | grep -iE "node|next"` (control:
-  `ps -eo pid,comm | wc -l` is in the tens); `pgrep -x` only for names ≤ 15
-  chars. Prefer `run_in_background` over `&` + kill. Verify what the writer
-  actually is before killing anything.
+Full text: [testing-specs.md](./testing-specs.md) «A green that has two possible causes is not a signal»; read it before writing a test, guard, probe or staging script, or reading a CI result.
 
 ### A probe whose null output is also its reassuring output is not evidence
 
-`(none)` / `0 findings` / `no rows` also means "never ran". Such a probe ships
-with a **control** that exercises a path known to produce output, runs first,
-and fails loudly saying every null in the run is void. Review question: if this
-probe were dead, what would it print?
-
 ### A bug found by a probe is reported only through `verifyFinding` (MEH-3814)
-
-A thread reports a bug it measured on staging or a preview (to Sapir, in a
-card, in a PR) only from the result of `verifyFinding` in
-`frontend/e2e/_verify-finding.mjs`. That function runs a known-bug control and
-a known-clean control first, then 3 runs, and calls the finding `confirmed`
-only if all 3 show the bug and each saved its own screenshot file. Any other verdict
-is reported with its label, «חשד, לא מאומת». Measure after `waitForStable`
-(counted in frames), not after a fixed wait. Click through `clickInView`,
-which throws instead of letting Playwright scroll to the element first.
-Precedent, 24/11: a single sweep clicked an off-screen card. Playwright
-scrolled to it, and the card's own position (388/250) was reported as a lost
-scroll position (MEH-3810).
 
 ---
 
 ## The artifact that asserts coverage is the one least likely to be checked
 
-A docstring, a count in a log line, a test-case name each read as verification
-and are none. **Derive counts** (`len(ran)`), never state them; **name a case
-after the input it covers**, not its class; when a reviewer names two sites,
-**grep for the third**; show the guard failing against the old code before
-claiming it guards.
+Full text: [testing-specs.md](./testing-specs.md) «The artifact that asserts coverage is the one least likely to be checked»; read it before writing a test, guard, probe or staging script.
 
 ### Corollary — the control itself is an artifact, and it lies the same way
 
-A red for the wrong reason (invocation error, wrong cwd) is not discrimination;
-a no-op edit can print exactly what a working count would. Ask: did the
-evidence actually run, against what I think it ran against?
-
 ### Why this is stated as a rule and not an anecdote — the count is the argument
 
-Eight instances in one week (August 2026), the first four:
+1. **MEH-1909**
 
-1. **MEH-1909** — `ast` probe, `None` for all 14 real revisions.
-2. **ORDERS §3.0 (10/08)** — DNS probe whose own control also returned zero.
-3. **ORDERS §3.0 (10/08)** — routes inventory and self-test built on one wrong guess.
-4. **#2786 (11/08)** — six "successful" PNGs of an error boundary.
+2. **ORDERS §3.0 (10/08)**
+
+3. **ORDERS §3.0 (10/08)**
+
+4. **#2786 (11/08)**
 
 ---
 
@@ -280,132 +199,27 @@ run the rule-5a reviewer even if the build fails.
 
 ## Required status checks + docs-only merge (MEH-716)
 
-`protect-staging` (ruleset 15240090) requires exactly two aggregators:
-`CI gate` and `Deploy gate`. Named jobs skip on docs/config-only diffs and a
-skipped leg still aggregates to success — docs-only PRs merge with no override
-and **don't poll E2E**. `Playwright E2E` runs on a PR whose diff touches the
-frontend or backend paths, or that carries the `run-e2e` label (MEH-2956 —
-until then label-only, MEH-2779; staging pushes always); a PR whose frontend
-files are all unit tests does not count as touching the frontend (MEH-3694).
-A workflow edit runs the frontend legs only when it is `pr-checks.yml` itself,
-the deploy legs only for `deploy.yml`, and the backend legs for any `.github/`
-change (pytest reads the crons). `Playwright E2E` carries no ruleset vote:
-the `E2E gate` aggregator is applied (`docs/ci/e2e-gate.patch.md`), and adding
-it to the ruleset was decided against (ADR-028, amendment 27/07). So with
-auto-merge armed a PR lands on the two gates
-alone — an instruction like "wait for N green E2E runs" is enforced only by
-**not arming auto-merge** until it is checked. A release PR (base `main`) gets
-the same E2E run since 20/11 (MEH-1932); before that GitHub never created one. "Waiting for status / expected"
-right after a push = gates still registering; retry once. Re-measure any
-as-of claim here before acting on it.
-
-**Label and body events reuse the code run (MEH-4173).** On `labeled`,
-`unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
-finished earlier `pr-checks.yml` run on the same head commit and the same base
-tip. When it has a success or failure for every heavy leg this stack enforces
-(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
-jobs skip and `CI gate` reads them from that run. A run whose own `Paths
-filter` failed is not read (MEH-4545: its skipped shards made the aggregators
-report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.
-**Since MEH-4226 such an event waits for the code run instead of running beside
-it.** When a leg is missing, the reuse step waits (up to 35 minutes, `Paths
-filter` timeout 45) for the runs of the same commit that were created before
-it, and stops as soon as every leg has a result. A label or body run no longer
-cancels the one before it: it waits in the queue. If the PR head moves while it
-waits, it stops red on that old commit; the new push's run decides. Private
-mode never waits (one runner). **E2E skips on a draft PR (MEH-4226):**
-`ready_for_review` starts the suite, so on a draft no `E2E gate` is posted.
-**A run started while the PR was a draft does not overwrite the ready verdict
-(MEH-4178).** Its legs skip on the draft payload, and the queue can finish it
-after the `ready_for_review` run (other concurrency group, MEH-1653). When the
-PR is ready by then, its `CI gate` copies the newest finished `CI gate` of a
-`pull_request` run of the same commit in which `Env drift` executed. A red is
-copied as red; a ready run still running, or none at all, means red until that
-run posts. So `Env drift` executing is load-bearing: it marks a run with the PR
-ready.
-**Two CI modes (MEH-3453), decided per run** (private = private repo or
-`CI_MODE=private`). Private runs on Sapir's `self-hosted` runner, with E2E only
-on a `run-e2e` PR, the nightly and a manual run: a PR without the label gets no
-E2E job and no `E2E gate` at all — that is the mode, not a broken trigger.
-A Mergify batch PR (`mergify/merge-queue/*`, MEH-4440) is treated as a ready
-`run-e2e` PR in both modes (`docs/ci/merge-queue-batches.patch.md`), so every
-batch runs the full E2E, WebKit core included.
-Shard counts and schedules: `.github/workflows/e2e.yml`.
-**WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
-`frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging
-(public mode) and on every `run-e2e` PR (both modes). It is a leg of `E2E gate`
-and votes in `staging_health.py`; the whole-suite WebKit run stays nightly and
-non-voting. Add a spec to the list only after it was green on recent nights.
-In both modes the nightly skips (Chromium, WebKit and `E2E gate`) when the
-newest nightly or manual run on the same staging commit that executed the
-suite was green (MEH-3507); push runs do not count, and any probe error runs it.
+Full text: [ci-and-merge.md](./ci-and-merge.md) «Required status checks + docs-only merge (MEH-716)»; read it before a PR, CI read or merge.
 
 ---
 
 ## Guarded registries — path-drift validator (MEH-1030)
 
-`scripts/validate-registry-paths.py` (pre-commit) asserts every path listed in
-`.claude/central-components.json` and the `PATH EXCEPTIONS` section of
-`.claude/hooks/rtl-allowlist.txt` still resolves. Adding a registry takes
-**both** steps: an entry in `REGISTRIES` in the script **and** its path in the
-hook's `files:` regex in `.pre-commit-config.yaml`.
+Full text: [testing-specs.md](./testing-specs.md) «Guarded registries — path-drift validator (MEH-1030)»; read it before writing a test, guard, probe or staging script.
 
 ---
 
 ## Driving Playwright against staging from the CC sandbox — TLS **and** the protection bypass
 
-A harness pointed at staging needs both; either alone measures nothing.
+Full text: [testing-specs.md](./testing-specs.md) «Driving Playwright against staging from the CC sandbox — TLS **and** the protection bypass»; read it before writing a test, guard, probe or staging script.
 
 ### 1. Cap TLS at 1.2
 
-`chromium.launch({ args: ["--ssl-version-max=tls1.2"] })` — sandbox only.
-Without it: `ERR_CONNECTION_CLOSED`/`RESET`, which reads like an outage.
-
 ### 2. Send the Vercel Deployment Protection headers
-
-Once, from an API request, to get the bypass cookie (MEH-3607):
-`await scopeBypassToOrigin(context, BASE, { "x-vercel-protection-bypass":
-process.env.VERCEL_AUTOMATION_BYPASS_SECRET })` from
-`frontend/e2e/_bypass-scope.mjs`, once per browser context, before the first
-`goto`. It sends the secret once, from an API request with no redirects, and
-Vercel answers with a host-only `_vercel_jwt` cookie, so the browser never
-holds the secret. An API-only harness uses `request.newContext({ baseURL })`
-with the header, which reaches the target only. Control: `/he` → 200 with the
-cookie, 302 → `vercel.com/sso-api` without.
-
-**Never put the secret in a browser context's `extraHTTPHeaders`.** It goes to
-every host the page loads (map tiles, Cloudinary, analytics). A
-`route.fallback({ headers })` on the origin is not enough either, because the
-header follows a redirect to another origin (MEH-3607, reproduced 21/11).
-`scripts/checks/bypass-scope-guard.sh` (Repo guards) blocks the first form.
-`staging.mehamakor.online` answers 307 to `staging.mehamakor.co.il`, and the
-helper sets the cookie on the host where the redirects stop.
-Never write the secret to a file, commit, PR body or log.
 
 ### 3. Log in as a seeded demo account — a screen behind login is checked, not skipped (MEH-3140)
 
-Staging carries three QA users, and their passwords are in every session's env:
-
-| Role | Account | Password env var |
-|---|---|---|
-| business owner (`/producer/dashboard`) | `demo-owner@example.com` | `DEMO_OWNER_PASSWORD` |
-| consumer | `demo-consumer@example.com` | `DEMO_CONSUMER_PASSWORD` |
-| admin (`/admin`) | `demo-admin@example.com` | `DEMO_ADMIN_PASSWORD` |
-
-Log in inside the same Playwright context (fill `/login`, or POST
-`/api/auth/login` as `frontend/e2e/global-setup.ts` does); a token fetched with
-curl fails the fingerprint check. `/auth/login` is 5/minute per IP, plus 10 failed attempts per address in 15 minutes (MEH-3372) — one login
-per role per run. Never write "I could not see the dashboard / admin": check it
-on the demo account, or say which step failed. If a login is refused, that is a
-finding to report (the E2E run logs in with the same three on every staging
-push). Staging only — the seed refuses production. Details:
-[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) «Staging QA auth fixtures».
-`DemoAccountsRuleSync.test.js` keeps this table equal to `global-setup.ts`.
-
 ### Corollary — a Railway `000` from the sandbox is NOT an outage
-
-`*.up.railway.app` is egress-blocked here. Probe the backend through
-`staging.mehamakor.co.il/api/…` with the headers above.
 
 ---
 
