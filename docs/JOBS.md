@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-27 server jobs · 16 GitHub Actions schedules.
+28 server jobs · 16 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -48,6 +48,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants; MEH-4416: freeze the final price of funded groups with price tiers, and mail it. |
 | `meh_3296_product_orders` | `_run_product_order_jobs` | כל 2 minutes | `product_orders_enabled()` (app.routers.product_orders.product_orders_enabled) | product-orders-tick | backend/app/startup.py · _register_product_order_job | MEH-3296: one 2-minute tick for on-site orders — expire the requests nobody answered, then send the messages that are due. |
 | `meh_3312_registration_reminder_daily` | `_run_registration_reminder_job` | cron `0 17 * * *` (`REGISTRATION_REMINDER_TZ`) | תמיד | registration-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3312: the evening-before reminder to on-site registrants. |
+| `meh_3327_social_publish_noon` | `run_social_publish_job` | cron `*/15 12-14 * * *` (`PUBLISH_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | social-publish-noon | backend/app/services/social_publisher.py · register_social_publisher | The scheduled job. |
 | `meh_3332_job_staleness_check` | `_run_job_staleness_check` | כל 30 minutes | `_enabled()` (app.services.job_heartbeat._enabled) | — | backend/app/startup.py · _register_job_staleness_check | MEH-3332: every 30 minutes, report to Sentry (ops_alert, MEH-3705; email to the admin when Sentry is off) a registered @heartbeat job with no recent success. |
 | `meh_3413_billing_start_signal_monthly` | `_run_billing_start_signal_job` | cron `0 5 1-3 * *` (UTC) | תמיד | billing-start-signal-monthly | backend/app/startup.py · register_scheduler_jobs | MEH-3413: early in the month, email the admin when the month that just ended reached the billing-start signal. |
 | `meh_3535_email_outbox` | `_run_email_outbox_job` | כל 1 minutes | `not (settings.outbox_external_worker)` (app.config.settings) | email-outbox-tick | backend/app/startup.py · _register_outbox_jobs | MEH-3535: send the queued emails that are due (services/email_outbox). |

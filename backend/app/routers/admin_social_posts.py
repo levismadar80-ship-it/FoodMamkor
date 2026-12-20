@@ -2,11 +2,11 @@
 Module:   routers/admin_social_posts
 Purpose:  The admin list «פוסטים לרשתות»: the posts queued for Mehamakor's
           Instagram and Facebook, one per newly approved business that agreed
-          (MEH-3327), and the record of how each went. Claude publishes a
-          queued post through Metricool, or the Meta Graph API when
-          Metricool's monthly quota is spent, after Sapir's «כן», then records
-          the outcome here.
-Touches:  social_posts (queued → published|failed|skipped; cancelled →
+          (MEH-3327), and the record of how each went. Sapir approves a queued
+          post here (16/12); the site publishes it at its slot through the
+          Meta Graph API (services/social_publisher.py). A post sent by hand
+          (Metricool) is recorded here with its outcome.
+Touches:  social_posts (approved_at; queued → published|failed|skipped; cancelled →
           published when the post went out before the cancel).
 Does NOT: publish, call Metricool or Meta, or queue posts
           (services/social_post_queue.py does, on approval and consent).
@@ -34,7 +34,8 @@ from app.models.social_posts import SocialPost
 from app.rate_limit import limiter
 from app.schemas.social_posts import SocialPostOut, SocialPostOutcomeIn
 from app.services.content_notifications import notify_owner_brand_post
-from app.services.social_post_queue import page_path
+from app.services.social_post_queue import owner_mail_args
+from app.services.social_publisher import is_enabled
 
 log = logging.getLogger(__name__)
 
@@ -62,6 +63,8 @@ def _post_out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
         post_url=row.post_url,
         published_at=row.published_at,
         error=row.error,
+        approved_at=row.approved_at,
+        publisher_on=is_enabled(),
         producer_id=row.producer_id,
         producer_name=producer.name if producer else None,
         producer_slug=producer.slug if producer else None,
@@ -162,15 +165,47 @@ def _queue_owner_mail(
 ) -> None:
     """Sapir 10/12: the owner hears the post is live, to accept the Collab and
     share it. Not for a late publish: that business left or withdrew."""
-    owner = db.query(User).filter(User.producer_id == producer.id).first()
-    if owner is None or not owner.email or not producer.slug:
-        return
-    background_tasks.add_task(
-        notify_owner_brand_post,
-        owner.email,  # type: ignore[arg-type]
-        producer.name,  # type: ignore[arg-type]
-        row.post_url,  # type: ignore[arg-type]
-        row.collaborator,  # type: ignore[arg-type]
-        page_path(producer),
-        test_cause=bool(producer.is_test or owner.is_test),
+    args = owner_mail_args(db, row, producer)
+    if args is not None:
+        to, name, url, collab, path, test_cause = args
+        background_tasks.add_task(
+            notify_owner_brand_post, to, name, url, collab, path, test_cause=test_cause
+        )
+
+
+@router.post("/{post_id}/approve", response_model=SocialPostOut)
+@limiter.limit("60/minute")
+def approve_social_post(
+    request: Request,
+    post_id: UUID,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> SocialPostOut:
+    """Sapir's tap (16/12): the site publishes this post at its slot through
+    Meta (services/social_publisher.py). Only a queued post; approving twice
+    keeps the first time."""
+    row = (
+        db.query(SocialPost).filter(SocialPost.id == post_id).with_for_update().first()
     )
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("social_post_not_found", "הפוסט לא נמצא"),
+        )
+    if row.status not in _OPEN_STATUSES:
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "social_post_not_queued", "הפוסט כבר לא בתור — רעננו את הרשימה"
+            ),
+        )
+    if row.approved_at is None:
+        row.approved_at = datetime.now(timezone.utc)
+        db.commit()
+        log.info("[SOCIAL] post %s approved by %s", post_id, user.id)
+    producer = (
+        db.query(Producer).filter(Producer.id == row.producer_id).first()
+        if row.producer_id
+        else None
+    )
+    return _post_out(row, producer)
