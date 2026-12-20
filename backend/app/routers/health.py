@@ -398,13 +398,12 @@ def _version_block(request: Request) -> dict[str, Any]:
 def health_alias(request: Request) -> dict[str, Any]:
     """Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.
 
-    Migrate Railway healthcheck path to ``/health/readiness`` manually
-    post-merge; this alias can be removed in a follow-up once the path
-    flip has soaked.
+    The Railway deploy healthcheck polls ``/health/readiness``
+    (``.railway/railway.ts``), not this alias.
 
     MEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,
-    positions and value types — the Railway healthcheck and
-    ``tests/test_lifespan_init.py:29`` both depend on ``db_init``. The new
+    positions and value types — existing callers and
+    ``tests/test_lifespan_init.py:29`` depend on ``db_init``. The new
     ``version`` object is appended, never interleaved, and adds no DB query:
     both DB-derived values were resolved once at startup.
     """
