@@ -99,9 +99,9 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
   let externalOrderLabel = null;
   if (showExternalOrderChannel && !p.takes_site_orders) {
     if (p.primary_contact_method === "whatsapp" && contactHref("whatsapp", p)) {
-      externalOrderLabel = "contact_cta.card_whatsapp_order";
+      externalOrderLabel = "producers.card_order_channel.whatsapp";
     } else if (p.primary_contact_method === "external_order" && contactHref("external_order", p) && orderFormOnWebsite(p)) {
-      externalOrderLabel = "contact_cta.card_order_website";
+      externalOrderLabel = "producers.card_order_channel.website";
     }
   }
 

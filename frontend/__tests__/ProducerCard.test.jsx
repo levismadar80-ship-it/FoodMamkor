@@ -36,8 +36,8 @@ vi.mock("next-intl", () => ({
       "fulfillment.arranged": "בתיאום מראש",
       "fulfillment.partner_stores": "נמכר בחנויות",
       "filter_axes.site_orders.label": "הזמנה במהמקור",
-      "contact_cta.card_whatsapp_order": heMessages.contact_cta.card_whatsapp_order,
-      "contact_cta.card_order_website": heMessages.contact_cta.card_order_website,
+      "producers.card_order_channel.whatsapp": heMessages.producers.card_order_channel.whatsapp,
+      "producers.card_order_channel.website": heMessages.producers.card_order_channel.website,
       // MEH-4698: the quantity price line.
       "producer.card.bulk_offer": `הנחת כמות על ${values.product}: מ-${values.units} ${values.unit} בהזמנה אחת, ${values.price} ליחידה`,
       // MEH-1547: +N overflow disclosure aria.

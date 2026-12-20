@@ -4875,6 +4875,10 @@
     }
   },
   "producers": {
+    "card_order_channel": {
+      "whatsapp": "Order on WhatsApp",
+      "website": "Order on the business website"
+    },
     "distance_approx": "⁦about {n} km⁩",
     "breadcrumb": {
       "home": "Home",
@@ -10309,8 +10313,6 @@
     "reservation_helper": "Your booking page on Ontopo, Tabit or another system"
   },
   "contact_cta": {
-    "card_whatsapp_order": "Order on WhatsApp",
-    "card_order_website": "Order on the business website",
     "whatsapp": "Message on WhatsApp",
     "phone": "Call",
     "website": "Visit the business's site",

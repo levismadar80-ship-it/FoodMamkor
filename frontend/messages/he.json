@@ -4872,6 +4872,10 @@
     }
   },
   "producers": {
+    "card_order_channel": {
+      "whatsapp": "הזמנה בוואטסאפ",
+      "website": "הזמנה באתר העסק"
+    },
     "distance_approx": "כ-{n} ק״מ",
     "breadcrumb": {
       "home": "בית",
@@ -10298,8 +10302,6 @@
     "reservation_helper": "הקישור לדף ההזמנות שלכם ב-Ontopo, ב-Tabit או במערכת אחרת"
   },
   "contact_cta": {
-    "card_whatsapp_order": "הזמנה בוואטסאפ",
-    "card_order_website": "הזמנה באתר העסק",
     "whatsapp": "שליחת הודעה בוואטסאפ",
     "phone": "התקשרו",
     "website": "לאתר של העסק",
