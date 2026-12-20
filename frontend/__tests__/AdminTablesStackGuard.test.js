@@ -5,17 +5,22 @@ import path from "node:path";
 // MEH-2426: at 375 the admin tables either clipped their actions column behind
 // `overflow-hidden` (/admin/experiences — approve/reject at x < 0, no way to
 // reach them) or pushed it behind a sideways scroll. The fix is one shared
-// rule: a table under /admin carries `.table-stack` (globals.css), which turns
-// each row into a card below md. This guard reads every admin source file and
-// fails when a <table> is added without it, so the next queue cannot regress
-// the phone silently.
+// rule in globals.css that turns each row into a card below md.
 //
-// AdminProducersTable is the one sanctioned exception, by decision (MEH-2070):
-// it drops four triage columns on mobile and keeps a 3-column table, measured
-// on-screen at 375 in that ticket and again here.
+// MEH-3531: that rule is now the DEFAULT for every <table> under the admin
+// shell (`[data-admin-root]` on AdminLayoutClient's root), so a new admin
+// table needs no class and there is no per-file list to keep. A table opts
+// out with `.table-keep` (AdminProducersTable, MEH-2070: it drops four triage
+// columns on mobile and keeps a 3-column table). What stays here is what the
+// CSS cannot do: every column has a label for its card line, and no wrapper
+// clips a table.
 
 const ADMIN_DIR = path.join(__dirname, "..", "app", "[locale]", "admin");
-const EXCEPTIONS = new Set(["producers/AdminProducersTable.jsx"]);
+const FRONTEND = path.join(__dirname, "..");
+// Admin-only components render inside the shell too, so their tables stack.
+const ADMIN_COMPONENTS = path.join(FRONTEND, "components", "admin");
+// The only file allowed to opt out. A new opt-out is a decision, not a class.
+const KEEP_ALLOWED = ["app/[locale]/admin/producers/AdminProducersTable.jsx"];
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -25,9 +30,17 @@ function walk(dir) {
   });
 }
 
-const files = walk(ADMIN_DIR)
-  .map((f) => ({ rel: path.relative(ADMIN_DIR, f).split(path.sep).join("/"), src: fs.readFileSync(f, "utf8") }))
-  .filter((f) => /<table\b/.test(f.src));
+// Comments are stripped before the <table test, so a comment that names a
+// table does not make a file a table file.
+const stripComments = (src) =>
+  src
+    .replaceAll(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("//"))
+    .join("\n");
+const files = [...walk(ADMIN_DIR), ...walk(ADMIN_COMPONENTS)]
+  .map((f) => ({ rel: path.relative(FRONTEND, f).split(path.sep).join("/"), src: fs.readFileSync(f, "utf8") }))
+  .filter((f) => /<table\b/.test(stripComments(f.src)));
 
 const count = (src, re) => (src.match(re) || []).length;
 
@@ -87,23 +100,37 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
   it("the scan found the admin tables at all (a dead glob would pass every check below)", () => {
     // Ten files carry a <table> today; the floor only has to prove the walk reached them.
     expect(files.length).toBeGreaterThanOrEqual(9);
-    expect(files.map((f) => f.rel)).toContain("experiences/page.js");
+    expect(files.map((f) => f.rel)).toContain("app/[locale]/admin/experiences/page.js");
+    expect(files.map((f) => f.rel)).toContain("components/admin/AdminLiquidity.jsx");
   });
 
-  it("the shared rule exists in globals.css, scoped below md", () => {
-    const css = fs.readFileSync(path.join(__dirname, "..", "app", "globals.css"), "utf8");
-    expect(css).toMatch(/@media \(max-width: 767\.98px\)\s*\{[\s\S]*?\.table-stack tr/);
-    expect(css).toMatch(/\.table-stack td\[data-label\]::before\s*\{[^}]*content:\s*attr\(data-label\)/);
+  it("the shared rule exists in globals.css, scoped below md, and is the admin default", () => {
+    const css = fs.readFileSync(path.join(FRONTEND, "app", "globals.css"), "utf8");
+    const SEL = ':is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"]))';
+    const esc = SEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    expect(css).toMatch(new RegExp(`@media \\(max-width: 767\\.98px\\)\\s*\\{[\\s\\S]*?${esc} tr`));
+    expect(css).toMatch(new RegExp(`${esc} td\\[data-label\\]::before\\s*\\{[^}]*content:\\s*attr\\(data-label\\)`));
+    // The compact variant must keep its own class: a selector that rewrote it
+    // to the :is() above would be invalid CSS and drop silently.
+    expect(css).toMatch(/\n  \.table-stack--compact tr \{/);
+  });
+
+  it("the admin shell's root carries the marker the default hangs on", () => {
+    const shell = fs.readFileSync(path.join(ADMIN_DIR, "AdminLayoutClient.jsx"), "utf8");
+    expect(shell).toMatch(/<div\b[^>]*\bdata-admin-root\b/);
+  });
+
+  it("only the allowed file opts out with .table-keep", () => {
+    const keepers = files.filter((f) => /<table\b[^>]*table-keep/.test(f.src)).map((f) => f.rel);
+    expect(keepers).toEqual(KEEP_ALLOWED);
   });
 
   for (const { rel, src } of files) {
     it(`${rel}: no overflow-hidden wrapper clips a table`, () => {
       expect(clippingWrappers(src)).toEqual([]);
     });
-    if (EXCEPTIONS.has(rel)) continue;
-    it(`${rel}: every <table> is a .table-stack`, () => {
-      for (const tag of src.match(/<table\b[^>]*>/g) || []) expect(tag).toMatch(/table-stack/);
-    });
+    // A file whose tables all opt out with `.table-keep` keeps its own phone layout.
+    if ((src.match(/<table\b[^>]*>/g) || []).every((tag) => /table-keep/.test(tag))) continue;
     it(`${rel}: every column but the row's title has a labelled cell`, () => {
       expect(unlabelledColumns(src)).toBe(0);
     });
