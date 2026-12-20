@@ -374,6 +374,18 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "the owner's conversation with her assistant",
         ),
     ),
+    # MEH-2109: her press under a change the assistant prepared. `tool` is a
+    # tool name from a fixed list and `confirm_token` a signed token. The text
+    # in `arguments` is saved only through the dashboard's own saves
+    # (mcp_owner_page_writes and its siblings), which run the same AI review as
+    # PUT /producers/me and the product routes.
+    "POST /chat/owner/confirm": (
+        d(
+            "not_content",
+            "arguments confirm_token tool",
+            "a tool name from a fixed list and a signed token; the text in arguments is checked by the dashboard save it runs (same AI review as PUT /producers/me)",
+        ),
+    ),
     "POST /chat": (
         d("private", "messages.content", "a visitor's conversation with the site chat"),
     ),
