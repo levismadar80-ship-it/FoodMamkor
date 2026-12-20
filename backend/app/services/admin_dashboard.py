@@ -44,7 +44,10 @@ from app.models.models import (
 
 from app.services import agent_usage
 from app.services.analytics import israel_day_of, server_health, unique_views_count
-from app.services.producer_listing import is_business  # MEH-2459
+from app.services.producer_listing import (  # MEH-2459
+    is_business,
+    not_test_producer,
+)
 from app.services.whatsapp import undelivered_predicate
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
@@ -222,16 +225,18 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
     """Orders customers sent through the site in the last SITE_ORDERS_DAYS.
 
     Only `source == "site"` (an order the business typed in itself is not one
-    the site brought), only to live businesses (`is_business()`, so a seeded
-    test business is out). Split by where each order stands now: handed to
+    the site brought), and never to a seeded test business. Split by where each order stands now: handed to
     the customer, still open, or not done (declined, cancelled, expired, no
-    show). `via_ai` counts the ones sent through an AI app (`via_app`).
+    show). A business paused or hidden since still counts. `via_ai` counts the ones sent through an AI app (`via_app`).
     """
     rows = (
         db.query(ProductOrder.status, ProductOrder.producer_id, ProductOrder.via_app)
         .join(Producer, Producer.id == ProductOrder.producer_id)
         .filter(
-            is_business(),
+            # Not is_business(): a business paused since still had a real
+            # order (rule-5a review 20/12). Only test businesses are out.
+            Producer.kind == "producer",
+            not_test_producer(),
             ProductOrder.source == "site",
             ProductOrder.created_at >= now - timedelta(days=SITE_ORDERS_DAYS),
         )

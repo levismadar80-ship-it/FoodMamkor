@@ -8,6 +8,8 @@ by where each stands now. Behaviour only: rows in, GET /admin/analytics out.
 from datetime import timedelta
 
 from app.models import ProductOrder
+from app.models.product_orders import PRODUCT_ORDER_STATUSES
+from app.services import admin_dashboard
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -57,22 +59,35 @@ def test_orders_are_split_by_where_they_stand_and_others_are_left_out(client, db
     dairy = make_producer(db, name="מחלבת הגליל")
     test_shop = make_producer(db, name="עסק לבדיקה")
     test_shop.is_test = True
-    pending = make_producer(db, name="ממתין לאישור", status="pending")
+    paused = make_producer(db, name="מושהה מאז", status="inactive")
     _order(db, bakery, "handed")
     _order(db, bakery, "confirmed", via_app="Claude")
     _order(db, dairy, "declined")
     _order(db, dairy, "no_show")
-    # Not through the site, too old, a test business, a business not live.
+    # Not through the site, too old, a test business.
     _order(db, dairy, "handed", source="owner")
     _order(db, bakery, "handed", days_ago=31)
     _order(db, test_shop, "handed")
-    _order(db, pending, "handed")
+    # A business paused since the order still had a real order.
+    _order(db, paused, "handed")
     assert _card(client, db) == {
         "days": 30,
-        "total": 4,
-        "businesses": 2,
-        "handed": 1,
+        "total": 5,
+        "businesses": 3,
+        "handed": 2,
         "open": 1,
         "not_done": 2,
         "via_ai": 1,
     }
+
+
+def test_every_order_status_is_in_exactly_one_bucket():
+    # Rule-5a review 20/12: a new status would count in `total` and in no
+    # bucket, and nothing would fail.
+    buckets = (
+        admin_dashboard._HANDED,
+        admin_dashboard._OPEN,
+        admin_dashboard._NOT_DONE,
+    )
+    flat = [s for bucket in buckets for s in bucket]
+    assert sorted(flat) == sorted(PRODUCT_ORDER_STATUSES)
