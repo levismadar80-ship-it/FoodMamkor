@@ -33874,6 +33874,18 @@
       },
       "SocialPostOut": {
         "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
           "caption": {
             "title": "Caption",
             "type": "string"
@@ -34003,6 +34015,11 @@
               }
             ],
             "title": "Published Via"
+          },
+          "publisher_on": {
+            "default": false,
+            "title": "Publisher On",
+            "type": "boolean"
           },
           "scheduled_for": {
             "format": "date-time",
@@ -43148,6 +43165,55 @@
           }
         ],
         "summary": "List Social Posts",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/social-posts/{post_id}/approve": {
+      "post": {
+        "description": "Sapir's tap (16/12): the site publishes this post at its slot through\nMeta (services/social_publisher.py). Only a queued post; approving twice\nkeeps the first time.",
+        "operationId": "approve_social_post_admin_social_posts__post_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialPostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Approve Social Post",
         "tags": [
           "admin"
         ]
