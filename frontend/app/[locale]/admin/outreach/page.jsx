@@ -318,11 +318,11 @@ export default function AdminOutreachPage() {
                           {lead.suggested_by_name || "—"}
                           {lead.suggested_by_email && (
                             <ExternalLink
-                              dir="ltr"
                               href={`mailto:${lead.suggested_by_email}`}
                               className="ms-2 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                             >
-                              {lead.suggested_by_email}
+                              {/* dir="ltr" on the address alone, so ms-2 stays the gap after the name (MEH-4605). */}
+                              <bdi dir="ltr">{lead.suggested_by_email}</bdi>
                             </ExternalLink>
                           )}
                         </p>
