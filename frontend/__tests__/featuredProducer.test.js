@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { selectFeaturedProducer } from "@/lib/featured-producer";
+import { israelWeekNumber, selectFeaturedProducer } from "@/lib/featured-producer";
 
 // MEH-542: §10 "Meet a Producer" data source. Guards the recommended →
 // editorial-object mapping and the no-recommended → null self-hide path.
@@ -34,9 +34,54 @@ describe("selectFeaturedProducer", () => {
     expect(result).not.toHaveProperty("attribution");
   });
 
-  it("returns null when no producer is recommended", () => {
-    const plain = { ...recommended, is_recommended: false };
+  it("returns null when nothing is recommended and no business has a photo", () => {
+    const plain = { ...recommended, is_recommended: false, images: [] };
     expect(selectFeaturedProducer([plain])).toBeNull();
+  });
+
+  // MEH-4406: no editor's pick → the block still shows a business, a
+  // different one each Israel week, whatever order the rows loaded in.
+  describe("weekly rotation without a recommended business", () => {
+    const rows = ["c", "a", "b"].map((id) => ({
+      ...recommended,
+      id,
+      slug: id,
+      is_recommended: false,
+      short_description: `Pick ${id}`,
+    }));
+    const sunday = new Date("2026-12-20T10:00:00Z"); // Sunday in Israel
+    const nextSunday = new Date("2026-12-27T10:00:00Z");
+
+    it("shows a business with a photo when none is recommended", () => {
+      expect(selectFeaturedProducer(rows, sunday)).not.toBeNull();
+    });
+
+    it("picks the same business whatever the load order", () => {
+      const reversed = [...rows].reverse();
+      expect(selectFeaturedProducer(reversed, sunday).href).toBe(selectFeaturedProducer(rows, sunday).href);
+    });
+
+    it("moves to another business the next week", () => {
+      expect(selectFeaturedProducer(rows, nextSunday).href).not.toBe(selectFeaturedProducer(rows, sunday).href);
+    });
+
+    it("keeps one business all week, Sunday to Saturday in Israel", () => {
+      // Saturday 23:30 Israel = 21:30 UTC, still the same week.
+      const saturdayNight = new Date("2026-12-26T21:30:00Z");
+      expect(selectFeaturedProducer(rows, saturdayNight).href).toBe(selectFeaturedProducer(rows, sunday).href);
+      expect(israelWeekNumber(saturdayNight)).toBe(israelWeekNumber(sunday));
+      expect(israelWeekNumber(nextSunday)).toBe(israelWeekNumber(sunday) + 1);
+    });
+
+    it("skips businesses without a photo", () => {
+      const noPhoto = rows.map((row) => (row.id === "a" ? row : { ...row, images: [] }));
+      expect(selectFeaturedProducer(noPhoto, sunday).href).toBe("/a");
+    });
+
+    it("a recommended business still wins over the rotation", () => {
+      const picked = { ...rows[0], id: "z", slug: "z", is_recommended: true, short_description: "Editors" };
+      expect(selectFeaturedProducer([...rows, picked], sunday).href).toBe("/z");
+    });
   });
 
   it("returns null when the recommended producer has no usable short_description", () => {

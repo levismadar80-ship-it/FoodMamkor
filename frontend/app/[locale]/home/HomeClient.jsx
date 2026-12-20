@@ -213,7 +213,8 @@ export default function HomeClient({
       <HomepageMiniMapLazy />
 
       {/* «הכירו את…» (MEH-542, MEH-2441 Sapir 27/10: under the businesses):
-          the first recommended business with a usable short description; none
+          the newest recommended business with a usable short description, or
+          (MEH-4406) a weekly rotation of businesses with one and a photo; none
           → the section hides. No fictional content ever ships. */}
       <HomeFeaturedProducer featured={featuredProducer} />
 
