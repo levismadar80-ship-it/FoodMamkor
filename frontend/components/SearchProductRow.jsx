@@ -9,7 +9,7 @@
  *           tap when nothing needs choosing; otherwise it opens the business
  *           page, where she picks a size or option.
  * Touches:  GET /search/products; the browser's saved cart of one business
- *           (lib/search-cart.js).
+ *           (addToSavedCart in lib/order-cart-saved.js).
  * Does NOT: list every product (8 at most, 2 per business: a magazine row,
  *           not an endless product grid), count down anything, or send an
  *           order. The cart lives on the business page (lib/use-order-cart.js).

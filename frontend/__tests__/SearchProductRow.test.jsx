@@ -8,7 +8,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import SearchProductRow from "@/components/SearchProductRow";
-import { MAX_QTY_PER_ITEM } from "@/lib/order-cart";
+import { MAX_LINES, MAX_QTY_PER_ITEM } from "@/lib/order-cart";
 
 vi.mock("@/i18n/navigation", async () => {
   const { default: NextLink } = await import("next/link");
@@ -125,6 +125,18 @@ describe("SearchProductRow", () => {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
     expect(screen.getByTestId("search-product-add").textContent).toContain(T.add);
+  });
+
+  it("a cart with no free line refuses a new product, and says so", async () => {
+    const picks = Object.fromEntries(Array.from({ length: MAX_LINES }, (_, i) => [`line-${i}`, 1]));
+    localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify({ picks, at: Date.now() }));
+    renderRow([card()]);
+    fireEvent.click(await screen.findByTestId("search-product-add"));
+    expect(storedCart(FARM).picks).toEqual(picks);
+    expect(showToast.success).not.toHaveBeenCalled();
+    expect(showToast.info).toHaveBeenCalledWith("הסל של חוות הגדי כבר מלא. אפשר לעדכן אותו בעמוד העסק.", {
+      action: { label: T.to_cart, href: "/havat-hagdi" },
+    });
   });
 
   it("a product that needs a choice has no add button, only the link to the business", async () => {
