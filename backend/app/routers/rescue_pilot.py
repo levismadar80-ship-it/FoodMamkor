@@ -23,6 +23,7 @@ from app.models.models import ProducerLocation, User
 from app.rate_limit import limiter
 from app.routers import rescue as rescue_routes
 from app.schemas.rescue import RescuePilotLocationsOut
+from app.api_errors import api_error_detail
 
 router = APIRouter(tags=["rescue"])
 
@@ -47,7 +48,8 @@ def my_pilot_locations(
     """The caller's own pickup points whose town is in RESCUE_BAGS_CITIES."""
     if not current_user.producer_id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
         )
     rows = (
         db.query(ProducerLocation.id, ProducerLocation.city)

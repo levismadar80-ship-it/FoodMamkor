@@ -199,6 +199,7 @@ class TestPublish:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
+        assert r.json()["detail"]["code"] == "rescue_pickup_point_needs_address"
         assert "מדויקת" in detail_text(r.json()["detail"])
 
     def test_another_business_cannot_publish_on_this_point(
@@ -396,7 +397,10 @@ class TestHandOver:
         assert again.status_code == 409
         # The 409 names the time, so a repeated tap at the counter is answered
         # with "already done at HH:MM" rather than a bare conflict.
-        assert "כבר נמסר" in detail_text(again.json()["detail"])
+        detail = again.json()["detail"]
+        assert detail["code"] == "rescue_already_handed_at"
+        assert detail["params"]["handed_at"]
+        assert "כבר נמסר" in detail_text(detail)
 
     def test_a_stranger_cannot_mark_a_bag_handed(self, client, db, shop, rescue_on):
         _, buyer, order = self._reserved(client, db, shop, email="notowner@example.com")
@@ -710,6 +714,7 @@ class TestNoShowBlock:
             headers=auth_header(buyer),
         )
         assert r.status_code == 422
+        assert r.json()["detail"]["code"] == "rescue_two_uncollected_blocked"
         assert detail_text(r.json()["detail"]) == "שני סלים לא נאספו, ולכן אי אפשר לשריין סלים חדשים כרגע. כתבו לנו"
 
     def test_two_no_shows_outside_the_window_do_not_block(
@@ -862,6 +867,7 @@ class TestPublicList:
             headers=auth_header(buyer),
         )
         assert r.status_code == 409, r.text
+        assert r.json()["detail"]["code"] == "rescue_pickup_time_passed"
         assert detail_text(r.json()["detail"]) == "זמן האיסוף חלף"
 
         late.pickup_end = now + timedelta(minutes=20)
