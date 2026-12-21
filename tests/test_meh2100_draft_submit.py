@@ -257,6 +257,7 @@ def test_no_creation_site_writes_a_queue_status():
         # MEH-3293: the registration creation sites moved out of auth.py.
         # MEH-3531 step 5: both branches of the signup route call one
         # builder, create_registered_producer, which writes the draft.
+        root / "backend" / "app" / "services" / "producer_signup.py",
         root / "backend" / "app" / "services" / "producer_queries.py",
         # The route itself must not grow a second construction with a queue
         # status (its draft assertion is skipped below: it builds none).
@@ -277,7 +278,7 @@ def test_no_creation_site_writes_a_queue_status():
         assert 'status="pending_whatsapp"' not in body, (
             f"{path.name} creates a status removed in MEH-2124"
         )
-        if path.name == "producer_queries.py":
+        if path.name == "producer_signup.py":
             assert 'status="draft"' in body, f"{path.name} lost its draft write"
 
 

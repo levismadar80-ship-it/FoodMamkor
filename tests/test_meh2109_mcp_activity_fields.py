@@ -44,14 +44,10 @@ def test_event_says_how_to_sign_up(client, db):
     assert rows["שוק חורף"]["sign_up"] == {
         "method": "external_url",
         "url": "https://tickets.example.com/winter",
-        "phone": None,
     }
     # The default: the event's own page carries the form, so no extra link.
-    assert rows["שוק אביב"]["sign_up"] == {
-        "method": "site_form",
-        "url": None,
-        "phone": None,
-    }
+    # Null url and phone fields are dropped from read-only tool answers (_compact, MEH-2109).
+    assert rows["שוק אביב"]["sign_up"] == {"method": "site_form"}
 
 
 def test_experience_gives_minimum_place_kind_and_sign_up(client, db):
@@ -69,9 +65,7 @@ def test_experience_gives_minimum_place_kind_and_sign_up(client, db):
 
     assert row["min_participants"] == 4
     assert row["place_kind"] == "public"
-    # The page's WhatsApp button dials the host business; the agent gets it too.
-    assert row["sign_up"]["method"] == "whatsapp"
-    assert row["sign_up"]["url"] is None
+    assert row["sign_up"] == {"method": "whatsapp"}  # null url dropped (_compact)
 
 
 def test_group_buy_gives_allergens_pickup_and_delivery_notes(client, db):
@@ -145,7 +139,7 @@ def test_whatsapp_or_phone_sign_up_gives_the_business_number(client, db):
     assert rows["מסיק"]["sign_up"]["phone"] == "0501234567"
     assert rows["סיור"]["sign_up"]["phone"] == "0501234567"
     # The on-site form needs no number; the page shows none there either.
-    assert rows["טעימה"]["sign_up"]["phone"] is None
+    assert "phone" not in rows["טעימה"]["sign_up"]
 
 
 @pytest.mark.parametrize("kind", ["events", "experiences"])
@@ -209,8 +203,7 @@ def test_signup_phone_follows_public_action(
     assert row["spots_left"] == (0 if full else 1)
     assert row["sign_up"] == {
         "method": expected_method,
-        "url": None,
-        "phone": expected_phone,
+        **({"phone": expected_phone} if expected_phone is not None else {}),
     }
 
 
@@ -243,14 +236,10 @@ def test_full_or_unusable_signup_gives_no_contact(client, db):
     # The page shows "full", not the ticket link, for a full off-site event.
     assert rows["אירוע מלא"]["sign_up"] == {
         "method": "external_url",
-        "url": None,
-        "phone": None,
     }
     # Too few digits to call: the page shows no number, nor does the agent.
     assert rows["סיור טלפוני"]["sign_up"] == {
         "method": "phone",
-        "url": None,
-        "phone": None,
     }
 
 
@@ -301,8 +290,8 @@ def test_group_buy_gives_price_tiers_and_the_next_one(client, db):
     # Nobody joined yet: ten more units bring the first step.
     assert tiered["next_tier"] == {"units_needed": 10, "price": 80.0}
     plain = rows["קמח בלי מדרגות"]
-    assert plain["price_tiers"] is None
-    assert plain["next_tier"] is None
+    assert "price_tiers" not in plain
+    assert "next_tier" not in plain
 
 
 def test_recipe_names_the_products_its_page_links(client, db):
