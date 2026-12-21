@@ -3894,6 +3894,22 @@ GET    /register/producer/prefill/{token}   public (the token is the credential)
                                  404 «תוקף האסימון פג» expired. (MEH-1724) A signup that used the token
                                  burns it, so the lookup then answers the unknown-token 404 (MEH-4105).
 
+POST   /register/producer/import/scan   public, 6/hour + 20/day per IP (MEH-297 + MEH-3457). Body
+                                 {url (3–500), owner_confirmed}. Reads the business's own site with
+                                 `scan_site` (no Instagram, Wolt or Facebook) and, for a Shopify or
+                                 WooCommerce store, its public product list (`services/store_products.py`,
+                                 text and price only, ≤ 100 rows). 200 → {ok, reason, url, name, phone,
+                                 city, address, description, instagram, facebook, opening_hours[], products[]}
+                                 (rows in the MenuImport shape). Nothing is saved. owner_confirmed false →
+                                 422 `signup_import_not_confirmed`; the tick is logged (kind + link, no IP).
+
+POST   /register/producer/import/read   public, 4/hour + 8/day per IP, and 40 reads a day for the whole
+                                 site (`ai_budget` share «signup-menu») → 503 `signup_import_unavailable`
+                                 when spent. Multipart `files` (the MenuImport rules: 1–5, magic bytes,
+                                 size caps → 413/415) + `owner_confirmed`. 200 → MenuReadOut {rows}.
+                                 Nothing is saved, the files are not kept. The rows wait in the browser
+                                 (`mehamakor.signup_import`) for the owner's review on the dashboard.
+
 GET    /admin/producers/{producer_id}/google-place-candidates?q=   admin, 30/min. Up to 3 Google Place
                                  candidates, searched by the business's name + city, or by `q` (≤120)
                                  when the admin typed one (MEH-2602). 200 {"candidates": [...]}.

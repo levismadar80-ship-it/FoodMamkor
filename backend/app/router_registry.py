@@ -85,6 +85,7 @@ from app.routers import (
     producer_google_profile,
     product_describe,
     menu_import,
+    signup_import,
     page_fill,
     form_fill,
     product_order_business,
@@ -134,6 +135,7 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(producer_me_order_destinations.public_router)
     app.include_router(producer_me_weekly_summary.router)  # MEH-3212
     app.include_router(menu_import.router)  # MEH-3430: /producers/me/menu-import
+    app.include_router(signup_import.router)  # MEH-297: /register/producer/import
     # MEH-3479: owner + admin «הצעת תיאור» (no /producers/me prefix on the router)
     app.include_router(product_describe.router)
     # MEH-3480: owner «הצעת תשובה» to a review (/reviews/{id}/reply/suggest),

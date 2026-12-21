@@ -3076,6 +3076,29 @@
         "title": "Body_owner_product_photo_chat_owner_product_photo_post",
         "type": "object"
       },
+      "Body_read_for_signup_register_producer_import_read_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "format": "binary",
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "owner_confirmed": {
+            "default": false,
+            "title": "Owner Confirmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "Body_read_for_signup_register_producer_import_read_post",
+        "type": "object"
+      },
       "Body_read_my_menu_producers_me_menu_import_read_post": {
         "properties": {
           "files": {
@@ -33909,6 +33932,148 @@
         "title": "SheetConnectionCreate",
         "type": "object"
       },
+      "SignupScanIn": {
+        "properties": {
+          "owner_confirmed": {
+            "title": "Owner Confirmed",
+            "type": "boolean"
+          },
+          "url": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "owner_confirmed"
+        ],
+        "title": "SignupScanIn",
+        "type": "object"
+      },
+      "SignupScanOut": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "opening_hours": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 14,
+            "title": "Opening Hours",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/MenuRow"
+            },
+            "maxItems": 100,
+            "title": "Products",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "url"
+        ],
+        "title": "SignupScanOut",
+        "type": "object"
+      },
       "SlotAlertIn": {
         "description": "One slot of the menu's `full_slots`: its start and place.",
         "properties": {
@@ -57576,6 +57741,88 @@
         "summary": "List In Season Recipes",
         "tags": [
           "producer-recipes"
+        ]
+      }
+    },
+    "/register/producer/import/read": {
+      "post": {
+        "operationId": "read_for_signup_register_producer_import_read_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_for_signup_register_producer_import_read_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuReadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read For Signup",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/register/producer/import/scan": {
+      "post": {
+        "operationId": "scan_for_signup_register_producer_import_scan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupScanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupScanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scan For Signup",
+        "tags": [
+          "auth"
         ]
       }
     },

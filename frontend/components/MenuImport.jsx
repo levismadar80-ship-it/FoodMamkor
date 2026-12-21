@@ -17,7 +17,9 @@
  *           lib/menu-image.js.
  * History:  MEH-3430 (creation); MEH-3902 (`initialRows`: the dashboard
  *           assistant hands rows it read from the owner's chat text straight
- *           to the same review).
+ *           to the same review); MEH-297 (`onClosed`: the rows a new owner
+ *           imported at signup are dropped from her browser once she
+ *           publishes or cancels them).
  */
 
 import { useRef, useState } from "react";
@@ -105,9 +107,10 @@ async function buildForm(files) {
  * review in progress stays — closing it would drop rows the owner paid a read
  * for (review 18/11).
  * `initialRows`: rows already read (MenuRow shape) — open in review.
- * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null }} props
+ * `onClosed`: the review ended (published or cancelled).
+ * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null, onClosed?: () => void }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, onClosed = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -151,6 +154,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       MenuPublishOut.safeParse(res.data);
       setRows([]);
       setPhase("idle");
+      onClosed?.();
       onPublished();
     } catch (err) {
       // Not the read line: the rows are still here, the save is what failed.
@@ -197,7 +201,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
             disabled={rows.length === 0 || overCap || missingPrice || phase === "publishing"}>
             {t("publish", { count: rows.length })}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => { setRows([]); setError(""); setPhase("idle"); }}>
+          <Button type="button" variant="ghost" onClick={() => { setRows([]); setError(""); setPhase("idle"); onClosed?.(); }}>
             {tp("cancel_edit_cta")}
           </Button>
         </div>

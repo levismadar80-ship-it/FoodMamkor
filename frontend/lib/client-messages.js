@@ -328,7 +328,7 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header search carries «איפה אתם?» on home after scroll,
   // and the header sits above the route's provider.
   home: ["hero.search_area_label", "location", "search"],
-  join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "guide_link"],
+  join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],
   terms: ["sections.pricing"],
 };

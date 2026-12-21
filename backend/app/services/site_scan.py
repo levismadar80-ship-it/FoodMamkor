@@ -24,6 +24,8 @@ History:  MEH-297 (creation, 14/12/2026). extruct was the plan; its install
           needs a pyproject.toml edit, so the JSON-LD and OpenGraph reading is
           done with the standard library (html.parser + json), which covers
           what Wix, Shopify and WooCommerce emit. Microdata/RDFa are not read.
+          MEH-3457 (21/12/2026): `platform` (shopify / woocommerce) for the
+          signup import's store product list.
 """
 
 from __future__ import annotations
@@ -57,6 +59,11 @@ _BUSINESS_TYPES = {
 }  # fmt: skip
 _ORG_TYPES = {"organization", "corporation"}
 _PRODUCT_TYPES = {"product", "menuitem", "individualproduct", "productmodel"}
+# MEH-3457: what a Shopify or WooCommerce page prints on every page.
+_PLATFORM_MARKS = (
+    ("shopify", ("cdn.shopify.com", "shopify.theme")),
+    ("woocommerce", ("wp-content/plugins/woocommerce", "woocommerce-page")),
+)
 _DAY_NAMES = {
     "mo": "Monday", "tu": "Tuesday", "we": "Wednesday", "th": "Thursday",
     "fr": "Friday", "sa": "Saturday", "su": "Sunday",
@@ -162,7 +169,7 @@ def _ld_text(value: Any, cap: int) -> str | None:
 @dataclass
 class Found:
     value: Any
-    source: str  # "json-ld" · "opengraph" · "meta" · "link" · "title"
+    source: str  # "json-ld" · "opengraph" · "meta" · "link" · "title" · "page"
 
 
 @dataclass
@@ -454,6 +461,14 @@ def read_html(url: str, html: str) -> SiteScan:
     for link in reader.links:
         _read_link(scan, link, "link")
     scan.put("products", _ld_products(nodes), "json-ld")
+    # MEH-3457: which store builder made the page, so a caller can ask that
+    # builder's own product list (services/store_products.py). Marks the
+    # builders print on every page; a site that names none is "".
+    lower = html.lower()
+    for platform, marks in _PLATFORM_MARKS:
+        if any(m in lower for m in marks):
+            scan.put("platform", platform, "page")
+            break
     if "/" in (website_key(url) or ""):
         # MEH-297: on an ordering platform where the business is the path
         # (mypips.app/sandraperot), the title and meta description are the
