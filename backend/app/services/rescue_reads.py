@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.schemas.payment_link import prepay_link
 from app.data.cities import canonical_city
+from app.models.utc_datetime import as_utc
 from app.models.models import (
     Producer,
     ProducerLocation,
@@ -180,26 +181,36 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
             if location.location_precision != "exact":
                 p_lat, p_lng = round(p_lat, 2), round(p_lng, 2)  # = round_coord
             distance = round(haversine_km(lat, lng, p_lat, p_lng), 2)
-        out.append(
-            _public_row(
-                offer,
-                location,
-                producer,
-                typical.get(producer.id) or ([], None),
-                distance,
-            )
+        row = _public_row(
+            offer,
+            location,
+            producer,
+            typical.get(producer.id) or ([], None),
+            distance,
         )
+        # The pickup pin, by the bag page's rule (exact point only). The list
+        # route's schema has no lat/lng and drops them; the MCP map reads them.
+        row["lat"], row["lng"] = _exact_pin(location)
+        out.append(row)
     return out
+
+
+def _exact_pin(location: ProducerLocation) -> tuple[Any, Any]:
+    """The pickup point, only when it is exact (MEH-829: an approximate
+    point's coordinates never leave the API)."""
+    if location.location_precision != "exact":
+        return None, None
+    return location.lat, location.lng
 
 
 def kosher_verified(producer: Producer) -> bool:
     """The certificate test of `producer_listing._kosher_condition`, on one
     loaded row: verified by an admin and not past its expiry (legacy rows
-    without an expiry stay valid). Naive UTC, as that condition compares."""
+    without an expiry stay valid). Aware UTC (MEH-4443 C3)."""
     if producer.kashrut_verified_at is None:
         return False
     expires: datetime | None = producer.kashrut_expires_at  # type: ignore[assignment]
-    return expires is None or expires > utc_now()
+    return expires is None or as_utc(expires) > utc_now()
 
 
 def _public_row(
@@ -264,8 +275,12 @@ def _public_row(
 
 
 def _item_product(offer: RescueOffer) -> Any:
-    """The item's product, or None (a bag, a free-typed item, a deleted one)."""
-    return offer.product if offer.product_id else None
+    """The item's product, or None (a bag, a free-typed item, a deleted one,
+    or one the admin hid since, MEH-3926)."""
+    product = offer.product if offer.product_id else None
+    if product is not None and product.hidden_by_admin_at is not None:
+        return None
+    return product
 
 
 def _allergens(offer: RescueOffer, typical: tuple[Any, Any]) -> Any:
@@ -332,8 +347,7 @@ def offer_detail(
     # business can switch the point to approximate later; then the pin is not
     # sent (MEH-829: an approximate point's coordinates never leave the API).
     exact = location.location_precision == "exact"
-    out["lat"] = location.lat if exact else None
-    out["lng"] = location.lng if exact else None
+    out["lat"], out["lng"] = _exact_pin(location)
     # MEH-3593: the point's own; withheld with the pin on an approximate point.
     out["pickup_note"] = location.pickup_note if exact else None
     out["producer"]["short_description"] = (

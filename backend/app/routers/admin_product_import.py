@@ -33,6 +33,7 @@ from app.schemas.catalog import (
 from app.services.catalog_platform import detect_platform
 from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.services.product_import import import_drafts
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-import"])
 logger = logging.getLogger(__name__)
@@ -41,7 +42,10 @@ logger = logging.getLogger(__name__)
 def _require_producer_row(db: Session, producer_id: UUID) -> Producer:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
+        )
     return producer
 
 
@@ -154,7 +158,10 @@ def admin_delete_product_draft(
         .first()
     )
     if draft is None:
-        raise HTTPException(status_code=404, detail="טיוטה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("admin_import_draft_not_found", "טיוטה לא נמצאה"),
+        )
     db.delete(draft)
     db.commit()
     logger.info(

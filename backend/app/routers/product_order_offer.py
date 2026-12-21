@@ -47,6 +47,7 @@ from app.routers.product_orders import (
     require_product_orders_enabled,
 )
 from app.schemas.product_order_offer import (
+    BULK_FIELDS,
     MyProductsOrderingOut,
     OrderMenuOut,
     PrepListOut,
@@ -247,6 +248,7 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "contains_alcohol": p.contains_alcohol,
             "daily_limit": p.daily_limit,
             "lead_days": p.lead_days,
+            "ships": bool(p.ships) and not p.contains_alcohol,  # MEH-4293
             "variants": p.variants,
         }
         for p in rows
@@ -283,9 +285,7 @@ def patch_products_ordering(
     )
     if len(products) != len(wanted):
         raise _product_not_found()
-    fields = body.model_dump(
-        include={"is_orderable", "in_stock", "lead_days"}, exclude_unset=True
-    )
+    fields = body.model_dump(include=set(BULK_FIELDS), exclude_unset=True)
     needs_price: list[Any] = []
     for product in products:
         change = dict(fields)
@@ -294,6 +294,9 @@ def patch_products_ordering(
             needs_price.append(product.id)
         for field, value in change.items():
             setattr(product, field, value)
+        # MEH-4293: alcohol never ships (no age check at the door).
+        if product.contains_alcohol:
+            setattr(product, "ships", False)
     db.commit()
     # MEH-4000 follow-up: back in stock on an open menu → the waiting buyers.
     # Only a change that can put a product back on the menu can owe them.
@@ -332,7 +335,7 @@ def put_product_ordering(
         raise _product_not_found()
     if body.is_orderable and product.price_min is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=ORDERABLE_NEEDS_PRICE_DETAIL,
         )
     # MEH-2936: exclude_unset — an omitted price_unit keeps the stored one.
@@ -341,6 +344,9 @@ def put_product_ordering(
     fields.pop("variant_limits", None)
     for field, value in fields.items():
         setattr(product, field, value)
+    # MEH-4293: alcohol never ships (no age check at the door).
+    if product.contains_alcohol:
+        setattr(product, "ships", False)
     db.commit()
     db.refresh(product)
     # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.

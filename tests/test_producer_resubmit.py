@@ -24,6 +24,7 @@ from conftest import auth_header, make_producer, make_submit_ready_producer, mak
 
 from app.constants import MAX_PRODUCER_RESUBMISSIONS
 from app.models.models import Producer
+from app.api_errors import detail_text
 
 REVIEW = "/producers/me/request-review"
 
@@ -189,7 +190,7 @@ class TestResubmitFromRejected:
         limiter._storage.reset()
         fourth = client.post(REVIEW, headers=headers)
         assert fourth.status_code == 409
-        assert fourth.json()["detail"] == "הגעתן למספר השליחות המקסימלי — צרו איתנו קשר"
+        assert detail_text(fourth.json()["detail"]) == "הגעתם למספר השליחות המקסימלי — צרו איתנו קשר"
         row = _fresh(db, producer)
         assert row.status == "rejected"
         assert row.resubmission_count == MAX_PRODUCER_RESUBMISSIONS
@@ -238,7 +239,7 @@ class TestResubmitFromRejected:
         db.commit()
         resp = client.post(REVIEW, headers=auth_header(user))
         assert resp.status_code == 409
-        assert "המקסימלי" in resp.json()["detail"]
+        assert "המקסימלי" in detail_text(resp.json()["detail"])
 
     @pytest.mark.parametrize("status", ["approved", "inactive", "draft"])
     def test_other_statuses_stay_409(self, client, db, status):

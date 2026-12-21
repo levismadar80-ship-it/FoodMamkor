@@ -49,10 +49,11 @@ describe("AdminLiquidity", () => {
     const rows = await screen.findAllByTestId("liquidity-row");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent("משק פנחס");
-    expect(rows[0]).toHaveTextContent("12 (5)");
-    expect(rows[0]).toHaveTextContent("3 (1)");
+    expect(rows[0]).toHaveTextContent("12 שבוע קודם: 5");
+    expect(rows[0]).toHaveTextContent("3 שבוע קודם: 1");
+    expect(rows[0]).not.toHaveTextContent("(");
     expect(within(rows[0]).getByText(copy.liquidity_owner_no)).toBeInTheDocument();
-    expect(screen.getByTestId("liquidity-summary")).toHaveTextContent("3 פניות השבוע (1 בשבוע שלפני) · 0 בתי עסק בלי אף פנייה · 1 בלי חשבון בעלים");
+    expect(screen.getByTestId("liquidity-summary")).toHaveTextContent("3 פניות השבוע, 1 בשבוע שלפני · 0 בתי עסק בלי אף פנייה · 1 בלי חשבון בעלים");
   });
 
   it("many businesses keep the server's order and the table stacks on a phone", async () => {
@@ -60,7 +61,8 @@ describe("AdminLiquidity", () => {
     mount();
     const rows = await screen.findAllByTestId("liquidity-row");
     expect(rows.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["שקט", "עמוס"]);
-    expect(screen.getByRole("table")).toHaveClass("table-stack");
+    // MEH-3531: stacking is the admin shell default; the table must not opt out.
+    expect(screen.getByRole("table")).not.toHaveClass("table-keep");
   });
 
   it("a failed fetch says so instead of loading forever", async () => {

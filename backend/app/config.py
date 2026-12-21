@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     whatsapp_access_token: str = ""
     whatsapp_business_id: str = ""
     whatsapp_api_version: str = "v21.0"
+    # MEH-3327 (Sapir 16/12): the token of the Meta system user «Mehamakor
+    # API», which publishes an approved brand post to our Instagram and
+    # Facebook Page (services/social_publisher.py). Empty = nothing is
+    # published (staging, dev, CI); production only, whatever is set.
+    meta_publish_token: str = ""
     # MEH-2231: a fixed OTP code for a fixed allow-list of TEST phone numbers,
     # so a harness can pass the `phone_verified` submission gate outside
     # production. BOTH empty by default = feature OFF; absence of config is
@@ -183,6 +188,8 @@ class Settings(BaseSettings):
     # (services/semantic_search.py, gemini-embedding-001, free tier). Make it
     # in an AI Studio project WITHOUT billing so it cannot be charged. Empty =
     # the fallback is off and search behaves exactly as before (fail-open).
+    # Also read by services/ai_visibility_runner.py (the AI-visibility test,
+    # Google-grounded answers on the same free tier).
     gemini_api_key: str = ""
 
     # MEH-54: VAPID keys for Web Push notifications. Generate with:
@@ -405,6 +412,13 @@ AI_FAST_MODEL = "claude-haiku-5-5"
 # to the wrong line on a blurred photo without flagging them. A module
 # constant, not a Settings field, for the same reason as AI_FAST_MODEL.
 AI_MENU_MODEL = "claude-opus-5-5"
+
+# MEH-4717: on claude-opus-5-5 thinking cannot be disabled, runs adaptively
+# at effort "medium" by default, and its tokens count toward max_tokens.
+# This floor gives the shorter readers more headroom; it does not prevent
+# every max_tokens stop. Output tokens (including thinking) are billed as
+# used, so requests that run longer can cost more.
+AI_MENU_MIN_MAX_TOKENS = 8000
 
 
 #: A JSON Schema object for structured outputs (MEH-2351).

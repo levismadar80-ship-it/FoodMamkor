@@ -25,6 +25,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from app.allergens import normalize_allergens
+from app.constants import PICKUP_CODE_DIGITS, PICKUP_CODE_PATTERN  # MEH-4443
 from app.limits import MAX_TAG_LIST
 from app.models.models import (
     RESCUE_MAX_QTY_PER_OFFER,
@@ -61,10 +62,9 @@ def _as_utc(value: datetime) -> datetime:
 
 def _to_naive_utc(value: datetime) -> datetime:
     """Input side: whatever offset the caller wrote, store the UTC instant in
-    the naive column, and compare naive with naive (a mixed pair raises)."""
-    if value.tzinfo is None:
-        return value
-    return value.astimezone(timezone.utc).replace(tzinfo=None)
+    the column. MEH-4443 C3: aware UTC now, a naive value taken as UTC, so it
+    compares with `utc_now()` and with every stored instant."""
+    return _as_utc(value)
 
 
 UtcDatetimeOut = Annotated[datetime, AfterValidator(_as_utc)]
@@ -95,7 +95,7 @@ class RescueOfferCreate(BaseModel):
     # business's own products (its regular price becomes the struck price,
     # server-side); `item_name` alone is a free-typed item (no struck price).
     product_id: UUID | None = None
-    item_name: str | None = Field(default=None, max_length=120)
+    item_name: str | None = Field(default=None, max_length=200)  # MEH-4443
     item_description: str | None = Field(default=None, max_length=200)
     item_image_url: str | None = Field(default=None, max_length=500)
     reason: RescueReason | None = None
@@ -184,7 +184,11 @@ class RescueHandedOut(BaseModel):
     id: UUID
     offer_id: UUID
     qty: int
-    pickup_code: str = Field(min_length=4, max_length=4, pattern=r"^[0-9]{4}$")
+    pickup_code: str = Field(
+        min_length=PICKUP_CODE_DIGITS,
+        max_length=PICKUP_CODE_DIGITS,
+        pattern=PICKUP_CODE_PATTERN,
+    )
     status: RescueOrderStatus
     handed_at: UtcDatetimeOut | None = None
     cancelled_at: UtcDatetimeOut | None = None
@@ -206,7 +210,11 @@ class RescueOrderOut(BaseModel):
     offer_id: UUID
     user_id: UUID
     qty: int
-    pickup_code: str = Field(min_length=4, max_length=4, pattern=r"^[0-9]{4}$")
+    pickup_code: str = Field(
+        min_length=PICKUP_CODE_DIGITS,
+        max_length=PICKUP_CODE_DIGITS,
+        pattern=PICKUP_CODE_PATTERN,
+    )
     status: RescueOrderStatus
     handed_at: UtcDatetimeOut | None = None
     cancelled_at: UtcDatetimeOut | None = None

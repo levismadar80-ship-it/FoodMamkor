@@ -33,7 +33,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -46,6 +45,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -91,7 +91,14 @@ PRODUCT_ORDER_STATUSES = (
     "expired",
     "no_show",
 )
-PRODUCT_ORDER_FULFILMENTS = ("pickup", "delivery")
+# MEH-4293 stage 0: a weekly window hands over by pickup or local delivery;
+# an order may also be «משלוח לכל הארץ» (shipping), which has no window of its
+# own (services/product_order_shipping.py makes its dispatch days). Weekly
+# repeats stay window kinds (product_order_repeats CHECK).
+WINDOW_FULFILMENTS = ("pickup", "delivery")
+PRODUCT_ORDER_FULFILMENTS = (*WINDOW_FULFILMENTS, "shipping")
+# MEH-4293: how many business days a parcel travels, as the business states it.
+SHIPPING_TRANSIT_DAYS_MAX = 14
 PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
 # MEH-4200: who wrote the order — the buyer on the site, or the business itself
 # (an order it took by phone, WhatsApp or at the stall). An owner order is
@@ -148,6 +155,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "closed_email",  # to the buyer, by email: the «closed» news (MEH-4066)
     "ready_email",  # to the buyer, by email: the business marked it ready (MEH-4113)
     "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
+    "buyer_cant_come",  # to the business, by email: «לא מסתדר לי» (Sapir 16/12)
 )
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
@@ -230,6 +238,17 @@ class ProducerOrderSettings(Base):
             f"custom_lead_days >= 1 AND custom_lead_days <= {CUSTOM_REQUEST_MAX_LEAD_DAYS}",
             name="producer_order_settings_custom_lead_days_check",
         ),
+        # MEH-4293 stage 0 (revision e5c1a7f3b9d4).
+        CheckConstraint(
+            "(shipping_fee_agorot IS NULL OR shipping_fee_agorot >= 0) AND "
+            "(shipping_free_above_agorot IS NULL OR shipping_free_above_agorot > 0)",
+            name="producer_order_settings_shipping_money_check",
+        ),
+        CheckConstraint(
+            "shipping_transit_days IS NULL OR (shipping_transit_days >= 1 AND "
+            f"shipping_transit_days <= {SHIPPING_TRANSIT_DAYS_MAX})",
+            name="producer_order_settings_shipping_days_check",
+        ),
     )
 
     producer_id = Column(
@@ -294,8 +313,19 @@ class ProducerOrderSettings(Base):
         nullable=False,
         server_default=text(str(CUSTOM_REQUEST_DEFAULT_LEAD_DAYS)),
     )
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    # MEH-4293 stage 0: «משלוח לכל הארץ» by post or courier, for the products
+    # marked `ships`. Offered only while on AND a fee is set (0 = free); the
+    # fee is waived at or above `shipping_free_above_agorot`. Transit days are
+    # what the buyer is told after the parcel leaves. No carrier API: the
+    # business sends it herself (MEH-4293 steps 1-6 are the courier link).
+    shipping_enabled = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    shipping_fee_agorot = Column(Integer, nullable=True)
+    shipping_free_above_agorot = Column(Integer, nullable=True)
+    shipping_transit_days = Column(SmallInteger, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     producer = relationship("Producer")
 
@@ -329,7 +359,7 @@ class ProducerOrderWindow(Base):
             "end_time > start_time", name="producer_order_windows_time_check"
         ),
         CheckConstraint(
-            _check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
+            _check_in("fulfilment", WINDOW_FULFILMENTS),
             name="producer_order_windows_fulfilment_check",
         ),
         # MEH-4157: a pickup window may name a point, a delivery window a
@@ -362,7 +392,7 @@ class ProducerOrderWindow(Base):
         nullable=True,
     )
     zone_name = Column(String(40), nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
 class OrderBuyerColumns:
@@ -388,7 +418,7 @@ class OrderBuyerColumns:
             nullable=True,
         )
 
-    customer_name = Column(String(120), nullable=False)
+    customer_name = Column(String(200), nullable=False)  # MEH-4443: as users.name
     customer_phone = Column(String(20), nullable=False)
     fulfilment = Column(String(10), nullable=False)
 
@@ -502,8 +532,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     # MEH-4180: the place as it read when the order was made («label,
     # address, city», or the zone's name), kept when the point is removed.
     place_label = Column(String(255), nullable=True)
-    slot_start = Column(DateTime, nullable=False)
-    slot_end = Column(DateTime, nullable=False)
+    slot_start = Column(UtcDateTime, nullable=False)
+    slot_end = Column(UtcDateTime, nullable=False)
     # MEH-4012: a day order («השעה בתיאום»). slot_start/end stay the day's
     # span, so the per-day cap, stock and repeats keep matching on them; the
     # hour the business agreed when confirming lives in handover_start/end
@@ -511,8 +541,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     time_coordinated = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    handover_start = Column(DateTime, nullable=True)
-    handover_end = Column(DateTime, nullable=True)
+    handover_start = Column(UtcDateTime, nullable=True)
+    handover_end = Column(UtcDateTime, nullable=True)
     note = Column(Text, nullable=True)
     estimated_total_agorot = Column(Integer, nullable=False)
     final_total_agorot = Column(Integer, nullable=True)
@@ -532,10 +562,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     age_declared = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
-    expires_at = Column(DateTime, nullable=True)
-    confirmed_at = Column(DateTime, nullable=True)
-    handed_at = Column(DateTime, nullable=True)
-    closed_at = Column(DateTime, nullable=True)
+    expires_at = Column(UtcDateTime, nullable=True)
+    confirmed_at = Column(UtcDateTime, nullable=True)
+    handed_at = Column(UtcDateTime, nullable=True)
+    closed_at = Column(UtcDateTime, nullable=True)
     # MEH-3263. `status_token_hash` is sha256 of the token the buyer got once
     # at creation — a guest's only credential for her order, never stored in
     # the clear. `idempotency_key` is chosen by the client per attempt, so a
@@ -545,8 +575,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     delivery_city = Column(String(100), nullable=True)
     # What the business proposed while the order is `change_proposed`: a new
     # slot, a new total, or both, with a note. Cleared when the buyer accepts.
-    proposed_slot_start = Column(DateTime, nullable=True)
-    proposed_slot_end = Column(DateTime, nullable=True)
+    proposed_slot_start = Column(UtcDateTime, nullable=True)
+    proposed_slot_end = Column(UtcDateTime, nullable=True)
     proposed_total_agorot = Column(Integer, nullable=True)
     proposal_note = Column(Text, nullable=True)
     # MEH-4038: the business's private note on this order («אלרגיה לאגוזים»).
@@ -565,7 +595,20 @@ class ProductOrder(OrderBuyerColumns, Base):
     # marked. The business's own record, not a payment: the money goes from
     # the buyer to the business directly (`payment_status`, ADR-042 §5).
     # Written only by services/product_order_paid.py.
-    paid_at = Column(DateTime, nullable=True)
+    paid_at = Column(UtcDateTime, nullable=True)
+    # Sapir 15/12/2026: when the buyer tapped «אני מגיע/ה לאסוף» on the
+    # day-before WhatsApp; NULL = no confirmation. Written once, only by
+    # services/product_order_arrival.py. Not a status: the order stays where
+    # it was, and the business reads it as «אישרו בוואטסאפ שיגיעו לאסוף».
+    arrival_confirmed_at = Column(UtcDateTime, nullable=True)
+    # Sapir 16/12/2026: when a reminder with the buttons (v3 / v4) was
+    # accepted by Meta; NULL = never asked. The card's «עוד לא ענו» reads it.
+    # Written only by services/product_order_outbox.py.
+    arrival_asked_at = Column(UtcDateTime, nullable=True)
+    # Sapir 16/12/2026: when the buyer tapped «לא מסתדר לי» (v4); NULL = never.
+    # Not a cancel: the business is emailed and decides. Written only by
+    # services/product_order_arrival.py.
+    arrival_cant_at = Column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(
@@ -588,8 +631,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
     guests = Column(SmallInteger, nullable=True)
     inspiration_image_url = Column(String(500), nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     producer = relationship("Producer")
     user = relationship("User", foreign_keys="ProductOrder.user_id")
@@ -730,9 +773,10 @@ class ProductOrderEvent(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     note = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     order = relationship("ProductOrder", back_populates="events")
 
@@ -757,10 +801,10 @@ class ProductOrderPhoneCode(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     phone = Column(String(20), nullable=False)
     code_hash = Column(CHAR(64), nullable=False)
-    expires_at = Column(DateTime, nullable=False)
+    expires_at = Column(UtcDateTime, nullable=False)
     attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
-    used_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    used_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
 class OutboxRowColumns:
@@ -774,13 +818,13 @@ class OutboxRowColumns:
     outcome = Column(
         String(10), default="pending", nullable=False, server_default=text("'pending'")
     )
-    send_after = Column(DateTime, nullable=False)
+    send_after = Column(UtcDateTime, nullable=False)
     attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
     # A short code, never a message body or an address: "unconfigured",
     # "provider", "no_address", "stale".
     last_error = Column(String(20), nullable=True)
-    sent_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    sent_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
 class ProductOrderNotification(OutboxRowColumns, Base):

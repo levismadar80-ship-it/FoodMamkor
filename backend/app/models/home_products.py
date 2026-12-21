@@ -12,7 +12,6 @@ from sqlalchemy import (
     Boolean,
     Column,
     Date,
-    DateTime,
     ForeignKey,
     Integer,
     Numeric,
@@ -22,6 +21,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import relationship
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -40,7 +40,10 @@ class HomeProduct(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     title = Column(String(200), nullable=False)
     description = Column(Text)
@@ -55,9 +58,11 @@ class HomeProduct(Base):
     street = Column(String(200), nullable=True)
     zip_code = Column(String(20), nullable=True)
     phone = Column(String(20))  # for WhatsApp redirect
-    available_until = Column(DateTime, nullable=True)  # expiry date
-    is_active = Column(Boolean, default=True)
-    is_hidden = Column(Boolean, default=False)  # auto-hidden by 3 negative ratings
+    available_until = Column(UtcDateTime, nullable=True)  # expiry date
+    is_active = Column(Boolean, default=True, server_default="true")
+    is_hidden = Column(
+        Boolean, default=False, server_default="false"
+    )  # auto-hidden by 3 negative ratings
     # --- expanded fields (docs/archive/FIXES_V2.md fix 2) ---
     category = Column(String(50), nullable=True)  # e.g. "בשר ועוף" / "דגים" / "ירקות"
     prep_date = Column(Date, nullable=True)  # preparation / harvest date
@@ -66,7 +71,7 @@ class HomeProduct(Base):
     storage_type = Column(String(30), nullable=True)
     allergens = Column(Text, nullable=True)  # "חיטה, ביצים, חלב..."
     kosher = Column(String(30), nullable=True)  # values: "כשר" / "לא כשר" / "לא ידוע"
-    is_organic = Column(Boolean, default=False)
+    is_organic = Column(Boolean, default=False, server_default="false")
     unit = Column(String(30), nullable=True)  # e.g. "ק״ג" / "יח׳" / "ליטר" / "מנות"
     delivery_method = Column(String(30), nullable=True)  # pickup / delivery / both
     location_notes = Column(Text, nullable=True)  # "ליד הסופר, כניסה מהחנייה"
@@ -78,7 +83,7 @@ class HomeProduct(Base):
     )  # APPROVED|FLAGGED|REJECTED
     moderation_reason = Column(Text, nullable=True)
     moderation_suggestion = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
 
     user = relationship("User")
     ratings = relationship(
@@ -96,16 +101,20 @@ class HomeProductWhatsAppClick(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     home_product_id = Column(
         UUID(as_uuid=True),
         ForeignKey("home_products.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
-    clicked_at = Column(DateTime, default=utc_now)
-    rating_sent = Column(Boolean, default=False)
-    rated = Column(Boolean, default=False)
+    clicked_at = Column(UtcDateTime, default=utc_now)
+    rating_sent = Column(Boolean, default=False, server_default="false")
+    rated = Column(Boolean, default=False, server_default="false")
     rating_token = Column(String(100), unique=True, nullable=True)
 
     user = relationship("User")
@@ -124,16 +133,20 @@ class HomeProductRating(Base):
         nullable=False,
     )
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     home_product_id = Column(
         UUID(as_uuid=True),
         ForeignKey("home_products.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     stars = Column(Integer, nullable=False)  # 1-5
     comment = Column(String(100))
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
 
     click = relationship("HomeProductWhatsAppClick", back_populates="rating")
     user = relationship("User")

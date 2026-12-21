@@ -7,6 +7,9 @@
  * Related:  frontend/app/[locale]/events/EventsClient.jsx,
  *           frontend/app/[locale]/events/[id]/EventDetailClient.jsx,
  *           frontend/components/HomeProductCard.jsx
+ * Zones:    an instant (ISO with a time) prints in Israel time
+ *           (MARKET_TIME_ZONE), so the server (UTC) and the browser agree;
+ *           a bare YYYY-MM-DD prints as that calendar day (UTC). MEH-4124.
  * Does NOT: handle time-of-day — callers keep their own HH:MM string
  *           slice (locale-independent), and number/price formatting stays
  *           at the call site.
@@ -54,7 +57,12 @@ export function formatEventDate(iso, locale, options = DEFAULT_OPTIONS) {
     const named = ["weekday", "year", "month", "day", "dateStyle", "timeStyle"].some((k) => options[k] !== undefined);
     /** @type {Intl.DateTimeFormatOptions} */
     const opts = named ? options : { ...options, year: "numeric", month: "numeric", day: "numeric" };
-    return dateTimeFormat(LOCALE_TAG[locale] ?? MARKET.locale, day ? { ...opts, timeZone: "UTC" } : opts).format(d);
+    // MEH-4124 follow-up (20/12): an instant is read in Israel time, like
+    // formatDate. Without a zone the server (UTC) and an Israeli browser
+    // printed different days for anything written 22:00-24:00 UTC, and React
+    // threw hydration error #418 on the business page's review dates.
+    const timeZone = day ? "UTC" : (opts.timeZone ?? MARKET_TIME_ZONE); // guard-ok: display formatting, not a clock read
+    return dateTimeFormat(LOCALE_TAG[locale] ?? MARKET.locale, { ...opts, timeZone }).format(d);
   } catch {
     // A Date input must still come back as a string, per @returns.
     return String(iso);
@@ -74,6 +82,8 @@ const STYLES = {
   numeric: { day: "2-digit", month: "2-digit", year: "numeric" },
   dayMonth: { day: "numeric", month: "long" },
   long: DEFAULT_OPTIONS,
+  // MEH-4406: a day in another year says which year (the season hub lists next December's Hanukkah in December).
+  longYear: { ...DEFAULT_OPTIONS, year: "numeric" },
   dateTime: { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   monthYear: { month: "long", year: "numeric" },
   dayMonthShort: { day: "numeric", month: "numeric" },
@@ -84,7 +94,7 @@ const NOON_UTC = 12;
 /**
  * @param {string|number|Date|null|undefined} value ISO instant, `YYYY-MM-DD`, epoch ms or Date.
  * @param {string} locale next-intl locale ("he" | "en") or a BCP-47 tag.
- * @param {"numeric"|"dayMonth"|"long"|"dateTime"|"monthYear"|"dayMonthShort"} [style]
+ * @param {"numeric"|"dayMonth"|"long"|"longYear"|"dateTime"|"monthYear"|"dayMonthShort"} [style]
  * @returns {string} "" for an empty or unparseable value.
  */
 export function formatDate(value, locale, style = "numeric") {

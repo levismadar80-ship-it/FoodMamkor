@@ -44,16 +44,26 @@ import { draftProductIds } from "@/lib/order-setup-draft";
 /** MEH-4344: from this many products a search box sits above the list. */
 const SEARCH_FROM = 9;
 
+/**
+ * A switch's visible name; with `help`, the «?» that opens its explanation.
+ * Both forms share FieldHelpLabel's look, so the first product row (the one
+ * with the «?») reads the same as the others (MEH-4467 review).
+ * @param {{ id: string, label: string, help?: string }} props
+ */
+function SwitchLabel({ id, label, help = undefined }) {
+  return help ? (
+    <FieldHelpLabel labelId={id} label={label} help={help} testId="order-help-product_ids" />
+  ) : (
+    <span id={id} className="text-sm font-medium text-text">{label}</span>
+  );
+}
+
 /** @param {{ id: string, label: string, checked: boolean, busy: boolean, onChange: (on: boolean) => void, help?: string }} props
  *   help: the field's «?» text (MEH-3752), shown on one row only. */
 function SwitchLine({ id, label, checked, busy, onChange, help = undefined }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1">
-      {help ? (
-        <FieldHelpLabel labelId={id} label={label} help={help} testId="order-help-product_ids" />
-      ) : (
-        <span id={id} className="text-sm text-fg-muted">{label}</span>
-      )}
+      <SwitchLabel id={id} label={label} help={help} />
       {/* aria-busy, not disabled: a disabled button drops keyboard focus on
           every tap. A tap while saving is ignored instead. */}
       <Switch checked={checked} aria-busy={busy} aria-labelledby={id} onClick={() => !busy && onChange(!checked)} data-testid={id} />
@@ -90,6 +100,7 @@ function ProductSummary({ product }) {
     !product.in_stock && t("chip_sold_out"),
     typeof product.daily_limit === "number" && t("chip_limit", { n: product.daily_limit }),
     typeof product.lead_days === "number" && t("lead_option", { n: product.lead_days }),
+    product.ships && t("chip_ships"), // MEH-4293
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return <p className="text-xs text-fg-muted" data-testid="order-product-summary">{parts.join(" · ")}</p>;
@@ -105,7 +116,7 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
   const t = useTranslations("dashboard.producer.orders");
   const tMenu = useTranslations("account.menu"); // «הגדרות», one key for the word (messages-hygiene)
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null }} */ ({}));
-  const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
+  const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, ships?: boolean, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
     setState({ busy: true });
     try {
       onSaved(await saveProductOrdering(product, change));
@@ -126,19 +137,28 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
             data-testid={`order-product-select-${key}`}
           />
         )}
+        {/* Dashboard redesign (MEH-4467): name, «פתוח להזמנה באתר» and the
+            summary in one block, the switch beside the name: one row less per
+            product (Shopify's product list puts the status on the name row). */}
         <div className="min-w-0 flex-1 py-1">
           <p className="font-medium text-text">{product.name}</p>
+          <SwitchLabel id={`orderable-${key}`} label={t("products.orderable")} help={help} />
           <ProductSummary product={product} />
         </div>
+        <Switch
+          className="mt-1"
+          checked={product.is_orderable || pending}
+          aria-busy={Boolean(state.busy)}
+          aria-labelledby={`orderable-${key}`}
+          onClick={() => {
+            if (state.busy) return;
+            const on = !(product.is_orderable || pending);
+            if (pending) onPending?.(on);
+            else save({ is_orderable: on });
+          }}
+          data-testid={`orderable-${key}`}
+        />
       </div>
-      <SwitchLine
-        id={`orderable-${key}`}
-        label={t("products.orderable")}
-        checked={product.is_orderable || pending}
-        busy={Boolean(state.busy)}
-        onChange={(on) => (pending ? onPending?.(on) : save({ is_orderable: on }))}
-        help={help}
-      />
       <RestockWaiting count={product.restock_waiting ?? 0} />
       {/* MEH-4344: the less daily settings fold under «הגדרות». */}
       <details className="group/settings" data-testid={`order-product-settings-${key}`}>
@@ -157,6 +177,11 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
           <DailyLimits product={product} busy={Boolean(state.busy)} save={save} />
           {/* MEH-3932: how many days ahead this product must be ordered. */}
           <LeadDaysField id={`lead-${key}`} value={product.lead_days} busy={Boolean(state.busy)} onSave={(days) => save({ lead_days: days })} />
+          {/* MEH-4293: may go in a «משלוח לכל הארץ» parcel (never with alcohol). */}
+          {!product.contains_alcohol && (
+            <SwitchLine id={`ships-${key}`} label={t("products.ships")} checked={Boolean(product.ships)}
+              busy={Boolean(state.busy)} onChange={(on) => save({ ships: on })} />
+          )}
         </div>
       </details>
       {(state.error || error) && <InlineMessage tone="error">{state.error || error}</InlineMessage>}

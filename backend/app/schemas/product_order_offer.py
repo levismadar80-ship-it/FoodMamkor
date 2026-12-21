@@ -170,6 +170,8 @@ class ProductOrderingIn(BaseModel):
     )
     # MEH-3932: days ahead it must be ordered. Omitted = keep; null = none.
     lead_days: int | None = Field(default=None, ge=1, le=PRODUCT_LEAD_DAYS_MAX)
+    # MEH-4293 stage 0: «אפשר לשלוח לכל הארץ». Omitted = keep.
+    ships: bool | None = None
 
     @field_validator("price_unit")
     @classmethod
@@ -177,6 +179,17 @@ class ProductOrderingIn(BaseModel):
         if value is None:
             raise ValueError("price_unit cannot be null")
         return value
+
+    @field_validator("ships")
+    @classmethod
+    def _no_null_ships(cls, value: bool | None) -> bool | None:
+        if value is None:
+            raise ValueError("ships cannot be null")
+        return value
+
+
+# The fields one bulk change may set (ProductsOrderingBulkIn).
+BULK_FIELDS = frozenset({"is_orderable", "in_stock", "lead_days", "ships"})
 
 
 class ProductsOrderingBulkIn(BaseModel):
@@ -190,12 +203,13 @@ class ProductsOrderingBulkIn(BaseModel):
     is_orderable: bool | None = None
     in_stock: bool | None = None
     lead_days: int | None = Field(default=None, ge=1, le=PRODUCT_LEAD_DAYS_MAX)
+    ships: bool | None = None  # MEH-4293 stage 0
 
     @model_validator(mode="after")
     def _one_change(self) -> "ProductsOrderingBulkIn":
-        if not ({"is_orderable", "in_stock", "lead_days"} & self.model_fields_set):
+        if not (BULK_FIELDS & self.model_fields_set):
             raise ValueError("no change")
-        for name in ("is_orderable", "in_stock"):
+        for name in ("is_orderable", "in_stock", "ships"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be null")
         return self
@@ -226,6 +240,7 @@ class ProductOrderingOut(BaseModel):
     contains_alcohol: bool
     daily_limit: int | None = None
     lead_days: int | None = None
+    ships: bool = False  # MEH-4293 stage 0
     variants: list[VariantLimitOut] = []
 
 
@@ -287,6 +302,18 @@ class OrderMenuProductOut(BaseModel):
     # MEH-4572: add-on and removal groups; the price of each is added to one
     # unit. Empty = the dish has none.
     option_groups: list[ProductOptionGroupOut] = []
+    # MEH-4293 stage 0: the business sends it «לכל הארץ» by post or courier.
+    ships: bool = False
+
+
+class OrderMenuShippingOut(BaseModel):
+    """MEH-4293 stage 0: the business's «משלוח לכל הארץ» terms. Present only
+    while it is offered (on, with a fee)."""
+
+    fee_agorot: int
+    free_above_agorot: int | None = None
+    # Business days the parcel travels after it leaves; None = not stated.
+    transit_days: int | None = None
 
 
 class OrderMenuStockOut(BaseModel):
@@ -303,7 +330,8 @@ class OrderMenuStockOut(BaseModel):
 class OrderMenuSlotOut(BaseModel):
     start: datetime  # UTC, with offset
     end: datetime
-    fulfilment: Fulfilment
+    # MEH-4293: a "shipping" slot is a dispatch day, not a window.
+    fulfilment: Literal["pickup", "delivery", "shipping"]
     alcohol_ok: bool
     # MEH-4180: the window's place. Both null = a whole-business window.
     location_id: UUID | None = None
@@ -326,6 +354,10 @@ class OrderMenuOut(BaseModel):
     lead_time_hours: int
     # MEH-4012: "day" = the buyer picks a day; the hour is agreed on confirm.
     time_mode: str = "slots"
+    # True: the business confirms an order by itself when it is sent (a
+    # weighed line still waits for her). The order sheet and the AI ordering
+    # tools say so before the buyer sends.
+    auto_confirm: bool = False
     # MEH-3216: the seller's «מספר עוסק או ח״פ», for the order form's seller
     # line (distance-selling disclosure). Always set for a buyer:
     # takes_orders() needs it. MEH-3746: the owner's preview, readable before
@@ -333,11 +365,16 @@ class OrderMenuOut(BaseModel):
     business_id_number: str
     products: list[OrderMenuProductOut]
     slots: list[OrderMenuSlotOut]
+    # MEH-3216 follow-up: slots the business's cap per slot has filled; the
+    # order sheet shows them as «מלא». Ordering one answers 409 (SLOT_GONE).
+    full_slots: list[OrderMenuSlotOut] = []
     stock: list[OrderMenuStockOut] = []
     pickup_points: list[OrderMenuPointOut] = []
     # MEH-4561: pickup hours are set, but there is no pickup point and no main
     # address, so no pickup slot is offered. The owner's preview names it.
     pickup_needs_place: bool = False
+    # MEH-4293 stage 0: None = the business does not ship.
+    shipping: OrderMenuShippingOut | None = None
 
 
 class PrepAddOnOut(BaseModel):
@@ -354,6 +391,8 @@ class PrepLineOut(BaseModel):
     variant_name: str | None = None
     confirmed: int
     waiting: int
+    # MEH-3962: kg / 100g → the screen prints a weight, not a count.
+    price_unit: str = "unit"
     limit: int | None = None
     product_limit: int | None = None
     # MEH-4572: units of each add-on over the line's orders, for the kitchen.

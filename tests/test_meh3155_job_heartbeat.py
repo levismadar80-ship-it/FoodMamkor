@@ -15,6 +15,8 @@ from app import startup
 from app.services import job_heartbeat
 from app.services import (
     cloudinary_usage_alert,
+    request_photo_purge,
+    social_publisher,
     holiday_campaigns_job,
     image_mirror,
     product_order_repeat_job,
@@ -107,6 +109,8 @@ def _stub_services(monkeypatch):
     from app.services import product_order_repeat
 
     monkeypatch.setattr(product_order_repeat, "run_due", lambda db: {})
+    # MEH-3327: the brand-post publisher.
+    monkeypatch.setattr(social_publisher, "publish_due_posts", lambda db: 0)
 
 
 JOBS = [
@@ -238,6 +242,20 @@ JOBS = [
         "crontab",
         cloudinary_usage_alert.ALERT_CRON,
     ),
+    # MEH-4399: own module, production only.
+    (
+        "run_request_photo_purge",
+        "request-photo-purge-weekly",
+        "crontab",
+        request_photo_purge.PURGE_CRON,
+    ),
+    # MEH-3327: own module, production only.
+    (
+        "run_social_publish_job",
+        "social-publish-noon",
+        "crontab",
+        social_publisher.PUBLISH_CRON,
+    ),
     # MEH-4210: own module, always registered (sends only approved campaigns).
     (
         "run_holiday_campaigns",
@@ -263,6 +281,8 @@ def _job(func_name: str):
         cloudinary_usage_alert,
         holiday_campaigns_job,
         image_mirror,
+        request_photo_purge,
+        social_publisher,
     ):
         if hasattr(module, func_name):
             return getattr(module, func_name)
@@ -404,6 +424,8 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "run_order_repeats" not in triggers  # MEH-3933
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
     assert "run_image_mirror_sweep" not in triggers  # MEH-4190
+    assert "run_request_photo_purge" not in triggers  # MEH-4399
+    assert "run_social_publish_job" not in triggers  # MEH-3327
     assert "_run_semantic_refresh_job" not in triggers  # MEH-4369
     flagged = {
         "_run_watchdog_job",
@@ -416,6 +438,8 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "run_order_repeats",
         "run_cloudinary_usage_check",
         "run_image_mirror_sweep",
+        "run_request_photo_purge",
+        "run_social_publish_job",
         "_run_semantic_refresh_job",
     }
     assert set(triggers) == {j[0] for j in JOBS} - flagged

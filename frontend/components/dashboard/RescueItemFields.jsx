@@ -15,6 +15,7 @@
  * History:  MEH-4421 (creation).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -25,15 +26,16 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // The closed list is the server's (RESCUE_REASONS), never retyped here.
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
 const OTHER = "other";
 
-/** @typedef {{ kind: "bag" | "item", productId: string, name: string, description: string, imageUrl: string, reason: string }} RescueItem */
+/** @typedef {{ kind: "bag" | "item", productId: string, name: string, description: string, imageUrl: string, reason: string, regularPrice: string }} RescueItem */
 
 /** @type {RescueItem} */
-export const EMPTY_ITEM = { kind: "bag", productId: OTHER, name: "", description: "", imageUrl: "", reason: "" };
+export const EMPTY_ITEM = { kind: "bag", productId: OTHER, name: "", description: "", imageUrl: "", reason: "", regularPrice: "" };
 
 /**
  * The POST fields for the item half of the form. A bag sends none: its reason
@@ -51,6 +53,12 @@ export function itemPayload(item) {
     ...(!fromList && item.name.trim() ? { item_name: item.name.trim() } : {}),
     ...(item.description.trim() ? { item_description: item.description.trim() } : {}),
     ...(item.imageUrl ? { item_image_url: item.imageUrl } : {}),
+    // «טוב שנשאר»: the regular price of an item that is not on the list. The
+    // server keeps it only above the price asked; a listed product's own
+    // regular price is copied by the server instead.
+    ...(!fromList && Number(item.regularPrice) > 0
+      ? { value_min_agorot: Math.round(Number(item.regularPrice) * 100) }
+      : {}),
   };
 }
 
@@ -117,7 +125,7 @@ export default function RescueItemFields({ value, onChange }) {
           label={t("name")}
           placeholder={t("name_placeholder")}
           value={value.name}
-          maxLength={120}
+          {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_name)}
           onChange={(e) => set({ name: e.target.value })}
           data-testid="rescue-publish-item-name"
         />
@@ -131,16 +139,31 @@ export default function RescueItemFields({ value, onChange }) {
             label={tShared("recipes.form.description_label")}
             placeholder={t("description_placeholder")}
             value={value.description}
-            maxLength={200}
+            {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_description)}
             onChange={(e) => set({ description: e.target.value })}
             data-testid="rescue-publish-item-description"
           />
+          <p className="text-xs text-fg-muted" data-testid="rescue-publish-personal-text-note">
+            {t("personal_text_note")}
+          </p>
+          {!fromList && (
+            <Input
+              label={t("regular_price")}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              value={value.regularPrice}
+              onChange={(e) => set({ regularPrice: e.target.value })}
+              helperText={t("regular_price_helper")}
+              data-testid="rescue-publish-regular-price"
+            />
+          )}
           <div className="font-body-sm text-sm">
             <span className="block">{t("image")}</span>
             {value.imageUrl ? (
               <div className="flex items-center gap-3 mt-1">
                 {/* eslint-disable-next-line @next/next/no-img-element -- upload preview, as RecipeForm */}
-                <img src={value.imageUrl} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
+                <img src={optimizeCloudinary(value.imageUrl, { width: 320 })} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
                 <Button type="button" variant="outlined" size="sm" onClick={() => set({ imageUrl: "" })}>
                   {tShared("producer.detail.custom_request.photo_remove")}
                 </Button>

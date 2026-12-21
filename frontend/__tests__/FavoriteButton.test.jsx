@@ -82,8 +82,20 @@ vi.mock("@phosphor-icons/react", () => ({
   Megaphone: (props) => <span data-testid="phosphor-icon" {...props} />,
 }));
 
+// MEH-4431: the api mock is shared by every case. Cases call through it,
+// queue `…Once` answers and replace `get` for good («saved ink» hydrates as
+// favorited), so each case starts from the defaults declared above, with no
+// calls recorded.
+async function resetApiMock() {
+  const { default: api } = await import("@/lib/api");
+  api.get.mockReset().mockResolvedValue({ data: [] });
+  api.post.mockReset().mockResolvedValue({});
+  api.delete.mockReset().mockResolvedValue({});
+}
+
 describe("FavoriteButton", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await resetApiMock();
     mockUser.current = null;
     // MEH-1325: reset the shared favorites-cache singleton between tests so
     // the `loaded` flag + ids set don't leak across cases.
@@ -165,6 +177,19 @@ describe("FavoriteButton", () => {
     expect(btn.textContent).toContain("שמור");
   });
 
+  // Sapir 20/12: the /map picked card's heart is a plain round action button,
+  // not the photo-overlay face, and keeps the gallery variant's name and state.
+  it("action variant: plain round button, icon only, named and unpressed", () => {
+    mockUser.current = { id: 1, name: "Test" };
+    render(<FavoriteButton producerId={1} variant="action" />);
+    const btn = screen.getByRole("button", { name: "הוסף למועדפים" });
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    expect(btn.className).toContain("bg-green-50");
+    expect(btn.className).toContain("w-11");
+    expect(btn.textContent).toBe("");
+    expect(screen.getAllByTestId("heart-icon").length).toBeGreaterThan(0);
+  });
+
   it("shows correct aria-label for unfavorited state (all variants)", () => {
     mockUser.current = { id: 1, name: "Test" };
     const { rerender } = render(<FavoriteButton producerId={1} />);
@@ -197,6 +222,31 @@ describe("FavoriteButton", () => {
   // guest/logged-in cases above use, so the shared cache never overlaps).
   // MEH-1748: a real UUID — the hearts cache parses the generated FavoriteOut.
   const PID = "4a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
+
+  it("replays the save for the original map pin after the visitor selects another", async () => {
+    const api = (await import("@/lib/api")).default;
+    api.post.mockClear();
+    api.delete.mockClear();
+    let resolveFavorites;
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { resolveFavorites = resolve; }));
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    try {
+      const other = "5a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
+      const { rerender } = render(<FavoriteButton producerId={PID} variant="gallery" />);
+      fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
+      mockUser.current = { id: 1 };
+      rerender(<FavoriteButton producerId={PID} variant="gallery" />);
+      await waitFor(() => expect(scrollTo).toHaveBeenCalled());
+      rerender(<FavoriteButton producerId={other} variant="gallery" />);
+      resolveFavorites({ data: [] });
+
+      await waitFor(() => expect(api.post.mock.calls).toEqual([[`/users/me/favorites/${PID}`]]));
+      expect(api.delete).not.toHaveBeenCalled();
+      expect(isFavorited(other)).toBe(false);
+    } finally {
+      scrollTo.mockRestore();
+    }
+  });
 
   it("does NOT fetch /users/me/favorites directly (reads via favorites-cache)", async () => {
     const api = (await import("@/lib/api")).default;
@@ -307,6 +357,7 @@ describe("FavoriteButton", () => {
 // first-time hint is not burned by a suppressed save.
 describe("FavoriteButton — toast vs page handoff (MEH-2535)", () => {
   beforeEach(async () => {
+    await resetApiMock();
     mockUser.current = { id: 1, name: "Test" };
     resetFavoritesCache();
     localStorage.clear();

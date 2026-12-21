@@ -97,6 +97,7 @@ export default function FilterChipsBar({
   const categoryRow = (className, leading = null) => (
     <ChipScrollRow
       variant="category"
+      data-chip-gate="visibleCategoryChips"
       chips={categoryChipsWithIcons}
       // MEH-1465: multi-select — pass the selected keys as a Set (ChipScrollRow
       // renders a Direction A ring per selected chip; "כל" ghosts when ≥1 active).
@@ -188,6 +189,7 @@ export default function FilterChipsBar({
               open={sheetOpen}
               onClose={closeSheet}
               chipState={chipState}
+              data-chip-gate="visibleToggleChips"
               chips={visibleToggleChips}
               onToggleChip={onSheetToggleChip}
               resultCount={resultCount}
@@ -225,6 +227,7 @@ export default function FilterChipsBar({
           the attribute rows' name). */}
       <div role="group" aria-label={t("map.chip_scroll.attribute_aria")} className="flex shrink-0 gap-2">
         <PromotedServiceChips
+          data-chip-gate="visibleToggleChips"
           chips={visibleToggleChips}
           chipState={chipState}
           onToggle={onToggleChipClick}
@@ -257,7 +260,7 @@ export default function FilterChipsBar({
               stays on this line with them — it is passed as children rather
               than rebuilt inside ServiceChipRow so the `relative` anchor below stays
               the element FilterSheet's md+ panel positions against. */}
-          <ServiceChipRow chipState={chipState} onToggleChip={onToggleChipClick} chips={visibleToggleChips}>
+          <ServiceChipRow chipState={chipState} onToggleChip={onToggleChipClick} data-chip-gate="visibleToggleChips" chips={visibleToggleChips}>
             {/* Anchor wrapper — FilterSheet's lg+ panel positions off this
                 wrapper (sticky is positioned, so it anchors like `relative`).
                 MEH-2598: it LEADS the row now (inline-start, the RIGHT in RTL), as

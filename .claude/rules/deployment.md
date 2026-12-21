@@ -1,7 +1,7 @@
 ---
 paths:
   - "frontend/vercel.json"
-  - "railway.json"
+  - ".railway/**"
   - "Dockerfile"
   - ".github/**"
   - "docs/DEPLOYMENT.md"
@@ -80,6 +80,6 @@ After every PR, send the Vercel preview URL when one exists
 History of the preview config (MEH-1900, MEH-2062, MEH-2845):
 [docs/rules-history/2026-11-21/deployment.md](../../docs/rules-history/2026-11-21/deployment.md).
 
-**Merging to staging is CC's, after its checks** (ADR-032; workflow rules 21
-and 38–41). Staging → main waits for Sapir's «go merge». The check per PR type
+**Queuing for staging is CC's, after its checks** (label `merge-queue`;
+Mergify merges; ADR-032; workflow rules 21 and 38–41). Staging → main waits for Sapir's «go merge». The check per PR type
 is the table in workflow.md «PR approval guide».

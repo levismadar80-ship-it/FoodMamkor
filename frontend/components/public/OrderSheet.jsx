@@ -34,7 +34,7 @@
  *           repeat, her own name and phone never filled in
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import SellerDetails from "@/components/public/SellerDetails";
 
@@ -53,11 +53,16 @@ import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
+import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { addressLine } from "@/lib/address-line";
+import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliveryAddress, readSavedDeliveryAddressText, saveDeliveryAddress } from "@/lib/saved-delivery-address";
+import { useStoredValue } from "@/lib/use-client-store";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { detailToMessage } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
 import { dayLabel, hhmm, shekelsText } from "@/lib/product-orders";
 import {
@@ -74,17 +79,23 @@ import {
   sameIlPhone,
   sendOrder,
   slotsFor,
+  withShippable,
 } from "@/lib/order-sheet";
+import ShippingDay from "@/components/public/OrderSheetShipping"; // MEH-4293
 import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
+import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 
 const QUOTE_DELAY_MS = 400;
+// The server's own words for a slot taken since the menu was read
+// (product_order_create.SLOT_GONE_DETAIL), read from the generated constants.
+const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 
 // MEH-3640 (Nielsen #3, user control): closing the sheet used to throw away
 // her name, phone and address. Kept here, per business, for this page visit
@@ -120,13 +131,18 @@ const keepOpen = () => {};
  *   onClose: () => void,
  * }} props
  */
-export default function OrderSheet({ producer, menu, picks, onStale = () => {}, onChange = () => {}, onClose }) {
+export default function OrderSheet({ producer, menu: initialMenu, picks, onStale = () => {}, onChange = () => {}, onClose }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
+  const [updatedMenu, setUpdatedMenu] = useState(/** @type {{base: typeof initialMenu, menu: typeof initialMenu} | null} */ (null));
+  const menu = updatedMenu?.base === initialMenu ? updatedMenu.menu : initialMenu;
+  const submitting = useRef(false);
+  const [rejectedSlots, setRejectedSlots] = useState(/** @type {Set<string>} */ (new Set()));
   const router = useRouter();
   const byId = useMemo(() => new Map(menu.products.map((p) => [p.id, p])), [menu]);
   const hasAlcohol = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.contains_alcohol);
-  const ways = cartWays(fulfilmentsOffered(menu, hasAlcohol), { slotsOf: (w) => slotsFor(menu, w, hasAlcohol), picks, byId }); // MEH-3618
+  const offered = withShippable(fulfilmentsOffered(menu, hasAlcohol), { picks, byId, split: splitKey }); // MEH-4293
+  const ways = cartWays(offered, { slotsOf: (w) => slotsFor(menu, w, hasAlcohol), picks, byId }); // MEH-3618
   // MEH-3680: a signed-in buyer starts with her name, and her phone when it is
   // verified; to that phone she orders without a code (the route agrees).
   // MEH-4200: an order the owner adds is someone else's — never her details.
@@ -134,6 +150,15 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const auth = /** @type {any} */ (useOptionalAuth());
   const signedIn = auth?.user ?? null;
   const me = manual ? null : signedIn;
+  const inert = usePreviewMode() && !manual;
+  const addressAccount = !inert && me?.id ? String(me.id) : "";
+  // The raw text is the snapshot (a string is stable between reads); saving or
+  // forgetting it notifies the store, so the buttons follow without a setState.
+  const readAddressText = useCallback(() => readSavedDeliveryAddressText(addressAccount), [addressAccount]);
+  const savedAddressText = useStoredValue(readAddressText, null);
+  const savedAddress = useMemo(() => parseSavedDeliveryAddress(savedAddressText), [savedAddressText]);
+  const [saveChoice, setSaveChoice] = useState("");
+  const [removeAddressError, setRemoveAddressError] = useState(false);
   // MEH-4518: the owner's lines that are not on the menu (never a buyer's).
   const allFree = useFreeLines();
   const free = manual ? allFree : NO_FREE;
@@ -202,7 +227,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const set = (change) => setForm((old) => ({ ...old, ...change }));
 
   // MEH-3618: only days on which every picked product is made.
-  const fulfilment = ways.includes(form.fulfilment) ? form.fulfilment : (ways[0] ?? form.fulfilment); // MEH-3618: a way the cart lost
+  const fulfilment = (rejectedSlots.size > 0 || ways.includes(form.fulfilment)) ? form.fulfilment : (ways[0] ?? form.fulfilment); // MEH-3618: a way the cart lost
   const { slots: madeSlots, limiting } = cartSlots(slotsFor(menu, fulfilment, hasAlcohol), picks, byId);
   // Daily stock: only days with room for every line; else the line to name.
   const { slots: openSlots, short } = stockSlots(madeSlots, menu, picks);
@@ -216,19 +241,42 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // business with zones or delivery days asks the city before the time.
   // The business adding an order she agreed by phone may pick any hour.
   const delivery = fulfilment === "delivery";
+  const shipping = fulfilment === "shipping"; // MEH-4293: a parcel, the first dispatch day
   const byCity = delivery && !manual;
   const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
   const reachSlots = byCity ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city) : openSlots;
-  const slots = places.length ? reachSlots.filter((open) => open.location_id === place) : reachSlots;
+  const remaining = reachSlots.filter((open) =>
+    !rejectedSlots.has(JSON.stringify([fulfilment, open.start, places.length ? open.location_id : ""])));
+  const slots = places.length ? remaining.filter((open) => open.location_id === place) : remaining;
+  // MEH-3216 follow-up: the times her cap per slot has filled, through the
+  // same cuts (way, alcohol, the cart's days, city, place), shown as «מלא».
+  // Daily stock cuts them too, so a sold-out day never reads «מלא».
+  const fullMade = manual ? [] : stockSlots(cartSlots(slotsFor({ ...menu, slots: menu.full_slots ?? [] }, fulfilment, hasAlcohol), picks, byId).slots, menu, picks).slots;
+  const fullReach = byCity ? deliverySlotsForCity(fullMade, producer.delivery_areas, form.city) : fullMade;
+  // One open point (no chooser): only that point's full times, never another's.
+  const onePoint = fulfilment === "pickup" && !places.length && openSlots.length ? openSlots[0].location_id ?? null : undefined;
+  const fullSlots = places.length ? fullReach.filter((s) => s.location_id === place)
+    : onePoint !== undefined ? fullReach.filter((s) => (s.location_id ?? null) === onePoint) : fullReach;
+  const pickupAvailable = delivery && ways.includes("pickup") && stockSlots(
+    cartSlots(slotsFor(menu, "pickup", hasAlcohol), picks, byId).slots, menu, picks,
+  ).slots.length > 0;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
-  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 ? slots[0].start : "";
+  // A lone open time beside full ones is hers to tap: picking it for her
+  // would pin the day row to it (MEH-3216 follow-up). A parcel (MEH-4293)
+  // has no hour to choose: the first dispatch day is taken for her.
+  const lone = slots.length === 1 && rejectedSlots.size === 0 && (fullSlots.length === 0 || menu.time_mode === "day");
+  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : lone || (shipping && slots.length) ? slots[0].start : "";
   const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
+  const currentAddress = normalizeDeliveryAddress(form);
+  const addressChoice = addressAccount && currentAddress
+    ? JSON.stringify([addressAccount, currentAddress.city, currentAddress.address]) : "";
+  const canRememberAddress = Boolean(addressChoice &&
+    (currentAddress?.city !== savedAddress?.city || currentAddress?.address !== savedAddress?.address));
   // MEH-3746: the owner's preview asks no quote — the quote route refuses a
   // business whose ordering is off — and cannot send.
   // MEH-4200: inside it, the owner adding an order quotes and sends.
-  const inert = usePreviewMode() && !manual;
   useQuote(needsCity || inert ? null : body, setAnswer, setQuoteError, onStale, manual);
   const quote = answer && answer.body === body ? answer.quote : null;
   // Only a city refusal is dropped when the form moved on: another refusal
@@ -240,14 +288,18 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
 
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
-    if (inert) return; // Enter in a field submits the form too (MEH-3746)
+    if (inert || !slot || !quote || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError(null);
     try {
       const send = manual ? addOwnerOrder : sendOrder; // MEH-4200
       const href = await send(
-        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key, free }), // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, key, free }), // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
       );
+      if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
+        saveDeliveryAddress(addressAccount, currentAddress);
+      }
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
@@ -259,8 +311,18 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
       setError(detailToMessage(res?.data?.detail) || t("failed"));
-      if (res?.status === CONFLICT) onStale();
+      const slotGone = res?.data?.detail?.code === "order_slot_gone" || res?.data?.detail === SLOT_GONE_DETAIL;
+      if (res?.status === CONFLICT && slotGone) {
+        const rejected = JSON.stringify([fulfilment, slot, place]);
+        setRejectedSlots((old) => new Set([...old, rejected]));
+        setForm((old) => old.slot === slot ? { ...old, slot: "" } : old);
+        // A transient menu-read failure must not close this sheet or clear
+        // the basket. Keep the prior menu minus the rejected slot in that case.
+        const fresh = await (manual ? loadOwnerMenuPreview() : loadOrderMenu(producer.id));
+        if (fresh?.producer_id === producer.id) setUpdatedMenu({ base: initialMenu, menu: fresh });
+      } else if (res?.status === CONFLICT) onStale();
       if (verified && res?.status === UNPROCESSABLE) setCodeAsked(true);
+      submitting.current = false;
       setBusy(false);
     }
   };
@@ -292,10 +354,33 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
-        {delivery && (
+        {(delivery || shipping) && (
           <>
-            <Input label={t("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="order-sheet-city" />
-            <Input label={t("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="order-sheet-address" />
+            {savedAddress && (
+              <div className="flex flex-wrap items-center gap-x-2">
+                <Button size="sm" variant="outlined" type="button" disabled={busy}
+                  onClick={() => { set({ ...savedAddress, slot: "" }); setSaveChoice(""); }}
+                  data-testid="order-sheet-use-saved-address">{t("use_saved_address", { place: addressLine(savedAddress.address, savedAddress.city) })}</Button>
+                <Button size="sm" variant="ghost" type="button" disabled={busy}
+                  data-testid="order-sheet-remove-saved-address"
+                  onClick={() => {
+                    const removed = forgetSavedDeliveryAddress(addressAccount);
+                    setRemoveAddressError(!removed);
+                  }}>{t("remove_saved_address")}</Button>
+              </div>
+            )}
+            {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
+            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby={shipping ? undefined : "order-delivery-city-only"} />
+            {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
+            {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}
+            {canRememberAddress && (
+              <Checkbox disabled={busy} checked={saveChoice === addressChoice} className="text-sm text-fg-muted"
+                onChange={(event) => setSaveChoice(event.target.checked ? addressChoice : "")}
+                data-testid="order-sheet-save-address">
+                {t("save_address_for_later")}
+              </Checkbox>
+            )}
           </>
         )}
         {limiting ? (
@@ -309,8 +394,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
               {t("day_conflict_remove", { name: shortName(short, byId) })}
             </Button>
           </div>
-        ) : openSlots.length === 0 ? (
-          <InlineMessage tone="info">{t("no_slots")}</InlineMessage>
+        ) : openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && pickupAvailable) ? (
+          <InlineMessage tone="info"><span data-testid="order-sheet-no-slots">{t(fullMade.length ? "all_full" : "no_slots")}</span></InlineMessage>
         ) : cityRefused ? (
           // MEH-4231: said where she typed the city, in place of times that
           // cannot reach it, with the cities it does reach and pickup.
@@ -320,16 +405,18 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </div>
         ) : cityFirst ? (
           <p className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>
-        ) : reachSlots.length === 0 ? (
+        ) : remaining.length === 0 ? (
           <>
-            <InlineMessage tone="info"><span data-testid="order-sheet-no-city-slots">{t("no_city_slots")}</span></InlineMessage>
-            <NoDeliveryHelp cities={[]} canPickup={ways.includes("pickup")} onPickup={toPickup} />
+            <InlineMessage tone="info"><span data-testid="order-sheet-no-city-slots">{t(delivery ? "no_city_slots" : "no_slots")}</span></InlineMessage>
+            <NoDeliveryHelp cities={[]} canPickup={pickupAvailable} onPickup={toPickup} />
           </>
         ) : (
           <>
             <PlaceChoice places={places} value={place} onChange={(id) => set({ place: id, slot: "" })} />
-            {(places.length === 0 || place) && (
-              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} />
+            {shipping ? (
+              <ShippingDay slot={slot} terms={menu.shipping} />
+            ) : (places.length === 0 || place) && (
+              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} full={fullSlots} producerId={manual || inert ? undefined : producer.id} />
             )}
           </>
         )}
@@ -337,7 +424,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
-        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => set({ repeat })} />
+        {/* MEH-4293: a parcel is not repeated weekly (the server refuses it). */}
+        {!shipping && <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => set({ repeat })} />}
         {hasAlcohol && (
           <Checkbox
             className="flex items-start gap-2 text-sm text-text"
@@ -350,14 +438,16 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </Checkbox>
         )}
       </div>
-      <OrderTotals quote={quote} delivery={delivery} />
+      <OrderTotals quote={quote} delivery={delivery || shipping} />
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} />
       {quoteError?.text && !cityRefused && <InlineMessage tone="error" className="mt-3">{quoteError.text}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {!inert && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(manual ? "manual_after_send" : "after_send")}</p>}
+        {!inert && (afterSendKey(menu, quote, manual) === "auto_after_send"
+          ? <AutoConfirmNote title={t("auto_title")} body={t("auto_after_send")} />
+          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(afterSendKey(menu, quote, manual))}</p>)}
         <div className="flex gap-3">
           <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
@@ -392,6 +482,14 @@ function useQuote(body, setAnswer, setError, onStale, manual) {
     }, QUOTE_DELAY_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [body, setAnswer, setError, onStale, manual]);
+}
+
+/** Who confirms the order, said before the buyer sends. A business that
+ * confirms by itself (menu.auto_confirm) still confirms a weighed order by
+ * hand, as the create path does (product_order_create._may_auto_confirm). */
+function afterSendKey(menu, quote, manual) {
+  if (manual) return "manual_after_send";
+  return menu.auto_confirm && !quote?.has_estimate ? "auto_after_send" : "after_send";
 }
 
 /** «שליחת הבקשה · 56 ₪» once the server priced what is on the form (MEH-3658).

@@ -109,11 +109,14 @@ const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4"
 // the same objection from a business that already sells online.
 // MEH-3869 (Sapir, 25/11): «will it bring me customers?» stops a registration
 // the way cost does, so it sits right after the two money questions.
-const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "integrations", "home", "branches", "revenue", "customers"];
+// Sapir 13/12 («מאשרת הכל»): the questions that stop a signup, money first and
+// the exit question near it (Wolt). price, updates, home, branches and revenue
+// moved to the full FAQ, which «לכל השאלות» links to.
+const FAQ_KEYS = ["cost", "license", "no_time", "integrations", "new_site", "orders", "customers", "leave", "google"];
 // MEH-3869: a question whose copy is the same word for word on the full FAQ
 // (/about/for-businesses) is read from there, so the text has one owner
 // (messages-hygiene-guard fails on a value held by two keys).
-const SHARED_FAQ = new Set(["new_site"]);
+const SHARED_FAQ = new Set(["new_site", "license"]);
 // MEH-2799 (Sapir, 07/11): the site's FAQ pattern — a <details> accordion
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.
@@ -179,6 +182,15 @@ export default async function JoinPage({ params }) {
               <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
             </BusinessCtaLink>
           </span>
+          <BusinessCtaLink
+            href="/recommend?mine=1"
+            hideForProducer
+            data-testid="join-hero-draft-cta"
+            className="mx-auto mt-1 flex w-fit min-h-touch items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold text-primary focus-ring"
+          >
+            <span className="underline underline-offset-4">{t("draft.hero_cta")}</span>
+            <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
+          </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
         </header>
 

@@ -226,6 +226,24 @@ export const NAV_ITEMS = Object.freeze([
       "about item does not yield to it, only to whatsOn.",
   },
   {
+    // MEH-4069 follow-up (Sapir 14/12): «העגלות שלי», the carts saved in this
+    // browser (components/HeaderCartLink.jsx). Drawn on every page at both
+    // widths, so it is never a control that arrives after the first frame
+    // (rule 44); only its count badge waits for the browser.
+    id: "cart",
+    kind: "link",
+    href: "/cart",
+    surfaces: {
+      header: { labelKey: "nav.cart_aria", audience: "all" },
+    },
+    only: "desktop",
+    note:
+      "Desktop only in the nav sense, like search: the Header owns the cart " +
+      "link at BOTH widths (one mount: last in the phone row, first in the " +
+      "desktop action cluster), and no mobile shell renders one of its own. " +
+      "Not on the pill, which is at its five-tab cap.",
+  },
+  {
     id: "search",
     kind: "control",
     surfaces: {
@@ -268,28 +286,11 @@ export const NAV_ITEMS = Object.freeze([
     },
   },
   {
-    id: "register",
-    kind: "link",
-    href: "/register",
-    surfaces: {
-      header: {
-        labelKey: "nav.register",
-        audience: "guest",
-        // Header.jsx:200-201 — exact match OR a "/register/" segment prefix.
-        // Deliberately not a bare startsWith: a producer slug may legally
-        // begin with those letters (MEH-1971).
-        suppressOnRoute: ["/register", "/register/"],
-      },
-    },
-    only: "desktop",
-    note: "Desktop only — no mobile shell offers consumer registration (MEH-1964).",
-  },
-  {
     id: "registerProducer",
     kind: "link",
     href: "/register/producer",
     surfaces: {
-      accountSheet: { labelKey: "account.sheet.biz_cta", audience: "consumer" },
+      accountSheet: { labelKey: "account.sheet.biz_cta", signedInLabelKey: "account.sheet.add_business", audience: "consumer" },
     },
     only: "mobile",
     note:
@@ -361,7 +362,12 @@ export const NAV_ITEMS = Object.freeze([
     href: "/producer/dashboard",
     surfaces: {
       headerMenu: { labelKey: "account.menu.dashboard", audience: "producer" },
-      accountSheet: { labelKey: "account.menu.dashboard", audience: "producer" },
+      accountSheet: {
+        labelKey: "account.menu.dashboard",
+        pendingBusinessLabelKey: "account.sheet.join_status",
+        approvedBusinessLabelKey: "sweep_tail.event_new.crumb_dashboard",
+        audience: "producer",
+      },
     },
   },
   {
@@ -369,6 +375,8 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     // The only dynamic destination: `/producer/${user.producer_id}`
     // (Header.jsx:574). Held as a template because the registry is static data.
+    // MEH-4503: Header.jsx also drops it for an organizer, whose page is
+    // /organizers/<slug> (/producer/<id> is a 404 for her).
     href: "/producer/:producerId",
     surfaces: {
       // MEH-2882 (8): «צפייה בדף», the same name the dashboard tab bar uses
@@ -481,10 +489,16 @@ export function itemsForSurface(surface, state = {}) {
  * MEH-3691 (04/12): the label a surface shows this person. An account that
  * owns a business gets `businessLabelKey` where the item has one.
  *
- * @param {{ labelKey: string, businessLabelKey?: string }} surface
- * @param {{ producer_id?: string|null } | null | undefined} user
+ * @param {{ labelKey: string, businessLabelKey?: string, signedInLabelKey?: string, pendingBusinessLabelKey?: string, approvedBusinessLabelKey?: string }} surface
+ * @param {{ producer_id?: string|null, producer_status?: string|null, producer_kind?: string|null } | null | undefined} user
  * @returns {string}
  */
 export function labelKeyFor(surface, user) {
-  return user?.producer_id && surface.businessLabelKey ? surface.businessLabelKey : surface.labelKey;
+  if (user?.producer_id && user.producer_kind !== "organizer") {
+    if (user.producer_status === "pending" && surface.pendingBusinessLabelKey) return surface.pendingBusinessLabelKey;
+    if (user.producer_status === "approved" && surface.approvedBusinessLabelKey) return surface.approvedBusinessLabelKey;
+  }
+  if (user?.producer_id && surface.businessLabelKey) return surface.businessLabelKey;
+  if (user && surface.signedInLabelKey) return surface.signedInLabelKey;
+  return surface.labelKey;
 }

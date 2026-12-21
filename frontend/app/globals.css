@@ -148,7 +148,22 @@
 
 /* MEH-763: LTR-isolate numerals/ranges on RTL surfaces (counts, prices,
    distances, ratings) so digits + separators don't reorder under bidi. */
-.numeric { unicode-bidi: isolate; }
+.numeric { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+
+/* Vercel Web Interface Guidelines (15/12/2026 audit):
+   - a scroll inside a modal or sheet stops at its edge instead of scrolling
+     the page behind it (overscroll-behavior: contain), one rule for every
+     dialog rather than a class on each of the ~20 overlays;
+   - controls take a tap at once, without the double-tap-zoom wait. */
+:is([role="dialog"], [aria-modal="true"]),
+:is([role="dialog"], [aria-modal="true"]) :is(.overflow-y-auto, .overflow-auto, .overflow-y-scroll) {
+  overscroll-behavior: contain;
+}
+/* :where() keeps this at zero specificity, so a utility such as
+   `touch-none` (ProductOrganizer's drag handle) still wins. */
+:where(a, button, input, select, textarea, label, summary, [role="button"]) {
+  touch-action: manipulation;
+}
 
 /* The site focus ring (MEH-3060): a solid primary ring behind a white gap —
    the same look as inline `focus-visible:ring-2 ring-primary ring-offset-2`.
@@ -198,11 +213,49 @@ html[dir="rtl"] {
 :root {
   color-scheme: only light;
 }
+
+/* MEH-3200: the first-paint value of --chrome-top, the bottom edge of the
+   sticky header. Header.jsx measures it on mount and sets it inline; until
+   then every `var(--chrome-top,82px)` used the 82px of the old floating pill,
+   so on a phone (flat 61px bar: py-2 + 44 + 1px hairline) a sticky bar sat
+   21px low before hydration. md+ keeps 82, the height the desktop rules were
+   written against. */
+:root {
+  --chrome-top: 61px;
+}
+@media (min-width: 768px) {
+  :root {
+    --chrome-top: 82px;
+  }
+}
 :root[data-theme="system"] {
   color-scheme: light dark;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* Theme switch fade (lib/theme-choice.js applyThemeChoice, Sapir 07/12/2026):
+   a pick in the theme picker repaints inside a view transition, so the page,
+   logo included, fades across instead of jumping. The browser's own
+   crossfade, a little slower. Never runs under reduced motion (the script
+   skips the transition), and a browser without the API just switches. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+
+/* Brand touches on the browser's own controls (Sapir 07/12/2026): selected
+   text gets a light tint of the brand green instead of the system blue, the
+   text cursor is green, and native checkboxes, radios and range sliders take
+   the green. The text keeps its own colour on the tint, so contrast does not
+   change. Ink variables, so dark mode gets its lighter green (theme-colors.js). */
+::selection {
+  background-color: rgb(var(--ink-primary) / 0.22);
+}
+:root {
+  caret-color: rgb(var(--ink-primary));
+  accent-color: rgb(var(--color-primary));
 }
 
 /* MEH-4353: an element that exists in one theme only (the header logo has a
@@ -312,8 +365,22 @@ html {
    MEH-2622 "sheet opened inside the card" class of bug). `translate` is its own
    property, so it composes with any `transform` the layer already animates.
    Not on MapBottomSheet: the map controls ride its edge via --map-sheet-h and
-   would split from it. */
+   would split from it.
+   MEH-3531: this is the DEFAULT for a layer whose class list holds `fixed`
+   and a base `bottom-…` class, and for every child of a `fixed inset-0
+   items-end` backdrop (the panel at the bottom), so a new sheet or bar needs
+   no class to remember. A `hidden md:…` desktop layer is left out, as the
+   old guard left it. A layer that must stay put carries `.vv-pin-exempt`
+   (MapBottomSheet, the dev viewport probe). `.vv-pin` stays for a layer
+   positioned some other way (an inline style). */
 .vv-pin {
+  translate: 0 var(--vv-shift);
+}
+/* Its own rule, so a browser that cannot read :where() still keeps .vv-pin. */
+:where(
+    [class~="fixed"]:is([class^="bottom-"], [class*=" bottom-"], [class^="-bottom-"], [class*=" -bottom-"]):not([class~="hidden"]),
+    [class~="fixed"][class~="inset-0"][class~="items-end"]:not([class~="hidden"]) > *
+  ):not(.vv-pin-exempt) {
   translate: 0 var(--vv-shift);
 }
 
@@ -375,8 +442,31 @@ h1, h2, h3 {
   font-family: var(--font-headline), var(--font-latin), 'Cormorant Garamond', serif;
 }
 
-/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Frank Ruhl Libre,
-   Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
+/* MEH-3080 (Sapir 15/12): Rubik is the site's type, for every text role.
+   The variables come from app/fonts.js (hebrew half, then the latin half that
+   carries the adjusted fallback, last). The rule below changes the family
+   only, never size, weight, tracking or line height, and it reaches the
+   shared text roles (portal sheets included). The logo lockups
+   ([data-logo-locale]) and code / order identifiers (.font-mono) keep their
+   own faces. `html` + `:is()` + `:not()` outrank the single-class Tailwind
+   font utilities, so a `font-headline-md` on an element still gets Rubik. */
+:root {
+  --font-ui: var(--font-rubik), var(--font-rubik-latin), "Rubik", system-ui, sans-serif;
+}
+html :is(
+  body, h1, h2, h3, h4, h5, h6,
+  .font-headline-display, .font-headline-lg, .font-headline-md,
+  .font-body-lg, .font-body-md, .font-body-sm, .font-label-md, .font-label-sm,
+  .font-english, .font-sans, .font-serif
+):not([data-logo-locale], [data-logo-locale] *, .font-mono) {
+  font-family: var(--font-ui);
+  /* Rubik ships upright only. An `italic` on a Latin island (.font-english)
+     must not make the browser fake a slant: it renders upright. */
+  font-synthesis-style: none;
+}
+
+/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Rubik, Frank Ruhl
+   Libre, Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
    slant. Emphasis on Hebrew is carried by colour or weight instead.
    Plain [dir] selectors on purpose, not :dir(rtl): the CSS minifier rewrites
    :dir() into :lang(he), which would also straighten the dir="ltr" islands.
@@ -542,7 +632,8 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   /* MEH-3343: <main> is min-h-svh so the footer never starts inside the
      first screen while a page streams (layout.js). /map has no footer and
      sizes its own shell to calc(100dvh - header), so the minimum only added
-     the header's height as a scroll (measured 82px in E2E). The id selector
+     the header's height as a scroll (measured 82px in E2E; 61px on a
+     phone since the flat header, MEH-3200). The id selector
      outranks the .min-h-svh utility. */
   #main-content:has([data-map-shell]) {
     min-height: 0;
@@ -692,9 +783,6 @@ html[data-friday-mode] [data-friday-off] {
 [data-greeting-word] {
   display: none;
 }
-html[data-greeting="morning"] [data-greeting-word="morning"],
-html[data-greeting="afternoon"] [data-greeting-word="afternoon"],
-html[data-greeting="evening"] [data-greeting-word="evening"],
 html[data-greeting="shana_tova"] [data-greeting-word="shana_tova"],
 html[data-greeting="chag"] [data-greeting-word="chag"],
 html[data-greeting="chanuka"] [data-greeting-word="chanuka"],
@@ -1174,9 +1262,16 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    untouched — the rules below do not exist there.
    Shopify Polaris does the same by default (`s-table` variant "auto" renders a
    list on small screens); sideways scroll is the last resort for a record.
-   A <td class="hidden md:table-cell"> stays hidden: `:not(.hidden)`. */
+   A <td class="hidden md:table-cell"> stays hidden: `:not(.hidden)`.
+   MEH-3531: under the admin shell (`[data-admin-root]`, AdminLayoutClient)
+   every <table> gets this by default, so a new admin table needs no class to
+   work on a phone; `.table-keep` opts one out (AdminProducersTable, MEH-2070).
+   An ARIA grid (`role="grid"`: ui/DateCalendar's month, any interactive
+   grid) is a widget, not a data table, and keeps its own layout.
+   `.table-stack` still works anywhere else. The selector keeps the old
+   specificity, (0,1,0), so `.table-stack--compact` below still wins. */
 @media (max-width: 767.98px) {
-  .table-stack thead {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1184,28 +1279,28 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .table-stack,
-  .table-stack tbody,
-  .table-stack tr,
-  .table-stack td:not(.hidden) {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])),
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) tbody,
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) tr,
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td:not(.hidden) {
     display: block;
     width: 100%;
   }
-  .table-stack tr {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) tr {
     padding: 0.75rem 1rem;
   }
-  .table-stack td:not(.hidden) {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td:not(.hidden) {
     padding: 0.25rem 0;
     text-align: start;
   }
   /* Label in a fixed start-side gutter, value in the rest: whatever the cell
      holds (text, a badge, a link, several of them) keeps its own flow. */
-  .table-stack td[data-label]:not(.hidden) {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-label]:not(.hidden) {
     position: relative;
     padding-inline-start: 6rem;
     min-height: 1.75rem;
   }
-  .table-stack td[data-label]::before {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-label]::before {
     content: attr(data-label);
     position: absolute;
     inset-inline-start: 0;
@@ -1217,10 +1312,10 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     /* A `font-mono` value cell must not turn its label monospace. */
     @apply font-body-sm text-fg-muted;
   }
-  .table-stack td[data-cell="actions"] {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-cell="actions"] {
     padding-top: 0.5rem;
   }
-  .table-stack td[data-cell="actions"] :is(button, a) {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-cell="actions"] :is(button, a) {
     min-height: 44px;
     min-width: 44px;
     display: inline-flex;
@@ -1229,7 +1324,7 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   }
   /* A cell with nothing to say (no city, 0 favorites) is left out of the
      card instead of printing «עיר: —». Desktop keeps the column. */
-  .table-stack td[data-empty] {
+  :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-empty] {
     display: none;
   }
 
@@ -1418,6 +1513,34 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   .nav-progress {
     animation: nav-progress-still 1ms linear 500ms forwards;
   }
+}
+
+/* Reading progress (components/ReadingProgress.jsx, Sapir 07/12/2026): a line
+   that grows from the inline start as the reader scrolls through the article
+   it sits in. Its timeline is the article's own view timeline, from the moment
+   the article's top reaches the top of the screen to the moment its end
+   reaches the bottom, so the line is full where the text ends, not at the
+   footer. It is hidden when scroll-driven animation is unsupported or the
+   reader has asked for reduced motion. */
+.reading-progress {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    article:has(> .reading-progress) {
+      view-timeline: --reading block;
+    }
+    .reading-progress {
+      display: block;
+      inline-size: 0;
+      animation: reading-progress-grow linear both;
+      animation-timeline: --reading;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+@keyframes reading-progress-grow {
+  to { inline-size: 100%; }
 }
 
 /* Copy buttons (components/ui/CopyLabel.jsx, Sapir 07/12/2026): the check that

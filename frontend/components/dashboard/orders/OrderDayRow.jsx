@@ -30,10 +30,12 @@ import { addressNavLinks } from "@/lib/nav-links";
 import { isOwed } from "@/lib/order-paid";
 import { estimateKind, handoverOf, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
+import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";
 import { reminderText } from "@/lib/order-reminder";
 import useIsraelToday from "@/lib/use-israel-today";
 import { getWhatsAppHref } from "@/lib/utils";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /** @param {{ order: any }} props */
 function DeliveryWhere({ order }) {
@@ -100,6 +102,7 @@ export function PrintCheckbox({ className = "" }) {
 /** @param {{ order: any }} props */
 export default function OrderDayRow({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
+  const weighed = useWeighedLine();
   const tPaid = useTranslations("dashboard.producer.orders.paid");
   const tStatus = useTranslations("order_status");
   // «השעה בתיאום» lives once, under settings (messages-hygiene: no duplicate values).
@@ -132,23 +135,23 @@ export default function OrderDayRow({ order }) {
       <ul className="text-sm text-text">
         {order.items.map((/** @type {any} */ line, /** @type {number} */ index) => (
           <li key={`${line.name}-${index}`}>
-            {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted">{tStatus("line_note", { note: isolate(line.note) })}</span>}
           </li>
         ))}
       </ul>
       {order.note && <p className="text-sm text-fg-muted">{t(order.is_custom ? "custom_note" : "note", { note: isolate(order.note) })}</p>}
-      {order.fulfilment === "delivery" && <DeliveryWhere order={order} />}
+      {order.fulfilment !== "pickup" && <DeliveryWhere order={order} />}
       {call && (
         <div className="print:hidden flex flex-wrap gap-x-4">
-          <a
+          <ExternalLink
             href={call}
             className="print:hidden inline-flex items-center gap-1.5 min-h-touch text-sm font-semibold text-primary focus-ring rounded-sm"
             data-testid="order-day-call"
           >
             <Phone size={16} aria-hidden="true" />
             {t("phone")}
-          </a>
+          </ExternalLink>
           {order.source === "owner" && <ReminderLink order={order} />}
         </div>
       )}

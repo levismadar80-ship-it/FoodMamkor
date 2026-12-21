@@ -23,7 +23,7 @@ const PENDING_TTL_MS = 30 * 60 * 1000;
 
 /**
  * Store a guest's intended action before the login hand-off.
- * @param {string} type @param {string} producerId @param {unknown} [data]
+ * @param {string} type @param {string | number} producerId @param {unknown} [data]
  */
 export function setPendingAction(type, producerId, data = null) {
   try {
@@ -50,6 +50,7 @@ export function clearPendingAction() {
  * Removes the key on match (one-shot — a StrictMode double-effect or a second
  * mount finds nothing), so callers can act on the return value directly.
  * @returns {{ scrollY: number, data: any } | null}
+ * @param {string} type @param {string | number} producerId
  */
 export function consumePendingAction(type, producerId) {
   try {
@@ -60,7 +61,8 @@ export function consumePendingAction(type, producerId) {
     if (intent?.type !== type || intent?.producerId !== producerId) return null;
     sessionStorage.removeItem(KEY);
     // An intent with no time (stored before the TTL existed) still counts.
-    const age = Date.now() - Number(intent.at ?? Date.now());
+    const now = Date.now();
+    const age = now - Number(intent.at ?? now);
     if (!(age >= 0 && age < PENDING_TTL_MS)) return null;
     return { scrollY: Number(intent.scrollY) || 0, data: intent.data ?? null };
   } catch {

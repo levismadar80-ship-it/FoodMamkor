@@ -36,6 +36,7 @@ from conftest import (
     make_submit_ready_producer,
     make_user,
 )
+from app.api_errors import detail_text
 
 
 def _biz(**kw):
@@ -471,7 +472,7 @@ class TestMerge:
         owned, _ = make_submit_ready_producer(db, status=status)
         r = _merge(client, admin, draft, owned)
         assert r.status_code == 409
-        assert r.json()["detail"] == "אפשר להעביר טיוטה רק לעסק שעוד לא אושר"
+        assert detail_text(r.json()["detail"]) == "אפשר להעביר טיוטה רק לעסק שעוד לא אושר"
 
     def test_a_claimed_draft_is_refused(self, client, db, no_emails):
         admin = make_user(db, role="admin")
@@ -479,7 +480,7 @@ class TestMerge:
         owned, _ = make_submit_ready_producer(db, status="pending")
         r = _merge(client, admin, claimed, owned)
         assert r.status_code == 409
-        assert r.json()["detail"] == "אפשר להעביר רק טיוטה שעוד אין לה בעלים"
+        assert detail_text(r.json()["detail"]) == "אפשר להעביר רק טיוטה שעוד אין לה בעלים"
 
     def test_a_business_without_an_owner_is_refused(self, client, db, no_emails):
         admin = make_user(db, role="admin")
@@ -487,7 +488,7 @@ class TestMerge:
         other = _ownerless_draft(db, name="עוד טיוטה")
         r = _merge(client, admin, draft, other)
         assert r.status_code == 409
-        assert r.json()["detail"] == "לעסק הזה אין בעלים, אז אין למי להעביר את הטיוטה"
+        assert detail_text(r.json()["detail"]) == "לעסק הזה אין בעלים, אז אין למי להעביר את הטיוטה"
 
     def test_a_business_with_two_accounts_is_refused(self, client, db, no_emails):
         admin = make_user(db, role="admin")
@@ -498,7 +499,7 @@ class TestMerge:
         db.commit()
         r = _merge(client, admin, draft, owned)
         assert r.status_code == 409
-        assert r.json()["detail"] == "לעסק הזה יש יותר מחשבון אחד, אז אי אפשר להעביר אליו את הטיוטה"
+        assert detail_text(r.json()["detail"]) == "לעסק הזה יש יותר מחשבון אחד, אז אי אפשר להעביר אליו את הטיוטה"
 
     def test_a_test_account_never_takes_a_real_draft(self, client, db, no_emails):
         admin = make_user(db, role="admin")
@@ -509,7 +510,7 @@ class TestMerge:
         owner_id, owned_id = owner.id, owned.id
         r = _merge(client, admin, draft, owned)
         assert r.status_code == 409
-        assert r.json()["detail"] == "הטיוטה והעסק מסוגים שונים, אז אי אפשר להעביר"
+        assert detail_text(r.json()["detail"]) == "הטיוטה והעסק מסוגים שונים, אז אי אפשר להעביר"
         db.expire_all()
         assert db.get(User, owner_id).producer_id == owned_id
 
@@ -532,7 +533,7 @@ class TestMerge:
         draft = _ownerless_draft(db)
         r = _merge(client, admin, draft, draft)
         assert r.status_code == 409
-        assert r.json()["detail"] == "אי אפשר להעביר טיוטה לעצמה"
+        assert detail_text(r.json()["detail"]) == "אי אפשר להעביר טיוטה לעצמה"
 
     def test_her_delivery_setup_comes_whole_with_her_areas(self, client, db, no_emails):
         from app.models import DeliveryArea
@@ -710,7 +711,7 @@ class TestPromisedCases:
         owner_id, owned_id = owner.id, owned.id
         r = _merge(client, admin, draft, owned)
         assert r.status_code == 409
-        assert r.json()["detail"] == OPEN_ORDERS_BLOCK_DELETE_DETAIL
+        assert detail_text(r.json()["detail"]) == OPEN_ORDERS_BLOCK_DELETE_DETAIL
         db.expire_all()
         assert db.get(User, owner_id).producer_id == owned_id
         assert no_emails == []

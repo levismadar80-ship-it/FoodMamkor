@@ -38,6 +38,11 @@ function renderSection() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // MEH-4431: any read a case does not answer itself fails. The retry case
+  // answers the two product-list reads with `…Once`; the catalog-sync block
+  // that mounts after them reads too, and it used to get the first case's
+  // lasting rejection — run first, it got `undefined` and crashed on `.then`.
+  api.get.mockRejectedValue(new Error("not answered in this case"));
 });
 
 describe("ProductsSection load error (MEH-1261 F1)", () => {
@@ -67,6 +72,9 @@ describe("ProductsSection load error (MEH-1261 F1)", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("products-load-error")).not.toBeInTheDocument(),
     );
-    expect(api.get).toHaveBeenCalledTimes(2);
+    // Count the product-list reads only: the catalog-sync block (MEH-4425)
+    // mounts once the list loads and makes its own read.
+    const productReads = api.get.mock.calls.filter(([url]) => url === "/producers/me/products");
+    expect(productReads).toHaveLength(2);
   });
 });

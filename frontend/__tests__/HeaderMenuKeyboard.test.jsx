@@ -20,8 +20,8 @@
  *
  * Scaffolding mirrors __tests__/Header.test.jsx.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import Header from "@/components/Header";
 
 const mockLogout = vi.fn();
@@ -79,6 +79,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
   Basket: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,
@@ -116,7 +117,6 @@ beforeEach(() => {
   pathnameRef.current = "/about";
   mockLogout.mockClear();
 });
-afterEach(cleanup);
 
 describe("Header account menu — keyboard (MEH-2199)", () => {
   it("ArrowDown on the CLOSED trigger opens the menu and focuses the first item", () => {

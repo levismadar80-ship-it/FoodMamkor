@@ -14,6 +14,13 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 
+// MEH-4622: the picked card's open-now / offers / contact / heart row has its
+// own test (MapPickedCardExtras.test.jsx); here it is out of the way.
+vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({
+  default: () => null,
+  MapPickedCardActions: () => <span data-testid="actions-stub">♡</span>,
+}));
+
 vi.mock("@/components/MapProducerCard", () => ({
   default: ({ producer }) => <div data-testid="map-producer-card">{producer.name}</div>,
 }));
@@ -146,5 +153,20 @@ describe("MapPickupPointPanel", () => {
     expect(branch.getByTestId("map-producer-card")).toBeTruthy();
     expect(branch.getByTestId("map-pickup-business-link")).toBeTruthy();
     expect(branch.queryByTestId("pickup-days")).toBeNull();
+  });
+
+  it("Sapir 20/12: the page button, Waze, Google Maps and the contact / heart are ONE row", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <MobileSheetSelectedCard selectedProducer={producer} selectedLocation={point({ kind: "branch" })} onClose={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    const row = screen.getByTestId("map-picked-actions");
+    expect(row.contains(screen.getByTestId("map-pickup-business-link"))).toBe(true);
+    expect(row.contains(screen.getByTestId("map-pickup-nav"))).toBe(true);
+    expect(row.contains(screen.getByTestId("actions-stub"))).toBe(true);
+    // The icon-only nav links keep a name for a screen reader.
+    const labels = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")].map((a) => a.getAttribute("aria-label"));
+    expect(labels).toEqual(["פתיחה ב-Waze", "פתיחה במפות Google"]);
   });
 });

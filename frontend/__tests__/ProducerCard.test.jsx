@@ -36,6 +36,10 @@ vi.mock("next-intl", () => ({
       "fulfillment.arranged": "בתיאום מראש",
       "fulfillment.partner_stores": "נמכר בחנויות",
       "filter_axes.site_orders.label": "הזמנה במהמקור",
+      "producers.card_order_channel.whatsapp": heMessages.producers.card_order_channel.whatsapp,
+      "producers.card_order_channel.website": heMessages.producers.card_order_channel.website,
+      // MEH-4698: the quantity price line.
+      "producer.card.bulk_offer": `הנחת כמות על ${values.product}: מ-${values.units} ${values.unit} בהזמנה אחת, ${values.price} ליחידה`,
       // MEH-1547: +N overflow disclosure aria.
       "producer.card.badges.overflow_aria": `הצגת עוד ${values.count} תגיות`,
       // MEH-76 chunk 4 — S12 tier badge keys consumed by BadgeRow.
@@ -422,6 +426,19 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.queryByText(/₪/)).not.toBeInTheDocument();
   });
 
+  // MEH-4698: the one exception — the quantity price line for a big buyer.
+  it("a bulk offer: the only price on the card is inside its line", () => {
+    render(
+      <ProducerCard
+        producer={{ ...fullProducer, bulk_offer: { group_buy_id: "g", product_name: "קמח", unit: "שק", min_units: 10, price_per_unit: "80.00" } }}
+      />,
+    );
+    const line = screen.getByTestId("card-bulk-offer");
+    const card = screen.getByTestId("producer-card");
+    expect(line.textContent).toMatch(/₪/);
+    expect(card.textContent.replace(line.textContent, "")).not.toMatch(/₪/);
+  });
+
   it("renders no price even when price_range is set", () => {
     render(<ProducerCard producer={{ ...fullProducer, price_range: "₪40-80" }} />);
     expect(screen.queryByText(/₪/)).not.toBeInTheDocument();
@@ -781,6 +798,37 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByTestId("card-fulfillment")).toHaveTextContent(/^בתיאום מראש$/);
   });
 
+  it.each([
+    ["הזמנה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
+    ["הזמנה באתר העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
+  ])("labels the home card: %s", (label, fields) => {
+    render(<ProducerCard producer={{ ...minimalProducer, ...fields }} referrer="home" />);
+    expect(screen.getByTestId("card-external-orders")).toHaveTextContent(label);
+    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("בתיאום מראש");
+  });
+
+  it("a WhatsApp-first business gets the approved «הזמנה בוואטסאפ» label and no site-order line", () => {
+    render(<ProducerCard producer={{
+      ...minimalProducer, name: "TboniBos", primary_contact_method: "whatsapp", phone: "0501234567",
+    }} referrer="home" />);
+    const channel = screen.getByTestId("card-external-orders");
+    expect(channel).toHaveTextContent(/^הזמנה בוואטסאפ$/);
+    expect(screen.queryByTestId("card-site-orders")).toBeNull();
+  });
+
+  it.each([
+    [{ primary_contact_method: "whatsapp" }, "home"],
+    [{ primary_contact_method: "phone", phone: "0501234567" }, "home"],
+    [{ primary_contact_method: "website", website: "https://example.com" }, "home"],
+    [{ primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://forms.example.org/form" }, "home"],
+    [{ primary_contact_method: "external_order", website: "https://mehamakor.co.il", external_order_form: "https://mehamakor.co.il/form" }, "home"],
+    [{ primary_contact_method: "whatsapp", phone: "0501234567" }, "favorites"],
+    [{ primary_contact_method: "whatsapp", phone: "0501234567", takes_site_orders: true }, "home"],
+  ])("omits unsupported or duplicate external labels (%j, %s)", (fields, referrer) => {
+    render(<ProducerCard producer={{ ...minimalProducer, ...fields }} referrer={referrer} />);
+    expect(screen.queryByTestId("card-external-orders")).not.toBeInTheDocument();
+  });
+
   it("a nationwide shipper says so on the card", () => {
     render(<ProducerCard producer={{ ...minimalProducer, delivers: true, delivery_nationwide: true }} />);
     expect(screen.getByTestId("card-fulfillment")).toHaveTextContent(/^משלוח לכל הארץ$/);
@@ -910,7 +958,7 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     const view = render(at(7));
     expect(screen.getByText("7 שמרו")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("card-heart"));
-    await waitFor(() => expect(screen.getByText("8 שמרו")).toBeInTheDocument());
+    expect(await screen.findByText("8 שמרו")).toBeInTheDocument();
     view.rerender(at(8));
     expect(screen.getByText("8 שמרו")).toBeInTheDocument();
     view.rerender(at(7));

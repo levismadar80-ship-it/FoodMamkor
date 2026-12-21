@@ -256,6 +256,7 @@ export default function AdminReviewsPage() {
       <div className="flex flex-col md:flex-row gap-3">
         <Input inline size="md"
           placeholder={t("reviews.search_placeholder")}
+          aria-label={t("reviews.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="flex-1"
@@ -288,7 +289,7 @@ export default function AdminReviewsPage() {
       <div className="bg-surface border border-border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack table-stack--compact w-full text-sm">
+          <table className="table-stack--compact w-full text-sm">
             <thead className="bg-background">
               <tr>
                 <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.producer")}</th>
@@ -328,7 +329,7 @@ export default function AdminReviewsPage() {
                     <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")}>
                       <div>{r.user_name || "—"}</div>
                       {r.user_email && (
-                        <div className="text-xs opacity-70">{r.user_email}</div>
+                        <div className="text-xs text-muted">{r.user_email}</div>
                       )}
                     </td>
                     <td className="px-4 py-3" data-label={t("reviews.columns.rating")}>

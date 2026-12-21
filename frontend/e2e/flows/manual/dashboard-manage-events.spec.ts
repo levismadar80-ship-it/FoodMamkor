@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { expectDate } from "../_pick-date";
+import { signInAs } from "../_real-session";
 import type { Locator, Route } from "@playwright/test";
 import { expectTime, timeField } from "../_time-select";
 import { hydrated } from "../_hydrated";
@@ -79,7 +81,7 @@ type Row = Record<string, unknown> & { id: string };
 async function stubManage(page: Page, events: Row[], experiences: Row[], writes: Rec[] = []) {
   const json = (r: Route, s: number, b: unknown) =>
     r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   // MEH-3316: the dashboard layout asks whether on-site ordering is on (lib/use-orders-tab.js).
@@ -139,7 +141,7 @@ async function stubManage(page: Page, events: Row[], experiences: Row[], writes:
         writes.push({ method: m, url: `/${kind}/${row.id}`, body });
         if (m === "PUT") { rows[i] = { ...rows[i], ...body }; return json(r, 200, rows[i]); }
         if (m === "DELETE") { rows.splice(i, 1); return r.fulfill({ status: 204, body: "" }); }
-        return r.continue();
+        return r.fallback();
       });
     }
   };
@@ -156,8 +158,21 @@ const row = (page: Page, title: string) =>
 
 // MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
 const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
+// 13/12 (run 49080524521 + PRs 6444/6446, mobile; reproduced locally 3 of
+// 20): the menu still closed. A probe at the empty read found no menu, focus
+// on <body> (so not Escape) and the page scrolled: the close was the
+// scroll handler. The scroll came from the click itself: when the ⋮ is not
+// clear of the sticky header, Playwright scrolls before clicking, and the
+// browser fires that scroll event a frame later, after the menu opened and
+// started listening. So the ⋮ is put in the middle of the screen first, and
+// the row is let settle, so the click has nothing to scroll.
+async function clickNeedsNoScroll(trigger: Locator) {
+  await trigger.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await layoutSettled(trigger);
+}
 async function pick(page: Page, r: Locator, title: string, item: string) {
   await hydrated(menu(r, title), `⋮ of ${title}`);
+  await clickNeedsNoScroll(menu(r, title));
   await menu(r, title).click();
   await page.getByRole("menuitem", { name: item }).click();
 }
@@ -171,7 +186,7 @@ async function menuItems(page: Page, r: Locator, title: string) {
   // click's own scroll-into-view of a lower row was still settling when the
   // panel mounted. Wait until the row stops moving (MEH-3449 helper), and if a
   // late scroll still closes it, open it again rather than read an empty menu.
-  await layoutSettled(menu(r, title));
+  await clickNeedsNoScroll(menu(r, title));
   const panel = page.getByRole("menu");
   let names: string[] = [];
   await expect(async () => {
@@ -219,7 +234,7 @@ test.describe("my events", () => {
     await expect(page.getByRole("heading", { level: 1, name: "עריכת אירוע" })).toBeVisible();
     await expect(page.getByLabel(/^כותרת/)).toHaveValue("יום פתוח במאפייה");
     await expect(page.getByLabel(/^תיאור/)).toHaveValue("בואו לראות איך נאפה הלחם, עם טעימות לכל המשפחה.");
-    await expect(page.getByLabel(/^תאריך/)).toHaveValue(A().event_date as string);
+    await expectDate(page.getByLabel(/^תאריך/), A().event_date as string);
     await expectTime(timeField(page, /^שעה/), "18:00");
     await expect(page.getByLabel("מיקום ספציפי", { exact: true })).toHaveValue("בחווה שלנו");
     await expect(page.getByLabel(/^עיר/)).toHaveValue("חיפה");
@@ -346,8 +361,8 @@ test("the address field carries exactly one label in both forms — one accessib
   expect(await evField.evaluate((el) => (el as HTMLInputElement).labels?.length)).toBe(1);
 
   await page.goto(`/producer/dashboard/experiences/${EX.approved}/edit`);
-  const exField = page.getByRole("combobox", { name: /^כתובת \(רק אתם והצוות/ });
+  const exField = page.getByRole("combobox", { name: /^כתובת \(רק אתם וצוות מהמקור/ });
   await expect(exField).toHaveCount(1);
-  await expect(page.getByText(/^כתובת \(רק אתם והצוות/)).toHaveCount(1);
+  await expect(page.getByText(/^כתובת \(רק אתם וצוות מהמקור/)).toHaveCount(1);
   expect(await exField.evaluate((el) => (el as HTMLInputElement).labels?.length)).toBe(1);
 });

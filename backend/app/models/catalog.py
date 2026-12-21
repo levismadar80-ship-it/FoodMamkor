@@ -12,6 +12,7 @@ import uuid
 from typing import Any
 
 from sqlalchemy import (
+    and_,
     Boolean,
     CheckConstraint,
     Column,
@@ -31,6 +32,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import relationship, validates
 from sqlalchemy.types import SmallInteger  # MEH-3511: delivery_areas day counts
 
+from app.models.utc_datetime import UtcDateTime
 from app.data.cities import canonical_city
 from app.database import Base
 from app.utils.clock import utc_now
@@ -44,6 +46,7 @@ class Product(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     name = Column(String(200), nullable=False)
     description = Column(Text)
@@ -170,6 +173,11 @@ class Product(Base):
     # day is at least today + lead_days. NULL = no product rule (the
     # business's lead_time_hours still applies). services/product_lead_days.py.
     lead_days = Column(SmallInteger, nullable=True)
+    # MEH-4293 stage 0: the product can travel by post or courier to anywhere
+    # in the country (oil, honey, hard cheese). Off by default: a fresh loaf
+    # must never be offered «משלוח לכל הארץ». Read by the order menu and
+    # services/product_order_shipping.py.
+    ships = Column(Boolean, default=False, nullable=False, server_default=text("false"))
     # MEH-3962: what one unit costs the business (materials and packaging, and
     # her own work), agorot, the calculator's split. NULL = not entered; no
     # «נשאר לכם» on an order with such a product. Owner-only (OwnerProductOut).
@@ -182,6 +190,20 @@ class Product(Base):
     is_draft = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
+    # MEH-3926: the admin hid this product from a live page (wrong, duplicate
+    # or not fit to show), also on a page with an owner. NULL = shown. A
+    # hidden product is out of every public read exactly like a draft
+    # (Producer.products, search, ordering); the owner still sees it in her
+    # dashboard, marked, and cannot show it again herself. Only
+    # PUT /admin/producers/{id}/products/{product_id}/hidden sets it.
+    hidden_by_admin_at = Column(DateTime(timezone=True), nullable=True)
+
+    @classmethod
+    def on_public_page(cls) -> Any:
+        """MEH-3926: the SQL test for a product the public may see — not an
+        import draft (MEH-2312) and not hidden by the admin."""
+        return and_(cls.is_draft.is_(False), cls.hidden_by_admin_at.is_(None))
+
     # MEH-2312: the source store's image URL, kept for a future image import
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
     # DO NOT expose this in a public schema — it points at a third-party host.
@@ -205,6 +227,7 @@ class Product(Base):
         UUID(as_uuid=True),
         ForeignKey("catalog_connections.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # The item's id in the source (a SKU, a row id); unique per connection.
     external_id = Column(String(200), nullable=True)
@@ -536,6 +559,7 @@ class DeliveryArea(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     city = Column(String(100), nullable=False)
     min_order = Column(Integer)
@@ -657,10 +681,10 @@ class ProducerLocation(Base):
         server_default=text("'exact'"),
     )
     created_at = Column(
-        DateTime, nullable=False, default=utc_now, server_default=text("now()")
+        UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
@@ -765,6 +789,7 @@ class ProducerOffer(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     offer_type = Column(Text, nullable=False)
     # NULL together with threshold_unit = "no threshold"; > 0 when stated.
@@ -779,10 +804,10 @@ class ProducerOffer(Base):
         Boolean, nullable=False, default=True, server_default=text("true")
     )
     created_at = Column(
-        DateTime, nullable=False, default=utc_now, server_default=text("now()")
+        UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         onupdate=utc_now,

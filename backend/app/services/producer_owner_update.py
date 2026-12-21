@@ -20,9 +20,10 @@ History:  MEH-3841 (moved out of routers/producer_me.py, MEH-3537; no
 import logging
 from typing import Any
 
-from fastapi import BackgroundTasks, HTTPException
+from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.models import Producer, ProducerOffer, User
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
@@ -254,7 +255,7 @@ def _maybe_fire_review_ready(
     BackgroundTask mirroring the resubmit ping's contract; the transition
     check (not a sent-flag) is the idempotency guard — no schema change."""
     # MEH-3026 (F7): after the admin asked for changes, the owner's own
-    # «סיימתי להשלים — שלחו לבדיקה» (POST /producers/me/request-review) is the
+    # «השלמנו, שלחו לבדיקה» (POST /producers/me/request-review) is the
     # signal, and it pings the admin itself. Firing review-ready on the save
     # just before it sent the admin two emails 7 s apart for one action.
     if producer.requested_changes:
@@ -297,7 +298,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
 
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     # MEH-1351: snapshot approvability BEFORE mutation — the review-ready ping
     # fires only on the false→true transition of a pending producer (below).

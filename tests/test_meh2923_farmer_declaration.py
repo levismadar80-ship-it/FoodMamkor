@@ -22,6 +22,7 @@ from tests.conftest import (
     make_user,
     valid_producer_register_payload,
 )
+from app.api_errors import detail_text
 
 
 def _base():
@@ -53,7 +54,7 @@ class TestNewRegistration:
     def test_veg_without_grower_flag_is_rejected(self, client, db):
         resp = client.post("/auth/register/producer", json=_veg_payload(db))
         assert resp.status_code == 422, resp.json()
-        assert resp.json()["detail"] == "יש לאשר את הצהרת המגדל כדי להמשיך"
+        assert detail_text(resp.json()["detail"]) == "יש לאשר את הצהרת המגדל כדי להמשיך"
         assert db.query(Producer).count() == 0
 
     def test_veg_with_grower_flag_is_stored_separately(self, client, db):
@@ -84,7 +85,7 @@ class TestCategoryShapes:
         body["category_ids"] = [make_category(db, name="פירות", emoji="🍎").id]
         resp = client.post("/auth/register/producer", json=body)
         assert resp.status_code == 422, resp.json()
-        assert resp.json()["detail"] == "יש לאשר את הצהרת המגדל כדי להמשיך"
+        assert detail_text(resp.json()["detail"]) == "יש לאשר את הצהרת המגדל כדי להמשיך"
 
     def test_mixed_set_with_one_grower_category_needs_the_flag(self, client, db):
         body = _base()
@@ -93,7 +94,7 @@ class TestCategoryShapes:
         body["category_ids"] = [other.id, veg.id]
         resp = client.post("/auth/register/producer", json=body)
         assert resp.status_code == 422, resp.json()
-        assert resp.json()["detail"] == "יש לאשר את הצהרת המגדל כדי להמשיך"
+        assert detail_text(resp.json()["detail"]) == "יש לאשר את הצהרת המגדל כדי להמשיך"
 
     def test_missing_license_is_reported_before_missing_grower_flag(self, client, db):
         body = _base()
@@ -103,7 +104,7 @@ class TestCategoryShapes:
         body.pop("producer_license_number", None)
         resp = client.post("/auth/register/producer", json=body)
         assert resp.status_code == 422, resp.json()
-        assert resp.json()["detail"] == LICENSE_REQUIRED_ERROR_HE
+        assert detail_text(resp.json()["detail"]) == LICENSE_REQUIRED_ERROR_HE
 
 
 class TestUpgradeBranch:

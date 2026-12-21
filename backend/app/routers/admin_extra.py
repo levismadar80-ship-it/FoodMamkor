@@ -73,10 +73,12 @@ from app.services.admin_user_writes import (  # MEH-3537
     change_user_role,
     read_block_impact,
     toggle_user_block,
+    user_or_404,
 )
 from app.services.email_failure_digest import undeliverable_addresses
 from app.utils.clock import utc_now
 from app.utils.sql import LIKE_ESCAPE, escape_like
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin", tags=["admin-extra"])
 logger = logging.getLogger(__name__)
@@ -242,11 +244,14 @@ def admin_delete_user(
     Admins are refused: demote first, so removing an admin is always two
     deliberate steps and the protected super-admin can never be deleted.
     """
-    target = db.query(User).filter(User.id == user_id).first()
-    if not target:
-        raise HTTPException(status_code=404, detail="משתמש לא נמצא")
+    target = user_or_404(db, user_id)
     if target.id == user.id:
-        raise HTTPException(status_code=400, detail="אי אפשר למחוק את עצמך מכאן")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "admin_cannot_delete_self", "אי אפשר למחוק את עצמך מכאן"
+            ),
+        )
     # MEH-3248: one rule for both doors (services/account_guards.py).
     assert_deletable(target, door="admin")
     # Irreversible, so leave a trail in the Railway logs: ids only, no email.
@@ -332,7 +337,7 @@ def update_category(
     reversible Alembic revision (the MEH-927 pattern), which writes raw SQL and
     does not pass through this endpoint.
 
-    The second guard is the `categories_name_key` collision: this handler wrote
+    The second guard is the `uq_categories_name` collision: this handler wrote
     the new name with no pre-check, so renaming onto a name another row already
     holds surfaced as an unhandled IntegrityError -> 500. `create_category`
     above has always pre-checked; this mirrors it.
@@ -480,7 +485,10 @@ def test_service(
             and cfg.cloudinary_api_secret
         )
         return {"ok": ok, "configured": ok, "service": "cloudinary"}
-    raise HTTPException(status_code=400, detail="שירות לא מוכר")
+    raise HTTPException(
+        status_code=400,
+        detail=api_error_detail("admin_service_unknown", "שירות לא מוכר"),
+    )
 
 
 # ============================================================

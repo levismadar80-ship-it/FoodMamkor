@@ -23,6 +23,7 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Query, Session, selectinload
 
+from app.services.producer_queries import business_not_found
 from app.models import Producer, Report, User
 from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
@@ -88,7 +89,7 @@ def producer_by_slug_or_raise(db: Session, slug: str) -> Producer:
                     "slug": new_slug,
                 },
             )
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     return producer
 
 
@@ -97,9 +98,15 @@ def producer_by_id_for_viewer(
 ) -> Producer:
     """The business with `producer_id`, or 404 — also 404 for a non-public
     row unless the viewer is its owner or an admin."""
-    producer = _detail_query(db).filter(Producer.id == producer_id).first()
+    query = _detail_query(db).filter(Producer.id == producer_id)
+    if viewer is None:
+        # Anonymous readers cannot see non-public rows. Filter them before
+        # selectinload hydrates the five detail collections; the authenticated
+        # owner/admin carve-out below keeps its existing behavior.
+        query = query.filter(is_business())
+    producer = query.first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     # MEH-254 — pending/rejected producers are not consented-to-public. Only
     # the owner and admins may fetch them by UUID; everyone else sees 404 so
@@ -113,7 +120,7 @@ def producer_by_id_for_viewer(
         is_admin = getattr(viewer, "role", None) == "admin"
         is_owner = viewer is not None and viewer.producer_id == producer.id
         if not (is_admin or is_owner):
-            raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+            raise business_not_found()
     return producer
 
 

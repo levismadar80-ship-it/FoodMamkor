@@ -22,6 +22,7 @@ from tests.test_meh3227_delist_cascade import (
     _statuses,
 )
 from conftest import auth_header
+from app.api_errors import detail_text
 
 
 @pytest.fixture
@@ -62,7 +63,7 @@ class TestPlacesBelowSignups:
         # MEH-2871 owns the rule (422, Sapir's wording 18/11).
         assert r.status_code == 422, r.text
         assert (
-            r.json()["detail"]
+            detail_text(r.json()["detail"])
             == "כבר נרשמו 2, ולכן אי אפשר להגדיר פחות מקומות מזה."
         )
         db.refresh(ev)

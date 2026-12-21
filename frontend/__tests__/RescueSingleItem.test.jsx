@@ -99,6 +99,17 @@ describe("itemPayload", () => {
     expect("value_min_agorot" in out).toBe(false);
   });
 
+  it("a free-typed item sends the regular price the business typed, in agorot", () => {
+    const out = itemPayload({ ...EMPTY_ITEM, kind: "item", name: "עוגת שוקולד", regularPrice: "120.5" });
+    expect(out.value_min_agorot).toBe(12050);
+  });
+
+  it("an empty or zero regular price sends nothing, and a listed product never sends one", () => {
+    expect("value_min_agorot" in itemPayload({ ...EMPTY_ITEM, kind: "item", name: "עוגת שוקולד", regularPrice: "" })).toBe(false);
+    expect("value_min_agorot" in itemPayload({ ...EMPTY_ITEM, kind: "item", name: "עוגת שוקולד", regularPrice: "0" })).toBe(false);
+    expect("value_min_agorot" in itemPayload({ ...EMPTY_ITEM, kind: "item", productId: "pr1", regularPrice: "50" })).toBe(false);
+  });
+
   it("a free-typed item sends trimmed text and the photo", () => {
     expect(
       itemPayload({ ...EMPTY_ITEM, kind: "item", name: "  עוגת שוקולד ", description: " קוטר 22 ", imageUrl: ITEM_PHOTO }),

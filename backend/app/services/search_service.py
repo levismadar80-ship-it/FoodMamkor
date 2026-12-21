@@ -49,7 +49,7 @@ from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
 from app.models import Producer
-from app.services import semantic_search
+from app.services import llm_query_fallback, semantic_search
 from app.services.natural_search import search_condition
 from app.services.producer_listing import build_producers_query, is_business
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
@@ -161,8 +161,9 @@ def search_result(
     The chain on a zero result for a text search: keyword (natural_search,
     with the keyboard-layout re-read inside build_producers_query) →
     the misspelt word corrected to a catalog word (MEH-4562, the dropdown's
-    MEH-1665 step) → _semantic_fallback (MEH-4369) → the LLM fallback
-    (MEH-4341, after this step). `as_typed` («לחפש בכל זאת») skips the
+    MEH-1665 step) → _semantic_fallback (MEH-4369) → _llm_fallback
+    (MEH-4341). Each step runs only when the one before found nothing, and
+    each fails open to the zero. `as_typed` («לחפש בכל זאת») skips the
     spelling step, as `as_typed` does on GET /search.
 
     # DO NOT move the spelling step after the meaning-based fallback: meaning
@@ -182,6 +183,14 @@ def search_result(
     except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4369)
         db.rollback()
         logger.warning("[SEMANTIC] fallback failed", exc_info=True)
+        found = None
+    if found:
+        return SearchResult(*found)
+    try:
+        found = _llm_fallback(db, filters)
+    except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4341)
+        db.rollback()
+        logger.warning("[LLM-SEARCH] fallback failed", exc_info=True)
         found = None
     return SearchResult(*found) if found else SearchResult(rows, total)
 
@@ -206,6 +215,32 @@ def _spelling_fallback(
         logger.warning("[SPELLING] results-page correction failed", exc_info=True)
         return None
     return SearchResult(rows, total, corrected) if total else None
+
+
+def _llm_fallback(
+    db: Session, filters: SearchFilters
+) -> tuple[list[Producer], int] | None:
+    """The businesses the fast model's search phrases find, in phrase order,
+    through every other filter; None when the model is off or finds nothing.
+    """
+    # The model call can take seconds: end the read transaction first so the
+    # pool connection goes back while it waits (SYSTEM_MAP «What gives first
+    # under load» 2). Nothing is pending: the zero rows hold no objects, and
+    # the search log already committed.
+    db.commit()
+    ids = llm_query_fallback.rewrite_ids(db, filters.search_q or "")
+    if not ids:
+        return None
+    # Keyed by the row's id, which mypy sees as a Column, not a UUID.
+    order: dict[Any, int] = {pid: i for i, pid in enumerate(ids)}
+    kwargs = filters.as_kwargs()
+    # REUSES: _semantic_fallback above — the ids go back through the same query.
+    kwargs.update(search_q=None, ids=ids, limit=len(ids), offset=0)
+    rows, _ = build_producers_query(db, **kwargs)
+    if not rows:
+        return None
+    rows.sort(key=lambda p: order.get(p.id, len(order)))
+    return rows[filters.offset : filters.offset + filters.limit], len(rows)
 
 
 def _semantic_fallback(
@@ -280,6 +315,7 @@ def build_search_document(producer: Any) -> dict[str, Any]:
         p
         for p in (getattr(producer, "products", None) or [])
         if not getattr(p, "is_draft", False)
+        and getattr(p, "hidden_by_admin_at", None) is None  # MEH-3926
     ]
     diet = {
         tag: any(bool(getattr(p, column, False)) for p in products)

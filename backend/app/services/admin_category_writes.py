@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.models import Category, ProducerCategory
 from app.schemas.schemas import CategoryCreate, CategoryIn
 from app.services.category_slug import resolve_unique_slug
+from app.api_errors import api_error_detail
 
 # MEH-1571: shared Hebrew copy for the two update_category guards. Named
 # constants rather than inline strings at the raise site — REUSES:
@@ -80,12 +81,16 @@ CATEGORY_SYSTEM_DELETE_ERROR_HE = (
 # MEH-3911: static routes under frontend/app/[locale]/producers/ — a category
 # with one of these slugs would never be reachable at /producers/<slug>/<region>.
 # MEH-4285: "holiday" (frontend/lib/region-pages.js keeps the same list).
-RESERVED_CATEGORY_SLUGS = frozenset({"diet", "holiday"})
+# MEH-4406: "season" (the season hub, /producers/season).
+RESERVED_CATEGORY_SLUGS = frozenset({"diet", "holiday", "season"})
 
 
 def create_category_row(db: Session, data: CategoryCreate) -> Category:
     if db.query(Category).filter(Category.name == data.name).first():
-        raise HTTPException(status_code=400, detail="קטגוריה בשם זה כבר קיימת")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("category_name_exists", "קטגוריה בשם זה כבר קיימת"),
+        )
     # MEH-2139 chunk 2: the column default (models.py) already derives a slug
     # from the name, so this line would work without the argument. It is passed
     # explicitly HERE because this is the one writer whose input is arbitrary
@@ -97,11 +102,17 @@ def create_category_row(db: Session, data: CategoryCreate) -> Category:
     # MEH-3911: a static segment under /producers/ would shadow the category page.
     if data.slug in RESERVED_CATEGORY_SLUGS:
         raise HTTPException(
-            status_code=400, detail="הכתובת הזאת שמורה לאתר, בחרו כתובת אחרת"
+            status_code=400,
+            detail=api_error_detail(
+                "category_slug_reserved", "הכתובת הזאת שמורה לאתר, בחרו כתובת אחרת"
+            ),
         )
     if data.slug and db.query(Category.id).filter(Category.slug == data.slug).first():
         raise HTTPException(
-            status_code=400, detail="הכתובת באנגלית כבר בשימוש בקטגוריה אחרת"
+            status_code=400,
+            detail=api_error_detail(
+                "category_slug_en_in_use", "הכתובת באנגלית כבר בשימוש בקטגוריה אחרת"
+            ),
         )
     cat = Category(
         name=data.name,
@@ -133,7 +144,10 @@ def create_category_row(db: Session, data: CategoryCreate) -> Category:
         db.rollback()
         raise HTTPException(
             status_code=409,
-            detail="הקטגוריה נוצרה במקביל בבקשה אחרת. נסי שוב.",
+            detail=api_error_detail(
+                "category_created_concurrently",
+                "הקטגוריה נוצרה במקביל בבקשה אחרת. נסי שוב.",
+            ),
         ) from None
     db.refresh(cat)
     return cat
@@ -142,7 +156,10 @@ def create_category_row(db: Session, data: CategoryCreate) -> Category:
 def update_category_row(db: Session, category_id: int, data: CategoryIn) -> Category:
     cat = db.query(Category).filter(Category.id == category_id).first()
     if not cat:
-        raise HTTPException(status_code=404, detail="הקטגוריה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("category_not_found", "הקטגוריה לא נמצאה"),
+        )
 
     # Emoji-only edits skip both guards — nothing about the licensing lookup or
     # the UNIQUE constraint depends on the emoji.
@@ -154,13 +171,21 @@ def update_category_row(db: Session, category_id: int, data: CategoryIn) -> Cate
         # general — and an unlicensed seed row (most of the 18) reaches only
         # this one.
         if cat.is_system:
-            raise HTTPException(status_code=422, detail=CATEGORY_SYSTEM_RENAME_ERROR_HE)
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail(
+                    "category_system_rename_blocked", CATEGORY_SYSTEM_RENAME_ERROR_HE
+                ),
+            )
         # MEH-3255: the licence rule now reads the row's column, so a rename
         # no longer moves a category out of it. The guard stays (a licensed
         # category keeps its name, as before), keyed on the column.
         if cat.requires_license:
             raise HTTPException(
-                status_code=422, detail=CATEGORY_LICENSE_RENAME_ERROR_HE
+                status_code=422,
+                detail=api_error_detail(
+                    "category_license_rename_blocked", CATEGORY_LICENSE_RENAME_ERROR_HE
+                ),
             )
         # REUSES: create_category_row above (moved from routers/admin_extra.py) — its
         # duplicate-name SELECT. Same shape, scoped to OTHER rows so re-saving
@@ -170,7 +195,12 @@ def update_category_row(db: Session, category_id: int, data: CategoryIn) -> Cate
             .filter(Category.name == data.name, Category.id != cat.id)
             .first()
         ):
-            raise HTTPException(status_code=422, detail=CATEGORY_NAME_TAKEN_ERROR_HE)
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail(
+                    "category_name_exists", CATEGORY_NAME_TAKEN_ERROR_HE
+                ),
+            )
 
     cat.name = data.name  # type: ignore[assignment]
     cat.emoji = data.emoji  # type: ignore[assignment]
@@ -182,13 +212,21 @@ def update_category_row(db: Session, category_id: int, data: CategoryIn) -> Cate
 def delete_category_row(db: Session, category_id: int) -> dict[str, Any]:
     cat = db.query(Category).filter(Category.id == category_id).first()
     if not cat:
-        raise HTTPException(status_code=404, detail="הקטגוריה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("category_not_found", "הקטגוריה לא נמצאה"),
+        )
     # MEH-1456 chunk 2b: a seeded row is not deletable from here even when the
     # MEH-1297 count below is zero — an empty system category is still the
     # taxonomy's, and removing it is a migration. Ordered first so the admin is
     # told the real reason instead of "0 businesses are linked".
     if cat.is_system:
-        raise HTTPException(status_code=422, detail=CATEGORY_SYSTEM_DELETE_ERROR_HE)
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "category_system_not_deletable", CATEGORY_SYSTEM_DELETE_ERROR_HE
+            ),
+        )
     # MEH-1297: block deleting a category still linked to producers — a silent
     # cascade would orphan those businesses (uncategorised → invisible).
     linked = (
@@ -199,7 +237,11 @@ def delete_category_row(db: Session, category_id: int) -> dict[str, Any]:
     if linked:
         raise HTTPException(
             status_code=409,
-            detail=f"לא ניתן למחוק — {linked} בתי עסק משויכים לקטגוריה זו",
+            detail=api_error_detail(
+                "category_has_businesses",
+                "לא ניתן למחוק — {business_count} בתי עסק משויכים לקטגוריה זו",
+                business_count=linked,
+            ),
         )
     db.delete(cat)
     db.commit()

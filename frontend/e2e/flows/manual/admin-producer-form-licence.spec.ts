@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import type { Locator, Route } from "@playwright/test";
 import { pickCity } from "../_pick-city";
 import { ADMIN_ORDER_SETTINGS_DEFAULTS } from "../_admin-order-settings";
@@ -228,8 +229,8 @@ async function stubPublic(page: Page, cityCalls?: string[]): Promise<Stub> {
 async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   const { postStatus = 201, rows = [], writes, cityCalls } = opts;
   const stub = await stubPublic(page, cityCalls);
+  await signInAs(page, "admin");
   await page.addInitScript(() => {
-    localStorage.setItem("token", "e2e-token");
     localStorage.setItem("cookieConsent", "essential");
   });
   await page.route("**/auth/me", (r) => json(r, ADMIN));
@@ -457,7 +458,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(page.getByText("ערים שמשלוחים אליהן")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
     await expect(page.getByText("חוץ מ:")).toBeVisible();
-    await expect(page.getByText("אופציונלי — ערים שלא משלחים אליהן")).toBeVisible();
+    await expect(page.getByText("לא חובה. ערים שלא משלחים אליהן")).toBeVisible();
     await expect(typeSection(page).getByRole("combobox"), "exactly one combobox — the exclusion one").toHaveCount(1);
   });
 

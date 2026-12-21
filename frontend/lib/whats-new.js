@@ -38,6 +38,11 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.48 (21/12): everything merged to staging between 12/12 and 21/12
+  // (the Mergify queue). The eight pending lines were not approved in time
+  // for the 10:00 release, so they moved to docs/release/whats-new-held.md
+  // and wait for the next release; items: 0.
+  { version: "1.5.48", key: "v1_5_48", date: "2026-12-21", items: 0 },
   // 1.5.47 (12/12): merge trains 10 and 11 (#6412): order destinations, dish
   // add-ons and serving hours, SEO fixes, «עדכונים מבית העסק», insights, the
   // dashboard at 390 and the home first screen, with their additive
@@ -46,7 +51,7 @@ export const WHATS_NEW_RELEASES = [
   // 18:24 approval of all wording for this release («מאשרת גם את כל
   // הניסוחים וכל מה שצריך כדי שהיא תעלה»). The English lines are the
   // release thread's translation.
-  { version: "1.5.47", key: "v1_5_47", date: "2026-12-12", items: 4 },
+  { version: "1.5.47", key: "v1_5_47", date: "2026-12-12", items: 6 },
   // 1.5.46 (12/12): focused patch release with #6372, which avoids repeating
   // the «משלוח» category when a city is selected. No new business tool or
   // owner-facing workflow; the pending list is empty, so items: 0.

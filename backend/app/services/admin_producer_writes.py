@@ -21,6 +21,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.data.cities import canonical_city  # MEH-3475
 from app.models import DeliveryArea, Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
@@ -52,13 +53,16 @@ from app.services.producer_me_writes import (  # MEH-3475
 )
 from app.services.producer_queries import (
     attach_badge_fields,
+    create_market_stand_locations,  # MEH-4423
     create_primary_branch_location,
+    market_stand_centroids,  # MEH-4423
     upsert_primary_branch_location,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
 from app.slug_utils import latin_slug  # MEH-3336
 from app.slug_utils import slugify as _slugify
 from app.utils.clock import israel_now
+from app.api_errors import api_error_detail
 
 
 def _apply_categories(db: Session, producer: Producer, category_ids: list[int]) -> None:
@@ -227,6 +231,8 @@ def admin_create_producer_row(
     # MEH-3883: a business we already have (phone, email, IG, website,
     # Facebook) answers 409 with the list, before anything is written.
     refuse_duplicate_create(db, data)
+    # MEH-4423 (review F3): an unknown stand town is a 422 before any write.
+    market_stand_centroids(db, data.market_stands)
     slug = (
         _slugify(data.slug)
         if data.slug
@@ -331,6 +337,7 @@ def admin_create_producer_row(
     # REUSES: backend/app/services/producer_queries.py:449 — the same call, in
     # the same position (after flush, before commit), on the public-create path.
     create_primary_branch_location(db, producer)
+    create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
 
     db.commit()
     db.refresh(producer)
@@ -349,7 +356,7 @@ def admin_update_producer_row(
 ) -> Producer:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     payload = data.model_dump(exclude_unset=True)
     # MEH-2502: status moves only through approve / reject / toggle-status —
@@ -359,7 +366,10 @@ def admin_update_producer_row(
     if "status" in payload:
         raise HTTPException(
             status_code=422,
-            detail="לא ניתן לשנות סטטוס בעריכה — יש להשתמש באישור, בדחייה או בהשעיה.",
+            detail=api_error_detail(
+                "admin_business_status_edit_blocked",
+                "לא ניתן לשנות סטטוס בעריכה — יש להשתמש באישור, בדחייה או בהשעיה.",
+            ),
         )
     category_ids = payload.pop("category_ids", None)
     delivery_area_cities = payload.pop("delivery_area_cities", None)

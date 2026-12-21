@@ -35,12 +35,14 @@ import { DAY_MS, RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD }
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import WeekdayChips from "@/components/ui/WeekdayChips";
+import Pressable from "@/components/ui/Pressable";
 
 // Tomorrow is the strip's; the list starts the day after.
 const FIRST_LISTED = 2;
@@ -173,11 +175,11 @@ function HolidayRange({ rows, today, onRows }) {
       <div className="grid grid-cols-2 gap-3">
         <label className="font-body-sm text-sm min-w-0">
           {t("holiday_from")}
-          <Input inline size="xs" type="date" min={min} max={max} value={start} onChange={(e) => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} data-testid="rescue-holiday-from" className="w-full mt-1" />
+          <DateField size="xs" min={min} max={max} value={start} onChange={(v) => { setStart(v); if (!end || end < v) setEnd(v); }} testId="rescue-holiday-from" className="mt-1" />
         </label>
         <label className="font-body-sm text-sm min-w-0">
           {t("holiday_to")}
-          <Input inline size="xs" type="date" min={start || min} max={max} value={end} onChange={(e) => setEnd(e.target.value)} data-testid="rescue-holiday-to" className="w-full mt-1" />
+          <DateField size="xs" min={start || min} max={max} value={end} onChange={setEnd} testId="rescue-holiday-to" className="mt-1" />
         </label>
       </div>
       <Button type="button" variant="outlined" disabled={busy || !start || !end || end < start || start < min || end > max} onClick={() => send(start, end, true)} data-testid="rescue-holiday-save">
@@ -533,7 +535,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
               const skipped = skips.includes(day);
               return (
                 <li key={day}>
-                  <button
+                  <Pressable
                     type="button"
                     disabled={busy}
                     aria-pressed={skipped}
@@ -543,7 +545,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
                   >
                     {longDays[weekday]} {day.slice(8, 10)}/{day.slice(5, 7)}
                     {skipped && <span className="ms-1 no-underline">· {t("day_skipped")}</span>}
-                  </button>
+                  </Pressable>
                 </li>
               );
             })}

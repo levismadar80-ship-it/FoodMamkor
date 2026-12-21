@@ -18,6 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.models import Producer
 from app.services import retired_slugs  # MEH-2528
 from app.services.license_validation import categories_require_license
@@ -384,7 +385,11 @@ def _assert_approvable(
         )
 
 
-SLUG_UNIQUE_CONSTRAINT = "producers_slug_key"
+# MEH-4443 C4: revision 5c1e9a7d3b20 renames the constraint to the naming
+# rule's name. Both are accepted so a deploy where the code and the rename
+# land seconds apart still retries a slug collision.
+# LEGACY(2027-02-28, MEH-4443) — drop "producers_slug_key" once production runs 5c1e9a7d3b20.
+SLUG_UNIQUE_CONSTRAINTS = frozenset({"uq_producers_slug", "producers_slug_key"})
 
 
 def _is_slug_collision(exc: IntegrityError) -> bool:
@@ -398,7 +403,7 @@ def _is_slug_collision(exc: IntegrityError) -> bool:
     transaction and returns 200. A wrong row, silently, on the path nothing
     exercises.
 
-    So the default is to **re-raise**. `producers_slug_key` is the only unique
+    So the default is to **re-raise**. `uq_producers_slug` is the only unique
     constraint on `producers` today (verified against `pg_constraint`), but
     that is a fact about today's schema, not an invariant — this check is what
     makes a future second unique index surface as a 500 with its real cause
@@ -413,8 +418,9 @@ def _is_slug_collision(exc: IntegrityError) -> bool:
         getattr(orig, "diag", None), "constraint_name", None
     )
     if constraint:
-        return constraint == SLUG_UNIQUE_CONSTRAINT
-    return SLUG_UNIQUE_CONSTRAINT in str(orig or exc)
+        return constraint in SLUG_UNIQUE_CONSTRAINTS
+    message = str(orig or exc)
+    return any(name in message for name in SLUG_UNIQUE_CONSTRAINTS)
 
 
 def _persist_approval(  # noqa: PLR0913 — +before_commit (MEH-3535)
@@ -452,7 +458,7 @@ def _persist_approval(  # noqa: PLR0913 — +before_commit (MEH-3535)
     the same name in the same instant; letting that raise is more honest than
     looping, and a 500 whose cause is one frame up beats one nobody can explain.
 
-    Only a `producers_slug_key` violation is retried — see `_is_slug_collision`.
+    Only a `uq_producers_slug` violation is retried — see `_is_slug_collision`.
     """
     _mint_slug_if_absent(db, producer, overrides.slug)
     if before_commit:
@@ -466,7 +472,7 @@ def _persist_approval(  # noqa: PLR0913 — +before_commit (MEH-3535)
             raise
     producer = db.query(Producer).filter(Producer.id == producer_id).first()  # type: ignore[assignment]
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא") from None
+        raise business_not_found() from None
     # MEH-2017: the gates run on BOTH paths. This row is fresh from the database
     # and is the one about to be committed, so it is re-validated rather than
     # trusted from the pre-collision fetch — if another transaction stripped the

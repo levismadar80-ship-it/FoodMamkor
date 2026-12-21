@@ -28,9 +28,11 @@ from app.services import (
     product_options,
     product_variants,
 )
+from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services.product_order_menu import (
+    auto_confirms,
     menu_product_clause,
-    offered_slots,
+    open_and_full_slots,
     pickup_needs_place,
 )
 from app.utils.money import agorot_from_shekels as _agorot
@@ -64,6 +66,7 @@ def menu_product(
         else None,
         "variants": product_variants.menu_variants(product, low, high, weighed),
         "option_groups": product_options.dish_groups(product),  # MEH-4572
+        "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
     }
 
 
@@ -79,12 +82,23 @@ def menu_products(
     return query.order_by(Product.position.asc().nullslast(), Product.name).all()
 
 
+def _slot_out(slot: Any) -> dict[str, Any]:
+    return {
+        "start": slot.start.replace(tzinfo=UTC),
+        "end": slot.end.replace(tzinfo=UTC),
+        "fulfilment": slot.fulfilment,
+        "alcohol_ok": slot.alcohol_ok,
+        "location_id": slot.location_id,
+        "zone_name": slot.zone_name,
+    }
+
+
 def menu_body(
     db: Session, producer: Producer, row: ProducerOrderSettings, now: datetime
 ) -> dict[str, Any]:
     """The order menu as a buyer reads it. One shape for the public route and
     the owner's preview, so the preview cannot drift from what buyers see."""
-    slots = offered_slots(db, producer, row, now)
+    slots, full = open_and_full_slots(db, producer, row, now)
     products = menu_products(db, producer.id, bool(row.alcohol_licensed))
     days = {product_daily_stock.israel_day(slot.start) for slot in slots}
     # MEH-4572 chunk D: a day-mode business picks a day, not an hour, so its
@@ -98,22 +112,29 @@ def menu_body(
         "cancel_cutoff_hours": row.cancel_cutoff_hours,
         "lead_time_hours": row.lead_time_hours,
         "time_mode": row.time_mode,  # MEH-4012
+        # Told to the buyer before she sends: the business confirms by itself.
+        "auto_confirm": auto_confirms(row),
         "business_id_number": row.business_id_number,
         "products": [menu_product(product, hours) for product in products],
         # Daily stock: units left per offered day of each limited line.
         "stock": product_daily_stock.menu_stock(db, producer.id, products, days),
-        "slots": [
-            {
-                "start": slot.start.replace(tzinfo=UTC),
-                "end": slot.end.replace(tzinfo=UTC),
-                "fulfilment": slot.fulfilment,
-                "alcohol_ok": slot.alcohol_ok,
-                "location_id": slot.location_id,
-                "zone_name": slot.zone_name,
-            }
-            for slot in slots
-        ],
-        "pickup_points": order_places.menu_points(db, producer.id, slots),
+        "slots": [_slot_out(slot) for slot in slots],
+        # MEH-3216 follow-up: the slots her cap per slot has filled, shown to
+        # the buyer as «מלא» next to the nearest open times. Never orderable.
+        "full_slots": [_slot_out(slot) for slot in full],
+        "pickup_points": order_places.menu_points(db, producer.id, slots + full),
         # MEH-4561: pickup hours with no place to pick up from (her preview).
         "pickup_needs_place": pickup_needs_place(db, producer, row),
+        "shipping": _shipping_terms(row),  # MEH-4293
+    }
+
+
+def _shipping_terms(row: ProducerOrderSettings) -> dict[str, Any] | None:
+    """MEH-4293 stage 0: what the sheet tells a buyer about shipping."""
+    if not shipping.offers_shipping(row):
+        return None
+    return {
+        "fee_agorot": int(row.shipping_fee_agorot),
+        "free_above_agorot": row.shipping_free_above_agorot,
+        "transit_days": row.shipping_transit_days,
     }

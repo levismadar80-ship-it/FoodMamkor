@@ -5,13 +5,15 @@
  * Admin: «פוסטים לרשתות» — MEH-3327.
  *
  * The posts queued for Mehamakor's own Instagram and Facebook, one per newly
- * approved business that agreed (12:00 Israel time, one a day). Claude
- * publishes a queued post through Metricool, or Meta when Metricool's monthly
- * quota is spent, after Sapir's «כן», and the outcome is recorded here.
+ * approved business that agreed (12:00 Israel time, one a day). Sapir
+ * approves a queued post here (Sapir 16/12) and the site publishes it at its
+ * slot through Meta; a post sent by hand is recorded with «סימון: עלה».
  * Reads GET /admin/social-posts?view=open|done; writes
- * POST /admin/social-posts/{id}/outcome. Table shape: whatsapp-failures/page.jsx.
+ * POST /admin/social-posts/{id}/approve and /outcome. Table shape:
+ * whatsapp-failures/page.jsx.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -27,6 +29,8 @@ import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import PillTabs from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
+import SHARED from "@/lib/server-constants.json";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const STATUS_COLORS = {
   queued: "bg-warning-100 text-warning-800",
@@ -119,7 +123,7 @@ function OutcomeForm({ row, onDone }) {
           size="sm"
           label={t("social_posts.fields.error")}
           required
-          maxLength={2000}
+          {...serverTextLimit(SHARED.field_max.SocialPostOutcomeIn.error)}
           value={error}
           onChange={(e) => setError(e.target.value)}
         />
@@ -133,6 +137,46 @@ function OutcomeForm({ row, onDone }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** @param {{ row: any, onApproved: (row: any) => void }} props */
+function ApproveButton({ row, onApproved }) {
+  const t = useTranslations("admin");
+  const tError = useTranslations("error");
+  const [busy, setBusy] = useState(false);
+  if (row.approved_at) {
+    return (
+      <p
+        className={`text-xs font-medium ${row.publisher_on ? "text-success-800" : "text-danger-800"}`}
+        data-testid="social-post-approved"
+      >
+        {t(row.publisher_on ? "social_posts.approved" : "social_posts.approved_off")}
+      </p>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="primary"
+      size="sm"
+      loading={busy}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const r = await api.post(`/admin/social-posts/${row.id}/approve`);
+          showToast.success(t("common.saved_check"));
+          onApproved(r.data);
+        } catch (err) {
+          showToast.error(errorMessage(err, tError));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {t("social_posts.actions.approve")}
+    </Button>
   );
 }
 
@@ -168,6 +212,8 @@ export default function AdminSocialPostsPage() {
 
   const onDone = (/** @type {any} */ updated) =>
     setRows((prev) => prev.filter((r) => r.id !== updated.id));
+  const onApproved = (/** @type {any} */ updated) =>
+    setRows((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -198,7 +244,7 @@ export default function AdminSocialPostsPage() {
       )}
       {!loading && !loadFailed && rows.length > 0 && (
         <div className="bg-surface border border-border rounded-md overflow-x-auto">
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead>
               <tr className="bg-background text-fg-muted text-xs">
                 <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.photo")}</th>
@@ -215,7 +261,7 @@ export default function AdminSocialPostsPage() {
                   <td className="px-5 py-3">
                     <ExternalLink href={row.image_url} newTab>
                       {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a Cloudinary-cropped URL */}
-                      <img src={row.image_url} alt="" width={64} height={80} className="rounded object-cover" loading="lazy" />
+                      <img src={optimizeCloudinary(row.image_url, { width: 320 })} alt="" width={64} height={80} className="rounded object-cover" loading="lazy" />
                     </ExternalLink>
                   </td>
                   <td className="px-5 py-3" data-label={t("social_posts.columns.business")}>
@@ -253,9 +299,10 @@ export default function AdminSocialPostsPage() {
                         {t("social_posts.view_post")}
                       </ExternalLink>
                     )}
-                    {row.status === "failed" && row.error && (
+                    {row.status !== "queued" && row.error && (
                       <p className="text-xs text-fg-muted">{row.error}</p>
                     )}
+                    {row.status === "queued" && <ApproveButton row={row} onApproved={onApproved} />}
                     {row.status === "queued" && <OutcomeForm row={row} onDone={onDone} />}
                   </td>
                 </tr>

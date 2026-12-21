@@ -76,19 +76,25 @@ card. What it does not cover is listed in the spec's header.
 
 `frontend/e2e/flows/_load-guard.ts`, installed by the shared `page` fixture in
 `_cloudinary-stub.ts`, fails a passing test when, during the test, a page:
+(A test that already failed keeps its own error as the headline; the guard
+then prints its problems into the job log, since a sandbox cannot download the
+attachment, MEH-4710.)
 
 - threw an uncaught error (`pageerror`) or logged a `console.error` that is not
   in `CONSOLE_ALLOW` (each entry carries a reason and a card);
 - logged a React hydration mismatch (never allowlistable);
 - logged a `ChunkLoadError`, unless that same chunk's request failed with no
   response or mid-way through a 2xx body: WebKit cancels the chunks of a page
-  the test leaves while it loads (MEH-3907). Also excused: a chunk the page
-  never requested, when its error came while the test was already taking the
-  page elsewhere (main-frame navigation request sent, new page not yet
-  committed). WebKit can cancel such a script before its request is reported
-  (14/12, producer-detail.spec.ts:471). A chunk that got a 404 still fails;
+  the test leaves while it loads (MEH-3907). Also excused: a chunk no request
+  showed missing (never requested, still open, or only answered 2xx or 304,
+  which can be the next page's own request for it), when its error came while
+  the test was already taking the page elsewhere (main-frame navigation request sent, new page not
+  yet committed). WebKit can cancel such a script before its request is
+  reported (14/12, producer-detail.spec.ts:471 and :557). A chunk with any
+  other answer (a 404, a 5xx) still fails;
   optional add-ons (the chat, the mini maps) no longer throw it at all: they
-  load through `frontend/lib/optional-chunk.js` and render nothing (MEH-3946),
+  load through `frontend/lib/optional-chunk.js`, which tries a failed download
+  once more after a second and then renders nothing (MEH-3946, retry 17/12),
   so a `ChunkLoadError` now points at a chunk the page needs. Its message also
   says what happened to that chunk's request: never made, answered with a
   status, or failed and why (13/12, after one on WebKit with no failed request
@@ -154,7 +160,7 @@ route `loading.js` files, it sampled the loader instead.
 
 ### Golden path — the `golden` project (MEH-2897, anchor plan §C.2)
 
-`frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
+`frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`), then `08-owner-sweep-and-privacy`: as each of the five business personas, every owner-dashboard page (the list and checks of `frontend/e2e/flows/_owner-sweep.ts`, shared with flows/73), and that one business cannot edit another's product, event or location or read `/admin/producers` (MEH-4503). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
 
 - **Targets:** the two staging hosts and a local stack only (`goldenTargetAllowed` in `frontend/e2e/golden-selection.ts`); production and Vercel URLs are refused before the first login. Until 09/12 the check refused `staging.mehamakor.co.il` too (MEH-2892).
 - **Where it runs:** `.github/workflows/golden-path.yml`, Monday 04:00 UTC and by hand (Actions → «Golden path»), staging only. A failed scheduled run opens a `ci-alert` issue that reaches Linear (`docs/MONITORING.md` §7).
@@ -243,7 +249,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 □ כרטיסיות עסקים — תמונה, שם, badges, כפתורים
 □ Footer — Instagram + ניוזלטר + "שקיפות ואמון"
 □ RTL — כל הטקסט מיושר ימין
-□ פונטים — Frank Ruhl Libre בכותרות, DM Sans בגוף
+□ פונטים — Rubik בכותרות ובגוף (MEH-3080)
 □ צבעים — background #F5F0E8 (לא לבן!)
 □ מובייל — bottom nav מוצג, כל הכרטיסיות נראות טוב
 ```
@@ -356,7 +362,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 
 **עברית + RTL + iOS**
 ```bash
-□ פונטים נטענים: Frank Ruhl Libre בכותרות, DM Sans בגוף
+□ פונטים נטענים: Rubik בכותרות ובגוף (MEH-3080)
 □ כל העמודים RTL — אין דלף LTR בטופס / בטאב בר / במודל
 □ iOS Safari על iPhone: אין zoom אוטומטי על שדות (font-size ≥ 16px)
 □ טקסט פמיני עקבי: הגישי, טוענת, אישרי, דחי
@@ -552,11 +558,11 @@ node   scripts/checks/render_smoke.mjs --base-url <URL>                    # mai
 python scripts/checks/smoke_production.py --quick                          # גם בכל ריצה של uptime.yml, כל 30 דק' (MEH-3555)
 node   scripts/link-check.mjs <URL> --smoke                                # עד 10 כתובות (MEH-2864)
 python scripts/checks/live_security_headers.py --base-url <URL>            # CSP, HSTS ועוד
-npx @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן בלבד)
+npx @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן; ב-PR מול הבנייה המקומית, אזהרה בלבד)
 npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 ```
 
-- **Lighthouse רץ רק על פרודקשן.** Lighthouse שולח headers נוספים לכל בקשה
+- **Lighthouse רץ על פרודקשן, וב-PR על הבנייה של ה-PR עצמו** (מ-20/12: ב-`e2e.yml`, shard 2, מול `next start` מקומי, הרצה אחת לעמוד, אזהרה בלבד ולא נכשל אף פעם). אף פעם לא על staging או preview, כי Lighthouse שולח headers נוספים לכל בקשה
   שהעמוד עושה, גם לשרתים חיצוניים (Cloudinary, Google, PostHog, Sentry), אז
   הסוד שעוקף את ההגנה של staging היה דולף אליהם. שלושת הצעדים האחרים שולחים
   אותו רק לדומיין שלנו. `lighthouserc.cjs` לא קורא את הסוד בכלל.
@@ -584,8 +590,9 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 ### ‏`wait_for_deploy` לא שואל «האם Railway פרס», אלא «האם הקוד שרץ הוא הקוד של ה-commit»
 
 השער של ה-frontend הוא ה-build id בדף הבית. ל-backend יש grace של 3 דקות, ואחריה
-הסקריפט **לא** משווה sha ל-sha — הוא שואל את git אם קובץ תחת `backend/`,
-`Dockerfile` או `railway.json` שונה בין ה-sha שרץ לבין ה-sha שנדחף:
+הסקריפט **לא** משווה sha ל-sha — הוא שואל את git אם קובץ תחת `backend/`
+או `Dockerfile` שונה בין ה-sha שרץ לבין ה-sha שנדחף. הגדרות Railway
+(`.railway/railway.ts`) לא נספרות: הן מוחלות ב-`railway config apply`, לא בפריסה:
 
 | מצב | יציאה | למה |
 |---|---|---|
@@ -619,6 +626,7 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 | טסט pytest חדש בלי בדיקה, skip/xfail בלי כרטיס, xfail לא strict, `.only` | `scripts/checks/test-honesty-guard.sh` | Repo guards, חוסם |
 | בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הסריקה השבועית (חמישי) |
 | טסטים מבוססי-תכונות (Hypothesis) לעמלות ולימי עסקים | `tests/test_meh3295_properties.py` | כל ריצה |
+| טסט vitest שבודק דרך עזר שלא בודק כלום, `expect` בתוך `if`, `waitFor` סביב `getBy`, ניקוי ידני (MEH-4467) | כללי `vitest/*` ו-`testing-library/*` ב-`frontend/eslint.config.mjs`, נעולים ב-`scripts/checks/eslint-ratchet.mjs` (המספר רק יורד) | כל PR |
 
 תוצאות הריצה הראשונה: [docs/research/mutation-testing.md](./research/mutation-testing.md).
 

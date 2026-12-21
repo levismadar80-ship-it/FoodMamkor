@@ -242,7 +242,10 @@ def require_rescue_enabled() -> None:
     never deployed — 404, not 403, so the feature's existence is not
     advertised before launch."""
     if not rescue_bags_enabled():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="לא נמצא")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("route_not_found", "לא נמצא"),
+        )
 
 
 def _offer_for_update(db: Session, offer_id: UUID) -> RescueOffer:
@@ -269,7 +272,10 @@ def _offer_for_update(db: Session, offer_id: UUID) -> RescueOffer:
         .first()
     )
     if not offer:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="הסל לא נמצא")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("rescue_bag_not_found", "הסל לא נמצא"),
+        )
     return offer
 
 
@@ -297,6 +303,19 @@ def create_offer(
     when ORDERS are accepted, not when the door shuts. Validating against it
     would enforce the wrong rule convincingly. MEH-2646 carries the decision.
     """
+    return create_offer_for(db, current_user, body, background_tasks)
+
+
+def create_offer_for(
+    db: Session,
+    current_user: User,
+    body: RescueOfferCreate,
+    background_tasks: BackgroundTasks,
+) -> RescueOffer:
+    """The create route's work after its gates, shared with the owner MCP tool
+    (services/mcp_owner_rescue.py): image ownership, the AI check of an item's
+    text, the insert and the new-bag alert. The caller runs the flag and
+    capability gates first."""
     # MEH-4421: an item's photo must be the caller's own upload (MEH-3247),
     # as on every route that stores an image.
     assert_own_new_images(current_user, body.item_image_url)
@@ -372,7 +391,10 @@ def get_offer(
         db, offer_id=offer_id, today=israel_today(), pilot=rescue_cities()
     )
     if row is None:
-        raise HTTPException(status_code=404, detail="הסל הזה לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("rescue_bag_not_found", "הסל הזה לא נמצא"),
+        )
     return row
 
 
@@ -399,6 +421,14 @@ def cancel_offer(
     that already closed is refused: by then every bag is collected or a
     no-show, and cancelling would only rewrite the record.
     """
+    return cancel_offer_for(db, current_user, offer_id, background_tasks)
+
+
+def cancel_offer_for(
+    db: Session, current_user: User, offer_id: UUID, background_tasks: BackgroundTasks
+) -> RescueOffer:
+    """The cancel route's work, shared with the owner MCP tool: cancel the
+    offer and its open reservations, email the buyers, refund mail for paid."""
     paid_ids = paid_open_order_ids(db, offer_id)
     offer, buyer_ids = cancel_whole_offer(
         db, user=current_user, offer_id=offer_id, lock=_offer_for_update
@@ -732,7 +762,8 @@ def list_my_offers(
     """
     if not current_user.producer_id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
         )
     return business_offers_today(
         db, producer_id=current_user.producer_id, today=israel_today()
@@ -823,7 +854,8 @@ def get_typical_items(
     never has to distinguish "no row" from "empty", only the first."""
     if not current_user.producer_id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
         )
     return typical_items(db, producer_id=current_user.producer_id)
 
@@ -845,7 +877,8 @@ def set_typical_items(
     so this writes the existing row rather than racing a second insert."""
     if not current_user.producer_id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
         )
     # MEH-4242: «בדרך כלל: …» prints on the public bag page — same AI check
     # as the business's other public text, before anything is written.
@@ -892,7 +925,8 @@ def list_my_schedules(
     """Every pickup point of this business, with its routine or none."""
     if not current_user.producer_id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
         )
     # MEH-3537: the routine's rules live in services/rescue_routine_writes.py.
     return schedule_rows(db, current_user.producer_id, _routine_call())  # type: ignore[arg-type]

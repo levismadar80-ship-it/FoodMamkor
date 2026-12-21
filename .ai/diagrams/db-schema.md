@@ -207,6 +207,7 @@ erDiagram
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
         smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
+        boolean ships "MEH-4293: can go in a nationwide parcel, default false"
         int cost_materials_agorot "MEH-3962: unit cost, materials + packaging, owner-only, CHECK 0..1M (agorot)"
         int cost_labour_agorot "MEH-3962: unit cost, her own work, owner-only, CHECK 0..1M (agorot)"
         uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
@@ -230,6 +231,10 @@ erDiagram
         int horizon_days "MEH-4012: 14..60, default 14"
         boolean custom_requests "MEH-4390: takes custom requests, default false"
         int custom_lead_days "MEH-4390: 1..30, default 3"
+        boolean shipping_enabled "MEH-4293: sends nationwide by post/courier, default false"
+        int shipping_fee_agorot "MEH-4293: nullable, >= 0 (0 = free); required while shipping_enabled"
+        int shipping_free_above_agorot "MEH-4293: nullable, > 0"
+        smallint shipping_transit_days "MEH-4293: nullable, 1..14, shown to the buyer"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
         timestamp created_at
@@ -296,6 +301,9 @@ erDiagram
         timestamp confirmed_at
         timestamp handed_at
         timestamp closed_at
+        timestamp arrival_confirmed_at "15/12: buyer tapped «אני מגיע/ה לאסוף»"
+        timestamp arrival_asked_at "16/12: a reminder with the buttons went out"
+        timestamp arrival_cant_at "16/12: buyer tapped «לא מסתדר לי»"
         string status_token_hash "MEH-3263: sha256 of the buyer's token; partial UNIQUE"
         string idempotency_key "MEH-3263: client UUID per attempt; partial UNIQUE"
         string delivery_city "MEH-3263: canonical city, delivery only"
@@ -307,6 +315,18 @@ erDiagram
         string owner_note "MEH-4038: nullable, the business's private note; never in a buyer view"
         timestamp created_at
         timestamp updated_at
+    }
+
+    product_order_slot_alerts {
+        uuid id PK
+        uuid user_id FK "CASCADE"
+        uuid producer_id FK "CASCADE"
+        timestamp slot_start "naive UTC; UNIQUE (user, producer, start, fulfilment, place)"
+        timestamp slot_end
+        string fulfilment "pickup | delivery"
+        string location_key "pickup point id or empty"
+        string zone_name "delivery zone or empty"
+        timestamp created_at "deleted when its email is owed or the time begins"
     }
 
     product_restock_requests {
@@ -343,6 +363,22 @@ erDiagram
         date paid_on "Israel day"
         datetime created_at
         uuid created_by FK "users, SET NULL"
+    }
+
+    producer_order_feeds {
+        uuid producer_id PK "FK producers, CASCADE"
+        char token_hash "sha256, unique"
+        datetime created_at
+    }
+
+    business_push_subscriptions {
+        uuid id PK
+        uuid producer_id FK "producers, CASCADE"
+        uuid user_id FK "users, CASCADE"
+        text endpoint "unique, one row per browser"
+        jsonb subscription
+        datetime created_at
+        datetime updated_at
     }
 
     producer_customer_notes {
@@ -485,6 +521,7 @@ erDiagram
         timestamptz scheduled_for "12:00 Israel; one queued or published post per Israel day"
         timestamptz consent_at "copy of the consent the post was made under"
         string published_via "metricool, meta; set with published_at"
+        timestamptz approved_at "MEH-3327: Sapir's tap; only an approved post is published by the site"
     }
 
     catalog_sync_runs {
@@ -1053,10 +1090,14 @@ erDiagram
     product_orders ||--o{ product_order_events : "status log"
     product_order_repeats |o--o{ product_orders : "weekly orders made from it (MEH-3933)"
     producers ||--o{ product_order_repeats : "CASCADE"
+    producers ||--o{ product_order_slot_alerts : "«לעדכן אותי אם יתפנה», CASCADE (MEH-3216 follow-up)"
+    users ||--o{ product_order_slot_alerts : "CASCADE"
     products ||--o{ product_restock_requests : "«לעדכן אותי», CASCADE (MEH-4000 follow-up)"
     users ||--o{ product_restock_requests : "CASCADE"
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
+    producers ||--o| producer_order_feeds : "private calendar link, CASCADE (MEH-3962)"
+    producers ||--o{ business_push_subscriptions : "new-order Web Push devices, max 20, CASCADE (MEH-4650)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     producers ||--o{ producer_order_destinations : "extra order destinations (MEH-4424)"
     product_orders ||--o{ product_order_destination_deliveries : "messages owed to a destination, once per kind (MEH-4424)"

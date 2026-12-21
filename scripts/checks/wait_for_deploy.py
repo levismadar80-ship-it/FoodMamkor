@@ -128,7 +128,11 @@ def frontend_build_id(base: str) -> str | None:
 # frontend is deployed by Vercel and is gated separately (the build id), so
 # `frontend/` is deliberately NOT here: a frontend-only push leaves the backend
 # sha behind for a good reason, and that must stay green.
-BACKEND_PATHS = ("backend/", "Dockerfile", "railway.json")
+# MEH-2955: Railway settings live in .railway/railway.ts since 13/12/2026
+# (railway.json and its siblings were removed). That file is NOT here: it is
+# applied with `railway config apply`, not by a deploy, so a push that changes
+# only .railway/ builds no new container and must not read as a stale backend.
+BACKEND_PATHS = ("backend/", "Dockerfile")
 
 # An abbreviated or full git object name, and nothing that git would read as a
 # revision expression. See the note in backend_code_differs().

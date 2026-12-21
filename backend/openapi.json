@@ -337,6 +337,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -389,6 +390,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -565,6 +567,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -888,6 +891,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -1297,6 +1301,18 @@
         "additionalProperties": false,
         "description": "The admin switches the business's site orders on or off for it.\n\n`week` replaces the whole week of hand-over windows when sent (the\nowner's own shape and checks, OrderWindowsIn); left out, the week stays.\n`open_priced_products` opens every product that has a price; a product\nwithout one cannot be ordered (product_order_offer.py ORDERABLE_NEEDS_PRICE)\nand stays closed.",
         "properties": {
+          "business_id_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Id Number"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
@@ -1441,6 +1457,299 @@
           "status"
         ],
         "title": "AdminPackagingStampRow",
+        "type": "object"
+      },
+      "AdminProductHiddenIn": {
+        "description": "MEH-3926: the admin hides a product from a live page (true) or shows\nit again (false), on any business, an owned one included.",
+        "properties": {
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hidden"
+        ],
+        "title": "AdminProductHiddenIn",
+        "type": "object"
+      },
+      "AdminProductOut": {
+        "description": "MEH-3926: a product as the admin edit page lists it, with whether the\nadmin hid it. Admin routes only.",
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
+          "available_weekdays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Weekdays"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "gluten_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gluten Detail"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "hidden_by_admin_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden By Admin At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "is_gluten_free": {
+            "default": false,
+            "title": "Is Gluten Free",
+            "type": "boolean"
+          },
+          "is_lactose_free": {
+            "default": false,
+            "title": "Is Lactose Free",
+            "type": "boolean"
+          },
+          "is_low_carb": {
+            "default": false,
+            "title": "Is Low Carb",
+            "type": "boolean"
+          },
+          "is_no_added_sugar": {
+            "default": false,
+            "title": "Is No Added Sugar",
+            "type": "boolean"
+          },
+          "is_vegan": {
+            "default": false,
+            "title": "Is Vegan",
+            "type": "boolean"
+          },
+          "is_vegetarian": {
+            "default": false,
+            "title": "Is Vegetarian",
+            "type": "boolean"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "may_contain": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Contain"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_allergens": {
+            "default": false,
+            "title": "No Allergens",
+            "type": "boolean"
+          },
+          "nuts_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nuts Detail"
+          },
+          "option_groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionGroupOut"
+            },
+            "title": "Option Groups",
+            "type": "array"
+          },
+          "packaging_stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackagingStampOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Range"
+          },
+          "price_unit": {
+            "title": "Price Unit",
+            "type": "string"
+          },
+          "source_producer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storage_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Info"
+          },
+          "variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price_unit"
+        ],
+        "title": "AdminProductOut",
         "type": "object"
       },
       "AdminProductPriceIn": {
@@ -2702,6 +3011,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2716,6 +3026,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2730,6 +3041,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2744,6 +3056,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2768,6 +3081,7 @@
           "files": {
             "items": {
               "contentMediaType": "application/octet-stream",
+              "format": "binary",
               "type": "string"
             },
             "title": "Files",
@@ -2784,6 +3098,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2798,6 +3113,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2812,6 +3128,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2835,6 +3152,7 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2850,6 +3168,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2864,6 +3183,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2878,6 +3198,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2892,6 +3213,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2902,10 +3224,26 @@
         "title": "Body_upload_owner_photo_upload_owner_photo_post",
         "type": "object"
       },
+      "Body_upload_request_photo_upload_request_photo_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_request_photo_upload_request_photo_post",
+        "type": "object"
+      },
       "Body_upload_review_photo_upload_review_photo_post": {
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2914,6 +3252,105 @@
           "file"
         ],
         "title": "Body_upload_review_photo_upload_review_photo_post",
+        "type": "object"
+      },
+      "BulkActionIn": {
+        "additionalProperties": false,
+        "description": "MEH-4296: «אישור» or «מוכנה» on the orders the business ticked. Each\norder goes through the same move as its own button, one by one.",
+        "properties": {
+          "action": {
+            "enum": [
+              "confirm",
+              "ready"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "order_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Order Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "order_ids"
+        ],
+        "title": "BulkActionIn",
+        "type": "object"
+      },
+      "BulkActionOut": {
+        "description": "The orders that moved, as the board shows them, and how many of the\nticked ones were left as they were (a move not open to them now, a price\nto set after weighing, an hour to agree: each needs its own card).",
+        "properties": {
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orders",
+          "skipped"
+        ],
+        "title": "BulkActionOut",
+        "type": "object"
+      },
+      "BulkOfferOut": {
+        "description": "A business's quantity price from one open group buy (Topaz 16/12):\none order of at least `min_units` pays `price_per_unit`. Set by\noffer_supply.attach_bulk_offers on GET /producers only.",
+        "properties": {
+          "group_buy_id": {
+            "format": "uuid",
+            "title": "Group Buy Id",
+            "type": "string"
+          },
+          "min_units": {
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price_per_unit": {
+            "title": "Price Per Unit",
+            "type": "string"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "group_buy_id",
+          "min_units",
+          "price_per_unit"
+        ],
+        "title": "BulkOfferOut",
         "type": "object"
       },
       "BusinessCustomerOut": {
@@ -2989,6 +3426,42 @@
           "age_declared": {
             "title": "Age Declared",
             "type": "boolean"
+          },
+          "arrival_asked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Asked At"
+          },
+          "arrival_cant_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Cant At"
+          },
+          "arrival_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Confirmed At"
           },
           "can_mark_sold_out": {
             "default": false,
@@ -3285,6 +3758,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "via_app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via App"
           }
         },
         "required": [
@@ -3346,12 +3830,19 @@
         "type": "object"
       },
       "BusinessSuggestionCreate": {
-        "description": "Public body for POST /business-suggestions (MEH-2633).\n\nA visitor suggesting a business that is not on Mehamakor yet. The row it\nproduces is an ordinary OutreachLead with source=\"community\" — nothing is\npublished, and the business still registers itself and passes manual\napproval + the licence check.\n\nField rules worth stating, because each one is a decision:\n\n- `city` is REQUIRED. REUSES `clean_display_city` (:259), so it gets the\n  same bleach + >=1-letter floor as the registration form's city; \"בת ים\"\n  and \"לוד\" clear a 1-letter floor where the >=3 used for names would not.\n- `instagram` / `phone` / `website`: at least ONE is required, enforced by\n  `_require_one_contact` below — without a way to reach the business the\n  suggestion is unactionable, which is the whole point of the queue. The\n  error text is the approved `<hebrew_copy>` string verbatim.\n- `company` is a HONEYPOT. No human sees it (Chunk B hides it from sighted\n  users AND from screen readers), so any value at all means a bot. The\n  router answers 201 and stores nothing — never a 4xx, which would tell\n  the bot what tripped it.\n- `suggester_email` is still ACCEPTED but IGNORED by the router since\n  MEH-2642: the stored address is the signed-in, verified account's only.\n  It stays in the schema so an old client does not 422. DO NOT wire it\n  back in — a typed address is unverified (MEH-2642). It is still\n  normalised through `_normalize_contact_email` (:342) and never echoed.\n\n`Field(max_length=…)` sits at field level on `instagram` / `suggester_name`\n/ `reason`, whose separate `@field_validator`s may return None. That is\nsafe, and deliberately NOT the Annotated form: an `AfterValidator` inside\nthe annotation would have the cap applied to the validator's OUTPUT and\nblow up with \"Unable to apply constraint 'max_length' to supplied value\nNone\" (the trap documented at :640-652). `suggester_email` carries no\nfield-level cap for the same reason in reverse — its validator is\nmode=\"before\", so a cap would land after it.",
+        "description": "Public body for POST /business-suggestions (MEH-2633).\n\nA visitor suggesting a business that is not on Mehamakor yet. The row it\nproduces is an ordinary OutreachLead with source=\"community\" — nothing is\npublished, and the business still registers itself and passes manual\napproval + the licence check.\n\nField rules worth stating, because each one is a decision:\n\n- `city` is REQUIRED on a community suggestion; an own-business request\n  may leave it out (MEH-4399, `_require_one_contact`). REUSES `clean_display_city` (:259), so it gets the\n  same bleach + >=1-letter floor as the registration form's city; \"בת ים\"\n  and \"לוד\" clear a 1-letter floor where the >=3 used for names would not.\n- `instagram` / `phone` / `website`: at least ONE is required, enforced by\n  `_require_one_contact` below — without a way to reach the business the\n  suggestion is unactionable, which is the whole point of the queue. The\n  error text is the approved `<hebrew_copy>` string verbatim.\n- `company` is a HONEYPOT. No human sees it (Chunk B hides it from sighted\n  users AND from screen readers), so any value at all means a bot. The\n  router answers 201 and stores nothing — never a 4xx, which would tell\n  the bot what tripped it.\n- `suggester_email` is still ACCEPTED but IGNORED by the router since\n  MEH-2642: the stored address is the signed-in, verified account's only.\n  It stays in the schema so an old client does not 422. DO NOT wire it\n  back in — a typed address is unverified (MEH-2642). It is still\n  normalised through `_normalize_contact_email` (:342) and never echoed.\n\n`Field(max_length=…)` sits at field level on `suggester_name`\n/ `reason` (`instagram` is capped after normalising, in its validator),\nwhose separate `@field_validator`s may return None. That is\nsafe, and deliberately NOT the Annotated form: an `AfterValidator` inside\nthe annotation would have the cap applied to the validator's OUTPUT and\nblow up with \"Unable to apply constraint 'max_length' to supplied value\nNone\" (the trap documented at :640-652). `suggester_email` carries no\nfield-level cap for the same reason in reverse — its validator is\nmode=\"before\", so a cap would land after it.",
         "properties": {
           "city": {
-            "maxLength": 100,
-            "title": "City",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
           },
           "company": {
             "anyOf": [
@@ -3404,7 +3895,6 @@
           "instagram": {
             "anyOf": [
               {
-                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -3435,6 +3925,14 @@
               }
             ],
             "title": "Phone"
+          },
+          "photo_urls": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Photo Urls",
+            "type": "array"
           },
           "reason": {
             "anyOf": [
@@ -3491,8 +3989,7 @@
           }
         },
         "required": [
-          "name",
-          "city"
+          "name"
         ],
         "title": "BusinessSuggestionCreate",
         "type": "object"
@@ -3668,6 +4165,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "pickup_navigation_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Navigation Address"
           },
           "place_label": {
             "anyOf": [
@@ -4053,6 +4561,7 @@
           "emoji": {
             "anyOf": [
               {
+                "maxLength": 10,
                 "type": "string"
               },
               {
@@ -4062,6 +4571,7 @@
             "title": "Emoji"
           },
           "name": {
+            "maxLength": 100,
             "title": "Name",
             "type": "string"
           },
@@ -4136,6 +4646,7 @@
           "emoji": {
             "anyOf": [
               {
+                "maxLength": 10,
                 "type": "string"
               },
               {
@@ -4145,6 +4656,7 @@
             "title": "Emoji"
           },
           "name": {
+            "maxLength": 100,
             "title": "Name",
             "type": "string"
           }
@@ -4721,7 +5233,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -4963,6 +5475,7 @@
       "DeliveryAreaCreate": {
         "properties": {
           "city": {
+            "maxLength": 100,
             "title": "City",
             "type": "string"
           },
@@ -5523,6 +6036,14 @@
       },
       "DismissHintOut": {
         "properties": {
+          "customer_questions_asked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Asked",
+            "type": "array"
+          },
           "customer_questions_missing": {
             "items": {
               "type": "string"
@@ -5863,6 +6384,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -6399,6 +6921,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -6563,6 +7086,7 @@
           "registration_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -7630,6 +8154,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -11393,6 +11918,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -11950,6 +12476,11 @@
             "title": "Restock Waiting",
             "type": "integer"
           },
+          "ships": {
+            "default": false,
+            "title": "Ships",
+            "type": "boolean"
+          },
           "variants": {
             "default": [],
             "items": {
@@ -12002,6 +12533,22 @@
           "product_ids"
         ],
         "title": "MyRestockRequestsOut",
+        "type": "object"
+      },
+      "MySlotAlertsOut": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/SlotAlertOut"
+            },
+            "title": "Alerts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alerts"
+        ],
+        "title": "MySlotAlertsOut",
         "type": "object"
       },
       "NameCheckOut": {
@@ -12210,7 +12757,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -12253,7 +12800,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -12501,6 +13049,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "pickup_navigation_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Navigation Address"
           },
           "place_label": {
             "anyOf": [
@@ -12881,6 +13440,44 @@
         "title": "OrderDestinationVerifyIn",
         "type": "object"
       },
+      "OrderFeedLinkOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "OrderFeedLinkOut",
+        "type": "object"
+      },
+      "OrderFeedStateOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "OrderFeedStateOut",
+        "type": "object"
+      },
       "OrderHistoryEventOut": {
         "description": "«היסטוריית ההזמנה»: one status change of one order.",
         "properties": {
@@ -13158,6 +13755,11 @@
       },
       "OrderMenuOut": {
         "properties": {
+          "auto_confirm": {
+            "default": false,
+            "title": "Auto Confirm",
+            "type": "boolean"
+          },
           "business_id_number": {
             "title": "Business Id Number",
             "type": "string"
@@ -13165,6 +13767,14 @@
           "cancel_cutoff_hours": {
             "title": "Cancel Cutoff Hours",
             "type": "integer"
+          },
+          "full_slots": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderMenuSlotOut"
+            },
+            "title": "Full Slots",
+            "type": "array"
           },
           "lead_time_hours": {
             "title": "Lead Time Hours",
@@ -13205,6 +13815,16 @@
             },
             "title": "Products",
             "type": "array"
+          },
+          "shipping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderMenuShippingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "slots": {
             "items": {
@@ -13391,6 +14011,11 @@
             ],
             "title": "Serve Hours"
           },
+          "ships": {
+            "default": false,
+            "title": "Ships",
+            "type": "boolean"
+          },
           "variants": {
             "default": [],
             "items": {
@@ -13414,6 +14039,42 @@
         "title": "OrderMenuProductOut",
         "type": "object"
       },
+      "OrderMenuShippingOut": {
+        "description": "MEH-4293 stage 0: the business's «משלוח לכל הארץ» terms. Present only\nwhile it is offered (on, with a fee).",
+        "properties": {
+          "fee_agorot": {
+            "title": "Fee Agorot",
+            "type": "integer"
+          },
+          "free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Above Agorot"
+          },
+          "transit_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transit Days"
+          }
+        },
+        "required": [
+          "fee_agorot"
+        ],
+        "title": "OrderMenuShippingOut",
+        "type": "object"
+      },
       "OrderMenuSlotOut": {
         "properties": {
           "alcohol_ok": {
@@ -13428,7 +14089,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -13640,7 +14302,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -14323,7 +14986,6 @@
           "instagram": {
             "anyOf": [
               {
-                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -14576,6 +15238,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -14587,6 +15250,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -15325,7 +15989,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -15376,7 +16040,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -15457,6 +16122,42 @@
           "age_declared": {
             "title": "Age Declared",
             "type": "boolean"
+          },
+          "arrival_asked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Asked At"
+          },
+          "arrival_cant_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Cant At"
+          },
+          "arrival_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Confirmed At"
           },
           "can_mark_sold_out": {
             "default": false,
@@ -15757,6 +16458,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "via_app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via App"
           }
         },
         "required": [
@@ -15812,7 +16524,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -15982,6 +16695,18 @@
               }
             ],
             "title": "Group Id"
+          },
+          "hidden_by_admin_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden By Admin At"
           },
           "id": {
             "format": "uuid",
@@ -16848,6 +17573,11 @@
             "title": "Name",
             "type": "string"
           },
+          "price_unit": {
+            "default": "unit",
+            "title": "Price Unit",
+            "type": "string"
+          },
           "product_id": {
             "anyOf": [
               {
@@ -17376,6 +18106,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -17410,6 +18141,7 @@
           },
           "delivery_area_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -17418,6 +18150,7 @@
           },
           "delivery_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -17451,6 +18184,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -17462,6 +18196,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -17512,6 +18247,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -17553,6 +18289,14 @@
               }
             ],
             "title": "Logo Url"
+          },
+          "market_stands": {
+            "items": {
+              "$ref": "#/components/schemas/MarketStandIn"
+            },
+            "maxItems": 5,
+            "title": "Market Stands",
+            "type": "array"
           },
           "name": {
             "maxLength": 200,
@@ -17619,6 +18363,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -17720,6 +18465,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -17731,6 +18477,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -17806,6 +18553,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "business_days_waiting": {
             "default": 0,
@@ -18287,6 +19044,14 @@
             "default": false,
             "title": "Has Vegetarian Products",
             "type": "boolean"
+          },
+          "hidden_products": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdminProductOut"
+            },
+            "title": "Hidden Products",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -19261,6 +20026,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -19348,6 +20114,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -19378,6 +20145,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -19499,6 +20267,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -19526,6 +20295,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -19673,6 +20443,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -19881,6 +20652,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -20086,6 +20858,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -20097,6 +20870,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -20335,6 +21109,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
@@ -21394,6 +22178,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 254,
                 "type": "string"
               },
               {
@@ -21448,6 +22233,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
@@ -21615,6 +22410,17 @@
               }
             ],
             "title": "Distance Km"
+          },
+          "external_order_form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Order Form"
           },
           "extra_hours": {
             "anyOf": [
@@ -22150,6 +22956,17 @@
               }
             ],
             "title": "Verified At"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
           }
         },
         "required": [
@@ -22203,6 +23020,7 @@
           "label": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -22748,6 +23566,7 @@
           "label": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -22910,7 +23729,7 @@
             "title": "Reason"
           },
           "requested_name": {
-            "maxLength": 100,
+            "maxLength": 200,
             "minLength": 2,
             "title": "Requested Name",
             "type": "string"
@@ -23310,6 +24129,50 @@
             "title": "Shabbat Observant",
             "type": "boolean"
           },
+          "shipping_enabled": {
+            "default": false,
+            "title": "Shipping Enabled",
+            "type": "boolean"
+          },
+          "shipping_fee_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Fee Agorot"
+          },
+          "shipping_free_above_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Free Above Agorot"
+          },
+          "shipping_transit_days": {
+            "anyOf": [
+              {
+                "maximum": 14.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Transit Days"
+          },
           "slot_minutes": {
             "title": "Slot Minutes",
             "type": "integer"
@@ -23417,6 +24280,49 @@
             "title": "Shabbat Observant",
             "type": "boolean"
           },
+          "shipping_enabled": {
+            "default": false,
+            "title": "Shipping Enabled",
+            "type": "boolean"
+          },
+          "shipping_fee_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Fee Agorot"
+          },
+          "shipping_free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Free Above Agorot"
+          },
+          "shipping_transit_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Transit Days"
+          },
+          "slot_alerts_waiting": {
+            "default": 0,
+            "title": "Slot Alerts Waiting",
+            "type": "integer"
+          },
           "slot_minutes": {
             "title": "Slot Minutes",
             "type": "integer"
@@ -23492,6 +24398,16 @@
             "default": 0,
             "title": "Avg Rating",
             "type": "number"
+          },
+          "bulk_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "by_arrangement": {
             "default": false,
@@ -23608,6 +24524,14 @@
               }
             ],
             "title": "Custom Request Lead Days"
+          },
+          "customer_questions_asked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Asked",
+            "type": "array"
           },
           "customer_questions_missing": {
             "default": [],
@@ -25161,6 +26085,7 @@
           },
           "delivery_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -25400,6 +26325,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -25597,6 +26523,7 @@
           "city": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -25684,6 +26611,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -25714,6 +26642,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -25835,6 +26764,7 @@
           "external_order_form": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -25862,6 +26792,7 @@
           "facebook": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -25997,6 +26928,7 @@
           "kosher": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -26205,6 +27137,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -26410,6 +27343,7 @@
           "website": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -26421,6 +27355,7 @@
           "whatsapp_group": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -26460,6 +27395,108 @@
           }
         },
         "title": "ProducerViewIn",
+        "type": "object"
+      },
+      "ProductCardOut": {
+        "description": "A product card on the search results page (GET /search/products).\n\n`can_add`: one tap can put it in its business's cart (the business takes\nsite orders, the product needs no size, option or weight); otherwise the\ncard opens the business page. Prices are shekels, as on the product row.",
+        "properties": {
+          "can_add": {
+            "default": false,
+            "title": "Can Add",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
+          "producer_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer City"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "producer_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Slug"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "producer_id",
+          "producer_name"
+        ],
+        "title": "ProductCardOut",
         "type": "object"
       },
       "ProductCreate": {
@@ -26687,6 +27724,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -27535,6 +28573,17 @@
             ],
             "title": "Price Unit"
           },
+          "ships": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ships"
+          },
           "variant_limits": {
             "anyOf": [
               {
@@ -27617,6 +28666,11 @@
             ],
             "title": "Price Unit",
             "type": "string"
+          },
+          "ships": {
+            "default": false,
+            "title": "Ships",
+            "type": "boolean"
           },
           "variants": {
             "default": [],
@@ -28235,6 +29289,7 @@
           "price_range": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -28438,6 +29493,17 @@
             "minItems": 1,
             "title": "Product Ids",
             "type": "array"
+          },
+          "ships": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ships"
           }
         },
         "required": [
@@ -28672,6 +29738,95 @@
           "note"
         ],
         "title": "ProposeChangeIn",
+        "type": "object"
+      },
+      "PushEndpoint": {
+        "additionalProperties": false,
+        "description": "Which browser: the body of DELETE.",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushEndpoint",
+        "type": "object"
+      },
+      "PushKeys": {
+        "additionalProperties": false,
+        "properties": {
+          "auth": {
+            "maxLength": 100,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+={0,2}$",
+            "title": "Auth",
+            "type": "string"
+          },
+          "p256dh": {
+            "maxLength": 200,
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9_-]+={0,2}$",
+            "title": "P256Dh",
+            "type": "string"
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "title": "PushKeys",
+        "type": "object"
+      },
+      "PushStatusOut": {
+        "properties": {
+          "subscribed": {
+            "title": "Subscribed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscribed"
+        ],
+        "title": "PushStatusOut",
+        "type": "object"
+      },
+      "PushSubscriptionIn": {
+        "additionalProperties": false,
+        "description": "The browser's subscription. `expirationTime` comes with toJSON() and\nis not kept (the push services send null, and a 410 says when it ends).",
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "expirationTime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expirationtime"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeys"
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "title": "PushSubscriptionIn",
         "type": "object"
       },
       "RecoveryCodes": {
@@ -29608,7 +30763,7 @@
           "item_name": {
             "anyOf": [
               {
-                "maxLength": 120,
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -31893,6 +33048,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 254,
                 "type": "string"
               },
               {
@@ -31952,6 +33108,33 @@
           "pages"
         ],
         "title": "ReviewsPage",
+        "type": "object"
+      },
+      "RunRequest": {
+        "description": "Up to MAX_BUSINESSES business slugs, each asked MAX_REPEATS times at most.",
+        "properties": {
+          "repeats": {
+            "default": 2,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "slugs": {
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Slugs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slugs"
+        ],
+        "title": "RunRequest",
         "type": "object"
       },
       "SavedEventOut": {
@@ -32726,6 +33909,100 @@
         "title": "SheetConnectionCreate",
         "type": "object"
       },
+      "SlotAlertIn": {
+        "description": "One slot of the menu's `full_slots`: its start and place.",
+        "properties": {
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          }
+        },
+        "required": [
+          "start",
+          "fulfilment"
+        ],
+        "title": "SlotAlertIn",
+        "type": "object"
+      },
+      "SlotAlertOut": {
+        "properties": {
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          }
+        },
+        "required": [
+          "start",
+          "fulfilment"
+        ],
+        "title": "SlotAlertOut",
+        "type": "object"
+      },
       "SocialConsentIn": {
         "properties": {
           "on": {
@@ -32782,6 +34059,18 @@
       },
       "SocialPostOut": {
         "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
           "caption": {
             "title": "Caption",
             "type": "string"
@@ -32912,6 +34201,11 @@
             ],
             "title": "Published Via"
           },
+          "publisher_on": {
+            "default": false,
+            "title": "Publisher On",
+            "type": "boolean"
+          },
           "scheduled_for": {
             "format": "date-time",
             "title": "Scheduled For",
@@ -32998,6 +34292,63 @@
           "status"
         ],
         "title": "SocialPostOutcomeIn",
+        "type": "object"
+      },
+      "SoldOutIn": {
+        "additionalProperties": false,
+        "description": "The product that ran out and the Israel day it ran out for.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "day"
+        ],
+        "title": "SoldOutIn",
+        "type": "object"
+      },
+      "SoldOutOut": {
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). marked: the product is now «אזל כרגע» (owner only).",
+        "properties": {
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Closed",
+            "type": "array"
+          },
+          "marked": {
+            "title": "Marked",
+            "type": "boolean"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed",
+          "closed",
+          "skipped",
+          "marked"
+        ],
+        "title": "SoldOutOut",
         "type": "object"
       },
       "StaffAcceptIn": {
@@ -34249,6 +35600,80 @@
         ]
       }
     },
+    "/admin/ai-visibility/runs": {
+      "get": {
+        "operationId": "list_runs_admin_ai_visibility_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Runs Admin Ai Visibility Runs Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Runs",
+        "tags": [
+          "admin-ai-visibility"
+        ]
+      },
+      "post": {
+        "operationId": "start_runs_admin_ai_visibility_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Start Runs Admin Ai Visibility Runs Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Start Runs",
+        "tags": [
+          "admin-ai-visibility"
+        ]
+      }
+    },
     "/admin/analytics": {
       "get": {
         "description": "Compact analytics for the admin dashboard.",
@@ -34558,7 +35983,7 @@
         ]
       },
       "put": {
-        "description": "Rename / re-emoji a category. Two guards, both on the rename path only.\n\nMEH-1571: the licensing requirement used to be pinned to the category NAME\n(`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out\nof the regulatory set silently. Since MEH-3255 the row's own\n`requires_license` column decides and a rename no longer changes the\nanswer, but the guard stays: a licensed row keeps its name so an admin\ncannot relabel a regulated category into something it is not.\nThe rename is refused; re-keying the taxonomy belongs in a reviewed,\nreversible Alembic revision (the MEH-927 pattern), which writes raw SQL and\ndoes not pass through this endpoint.\n\nThe second guard is the `categories_name_key` collision: this handler wrote\nthe new name with no pre-check, so renaming onto a name another row already\nholds surfaced as an unhandled IntegrityError -> 500. `create_category`\nabove has always pre-checked; this mirrors it.",
+        "description": "Rename / re-emoji a category. Two guards, both on the rename path only.\n\nMEH-1571: the licensing requirement used to be pinned to the category NAME\n(`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out\nof the regulatory set silently. Since MEH-3255 the row's own\n`requires_license` column decides and a rename no longer changes the\nanswer, but the guard stays: a licensed row keeps its name so an admin\ncannot relabel a regulated category into something it is not.\nThe rename is refused; re-keying the taxonomy belongs in a reviewed,\nreversible Alembic revision (the MEH-927 pattern), which writes raw SQL and\ndoes not pass through this endpoint.\n\nThe second guard is the `uq_categories_name` collision: this handler wrote\nthe new name with no pre-check, so renaming onto a name another row already\nholds surfaced as an unhandled IntegrityError -> 500. `create_category`\nabove has always pre-checked; this mirrors it.",
         "operationId": "update_category_admin_categories__category_id__put",
         "parameters": [
           {
@@ -39717,6 +41142,74 @@
         ]
       }
     },
+    "/admin/producers/{producer_id}/products/{product_id}/hidden": {
+      "put": {
+        "operationId": "admin_set_product_hidden_admin_producers__producer_id__products__product_id__hidden_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductHiddenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Product Hidden",
+        "tags": [
+          "admin-product-organize"
+        ]
+      }
+    },
     "/admin/producers/{producer_id}/products/{product_id}/price": {
       "put": {
         "operationId": "admin_set_product_price_admin_producers__producer_id__products__product_id__price_put",
@@ -41857,6 +43350,55 @@
           }
         ],
         "summary": "List Social Posts",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/social-posts/{post_id}/approve": {
+      "post": {
+        "description": "Sapir's tap (16/12): the site publishes this post at its slot through\nMeta (services/social_publisher.py). Only a queued post; approving twice\nkeeps the first time.",
+        "operationId": "approve_social_post_admin_social_posts__post_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialPostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Approve Social Post",
         "tags": [
           "admin"
         ]
@@ -45853,7 +47395,7 @@
     },
     "/health": {
       "get": {
-        "description": "Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.\n\nMigrate Railway healthcheck path to ``/health/readiness`` manually\npost-merge; this alias can be removed in a follow-up once the path\nflip has soaked.\n\nMEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,\npositions and value types — the Railway healthcheck and\n``tests/test_lifespan_init.py:29`` both depend on ``db_init``. The new\n``version`` object is appended, never interleaved, and adds no DB query:\nboth DB-derived values were resolved once at startup.",
+        "description": "Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.\n\nThe Railway deploy healthcheck polls ``/health/readiness``\n(``.railway/railway.ts``), not this alias.\n\nMEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,\npositions and value types — existing callers and\n``tests/test_lifespan_init.py:29`` depend on ``db_init``. The new\n``version`` object is appended, never interleaved, and adds no DB query:\nboth DB-derived values were resolved once at startup.",
         "operationId": "health_alias_get",
         "responses": {
           "200": {
@@ -45872,7 +47414,7 @@
         "summary": "Health Alias"
       },
       "head": {
-        "description": "Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.\n\nMigrate Railway healthcheck path to ``/health/readiness`` manually\npost-merge; this alias can be removed in a follow-up once the path\nflip has soaked.\n\nMEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,\npositions and value types — the Railway healthcheck and\n``tests/test_lifespan_init.py:29`` both depend on ``db_init``. The new\n``version`` object is appended, never interleaved, and adds no DB query:\nboth DB-derived values were resolved once at startup.",
+        "description": "Backwards-compat alias. Pre-MEH-483 shape preserved verbatim.\n\nThe Railway deploy healthcheck polls ``/health/readiness``\n(``.railway/railway.ts``), not this alias.\n\nMEH-1596: additive only. ``status`` and ``db_init`` keep their exact names,\npositions and value types — existing callers and\n``tests/test_lifespan_init.py:29`` depend on ``db_init``. The new\n``version`` object is appended, never interleaved, and adds no DB query:\nboth DB-derived values were resolved once at startup.",
         "operationId": "health_alias_head",
         "responses": {
           "200": {
@@ -48815,7 +50357,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {
@@ -50762,6 +52304,75 @@
         ]
       }
     },
+    "/producers/me/orders-calendar": {
+      "delete": {
+        "operationId": "delete_feed_producers_me_orders_calendar_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Feed",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "get": {
+        "description": "Whether the business has a live link. The link itself is shown only\nonce, when it is made: only its hash is kept.",
+        "operationId": "get_feed_state_producers_me_orders_calendar_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFeedStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Feed State",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "post": {
+        "description": "A new link; the one before it stops working.",
+        "operationId": "create_feed_producers_me_orders_calendar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFeedLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Feed",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/orders/prep": {
       "get": {
         "description": "Daily stock: «מה להכין» — per Israel day from today for a week, how\nmany of each product and variant are ordered (confirmed / still waiting),\nwith the limit, and the day's group buys and surprise bags (MEH-4462).\nCounts only, no customer: staff read it too.",
@@ -51407,6 +53018,53 @@
         ]
       }
     },
+    "/producers/me/product-orders/bulk": {
+      "post": {
+        "description": "MEH-4296: «אישור» or «מוכנה» on the orders the business ticked. Every\norder sends the same messages its own button would; the ones that could\nnot move are counted, not failed.",
+        "operationId": "bulk_action_producers_me_product_orders_bulk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkActionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Bulk Action",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/customer-messages": {
       "get": {
         "description": "MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an\norder, filled in with a sample order. Owner only, like /customers.",
@@ -51646,6 +53304,52 @@
           }
         ],
         "summary": "Get Orders Month",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/sold-out": {
+      "post": {
+        "operationId": "sold_out_day_producers_me_product_orders_sold_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoldOutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoldOutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Sold Out Day",
         "tags": [
           "product-orders"
         ]
@@ -52736,6 +54440,139 @@
           }
         ],
         "summary": "Put Product Ordering",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/push-subscription": {
+      "delete": {
+        "description": "Turn it off for this browser. Only a row of the caller's own business\nis removed; another business's browser is left as it is (204 either\nway, so the answer does not say whether the endpoint exists).",
+        "operationId": "remove_push_subscription_producers_me_push_subscription_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "get": {
+        "description": "Whether this browser hears this business's new orders.",
+        "operationId": "read_push_subscription_producers_me_push_subscription_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "endpoint",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Endpoint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Push Subscription",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "post": {
+        "description": "Turn on «התראה על הזמנה חדשה, גם כשהאתר סגור» for this browser.",
+        "operationId": "save_push_subscription_producers_me_push_subscription_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Push Subscription",
         "tags": [
           "product-orders"
         ]
@@ -54712,6 +56549,204 @@
         "summary": "Create Review Nested",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/producers/{producer_id}/slot-alert": {
+      "delete": {
+        "description": "Cancel. Only the caller's own request; none left is still 204.",
+        "operationId": "delete_slot_alert_producers__producer_id__slot_alert_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fulfilment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pickup",
+                "delivery"
+              ],
+              "title": "Fulfilment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zone_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zone Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Slot Alert",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "put": {
+        "description": "Ask for one email when this full time has room again. Idempotent.\n404 when the business takes no orders or the time is not on its menu,\n409 when the time is open (order it now) or at the caller's cap.",
+        "operationId": "put_slot_alert_producers__producer_id__slot_alert_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlotAlertIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Slot Alert",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/{producer_id}/slot-alerts/mine": {
+      "get": {
+        "description": "The full times of this business the caller waits for. Own rows only.",
+        "operationId": "get_my_slot_alerts_producers__producer_id__slot_alerts_mine_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySlotAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Slot Alerts",
+        "tags": [
+          "product-orders"
         ]
       }
     },
@@ -56751,6 +58786,77 @@
         ]
       }
     },
+    "/search/products": {
+      "get": {
+        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.",
+        "operationId": "search_products_search_products_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 8,
+              "maximum": 8,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_typed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "As Typed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCardOut"
+                  },
+                  "title": "Response Search Products Search Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Products",
+        "tags": [
+          "search"
+        ]
+      }
+    },
     "/staff-invites/accept": {
       "post": {
         "description": "Join a business's order staff. Single use: the conditional UPDATE's\nrow count is the lock, so of two simultaneous accepts exactly one wins.",
@@ -57150,6 +59256,46 @@
           }
         ],
         "summary": "Admin Upload Product Image",
+        "tags": [
+          "upload"
+        ]
+      }
+    },
+    "/upload/request-photo": {
+      "post": {
+        "description": "One photo for a sample-page request, before the request is sent.\n\nThe same cleaning as a review photo (size cap, magic bytes, EXIF and GPS\nout, HEIC to JPEG by Cloudinary), stored under a fresh UUID in the\nrequests folder. POST /business-suggestions accepts only URLs from there\n(request_photos.is_request_photo).",
+        "operationId": "upload_request_photo_upload_request_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_request_photo_upload_request_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Request Photo",
         "tags": [
           "upload"
         ]

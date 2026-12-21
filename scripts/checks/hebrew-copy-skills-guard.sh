@@ -40,6 +40,13 @@ BLOCK_FROM="2026-11-22"
 # The cold-read line: warn for a week while open PRs catch up, then block.
 COLD_BLOCK_FROM="2026-12-17"
 
+. "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
+# A Mergify batch PR: every member PR passed this guard at queue time (MEH-4440).
+if is_merge_queue_batch; then
+  echo "hebrew-copy-skills-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
+  exit 0
+fi
+
 today_il() {
   if [ -n "${HEBREW_COPY_TODAY:-}" ]; then echo "$HEBREW_COPY_TODAY"; return; fi
   TZ=Asia/Jerusalem date +%F

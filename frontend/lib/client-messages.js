@@ -45,6 +45,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "region_pages",
   // MEH-4285: the holiday pages, a server page.
   "holiday_pages",
+  // MEH-4406: the season hub, a server page.
+  "season_page",
   // MEH-2109: the /mcp docs page, a server page.
   "mcp_docs",
 ];
@@ -129,6 +131,10 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/self-check": ["google_profile", "settings", "terms", "whats_this"],
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
+  "cart": ["cart", "common", "group_buys", "handover_choice", "map", "opening_hours"],
+  // MEH-4615: /categories, a server page; categoryLabel and the group headings
+  // read these (its loading / not-found screens sit under the same layout).
+  "categories": ["cuisine", "filter_axes", "kashrut", "map_category_chips"],
   "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
@@ -136,7 +142,7 @@ export const ROUTE_NAMESPACES = {
   "contact": ["contact", "forms", "registration"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
-  "dev/components": ["common", "group_buys", "process", "reviews", "time_of_day"],
+  "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
   "dev/viewport-home": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
   "draft-preview/[token]": [
@@ -186,10 +192,10 @@ export const ROUTE_NAMESPACES = {
   "group-buys": ["common", "cuisine", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
-  "join/check": ["presence_check"],
+  "join/check": ["join", "presence_check"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "common", "cuisine", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "process", "rescue"],
+  "map": ["badges", "common", "cuisine", "favorites", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "rescue"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "my-orders": ["common", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
@@ -234,11 +240,13 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whatsapp",
   ],
-  "producers": ["badges", "common", "cuisine", "filter_axes", "filters", "group_buys", "home", "kashrut", "map", "map_category_chips", "opening_hours", "trust"],
+  "producers": ["badges", "cart", "common", "cuisine", "filter_axes", "filters", "group_buys", "home", "kashrut", "map", "map_category_chips", "opening_hours", "price_unit", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
-  "recommend": ["contact", "contact_fields", "home", "join", "recommend", "whats_this"],
+  // MEH-4406: the season hub; RecipeCard reads `recipes`, the page `holidays`.
+  "producers/season": ["holidays", "recipes"],
+  "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this"],
   "register": ["auth", "forms"],
   "register/organizer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],
   "register/producer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],
@@ -317,8 +325,10 @@ export const CORE_SUBTREES = {
   auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   common: ["aria.close"],
-  home: ["hero.search_area_label", "search"],
-  join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "faq.a_revenue", "guide_link"],
+  // MEH-3080: the header search carries «איפה אתם?» on home after scroll,
+  // and the header sits above the route's provider.
+  home: ["hero.search_area_label", "location", "search"],
+  join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],
   terms: ["sections.pricing"],
 };

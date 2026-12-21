@@ -10,7 +10,7 @@
 // were updated in place — they encoded the uncapped default that caused
 // the suspension, not a behaviour worth preserving.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MAX_WIDTH, isCloudinaryUrl, optimizeCloudinary } from "@/lib/cloudinary";
+import { DEFAULT_MAX_WIDTH, isCloudinaryUrl, optimizeCloudinary, previewPhotoUrl } from "@/lib/cloudinary";
 
 const BASE = "https://res.cloudinary.com/demo/image/upload/v1/foo.jpg";
 const CAPPED =
@@ -34,8 +34,9 @@ describe("optimizeCloudinary", () => {
   });
 
   it("rides w_N on c_fill (no c_limit) when aspectRatio + width combine", () => {
+    // MEH-4190: 800 is snapped to the allowed 1200 (strict transformations).
     expect(optimizeCloudinary(BASE, { aspectRatio: "16:9", width: 800 })).toBe(
-      "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,ar_16:9,w_800/v1/foo.jpg"
+      "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,ar_16:9,w_1200/v1/foo.jpg"
     );
   });
 
@@ -117,7 +118,7 @@ describe("optimizeCloudinary — default width cap (MEH-2001)", () => {
   it("does not inject c_limit alongside c_fill when aspectRatio + width combine", () => {
     const out = optimizeCloudinary(BASE, { aspectRatio: "16:9", width: 800 });
     expect(out).not.toContain("c_limit");
-    expect(out).toContain("w_800");
+    expect(out).toContain("w_1200");
   });
 
   it("does not leak the cap into non-Cloudinary or falsy inputs", () => {
@@ -208,11 +209,30 @@ describe("optimizeCloudinary — R2 copies (MEH-4190)", () => {
     expect(optimizeCloudinary(OURS, opts)).toMatch(/^https:\/\/res\.cloudinary\.com\/dfzpscjks\/image\/upload\/f_auto,q_auto,/);
   });
 
-  // EntityCover.jsx asks for 16:9 at 1280: no copy is that wide, so it keeps
-  // the exact transform it had before (not a 1920 upscale via the Worker).
-  it("keeps a 16:9 cover at 1280 on Cloudinary at w_1280", () => {
+  // EntityCover.jsx asks for 16:9 at 1280. MEH-4190 (14/12): 1280 snaps to the
+  // allowed 1200, which R2 has, so it is the R2 copy (never a 1920 upscale).
+  it("a 16:9 cover at 1280 gets the R2 copy at 1200", () => {
     expect(optimizeCloudinary(OURS, { aspectRatio: "16:9", width: 1280 })).toBe(
-      "https://res.cloudinary.com/dfzpscjks/image/upload/f_auto,q_auto,c_fill,g_auto,ar_16:9,w_1280/v1733/mehamakor/u/ab/cd.jpg"
+      "https://img.mehamakor.co.il/16x9/w1200/v1733/mehamakor/u/ab/cd.jpg"
     );
+  });
+});
+
+describe("previewPhotoUrl — the small copy shown while a photo loads", () => {
+  const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.jpg";
+  it("is our 320px R2 copy, in the asked crop", () => {
+    expect(previewPhotoUrl(RAW, { aspectRatio: "4:3" })).toBe(
+      "https://img.mehamakor.co.il/4x3/w320/v1796816473/mehamakor/u/a/b.jpg"
+    );
+    expect(previewPhotoUrl(RAW)).toBe("https://img.mehamakor.co.il/o/w320/v1796816473/mehamakor/u/a/b.jpg");
+  });
+  it("is null when there is no R2 copy, so nothing goes to Cloudinary", () => {
+    // another cloud, an already-transformed URL, an outside photo, nothing
+    expect(previewPhotoUrl("https://res.cloudinary.com/demo/image/upload/v1/foo.jpg")).toBeNull();
+    expect(previewPhotoUrl("https://res.cloudinary.com/dfzpscjks/image/upload/w_640/v1/a.jpg")).toBeNull();
+    expect(previewPhotoUrl("https://example.com/a.jpg")).toBeNull();
+    expect(previewPhotoUrl(null)).toBeNull();
+    // a crop R2 does not store
+    expect(previewPhotoUrl(RAW, { aspectRatio: "4:5" })).toBeNull();
   });
 });

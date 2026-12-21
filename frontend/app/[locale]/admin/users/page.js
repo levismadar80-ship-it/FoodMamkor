@@ -155,6 +155,7 @@ export default function AdminUsersPage() {
       <div className="flex flex-col md:flex-row gap-3">
         <Input inline size="md"
           placeholder={t("users.search_placeholder")}
+          aria-label={t("users.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && searchUsers()}
@@ -184,7 +185,7 @@ export default function AdminUsersPage() {
       <div className="bg-surface border border-border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack table-stack--compact w-full text-sm">
+          <table className="table-stack--compact w-full text-sm">
             <thead className="bg-background">
               <tr>
                 <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.name")}</th>
@@ -458,25 +459,22 @@ export default function AdminUsersPage() {
                   : t("users.confirm.demote", { name: confirm.userName })}
             </p>
             <div className="flex gap-3 justify-start">
-              <button
+              <Button
+                variant={confirm.action === "promote" ? "primary" : "danger"}
+                size="sm"
                 disabled={isBusy(confirmKey(confirm))}
                 onClick={() =>
                   confirm.action === "delete"
                     ? deleteUser(confirm.userId)
                     : applyRole(confirm.userId, confirm.action === "promote" ? "admin" : "consumer")
                 }
-                className={`px-4 py-2 rounded-full text-sm font-medium text-white transition ${
-                  confirm.action === "promote"
-                    ? "bg-primary hover:bg-primary-dark"
-                    : "bg-danger-600 hover:bg-danger-700"
-                } disabled:opacity-50`}
               >
                 {isBusy(confirmKey(confirm))
                   ? t("users.confirm.submitting")
                   : confirm.action === "delete"
                     ? t("users.actions.delete")
                     : t("users.confirm.confirm")}
-              </button>
+              </Button>
               {/* Deliberately NOT guarded by isBusy: an explicit cancel stays
                   available while the PUT is open. The guard belongs on the
                   ambiguous dismissal (Escape), not on the deliberate one. */}

@@ -33,6 +33,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
 import CopyLabel from "@/components/ui/CopyLabel";
+import Pressable from "@/components/ui/Pressable";
 
 /** How far ahead a holiday offers its own moment (days). */
 const HOLIDAY_AHEAD_DAYS = 21;
@@ -158,7 +159,7 @@ function MomentChips({ moments, value, onChange, label }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2 mt-3" data-testid="feed-post-moments">
       {moments.map((m) => (
-        <button
+        <Pressable
           key={m.id}
           type="button"
           aria-pressed={value === m.id}
@@ -169,7 +170,7 @@ function MomentChips({ moments, value, onChange, label }) {
           }`}
         >
           {m.label}
-        </button>
+        </Pressable>
       ))}
     </div>
   );

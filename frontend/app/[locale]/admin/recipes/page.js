@@ -120,7 +120,7 @@ export default function AdminRecipesPage() {
       {/* Tabs */}
       <div className="flex gap-2 overflow-x-auto">
         {TAB_VALUES.map((value) => (
-          <button
+          <Pressable
             key={value}
             data-testid={`admin-recipes-tab-${value}`}
             onClick={() => setTab(value)}
@@ -131,7 +131,7 @@ export default function AdminRecipesPage() {
             }`}
           >
             {t(`recipes.tabs.${value}`)}
-          </button>
+          </Pressable>
         ))}
       </div>
 
@@ -155,7 +155,7 @@ export default function AdminRecipesPage() {
         // md and lg; below md the table is one card per row (MEH-2426,
         // globals.css .table-stack), so nothing scrolls sideways on a phone.
         <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead className="bg-green-50 text-fg-muted text-xs">
               <tr>
                 <th className="text-start p-3 font-medium">{t("recipes.columns.title")}</th>

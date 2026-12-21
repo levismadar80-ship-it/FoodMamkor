@@ -3,7 +3,7 @@
  *   1. the page: «מועד בתיאום מראש» (+ «בדרך כלל: …») instead of the date
  *      tile, and the sign-up becomes «אני רוצה להשתתף» while no date is open;
  *   2. the button by sign-up method (form / WhatsApp / phone / link);
- *   3. the list row's rail; the cancel page; the owner's «מחכים למועד (N)»;
+ *   3. the list row's rail; the cancel page; the owner's «מתעניינים, עוד בלי מועד (N)»;
  *   4. no Event JSON-LD for its placeholder date.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -73,7 +73,7 @@ const BASE = {
 async function page(extra = {}) {
   api.get.mockResolvedValue({ data: { ...BASE, ...extra } });
   wrap(<ExperienceDetailClient />);
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
+  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -135,7 +135,7 @@ describe("«אני רוצה להשתתף» by sign-up method", () => {
     fill();
     fireEvent.change(screen.getByLabelText(S.party_size_optional), { target: { value: "3" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
-    await waitFor(() => expect(screen.getByTestId("registration-success")).toBeInTheDocument());
+    expect(await screen.findByTestId("registration-success")).toBeInTheDocument();
     expect(api.post.mock.calls[0][0]).toBe("/experiences/x1/registrations");
     expect(api.post.mock.calls[0][1].party_size).toBe(3);
     expect(screen.getByTestId("registration-success").textContent).toBe(
@@ -186,7 +186,7 @@ describe("the list row", () => {
   });
 });
 
-describe("the owner's list — «מחכים למועד»", () => {
+describe("the owner's list — «מתעניינים, עוד בלי מועד»", () => {
   const row = (n, status, phone = "050-111223" + n) => ({
     id: `r${n}`, name: `אורח ${n}`, phone, email: `g${n}@example.com`, status, party_size: 1,
   });
@@ -205,7 +205,7 @@ describe("the owner's list — «מחכים למועד»", () => {
     expect(screen.queryByTestId("registrations-interested")).toBeNull();
   });
 
-  it("1 interested → «מחכים למועד (1)» with WhatsApp, call and email", async () => {
+  it("1 interested → «מתעניינים, עוד בלי מועד (1)» with WhatsApp, call and email", async () => {
     await list([row(1, "interested")]);
     const block = await screen.findByTestId("registrations-interested");
     expect(block.querySelector("h4").textContent).toBe(L.interested.replace("{count}", "1"));

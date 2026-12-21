@@ -15,7 +15,7 @@
  *           One switch, on the server — no second env var to keep in step.
  * Related:  lib/generated/api.zod.js (response schemas, generated),
  *           backend/app/routers/product_order_business.py
- * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory) · MEH-4233 (open and closed lists in one request each)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory) · MEH-4233 (open and closed lists in one request each) · MEH-4296 (actMany, soldOutForDay)
  */
 
 import api from "@/lib/api";
@@ -33,6 +33,7 @@ import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a mone
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
+import { addDays } from "@/lib/order-date";
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -102,6 +103,23 @@ const WEIGHED_UNITS = new Set(["kg", "100g"]);
 /** @param {string | null | undefined} unit */
 export function isWeighedUnit(unit) {
   return WEIGHED_UNITS.has(unit ?? "");
+}
+
+const GRAMS_PER_STEP = 100;
+const GRAMS_PER_KG = 1000;
+
+/**
+ * MEH-3962 (persona day, 15/12): what a weighed line's count means — 3 of a
+ * «ל-100 גרם» product is 300 g, 2 of a «לק״ג» product is 2 kg. null for a
+ * counted unit. Same rule as item_line_text (backend product_order_outbox.py).
+ * @param {string | null | undefined} unit @param {number} qty
+ * @returns {{ kg: number } | { grams: number } | null}
+ */
+export function weighedAmount(unit, qty) {
+  if (unit === "kg") return { kg: qty };
+  if (unit !== "100g") return null;
+  const grams = qty * GRAMS_PER_STEP;
+  return grams < GRAMS_PER_KG ? { grams } : { kg: grams / GRAMS_PER_KG };
 }
 
 /**
@@ -198,6 +216,29 @@ export function dayLabel(iso, locale = "he") {
   }).format(d);
   const [, month, day] = (israelDay(iso) ?? "").split("-");
   return `${weekday} ${Number(day)}.${Number(month)}`;
+}
+
+/**
+ * A day as a compact tile (MEH-4600): the short weekday above the date.
+ * `rel` is "today" / "tomorrow" on the Israel clock, so the caller can say
+ * «היום» / «מחר» instead of the weekday, as Wolt and Ontopo do.
+ * @param {string} iso
+ * @param {{ locale?: string, today?: string }} [opts] today: "YYYY-MM-DD", injectable
+ * @returns {{ weekday: string, date: string, rel: "today" | "tomorrow" | null }}
+ */
+export function dayTile(iso, { locale = "he", today = israelDay(new Date().toISOString()) ?? "" } = {}) {
+  const key = israelDay(iso);
+  if (!key) return { weekday: "", date: "", rel: null };
+  // "short" in Hebrew is «יום ג׳»: the tile keeps «ג׳» (and «שבת»).
+  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, { weekday: "short", timeZone: TZ })
+    .format(new Date(iso))
+    .replace(/^יום\s+/, "");
+  const [, month, date] = key.split("-");
+  /** @type {"today" | "tomorrow" | null} */
+  let rel = null;
+  if (key === today) rel = "today";
+  else if (today && key === addDays(today, 1)) rel = "tomorrow";
+  return { weekday, date: `${Number(date)}.${Number(month)}`, rel };
 }
 
 /**
@@ -354,6 +395,29 @@ export async function pendingCount() {
  */
 export async function act(orderId, action, body = {}) {
   const { data } = await api.post(`/producers/me/product-orders/${orderId}/${action}`, body);
+  return data;
+}
+
+/**
+ * MEH-4296: «לאשר» or «מוכנה לאיסוף» for several orders at once. Each moves
+ * as its own button would move it; one that cannot move is left as it was
+ * and counted in `skipped`.
+ * @param {"confirm"|"ready"} action
+ * @param {string[]} orderIds
+ * @returns {Promise<{ orders: any[], skipped: number }>}
+ */
+export async function actMany(action, orderIds) {
+  const { data } = await api.post("/producers/me/product-orders/bulk", { action, order_ids: orderIds });
+  return data;
+}
+
+/**
+ * MEH-4296: «נגמר» — the product off every open order of `day` (YYYY-MM-DD).
+ * Answers { changed, closed, skipped, marked } (schemas/product_order_sold_out.py).
+ * @param {string} productId @param {string} day
+ */
+export async function soldOutForDay(productId, day) {
+  const { data } = await api.post("/producers/me/product-orders/sold-out", { product_id: productId, day });
   return data;
 }
 

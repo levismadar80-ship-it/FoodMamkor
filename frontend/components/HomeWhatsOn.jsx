@@ -62,6 +62,7 @@ import { israelLocalToUtcStamp } from "@/lib/event-ics";
 import { eventWhen } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 import { formatEventDate } from "@/lib/format-date";
+import { MARKET_TIME_ZONE } from "@/lib/site-region"; // MEH-4443
 import { israelNowParts } from "@/lib/order-window-status";
 import { formatPrice } from "@/lib/utils";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -129,7 +130,7 @@ function ddmm(at, locale) {
     day: "2-digit",
     month: "2-digit",
     // guard-ok: a timeZone option on the shared formatter, not a private one.
-    timeZone: "Asia/Jerusalem",
+    timeZone: MARKET_TIME_ZONE,
   });
 }
 
@@ -471,7 +472,7 @@ function CardPicture({ entry, children, show }) {
             highlight
             className="absolute -top-[46px] -end-[30px] pointer-events-none ltr:-scale-x-100"
           />
-          <span className="relative font-headline-lg font-black text-2xl leading-[1.05] text-text line-clamp-2 [word-break:keep-all] [overflow-wrap:anywhere]">
+          <span className="relative font-headline-lg font-bold text-2xl leading-[1.05] text-text line-clamp-2 [word-break:keep-all] [overflow-wrap:anywhere]">
             {entry.plate}
           </span>
         </div>
@@ -501,7 +502,7 @@ function DateTile({ at, locale }) {
     formatEventDate(at.toISOString(), locale, {
       ...options,
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   return (
     <div
@@ -509,7 +510,7 @@ function DateTile({ at, locale }) {
       className="absolute top-2 start-2 w-12 overflow-hidden rounded-sm border border-border bg-surface-card text-center"
     >
       <span className="block bg-primary py-0.5 text-2xs font-bold text-white">{part({ month: "short" })}</span>
-      <span className="block font-headline-display text-xl font-black leading-tight text-text numeric">
+      <span className="block font-headline-display text-xl font-bold leading-tight text-text numeric">
         {part({ day: "numeric" })}
       </span>
     </div>
@@ -753,7 +754,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     formatEventDate(entry.at.toISOString(), locale, {
       weekday: "long",
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   const withTime = (day, time) => (
     <>

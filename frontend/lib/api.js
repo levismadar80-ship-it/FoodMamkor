@@ -1,15 +1,15 @@
 // @ts-check
-import axios from "axios";
+import { createClient } from "./http-client";
 import * as Sentry from "@/lib/sentry-capture";
 
-const api = axios.create({
+// MEH-4167: same options and interceptors as on axios, on lib/http-client.js.
+const api = createClient({
   baseURL: "/api",
   withCredentials: true,
   // MEH-1465: render array query params as repeated keys (?category=1&category=2),
-  // NOT axios's default bracket form (?category[]=1). FastAPI's `list[int]` query
+  // NOT the bracket form (?category[]=1); lib/http-client.js serializeParams. FastAPI's `list[int]` query
   // parsing reads repeated bare keys; the bracketed form is silently ignored,
   // which would drop a multi-id category filter. Applies to every array param.
-  paramsSerializer: { indexes: null },
   // MEH-3193: no request waits forever. Before this, a stalled backend left
   // /events, /experiences and /map on skeletons with no message (measured
   // 20 s stall, 14/11); after 15 s the page's own error state takes over.
@@ -20,7 +20,7 @@ const api = axios.create({
 // slow phone connection can need far longer than 15 s (the trap MEH-2396
 // recorded in EventsClient). FormData bodies get 2 minutes unless the caller
 // set its own timeout.
-export const UPLOAD_TIMEOUT_MS = 120000;
+const UPLOAD_TIMEOUT_MS = 120000;
 
 // MEH-3399: uploads go through Vercel's `/api` proxy, which answers any body
 // above ~4.5MB with its own English plain-text 413 (FUNCTION_PAYLOAD_TOO_LARGE,
@@ -29,7 +29,7 @@ export const UPLOAD_TIMEOUT_MS = 120000;
 // leaves the browser, and any 413 that does come back carries one Hebrew line.
 import { MAX_UPLOAD_BYTES, uploadTooLargeDetail } from "./upload-limits";
 import { prepareFormData } from "./prepare-upload";
-export { MAX_UPLOAD_BYTES, uploadTooLargeDetail };
+export { MAX_UPLOAD_BYTES };
 
 /** @param {unknown} data */
 function oversizedUpload(data) {
@@ -240,7 +240,16 @@ api.interceptors.response.use(
     }
 
     if (status >= 500 || !error.response) {
+      // MEH-1943: the backend's request id, so this report and the
+      // backend's own event for the same request share one `request_id` tag
+      // (the toast shows its first 8 characters as the incident code; the
+      // id is a uuid4 hex, so that code is a prefix of this tag — errorRef in
+      // lib/errors.js drops anything else, keep the two in step).
+      const requestId = error.response?.headers?.["x-request-id"];
       Sentry.captureException(error, {
+        ...(typeof requestId === "string"
+          ? { tags: { request_id: requestId } }
+          : {}),
         extra: {
           url: error.config?.url,
           method: error.config?.method,

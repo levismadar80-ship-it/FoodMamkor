@@ -2,12 +2,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.producer_queries import business_not_found
 from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
-from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
@@ -41,6 +41,7 @@ from app.schemas.schemas import (
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
 from app.services.customer_questions import (
+    asked_questions,
     attach_customer_questions,
     missing_questions,
 )  # MEH-4463
@@ -82,11 +83,10 @@ from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: mov
 from app.services.owner_products import (  # MEH-3569
     apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
     own_product_or_404,
-    remove_synced_product,  # ADR-044 §7
-    synced_from_live_source,
 )
 from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
     create_owner_product,
+    delete_owner_product,
     set_owner_availability,
     update_owner_product,
 )
@@ -111,7 +111,7 @@ def get_my_producer(
         .first()
     )
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
     attach_customer_questions(producer)  # MEH-4463
@@ -188,14 +188,13 @@ def set_dismissed_hint(
     )
     if not producer:
         # The existing code and words (he.json error.api), not new copy.
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
-        )
+        raise business_not_found()
     value = set_dismissed(producer, data.key, data.dismissed)
     db.commit()
     return DismissHintOut(
-        dismissed_hints=value, customer_questions_missing=missing_questions(producer)
+        dismissed_hints=value,
+        customer_questions_missing=missing_questions(producer),
+        customer_questions_asked=asked_questions(producer),
     )
 
 
@@ -216,7 +215,7 @@ def set_availability_state(
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
     return set_owner_availability(db, producer, data)
 
@@ -244,7 +243,7 @@ def confirm_availability(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     now = datetime.now(timezone.utc)
     producer.availability_confirmed_at = now  # type: ignore[assignment]
     producer.last_active_at = utc_now()  # type: ignore[assignment]
@@ -262,7 +261,7 @@ def dashboard(
     route. The richer analytics live at /producers/me/analytics."""
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     favorites_count = (
         db.query(func.count(Favorite.producer_id))
@@ -448,28 +447,5 @@ def delete_my_product(
     db: Session = Depends(get_db),
 ) -> None:
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
-
-    if synced_from_live_source(db, product):
-        # ADR-044 §7: a source keeps sending this item; deleting the row would
-        # bring it back as a new draft on the next sync. Hide it, keep the
-        # row and its photo.
-        remove_synced_product(product)
-        db.commit()
-        return
-
-    # MEH-375 (YF-2): capture image_url BEFORE db.delete; destroy after
-    # commit per the external-cleanup rule. Truthy guard skips the
-    # logger spam for products that never had an image.
-    old_image_url = product.image_url
-
-    db.delete(product)
-    db.commit()
-
-    if old_image_url:
-        from app.cloudinary_utils import destroy_image
-
-        destroy_image(
-            old_image_url,  # type: ignore[arg-type, unused-ignore]
-            context="producer_me.delete_my_product image",
-            db=db,  # MEH-3247
-        )
+    # Moved to services/owner_page_writes.py, shared with the owner MCP tool.
+    delete_owner_product(db, product)

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import api from "@/lib/api";
 import heMessages from "../messages/he.json";
@@ -109,7 +110,7 @@ vi.mock("@/components/MiniMap", () => ({ default: () => <div /> }));
 const ph = (key) => screen.getByPlaceholderText(lookup(`auth.register.producer.fields.${key}`));
 
 async function reachStoryFrame() {
-  render(<RegisterProducerClient />);
+  render(<RegisterProducerClient />, { wrapper: FreshSwr });
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
@@ -142,7 +143,7 @@ describe("MEH-2200 — Amendment-13 collection notice", () => {
   });
 
   it("is absent from the account frame and appears only at the submitting frame", async () => {
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
     // Falsifiable by the change under test: a notice rendered unconditionally
     // outside the step guard would fail here.

@@ -236,6 +236,7 @@ export default function AdminOutreachPage() {
       <div className="flex flex-col md:flex-row gap-3">
         <Input inline size="md"
           placeholder={t("outreach.filters.city_placeholder")}
+          aria-label={t("outreach.filters.city_placeholder")}
           value={cityFilter}
           onChange={(e) => filterBy(setCityFilter)(e.target.value)}
           className="flex-1"
@@ -254,7 +255,7 @@ export default function AdminOutreachPage() {
       <div className="bg-surface border border-border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack w-full text-sm">
+          <table className="w-full text-sm">
             <thead className="bg-background">
               <tr>
                 <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.name")}</th>
@@ -317,11 +318,11 @@ export default function AdminOutreachPage() {
                           {lead.suggested_by_name || "—"}
                           {lead.suggested_by_email && (
                             <ExternalLink
-                              dir="ltr"
                               href={`mailto:${lead.suggested_by_email}`}
                               className="ms-2 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                             >
-                              {lead.suggested_by_email}
+                              {/* dir="ltr" on the address alone, so ms-2 stays the gap after the name (MEH-4605). */}
+                              <bdi dir="ltr">{lead.suggested_by_email}</bdi>
                             </ExternalLink>
                           )}
                         </p>
@@ -529,7 +530,7 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
 
 function StatusChip({ id, label, count, active, onClick }) {
   return (
-    <button
+    <Pressable
       type="button"
       onClick={onClick}
       aria-pressed={active}
@@ -544,7 +545,7 @@ function StatusChip({ id, label, count, active, onClick }) {
       <span className={`numeric text-xs font-bold ${active ? "text-white/85" : "text-fg-muted"}`}>
         {count ?? 0}
       </span>
-    </button>
+    </Pressable>
   );
 }
 
@@ -580,7 +581,7 @@ function AddLeadModal({ onClose, onCreated }) {
       if (detail?.error === "duplicate_lead") {
         setError(detail.message || t("outreach.toasts.duplicate"));
       } else {
-        setError(typeof detail === "string" ? detail : t("outreach.toasts.generic_error"));
+        setError(detailToMessage(detail) || t("outreach.toasts.generic_error"));
       }
     } finally {
       setSaving(false);

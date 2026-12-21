@@ -637,9 +637,15 @@ def test_a_stop_during_the_email_tick_ends_the_batch_after_the_row_in_flight(
 
 
 def test_the_railway_worker_config_starts_the_worker_and_not_the_web_boot():
-    text = (Path(__file__).resolve().parents[1] / "railway.worker.json").read_text()
-    assert re.search(r'"startCommand":\s*"python -u -m app\.worker"', text)
-    assert "migrate_on_boot" not in text and "uvicorn" not in text
+    # Source text on purpose: nothing in the suite runs the Railway IaC file
+    # (.railway/railway.ts, MEH-2955), so its shape is read here.
+    text = (Path(__file__).resolve().parents[1] / ".railway" / "railway.ts").read_text()
+    worker = re.search(r'const outboxWorker = service\((.*?)\n  \}\);', text, re.S)
+    assert worker, "outbox worker service block not found in .railway/railway.ts"
+    block = worker.group(1)
+    assert re.search(r'start:\s*"python -u -m app\.worker"', block)
+    assert "migrate_on_boot" not in block and "uvicorn" not in block
+    assert "healthcheck" not in block
 
 
 # --- retention ----------------------------------------------------------------------

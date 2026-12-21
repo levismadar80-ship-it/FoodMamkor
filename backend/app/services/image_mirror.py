@@ -51,6 +51,18 @@ MIRROR_WIDTHS: tuple[int, ...] = (320, 640, 1200)
 WIDE_WIDTH = 1920
 WIDE_RATIOS = ("16x9", "o")
 WEBP_QUALITY = 80
+# MEH-4190 (14/12): the link-preview image (og:image). WhatsApp, Facebook and
+# LinkedIn are not all known to read WebP, so this one copy is a JPEG at the
+# size Facebook asks for, centre-cropped and scaled to fill it (the Cloudinary
+# transformation it replaces, w_1200,h_630,c_fill, also scaled up).
+OG_RATIO = "og"
+OG_SIZE = (1200, 630)
+OG_JPEG_QUALITY = 82
+# WhatsApp shows no preview image for an og:image above ~300 KB (MEH-4190).
+# A busy photo at q82 can pass it, so the quality steps down until the JPEG
+# fits; seeded noise, JPEG's worst case, fits only at q50.
+OG_MAX_BYTES = 300 * 1024
+OG_QUALITY_STEPS = (OG_JPEG_QUALITY, 75, 68, 60, 50, 40)
 # DO NOT shorten — the key carries the Cloudinary version, so a changed image
 # gets a new key and a cached old copy can never be shown in its place.
 IMMUTABLE = "public, max-age=31536000, immutable"
@@ -58,7 +70,11 @@ DOWNLOAD_TIMEOUT_S = 20
 # A finished image gets this key last (also for one that cannot be rendered,
 # so the sweep does not download it again every night). Bump the version when
 # a crop or width is added, and the sweep backfills the new layout.
-DONE_PREFIX = "done/v1"
+DONE_PREFIX = "done/v2"
+# MEH-4190 (14/12): v2 added the og copy. An image marked under v1 already has
+# every WebP copy in R2, so the sweep makes its og copy from the R2 copy
+# (o/w1200) and never downloads it from Cloudinary again.
+LEGACY_DONE_PREFIXES = ("done/v1",)
 # Pillow's own bomb limit is ~179MP; nothing on the site is near 40MP, and a
 # full-size bitmap is held in the one web process while it is rendered.
 MAX_SOURCE_PIXELS = 40_000_000
@@ -120,8 +136,26 @@ def mirror_key(ratio: str, width: int, path: str) -> str:
     return f"{ratio}/w{width}/{path}"
 
 
+def r2_image_url(url: str | None, ratio: str = "o", width: int = 1200) -> str | None:
+    """The img.<site> address of one stored copy, for a URL the backend hands
+    out (the MCP result card, MEH-4190). The same key frontend/lib/cloudinary.js
+    builds; a copy that is not written yet is a 302 back to Cloudinary from
+    the Worker. Anything that is not a plain image of our cloud is returned
+    unchanged."""
+    if ratio not in MIRROR_RATIOS or width not in MIRROR_WIDTHS:
+        raise ValueError(f"no stored copy is {ratio} at w{width}")
+    path = mirror_path(url) if url else None
+    if path is None:
+        return url
+    return f"https://img.{MARKET.site_domain}/{mirror_key(ratio, width, path)}"
+
+
 def done_key(path: str) -> str:
     return f"{DONE_PREFIX}/{path}"
+
+
+def og_key(path: str) -> str:
+    return mirror_key(OG_RATIO, OG_SIZE[0], path)
 
 
 def all_keys(path: str) -> list[str]:
@@ -131,7 +165,8 @@ def all_keys(path: str) -> list[str]:
         for name in MIRROR_RATIOS
         for width in (*MIRROR_WIDTHS, WIDE_WIDTH)
     ]
-    return [*keys, done_key(path)]
+    legacy = [f"{prefix}/{path}" for prefix in LEGACY_DONE_PREFIXES]
+    return [*keys, og_key(path), done_key(path), *legacy]
 
 
 def _source_url(url: str, path: str) -> str:
@@ -172,6 +207,26 @@ def _webp(img: Image.Image, width: int) -> bytes:
     return buf.getvalue()
 
 
+def _og_jpeg(img: Image.Image) -> bytes:
+    """The link-preview copy: 1200x630, centred, JPEG (no alpha: a transparent
+    logo goes on white, as a chat app would draw it), at most OG_MAX_BYTES."""
+    if img.mode in ("RGBA", "LA", "PA"):
+        flat = Image.new("RGB", img.size, (255, 255, 255))
+        flat.paste(img, mask=img.getchannel("A"))
+        img = flat
+    filled = ImageOps.fit(
+        img.convert("RGB"), OG_SIZE, Image.Resampling.LANCZOS, centering=(0.5, 0.5)
+    )
+    for quality in OG_QUALITY_STEPS:
+        buf = io.BytesIO()
+        filled.save(buf, "JPEG", quality=quality, optimize=True, progressive=True)
+        if buf.tell() <= OG_MAX_BYTES:
+            break
+    # Past the last step the smallest one is kept: a preview over the limit
+    # still beats no copy at all.
+    return buf.getvalue()
+
+
 def _to_rgb(img: Image.Image) -> Image.Image:
     if img.mode in ("I", "I;16", "I;16B", "I;16L"):
         # convert("RGB") clips 16-bit values: mid-grey came out white.
@@ -191,8 +246,9 @@ def _open(source: bytes) -> Image.Image:
 
 
 def render_variants(source: bytes) -> dict[tuple[str, int], bytes]:
-    """One WebP per (crop, width). Raises Unrenderable for a source that can
-    never be copied, so the caller marks it done instead of retrying."""
+    """One WebP per (crop, width), plus the og JPEG. Raises Unrenderable for a
+    source that can never be copied, so the caller marks it done instead of
+    retrying."""
     with _open(source) as opened:
         img = _to_rgb(ImageOps.exif_transpose(opened))
     source_width = img.width
@@ -204,7 +260,19 @@ def render_variants(source: bytes) -> dict[tuple[str, int], bytes]:
         cropped = _crop_to(img, ratio)
         for width in _widths_for(name, source_width):
             out[(name, width)] = _webp(cropped, width)
+    out[(OG_RATIO, OG_SIZE[0])] = _og_jpeg(img)
     return out
+
+
+def render_og(source: bytes) -> bytes:
+    """The og JPEG alone, from an image already in R2 (the v1 upgrade)."""
+    with _open(source) as opened:
+        img = _to_rgb(ImageOps.exif_transpose(opened))
+    return _og_jpeg(img)
+
+
+def _content_type(ratio: str) -> str:
+    return "image/jpeg" if ratio == OG_RATIO else "image/webp"
 
 
 def _client() -> Any:
@@ -249,6 +317,60 @@ def _is_done(client: Any, path: str) -> bool:
         raise
 
 
+def _head_exists(client: Any, key: str) -> bool:
+    """True when the key exists. Only a 404 means no; any other error raises,
+    as in _is_done."""
+    try:
+        client.head_object(Bucket=settings.r2_images_bucket, Key=key)
+        return True
+    except Exception as exc:
+        status = (
+            getattr(exc, "response", {})
+            .get("ResponseMetadata", {})
+            .get("HTTPStatusCode")
+        )
+        if status == 404:
+            return False
+        raise
+
+
+def _upgrade_one(path: str, client: Any) -> bool:
+    """An image finished under an older layout: add what the new one added
+    (the og JPEG), from the R2 copy, then the current done marker. False when
+    the R2 copy cannot be read or rendered; the caller copies it in full."""
+    try:
+        got = client.get_object(
+            Bucket=settings.r2_images_bucket,
+            Key=mirror_key("o", MIRROR_WIDTHS[-1], path),
+        )
+        body = render_og(got["Body"].read())
+    except Unrenderable:
+        return False
+    except Exception as exc:
+        status = (
+            getattr(exc, "response", {})
+            .get("ResponseMetadata", {})
+            .get("HTTPStatusCode")
+        )
+        if status == 404:
+            return False
+        raise
+    client.put_object(
+        Bucket=settings.r2_images_bucket,
+        Key=og_key(path),
+        Body=body,
+        ContentType="image/jpeg",
+        CacheControl=IMMUTABLE,
+    )
+    client.put_object(
+        Bucket=settings.r2_images_bucket,
+        Key=done_key(path),
+        Body=b"ok",
+        ContentType="text/plain",
+    )
+    return True
+
+
 def _copy_one(url: str, path: str, client: Any) -> bool:
     """Download, render, upload, then the done marker. Raises on a transient
     failure (download, R2); True when variants were written, False when the
@@ -265,7 +387,7 @@ def _copy_one(url: str, path: str, client: Any) -> bool:
             Bucket=settings.r2_images_bucket,
             Key=mirror_key(ratio, width, path),
             Body=body,
-            ContentType="image/webp",
+            ContentType=_content_type(ratio),
             CacheControl=IMMUTABLE,
         )
     client.put_object(
@@ -405,7 +527,12 @@ def _copy_missing(client: Any, urls: Iterable[str]) -> tuple[int, int]:
         try:
             if _is_done(client, path):
                 continue
-            _copy_one(url, path, client)
+            legacy = any(
+                _head_exists(client, f"{prefix}/{path}")
+                for prefix in LEGACY_DONE_PREFIXES
+            )
+            if not (legacy and _upgrade_one(path, client)):
+                _copy_one(url, path, client)
         except Exception:
             log.exception("[R2-MIRROR] copy failed for %s", path)
             failed += 1
@@ -431,8 +558,9 @@ def list_bucket(client: Any) -> dict[str, int]:
 
 
 def _key_path(key: str) -> str | None:
-    if key.startswith(f"{DONE_PREFIX}/"):
-        return key[len(DONE_PREFIX) + 1 :]
+    for prefix in (DONE_PREFIX, *LEGACY_DONE_PREFIXES):
+        if key.startswith(f"{prefix}/"):
+            return key[len(prefix) + 1 :]
     parts = key.split("/", 2)
     return parts[2] if len(parts) == 3 else None
 
@@ -528,8 +656,12 @@ def check_bucket_size(size: int) -> None:
 
 @heartbeat("image-mirror-nightly", cron_monitor_config(SWEEP_CRON, timezone=SWEEP_TZ))
 def run_image_mirror_sweep() -> None:
-    """Copy up to 400 missing images to R2, delete orphan copies, check size."""
+    """Copy up to 400 missing images to R2, delete orphan copies, check size,
+    and keep the site's Cloudinary transformations allowed (MEH-4190)."""
     sweep_missing()
+    from app.services.cloudinary_strict import allow_site_transformations
+
+    allow_site_transformations()
 
 
 def register_image_mirror_sweep(scheduler: Any) -> bool:

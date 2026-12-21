@@ -48,7 +48,7 @@ import GuidesIndex from "@/app/[locale]/about/for-businesses/guides/page";
 
 const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
 // MEH-4470: the standard title is PageTitle kind="page" tone="primary".
-const STANDARD_H1 = ["font-headline-lg", "text-headline-lg", "text-primary-dark", "font-black", "text-start"];
+const STANDARD_H1 = ["font-headline-lg", "text-headline-lg", "text-primary-dark", "font-bold", "text-start"];
 
 function inIntl(node) {
   return render(<NextIntlClientProvider locale="he" messages={he}>{node}</NextIntlClientProvider>);
@@ -87,4 +87,9 @@ describe("/about/for-businesses/guides (FinalGuides)", () => {
 describe("copy rows 5 + 7 (neutral plural, Sapir verbatim 08/11)", () => {
   it("nav.footer.cta_pitch", () => expect(he.nav.footer.cta_pitch).toBe("יש לכם עסק מזון מקומי?"));
   it("account.sheet.biz_cta", () => expect(he.account.sheet.biz_cta).toBe("יש לכם בית עסק?"));
+  it("locks the signed-in mobile business row per role", () => {
+    expect(he.account.sheet.add_business).toBe("הוספת בית עסק");
+    expect(he.account.sheet.join_status).toBe("סטטוס ההצטרפות");
+    expect(he.sweep_tail.event_new.crumb_dashboard).toBe("ניהול העסק");
+  });
 });

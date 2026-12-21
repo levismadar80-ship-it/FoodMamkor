@@ -23,7 +23,8 @@ Related:  app/services/job_heartbeat.py (`heartbeat` calls `record_ok`);
           docs/audits/2026-11-sentry-crons.md §4.
 History:  MEH-3332 (creation, 18/11/2026 — Sentry Developer plan: 1 cron
           monitor, 8 jobs; seven ran with no monitoring at all); MEH-3705
-          (Sentry instead of the admin's inbox; email kept as fallback).
+          (Sentry instead of the admin's inbox; email kept as fallback);
+          14/12/2026 a day-of-month cron gets a monthly max age.
 """
 
 from __future__ import annotations
@@ -46,10 +47,16 @@ CHECK_INTERVAL_MINUTES = 30
 # so a deploy over the fire time does not alert on its own.
 _DAILY = timedelta(hours=26)
 _WEEKLY = timedelta(days=7, hours=2)
+# A job limited to some days of the month (e.g. "0 5 1-3 * *", MEH-3413):
+# the longest gap between two runs is a month, plus the same margin. Before
+# this, such a cron read as daily and alerted every month from the 4th
+# (Sentry MEHAMAKOR-BACKEND-2G, 14/12/2026).
+_MONTHLY = timedelta(days=31, hours=2)
 # An interval job: six missed ticks, never under 30 minutes.
 _INTERVAL_TICKS = 6
 _INTERVAL_FLOOR = timedelta(minutes=30)
 _CRON_FIELDS = 5
+_DOM_FIELD = 2
 _DOW_FIELD = 4
 
 
@@ -64,6 +71,8 @@ def max_age(monitor_config: dict[str, Any]) -> timedelta:
     fields = str(schedule["value"]).split()
     if len(fields) == _CRON_FIELDS and fields[_DOW_FIELD] != "*":
         return _WEEKLY
+    if len(fields) == _CRON_FIELDS and fields[_DOM_FIELD] != "*":
+        return _MONTHLY
     return _DAILY
 
 

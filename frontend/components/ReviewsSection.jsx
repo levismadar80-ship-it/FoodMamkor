@@ -1,10 +1,12 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { EyeSlash, Star } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { detailToMessage } from "@/lib/errors";
 import {
   CONTACTED_EVENT,
@@ -12,9 +14,10 @@ import {
   pingWhatsAppBeacon,
   resendContactClick,
 } from "@/lib/contact-tracking";
-import ReviewInviteCard, { takeDraftStars } from "@/components/ReviewInviteCard";
+import ReviewInviteCard, { clearDraftStars, peekDraftStars } from "@/components/ReviewInviteCard";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
-import { captureReviewInvite } from "@/lib/review-invite";
+import { captureReviewInvite, peekReviewInvite } from "@/lib/review-invite";
+import { useStoredValue } from "@/lib/use-client-store";
 import { useAuth } from "@/lib/auth-context";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 import ReviewReportMenu from "@/components/ReviewReportMenu";
@@ -31,9 +34,13 @@ import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
+
+/** The login return path: this page, at its reviews. */
+const readLoginNext = () => `${window.location.pathname}${window.location.search}#reviews`;
 
 // MEH-2833 (seed layer, board 4): a reviewer's initial sits on a soft tint of
 // "their" seed — the seed colour mixed ~24% into the cream page, with an inset
@@ -236,7 +243,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           t={tSuggest}
           testId="reply"
           idPrefix={`reply-${review.id}-ai`}
-          maxLength={1000}
+          {...serverTextLimit(SHARED.field_max.ReviewReplyUpdate.reply)}
           request={async () => {
             const r = await api.post(`/reviews/${review.id}/reply/suggest`);
             return typeof r.data?.reply === "string" ? r.data.reply : "";
@@ -252,7 +259,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={2}
-          maxLength={1000}
+          {...serverTextLimit(SHARED.field_max.ReviewReplyUpdate.reply)}
           placeholder={t("reply_placeholder")}
           className="w-full resize-none"
         />
@@ -373,21 +380,54 @@ export default function ReviewsSection({
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [hasClickedWa, setHasClickedWa] = useState(false);
-  // MEH-1428 chunk 2: the invite token for THIS producer, if any.
-  const [inviteToken, setInviteToken] = useState(null);
-  // Guest login prompt return path. Set after mount (window is client-only) so
-  // the server markup and the first client render agree; until then "/".
-  const [loginNext, setLoginNext] = useState("/");
+  // MEH-4467: three browser-only reads, read as stores (the server and the
+  // hydration draw the locked state, as the mount effect they replace did).
+  // MEH-2999: a contact on any channel unlocks the form; a contact made on
+  // this page (a tel: / mailto: tap keeps the page) announces itself with
+  // CONTACTED_EVENT, so the unlock does not wait for a reload.
+  const readContacted = useCallback(() => {
+    try {
+      return Boolean(contactedMethodLocal(producerId));
+    } catch {
+      return false;
+    }
+  }, [producerId]);
+  const subscribeContacted = useCallback(
+    (onChange) => {
+      const onContacted = (e) => {
+        if (e.detail?.producerId === producerId) onChange();
+      };
+      window.addEventListener(CONTACTED_EVENT, onContacted);
+      window.addEventListener("storage", onChange);
+      return () => {
+        window.removeEventListener(CONTACTED_EVENT, onContacted);
+        window.removeEventListener("storage", onChange);
+      };
+    },
+    [producerId],
+  );
+  const contactedHere = useSyncExternalStore(subscribeContacted, readContacted, () => false);
+  // The reader's own review (prefill below) unlocks it too.
+  const [unlockedByReview, setUnlockedByReview] = useState(false);
+  const hasClickedWa = contactedHere || unlockedByReview;
+  // MEH-1428 chunk 2: the invite token for THIS producer, if any. The effect
+  // below stores `?rt=` for the login detour; this only reads.
+  const readInvite = useCallback(() => peekReviewInvite(producerId, window.location.search), [producerId]);
+  const inviteToken = useStoredValue(readInvite, null);
+  // Guest login prompt return path: THIS page's reviews (MEH-1428 chunk 2),
+  // "/" on the server and while hydrating. Same redirect shape as
+  // LoginPromptModal.jsx:103 (clamped by lib/safe-redirect.js on the login
+  // side); MEH-3130: the path only, LoginPromptModal builds the /login link.
+  const loginNext = useStoredValue(readLoginNext, "/");
   const sectionRef = useRef(null);
   // MEH-2705: the header and the sticky bar render producer.reviews_count from
   // the server (ISR, up to 60 s old), so a new review left them one behind.
   // Report the live total upward; the parent decides what to do with it.
-  const onTotalChangeRef = useRef(onTotalChange);
-  onTotalChangeRef.current = onTotalChange;
+  // MEH-4467: the latest callback, synced after commit (not written in render).
+  const onTotalChangeRef = useLatestRef(onTotalChange);
   useEffect(() => {
     onTotalChangeRef.current?.(total);
-  }, [total]);
+  }, [total, onTotalChangeRef]);
   // MEH-1426: fire the anonymous-click→login re-ping at most once per mount.
   const rePingedRef = useRef(false);
 
@@ -399,7 +439,7 @@ export default function ReviewsSection({
   // time — the form's stars + ≥10-char body give the keepalive POST ample time to
   // commit. Gated to a logged-in user who has the local flag; once per mount
   // (an extra click row is acceptable, server-side).
-  const openReviewForm = () => {
+  const rePingOnce = () => {
     if (user && hasClickedWa && !rePingedRef.current) {
       // MEH-2999: re-send the click on the channel that was used.
       const method = contactedMethodLocal(producerId);
@@ -408,6 +448,9 @@ export default function ReviewsSection({
       else if (method) resendContactClick(producerId, method);
       rePingedRef.current = true;
     }
+  };
+  const openReviewForm = () => {
+    rePingOnce();
     setShowForm(true);
   };
   // HOT-018 (MEH-782): synchronous in-flight lock — blocks a second fetch
@@ -415,44 +458,42 @@ export default function ReviewsSection({
   // requests whose responses resolve out of order (displayed page ≠ state).
   const inFlightRef = useRef(false);
 
+  // MEH-1428 chunk 2: keep `?rt=` for this producer across the login detour
+  // (a write only; `inviteToken` above reads it).
   useEffect(() => {
-    try {
-      // MEH-2999: any contact channel, not only WhatsApp.
-      if (contactedMethodLocal(producerId)) setHasClickedWa(true);
-    } catch {}
-    setInviteToken(captureReviewInvite(producerId, window.location.search));
-    // MEH-1428 chunk 2: come back to THIS page's reviews after login — a
-    // customer who opened the owner's link must land on the form, not on /.
-    // Same redirect shape as LoginPromptModal.jsx:103 (clamped by
-    // lib/safe-redirect.js on the login side).
-    const back = `${window.location.pathname}${window.location.search}#reviews`;
-    // MEH-3130: the path only — LoginPromptModal builds the /login link.
-    setLoginNext(back);
+    captureReviewInvite(producerId, window.location.search);
   }, [producerId]);
 
   // 13/11/2026: a star tapped on the invite row before the reader could write
   // is kept (ReviewInviteCard) — once they can, open the form with it chosen,
   // as Google does. Fires after sign-in (#reviews return) or a contact tap.
+  // MEH-4467: checked during render once per (reader, business) that may
+  // write; the stored star is cleared and the re-ping sent after commit.
+  const draftFor =
+    user && user.producer_id !== producerId && (hasClickedWa || inviteToken)
+      ? `${user.id}|${producerId}`
+      : null;
+  const [draftCheckedFor, setDraftCheckedFor] = useState(/** @type {string | null} */ (null));
+  const [draftOpenedFor, setDraftOpenedFor] = useState(/** @type {string | null} */ (null));
+  if (draftFor !== draftCheckedFor) {
+    setDraftCheckedFor(draftFor);
+    // Signed out (or locked again): forget the opened draft, so the same
+    // reader signing in again clears their next kept star too.
+    if (draftFor === null) setDraftOpenedFor(null);
+    const kept = draftFor !== null && !showForm ? peekDraftStars(producerId) : 0;
+    if (kept) {
+      setStars((s) => s || kept);
+      setShowForm(true);
+      setDraftOpenedFor(draftFor);
+    }
+  }
   useEffect(() => {
-    if (!user || user.producer_id === producerId || showForm) return;
-    if (!hasClickedWa && !inviteToken) return;
-    const kept = takeDraftStars(producerId);
-    if (!kept) return;
-    setStars((s) => s || kept);
-    openReviewForm();
-  }, [user, hasClickedWa, inviteToken, producerId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // MEH-2999: a contact made on this page (a tel: / mailto: tap keeps the
-  // page) unlocks the form at once, not after a reload.
-  useEffect(() => {
-    const onContacted = (e) => {
-      if (e.detail?.producerId === producerId && contactedMethodLocal(producerId)) {
-        setHasClickedWa(true);
-      }
-    };
-    window.addEventListener(CONTACTED_EVENT, onContacted);
-    return () => window.removeEventListener(CONTACTED_EVENT, onContacted);
-  }, [producerId]);
+    // Only for the reader it opened for: a Back re-show after sign-out must
+    // not delete a star the guest has just kept.
+    if (draftOpenedFor === null || draftOpenedFor !== draftFor) return;
+    clearDraftStars(producerId);
+    rePingOnce();
+  }, [draftOpenedFor, draftFor, producerId]); // eslint-disable-line react-hooks/exhaustive-deps -- rePingOnce reads the current user and gate; it runs once per opened draft
 
   const fetchPage = (p) => {
     if (inFlightRef.current) return; // HOT-018: drop overlapping requests
@@ -538,7 +579,7 @@ export default function ReviewsSection({
     setStars(mine.stars);
     setBody(mine.body || "");
     setPhotos(mine.photos || []);
-    setHasClickedWa(true);
+    setUnlockedByReview(true);
   }
 
   const handleSubmit = async (e) => {
@@ -630,7 +671,7 @@ export default function ReviewsSection({
           block it hugged the left edge while the number sat in the middle. */}
       {showSummary && (
         <div
-          className={showDistribution ? "flex items-center gap-6 mb-6" : "flex items-center gap-2.5 mb-6"}
+          className={showDistribution ? "flex items-center gap-6 mb-6" : "flex flex-wrap items-center gap-2.5 mb-6"}
           data-testid="reviews-summary"
         >
           {/* MEH-1337: with the bars, the number · stars · count stack into one
@@ -715,15 +756,14 @@ export default function ReviewsSection({
                     letter={avatarInitial(formatName(review.user_name, anonymousFallback), "")}
                   />
                   <div className="min-w-0">
-                    <p className="font-body-md font-semibold text-base text-text leading-snug">
+                    <p className="font-body-md font-semibold text-base text-text leading-snug [overflow-wrap:anywhere]">
                       {formatName(review.user_name, anonymousFallback)}
                       {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS) && (
-                        <span
-                          className="ms-2 text-sm font-normal text-fg-muted"
-                          dir="ltr"
-                          data-testid="review-date"
-                        >
-                          {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}
+                        <span className="ms-2 text-sm font-normal text-fg-muted">
+                          {/* dir="ltr" on the date alone: on this span it made ms-2 a
+                              left margin, and the date touched the name (MEH-4605).
+                              The test id sits on the bdi, which carries the dir. */}
+                          <bdi dir="ltr" data-testid="review-date">{formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}</bdi>
                         </span>
                       )}
                     </p>
@@ -844,7 +884,7 @@ export default function ReviewsSection({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
-                maxLength={500}
+                {...serverTextLimit(SHARED.field_max.ReviewCreateNested.body)}
                 className="w-full resize-none"
                 placeholder={t("body_placeholder")}
               />

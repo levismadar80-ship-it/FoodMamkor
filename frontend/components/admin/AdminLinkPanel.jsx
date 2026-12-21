@@ -95,6 +95,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
             {t("url_label")}
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
+            {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- a link to copy: read-only stays focusable, labelled, and selects on focus */}
             <Input inline size="sm"
               id={`${testid}-url`}
               data-testid={`${testid}-url`}

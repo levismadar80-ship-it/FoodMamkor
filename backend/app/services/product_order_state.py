@@ -87,12 +87,12 @@ TERMINAL_STATUSES: Final = frozenset(
 )
 
 INVALID_TRANSITION_DETAIL: Final = "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
-# MEH-4034: a delivery goes from «אושרה» straight to «נמסר ללקוח»; «ready» says
+# MEH-4034: a delivery goes from «אושרה» straight to «נמסרה ללקוח»; «ready» says
 # «מוכנה לאיסוף» to the buyer, so it is refused for a delivery whoever asks.
 # MEH-1943: names two buttons, so the copy lives in he.json.
 READY_NOT_FOR_DELIVERY_DETAIL: Final = api_error_detail(
     "order_ready_not_for_delivery",
-    "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסר ללקוח».",
+    "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסרה ללקוח».",
 )
 ACTOR_NOT_ALLOWED_DETAIL: Final = "אין הרשאה לבצע את הפעולה הזאת בהזמנה"
 
@@ -161,7 +161,8 @@ def apply_transition(
         raise InvalidTransition(INVALID_TRANSITION_DETAIL)
     if actor.kind not in allowed:
         raise InvalidTransition(ACTOR_NOT_ALLOWED_DETAIL, forbidden=True)
-    if to_status == "ready" and str(order.fulfilment) == "delivery":
+    # MEH-4293: a parcel, like a delivery, goes from confirmed to handed (sent).
+    if to_status == "ready" and str(order.fulfilment) in ("delivery", "shipping"):
         raise InvalidTransition(READY_NOT_FOR_DELIVERY_DETAIL)
 
     order.status = to_status  # type: ignore[assignment]

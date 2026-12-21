@@ -54,4 +54,13 @@ describe("SearchTermsCard", () => {
     expect(screen.getByTestId("insights-search-terms-window").textContent).toBe(`${NS}.last_month`);
     expect(screen.getAllByTestId("insights-search-terms-row")).toHaveLength(1);
   });
+
+  it("a 60-character term with no space breaks inside the card (MEH-3200 audit)", () => {
+    const maxTerm = 60; // the API's cut (Term schema, max 60)
+    const long = "א".repeat(maxTerm);
+    render(<SearchTermsCard terms={{ this_month: [{ term: long, rare: true }], last_month: [] }} />);
+    const term = screen.getByTestId("insights-search-terms-term");
+    expect(term.textContent).toBe(long);
+    expect(term.className).toContain("[overflow-wrap:anywhere]");
+  });
 });

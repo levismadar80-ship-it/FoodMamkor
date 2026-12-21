@@ -19,6 +19,7 @@ from fastapi import (
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.auth import (
     get_current_user_lenient,
     get_current_user_optional,
@@ -250,8 +251,8 @@ def list_producers(
     no_added_sugar: bool | None = None,
     low_carb: bool | None = None,
     # MEH-1287 chunk B — the seasonal homepage module reads this. TRUE selects
-    # businesses an editor marked in season with an unexpired date; FALSE is the
-    # exact complement (unmarked OR expired). Editorial, not owner-declared:
+    # businesses an editor marked in season with an unexpired date, or (MEH-4406)
+    # whose category is in its calendar season; FALSE is the exact complement. Editorial, not owner-declared:
     # `in_season_until` is deliberately absent from ProducerUpdate (chunk A
     # guard), so a business cannot put itself here.
     in_season: bool | None = None,
@@ -512,7 +513,7 @@ def record_producer_view(
     if not is_business_row(producer) and not is_internal_viewer(
         current_user, producer_id
     ):
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     record_analytics_event(
         db,

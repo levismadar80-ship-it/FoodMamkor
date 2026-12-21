@@ -28,7 +28,7 @@ from app.models.product_orders import ProductOrder
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
-from app.services.whatsapp_template_bodies import META_BODIES
+from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.utils.money import shekels_text
 
@@ -52,8 +52,6 @@ class CustomerMessage(TypedDict):
 def _sample_order(producer_id: object = None) -> ProductOrder:
     day = israel_today() + timedelta(days=1)
     start = datetime.combine(day, _SAMPLE_START, tzinfo=ISRAEL_TZ).astimezone(UTC)
-    # Stored slot times are naive UTC (outbox._local adds the zone back).
-    start = start.replace(tzinfo=None)
     return ProductOrder(
         id=SAMPLE_ORDER_ID,
         # MEH-4337: the business's own (her pickup address: _preview_place).
@@ -81,7 +79,9 @@ def _render(template: wt.WhatsAppTemplate) -> str:
     body = META_BODIES[template.name]
     for number, field in enumerate(type(template).model_fields, start=1):
         body = body.replace("{{" + str(number) + "}}", str(getattr(template, field)))
-    return body
+    # The quick-reply buttons (v3 / v4) show under the text, in their order.
+    buttons = META_BUTTONS.get(template.name, ())
+    return body + "".join(f"\n[{button}]" for button in buttons)
 
 
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:

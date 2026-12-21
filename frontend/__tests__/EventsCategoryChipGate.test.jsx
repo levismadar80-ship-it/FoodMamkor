@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import api from "@/lib/api";
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
 import { visibleCategoryChips, presentCategories } from "@/lib/event-category-gate";
+import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -129,13 +130,12 @@ beforeEach(() => {
   db = [];
   setUrl("/events");
 });
-afterEach(cleanup);
 
 describe("category chips show only categories with results (MEH-3124)", () => {
   it("/experiences — the screenshot case: «טעימות» with no row is not drawn", async () => {
     db = [row(COOKING), row(FOOD_TOUR), row(COOKING)];
     setUrl("/experiences");
-    render(<EventsClient initialTab="experiences" />);
+    render(<EventsClient initialTab="experiences" />, { wrapper: FreshSwr });
     await settle();
     await waitFor(() => expect(drawn()).toEqual(["all", COOKING, FOOD_TOUR]));
     expect(drawn()).not.toContain(EXP_TASTING);
@@ -143,14 +143,14 @@ describe("category chips show only categories with results (MEH-3124)", () => {
 
   it("many categories → those, in the fixed order (not the data's order)", async () => {
     db = [row(TASTING), row(MARKET)];
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await settle();
     await waitFor(() => expect(drawn()).toEqual(["all", MARKET, TASTING]));
   });
 
   it("one category, no date shortcut with rows → «הכל» alone, no row drawn", async () => {
     db = [row(MARKET), row(MARKET)];
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await settle();
     await waitFor(() => expect(screen.queryByTestId("chip-row")).toBeNull());
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2); // the list stays
@@ -158,7 +158,7 @@ describe("category chips show only categories with results (MEH-3124)", () => {
 
   it("the city decides: a category with rows only in another city is hidden", async () => {
     db = [row(MARKET, "חיפה"), row(HARVEST, "חיפה"), row(TASTING, "עכו")];
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await settle();
     await waitFor(() => expect(drawn()).toEqual(["all", MARKET, HARVEST, TASTING]));
 
@@ -173,20 +173,20 @@ describe("category chips show only categories with results (MEH-3124)", () => {
   // chip picked → set unknown → every chip, the picked one included.
   it("a city change with a chip picked → set unknown → every chip (the way back stays)", async () => {
     db = [row(MARKET, "חיפה"), row(HARVEST, "חיפה"), row(MARKET, "עכו"), row(TASTING, "עכו")];
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await settle();
     await waitFor(() => expect(drawn()).toContain(HARVEST));
     fireEvent.click(screen.getByRole("button", { name: (_, el) => el.dataset.key === HARVEST }));
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "עכו" } });
     await settle();
-    await waitFor(() => expect(screen.getByTestId("events-no-results")).toBeInTheDocument());
+    expect(await screen.findByTestId("events-no-results")).toBeInTheDocument();
     // the way back is still on screen: the picked chip, so it can be untapped
     expect(drawn()).toEqual(["all", ...EVENT_CATEGORIES.map((c) => c.key)]);
   });
 
   it("a failed load forgets the last city's set — every chip shows", async () => {
     db = [row(MARKET, "חיפה"), row(HARVEST, "חיפה")];
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await settle();
     await waitFor(() => expect(drawn()).toEqual(["all", MARKET, HARVEST]));
 
@@ -199,7 +199,7 @@ describe("category chips show only categories with results (MEH-3124)", () => {
     db = [row(MARKET)];
     params = { category: MARKET };
     setUrl(`/events?category=${MARKET}`);
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await settle();
     expect(drawn()).toEqual(["all", ...EVENT_CATEGORIES.map((c) => c.key)]);
   });

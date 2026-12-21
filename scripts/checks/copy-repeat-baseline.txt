@@ -4,7 +4,6 @@ pair	about_badges.intro
 pair	about_why_local.taste_body
 pair	accessibility.sections.commitment.body
 pair	accessibility.sections.gaps.body
-pair	admin.analytics.agent_usage_hint
 pair	admin.business_events.intro
 pair	admin.business_experiences.intro
 pair	admin.outreach.call_script
@@ -40,7 +39,6 @@ pair	guides.pricing_calculator.empty_event
 pair	guides.seasonal_calendar.body.s2.i4
 pair	holiday_pages.empty
 pair	join.faq.a_google
-pair	mcp_docs.sections.about.body
 pair	mcp_docs.sections.data.body
 pair	oauth_authorize.customer_business_note
 pair	order_repeat.sheet_hint
@@ -163,7 +161,6 @@ sibling	dashboard.producer.vanity_link.label	dashboard.producer.vanity_link.hint
 sibling	dashboard.producer.video.input_label	dashboard.producer.video.hint
 sibling	dashboard.producer.video.replace_label	dashboard.producer.video.hint
 sibling	events.form.repeat.label	events.form.repeat.until_hint
-sibling	events.form.repeat.until_label	events.form.repeat.until_hint
 sibling	events.list.title	events.list.empty_experiences_body
 sibling	google_profile.link_title	google_profile.lead
 sibling	google_profile.search_label	google_profile.lead
@@ -200,7 +197,6 @@ sibling	recommend.field_name_label	recommend.subtitle
 sibling	region_only_pages.h1	region_only_pages.meta_description
 sibling	region_pages.meta_title	region_pages.meta_description
 sibling	rescue.dashboard.leftover_qty_label	rescue.dashboard.leftover_donated_help
-sibling	rescue.page.title	rescue.page.description
 sibling	rescue.schedule.days_label	rescue.schedule.lead
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint

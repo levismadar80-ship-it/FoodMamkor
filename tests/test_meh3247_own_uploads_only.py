@@ -21,6 +21,7 @@ import pytest
 
 from app.services import image_ownership as io
 from conftest import auth_header, make_submit_ready_producer, make_user
+from app.api_errors import detail_text
 
 _CLOUD = "https://res.cloudinary.com/test-cloud/image/upload"
 _HEB = io.OWN_IMAGE_DETAIL
@@ -153,7 +154,7 @@ def test_gallery_refuses_another_business_photo_in_hebrew(client, db):
     resp = _put(client, owner_a, {"images": list(a.images) + [_own_url(owner_b)]})
 
     assert resp.status_code == 403, resp.text
-    assert resp.json()["detail"] == _HEB
+    assert detail_text(resp.json()["detail"]) == _HEB
 
 
 def test_gallery_accepts_own_upload(client, db):
@@ -293,7 +294,15 @@ def _checked_fields(source: str) -> set[str]:
 # to — named one by one (reviewer: a module-wide prefix would admit any
 # sibling whose text happens to carry the check).
 SHARED_WRITERS = frozenset(
-    {"create_event_for", "update_event_row", "submit_experience_for", "update_experience_row"}
+    {
+        "create_event_for",
+        "update_event_row",
+        "submit_experience_for",
+        "update_experience_row",
+        # MEH-2109: the recipe routes and the owner MCP recipe tools share these.
+        "create_recipe_for",
+        "update_recipe_for",
+    }
 )
 
 

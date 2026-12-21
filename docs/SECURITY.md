@@ -242,6 +242,13 @@ def delete_listing(
 
 Additional notes:
 
+- **One test over every write route (20/12/2026):**
+  `tests/test_write_routes_use_caller.py` walks the mounted app and fails when a
+  signed-in, non-admin write route with an id in its path never compares or
+  passes the caller (and has no ownership dependency). It is a floor, not proof
+  the comparison is right; an id in the request body is not covered. 78 routes
+  in scope on 20/12, none missing. A route that may skip the caller goes in its
+  `EXEMPT` list with a reason.
 - **`POST /producers` historical gap:** this endpoint was public
   until April 2026 — anyone could create a pending producer row with
   no user association. Fixed in `feature/fix-producers-post-auth`
@@ -272,6 +279,13 @@ missing or wrong. It sits outside the DB bulkhead, so a refused body holds no
 DB slot, and inside CORS / X-Request-ID / the security headers. The 5 MB image
 cap below is a second, narrower check inside the upload route. The WhatsApp
 webhook keeps its own smaller cap.
+
+**Request id on a 500 (MEH-1943, 17/12).** The backend's own 500 also carries
+`X-Request-ID` (`server_error_with_headers`, read from `request.state`), the
+id that `CorrelationIdMiddleware` validated or generated, never the raw
+incoming header. The site shows its first 8 characters as «קוד תקלה»; it is a
+random id with no user data, and Sentry has it as the `request_id` tag on both
+the backend and the browser event.
 
 **Browser cap 4 MB (MEH-3399).** A browser upload goes through Vercel's `/api`
 proxy, which answers any body above ~4.5 MB with its own English plain-text 413
@@ -335,6 +349,8 @@ async def validate_and_upload_image(file: UploadFile) -> str:
     )
     return result["secure_url"]
 ```
+
+**מכסת Cloudinary מול בקשות מבחוץ (MEH-4190, 14/12):** כל אחד יכול לבקש מ-Cloudinary גודל חדש של תמונה שלנו, וכל גודל חדש נספר במכסה. כמו imgix, ‏Cloudflare Images ו-Google Cloud CDN, האתר מבקש רק רשימה סגורה של גדלים (רוחב 320/640/1200/1920 ושישה יחסי חיתוך, `CLOUDINARY_WIDTHS` / `CLOUDINARY_RATIOS` ב-`frontend/lib/cloudinary.js`), והרשימה המלאה ב-`backend/app/data/cloudinary_allowed_transformations.json` מסומנת «allowed for strict transformations» בכל לילה (`services/cloudinary_strict.py`). כשההגדרה Strict transformations דולקת בקונסולה של Cloudinary ‏(Settings > Security), כל גודל אחר מקבל 404. `CloudinaryStrictAllowlist.test.js` נכשל כשקוד בונה גודל שלא ברשימה.
 
 **מחיקת תמונה ישנה (MEH-3247):** ניקוי תמונה מ-Cloudinary בודק קודם שאף שורה
 אחרת לא משתמשת באותו public_id (`services/image_refs.py`), ואם הבדיקה נכשלת —
@@ -670,7 +686,7 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   kashrut, licence and recommendation fields are not arguments. Each applied
   write adds an `admin_audit_log` row in the same transaction; 60 an hour per
   connection. The spent-token store and the budget are in memory (reset by a
-  deploy; the token's own 15 minutes still hold). Nothing publishes, deletes or sends a message. Text from businesses, leads and suggesters is returned
+  deploy; the token's own 15 minutes still hold). Nothing publishes, deletes a page or sends a message; on an ownerless draft a tool may remove a product, an event or a gallery picture (16/12/2026, `destructiveHint`, the /admin delete paths). A picture link is fetched by Cloudinary into the admin's own folder, never by this server, so a link cannot reach an internal address of ours. Text from businesses, leads and suggesters is returned
   as data and the server's instructions say never to act on it.
 - Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
   customer is the connection's account, never an argument, and an order she
@@ -855,6 +871,15 @@ GOOGLE_CLIENT_ID=your_google_client_id
 GOOGLE_CLIENT_SECRET=your_google_secret
 APPLE_CLIENT_ID=com.mehamakor.app
 ```
+
+**Secret scanning (20/12/2026).** `scripts/checks/secret-scan-guard.sh` runs in
+Repo guards on every PR and staging push. It reads the lines the change adds and
+fails on a private key, a cloud or API token (AWS, GitHub, Anthropic, OpenAI,
+Google, Stripe, Slack, Resend, Linear, Sentry, Cloudinary) or a database URL with
+a real password. It does not read history or the whole tree; GitHub's own secret
+scanning and push protection do that, from the repo's settings (Code
+security); their state is not visible from a Claude session, so check it there. A flagged key is treated as leaked: rotate it first.
+`--tree` scans every tracked file (0 findings in 7,058 files on 20/12).
 
 ### 11. Admin endpoint — הגנה כפולה
 
@@ -1190,6 +1215,13 @@ A business can let up to 5 people handle its orders, and nothing else.
 - **No enumeration.** The invite answer is the same whether or not the address has an account.
 - **Becoming an owner ends it.** A claim, an owner invite or a business registration revokes the account's active membership and deletes pending invites to its address (`services/staff_membership.py`, MEH-4138). Only a proved address deletes invites: an unverified registration waits for `verify_email`, so signing up with someone else's address cannot wipe that person's invites.
 
+## 17b-feed. The owner's private orders calendar link (MEH-3962)
+
+- **The link is the credential.** `GET /calendar/orders/<token>.ics` has no login, because calendar apps cannot sign in. The token is `secrets.token_urlsafe(32)` (`services/one_time_secret.new_token`), stored only as sha256 in `producer_order_feeds.token_hash`, one row per business. Making a new link replaces the hash (the old link answers 404 at once); «הפסקת הקישור» deletes the row; an owner detach deletes it in the same transaction (`forget_feed`), so the old owner's phone stops showing the next owner's orders.
+- **What it shows.** Confirmed / ready / handed orders from 7 days back to 90 ahead: the time, the buyer's first name and the items. No phone, no address, no note, no price (`tests/test_order_feed.py` asserts the exact set of event properties).
+- **Who can make it.** The owner only (`require_producer`); order staff get 403. The raw token is in the POST answer once and never again.
+- **Where it could leak.** The answer is `private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redacts `/calendar/orders/<token>` from backend Sentry events and access-log URLs. On the dashboard the link is drawn with `data-clarity-mask`, and Sentry replay masks all text. `robots.txt` allows only `/api/calendar/orders/`, because Google Calendar obeys robots.txt when it fetches a subscribed URL. Guessing is bounded by 60/min against 256 bits.
+
 ## 17b-0. The owner links her own Google profile (MEH-3641)
 
 An owner can set `producers.google_place_id` herself (`PUT /producers/me/google-profile`), and that id is what switches on the public Google-rating line. The risk is borrowing a stranger's rating.
@@ -1238,6 +1270,14 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **A hidden photo stays hidden**: the hide reaches every row of that author with the same Cloudinary asset; compared by asset id, not URL text, against every photo the admin hid on any of her reviews (a re-upload of the same picture is a new asset and is checked again); the author cannot delete a review that holds one (MEH-2348 pattern). An author sync and an admin hide take the same review-row lock.
 - **Freed when gone**: removed photos, a deleted review's photos, an erased account's photos (hers, and her customers' on her own business) and a deleted business's customer photos are destroyed after the commit (`destroy_image`, which keeps an asset another row still uses). Picked but never sent photos are left for the orphan sweep.
 
+## 17b-5. A photo with a sample-page request → the one upload with no account (MEH-4399)
+
+`POST /upload/request-photo` (`backend/app/routers/upload.py`) takes one photo from anyone, for the «הכינו לי עמוד» form (`/recommend?mine=1`); `photo_urls` on `POST /business-suggestions` attaches up to 3. A business asking for a page has no account yet, which is why it is open. What holds it:
+- **Size, type, metadata**: the review photo's pipeline (17b-4): `read_validated_image`, then `review_photos.strip_metadata` (no EXIF/GPS; HEIC → Cloudinary `format="jpg"`). 10/hour per IP (`REQUEST_PHOTO_LIMIT`).
+- **Not shown on the site, so no AI check**: the URL is written only into the lead's notes, which only the admin reads, and `is_allowed_new_url` refuses a `mehamakor/` asset outside the caller's own folders, so it cannot be put on a product or a gallery. The asset itself is a plain Cloudinary delivery URL: whoever holds the URL can open it, and nothing moderates it. The name is a fresh UUID in `mehamakor/requests/`, never the file name.
+- **Only this route's output attaches**: `request_photos.is_request_photo` (the strict `_CANONICAL` shape, the asset id the destroy path parses, our cloud name when set, the `mehamakor/requests/` prefix); any other URL is a 422 and nothing is stored. Ignored on a community suggestion.
+- **Freed after 60 days** (Sapir 13/12): `services/request_photo_purge.py` deletes, every Sunday in production, each photo in the folder older than 60 days, unless a row of the image registry stores it (a business page uses it); a failed listing or reference check deletes nothing. Until then the IP limit bounds the folder.
+
 ## 17c. Outside production, no message reaches a real person (MEH-3402)
 
 The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by a marked row in every environment; this guard covers the row nobody marked — a staging business built from real data, or a restored production backup.
@@ -1247,6 +1287,7 @@ The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by
 - **WhatsApp** (`services/whatsapp.py`): only `ADMIN_WHATSAPP_TO` and `OTP_TEST_NUMBERS` (digits compared, `0…` = `972…`; a `+972 0…` or `00972…` form does not match and is dropped — fail-closed). Others: not sent, nothing persisted, returns False. `OTP_TEST_NUMBERS` must therefore be numbers the team owns — any WhatsApp, not only the OTP, may reach them from staging. Except a template that links to the site: its Meta text holds `https://mehamakor.co.il/…` in every environment, so outside production only templates marked `sends_outside_production` (no link; today `OtpCodeV1`) are sent (MEH-3414, fail-closed — a new template is blocked until marked).
 - **Scheduled jobs (MEH-4146):** a job wrapped in `@heartbeat` runs inside `outbound_guard.scheduled_job`; outside production nothing it sends goes anywhere — email (staff addresses included), `enqueue_email`, order messages (`product_order_outbox._owe`, so a repeat order or an expiry owes none), WhatsApp. Mail a tester's own action caused keeps the rules above. Only the outbox ticks (`email-outbox-tick`, `product-orders-tick`) opt out with `delivers_queued_mail=True`, because they deliver mail a request queued. `tests/test_meh4146_staging_scheduled_mail.py` fails on a registered job outside both lists.
 - **Push** (`services/push.py`): never outside production — a subscription is a browser, not a staff member.
+- **Push endpoint (SSRF):** a subscription's `endpoint` comes from the browser, so the server POSTs only to a real push service. `services/push_endpoint.py::is_push_service` allows https on the FCM, Mozilla, Apple and WNS hosts only, rejects a host the two URL parsers (urlsplit, urllib3) read differently, and runs on input (`AlertPrefsIn` and business `PushEndpoint`) and again before every send; the sender follows no redirect (`max_redirects=0`). The order-dashboard GET uses a SHA-256 fingerprint instead of the capability URL in its query. Legacy raw query input remains accepted; not a proxy-log redaction guarantee. Send failures log only a numeric status (or `unknown`), not provider response/exception text. Tests: `tests/test_favorite_alert_push_ssrf.py` and `tests/test_meh4650_order_push.py`.
 - **Newsletter** (`services/newsletter_sync.py`): Resend Contacts is the list real Broadcasts go to, so staging neither adds nor deletes contacts.
 - **A new channel** (Instagram publishing, payments, SMS) asks `outbound_guard` before its first external call. Tests: `tests/test_meh3402_outbound_guard.py`; the rest of the suite runs the guard as production via the `_outbound_guard_as_production` autouse fixture.
 
@@ -1368,7 +1409,8 @@ surfaced the gap; MEH-420 closed it.
 
 - All regular files in the skill dir contribute (SKILL.md, SKILL_HE.md,
   reference/, references/, scripts/, data/, top-level JSON, anything else)
-- Excludes only known noise: `.git/`, `__pycache__/`, `.DS_Store`, `*.pyc`
+- Excludes only known noise: `.git/`, `__pycache__/`, `.pytest_cache/`, `.DS_Store`, `*.pyc`; a file there that is not the cache of a `.py` source beside it fails loud (MEH-4694)
+- `.agents/skills/**` is `-text` in `.gitattributes`: every platform hashes the bytes as committed (a `core.autocrlf` checkout used to change every skill hash)
 - Sorted byte-order via `LC_ALL=C sort -z` for cross-platform determinism
 - Per-file digest = `sha256(<relpath>\0 + content + \0)`; final = `sha256` of concatenated digests
 - Symlinks inside a skill dir fail-loud — they bypass `find -type f` so

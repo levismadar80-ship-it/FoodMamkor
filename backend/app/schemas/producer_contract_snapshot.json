@@ -16,6 +16,7 @@
     "availability_confirmed_at",
     "availability_state",
     "avg_rating",
+    "bulk_offer",
     "by_arrangement",
     "categories",
     "cert_badges",
@@ -35,6 +36,7 @@
     "delivery_nationwide",
     "description",
     "distance_km",
+    "external_order_form",
     "extra_hours",
     "favorites_count",
     "free_delivery_above",
@@ -104,7 +106,8 @@
     "vegetarian_scope",
     "verification_doc_type",
     "verification_tier",
-    "verified_at"
+    "verified_at",
+    "website"
   ],
   "ProducerDetailOut": [
     "active_offer",
@@ -112,6 +115,7 @@
     "availability_confirmed_at",
     "availability_state",
     "avg_rating",
+    "bulk_offer",
     "by_arrangement",
     "categories",
     "cert_badges",
@@ -239,6 +243,13 @@
       "threshold_unit",
       "threshold_value"
     ],
+    "ProducerDetailOut.bulk_offer": [
+      "group_buy_id",
+      "min_units",
+      "price_per_unit",
+      "product_name",
+      "unit"
+    ],
     "ProducerDetailOut.categories": [
       "emoji",
       "id",
@@ -351,6 +362,13 @@
       "starts_at",
       "threshold_unit",
       "threshold_value"
+    ],
+    "ProducerListOut.bulk_offer": [
+      "group_buy_id",
+      "min_units",
+      "price_per_unit",
+      "product_name",
+      "unit"
     ],
     "ProducerListOut.categories": [
       "emoji",

@@ -278,6 +278,22 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Site origin used in links in mail and messages."
 
+[vars.GITHUB_EVENT_NAME]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; distinguishes read-only dispatch from scheduled stale PR maintenance."
+
+[vars.GITHUB_REF]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; limits stale PR maintenance to staging."
+
 [vars.GITHUB_REPOSITORY]
 owner = "platform"
 integration = "github"
@@ -381,6 +397,22 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Optional knob for an ops/docs script (see the script header)."
+
+[vars.LANDED_BASE]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional local branch-tracking ref for the PR landed-check; defaults to staging (MEH-4440)."
+
+[vars.LANDED_REPO]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional GitHub owner/repository override for the local PR landed-check (MEH-4440)."
 
 [vars.LEADS_SYNC_TOKEN]
 owner = "api"
@@ -782,6 +814,14 @@ status = "active"
 set_in = []
 purpose = "JWT lifetime and algorithm; code defaults are the policy (security.md), not set in any environment."
 
+[vars.REVALIDATE_SECRET]
+owner = "api"
+integration = "http"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "vercel:production+preview"]
+purpose = "Shared secret for POST /revalidate.json: the API tells the site to refresh cached business pages after a public change (MEH-4637). Same value on both sides; empty = pages refresh only on the hourly expiry. Sapir approved 13/12 («מאשרת מה שתחליט»)."
+
 [vars.RESCUE_BAGS_CITIES]
 owner = "api"
 integration = "feature-flag"
@@ -1022,6 +1062,22 @@ status = "active"
 set_in = ["github:secret"]
 purpose = "Vercel API token for deploy workflows."
 
+[vars.VRT_BOT_APP_ID]
+owner = "ci"
+integration = "github"
+secret = false
+status = "active"
+set_in = ["github:secret"]
+purpose = "GitHub App ID for vrt-update baseline pushes (MEH-4249). Optional. Without both settings the workflow uses the default GitHub token."
+
+[vars.VRT_BOT_PRIVATE_KEY]
+owner = "ci"
+integration = "github"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "GitHub App private key for vrt-update baseline pushes (MEH-4249). Optional. Without both settings the workflow uses the default GitHub token."
+
 [vars.WATCHDOG_ENABLED]
 owner = "api"
 integration = "feature-flag"
@@ -1069,6 +1125,14 @@ secret = true
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "Meta WhatsApp Cloud API token."
+
+[vars.META_PUBLISH_TOKEN]
+owner = "api"
+integration = "meta"
+secret = true
+status = "active"
+set_in = ["railway:api:production"]
+purpose = "MEH-3327: token of the Meta system user «Mehamakor API»; publishes the brand post Sapir approved to our Instagram and Facebook Page. Production only; empty = nothing is published."
 
 [vars.WHATSAPP_API_VERSION]
 owner = "api"
@@ -1197,3 +1261,19 @@ secret = false
 status = "active"
 set_in = []
 purpose = "The shell PATH; scripts/ios-sim/swipe_check.py puts Homebrew node first on the macOS runner."
+
+[vars.MEH_SYNC_APP_ID]
+owner = "ci"
+integration = "github"
+secret = false
+status = "active"
+set_in = ["github:secret"]
+purpose = "GitHub App id for sync-generated-conflicts: pushes the regenerated merge commit so CI runs on it (MEH-4440). Unset = the workflow does nothing."
+
+[vars.MEH_SYNC_APP_PRIVATE_KEY]
+owner = "ci"
+integration = "github"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Private key of the same GitHub App; mints a one-hour installation token scoped to this repository (MEH-4440)."

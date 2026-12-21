@@ -106,7 +106,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `chat` | 9999 | 3 | `components/ChatWidget.jsx` (inline style) · `components/owner-assistant/OwnerAssistantPanel.jsx` | chat panel + DESKTOP launcher; the dashboard assistant's panel (MEH-3902 — the site chat is off on the dashboard, so the two never share a screen) |
 | `install-prompt` | 9997 | 1 | `components/InstallPrompt.jsx` | PWA install prompt |
 | `modal-interrupt` | 9500 | 1 | `components/LoginPromptModal.jsx` | **interrupt modals** — must sit above an ordinary modal; 6 → 1 in MEH-3096, which moved the outreach dialogs and the group-buy cancel dialog onto the shared `ui/Dialog` (ordinary tier) |
-| `modal` | 9000 | 8 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals.** MEH-2093 chunk B moved 14 dialogs here from `z-50`; the tier grew to 24 through MEH-2137 / 2435 / 2518 / 3043 and fell to 7 in MEH-3096, which moved the centred dialogs onto the one shared shell `components/ui/Dialog.jsx` |
+| `modal` | 9000 | 8 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `ui/FullScreenSheet.jsx` (the header search, Sapir 14/12) | **ordinary modals.** MEH-2093 chunk B moved 14 dialogs here from `z-50`; the tier grew to 24 through MEH-2137 / 2435 / 2518 / 3043 and fell to 7 in MEH-3096, which moved the centred dialogs onto the one shared shell `components/ui/Dialog.jsx` |
 | `toast` | 2000 | 1 | `components/Toaster.jsx` | toast stack — **below** both modal tiers, deliberately |
 | `popover-sheet` | 1210 | 1 | `components/ui/Popover.jsx` | Popover mobile bottom sheet |
 | `filter-sheet` | 1200 | 2 | `components/FilterSheet.jsx` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
@@ -115,6 +115,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay — a sibling of the isolated map wrapper, so it ranks at the root |
 | `cookie-banner` | 1100 | 3 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only readout and probe line, MEH-4347) | cookie banner |
 | `product-sheet` | 1060 | 1 | `components/public/ProductSheet.jsx` | product sheet |
+| `reading-progress` | 1054 | 1 | `components/ReadingProgress.jsx` | the line on an article that grows as the reader scrolls (Sapir 07/12/2026): above the header, under the navigation bar, which takes the same top edge while a page loads |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen (MEH-2109, replaces the route loaders): above the header, below the product sheet and every sheet or modal |
 | `account-sheet` | 1057 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the phone chat launcher, which floated over it at 1002 (04/12) |
 | `account-scrim` | 1056 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header, the chat launcher and the nav-progress bar like any modal sheet |
@@ -124,6 +125,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `user-menu` | 1001 | 1 | `components/Header.jsx` | UserMenu dropdown — capped at the header's page-level tier |
 | `map-attribution` | 1001 | 1 | `app/globals.css` `.leaflet-control-attribution` | Leaflet attribution — see the MEH-1365 note below; do not touch |
 | `map-controls` | 1000 | 8 | `map/components/MapPane.jsx` · `MapKey.jsx` · `NearMePill.jsx` · `app/globals.css` (Leaflet zoom + corner controls) | map chrome. MapPane's top-centre stack (MEH-2148: ONE stack for the search-area pill and notices), its empty-state card and desktop GPS button; MapKey's "?" control and its panel (MEH-2424, same token on purpose, rendered last so DOM order lifts it). MiniMap's buttons are NOT here: MEH-2148 close-out took them off the page scale (local `z-10` inside an `isolate` wrapper) after they were measured painting over the producer page's sticky contact bar |
+| `save-bloom` | 1040 | 1 | `lib/save-bloom.js` (inline style) | the seeds that open from a heart on save: a fixed clipping layer over the cards and the BottomNav pill, under the header (Sapir 07/12/2026) |
 | `bottom-nav` | 1000 | 1 | `components/BottomNav.jsx` | mobile BottomNav pill |
 | `back-to-top` | 1000 | 1 | `components/BackToTop.jsx` | back-to-top button |
 | `hero-suggestions` | 1000 | 2 | `components/HeroSearch.jsx` | home hero search dropdowns |
@@ -185,6 +187,11 @@ chat FAB** (`ChatWidget.jsx`); a new bottom-corner float clears it on the
   `right-3` (physical), never `left-3`. Live in `/login` + `/register`.
 - **Leaflet tooltip z-index** — must be `500` (between markers:400 and
   bottom-sheet:600). See Map z-index tokens above.
+- **`dir="ltr"` next to `start-*` / `ms-*` on one element (MEH-4605)** —
+  start and end follow the element's own direction, so the pair lands on
+  the left. Put `dir="ltr"` on what the element holds
+  (`<span className="ms-2"><bdi dir="ltr">…</bdi></span>`).
+  `scripts/checks/ltr-placement-guard.sh` fails the pair.
 
 ---
 

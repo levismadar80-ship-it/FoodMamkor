@@ -10,11 +10,13 @@ ready-today/single-item-plan.md) are the cases below.
 from decimal import Decimal
 from unittest.mock import patch
 
+import pytest
 from conftest import auth_header, make_producer
 from test_meh3247_own_uploads_only import _own_url
 from test_rescue import _offer_payload, rescue_on, shop  # noqa: F401 (fixtures)
 
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product
+from app.api_errors import detail_text
 
 
 def _product(db, producer, **over):
@@ -117,10 +119,11 @@ class TestItemFromTheProductList:
 
 
 class TestFreeTypedItem:
-    def test_cancelled_cake_has_no_struck_price_whatever_the_client_sends(
+    def test_cancelled_cake_keeps_the_regular_price_the_business_typed(
         self, client, db, shop, rescue_on
     ):
-        """Konditoria: a cancelled birthday cake, not on the list (Sapir 08/12)."""
+        """Konditoria: a cancelled birthday cake, not on the list. Since Sapir
+        13/12 («טוב שנשאר») the business may type its regular price."""
         r = _post(
             client, shop, item_name="עוגת יום הולדת", item_description="שוקולד, קוטר 22, כיתוב מזל טוב",
             item_image_url=_own_url(shop["owner"]), reason="cancelled_order",
@@ -128,12 +131,28 @@ class TestFreeTypedItem:
         )
         assert r.status_code == 201, r.text
         body = r.json()
-        assert body["value_min_agorot"] is None and body["value_max_agorot"] is None
+        assert body["value_min_agorot"] == 12000 and body["value_max_agorot"] == 12000
         assert body["product_id"] is None
         row = _public(client)[0]
         assert row["item_description"] == "שוקולד, קוטר 22, כיתוב מזל טוב"
         # Not declared, never "declared none".
         assert row["allergens"] is None
+
+    @pytest.mark.parametrize(
+        ("value_min", "value_max"),
+        [(6000, None), (5000, None), (8000, 12000), (None, None)],
+        ids=["equal-to-price", "below-price", "a-range", "not-typed"],
+    )
+    def test_a_typed_price_that_strikes_nothing_or_is_a_range_is_dropped(
+        self, client, db, shop, rescue_on, value_min, value_max
+    ):
+        r = _post(
+            client, shop, item_name="מגש בורקס", qty_total=1, price_agorot=6000,
+            value_min_agorot=value_min, value_max_agorot=value_max,
+        )
+        assert r.status_code == 201, r.text
+        assert r.json()["value_min_agorot"] is None
+        assert r.json()["value_max_agorot"] is None
 
     def test_a_reason_outside_the_list_is_422(self, client, db, shop, rescue_on):
         assert _post(client, shop, item_name="עוגה", reason="free text").status_code == 422
@@ -157,7 +176,8 @@ class TestOnePointOneDay:
         assert _post(client, shop).status_code == 201
         r = _post(client, shop)
         assert r.status_code == 409
-        assert "סל פעיל" in r.json()["detail"]
+        assert r.json()["detail"]["code"] == "rescue_active_bag_exists"
+        assert "סל פעיל" in detail_text(r.json()["detail"])
 
     def test_items_are_capped_per_point_per_day(self, client, db, shop, rescue_on):
         for i in range(RESCUE_MAX_ITEMS_PER_POINT_DAY):

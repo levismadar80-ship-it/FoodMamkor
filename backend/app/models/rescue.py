@@ -24,6 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import relationship
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -145,11 +146,11 @@ class RescueOffer(Base):
     price_agorot = Column(Integer, nullable=False)
     value_min_agorot = Column(Integer, nullable=True)
     value_max_agorot = Column(Integer, nullable=True)
-    pickup_start = Column(DateTime, nullable=False)
-    pickup_end = Column(DateTime, nullable=False)
-    cancel_until = Column(DateTime, nullable=False)
+    pickup_start = Column(UtcDateTime, nullable=False)
+    pickup_end = Column(UtcDateTime, nullable=False)
+    cancel_until = Column(UtcDateTime, nullable=False)
     status = Column(String(20), default="active", nullable=False)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     # MEH-2703: bags the business reports it gave away free after the pickup
     # window — never reserved, or reserved and not collected. Owner-reported;
     # the API caps it at that leftover, the CHECK only at qty_total (the
@@ -184,7 +185,7 @@ class RescueOffer(Base):
         ForeignKey("products.id", ondelete="SET NULL"),
         nullable=True,
     )
-    item_name = Column(String(120), nullable=True)
+    item_name = Column(String(200), nullable=True)  # MEH-4443: as products.name
     item_description = Column(String(200), nullable=True)
     item_image_url = Column(Text, nullable=True)
     reason = Column(String(20), nullable=True)
@@ -219,8 +220,8 @@ class RescueNoShowTombstone(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     # hex HMAC-SHA256 of the normalised email, keyed with settings.secret_key
     email_hash = Column(String(64), nullable=False)
-    pickup_end = Column(DateTime, nullable=False)
-    created_at = Column(DateTime, nullable=False, default=utc_now)
+    pickup_end = Column(UtcDateTime, nullable=False)
+    created_at = Column(UtcDateTime, nullable=False, default=utc_now)
 
 
 class RescueOrder(Base):
@@ -280,22 +281,23 @@ class RescueOrder(Base):
     qty = Column(Integer, nullable=False)
     pickup_code = Column(CHAR(4), nullable=False)
     status = Column(String(20), default="reserved", nullable=False)
-    handed_at = Column(DateTime, nullable=True)
+    handed_at = Column(UtcDateTime, nullable=True)
     handed_by = Column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
-    cancelled_at = Column(DateTime, nullable=True)
+    cancelled_at = Column(UtcDateTime, nullable=True)
     # MEH-3897: the business marked the prepay as received (its own Bit /
     # PayBox, MEH-3895 — we never see the money). NULL = not marked.
-    paid_at = Column(DateTime, nullable=True)
+    paid_at = Column(UtcDateTime, nullable=True)
     # MEH-3897: how this reservation is paid, as the business set it when it
     # was made (schemas/payment_link.RESERVATION_TIMINGS). NULL = before the
     # column. DO NOT read the business's current payment_info for a refund
     # when this is set — it is the reservation's own terms.
     prepay_timing = Column(String(10), nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     offer = relationship("RescueOffer", back_populates="orders")
     # Two FKs point at `users`, so the join condition has to be spelled out or
@@ -345,7 +347,7 @@ class RescueReview(Base):
     highlight_tags = Column(JSONB, nullable=True)
     photo_url = Column(String(500), nullable=True)
     comment = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     order = relationship("RescueOrder", back_populates="review")
 
@@ -385,7 +387,7 @@ class RescueTypicalItems(Base):
     # ones above are grandfathered in backend/mypy-baseline.txt; a NEW one is
     # annotated rather than added to the baseline.
     allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     producer = relationship("Producer")

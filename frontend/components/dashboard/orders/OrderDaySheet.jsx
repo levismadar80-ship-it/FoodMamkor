@@ -16,11 +16,13 @@
 
 import { useTranslations } from "next-intl";
 
+import Link from "@/components/ui/Link";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { orderLineName } from "@/lib/product-variants";
 import { addOnsText } from "@/lib/daily-stock-owner"; // MEH-4572
 import { isolate } from "@/lib/bidi";
+import useWeighedLine from "@/lib/use-weighed-line"; // MEH-3962
 import OrderDayRow, { PrintCheckbox } from "./OrderDayRow";
 import PrepToolLines, { hasToolLines } from "./PrepToolLines"; // MEH-4462
 
@@ -31,6 +33,7 @@ const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary
 /** @param {{ lines: any[] | null, tools: any, failed: boolean }} props  tools: the prep day (group_buys, bags) */
 function PackList({ lines, tools, failed }) {
   const t = useTranslations("dashboard.producer.orders");
+  const weighed = useWeighedLine();
   // The day's own lines, confirmed only. Not prepRows: its «all kinds» sum row
   // would read as more to pack next to the sizes it sums.
   const rows = (lines ?? []).filter((line) => line.confirmed > 0);
@@ -44,10 +47,10 @@ function PackList({ lines, tools, failed }) {
       ) : (
         <ul className="text-sm print:text-base space-y-1.5">
           {rows.map((line) => (
-            <li key={`${line.product_id}-${line.variant_id}-${line.name}`} className="flex items-center gap-2" data-testid="order-day-pack-line">
+            <li key={line.packKey ?? `${line.product_id}-${line.variant_id}-${line.name}`} className="flex items-center gap-2" data-testid="order-day-pack-line">
               <PrintCheckbox />
               <span>
-                {t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}
+                {weighed({ price_unit: line.price_unit, qty: line.confirmed, name: isolate(orderLineName(line)) }) ?? t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}
                 {/* MEH-4572: the confirmed units' add-ons, to pack. */}
                 {addOnsText(line, "confirmed") && (
                   <span className="block text-xs text-fg-muted print:text-sm" data-testid="order-day-pack-add-ons">{addOnsText(line, "confirmed")}</span>
@@ -63,8 +66,8 @@ function PackList({ lines, tools, failed }) {
   );
 }
 
-/** @param {{ id: string, title: string, groups: { label: string, orders: any[] }[] }} props */
-function PlaceSection({ id, title, groups }) {
+/** @param {{ id: string, title: string, groups: { label: string, orders: any[] }[], onlyHref?: ((label: string) => string) | null }} props  onlyHref: MEH-4232, the link to one place's own list */
+function PlaceSection({ id, title, groups, onlyHref = null }) {
   const t = useTranslations("dashboard.producer.orders.day");
   if (groups.length === 0) return null;
   // One place (one pickup point or one zone) is one plain list, even with a name.
@@ -79,6 +82,11 @@ function PlaceSection({ id, title, groups }) {
               {t("group", { label: isolate(group.label), count: group.orders.length })}
             </Heading>
           )}
+          {onlyHref && (
+            <Link href={onlyHref(group.label)} className="inline-flex items-center min-h-touch text-sm font-semibold print:hidden" data-testid="order-day-only-link">
+              {t("only_group", { label: isolate(group.label || title) })}
+            </Link>
+          )}
           <ul className="divide-y divide-border">
             {group.orders.map((order) => <OrderDayRow key={order.id} order={order} />)}
           </ul>
@@ -92,15 +100,17 @@ function PlaceSection({ id, title, groups }) {
  * @param {{
  *   groups: { pickups: { label: string, orders: any[] }[], deliveries: { label: string, orders: any[] }[] },
  *   packLines: any[] | null, packFailed: boolean, packTools?: any,
- * }} props  packTools: the prep day's group buys and bags (MEH-4462)
+ *   pointHref?: ((label: string) => string) | null, zoneHref?: ((label: string) => string) | null,
+ * }} props  packTools: the prep day's group buys and bags (MEH-4462);
+ *   pointHref / zoneHref: a place's own-list link, null when the day has one place (MEH-4232)
  */
-export default function OrderDaySheet({ groups, packLines, packFailed, packTools = null }) {
+export default function OrderDaySheet({ groups, packLines, packFailed, packTools = null, pointHref = null, zoneHref = null }) {
   const t = useTranslations("dashboard.producer.orders.day");
   return (
     <div className="space-y-6" data-testid="order-day-sheet">
       <PackList lines={packLines} tools={packTools} failed={packFailed} />
-      <PlaceSection id="order-day-pickups" title={t("pickups")} groups={groups.pickups} />
-      <PlaceSection id="order-day-deliveries" title={t("deliveries")} groups={groups.deliveries} />
+      <PlaceSection id="order-day-pickups" title={t("pickups")} groups={groups.pickups} onlyHref={pointHref} />
+      <PlaceSection id="order-day-deliveries" title={t("deliveries")} groups={groups.deliveries} onlyHref={zoneHref} />
     </div>
   );
 }

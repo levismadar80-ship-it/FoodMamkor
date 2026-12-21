@@ -39,6 +39,7 @@ import { showToast } from "@/lib/toast";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -54,6 +55,7 @@ import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const DEFAULTS = {
   title: "",
@@ -406,6 +408,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         />
 
         <Field id="description" label={t("field_description_label")} help={help("description")}>
+          {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
           <Textarea inline size="sm"
             id="description"
             rows={4}
@@ -419,13 +422,14 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div>
             <FieldHelpLabel htmlFor="event_date" label={t("field_date_label")} help={help("event_date")} required testId="event-help-event_date" />
-            <Input
+            <DateField
+              size="md"
               id="event_date"
-              type="date"
               required
               value={form.event_date}
-              onChange={update("event_date")}
-              error={fieldErrors.event_date}
+              onChange={(v) => update("event_date")({ target: { value: v } })}
+              helperText={fieldErrors.event_date}
+              invalid={Boolean(fieldErrors.event_date)}
             />
           </div>
           <div>
@@ -655,7 +659,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                   REUSES: components/ExperienceForm.jsx:465-476 (MEH-2012). */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={form.image_url}
+                src={optimizeCloudinary(form.image_url, { width: 320 })}
                 alt={t("image_label")}
                 className="w-24 h-24 object-cover rounded-sm border border-border"
               />

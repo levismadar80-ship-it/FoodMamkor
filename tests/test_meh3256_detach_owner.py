@@ -13,6 +13,7 @@ from conftest import auth_header, make_user
 from app.models import User
 from app.routers import producer_owner_detach as pod
 from test_producer_owner_invite import _row, approved, invite, own
+from app.api_errors import detail_text
 
 
 def _url(pid):
@@ -73,7 +74,7 @@ def test_the_typed_name_must_match(client, db):
     producer, owner, admin = _setup(db)
     r, sent = _detach(client, producer, owner, admin, confirm_name="שם אחר")
     assert r.status_code == 422
-    assert "השם" in r.json()["detail"]
+    assert "השם" in detail_text(r.json()["detail"])
     db.expire_all()
     assert db.get(User, owner.id).producer_id == producer.id
     assert sent == []
@@ -223,7 +224,7 @@ def test_an_owner_hosting_a_live_experience_is_not_detached(client, db):
     _make_experience(db, owner, status="approved")
     r, sent = _detach(client, producer, owner, admin)
     assert r.status_code == 409
-    assert "חוויות" in r.json()["detail"]
+    assert "חוויות" in detail_text(r.json()["detail"])
     db.expire_all()
     assert db.get(User, owner.id).producer_id == producer.id
     assert sent == []
@@ -243,3 +244,19 @@ def test_a_past_or_cancelled_experience_does_not_block(client, db):
     _make_experience(db, owner, status="rejected")
     r, _ = _detach(client, producer, owner, admin)
     assert r.status_code == 200, r.text
+
+
+def test_her_orders_calendar_link_dies_with_her_access(client, db):
+    # MEH-3962: the private .ics link is the business's, not hers; a detached
+    # owner's phone calendar must not keep showing the next owner's orders.
+    from app.models.product_order_feeds import ProducerOrderFeed
+    from app.services import product_order_feed as feed
+
+    producer, owner, admin = _setup(db)
+    raw = feed.make_feed(db, producer.id)
+    assert feed.feed_for_token(db, raw) is not None
+    r, _ = _detach(client, producer, owner, admin)
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    assert feed.feed_for_token(db, raw) is None
+    assert db.get(ProducerOrderFeed, producer.id) is None

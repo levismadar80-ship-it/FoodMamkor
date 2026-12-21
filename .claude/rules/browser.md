@@ -1,3 +1,11 @@
+---
+paths:
+  - "frontend/hooks/useUnsavedGuard.js"
+  - "frontend/app/admin/**"
+  - "docs/MCP.md"
+  - ".claude/hooks/agent_guardrails.py"
+---
+
 # Sapir's Chrome — one keeper thread, one tab, closed at the end
 
 Every thread in the project drives the same Chrome on Sapir's PC (Claude in
@@ -56,9 +64,12 @@ Pick the first that can do the job:
    for public sites and research.
 4. Her Chrome, only for what is signed in there and nowhere else: WhatsApp
    Web, Facebook / Instagram, Meta / Google consoles, and the prod `/admin`
-   steps the admin connector doesn't cover (uploading a logo or gallery
-   photos, editing or removing a product or event, approving or rejecting
-   a business, and anything on a page that is not an ownerless draft). The presses that reach a person or go live
+   steps the admin connector doesn't cover (a logo or photo that is a file
+   on her computer rather than a link on the web, a product's photo,
+   approving or rejecting a business, and anything on a page that is not an
+   ownerless draft; on an ownerless draft the connector edits and removes
+   products and events and sets the logo and gallery from picture links,
+   since 16/12). The presses that reach a person or go live
    (owner invite, claim link, publish with consent, thanking a suggester)
    are not in the connector, by Sapir's choice (11/12: "tap only outward
    actions"): a thread checks one with its `admin_prepare_*` tool and gives

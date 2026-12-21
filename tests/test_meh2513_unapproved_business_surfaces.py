@@ -13,6 +13,7 @@ from app.models import Favorite, FavoriteAlert, ProducerReview
 from app.routers.alerts import fire_alerts
 from app.schemas.schemas import AlertContent
 from conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 # Every non-public status a business row can hold today.
 _HIDDEN_STATUSES = ["inactive", "rejected", "pending", "draft"]
@@ -74,7 +75,7 @@ def test_review_post_refused_for_unapproved(client, db, status):
         f"/producers/{hidden.id}/reviews", json=payload, headers=auth_header(user)
     )
     assert resp.status_code == 404
-    assert resp.json()["detail"] == "בית עסק לא נמצא"
+    assert detail_text(resp.json()["detail"]) == "בית עסק לא נמצא"
     assert (
         db.query(ProducerReview).filter(ProducerReview.producer_id == hidden.id).count()
         == 0

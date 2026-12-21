@@ -16,7 +16,6 @@ import uuid
 from sqlalchemy import (
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Integer,
     String,
@@ -24,6 +23,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -48,12 +48,15 @@ class HolidayCampaign(Base):
     subject = Column(String(120), nullable=False)
     body = Column(Text, nullable=False)
     cta_path = Column(String(200), nullable=False)
-    send_at = Column(DateTime, nullable=False)
+    send_at = Column(UtcDateTime, nullable=False)
     status = Column(String(12), nullable=False, default="draft", server_default="draft")
-    approved_at = Column(DateTime, nullable=True)
+    approved_at = Column(UtcDateTime, nullable=True)
     approved_by = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
-    sent_at = Column(DateTime, nullable=True)
+    sent_at = Column(UtcDateTime, nullable=True)
     recipients_count = Column(Integer, nullable=True)
-    created_at = Column(DateTime, nullable=False, default=utc_now)
+    created_at = Column(UtcDateTime, nullable=False, default=utc_now)

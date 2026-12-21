@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 /**
  * MEH-2564 — the /join step numbers stay (ordered process) but read as a small
@@ -17,7 +17,10 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
-vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children }) => <a>{children}</a> }));
+// The real photo has a browser-only Next.js responsive preload. This suite
+// checks its page position, not the preload selector.
+vi.mock("@/components/EditorialPhoto", () => ({ default: ({ testId }) => <div data-testid={testId} /> }));
+vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, href, className, "data-testid": id }) => <a href={href} className={className} data-testid={id}>{children}</a> }));
 // MEH-2799: the page mounts two client islands; their own suites cover them
 // (JoinFeatures.test.jsx, JoinStickyBar.test.jsx). Stubbed here so this file
 // stays a test of the server page's structure.
@@ -68,6 +71,19 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(ids).toEqual(ORDER);
   });
 
+  it("shows the registration CTA first and the assisted draft as an internal secondary link", async () => {
+    render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
+    const hero = within(screen.getByTestId("join-hero"));
+    expect(hero.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/register/producer",
+      "/recommend?mine=1",
+    ]);
+    const link = hero.getByTestId("join-hero-draft-cta");
+    expect(link.querySelector("span").classList.contains("underline")).toBe(true);
+    expect(link.classList.contains("gap-1")).toBe(true);
+    expect(link.classList.contains("underline")).toBe(false);
+  });
+
   it("the testimonial slot and the duplicate introduction card are gone", async () => {
     render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
     expect(screen.getByTestId("join-faq")).toBeTruthy(); // control: the page rendered
@@ -92,7 +108,9 @@ describe("MEH-2799 · /join v2 structure", () => {
     // MEH-2841 (08/11) added q_price and q_updates — 4 → 6; MEH-3869 q_new_site — 7.
     // MEH-4320: q_home and q_branches (working from home, several branches) — 9.
     // 08/12: q_integrations (an existing site or shop) — 10.
-    expect(items).toHaveLength(10);
+    // Sapir 13/12: licence, no time, orders, leaving added; price, updates,
+    // home, branches, revenue moved to the full FAQ — 9.
+    expect(items).toHaveLength(9);
     // getTranslations is mocked to echo the key, so this pins WHICH key renders.
     expect(items[0].textContent).toContain("faq.a_cost");
   });
@@ -112,7 +130,7 @@ describe("MEH-2799 · /join v2 structure", () => {
     // Ten entries since 08/12 (q_integrations) (seven since MEH-3869, six since MEH-2841). Written as an array rather than
     // `.every(...)` on purpose: it pins the COUNT as well as the state, so
     // a dropped question cannot pass as "all closed".
-    expect(items.map((d) => d.open)).toEqual(Array(10).fill(false));
+    expect(items.map((d) => d.open)).toEqual(Array(9).fill(false));
     expect(items[0].querySelector("summary").textContent).toContain("faq.q_cost");
   });
 

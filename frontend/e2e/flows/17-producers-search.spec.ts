@@ -64,6 +64,25 @@ test.describe("Producers search", () => {
     await expect(page.locator("main, [role='main']").first()).toBeVisible();
   });
 
+  // MEH-3153 follow-up (15/12): an Enter on the emptied box BEFORE React
+  // hydrates is the form's native GET (name="q"), which lands on «?q=». The
+  // test above went red on WebKit when that happened (run 49476471742), since
+  // nothing ever removed the empty param. This pins the end state directly,
+  // without racing hydration: an empty ?q= is dropped once the page is live.
+  test("an empty ?q= (a pre-hydration submit) is dropped from the URL", async ({ page }) => {
+    await page.goto("/producers?q=");
+    await expect(page.locator("#producers-search-input:visible").first()).toBeVisible({ timeout: 15_000 });
+    await page.waitForURL((url) => !new URL(url).searchParams.has("q"), { timeout: 20_000 });
+    // The router must hold the clean URL too, or its next history write puts
+    // «?q=» back (a review finding: a replaceState carrying Next's own state
+    // skips its URL update). A refresh makes the router write its URL.
+    await page.evaluate(() => (window as unknown as { next: { router: { refresh: () => void } } }).next.router.refresh());
+    await expect
+      .poll(() => new URL(page.url()).search, { timeout: 5_000, intervals: [250, 500, 1_000] })
+      .toBe("");
+    await expect(page.getByTestId("active-search-chip")).toHaveCount(0);
+  });
+
   // MEH-819: /search is gone and the one results page is /producers. The
   // vitest guard reads the rule out of next.config.js; this one asks the
   // running server, so a rule that is present but shadowed or malformed still
@@ -90,5 +109,60 @@ test.describe("Producers search", () => {
     // variants, one hidden" (cf. 05-map-navigation, 14-language-toggle).
     await expect(input).toBeVisible({ timeout: 15_000 });
     await expect(input).toBeFocused({ timeout: 10_000 });
+  });
+});
+
+test.describe("Producers search — a failed hydration (MEH-4710)", () => {
+  // The test makes hydration fail on purpose; the load guard would report
+  // exactly that React error, so it is off here and on everywhere else.
+  test.use({ loadGuard: "off" });
+  const TERM = "לחם";
+
+  // MEH-4710: «typing a term + Enter sets ?q=» went red on WebKit core (PR #6748, job
+  // 154072395534): 20 s with no ?q=. A hydration error makes React throw the
+  // server HTML of /producers away and render it again; the box she typed into
+  // is replaced by an empty one, and Enter searched for nothing. Reproduced
+  // with one changed text in the page HTML (5 of 16 WebKit loads). This pins
+  // it without racing: the scripts are held until the text is in, and the
+  // HTML is changed so hydration must fail.
+  test("text typed before a failed hydration still searches", async ({ page }) => {
+    const INJECTED = "מפה-שונה";
+    await page.route(
+      (url) => /\/producers$/.test(url.pathname),
+      async (route) => {
+        if (route.request().resourceType() !== "document") return route.fallback();
+        const response = await route.fetch();
+        const html = await response.text();
+        // The map link's text, in the markup (the RSC payload keeps the real
+        // one): server HTML and client render now differ.
+        const changed = html.replace(/(data-testid="producers-map-link"[^>]*>[\s\S]*?<\/svg>)([^<]+)/, `$1${INJECTED}`);
+        expect(changed, "the map link text was found and changed").not.toBe(html);
+        await route.fulfill({ response, body: changed });
+      },
+    );
+    // Every script waits until she has typed: hydration cannot start first.
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (route.request().resourceType() === "script") await gate;
+      await route.fallback();
+    });
+    await page.goto("/producers", { waitUntil: "commit" });
+    const input = page.locator("#producers-search-input:visible").first();
+    await expect(input).toBeVisible({ timeout: 15_000 });
+    const hydratedBeforeTyping = await input.evaluate((el) =>
+      Object.keys(el).some((k) => k.startsWith("__reactProps$")),
+    );
+    expect(hydratedBeforeTyping, "the text must land before React hydrates the box").toBe(false);
+    await input.fill(TERM);
+    release();
+
+    // Control: React rendered the page again (the injected text is gone).
+    await expect(page.getByTestId("producers-map-link")).not.toContainText(INJECTED, { timeout: 15_000 });
+    await page.locator("#producers-search-input:visible").first().press("Enter");
+    await page.waitForURL(/[?&]q=/, { timeout: 10_000 });
+    expect(new URL(page.url()).searchParams.get("q")).toBe(TERM);
   });
 });

@@ -24,10 +24,12 @@ import LoginPromptModal from "./LoginPromptModal";
 import AlertPrefsPanel from "./AlertPrefsPanel";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
+import { playSaveBloom } from "@/lib/save-bloom";
 import {
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,
+  ACTION_ICON_BUTTON,
   overlayIconInk,
 } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
@@ -40,6 +42,7 @@ import Pressable from "@/components/ui/Pressable";
  * Variants:
  *   - "default" (sidebar pair with ShareButton)    — emoji heart in a 44×44 tap target
  *   - "gallery" (absolute overlay on ImageGallery) — 32px white circle in a 44px hit area (MEH-3115), HeartStraight icon
+ *   - "action" (a row of round actions on a plain surface, the map's picked card) — 44px soft-green circle, no shadow
  *   - "inline"  (next to <h1> in producer header)  — small heart + "שמור" text
  *
  * Shared behavior: reads favorited state from the shared favorites-cache
@@ -63,7 +66,14 @@ import Pressable from "@/components/ui/Pressable";
  * that pass `onFavorited` render the panel themselves at a sane position;
  * surfaces that don't keep the historical inline behaviour untouched.
  */
-export default function FavoriteButton({
+/** @param {Parameters<typeof ProducerFavoriteButton>[0]} props */
+export default function FavoriteButton(props) {
+  // A map pin can change while the previous pin's sign-in replay is running.
+  return <ProducerFavoriteButton key={props.producerId} {...props} />;
+}
+
+/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "action" | "inline" | "quiet", onFavorited?: () => void }} props */
+function ProducerFavoriteButton({
   producerId,
   producerName = "",
   variant = "default",
@@ -86,7 +96,8 @@ export default function FavoriteButton({
     return watchFavorited(producerId, setFavorited);
   }, [user, producerId]);
 
-  const toggle = async () => {
+  // `e` is absent when the save is replayed after login: no seeds then.
+  const toggle = async (e, replaySave = false) => {
     // Guest: open the login modal and stop — don't hit the API. The intent is
     // stored so the save completes automatically after sign-in (MEH-1334).
     if (!user) {
@@ -94,7 +105,9 @@ export default function FavoriteButton({
       setShowLoginModal(true);
       return;
     }
-    const next = !favorited;
+    const next = replaySave || !favorited;
+    // Seeds open from the heart on a save only; an unsave stays quiet.
+    if (next) playSaveBloom(e?.currentTarget);
     setLoading(true);
     // MEH-1325: optimistic — flip local state AND the shared cache before the
     // network round-trip so subscribed card hearts update immediately; revert
@@ -107,7 +120,7 @@ export default function FavoriteButton({
         // MEH-1334: quiet (header actions row) suppresses the inline panel
         // like gallery — a block panel inside the flex row breaks the layout,
         // and this page never showed it before (its only mount was gallery).
-        if (variant !== "gallery" && variant !== "quiet") setShowAlertPanel(true);
+        if (variant !== "gallery" && variant !== "quiet" && variant !== "action") setShowAlertPanel(true);
         // MEH-1693: page-level handoff. Fires for EVERY variant — the two
         // suppressed above are precisely the ones that need it, and a surface
         // that passes no callback is unaffected. Placed after the await so it
@@ -163,7 +176,7 @@ export default function FavoriteButton({
     const intent = consumePendingAction("favorite", producerId);
     if (!intent) return;
     ensureFavoritesLoaded().then(() => {
-      if (!isFavoritedCache(producerId)) toggleRef.current?.();
+      if (!isFavoritedCache(producerId)) toggleRef.current(undefined, true);
     });
     window.scrollTo({ top: intent.scrollY });
   }, [user, producerId, toggleRef]);
@@ -201,6 +214,18 @@ export default function FavoriteButton({
             aria-hidden="true"
           />
         </span>
+      </Pressable>
+    );
+  } else if (variant === "action") {
+    // Map picked card (Sapir 20/12): the heart in the one action row, the same
+    // circle as Waze / Google Maps / WhatsApp beside it, not a photo overlay.
+    button = (
+      <Pressable type="submit" {...commonProps} className={ACTION_ICON_BUTTON}>
+        <HeartStraight
+          size={OVERLAY_ICON_SIZE}
+          weight={favorited ? "fill" : "regular"}
+          aria-hidden="true"
+        />
       </Pressable>
     );
   } else if (variant === "quiet") {
