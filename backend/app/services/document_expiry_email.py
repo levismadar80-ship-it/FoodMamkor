@@ -40,7 +40,7 @@ owner gate's rest days (hebrew_calendar.is_rest_day).
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func
@@ -49,6 +49,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer
+from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_rest_day
@@ -129,7 +130,7 @@ def _kashrut_day(value: datetime | None) -> date | None:
     """The Israel date of a kashrut expiry (stored as naive UTC)."""
     if value is None:
         return None
-    return value.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ).date()
+    return as_utc(value).astimezone(ISRAEL_TZ).date()
 
 
 def previous_sending_day(today: date) -> date:
@@ -211,7 +212,7 @@ def _queue_for(db: Session, producer: Any, today: date, since: date) -> int:
 def send_document_expiry_emails(db: Session, now: datetime | None = None) -> int:
     """Queue today's reminders. Returns how many were queued."""
     at = now or utc_now()
-    local = at.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
+    local = as_utc(at).astimezone(ISRAEL_TZ)
     today = local.date()
     if local.hour != SEND_HOUR or is_rest_day(today):
         return 0

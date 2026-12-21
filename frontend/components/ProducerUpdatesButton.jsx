@@ -94,6 +94,7 @@ const typesTo = (value) => Object.fromEntries(TYPES.map((k) => [k, value]));
  *   onChanged?: () => void,
  *   refreshSignal?: unknown,
  *   variant?: "pill" | "gallery" | "quiet",
+ *   businessAction?: boolean,
  *   returnPath?: string,
  * }} props
  */
