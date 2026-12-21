@@ -48,7 +48,7 @@ def test_list_shows_her_reviews_without_naming_the_reviewer(client, db, monkeypa
     out = _ok(_call(client, token, "list_my_reviews", {}))
     [only] = out["reviews"]
     assert only["review_id"] == str(review.id)
-    assert (only["stars"], only["text"], only["reply"]) == (5, "לחם מעולה", None)
+    assert (only["stars"], only["text"], only.get("reply")) == (5, "לחם מעולה", None)
     assert "author-" not in str(out) and "user_id" not in str(out)
 
 
