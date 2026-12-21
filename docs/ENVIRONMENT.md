@@ -51,8 +51,6 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 26 direct backend reads · 27 frontend (site) · 29 frontend (tests and tooling) · 40 ops scripts · 20 GitHub Actions.
-
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
 | משתנה | טיפוס | ברירת מחדל | ההערה שמעל השדה |
@@ -81,6 +79,7 @@
 | `GOOGLE_CLIENT_SECRET` | `str` | ריק | MEH-3690: our own Google button sends an authorization code; the server swaps it at Google's token endpoint, which needs the client secret. |
 | `GOOGLE_PLACES_API_KEY` | `str` | ריק | MEH-1490: server-side Google Maps Platform key for the quiet Google-rating trust line (Places API New, Enterprise SKU: rating/userRatingCount). |
 | `LEADS_SYNC_TOKEN` | `str` | ריק | MEH-4310 — shared secret for GET /internal/leads-sync (the leads Google Sheet's Apps Script). |
+| `META_PUBLISH_TOKEN` | `str` | ריק | MEH-3327 (Sapir 16/12): the token of the Meta system user «Mehamakor API», which publishes an approved brand post to our Instagram and Facebook Page (service... |
 | `OTP_TEST_CODE` | `str` | ריק | — |
 | `OTP_TEST_NUMBERS` | `str` | ריק | MEH-2231: a fixed OTP code for a fixed allow-list of TEST phone numbers, so a harness can pass the `phone_verified` submission gate outside production. |
 | `OUTBOX_EXTERNAL_WORKER` | `bool` | יש | MEH-3535: who runs the outbox dispatchers (the email queue and the on-site order tick). |
@@ -169,7 +168,7 @@
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
-| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +9 |
+| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +10 |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |
 | `SENTRY_DSN` | `next.config.js`, `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ENV` | `sentry.edge.config.js`, `sentry.server.config.js` |
@@ -190,6 +189,7 @@
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
+| `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
@@ -211,6 +211,7 @@
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +2 |
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
+| `WEBKIT_CORE_WORKFLOW` | `__tests__/WebkitCoreImage.test.js` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
 
 ### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)
@@ -230,7 +231,9 @@
 | `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
 | `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +4 |
 | `ENV` | `scripts/backup_production_db.py` |
-| `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
+| `GITHUB_EVENT_NAME` | `scripts/ci/stale_pr_runs.py` |
+| `GITHUB_REF` | `scripts/ci/stale_pr_runs.py` |
+| `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
 | `IOS_GATE` | `scripts/ios-sim/swipe_host.py` |
@@ -264,7 +267,7 @@
 |---|---|
 | `secrets.BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml` |
 | `secrets.BROWSERSTACK_USERNAME` | `iphone-real-device.yml` |
-| `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml` |
+| `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml`, `pr-screenshots.yml` |
 | `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
 | `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `recurring-checks.yml` |
@@ -272,6 +275,8 @@
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
 | `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-reconcile.yml` |
+| `secrets.MEH_SYNC_APP_ID` | `sync-generated-conflicts.yml` |
+| `secrets.MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |
 | `secrets.RAILWAY_STAGING_TOKEN` | `deploy.yml`, `staging-smoke.yml` |
 | `secrets.SMOKESHOW_AUTH_KEY` | `pr-checks.yml` |
@@ -280,7 +285,9 @@
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +17 |
+| `secrets.VRT_BOT_APP_ID` | `vrt-update.yml` |
+| `secrets.VRT_BOT_PRIVATE_KEY` | `vrt-update.yml` |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +18 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->

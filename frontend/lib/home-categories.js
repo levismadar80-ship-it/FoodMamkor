@@ -95,3 +95,29 @@ export function categoryTiles(row, chips) {
     };
   });
 }
+
+// Sapir 13/12 (Fiverr / Airbnb show suggestions before the first letter): the
+// categories the search offers when it is focused and still empty. Fixed
+// order, Sapir's tile order above (MEH-2441), never search logs: MEH-3257
+// removed «popular searches» because one IP could steer them.
+export const POPULAR_SEARCH_COUNT = 5;
+
+/**
+ * The first POPULAR_SEARCH_COUNT categories of CATEGORY_CARDS that exist in
+ * the DB list, as the DB rows themselves.
+ * @template {{ slug?: string | null }} C
+ * @param {C[] | null | undefined} categories
+ * @returns {C[]}
+ */
+export function popularSearchCategories(categories) {
+  if (!Array.isArray(categories) || categories.length === 0) return [];
+  const bySlug = new Map(categories.filter((c) => c?.slug).map((c) => [c.slug, c]));
+  /** @type {C[]} */
+  const out = [];
+  for (const card of CATEGORY_CARDS) {
+    const c = bySlug.get(card.slug);
+    if (c) out.push(c);
+    if (out.length === POPULAR_SEARCH_COUNT) break;
+  }
+  return out;
+}

@@ -951,17 +951,23 @@ def _run_product_order_jobs() -> None:
         dispatch_copies_due as dispatch_destinations,
     )
     from app.services.product_order_outbox import dispatch_due
+    from app.services.product_order_slot_alerts import notify_freed
     from app.services.product_order_sweeper import expire_due
 
     # Each step on its own session and its own guard: an expiry that keeps
     # failing must not stop every message. MEH-4424: the business's extra
     # destinations go after the owner's own route, on the same tick.
-    for step in (expire_due, dispatch_due, dispatch_destinations):
+    # MEH-3216 follow-up: after expiry (which can free a full slot), the
+    # «לעדכן אותי אם יתפנה» emails are owed to the outbox.
+    for step in (expire_due, notify_freed, dispatch_due, dispatch_destinations):
         db = SessionLocal()
         try:
             if step is expire_due:
                 # MEH-4146: an expiry is the cron's own doing, not a request's.
                 with scheduled_job("product-orders-expiry"):
+                    step(db)
+            elif step is notify_freed:
+                with scheduled_job("product-orders-slot-alerts"):
                     step(db)
             else:
                 step(db)
@@ -1085,6 +1091,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=3 * 3600,
     )
+    # MEH-3327: the approved brand post at its 12:00 slot (production only).
+    from app.services import social_publisher
+
+    social_publisher.register_social_publisher(followup_scheduler)
     # MEH-4089: the nightly duplicate-business scan. Same grace as above: a
     # deploy over the fire time runs it late rather than skipping the night.
     followup_scheduler.add_job(

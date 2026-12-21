@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import type { Route } from "@playwright/test";
 
@@ -70,7 +71,7 @@ type Rec = { method: string; url: string; body: unknown };
 async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: { postDelayMs?: number } = {}) {
   const json = (r: Route, s: number, b: unknown) =>
     r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/users/me/favorites", (r) => json(r, 200, []));
   await page.route("**/api/group-buys**", (r) => json(r, 200, []));
@@ -96,7 +97,7 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
       if (opts.postDelayMs) await new Promise((res) => setTimeout(res, opts.postDelayMs));
       return json(r, 201, created);
     }
-    return r.continue();
+    return r.fallback();
   });
   await page.route("**/producers/me/products/*", (r: Route) => {
     const m = r.request().method();
@@ -108,7 +109,7 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
       rows[i] = { ...rows[i], ...body }; return json(r, 200, rows[i]);
     }
     if (m === "DELETE") { writes.push({ method: "DELETE", url: `/producers/me/products/${id}`, body: null }); rows.splice(i, 1); return r.fulfill({ status: 204, body: "" }); }
-    return r.continue();
+    return r.fallback();
   });
   // MEH-4281: the add-product form reads how many customers a new product reaches.
   await page.route("**/producers/me/alert-reach", (r: Route) => json(r, 200, { new_product: 0 }));
@@ -284,13 +285,13 @@ test.describe("products card — add form validation", () => {
 test.describe("products card — diet chips", () => {
   const CHIPS = ["ללא גלוטן", "טבעוני", "צמחוני", "ללא לקטוז", "ללא סוכר מוסף"];
 
-  // MT:MEH-295:28 — the doc says three checkboxes; live: FIVE aria-pressed chips under «סימוני תזונה (אופציונלי)».
+  // MT:MEH-295:28 — the doc says three checkboxes; live: FIVE aria-pressed chips under «סימוני תזונה».
   test("the add form carries five diet chips, all unpressed, under the diet heading", async ({ page }) => {
     await stubEdit(page, [product({ id: 1, name: "חלה" })]);
     await openProducts(page);
     await openAddForm(page);
     await openMoreDetails(page);
-    const group = addForm(page).getByRole("group", { name: "סימוני תזונה (אופציונלי)" });
+    const group = addForm(page).getByRole("group", { name: "סימוני תזונה" });
     await expect(group.getByRole("button")).toHaveCount(5);
     for (const label of CHIPS) await expect(group.getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "false");
     await expect(addForm(page).getByRole("checkbox")).toHaveCount(0);
@@ -321,7 +322,7 @@ test.describe("products card — diet chips", () => {
     await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
     const form = body(page).locator("form");
     const vegan = form.getByRole("button", { name: "טבעוני" });
-    await expect(form.getByRole("group", { name: "סימוני תזונה (אופציונלי)" }).getByRole("button")).toHaveCount(5);
+    await expect(form.getByRole("group", { name: "סימוני תזונה" }).getByRole("button")).toHaveCount(5);
     await expect(vegan).toHaveAttribute("aria-pressed", "true");
     await vegan.click();
     await expect(vegan).toHaveAttribute("aria-pressed", "false");

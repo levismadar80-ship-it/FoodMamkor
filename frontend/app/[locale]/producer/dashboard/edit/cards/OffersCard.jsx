@@ -17,6 +17,7 @@ import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
@@ -295,12 +296,12 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
                 {t("expires_label")}
               </label>
               <p className="text-xs text-fg-muted mb-1">{t("expires_hint")}</p>
-              <Input inline size="sm"
+              <DateField
+                size="sm"
                 id="offer-expires"
-                type="date"
                 value={form.expires}
-                data-testid="offer-expires-input"
-                onChange={(e) => set({ expires: e.target.value })}
+                testId="offer-expires-input"
+                onChange={(v) => set({ expires: v })}
               />
               {missingExpiry && (
                 <p className="text-xs text-danger-600 mt-1" data-testid="offer-expiry-error">

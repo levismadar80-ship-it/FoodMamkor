@@ -10,6 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -107,17 +108,17 @@ describe("ExperienceSessionsField — the owner's dates", () => {
   it("a date with people on it is locked; one without stays editable", () => {
     field([date("2026-12-07", { registered: 2 }), date("2026-12-14", { registered: 0 })]);
     const [held, free] = rows();
-    expect(within(held).getByLabelText(`${N.field_date} 1`)).toBeDisabled();
+    expect(within(held).getByLabelText(new RegExp(`^${N.field_date} 1`))).toBeDisabled();
     // MEH-3955: the time is an hour and a minute select; both are locked.
     const heldSelects = within(held).getByLabelText(`${N.field_time} 1`).querySelectorAll("select");
     expect(heldSelects).toHaveLength(2);
     for (const el of heldSelects) expect(el).toBeDisabled();
-    expect(within(free).getByLabelText(`${N.field_date} 2`)).not.toBeDisabled();
+    expect(within(free).getByLabelText(new RegExp(`^${N.field_date} 2`))).not.toBeDisabled();
   });
 
   it("each row's controls are told apart by number once there are two", () => {
     const { unmount } = field([date("2026-12-07")]);
-    expect(screen.getByLabelText(N.field_date)).toBeInTheDocument();
+    expect(screen.getByLabelText(new RegExp(`^${N.field_date}`))).toBeInTheDocument();
     unmount();
     field([date("2026-12-07"), date("2026-12-14")]);
     expect(screen.getByRole("button", { name: `${N.sessions_remove} 2` })).toBeInTheDocument();
@@ -160,7 +161,7 @@ describe("ExperienceForm — sends the dates", () => {
     editForm({ is_recurring: true, sessions: [date("2026-12-07")] });
     fireEvent.click(screen.getByTestId("experience-session-add"));
     const second = screen.getAllByTestId("experience-session-row")[1];
-    fireEvent.change(within(second).getByLabelText(`${N.field_date} 2`), { target: { value: "2026-12-21" } });
+    pickDate(within(second).getByLabelText(`${N.field_date} 2`), "2026-12-21");
     fireEvent.click(screen.getByRole("button", { name: N.save_cta }));
     expect(api.put).not.toHaveBeenCalled();
     expect(screen.getByTestId("experience-sessions-incomplete").textContent).toBe(S.session_required);
@@ -302,7 +303,7 @@ describe("RegistrationsList — grouped per date", () => {
     await openList([row(1, { ...d, party_size: 2 }), row(2, { ...d, status: "cancelled" })]);
     expect(titles()).toHaveLength(1);
     expect(titles()[0]).toContain("10:00");
-    expect(titles()[0]).toContain("2 רשומים");
+    expect(titles()[0]).toContain("שני רשומים");
   });
 
   it("many dates → one group each in date order, undated rows last with no title", async () => {

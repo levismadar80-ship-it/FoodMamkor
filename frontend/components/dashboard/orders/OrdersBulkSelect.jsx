@@ -40,7 +40,7 @@ const BULK_MOVES = /** @type {Record<string, { action: "confirm" | "ready", labe
     label: "actions.confirm",
     fits: (o) => o.status === "pending" && !o.has_estimate && !o.is_custom && !handoverOf(o).open,
   },
-  confirmed: { action: "ready", label: "actions.ready", fits: (o) => o.status === "confirmed" && o.fulfilment !== "delivery" },
+  confirmed: { action: "ready", label: "actions.ready", fits: (o) => o.status === "confirmed" && o.fulfilment === "pickup" },
 });
 
 /** The orders of a list that its move is open to. @param {string} list @param {any[]} orders */

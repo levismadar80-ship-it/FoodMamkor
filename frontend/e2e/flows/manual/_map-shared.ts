@@ -453,7 +453,10 @@ export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); /
 export const filtersButton = (shell: Locator) =>
   shell.getByTestId("map-filters-button").or(shell.page().getByTestId("header-discovery-filters")).filter({ visible: true });
 export async function openCitySearchIfMobile(page: Page, info: TestInfo) {
-  if (!isDesktop(info)) await page.getByTestId("header-discovery-location").click();
+  if (!isDesktop(info)) {
+    await expect(page.getByTestId("header-discovery-location")).toBeInViewport();
+    await page.getByTestId("header-discovery-location").click();
+  }
 }
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
 /** A lit service filter, as each layout shows it. Desktop: the row-2 chip is its

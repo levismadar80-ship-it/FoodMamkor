@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "../_cloudinary-stub";
+import { signInAs } from "../_real-session";
 import { clickSaveAfterEdit } from "../_save-after-edit";
 import { layoutSettled } from "../_layout-settled";
 import { REGIONS } from "../../../data/regions";
@@ -53,8 +54,8 @@ test.beforeEach(async ({ page }) => {
  *      MEH-1346 made the chip a TOGGLE (CitiesAutocomplete.jsx:98-115): it
  *      renders «<אזור> · ✓ נוסף» with aria-pressed="true" and stays clickable —
  *      clicking removes the region's cities. Asserted as it is today.
- * D2 · MT:MEH-1255:1 quotes the helper as "אופציונלי — ערים שלא משלחים אל…";
- *      the live key is `delivery_excluded_hint` = "אופציונלי — ערים שלא משלחים
+ * D2 · MT:MEH-1255:1 quotes the helper as "לא חובה. ערים שלא משלחים אל…";
+ *      the live key is `delivery_excluded_hint` = "לא חובה. ערים שלא משלחים
  *      אליהן" and the label is "משלוחים לכל הארץ, חוץ מהערים האלה:" — the
  *      doc's "חוץ מ:" is the short form. Asserted against the live strings.
  * D3 · MT:MEH-1256:1 lists the chip row as "הצפון · חיפה והקריות · השרון ·
@@ -123,7 +124,7 @@ type EditOpts = {
 async function stubEdit(page: Page, opts: EditOpts = {}): Promise<void> {
   const { profile: p = DELIVERY_CITIES, cities = [], puts } = opts;
   const status = "approved";
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) =>
     r.fulfill({ status: 200, contentType: "application/json",
       body: JSON.stringify({ id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }) }));
@@ -218,7 +219,7 @@ test.describe("delivery card — nationwide and the exclusion list", () => {
 
     await checkbox(page, "משלוחים לכל הארץ").check();
     await expect(body(page).getByText(EXCLUDED_LABEL)).toBeVisible();
-    await expect(body(page).getByText("אופציונלי — ערים שלא משלחים אליהן")).toBeVisible();
+    await expect(body(page).getByText("לא חובה. ערים שלא משלחים אליהן")).toBeVisible();
     await expect(body(page).getByText(CITIES_LABEL, { exact: true })).toHaveCount(0);
   });
 

@@ -15,6 +15,8 @@ import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
+import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page"; // MEH-4615
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
@@ -169,6 +171,7 @@ export function HomeProducersGrid({
   afterFirstRow = null,
 }) {
   const t = useTranslations();
+  const intent = useIntentPrefetch(); // MEH-3748
   // MEH-2714: the card entrance plays on the first visit only (see route-memory).
   const skipReveal = useRevealSkip();
   // MEH-1418: attach Phosphor leading icons once (static config → stable ref).
@@ -340,6 +343,12 @@ export function HomeProducersGrid({
   const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed && !resultsEndPassed;
   const allFilters = deliveryPanel === "all";
   const advanced = deliveryPanel === "advanced";
+  function chipsForPanel() {
+    if (advanced) return generalChips.filter(chip => chip.key !== "pickup_points" && chip.key !== "has_delivery");
+    if (allFilters) return [...deliveryChips, ...generalChips];
+    return deliveryPanel ? deliveryChips : generalChips;
+  }
+  const panelChips = chipsForPanel();
   const dayOptions = filterSheetOpen && deliveryPanel && !advanced && (
     <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
       onSelectDay={onSelectDay} onClearDays={onClearDays} combined
@@ -403,6 +412,15 @@ export function HomeProducersGrid({
       <SectionHeading className="sr-only">
         {t("home.producers.heading")}
       </SectionHeading>
+      {/* MEH-4615 (#6747): «כל הקטגוריות», the Wolt «see all» beside the one
+          category row, and only with it. Server-rendered with the row. */}
+      {tiles.length > 0 && (
+        <div className="flex justify-end mb-3">
+          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            {t("producers.filters.category_all")}
+          </Link>
+        </div>
+      )}
 
 
       {/* MEH-2173 — "promoted + all": the flat 8-chip scroll row is replaced by
@@ -467,7 +485,7 @@ export function HomeProducersGrid({
           <FilterSheet
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
-            chips={advanced ? generalChips.filter(chip => chip.key !== "pickup_points" && chip.key !== "has_delivery") : allFilters ? [...deliveryChips, ...generalChips] : deliveryPanel ? deliveryChips : generalChips}
+            data-chip-gate="visibleAxisChips" chips={panelChips}
             title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
             clearLabel={deliveryPanel === true ? t("home.producers.delivery_filter_clear") : undefined}
             chipState={chips}
@@ -506,7 +524,7 @@ export function HomeProducersGrid({
                 {daysActive.join(" · ")} ×
               </Pressable>
             )}
-            <DiscoveryAppliedFilters chips={tagChips} onRemove={onRemoveChip}
+            <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={tagChips} onRemove={onRemoveChip}
               pillTestId={(key) => `home-active-filter-${key}`} />
           </div>
         )}
@@ -531,7 +549,7 @@ export function HomeProducersGrid({
       {showCategoryFallback ? (
         <div data-testid="home-category-row" className="-mx-4 min-w-0">
           <p className="sr-only">{t("producers.filters.category_label")}</p>
-          <ChipScrollRow variant="category" chips={categoryChips}
+          <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
             activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
         </div>
       ) : tiles.length > 0 && (
@@ -548,7 +566,7 @@ export function HomeProducersGrid({
             inert={!showCompactCategories}
             className="absolute inset-x-0 top-0 bg-background py-1">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
-            <ChipScrollRow variant="category" chips={categoryChips}
+            <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
               activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
           </div>
         </div>

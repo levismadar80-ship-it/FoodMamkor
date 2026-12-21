@@ -29,17 +29,20 @@ import BusinessChatPrompt from "./BusinessChatPrompt";
  * assistant only → the box, as before; FAQ only (preview, not approved) →
  * the FAQ section; neither → nothing.
  *
- * @param {{ producer: any, signatureProduct?: any, hideAssistant?: boolean }} props
+ * Sapir 16/12 (card): at lg+ the assistant box sits in the side column under
+ * the contact card (ContactSidebar), so this copy is the phone/tablet one.
+ *
+ * @param {{ producer: any, signatureProduct?: any }} props
  */
-export default function BusinessQuestions({ producer, signatureProduct = null, hideAssistant = false }) {
+export default function BusinessQuestions({ producer, signatureProduct = null }) {
   return (
     <>
       <WhatsAppQuestionChips producer={producer} />
-      {!hideAssistant && <BusinessChatPrompt
+      <BusinessChatPrompt
         producer={producer}
         signatureProduct={signatureProduct}
-        className="mt-8 [#section-faq+&]:mt-4"
-      />}
+        className="mt-8 [#section-faq+&]:mt-4 lg:hidden"
+      />
     </>
   );
 }

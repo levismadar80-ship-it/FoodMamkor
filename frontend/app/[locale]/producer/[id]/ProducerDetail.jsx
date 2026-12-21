@@ -20,6 +20,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 import useOrderSheetOpen from "@/lib/use-order-sheet-open"; // MEH-4002
 import { useOwnerOrderMenu } from "@/lib/preview-mode"; // MEH-3746
 
+import { BusinessChatDraftProvider } from "./components/BusinessChatPrompt";
 import ContactCard from "./components/ContactCard";
 import ContactSidebar from "./components/ContactSidebar";
 import OtherBusinesses from "./components/OtherBusinesses";
@@ -318,6 +319,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       />
 
       {/* Two-column layout: main + sticky contact sidebar */}
+      <BusinessChatDraftProvider producerId={producer.id}>
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 [overflow-wrap:anywhere]">
         {/* ================= Main column ================= */}
         <div data-testid="producer-main-column">
@@ -382,6 +384,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         {/* ================= Sticky contact sidebar ================= */}
         <ContactSidebar producer={producer} isVacation={isVacation} />
       </div>
+      </BusinessChatDraftProvider>
 
       {/* MEH-2592: similar + nearby businesses — after the business's own fine
           print, full width below both columns, so the page finishes with the

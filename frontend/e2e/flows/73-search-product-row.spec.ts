@@ -4,7 +4,7 @@ import { expectSeen } from "./_seen";
 /**
  * Spec:     73-search-product-row
  * Purpose:  On /producers?q=, the products that match the query show in a
- *           row above the businesses (GET /search/products), and «הוספה לסל»
+ *           row above the businesses (GET /search/products), and «הוספה לעגלה»
  *           puts one in that business's saved cart. Against the PR run's own
  *           backend, no stubs: the order-taking demo bakery
  *           (backend/scripts/seed_order_journey_demo.py) has two products
@@ -45,7 +45,7 @@ test.describe("Search results: product row", () => {
 
     const add = bakery.first().getByTestId("search-product-add");
     await add.click();
-    await expect(add).toContainText("בסל: 1");
+    await expect(add).toContainText("בעגלה: 1");
     const saved = await page.evaluate(() =>
       Object.keys(localStorage).filter((k) => k.startsWith("meh_cart_")).map((k) => JSON.parse(localStorage.getItem(k) || "{}").picks),
     );

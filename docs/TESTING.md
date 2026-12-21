@@ -558,11 +558,11 @@ node   scripts/checks/render_smoke.mjs --base-url <URL>                    # mai
 python scripts/checks/smoke_production.py --quick                          # גם בכל ריצה של uptime.yml, כל 30 דק' (MEH-3555)
 node   scripts/link-check.mjs <URL> --smoke                                # עד 10 כתובות (MEH-2864)
 python scripts/checks/live_security_headers.py --base-url <URL>            # CSP, HSTS ועוד
-npx @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן בלבד)
+npx @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן; ב-PR מול הבנייה המקומית, אזהרה בלבד)
 npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 ```
 
-- **Lighthouse רץ רק על פרודקשן.** Lighthouse שולח headers נוספים לכל בקשה
+- **Lighthouse רץ על פרודקשן, וב-PR על הבנייה של ה-PR עצמו** (מ-20/12: ב-`e2e.yml`, shard 2, מול `next start` מקומי, הרצה אחת לעמוד, אזהרה בלבד ולא נכשל אף פעם). אף פעם לא על staging או preview, כי Lighthouse שולח headers נוספים לכל בקשה
   שהעמוד עושה, גם לשרתים חיצוניים (Cloudinary, Google, PostHog, Sentry), אז
   הסוד שעוקף את ההגנה של staging היה דולף אליהם. שלושת הצעדים האחרים שולחים
   אותו רק לדומיין שלנו. `lighthouserc.cjs` לא קורא את הסוד בכלל.
@@ -590,8 +590,9 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 ### ‏`wait_for_deploy` לא שואל «האם Railway פרס», אלא «האם הקוד שרץ הוא הקוד של ה-commit»
 
 השער של ה-frontend הוא ה-build id בדף הבית. ל-backend יש grace של 3 דקות, ואחריה
-הסקריפט **לא** משווה sha ל-sha — הוא שואל את git אם קובץ תחת `backend/`,
-`Dockerfile` או `railway.json` שונה בין ה-sha שרץ לבין ה-sha שנדחף:
+הסקריפט **לא** משווה sha ל-sha — הוא שואל את git אם קובץ תחת `backend/`
+או `Dockerfile` שונה בין ה-sha שרץ לבין ה-sha שנדחף. הגדרות Railway
+(`.railway/railway.ts`) לא נספרות: הן מוחלות ב-`railway config apply`, לא בפריסה:
 
 | מצב | יציאה | למה |
 |---|---|---|

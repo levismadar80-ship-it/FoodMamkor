@@ -101,7 +101,7 @@ vi.mock("next-intl", () => {
     "admin.producers.decision.reject_helper": "בית העסק לא יופיע באתר",
     "admin.producers.decision.other": "אחר",
     "admin.producers.decision.free_text_label_required": "פירוט לבעלת העסק (חובה)",
-    "admin.producers.decision.free_text_label_optional": "פירוט לבעלת העסק (אופציונלי)",
+    "admin.producers.decision.free_text_label_optional": "פירוט לבעלת העסק (לא חובה)",
     "admin.producers.decision.free_text_placeholder": "מה בדיוק חסר",
     "admin.producers.decision.submit_changes": "שליחת בקשת השלמה",
     "admin.producers.decision.submit_reject": "דחייה ושליחת מייל",
@@ -388,7 +388,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
   it("(g) an approve-422 photo gate opens the modal preselected + chip-prefilled, and one click sends", async () => {
     apiMock.post.mockImplementation((url) =>
       url.endsWith("/approve")
-        ? Promise.reject({ response: { status: 422, data: { detail: "חסרה תמונה ראשית" } } })
+        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות." } } })
         : Promise.resolve({ data: {} }),
     );
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
@@ -413,7 +413,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
   it("(g′) the licence gate preselects missing_docs and keeps the more specific chip text", async () => {
     apiMock.post.mockImplementation((url) =>
       url.endsWith("/approve")
-        ? Promise.reject({ response: { status: 422, data: { detail: "חסר מספר רישיון" } } })
+        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת." } } })
         : Promise.resolve({ data: {} }),
     );
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
@@ -425,6 +425,26 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     expect(textbox(dialog)).toHaveValue("חסר מספר רישיון יצרן");
   });
 
+  it.each([
+    ["unrelated license text", "העדכון של מספר הרישיון לא נשמר."],
+    ["unrelated photo text", "שגיאה: לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות."],
+    ["unknown code carrying the photo gate message", { code: "some_new_gate", message: "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות." }],
+  ])("an approve-422 with %s shows an error and never opens request-changes", async (_name, detail) => {
+    apiMock.post.mockImplementation((url) =>
+      url.endsWith("/approve")
+        ? Promise.reject({ response: { status: 422, data: { detail } } })
+        : Promise.resolve({ data: {} }),
+    );
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+    await screen.findByText("מאפיית הבוקר");
+    fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(typeof detail === "string" ? detail : detail.message));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(toastMock.info).not.toHaveBeenCalled();
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+  });
+
   // --- (#19) the required-field affordance ---------------------------------
 
   it("(#19) the free-text label states required vs optional, in both groups", async () => {
@@ -432,7 +452,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     const label = () => dialog.querySelector('label[for="decision-free-text"]').textContent;
 
     // nothing chosen yet — the field is genuinely optional
-    expect(label()).toBe("פירוט לבעלת העסק (אופציונלי)");
+    expect(label()).toBe("פירוט לבעלת העסק (לא חובה)");
     expect(textbox(dialog)).toHaveAttribute("aria-required", "false");
 
     // group 1 "אחר" — required
@@ -442,7 +462,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
 
     // a group-1 PRESET needs no detail — back to optional
     fireEvent.click(radio(dialog, "changes:missing_docs"));
-    expect(label()).toBe("פירוט לבעלת העסק (אופציונלי)");
+    expect(label()).toBe("פירוט לבעלת העסק (לא חובה)");
     expect(textbox(dialog)).toHaveAttribute("aria-required", "false");
 
     // group 2 "אחר" — required on that side too
@@ -452,7 +472,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
 
     // and a group-2 preset is optional again
     fireEvent.click(radio(dialog, "reject:not_eligible"));
-    expect(label()).toBe("פירוט לבעלת העסק (אופציונלי)");
+    expect(label()).toBe("פירוט לבעלת העסק (לא חובה)");
     expect(textbox(dialog)).toHaveAttribute("aria-required", "false");
 
     // the label drives the ACCESSIBLE NAME, not just visible ink — a screen

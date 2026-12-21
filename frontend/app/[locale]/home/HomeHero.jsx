@@ -7,6 +7,7 @@ import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-ex
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
+import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
@@ -296,30 +297,25 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
 
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
         <div className="px-4 md:px-12 text-white">
-          <div className="max-w-2xl mx-auto text-center">
-            {/* MEH-788: above-the-fold hero content must NOT gate visibility on
-                a JS opacity reveal — SSR renders it visible; the y-slide is a
-                pure enhancement (if the enter anim never runs, text still shows).
-                Desktop H1 capped at 60px inline (the token pipeline is generated
-                from docs/DESIGN.md and can't carry a clamp()). */}
-            <FadeInSection
-              as="h1"
-              immediate
-              fade={false}
-              y={40}
-              duration={0.64}
-              ease={EASE_QUART}
-              className="font-headline-display font-bold leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
-              style={{ lineHeight: 1.12 }}
-            >
+          {/* Move the two lines together. A separate title translation crossed
+              the subtitle on WebKit. Both stay visible before hydration. */}
+          <FadeInSection
+            immediate
+            fade={false}
+            y={12}
+            duration={0.64}
+            ease={EASE_QUART}
+            className="max-w-2xl mx-auto text-center"
+          >
+            <PageTitle kind="hero" tone="onDark" className="max-w-[18ch] mx-auto">
               {t("home.hero.title")}
-            </FadeInSection>
+            </PageTitle>
             {/* MEH-3080 (11/12): the line that says what the site is comes
                 right under the title, at every hour, Friday too. */}
             <p className="mt-2 md:mt-3 text-sm md:text-body-lg text-green-50" data-testid="hero-value-line">
               {t("home.hero.subtitle")}
             </p>
-          </div>
+          </FadeInSection>
         </div>
 
         {/* The render-blocking target (HERO_END_ID above): the last thing

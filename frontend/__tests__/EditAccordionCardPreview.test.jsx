@@ -83,7 +83,7 @@ describe("PreviewThumbs", () => {
     const img = screen.getByTestId("preview-thumbs").querySelector("img");
     expect(img.src).toContain("c_fill");
     expect(img.src).toContain("ar_1:1");
-    expect(img.src).toContain("w_80");
+    expect(img.src).toContain("w_320"); // MEH-4190: snapped to an allowed width
     expect(img).toHaveAttribute("alt", "");
     expect(img).toHaveAttribute("aria-hidden", "true");
   });

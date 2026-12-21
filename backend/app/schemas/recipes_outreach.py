@@ -285,7 +285,7 @@ LeadWebsiteField = Annotated[
 class OutreachLeadCreate(BaseModel):
     name: SanitizedImportedNameField = Field(..., min_length=1, max_length=200)
     phone: PhoneNumberField | None = None
-    instagram: str | None = Field(None, max_length=100)
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: LeadWebsiteField | None = None
     city: str | None = Field(None, max_length=100)
     category: str | None = Field(None, max_length=100)
@@ -308,10 +308,10 @@ class OutreachLeadUpdate(BaseModel):
 
     name: SanitizedImportedNameField | None = None
     phone: PhoneNumberField | None = None
-    instagram: str | None = None
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: LeadWebsiteField | None = None
-    city: str | None = None
-    category: str | None = None
+    city: str | None = Field(None, max_length=100)
+    category: str | None = Field(None, max_length=100)
     notes: str | None = None
     status: str | None = None
 
@@ -376,8 +376,9 @@ class BusinessSuggestionCreate(BaseModel):
       back in — a typed address is unverified (MEH-2642). It is still
       normalised through `_normalize_contact_email` (:342) and never echoed.
 
-    `Field(max_length=…)` sits at field level on `instagram` / `suggester_name`
-    / `reason`, whose separate `@field_validator`s may return None. That is
+    `Field(max_length=…)` sits at field level on `suggester_name`
+    / `reason` (`instagram` is capped after normalising, in its validator),
+    whose separate `@field_validator`s may return None. That is
     safe, and deliberately NOT the Annotated form: an `AfterValidator` inside
     the annotation would have the cap applied to the validator's OUTPUT and
     blow up with "Unable to apply constraint 'max_length' to supplied value
@@ -391,7 +392,7 @@ class BusinessSuggestionCreate(BaseModel):
     # it out (Sapir 13/12, MEH-4399): the admin finds it from the links.
     city: str | None = Field(None, max_length=100)
     phone: PhoneNumberField | None = None
-    instagram: str | None = Field(None, max_length=100)
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: SanitizedUrlField | None = None
     reason: str | None = Field(None, max_length=1000)
     suggester_name: str | None = Field(None, max_length=100)

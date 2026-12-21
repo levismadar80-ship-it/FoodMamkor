@@ -25,6 +25,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import backref, relationship
 from sqlalchemy.types import Date
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -66,7 +67,7 @@ class OutreachLead(Base):
     # not enforced; the token expires 30 days after mint and is rotated
     # whenever the admin clicks the button again.
     prefill_token = Column(String(64), unique=True, nullable=True, index=True)
-    prefill_token_expires_at = Column(DateTime, nullable=True)
+    prefill_token_expires_at = Column(UtcDateTime, nullable=True)
     # MEH-2633: community-suggestion columns. Populated ONLY when
     # source == "community"; NULL on every manually-added lead, which is the
     # honest value (nobody suggested it). Paired with revision d7a511246b14.
@@ -86,7 +87,7 @@ class OutreachLead(Base):
     suggestion_reason = Column(Text, nullable=True)
     # Stamped by POST /admin/outreach/{id}/thank-suggester; it IS that
     # endpoint's idempotency key, so nothing else may write it.
-    suggester_thanked_at = Column(DateTime, nullable=True)
+    suggester_thanked_at = Column(UtcDateTime, nullable=True)
     # MEH-2638: when `status` last changed (naive UTC). Written only where
     # the status really moves (routers/admin_outreach.update_lead,
     # services/outreach_lead_registration), never by an edit of another
@@ -94,9 +95,9 @@ class OutreachLead(Base):
     # details (services/retention_purge._erase_old_suggesters). NOT
     # updated_at: that moves on every edit. NULL = no move since the column
     # existed (revision 5c7e9a1b3d24 stamped the terminal leads it found).
-    status_changed_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    status_changed_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
 
 class PhoneOtpToken(Base):
@@ -120,9 +121,9 @@ class PhoneOtpToken(Base):
     code_hash = Column(String(64), nullable=True)
     # Wrong guesses on this code; the 5th kills it (one_time_secret callers).
     attempts = Column(Integer, default=0, nullable=False, server_default="0")
-    expires_at = Column(DateTime, nullable=False)
+    expires_at = Column(UtcDateTime, nullable=False)
     used = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     # MEH-773 (Chunk B): passive_deletes defers child cleanup to the DB
     # ON DELETE CASCADE (producer_id is NOT NULL) instead of the ORM
@@ -158,10 +159,10 @@ class UserPhoneOtpToken(Base):
     code = Column(String(6), nullable=True)
     # HMAC of phone:code (services/one_time_secret.code_hash), the only form.
     code_hash = Column(String(64), nullable=True)
-    expires_at = Column(DateTime, nullable=False)
+    expires_at = Column(UtcDateTime, nullable=False)
     used = Column(Boolean, default=False, nullable=False, server_default="false")
     attempts = Column(Integer, default=0, nullable=False, server_default="0")
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     # passive_deletes: the DB cascade removes the rows (same reason as
     # PhoneOtpToken, MEH-755).
@@ -194,7 +195,7 @@ class KashrutBadgeRequest(Base):
         index=True,  # MEH-4443 step C: FK index
     )
     notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     # MEH-4159: the expiry printed on an approved certificate badge (organic,
     # olive oil). Kashrut rows leave it NULL and keep the business's one
     # producers.kashrut_expires_at. Paired migration: d8a3f6c2b1e4.
@@ -225,8 +226,8 @@ class CategoryRequest(Base):
     )
     status = Column(String(20), default="pending", nullable=False, index=True)
     admin_notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    reviewed_at = Column(DateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    reviewed_at = Column(UtcDateTime, nullable=True)
 
     producer = relationship("Producer", backref="category_requests")
 
@@ -269,8 +270,8 @@ class ProducerNameChangeRequest(Base):
     reason = Column(Text, nullable=True)
     status = Column(String(20), default="pending", nullable=False, index=True)
     admin_notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    reviewed_at = Column(DateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    reviewed_at = Column(UtcDateTime, nullable=True)
 
     # MEH-2503: same NOT NULL + no-cascade shape as GroupBuy.producer.
     producer = relationship(
@@ -300,7 +301,7 @@ class InboundMessage(Base):
     from_phone = Column(String(20), nullable=False, index=True)
     body = Column(Text, nullable=False)
     received_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         server_default=text("now()"),
@@ -317,7 +318,7 @@ class InboundMessage(Base):
         server_default=text("false"),
         index=True,
     )
-    bot_replied_at = Column(DateTime, nullable=True)
+    bot_replied_at = Column(UtcDateTime, nullable=True)
     bot_template_sent = Column(String(50), nullable=True)
     human_replied = Column(
         Boolean,
@@ -360,12 +361,12 @@ class OutboundMessage(Base):
     error_code = Column(Integer, nullable=True)
     error_message = Column(Text, nullable=True)
     created_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         server_default=text("now()"),
     )
-    updated_at = Column(DateTime, nullable=True)
+    updated_at = Column(UtcDateTime, nullable=True)
 
 
 class AdminChecklistItem(Base):

@@ -8,7 +8,7 @@
  *           time never reads AM/PM (MEH-3955).
  * Does NOT: convert to a time zone — the value is a wall-clock string; the
  *           caller turns it into an instant (lib/dates.js israelWallClockToIso).
- * Related:  ui/TimeOfDaySelect.jsx (the time half), ui/Input.jsx (the date half).
+ * Related:  ui/TimeOfDaySelect.jsx (the time half), ui/DateField.jsx (the date half).
  * History:  MEH-3955 (creation; replaces the two datetime-local fields of the
  *           group-buy form).
  *
@@ -27,7 +27,7 @@
  */
 import { useId, useState } from "react";
 
-import Input from "./Input";
+import DateField from "./DateField";
 import TimeOfDaySelect from "./TimeOfDaySelect";
 import { FieldShell } from "./field";
 
@@ -71,16 +71,14 @@ export default function DateTimeField({ label, ariaLabel, value, onChange, requi
   return (
     <FieldShell id={id} label={label} required={required} message={helperText} describedById={`${id}-desc`}>
       <div className="flex items-center gap-2 min-w-0" data-testid={testId}>
-        <Input
+        <DateField
           id={id}
-          inline
           size="sm"
-          type="date"
-          dir="ltr"
+          block={false}
+          describedBy={helperText ? `${id}-desc` : undefined}
           required={required}
-          aria-describedby={helperText ? `${id}-desc` : undefined}
           value={parts.date}
-          onChange={(/** @type {any} */ e) => emit({ ...parts, date: e.target.value })}
+          onChange={(date) => emit({ ...parts, date })}
           className="flex-1 min-w-0"
         />
         <TimeOfDaySelect

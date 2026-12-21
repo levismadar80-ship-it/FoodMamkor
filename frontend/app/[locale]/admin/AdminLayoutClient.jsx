@@ -12,6 +12,7 @@ import { usePathname } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
 import {
   CaretDown,
+  ChatsCircle,
   ClockCounterClockwise,
   Gauge,
   Question,
@@ -87,6 +88,8 @@ const NAV_SECTIONS = [
       { href: "/admin/outreach", key: "outreach", Icon: Megaphone },
       { href: "/admin/reviews", key: "reviews", Icon: Star },
       { href: "/admin/analytics", key: "analytics", Icon: ChartLineUp },
+      // AI-visibility test (PR #6544, review item 15): run it and follow it.
+      { href: "/admin/ai-visibility", key: "ai_visibility", Icon: ChatsCircle },
       // MEH-3182: read-only billing view (placement: Sapir's card, 14/11).
       { href: "/admin/billing", key: "billing", Icon: Receipt },
       // MEH-3306: read-only audit log of admin changes.
@@ -365,7 +368,9 @@ function AdminShell({ children }) {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-svh">
+    // data-admin-root: every table element under it stacks below md by default
+    // (globals.css, MEH-2426 / MEH-3531); `.table-keep` opts one out.
+    <div data-admin-root className="flex flex-col md:flex-row min-h-svh">
       {/* MEH-4318: light sidebar in the site's own palette, like the owner
           dashboard's nav (was dark green, the last dark panel on the site).
           RTL, so it's on the right. */}

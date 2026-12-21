@@ -1,4 +1,5 @@
 // @ts-check
+import OrderOpenLine from "@/components/public/OrderOpenLine"; // MEH-4467
 import RescueSection from "@/components/rescue/RescueSection";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
@@ -25,6 +26,7 @@ import { useBusinessChatEntry } from "./BusinessChatPrompt";
 import BusinessQuickFind from "./BusinessQuickFind";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import BusinessQuestions from "./BusinessQuestions";
+import { signatureProductOf } from "@/lib/signature-product";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
@@ -254,14 +256,7 @@ export default function ProducerSections({
   // sees it. The dashboard's `isTopProduct` already reads `!= null` and marks
   // nothing in that case; this now agrees with it, so a row featured here is
   // still exactly a row marked there. (Reviewer finding on PR #3048.)
-  const signatureProduct =
-    producer.top_product_id != null
-      ? (producer.products || []).find((p) => p.id === producer.top_product_id) || null
-      : producer.top_product_name
-        ? (producer.products || []).find(
-            (p) => p.name?.trim() === producer.top_product_name.trim(),
-          ) || null
-        : null;
+  const signatureProduct = signatureProductOf(producer);
   const signatureImg = signatureProduct?.image_url
     ? optimizeCloudinary(signatureProduct.image_url, { aspectRatio: "1:1", width: 320 })
     : null;
@@ -596,9 +591,7 @@ export default function ProducerSections({
             <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
           )}
           {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
-            <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
-              {t("producer.detail.order_cart.open_line")}
-            </p>
+            <OrderOpenLine menu={orderCart?.menu?.producer_id === producer.id ? orderCart?.menu : null} />
           )}
           {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
               took by phone is added in the dashboard (MEH-4200). */}
@@ -651,7 +644,7 @@ export default function ProducerSections({
                     {/* Cloudinary 1:1 square when a photo exists; otherwise the
                         canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
                         package icon. MEH-4002: shared with the order sheet. */}
-                    <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 rounded-md" />
+                    <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text">{product.name}</p>
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
@@ -812,7 +805,7 @@ export default function ProducerSections({
           (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
           it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
           holds the order. */}
-      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} hideAssistant={finderEnabled} />
+      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
 
       {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
           when the producer has no published+approved recipes — empty state

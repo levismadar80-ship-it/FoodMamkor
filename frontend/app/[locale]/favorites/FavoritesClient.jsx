@@ -552,6 +552,7 @@ export default function FavoritesClient() {
           <ChipScrollRow
             variant="category"
             className="mb-6"
+            data-chip-gate="dropZeroChips"
             chips={shownFilters.map((key) => ({
               key,
               label: (

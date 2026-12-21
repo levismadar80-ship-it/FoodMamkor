@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     whatsapp_access_token: str = ""
     whatsapp_business_id: str = ""
     whatsapp_api_version: str = "v21.0"
+    # MEH-3327 (Sapir 16/12): the token of the Meta system user «Mehamakor
+    # API», which publishes an approved brand post to our Instagram and
+    # Facebook Page (services/social_publisher.py). Empty = nothing is
+    # published (staging, dev, CI); production only, whatever is set.
+    meta_publish_token: str = ""
     # MEH-2231: a fixed OTP code for a fixed allow-list of TEST phone numbers,
     # so a harness can pass the `phone_verified` submission gate outside
     # production. BOTH empty by default = feature OFF; absence of config is
@@ -183,6 +188,8 @@ class Settings(BaseSettings):
     # (services/semantic_search.py, gemini-embedding-001, free tier). Make it
     # in an AI Studio project WITHOUT billing so it cannot be charged. Empty =
     # the fallback is off and search behaves exactly as before (fail-open).
+    # Also read by services/ai_visibility_runner.py (the AI-visibility test,
+    # Google-grounded answers on the same free tier).
     gemini_api_key: str = ""
 
     # MEH-54: VAPID keys for Web Push notifications. Generate with:

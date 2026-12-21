@@ -24,6 +24,7 @@ from app.config import settings
 from app.models.models import User
 from app.services import oauth_verifiers, owner_invite_google
 from tests.conftest import auth_header, make_user
+from app.api_errors import detail_text
 
 CLIENT_ID = "ours.apps.googleusercontent.com"
 SUB = "google-sub-3813"
@@ -96,7 +97,7 @@ def test_auth_google_refuses_unverified_and_creates_nobody(client, db, google, o
     google["claims"] = _unverified(over)
     r = client.post("/auth/google", json={"id_token": "tok"})
     assert r.status_code == 401, r.text
-    assert r.json()["detail"] == "אסימון Google לא תקין"
+    assert detail_text(r.json()["detail"]) == "אסימון Google לא תקין"
     assert db.query(User).filter(User.email == EMAIL).first() is None
 
 
@@ -130,7 +131,7 @@ def test_producer_oauth_refuses_unverified(client, db, google):
         json={"provider": "google", "id_token": "tok"},
     )
     assert r.status_code == 401, r.text
-    assert r.json()["detail"] == "אסימון Google לא תקין"
+    assert detail_text(r.json()["detail"]) == "אסימון Google לא תקין"
     assert db.query(User).filter(User.email == EMAIL).first() is None
 
 

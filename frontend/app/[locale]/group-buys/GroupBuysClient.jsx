@@ -103,12 +103,15 @@ function GroupBuyCard({ gb }) {
           </div>
         )}
         {discount > 0 && (
+          // The pill takes the page's direction, so start-3 is the start
+          // corner and «המחיר נפתח!» keeps the other one. dir="ltr" sits on
+          // the number alone: on the pill it moved it to the left, under the
+          // funded pill (MEH-4605).
           <span
-            dir="ltr"
             data-testid="group-buy-discount"
             className="absolute top-3 start-3 bg-primary text-white text-sm font-bold px-2.5 py-1 rounded-full"
           >
-            -{discount}%
+            <bdi dir="ltr">-{discount}%</bdi>
           </span>
         )}
         {funded && (
@@ -285,7 +288,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const renderStatus = () => (
     <ChipScrollRow
       variant="toggle"
-      chips={dropZeroChips({
+      data-chip-gate="dropZeroChips" chips={dropZeroChips({
         chips: [
           { key: "open", label: t("status_open") },
           { key: "funded", label: t("status_funded") },
@@ -382,7 +385,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           open={filtersOpen}
           onClose={closeFilters}
           chipState={statusKeys}
-          chips={NO_BUSINESS_FACETS}
+          data-chip-gate="none: the group status is gated separately and there are no business facets" chips={NO_BUSINESS_FACETS}
           resultCount={null}
           onToggleChip={setStatusFilter}
           onClearAll={resetFilters}

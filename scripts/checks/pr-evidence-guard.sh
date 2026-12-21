@@ -6,7 +6,8 @@
 #           touches (Danger-style PR checks):
 #             rule 23 — UI change → a `Screenshots:` line (or `## Screenshots`) in the
 #                       body with an https link to the 375 + 1440 captures (MEH-3534:
-#                       screenshots are no longer committed)
+#                       screenshots are no longer committed); the link may be the
+#                       artifact that pr-screenshots.yml comments on the PR (18/12/2026)
 #             rule 38 — UI change → a `Self-check:` line (or `## Self-check`) in the body
 #             rule 22 — Hebrew added to he.json → a `Copy approved:` line in the body
 #             rule 40 — no longer a per-PR label (MEH-4440, Sapir 13/12): the
@@ -221,6 +222,10 @@ answered() {
 # screenshots_linked BODY — rule 23 evidence: a `Screenshots: <https link>` line,
 # or a `## Screenshots` heading with an https link before the next heading.
 # A label with no link does not count: the reviewer has to be able to open it.
+# The CI captures them too (.github/workflows/pr-screenshots.yml, 18/12/2026):
+# its PR comment carries an https link to the artifact, and that link on the
+# `Screenshots:` line satisfies this check. `Screenshots: auto` alone is not
+# evidence (review on #6820, 19/12): it links to nothing.
 screenshots_linked() {
   grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Screenshots:(\*\*)?.*https://[^[:space:])]+' <<<"$1" && return 0
   awk 'tolower($0) ~ /^ {0,3}#{2,3}[[:blank:]]+screenshots[[:blank:]]*$/ {inside=1; next}
@@ -299,6 +304,72 @@ print("\n".join(sorted(incomplete)))
 ' "$REVIEWER_HEADING_RE" <<<"$1"
 }
 
+# pending_anywhere BODY — sentences anywhere in the body that say a piece of
+# evidence is still owed (MEH-3816 follow-up, 20/12/2026). incomplete_evidence above
+# reads only the start of a labelled field, so PR #6413 merged with «phone
+# preview evidence and CI remain pending» inside its Reviewer line and
+# «Visual evidence remains pending» in a free paragraph. A sentence counts when
+# it names evidence (screenshots, preview, visual, review, reviewer, cold read,
+# self-check, QA) AND says it is pending / not run / still open. CI alone is
+# not evidence here: CI gate blocks on its own, and «CI pending at writing» is
+# normal. Skipped: Skills lines (the sanctioned «<skill> not run — <why>» form
+# is judged by skipped_screenshot_review below), quotes (`>`), code spans, and
+# the product status words «pending review» / «pending approval» / pending_x.
+pending_anywhere() {
+  python3 -c '
+import re, sys
+# «review» but not «reviews»: customer reviews are product words (rule-5a review on this PR).
+noun = re.compile(r"screenshot|preview|evidence|visual|review(?!s\b)|cold read|self-check|\bQA\b|צילומ|סקיר|בדיק|תצוגה מקדימה", re.I)
+owed = re.compile(
+    r"\bpending\b|\bnot (?:yet )?(?:run|done|read|opened|captured|checked|reviewed|performed|completed)\b"
+    r"|\b(?:still|remains?) (?:open|outstanding|owed|to do)\b|\bTODO\b|\bTBD\b|\bnot yet\b"
+    r"|\b(?:after|post)[- ]merge\b|\bwill be (?:added|run|done|captured|checked|read)\b"
+    r"|ממתינ|טרם|עוד לא|לא רצ|לא נבדק|לא נקרא|אחרי המיזוג", re.I)
+skip = {x for x in sys.argv[1:] if x}
+status_word = re.compile(r"\bpending[ _-](?:review|approval|approve)\w*|\bpending_\w+|\w+_pending\b", re.I)
+# A sentence may wrap across lines: join each paragraph; a list item, heading,
+# quote or `Label:` line starts a new one.
+chunks, cur = [], []
+for raw in sys.stdin:
+    line = raw.strip()
+    if not line or re.match(r"^(?:[-*+]\s|\d+[.)]\s|#|>|[A-Za-z/][\w /-]{0,30}:(?:\s|$))", line):
+        if cur:
+            chunks.append(" ".join(cur))
+        cur = [line] if line else []
+        # A `Label: value` line is a whole declaration: the next line is not its tail.
+        if line and re.match(r"^(?:[-*+]\s+)?(?:\*\*)?[A-Za-z/][\w /-]{0,30}:(?:\*\*)?(?:\s|$)", line):
+            chunks.append(line)
+            cur = []
+        continue
+    cur.append(line)
+if cur:
+    chunks.append(" ".join(cur))
+for line in chunks:
+    if line.startswith(">"):
+        continue
+    plain = re.sub(r"^[-*+]\s+", "", line).replace("**", "")
+    if re.match(r"(?i)^skills\s*:", plain):
+        continue
+    lab = re.match(r"(?i)^(self-check|screenshots|copy approved|security review|/security-review|fable)\s*:", plain)
+    if lab and lab.group(1).lower().lstrip("/") in skip:
+        continue
+    plain = re.sub(r"`[^`]*`", " ", plain)
+    plain = status_word.sub(" ", plain)
+    for sent in re.split(r"(?<=[.;!?])\s+", plain):
+        s = re.sub(r"\bCI(?: gate| checks?| runs?)?\b", " ", sent)
+        if noun.search(s) and owed.search(s):
+            print(sent.strip()[:200])
+' "${@:2}" <<<"$1"
+}
+
+# skipped_screenshot_review BODY — a UI PR whose Skills line says
+# screenshot-review did not run (#6413: «screenshot-review not run — the three
+# screenshots were read by eye only»). The skill is the step that reads the
+# captures against a checklist; «by eye» is what let the broken row through.
+skipped_screenshot_review() {
+  grep -iE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Skills:' <<<"$1" | grep -qiE 'screenshot-review[^,;]*not run'
+}
+
 check() {
   local incomplete body labels files rc he diff_range="" diff_status=1 ui="" code="" router="" red="" missing=()
   body="$(pr_body)"; rc=$?
@@ -337,11 +408,25 @@ check() {
       if grep -qx "screenshots" <<<"$incomplete"; then
         missing+=("rule 23: UI change ($ui) explicitly declares screenshots incomplete or missing the changed state")
       fi
-      screenshots_linked "$body" || missing+=("rule 23: UI change ($ui) but no 'Screenshots:' line with an https link to the 375 + 1440 captures (not committed since MEH-3534)")
+      screenshots_linked "$body" || missing+=("rule 23: UI change ($ui) but no 'Screenshots:' line with an https link to the 375 + 1440 captures, e.g. the artifact link in the PR screenshots comment (not committed since MEH-3534)")
       if grep -qx "self-check" <<<"$incomplete"; then
         missing+=("rule 38: UI change ($ui) but Self-check evidence is explicitly pending or incomplete")
       fi
       answered "Self-check" "$body" || missing+=("rule 38: UI change ($ui) but no 'Self-check:' line in the PR body")
+      skipped_screenshot_review "$body" && missing+=("rule 23: UI change ($ui) but the Skills line says screenshot-review did not run; run it on the captures (MEH-3816 follow-up, #6413)")
+    fi
+    if [ -n "$code" ]; then
+      local owed s
+      # Labels whose rule does not apply to this diff are not owed (same scopes as above).
+      local skip=()
+      [ -n "$ui" ] || skip+=("self-check" "screenshots")
+      { [ "$rc" -eq 0 ] && printf '%s\n' "$he" | has_hebrew; } || skip+=("copy approved")
+      [ -n "$router" ] || skip+=("security-review" "security review")
+      [ -n "$red" ] || skip+=("fable")
+      owed="$(pending_anywhere "$body" ${skip[@]+"${skip[@]}"})" || missing+=("could not scan the body for evidence still pending")
+      while IFS= read -r s; do
+        [ -n "$s" ] && missing+=("the body says evidence is still owed: «$s» — finish it and rewrite the sentence, or say what was done (MEH-3816 follow-up, #6413)")
+      done <<<"$owed"
     fi
     if [ "$rc" -eq 0 ] && printf '%s\n' "$he" | has_hebrew; then
       if grep -qx "copy approved" <<<"$incomplete"; then
@@ -411,6 +496,9 @@ self_test() {
   run_case "completed reviewer mentions unrelated pending work" PASS $'Reviewer: Sonnet, no findings; CI pending\nFable: not needed — no open finding\nSecurity review: no findings' "run-e2e" "backend/app/auth.py" ""
   run_case "docs-only pending labels impose no review scopes" PASS $'Reviewer: pending\nSecurity review: pending\nFable: pending\nScreenshots: pending' "" "docs/README.md" ""
   run_case "completed review heading with resolved finding wording" PASS $'## Fresh reviewer (rule 5a)\nNo findings remain.\nMissing tests were added in the follow-up.' "run-e2e" "backend/app/main.py" ""
+  run_case "Screenshots: auto alone is not evidence" FAIL $'Self-check: done\nReviewer: Sonnet, no findings\nScreenshots: auto (CI)' "" "$ui" ""
+  run_case "auto screenshots declared pending still fails" FAIL $'Self-check: done\nReviewer: Sonnet, no findings\nScreenshots: pending, auto later' "" "$ui" ""
+  run_case "word starting with auto is not auto" FAIL $'Self-check: done\nReviewer: Sonnet, no findings\nScreenshots: automatic someday' "" "$ui" ""
   run_case "self-check pending on UI"            FAIL $'Screenshots: https://example.test/captures\nReviewer: Sonnet, no findings\n- **Self-check:** pending screenshots (390 + 1280)' "run-e2e" "$ui" ""
   run_case "self-check not yet done despite older complete declaration" FAIL "$good"$'\nSelf-check: not yet done (current head)' "run-e2e" "$ui" ""
   run_case "local self-check complete; hosted CI pending independently" PASS "$good"$'\nSelf-check: local checks complete; CI pending on head' "run-e2e" "$ui" ""
@@ -439,6 +527,23 @@ self_test() {
   run_case "built-in alias in comment cannot satisfy required security" FAIL $'Reviewer: Sonnet\n<!-- /security-review: no findings -->' "run-e2e" "backend/app/routers/search.py" ""
   run_case "positive alias does not override explicit pending security" FAIL $'Reviewer: Sonnet\n/security-review: no findings\nSecurity review: pending' "run-e2e" "backend/app/routers/search.py" ""
   run_case "empty built-in alias heading is not security evidence" FAIL $'Reviewer: Sonnet\n## /security-review' "run-e2e" "backend/app/routers/search.py" ""
+  # MEH-3816 follow-up: pending said anywhere in the body, not only at the start of a field (#6413).
+  run_case "#6413: Reviewer value says preview evidence remains pending" FAIL "$good"$'\nReviewer: fresh review found 3 issues, fixed. Current-head follow-up review, phone preview evidence and CI remain pending.' "" "$ui" ""
+  run_case "#6413: free paragraph says visual evidence remains pending" FAIL "$good"$'\nBusiness types: walked T1-T10. Visual evidence remains pending.' "" "$ui" ""
+  run_case "#6413: preview screenshots still open" FAIL "Reviewer: Sonnet, no findings"$'\nFull PR review, preview screenshots and required checks are still open.' "" "backend/app/main.py" ""
+  run_case "#6413: screenshot-review not run on a UI PR" FAIL "$good"$'\nSkills: hebrew-content-writer, screenshot-review not run — read by eye only' "" "$ui" ""
+  run_case "screenshot-review not run on a backend-only PR" PASS "Reviewer: Sonnet, no findings"$'\nSkills: screenshot-review not run — no screenshots' "" "backend/app/main.py" ""
+  run_case "sanctioned skill not run form is not owed evidence" PASS "$good"$'\nSkills: critique, screenshot-review, design:accessibility-review not run — not in this session' "" "$ui" ""
+  run_case "CI pending at writing is not evidence" PASS "$good"$'\nSelf-check: vitest green locally. CI on the head pending at writing.' "" "$ui" ""
+  run_case "product status pending review is not evidence" PASS "Reviewer: Sonnet, no findings"$'\nA new business stays pending review until an admin approves; `status=pending` rows are hidden.' "" "backend/app/main.py" ""
+  run_case "quoted Sapir line with pending is not a claim" PASS "Reviewer: Sonnet, no findings"$'\n> הבדיקה בנייד עדיין ממתינה' "" "backend/app/main.py" ""
+  run_case "Hebrew: צילומי המסך טרם נבדקו" FAIL "$good"$'\nצילומי המסך טרם נבדקו בנייד.' "" "$ui" ""
+  run_case "wrapped sentence: evidence / remains pending" FAIL "Reviewer: Sonnet, no findings"$'\nVisual evidence\nremains pending.' "" "backend/app/main.py" ""
+  run_case "screenshots will be added after merge" FAIL "$good"$'\nPhone screenshots will be added after merge.' "" "$ui" ""
+  run_case "customer reviews stay pending is product copy" PASS "Reviewer: Sonnet, no findings"$'\nReviews stay pending until the owner approves them.' "" "backend/app/main.py" ""
+  run_case "a modal that is open is not owed evidence" PASS "$good"$'\nThe review modal is open by default; screenshots show it open.' "" "$ui" ""
+  run_case "pending inside an HTML comment template" PASS "$good"$'\n<!-- Self-check: not run yet, fill in -->' "" "$ui" ""
+  run_case "docs-only PR may say review pending" PASS $'The visual review is pending for the next card.' "" "docs/README.md" ""
   run_case "docs-only PR, empty body"           PASS ""      ""        "docs/README.md" ""
   run_case "UI change with everything"          PASS "$good" "run-e2e" "$ui" ""
   run_case "Markdown under components only"     PASS "Reviewer: x" "run-e2e" "frontend/components/CLAUDE.md" ""

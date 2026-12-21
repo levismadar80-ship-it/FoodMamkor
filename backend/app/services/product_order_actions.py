@@ -27,6 +27,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
 from app.api_errors import api_error_detail
 from app.models.models import Producer
 from app.models.product_orders import (
@@ -40,6 +41,7 @@ from app.services.product_order_handover import (
     agreed_end,
     agreed_start,
     answer_by,
+    handover_window,
     set_handover,
 )
 from app.services.product_order_menu import offered_slots
@@ -51,7 +53,7 @@ from app.services.product_order_state import (
 )
 from app.utils.clock import utc_now
 
-_ALL_CODES = 10_000
+_ALL_CODES = 10**PICKUP_CODE_DIGITS
 # How long the buyer has to answer a change the business proposed; the timer
 # that enforces it is stage 3.
 PROPOSAL_ANSWER_WINDOW = timedelta(hours=24)
@@ -66,6 +68,10 @@ WRONG_PICKUP_CODE_DETAIL = "הקוד לא תואם להזמנה הזאת"
 # MEH-1943: names the «לא הגיעו» button, so the copy lives in he.json.
 TOO_EARLY_NO_SHOW_DETAIL = api_error_detail(
     "order_no_show_too_early", "אפשר לסמן «לא הגיעו» רק אחרי שעבר מועד ההזמנה"
+)
+# MEH-4293: a parcel is not collected, so nobody can fail to come for it.
+SHIPPING_NO_SHOW_DETAIL = api_error_detail(
+    "order_no_show_shipping", "אי אפשר לסמן «לא הגיעו» בהזמנה שנשלחת בחבילה"
 )
 PROPOSED_SLOT_DETAIL = "המועד המוצע לא נמצא בחלונות הזמן של בית העסק"
 SLOT_PASSED_DETAIL = "מועד ההזמנה כבר עבר, ולכן אי אפשר לאשר אותה"
@@ -148,7 +154,7 @@ def assign_pickup_code(db: Session, order: ProductOrder) -> None:
             status_code=status.HTTP_409_CONFLICT, detail=NO_CODES_DETAIL
         )
     while True:
-        code = f"{secrets.randbelow(_ALL_CODES):04d}"
+        code = f"{secrets.randbelow(_ALL_CODES):0{PICKUP_CODE_DIGITS}d}"
         if code not in in_use:
             order.pickup_code = code  # type: ignore[assignment]
             return
@@ -230,6 +236,11 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
         )
         order.slot_start = order.proposed_slot_start
         order.slot_end = order.proposed_slot_end
+        # MEH-4467: the buyer's answer to the old time's reminder no longer
+        # holds; the new time's reminder asks again.
+        order.arrival_asked_at = None  # type: ignore[assignment]
+        order.arrival_confirmed_at = None  # type: ignore[assignment]
+        order.arrival_cant_at = None  # type: ignore[assignment]
     if order.is_custom and not order.proposed_total_agorot:
         # MEH-4390: never confirm a custom request without a price (a second
         # wall behind business_propose_change).
@@ -316,6 +327,18 @@ def _observant(db: Session, producer_id: Any) -> bool:
         .scalar()
     )
     return bool(found)
+
+
+def preview_business_handover(
+    db: Session,
+    order: ProductOrder,
+    handover: tuple[time | None, time | None],
+    on_slot: datetime | None = None,
+) -> tuple[datetime, datetime] | None:
+    """Calculate the same handover as the write, without mutating the order."""
+    return handover_window(
+        order, *handover, _observant(db, order.producer_id), on_slot=on_slot
+    )
 
 
 def business_propose_change(  # noqa: PLR0913 — one argument per proposal field
@@ -415,6 +438,10 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
     """Two of these close ordering to the buyer's phone for ninety days, so
     it can only be said once the slot has actually passed."""
     order = lock_order(db, order_id)
+    if order.fulfilment == "shipping":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=SHIPPING_NO_SHOW_DETAIL
+        )
     if utc_now() < agreed_end(order):  # MEH-4012: the agreed hour, if any
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL

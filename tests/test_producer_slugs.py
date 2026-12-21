@@ -17,6 +17,7 @@ from app.models.models import Producer
 from app.services.producer_approval import _ensure_unique_slug, _mint_slug_if_absent
 from app.slug_utils import LATIN_SLUG_MAX, is_latin_slug, latin_slug
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 
 def _admin(db):
@@ -214,7 +215,7 @@ def test_two_renames_both_point_at_the_current_slug(client, db):
 def test_unknown_slug_is_a_plain_404(client, db):
     resp = client.get("/producers/by-slug/never-existed")
     assert resp.status_code == 404
-    assert resp.json()["detail"] == "בית עסק לא נמצא"
+    assert detail_text(resp.json()["detail"]) == "בית עסק לא נמצא"
 
 
 def test_renamed_business_that_is_no_longer_public_does_not_redirect(client, db):
@@ -228,7 +229,7 @@ def test_renamed_business_that_is_no_longer_public_does_not_redirect(client, db)
     db.commit()
     resp = client.get("/producers/by-slug/was-public")
     assert resp.status_code == 404
-    assert resp.json()["detail"] == "בית עסק לא נמצא"
+    assert detail_text(resp.json()["detail"]) == "בית עסק לא נמצא"
 
 
 def test_deleted_business_is_still_410(client, db):

@@ -11,14 +11,14 @@ UTC+3 in summer, so a slot computed with the wrong offset misses by an hour.
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
 
 from app.models.models import Producer, Product
 from app.models.product_orders import (
-    PRODUCT_ORDER_FULFILMENTS,
+    WINDOW_FULFILMENTS,
     PRODUCT_ORDER_MAX_LEAD_HOURS,
     PRODUCT_ORDER_MAX_WINDOWS,
     PRODUCT_ORDER_SLOT_MINUTES,
@@ -106,7 +106,7 @@ def valid_ordering_payload() -> dict:
 
 
 def _order(db, producer, status):
-    now = datetime(2026, 11, 20, 10, 0)
+    now = datetime(2026, 11, 20, 10, 0, tzinfo=UTC)
     order = ProductOrder(
         producer_id=producer.id,
         customer_name="דנה לוי",
@@ -126,33 +126,33 @@ def _order(db, producer, status):
 
 
 def test_a_winter_window_becomes_hourly_slots_two_hours_ahead_of_utc():
-    sunday_morning = datetime(2026, 11, 15, 8, 0)  # UTC
+    sunday_morning = datetime(2026, 11, 15, 8, 0, tzinfo=UTC)  # UTC
     slots = compute_slots([W(MON, time(10), time(12))], rules(), sunday_morning)
     assert [(s.start, s.end) for s in slots] == [
-        (datetime(2026, 11, 16, 8, 0), datetime(2026, 11, 16, 9, 0)),
-        (datetime(2026, 11, 16, 9, 0), datetime(2026, 11, 16, 10, 0)),
-        (datetime(2026, 11, 23, 8, 0), datetime(2026, 11, 23, 9, 0)),
-        (datetime(2026, 11, 23, 9, 0), datetime(2026, 11, 23, 10, 0)),
+        (datetime(2026, 11, 16, 8, 0, tzinfo=UTC), datetime(2026, 11, 16, 9, 0, tzinfo=UTC)),
+        (datetime(2026, 11, 16, 9, 0, tzinfo=UTC), datetime(2026, 11, 16, 10, 0, tzinfo=UTC)),
+        (datetime(2026, 11, 23, 8, 0, tzinfo=UTC), datetime(2026, 11, 23, 9, 0, tzinfo=UTC)),
+        (datetime(2026, 11, 23, 9, 0, tzinfo=UTC), datetime(2026, 11, 23, 10, 0, tzinfo=UTC)),
     ]
 
 
 def test_a_summer_window_is_three_hours_ahead_of_utc():
     slots = compute_slots(
-        [W(MON, time(10), time(11))], rules(), datetime(2026, 7, 5, 0, 0)
+        [W(MON, time(10), time(11))], rules(), datetime(2026, 7, 5, 0, 0, tzinfo=UTC)
     )
-    assert slots[0].start == datetime(2026, 7, 6, 7, 0)
+    assert slots[0].start == datetime(2026, 7, 6, 7, 0, tzinfo=UTC)
 
 
 def test_a_slot_closer_than_the_lead_time_is_not_offered():
     # Monday 10:00 Israel is 08:00 UTC — 23.5 hours from now, under the 24.
-    now = datetime(2026, 11, 15, 8, 30)
+    now = datetime(2026, 11, 15, 8, 30, tzinfo=UTC)
     slots = compute_slots([W(MON, time(10), time(12))], rules(lead=24), now)
-    assert slots[0].start == datetime(2026, 11, 16, 9, 0)
+    assert slots[0].start == datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
 
 
 def test_a_window_shorter_than_one_slot_offers_nothing():
     slots = compute_slots(
-        [W(MON, time(10), time(10, 45))], rules(slot=60), datetime(2026, 11, 15, 8, 0)
+        [W(MON, time(10), time(10, 45))], rules(slot=60), datetime(2026, 11, 15, 8, 0, tzinfo=UTC)
     )
     assert slots == []
 
@@ -161,12 +161,12 @@ def test_on_the_spring_clock_change_only_real_hours_are_offered():
     # 26/03/2027: 02:00 jumps to 03:00 in Israel. Of a 01:00-04:00 window,
     # 01:00-02:00 and 03:00-04:00 are real hours; 02:00-03:00 never happens.
     slots = compute_slots(
-        [W(FRI, time(1), time(4))], rules(), datetime(2027, 3, 22, 0, 0)
+        [W(FRI, time(1), time(4))], rules(), datetime(2027, 3, 22, 0, 0, tzinfo=UTC)
     )
-    that_night = [(s.start, s.end) for s in slots if s.start < datetime(2027, 3, 27)]
+    that_night = [(s.start, s.end) for s in slots if s.start < datetime(2027, 3, 27, tzinfo=UTC)]
     assert that_night == [
-        (datetime(2027, 3, 25, 23, 0), datetime(2027, 3, 26, 0, 0)),
-        (datetime(2027, 3, 26, 0, 0), datetime(2027, 3, 26, 1, 0)),
+        (datetime(2027, 3, 25, 23, 0, tzinfo=UTC), datetime(2027, 3, 26, 0, 0, tzinfo=UTC)),
+        (datetime(2027, 3, 26, 0, 0, tzinfo=UTC), datetime(2027, 3, 26, 1, 0, tzinfo=UTC)),
     ]
 
 
@@ -174,21 +174,21 @@ def test_on_the_autumn_clock_change_the_two_hour_hour_is_not_offered():
     # 31/10/2027: 02:00 falls back to 01:00, so wall-clock 01:00-02:00 lasts
     # two real hours. A one-hour slot there would be a lie; it is dropped.
     slots = compute_slots(
-        [W(SUN, time(0), time(3))], rules(), datetime(2027, 10, 28, 0, 0)
+        [W(SUN, time(0), time(3))], rules(), datetime(2027, 10, 28, 0, 0, tzinfo=UTC)
     )
-    that_night = [(s.start, s.end) for s in slots if s.start < datetime(2027, 11, 1)]
+    that_night = [(s.start, s.end) for s in slots if s.start < datetime(2027, 11, 1, tzinfo=UTC)]
     assert that_night == [
-        (datetime(2027, 10, 30, 21, 0), datetime(2027, 10, 30, 22, 0)),
-        (datetime(2027, 10, 31, 0, 0), datetime(2027, 10, 31, 1, 0)),
+        (datetime(2027, 10, 30, 21, 0, tzinfo=UTC), datetime(2027, 10, 30, 22, 0, tzinfo=UTC)),
+        (datetime(2027, 10, 31, 0, 0, tzinfo=UTC), datetime(2027, 10, 31, 1, 0, tzinfo=UTC)),
     ]
 
 
 def test_a_weekday_number_means_sunday_first():
     # 15/11/2026 is a Sunday. Window 0 must land on it, not on Monday.
     slots = compute_slots(
-        [W(0, time(10), time(11))], rules(), datetime(2026, 11, 14, 0, 0)
+        [W(0, time(10), time(11))], rules(), datetime(2026, 11, 14, 0, 0, tzinfo=UTC)
     )
-    assert slots[0].start == datetime(2026, 11, 15, 8, 0)
+    assert slots[0].start == datetime(2026, 11, 15, 8, 0, tzinfo=UTC)
 
 
 @pytest.mark.parametrize(
@@ -210,15 +210,15 @@ def test_a_weekday_number_means_sunday_first():
 )
 def test_closed_dates_and_vacation_remove_whole_days(closed, expected_days):
     slots = compute_slots(
-        [W(MON, time(10), time(11))], rules(), datetime(2026, 11, 15, 8, 0), closed
+        [W(MON, time(10), time(11))], rules(), datetime(2026, 11, 15, 8, 0, tzinfo=UTC), closed
     )
     assert [s.start.day for s in slots] == expected_days
 
 
 def test_shabbat_hours_are_dropped_only_for_an_observant_business():
     windows = [W(FRI, time(12), time(16)), W(SAT, time(18), time(23))]
-    now = datetime(2026, 11, 15, 8, 0)
-    week_one = datetime(2026, 11, 22)
+    now = datetime(2026, 11, 15, 8, 0, tzinfo=UTC)
+    week_one = datetime(2026, 11, 22, tzinfo=UTC)
 
     observant = [
         s.start
@@ -227,10 +227,10 @@ def test_shabbat_hours_are_dropped_only_for_an_observant_business():
     ]
     # Friday 12:00 and 13:00, Saturday 21:00 and 22:00 (Israel) -> UTC+2.
     assert observant == [
-        datetime(2026, 11, 20, 10, 0),
-        datetime(2026, 11, 20, 11, 0),
-        datetime(2026, 11, 21, 19, 0),
-        datetime(2026, 11, 21, 20, 0),
+        datetime(2026, 11, 20, 10, 0, tzinfo=UTC),
+        datetime(2026, 11, 20, 11, 0, tzinfo=UTC),
+        datetime(2026, 11, 21, 19, 0, tzinfo=UTC),
+        datetime(2026, 11, 21, 20, 0, tzinfo=UTC),
     ]
     everyone = [s for s in compute_slots(windows, rules(), now) if s.start < week_one]
     assert len(everyone) == 9
@@ -238,8 +238,8 @@ def test_shabbat_hours_are_dropped_only_for_an_observant_business():
 
 def test_night_slots_are_marked_as_not_for_alcohol():
     windows = [W(MON, time(6), time(8)), W(MON, time(22), time(23, 30))]
-    slots = compute_slots(windows, rules(slot=30), datetime(2026, 11, 15, 8, 0))
-    first_monday = [s for s in slots if s.start < datetime(2026, 11, 17)]
+    slots = compute_slots(windows, rules(slot=30), datetime(2026, 11, 15, 8, 0, tzinfo=UTC))
+    first_monday = [s for s in slots if s.start < datetime(2026, 11, 17, tzinfo=UTC)]
     # 06:00 06:30 | 07:00 07:30 | 22:00 22:30 | 23:00
     assert [s.alcohol_ok for s in first_monday] == [
         False,
@@ -258,7 +258,8 @@ def test_night_slots_are_marked_as_not_for_alcohol():
 def test_the_revision_checks_match_the_model_constants():
     source = REVISION.read_text(encoding="utf-8")
     minutes = ", ".join(str(m) for m in PRODUCT_ORDER_SLOT_MINUTES)
-    fulfilments = ", ".join(f"'{f}'" for f in PRODUCT_ORDER_FULFILMENTS)
+    # MEH-4293: a window is pickup or delivery; «shipping» has no window.
+    fulfilments = ", ".join(f"'{f}'" for f in WINDOW_FULFILMENTS)
     for literal in (
         f"slot_minutes IN ({minutes})",
         f"lead_time_hours <= {PRODUCT_ORDER_MAX_LEAD_HOURS}",
@@ -612,7 +613,7 @@ def test_the_menu_lists_only_what_can_be_ordered_with_prices_in_agorot(
     client, db, flag_on, monkeypatch
 ):
     producer = _menu_fixture(db)
-    monkeypatch.setattr(offer_module, "utc_now", lambda: datetime(2026, 11, 15, 8, 0))
+    monkeypatch.setattr(offer_module, "utc_now", lambda: datetime(2026, 11, 15, 8, 0, tzinfo=UTC))
     res = client.get(f"/producers/{producer.id}/order-menu")
     assert res.status_code == 200
     menu = res.json()
@@ -637,7 +638,7 @@ def test_the_menu_lists_only_what_can_be_ordered_with_prices_in_agorot(
 def test_the_menu_offers_nothing_on_a_date_the_owner_closed_or_on_vacation(
     client, db, flag_on, monkeypatch
 ):
-    monkeypatch.setattr(offer_module, "utc_now", lambda: datetime(2026, 11, 15, 8, 0))
+    monkeypatch.setattr(offer_module, "utc_now", lambda: datetime(2026, 11, 15, 8, 0, tzinfo=UTC))
     producer = _menu_fixture(db)
 
     def slot_days():

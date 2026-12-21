@@ -150,10 +150,10 @@ def send_welcome_email(
     producer_body = (
         f"שלום {first_name},\n\n"
         f"ברוכים הבאים למהמקור\n\n"
-        f"העסק ממתין כרגע לאישור הצוות — אנחנו בודקים כל עסק חדש כדי לוודא\n"
-        f"שהוא מתאים לקריטריונים שלנו (ייצור מקומי, חומרי גלם ידועים, בלי מזון מעובד).\n\n"
-        f"אחרי האישור יגיע מייל עם הקישור לעמוד העסק,\n"
-        f"ואפשר יהיה לפרסם אירועים, לעדכן מוצרים ולעקוב אחרי מועדפים.\n\n"
+        f"העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה,\n"
+        f"וכשהוא מוכן שולחים אותו לבדיקה.\n\n"
+        f"צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
+        f"כשהעמוד מאושר, נשלח מייל עם הקישור אליו.\n\n"
         f"ללוח הבקרה: {settings.frontend_url}/producer/dashboard\n\n"
         f"בברכה,\nצוות מהמקור"
     )
@@ -185,8 +185,8 @@ def send_welcome_email(
         f"שלום {first_name_html},",
         f"""\
             <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק ממתין כרגע לאישור הצוות — אנחנו בודקים כל עסק חדש כדי לוודא שהוא מתאים לקריטריונים שלנו (ייצור מקומי, חומרי גלם ידועים, בלי מזון מעובד).</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">אחרי האישור יגיע מייל עם הקישור לעמוד העסק, ואפשר יהיה לפרסם אירועים, לעדכן מוצרים ולעקוב אחרי מועדפים.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהעמוד מאושר, נשלח מייל עם הקישור אליו.</p>
             <div style="text-align:center;margin:0 0 28px;">
             <a href="{settings.frontend_url}/producer/dashboard"
             style="display:inline-block;background:#2e6853;color:#ffffff;text-decoration:none;

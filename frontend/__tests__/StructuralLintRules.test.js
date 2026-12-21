@@ -242,6 +242,40 @@ describe("structural/map-attribution", () => {
   });
 });
 
+describe("structural/chip-row-gate (MEH-3128)", () => {
+  const R = "chip-row-gate";
+  it.each([
+    ["<ChipScrollRow chips={rows} />", "missing"],
+    ['<FilterSheet data-chip-gate={"dropZeroChips"} chips={rows} />', "notString"],
+    ['<ChipScrollRow data-chip-gate="whatever" chips={rows} />', "unknownGate"],
+    // Names a gate the file never uses: the row is not gated where it says.
+    ['<ChipScrollRow data-chip-gate="dropZeroChips" chips={rows} />', "gateUnused"],
+    // "prop" on a value that is not the component's own prop.
+    ['function Row() { const rows = []; return <ChipScrollRow data-chip-gate="prop" chips={rows} />; }', "notAProp"],
+    ['<ChipScrollRow data-chip-gate="none: city" chips={rows} />', "noReason"],
+    ['<ChipScrollRow data-chip-gate="none: 10 chars!" chips={rows} />', "noReason"],
+    // A callback's parameter is not the component's own chips prop.
+    ['function Row({ groups }) { return groups.map((chips) => <ChipScrollRow data-chip-gate="prop" chips={chips} />); }', "notAProp"],
+    // An inline row cannot claim a gate: the registry this replaced failed these too.
+    ['const r = dropZeroChips({ chips, counts });\n<ChipScrollRow data-chip-gate="dropZeroChips" chips={ok ? r : all} />;', "inline"],
+    ['const r = dropZeroChips({ chips, counts });\n<ChipScrollRow data-chip-gate="dropZeroChips" chips={[...r]} />;', "inline"],
+  ])("reports %s", (code, id) => {
+    expect(ids(R, code)).toEqual([id]);
+  });
+  it.each([
+    'import { dropZeroChips } from "@/lib/chip-gate";\nconst rows = dropZeroChips({ chips, counts });\n<ChipScrollRow data-chip-gate="dropZeroChips" chips={rows} />;',
+    // Renamed variables change nothing: the declaration sits on the element.
+    'const a = visibleAxisChips({ chips });\nconst b = withChipGroups(a);\n<FilterSheet data-chip-gate="visibleAxisChips" chips={b} />;',
+    'function Row({ chips }) { return <PromotedServiceChips data-chip-gate="prop" chips={chips} />; }',
+    'const Row = ({ chips }) => <ServiceChipRow data-chip-gate="prop" chips={chips} />;',
+    'const f = (s) => s;\nconst shown = dropZeroChips({ chips, counts });\n<ChipScrollRow data-chip-gate="dropZeroChips" chips={shown.map(f)} />;',
+    '<ChipScrollRow data-chip-gate="none: the chosen city, one chip that opens the picker" chips={[city]} />',
+    "<ChipScrollRow items={rows} />",
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
 describe("additive structural coverage for existing source guards", () => {
   const check = (rule, file, code) =>
     linter.verify(code, [{
@@ -292,7 +326,15 @@ describe("additive structural coverage for existing source guards", () => {
 });
 
 describe("wired through the repo's eslint.config.mjs", () => {
-  const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
+  // Only the structural rules run (ESLint's `ruleFilter`): the repo config,
+  // its globs and plugins still load, which is the wiring these cases check,
+  // but the ~200 other rules no longer run on every file. Linting
+  // ProducersClient.jsx with every rule took 2 s idle and 5.5 s on a loaded
+  // runner, past the 5 s test budget (PR #6960 CI, 21/12).
+  const eslint = new ESLint({
+    cwd: path.resolve(__dirname, ".."),
+    ruleFilter: ({ ruleId }) => ruleId.startsWith("structural/"),
+  });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
 
   // The first lint through the repo config loads every plugin (~5 s on a cold
@@ -334,6 +376,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/__structural_probe__.tsx", '<MapContainer attributionControl={false} />;', "map-attribution"],
     ["app/__structural_probe__.tsx", 'const date = new Date(); date.toLocaleDateString();', "date-format-owner"],
     ["components/__structural_probe__.tsx", 'const n: string = "1"; <a href={"tel:" + n} />;', "tel-href-owner"],
+    ["app/__structural_probe__.jsx", "<ChipScrollRow chips={[]} />;", "chip-row-gate"],
   ])("wires %s into the real configuration (%s)", async (filePath, source, rule) => {
     const results = await eslint.lintText(source, { filePath, warnIgnored: true });
     expect(results).toHaveLength(1);
@@ -341,6 +384,24 @@ describe("wired through the repo's eslint.config.mjs", () => {
     expect(structural(results).map((m) => m.ruleId)).toEqual(rule === "dialog-contract"
       ? Array(3).fill("structural/" + rule)
       : ["structural/" + rule]);
+  });
+
+  // The rows the deleted ChipRowGateGuard registry listed: every one declares
+  // its gate and is clean, and the scan reached them (a dead glob would pass).
+  it.each([
+    "app/[locale]/group-buys/GroupBuysClient.jsx",
+    "app/[locale]/events/EventsClient.jsx",
+    "app/[locale]/home/HomeClient.jsx",
+    "app/[locale]/home/HomeProducersGrid.jsx",
+    "app/[locale]/map/components/FilterChipsBar.jsx",
+    "app/[locale]/map/components/ServiceChipRow.jsx",
+    "app/[locale]/favorites/FavoritesClient.jsx",
+    "components/ProducersClient.jsx",
+  ])("chip rows in %s declare their gate", async (rel) => {
+    const file = path.resolve(__dirname, "..", rel);
+    expect(readFileSync(file, "utf8")).toMatch(/data-chip-gate="/);
+    const results = await eslint.lintFiles([file]);
+    expect(structural(results).filter((m) => m.ruleId === "structural/chip-row-gate")).toEqual([]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {

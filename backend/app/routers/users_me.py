@@ -44,7 +44,11 @@ from app.services.account_guards import is_super_admin  # MEH-3104, MEH-3248
 from app.services import email_change_guard  # MEH-3425
 from app.services.signup_race import user_by_email  # Refs MEH-4259
 from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
-from app.routers.auth import _set_fingerprint_cookie, _set_refresh_cookie
+from app.routers.auth import (
+    _commit_and_refresh,
+    _set_fingerprint_cookie,
+    _set_refresh_cookie,
+)
 from app.schemas.schemas import (
     EmailStatusOut,
     PasswordChange,
@@ -333,8 +337,8 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     # iat predates this timestamp, including this device's current access
     # token. Set-Cookie below re-arms only the caller's device.
     user.password_changed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-    db.commit()
-    db.refresh(user)
+    # MEH-4715: release the transaction before reloading on the checkout lane.
+    await _commit_and_refresh(db, user)
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,

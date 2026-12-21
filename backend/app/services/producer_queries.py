@@ -16,6 +16,8 @@ from sqlalchemy import ColumnElement, Float, Numeric, ScalarSelect, case, func, 
 from sqlalchemy import cast as sa_cast
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
+from app.models.utc_datetime import as_utc
 from app.models import (
     DeliveryArea,
     Favorite,
@@ -284,7 +286,7 @@ def attach_badge_fields(producer: Any) -> Any:
     # serialized.
     producer.pickup_points = producer.offers_pickup
     if producer.created_at:
-        delta = utc_now() - producer.created_at
+        delta = utc_now() - as_utc(producer.created_at)
         producer.days_since_created = max(0, delta.days)
     else:
         producer.days_since_created = None
@@ -426,6 +428,19 @@ def attach_favorites_count(producer: Any, db: Session) -> Any:
     return producer
 
 
+def business_not_found() -> HTTPException:
+    """The one 404 for a business that is missing or hidden from this caller.
+
+    Every route answers it with the same body, so a stranger cannot tell a
+    pending business from one that does not exist (test_analytics' oracle
+    test). Raise it: ``raise business_not_found()``.
+    """
+    return HTTPException(
+        status_code=404,
+        detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+    )
+
+
 def get_producer_or_404(db: Session, producer_id: UUID) -> Producer:
     """Fetch a single producer by id or raise the project-standard 404.
 
@@ -436,7 +451,7 @@ def get_producer_or_404(db: Session, producer_id: UUID) -> Producer:
     """
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     return producer
 
 

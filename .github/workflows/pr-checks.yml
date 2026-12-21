@@ -58,7 +58,10 @@ concurrency:
   #   ...-ready_for_review | ...-labeled | ...-unlabeled | ...-edited | ...-code
   # Each action class cancels only its own kind, so a label toggle can never
   # cancel a synchronize run (cancelled maps to FAIL in the aggregator).
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
+  # Mergify batch metadata for the same tested merge SHA waits in GitHub's queue.
+  # Keep the original per-event lanes for ordinary PRs. On a batch, a newer
+  # pending snapshot can replace an older one only for the same merge SHA.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
   # MEH-4226: a label or body run no longer cancels the one before it. Such a
   # run may now wait (up to 35 min) for the code run of its commit, and a
   # cancelled waiter posts a red CI gate on the live head. With
@@ -66,7 +69,7 @@ concurrency:
   # and a newer pending run replaces the older pending one, which never started
   # and so posts nothing. Code runs (the `code` and `ready_for_review` buckets)
   # still cancel their older run, as before.
-  cancel-in-progress: ${{ !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
+  cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
 
 jobs:
   branch-name-gate:
@@ -78,8 +81,9 @@ jobs:
     if: ${{ github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') }}
     steps:
       - name: Assert branch name matches the locked convention (MEH-1141)
+        env:
+          BRANCH: ${{ github.head_ref }}
         run: |
-          BRANCH="${{ github.head_ref }}"
           if ! printf '%s' "$BRANCH" | grep -Eq '^(feature|levismadar80)/meh-[0-9]+(-[a-z0-9]+)*$|^dependabot/.*|^mergify/merge-queue/.*'; then
             echo "::error::Branch '$BRANCH' violates the locked naming convention (workflow rule 3, MEH-1141)."
             echo "Allowed: feature/meh-{N}-{slug} | levismadar80/meh-{N}-{slug} | dependabot/*"
@@ -241,6 +245,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       workflows: ${{ steps.filter.outputs.workflows }}
       deps: ${{ steps.filter.outputs.deps }}
+      npm_deps: ${{ steps.filter.outputs.npm_deps }}
       reuse: ${{ steps.reuse.outputs.reuse }}
       prior: ${{ steps.reuse.outputs.prior }}
     steps:
@@ -288,6 +293,10 @@ jobs:
             deps:
               - 'backend/pyproject.toml'
               - 'backend/uv.lock'
+            # npm audit leg: the frontend manifests, as dependency-audit.yml's npm job.
+            npm_deps:
+              - 'frontend/package.json'
+              - 'frontend/package-lock.json'
       # MEH-4173: a label, unlabel or body edit does not change the code. If an
       # earlier run of this workflow on the same head commit already measured
       # the heavy legs against the same base tip, reuse its results: the heavy
@@ -305,7 +314,9 @@ jobs:
           BE: ${{ steps.filter.outputs.backend }}
           WF: ${{ steps.filter.outputs.workflows }}
           DEPS: ${{ steps.filter.outputs.deps }}
+          NPM_DEPS: ${{ steps.filter.outputs.npm_deps }}
           EVENT_ACTION: ${{ github.event.action }}
+          MERGIFY_BATCH: ${{ github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
           THIS_RUN_ID: ${{ github.run_id }}
@@ -350,12 +361,14 @@ jobs:
                 R_FRONTEND_KNIP: leg("Frontend Knip (dead-code ratchet)"),
                 R_FRONTEND_TSC: leg("Frontend tsc strict (warn-only)"),
                 R_FRONTEND_VITEST: leg("Frontend unit tests (vitest)"),
-                R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)") }' <<<"$jobs"
+                R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)"),
+                R_NPM_AUDIT: leg("Frontend dependency audit (npm audit)") }' <<<"$jobs"
           }
           need=()
           if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY); fi
           if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_BUILD R_AI_SCAN R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST); fi
           if [ "$DEPS" = "true" ]; then need+=(R_PIP_AUDIT); fi
+          if [ "$NPM_DEPS" = "true" ]; then need+=(R_NPM_AUDIT); fi
           first_missing() {
             for k in "${need[@]}"; do
               [ "$(jq -r --arg k "$k" '.[$k]' <<<"$prior")" = "missing" ] && { echo "$k"; return; }
@@ -397,6 +410,10 @@ jobs:
           prior=$(lookup) || no_reuse "::warning::Reuse lookup failed — running every leg here."
           echo "Earlier results for $HEAD_SHA on this base: $prior"
           if [ -n "$(first_missing)" ]; then
+            # The upstream batch workflow has now released its concurrency
+            # lane. Never occupy a runner waiting for a pending batch run.
+            # Missing evidence still runs every heavy leg; it never passes.
+            [ "$MERGIFY_BATCH" = "true" ] && no_reuse "Batch lane: no completed reusable verdict — running every leg here."
             [ "$PRIVATE_MODE" = "true" ] && no_reuse "Private mode: no wait (one runner) — running every leg here."
             # MEH-4545: the step shell is `bash -e`, so a bare call that returns
             # 1 or 2 ended the step red before rc was read: the 35-minute
@@ -432,7 +449,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js 20
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -489,7 +506,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js 20
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -565,7 +582,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -582,7 +599,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -763,7 +780,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -844,7 +861,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -865,7 +882,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -916,7 +933,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -993,7 +1010,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -1029,7 +1046,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js 20
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -1067,7 +1084,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js 20
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -1101,7 +1118,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js 20
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -1142,7 +1159,7 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js 20
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
@@ -1239,7 +1256,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -1250,6 +1267,22 @@ jobs:
       - name: pip-audit
         run: uv run --with pip-audit pip-audit
         working-directory: backend
+
+  # Frontend CVE gate, the npm twin of pip-audit above (Sapir 20/12). Reads
+  # the lockfile only, so no install. Blocks on high or critical advisories.
+  npm-audit:
+    name: Frontend dependency audit (npm audit)
+    needs: changes
+    if: ${{ needs.changes.outputs.npm_deps == 'true' && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: npm audit (high and above)
+        run: npm audit --package-lock-only --audit-level=high
+        working-directory: frontend
 
   ci-gate:
     name: CI gate (required)
@@ -1270,6 +1303,7 @@ jobs:
       - frontend-tsc-strict
       - frontend-vitest
       - pip-audit
+      - npm-audit
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
@@ -1364,6 +1398,8 @@ jobs:
           R_FRONTEND_VITEST: ${{ needs.frontend-vitest.result }}
           R_PIP_AUDIT: ${{ needs.pip-audit.result }}
           DEPS_TOUCHED: ${{ needs.changes.outputs.deps }}
+          R_NPM_AUDIT: ${{ needs.npm-audit.result }}
+          NPM_DEPS_TOUCHED: ${{ needs.changes.outputs.npm_deps }}
           # MEH-4173: set by the Paths filter job on a label / body event whose
           # commit and base were already measured by an earlier run.
           REUSE: ${{ needs.changes.outputs.reuse }}
@@ -1442,7 +1478,7 @@ jobs:
           # Only success / failure was carried over; `missing` fails check_ran.
           if [ "$REUSE" = "true" ]; then
             echo "Label / body event — heavy legs read from the earlier run of this commit: $PRIOR"
-            for v in R_BUILD R_AI_SCAN R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT; do
+            for v in R_BUILD R_AI_SCAN R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT R_NPM_AUDIT; do
               printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
             done
           fi
@@ -1478,6 +1514,15 @@ jobs:
             check_ran "Backend dependency audit (pip-audit)" "$R_PIP_AUDIT"
           else
             echo "No dependency manifest touched — pip-audit not enforced."
+          fi
+
+          # Same shape for the frontend manifests: the leg runs only when they
+          # changed, so it is enforced only then.
+          if [ "$NPM_DEPS_TOUCHED" = "true" ]; then
+            echo "Frontend manifest touched — enforcing npm audit:"
+            check_ran "Frontend dependency audit (npm audit)" "$R_NPM_AUDIT"
+          else
+            echo "No frontend manifest touched — npm audit not enforced."
           fi
 
           if [ "$FRONTEND_TOUCHED" = "true" ] || [ "$WORKFLOWS_TOUCHED" = "true" ]; then

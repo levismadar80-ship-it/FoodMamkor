@@ -739,6 +739,7 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(stickyTools).toBeFocused();
       const place = page.getByTestId("header-home-location");
       await expect(place).toBeVisible();
+      await expect(place).toBeInViewport();
       await place.click();
       await expect(page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })).toBeVisible();
       await page.keyboard.press("Escape");

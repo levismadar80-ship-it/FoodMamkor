@@ -16,7 +16,7 @@ vi.mock("@/components/FavoriteButton", () => ({
 const track = vi.fn();
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: (...a) => track(...a) }));
 
-import MapPickedCardExtras, { pickedCardContact } from "@/app/[locale]/map/components/MapPickedCardExtras";
+import MapPickedCardExtras, { MapPickedCardActions, pickedCardContact } from "@/app/[locale]/map/components/MapPickedCardExtras";
 
 // Thursday 10 Dec 2026, Israel (UTC+2).
 const at = (hhmm) => new Date(`2026-12-10T${hhmm}:00+02:00`);
@@ -26,6 +26,7 @@ const show = (producer, location = null) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       <MapPickedCardExtras producer={producer} location={location} />
+      <MapPickedCardActions producer={producer} />
     </NextIntlClientProvider>,
   );
 
@@ -151,6 +152,14 @@ describe("MapPickedCardExtras", () => {
     show({ ...base, primary_contact_method: method, phone: "0501234567" });
     expect(screen.queryByTestId("map-picked-contact-whatsapp")).toBeNull();
     expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
+  });
+
+  it("Sapir 20/12: no open line and no offers → no extras row at all (the heart lives in the action row)", () => {
+    vi.setSystemTime(at("10:00"));
+    show({ id: "p2", name: "בלי שעות", phone: "050-1234567", primary_contact_method: "whatsapp" });
+    expect(screen.queryByTestId("map-picked-extras")).toBeNull();
+    expect(screen.getByTestId("map-picked-contact-whatsapp")).toBeTruthy();
+    expect(screen.getByTestId("map-picked-heart")).toBeTruthy();
   });
 
   it("the heart: there for a guest, gone for the business's own owner", () => {

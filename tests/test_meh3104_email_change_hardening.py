@@ -23,6 +23,7 @@ from app.routers import auth as auth_router
 import app.routers.auth_register_producer as reg_router  # MEH-3293
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
+from app.api_errors import detail_text
 
 SEND = "app.routers.users_me.send_verify_email"
 PASSWORD = "Zx7Yp9Mq2Lr4"  # guard-ok: test fixture, make_user default password, not a credential
@@ -88,7 +89,7 @@ class TestTheOwnerAccountKeepsItsAddress:
         )
         assert res.status_code == 400, res.text
         # MEH-3600: the refusal reaches the user as Hebrew, not as a code string.
-        assert res.json()["detail"] == "אי אפשר לשנות את כתובת המייל בחשבון הזה."
+        assert detail_text(res.json()["detail"]) == "אי אפשר לשנות את כתובת המייל בחשבון הזה."
         db.refresh(owner)
         assert owner.email == "owner@example.com"
         assert send.call_count == 0

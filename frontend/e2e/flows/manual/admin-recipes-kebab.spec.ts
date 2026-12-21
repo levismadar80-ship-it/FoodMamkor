@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
+import { signInAs } from "../_real-session";
 import { openRowMenu } from "../_row-menu";
 
 /**
@@ -178,7 +179,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   const recipesAwaitingReview = () => opts.pendingModeration ?? recipes.filter((x) => x.moderation_status === "pending").length;
 
   logRecipeReads(page);
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "admin");
   await page.route("**/auth/me", (r) => json(r, ADMIN));
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
@@ -503,7 +504,7 @@ test.describe("approvals queue — overflow menu", () => {
     const panel = page.getByText("כרטיס אינסטגרם מוכן");
     await expect(panel).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "הורד" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "הורדה" })).toBeVisible({ timeout: 15_000 });
     // MEH-2511: the preview keeps the card's 9:16 shape. In WebKit a
     // `height:100%` canvas inside the row's <td> fell back to its intrinsic
     // 1920px — measured 270×1920 inside a 270×480 frame, i.e. stretched ×4 and
@@ -515,7 +516,7 @@ test.describe("approvals queue — overflow menu", () => {
     // A 0×0 box would satisfy the ratio check below; the preview is 270 wide.
     expect(box!.width, "the story canvas is laid out at preview width").toBeGreaterThan(200);
     expect(Math.abs(box!.height - (box!.width * 16) / 9), `canvas ${box!.width}×${box!.height} is not 9:16`).toBeLessThanOrEqual(2);
-    await page.getByRole("button", { name: "סגירת פאנל הסטורי" }).click();
+    await page.getByRole("button", { name: "סגירת החלון" }).click();
     await expect(panel).toHaveCount(0);
   });
 

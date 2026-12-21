@@ -35,3 +35,12 @@ export const overlayIconInk = (on) => (on ? "text-primary" : "text-text");
 export const BUSINESS_ACTION_BUTTON = "business-action isolate grid size-touch shrink-0 place-items-center rounded-lg bg-transparent focus-ring disabled:opacity-50";
 export const BUSINESS_ACTION_ICON = "business-action-ink pointer-events-none shrink-0";
 export const BUSINESS_ACTION_SIZE = 22;
+
+// The same 44px round icon button when it sits on the page, not on a photo:
+// the map's picked card puts Waze, Google Maps, WhatsApp / call and the heart
+// in ONE row beside «לדף בית העסק» (Sapir 20/12: the heart's white floating
+// circle looked odd on a plain card and the card had three rows of buttons).
+// Soft green fill, the colour the nav pills already had, so every action in
+// the row reads as one set.
+export const ACTION_ICON_BUTTON =
+  "w-11 h-11 shrink-0 grid place-items-center rounded-full bg-green-50 text-primary hover:bg-green-100 transition disabled:opacity-50 focus-ring";

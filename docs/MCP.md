@@ -35,7 +35,7 @@ business page already shows. Card: MEH-2109.
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
 | `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
-| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet); the facts sending refuses on (MEH-4620): **day_orders** (the latest hour a same-day order is taken), **lead_time_hours**, **made_on_days** (weekdays a product is made), **contains_alcohol** per product and **alcohol_ok** (whether the business may sell it to her). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
 | `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). `cart_url`: the business page with this cart filled (`?cart=<product>[~<variant>]:<qty>,…`, read by `frontend/lib/order-link.js`), where the buyer picks the time and sends. Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
@@ -144,7 +144,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 - The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
-- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list) and each tool call by tool name, buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
+- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list), each tool call by tool name, and since 12/12 each `initialize` by family and each tool call as `family:tool`, so the admin card can show questions from AI assistants apart from protocol traffic and the admin server (the uptime monitor and our journey are not counted at all, MEH-4593); buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
 
 **`/mcp` answers agents too (07/12/2026).** Agent scanners probe the site's own
 `/mcp` (ora.ai: "/mcp serves an HTML page, not an MCP endpoint"). The middleware
@@ -203,6 +203,19 @@ schema for each is shown on a key the tool documents, not shown with a
 reason, or in a frozen undecided list that only shrinks (`ACTIVITY_FIELDS` in
 `backend/app/services/mcp_activities.py`,
 `tests/test_meh2109_mcp_activity_parity.py`).
+The same day the agent was given the undecided fields a customer asks about:
+how to sign up for an event or a workshop (`sign_up`), a workshop's minimum
+and whether it is at the host's home or in a public place (`place_kind`; the
+street stays hidden, as on the page), a group buy's allergens, pickup place,
+window and notes, a rescue item's name and why it was left, and a recipe's
+instructions (`tests/test_meh2109_mcp_activity_fields.py`). On 20/12 the last
+six were decided and the undecided lists are empty: the business's number in
+`sign_up.phone` only when the public page offers WhatsApp or a call to sign
+up (a landline uses the call action; full items and unusable contacts have no
+signup phone; a workshop waitlist is separate), a course's `course_meetings`, a group
+buy's `price_tiers` and `next_tier`, and the names of the products a recipe
+links (`products`). A group buy's `payment_open` is not shown: the tool gives
+no payment link, paying happens on the page.
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
@@ -441,9 +454,9 @@ asks. The public server above is untouched and stays anonymous.
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
 | `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
-| `confirm_order` | `business:write` | confirm, optionally with a final total |
+| `confirm_order` | `business:write` | confirm, optionally with a final total; a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
-| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
+| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note; a day order also takes `handover_from` |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
 08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same
@@ -530,6 +543,15 @@ pages, each a preview first and a confirm with the preview's token.
 | Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`); `admin_update_draft_product`, `admin_remove_draft_product`, `admin_update_draft_event`, `admin_remove_draft_event`, `admin_set_draft_images` (16/12/2026, same module, `tests/test_admin_mcp_draft_edits.py`) |
 | Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
 | Website scan | `admin_scan_website` (MEH-297, read-only, reaches outside: reads one page of a business's own site through the SSRF guard `services/outside_fetch.py` and returns what it states, shaped as the arguments of `admin_create_draft_business`, `admin_add_draft_product` and `admin_update_draft_order_settings`, with a warning when the site has no phone or one that is not an Israeli mobile (the owner's takeover code goes by WhatsApp), and never reading Mehamakor's own Instagram or Facebook as the business's; `services/mcp_admin_scan.py`, `tests/test_meh297_admin_scan.py`) |
+
+**Read-tool fields (MEH-4612, 16/12/2026; `services/mcp_admin_reads.py`, `tests/test_meh4612_admin_mcp_reads.py`).**
+
+- **Hebrew status.** Every business row has `status_he` and every lead `status_he`, the words of `frontend/messages/he.json` (`admin.producers.status_label`, `admin.outreach.status`); a test holds the two equal.
+- **Time.** Every datetime is Israel time with its offset; an event also has `start_time` as `HH:MM`.
+- **Queue rows** (`list_pending_businesses`): `possible_duplicate` + `duplicate_ids` (same name or phone key as the «כפילות?» column, at most 10), `missing` (the submission gate's codes), `risk_score`, `resubmitted_at`.
+- **One business** (`admin_get_business`): `category_names`, `product_rows` (price, stock), `upcoming_events`, `images_count`, `orders_enabled`, `missing`, and `edit_links` that land on one edit-page section (`#edit-products`, `-events`, `-orders`, `-owner`, `-details`, `-delivery`). Each list holds at most 50.
+- **Queue card** (MEH-4612): in a host with MCP Apps, `list_pending_businesses` draws the queue as read-only cards (`ui://mehamakor/admin-queue.html`, `services/mcp_apps_admin.py`, served by the admin server only): name, Hebrew status, city, waiting days, owner, duplicate, what is missing and a link to the edit page; no phone, no email, no button. Labels are existing `he.json` values (`tests/test_meh4612_admin_queue_card.py`).
+- **Search** (`admin_search_businesses`): also matches Instagram, website and contact email (case-insensitive), and returns `total` (all matches before the limit).
 
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
@@ -696,11 +718,17 @@ connection's account; no tool takes a user, a name or a phone.
   arguments; for a send also the price she was shown (re-quoted at confirm,
   so a price changed since the preview makes it stale), for a cancel or an
   answer the order, its status and its last update. It lives 15 minutes.
-  The preview prices the cart; the slot, the minimum order and stock are
-  checked again when it is sent.
+  The preview prices the cart and runs every check sending runs
+  (`check_order` in `services/product_order_create.py`, MEH-4620: slot,
+  Shabbat, capacity, delivery city and day, weekday, lead time, daily stock,
+  alcohol, minimum, the phone's caps), writing nothing; it shows each line,
+  its price, the place and the slot in Israel time. A cancel or accept
+  preview is refused when the move cannot happen.
 - **One order per confirm.** The order's idempotency key is a UUIDv5 of the
   connection and the token, so a confirm retried after a lost answer replays
-  the same order (`_replayed`) instead of sending a second.
+  the same order (`_replayed`) instead of sending a second. Past the site's
+  10-minute replay window (the token lives 15), the tool finds the order
+  that key made for her and answers «already sent» (MEH-4620).
 - **Only a verified phone.** The chat cannot take a WhatsApp code, so only an
   account whose phone is verified can send (MEH-3680's codeless path); the
   others are sent to `/settings`. From the 4th order to her phone in an hour
@@ -711,6 +739,49 @@ connection's account; no tool takes a user, a name or a phone.
 - **What the app does not get:** her masked phone and the seller's id number
   (both on the site).
 | Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
+
+## Token budget: rules for every tool (Topaz 19/12/2026)
+
+Every word a tool sends is paid for on every call. A new or changed tool
+follows these, from Anthropic's «Writing effective tools for agents» and what
+large servers (GitHub, Cloudflare) did:
+
+1. **The answer is the cost, not the description.** Claude Code sends the
+   model only `name`, `description` and `inputSchema`; `outputSchema` (our
+   field docs) never reaches it. So a field whose meaning matters goes in the
+   tool's `description` or in the answer itself, not only in
+   `mcp_output_docs.py`.
+2. **Size budget.** An answer stays under `MAX_RESULT_BYTES` (20 KB,
+   `services/mcp_protocol.py`). The test suite fails any tool call over it;
+   production logs `mcp result over budget`.
+3. **Page by default.** Lists take `limit` (small default) and return
+   `next_cursor` / `next_offset`; never «all rows».
+4. **Only fields the model acts on.** No internal ids it can't use, no image
+   sizes or MIME types, no copy of what an earlier field says.
+5. **Nulls.** A read tool (`readOnlyHint`) drops null fields inside its
+   answer. A null that is an answer («no limit», «free», «every day») stays:
+   its line in `mcp_output_docs.py` says so in words `_MEANINGFUL_NULL`
+   knows; add the word there if it is new. `[]` (none) is never dropped.
+6. **Write tools answer in full.** A preview's null means «will be cleared»
+   and must show; write tools are never compacted.
+7. **Short errors that say what to fix.** One sentence and the allowed
+   values; `ERROR_TEXT_MAX` caps the length.
+8. **Fewer, wider tools.** Before adding a tool, check whether an argument
+   on an existing one does it; a client without tool search loads every
+   definition up front.
+9. **Descriptions: what it does, when to use it, the one safety rule.**
+   Not the field list (that is the answer) and not the history (that is the
+   code comment).
+
+10. **Card fields stay out of the text.** A tool drawn as an MCP Apps card
+    sends `image`, `lat`, `lng` in `structuredContent` (the card) and not in
+    the text the model reads (`_CARD_ONLY_FIELDS`).
+11. **Fewer tools on request.** `?tools=read` on the server URL lists only
+    the read-only tools, `?tools=a,b` only those names (as GitHub's server
+    does), for a client without tool search. Calls still reach every tool.
+12. **Measure.** `scripts/mcp/agent_questions.py` prints the tokens each real
+    question cost, beside right/wrong (the eval step of Anthropic's
+    mcp-builder skill). Run it before and after a change to the tools.
 
 ## Decisions and why
 

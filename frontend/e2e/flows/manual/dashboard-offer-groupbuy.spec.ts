@@ -1,4 +1,6 @@
 import { test, expect, type Page, type Route } from "../_cloudinary-stub";
+import { pickDate } from "../_pick-date";
+import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import { setTime, timeField } from "../_time-select";
 
@@ -82,7 +84,7 @@ async function stubEdit(page: Page, opts: { profile?: Record<string, unknown>; w
   const writes = opts.writes;
   let lastPut: Record<string, unknown> = {};
   const json = (r: Route, s: number, b: unknown) => r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
-  await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  await signInAs(page, "producer");
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/api/group-buys**", (r) => json(r, 200, []));
@@ -184,7 +186,7 @@ test.describe("offer card — the custom type", () => {
     await stubEdit(page);
     await openOffer(page);
     await typeSelect(page).selectOption("custom");
-    await expires(page).fill("2026-12-31");
+    await pickDate(page, expires(page), "2026-12-31");
     await expect(headlineError(page)).toHaveText(REQUIRED);
     await expect(save(page)).toBeDisabled();
   });
@@ -194,7 +196,7 @@ test.describe("offer card — the custom type", () => {
     await stubEdit(page);
     await openOffer(page);
     await typeSelect(page).selectOption("custom");
-    await expires(page).fill("2026-12-31");
+    await pickDate(page, expires(page), "2026-12-31");
     await expect(headlineError(page)).toBeVisible();
     await headline(page).fill("צנצנת דבש קטנה לכל הזמנה");
     await expect(headlineError(page)).toHaveCount(0);
@@ -211,7 +213,7 @@ test.describe("offer card — the custom type", () => {
     await unit(page).selectOption("ils");
     await typeSelect(page).selectOption("custom");
     await headline(page).fill("קופון 10% על ההזמנה הבאה");
-    await expires(page).fill("2026-12-31");
+    await pickDate(page, expires(page), "2026-12-31");
     // No unsaved banner on this page (the card reports dirty to nobody), so the
     // gate is the button itself: enabled, then still (MEH-3449).
     await expect(save(page)).toBeEnabled();
@@ -275,7 +277,7 @@ test.describe("group-buy form — clarity", () => {
   test("the deadline field explains what the date means, in Israel time", async ({ page }) => {
     await openForm(page);
     // MEH-3955: a date and 24-hour selects, never datetime-local (AM/PM on an English phone).
-    await expect(page.getByTestId("gb-deadline").locator('input[type="date"]')).toBeVisible();
+    await expect(page.getByTestId("gb-deadline").locator("button[data-value]")).toBeVisible();
     const time = timeField(page, "מועד אחרון");
     await expect(page.locator('input[type="datetime-local"]')).toHaveCount(0);
     // 24-hour: «--» plus 00..23, and no AM/PM anywhere in the hour list.
@@ -289,6 +291,6 @@ test.describe("group-buy form — clarity", () => {
   // MT:MEH-992:4 — one line under the heading says what a group buy is.
   test("the form opens with a one-line concept intro under its heading", async ({ page }) => {
     await openForm(page);
-    await expect(page.getByText("קבוצת רכישה: כשמספיק לקוחות מצטרפים, כולם מקבלים מחיר סיטונאי.")).toBeVisible();
+    await expect(page.getByText("קבוצת רכישה: כשמספיק לקוחות מצטרפים, כולם מקבלים את המחיר הקבוצתי.")).toBeVisible();
   });
 });

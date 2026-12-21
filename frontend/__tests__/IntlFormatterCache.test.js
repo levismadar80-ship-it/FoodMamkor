@@ -27,8 +27,10 @@ describe("intl-cache", () => {
     const iso = "2026-12-09T10:00:00Z";
     const cases = [{ dateStyle: "short" }, { year: undefined, hour: "numeric" }, { day: "numeric" }, {}, { weekday: "long", day: "numeric", month: "long" }];
     for (const o of cases) {
+      // MEH-4124 follow-up (20/12): an instant is printed in Israel time, so
+      // the oracle names the zone too.
       // eslint-disable-next-line no-restricted-syntax -- the old call, as the oracle
-      expect(formatEventDate(iso, "en", o)).toBe(new Date(iso).toLocaleDateString("en-US", o));
+      expect(formatEventDate(iso, "en", o)).toBe(new Date(iso).toLocaleDateString("en-US", { ...o, timeZone: "Asia/Jerusalem" }));
     }
   });
 

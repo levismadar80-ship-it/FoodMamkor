@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
+import { signInAs } from "../_real-session";
 // The colour map the chips are painted from, imported rather than remembered (the
 // MEH-2168 lesson flows/33 records). Plain-JS module, no .d.ts — same import
 // flows/33 carries; the expect-error keeps this file at zero e2e-tsc errors.
@@ -169,7 +170,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   const { rows = [], user = ADMIN, activity = [], listCalls } = opts;
   const pendingCount = rows.filter((r) => r.status === "pending").length;
 
-  if (user) await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
+  if (user) await signInAs(page, user.role === "admin" ? "admin" : user.role === "consumer" ? "consumer" : "producer");
   await page.route("**/auth/me", (r) => (user ? json(r, user) : json(r, { detail: "unauthenticated" }, 401)));
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
@@ -494,17 +495,17 @@ test.describe("admin lockout", () => {
     { who: "admin", user: ADMIN, cta: 0, adminRow: 1 },
     { who: "consumer", user: CONSUMER, cta: 1, adminRow: 0 },
   ]) {
-    test(`the account sheet ${c.cta ? "offers" : "hides"} «יש לכם בית עסק?» for a ${c.who}`, async ({ page }, testInfo) => {
+    test(`the account sheet ${c.cta ? "offers" : "hides"} «הוספת בית עסק» for a ${c.who}`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== "mobile", "the AccountSheet is md:hidden — a mobile-only surface");
       await stubAdmin(page, { user: c.user });
       await page.goto("/about");
       const trigger = page.getByTestId("bottom-nav").getByRole("button", { name: new RegExp(c.user.name) });
-      await expect(trigger, "control: the account tab never rendered the signed-in name").toBeVisible({ timeout: 15_000 });
+      await expect(trigger, "control: the account tab never rendered the signed-in name").toBeInViewport({ timeout: 15_000 });
       await trigger.click();
       const sheet = page.getByRole("dialog", { name: "חשבון" });
       await expect(sheet).toBeVisible();
       // MEH-2827 copy row 7: neutral plural.
-      await expect(sheet.getByRole("link", { name: "יש לכם בית עסק?" })).toHaveCount(c.cta);
+      await expect(sheet.getByRole("link", { name: "הוספת בית עסק" })).toHaveCount(c.cta);
       // The role reached the sheet: the admin row is the registry's other audience-gated entry.
       await expect(sheet.getByRole("link", { name: "ממשק אדמין" })).toHaveCount(c.adminRow);
     });

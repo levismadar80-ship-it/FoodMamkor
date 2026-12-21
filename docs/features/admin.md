@@ -2,7 +2,7 @@
 
 **מה הוא עושה.** תורי האישור והמודרציה: בתי עסק ממתינים, מתכונים, ביקורות, חוויות, קבוצות רכישה, דיווחים, בקשות קטגוריה ושינוי שם, כשרות, פנייה יזומה, והגדרות.
 
-> **«נבדק בנייד» חל על כל מסך `/admin`.** טבלאות ניהול נושאות `.table-stack` (כרטיס לשורה מתחת ל-md), ו-`frontend/__tests__/AdminTablesStackGuard.test.js` אוכף את זה. רשימות ארוכות (משתמשים, ביקורות) מוסיפות `.table-stack--compact`: שתי שורות לשורה (פירוט ב-`docs/ADMIN.md`).
+> **«נבדק בנייד» חל על כל מסך `/admin`.** כל טבלה בתוך מעטפת הניהול (`data-admin-root`) הופכת לכרטיס לשורה מתחת ל-md כברירת מחדל, בלי class; `.table-keep` מבטל, ורק `AdminProducersTable` רשאי (MEH-3531). `frontend/__tests__/AdminTablesStackGuard.test.js` אוכף את זה. רשימות ארוכות (משתמשים, ביקורות) מוסיפות `.table-stack--compact`: שתי שורות לשורה (פירוט ב-`docs/ADMIN.md`).
 
 **Routes**
 * `frontend/app/[locale]/admin/` ועוד שלוש-עשרה תת-לשוניות, בהן `frontend/app/[locale]/admin/producers/`, `frontend/app/[locale]/admin/recipes/`, `frontend/app/[locale]/admin/reviews/`, `frontend/app/[locale]/admin/reports/`, `frontend/app/[locale]/admin/kashrut/`, `frontend/app/[locale]/admin/outreach/`, `frontend/app/[locale]/admin/settings/`, `frontend/app/[locale]/admin/analytics/`, `frontend/app/[locale]/admin/billing/`.
@@ -10,6 +10,7 @@
 * `frontend/app/[locale]/admin/videos/` — «סרטונים לאישור» (MEH-339): הקישור החדש של בית העסק לצד זה שבדף, נגן יוטיוב, רשימת בדיקה, אישור או דחייה עם סיבה. האישור והדחייה שולחים את הסרטון שנבדק, והשרת מסרב (409) אם הקישור הוחלף בינתיים. השרת `backend/app/routers/producer_video.py`, הטסט `tests/test_meh339_producer_video.py`.
 * `frontend/app/[locale]/admin/audit-log/` — מסך יומן הפעולות (MEH-3306), לקריאה בלבד.
 * `frontend/app/[locale]/admin/copy/` — «טקסטים באתר» (MEH-3672), לקריאה בלבד: כל טקסט ב-`frontend/messages/he.json` לפי קבוצה, עם המסכים שקוראים אותה. הרשימה נבנית ב-`frontend/scripts/build-copy-screens.mjs` אל lib/copy-screens.json בכל `npm install`, `npm run dev` ו-`npm run build`; הקובץ לא נשמר בריפו (MEH-3693).
+* `frontend/app/[locale]/admin/ai-visibility/` — «בדיקת הופעה ב-Gemini וב-Claude» (בתפריט «עוד»): מריצה בדיקה לעד 10 בתי עסק חיים (מאושרים) ומציגה את הבדיקות האחרונות ואת השימוש היומי והחודשי מול המגבלות. מודל שעבר את המגבלה היומית או החודשית שלו נשאר בחוץ והבדיקה רצה עם השני; היא נדחית רק כששניהם עברו. השרת `backend/app/routers/admin_ai_visibility.py`, הריצה ברקע `backend/app/services/ai_visibility_runner.py`, הטסטים `tests/test_ai_visibility.py` ו-`frontend/__tests__/AdminAiVisibilityPage.test.jsx`.
 
 **קבצים מרכזיים**
 * `backend/app/routers/admin.py`
@@ -50,7 +51,8 @@
 * `frontend/app/[locale]/admin/reports/page.js` — «השהה עסק» סוגר את הדיווחים הפתוחים כ«טופל» (`POST /admin/reports/{id}/resolve`, MEH-3524), רק כשהדף באמת הוסתר. מ-MEH-4182 כל דיווח על מתכון, חוויה, אירוע או קבוצת רכישה מציג שורה «{סוג}: {כותרת}» עם קישור לפריט (או «(הפריט נמחק)»); הסימון האדום סופר אנשים שונים שדיווחו, לא שורות, ולכן מבקרת אחת עם ארבעה דיווחים לא מסמנת את העסק. השומר: `tests/test_meh4182_item_reports.py`.
 * `frontend/components/admin/AdminLicenceExpiry.jsx` — «רישיונות שפגים בקרוב» בעמוד הבית של האדמין (`GET /admin/license-expiry-reminders`, MEH-3524). כשאין — לא מוצג כלום.
 * `frontend/components/admin/AdminRescueMetrics.jsx` — מספרי פיילוט סלי ההצלה ב-`/admin/analytics` (MEH-3524).
-* `frontend/components/admin/AdminAgentUsage.jsx` — «סוכני AI באתר» ב-`/admin/analytics`: פניות עוזרי AI לשרתי ה-MCP ב-30 הימים האחרונים, לפי עוזר ולפי כלי (`agent_usage` ב-`GET /admin/analytics`, `backend/app/services/agent_usage.py`, 07/12, MEH-2109).
+* `frontend/components/admin/AdminSiteOrders.jsx` — «הזמנות דרך האתר» ב-`/admin/analytics`: כמה הזמנות לקוחות שלחו לבתי עסק ב-30 הימים האחרונים (גם לעסק שהושהה מאז), ואיפה כל אחת עומדת (נמסרה, פתוחה, לא יצאה לפועל), בלי הזמנות שבית העסק רשם בעצמו ובלי עסקים לבדיקה (`site_orders` ב-`GET /admin/analytics`, `backend/app/services/admin_dashboard.py`, 20/12, MEH-2109). שומר: `tests/test_meh2109_admin_site_orders.py`.
+* `frontend/components/admin/AdminAgentUsage.jsx` — «סוכני AI באתר» ב-`/admin/analytics`: שאלות של עוזרי AI לשרתי ה-MCP ב-30 הימים האחרונים (קריאות לכלים שרצו בלבד; שרת המנהל, סקריפטים ותוכנות שלא זוהו נספרים בנפרד; בדיקת הזמינות והבדיקות שלנו לא נספרות בכלל, MEH-4593), לפי עוזר ולפי סוג שאלה (`agent_usage` ב-`GET /admin/analytics`, `backend/app/services/agent_usage.py`, 07/12, MEH-2109).
 * `frontend/components/admin/AdminSearchMisses.jsx` — «חיפושים שלא מצאו כלום» ב-`/admin/analytics`: חיפושים מדף התוצאות שלא החזירו אף עסק ב-30 הימים האחרונים, לפי מספר הפעמים (`search_misses` ב-`GET /admin/analytics`, MEH-4098).
 * `frontend/components/admin/BlockUserConfirm.jsx` — אישור לפני חסימת משתמשת (MEH-3375): אם החסימה תסתיר בית עסק, החלון מציג את שמו וכמה הזמנות פתוחות של לקוחות יבוטלו. קריאה: `GET /admin/users/{id}/block-impact` ב-`backend/app/routers/admin_extra.py`, הספירה ב-`backend/app/services/booking_cancellations.py` (אותם מסננים כמו הביטול).
 

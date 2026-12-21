@@ -155,6 +155,13 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
   });
 });
 
+it("keeps a named Haifa neighborhood distinct from citywide coverage", () => {
+  const city = "חיפה - כרמל";
+  const areas = [{ city }];
+  expect(matchDeliveryCity({ city: "חיפה", areas })).toEqual({ status: "no", city: "חיפה" });
+  expect(matchDeliveryCity({ city, areas })).toMatchObject({ status: "yes", city });
+});
+
 describe("matchDeliveryCity — city aliases (MEH-2797)", () => {
   // THE BUG, as observed on staging 07/11: מאפיית רוח השדה held a
   // pre-MEH-2602 delivery row spelled «בנימינה», the autocomplete offers only

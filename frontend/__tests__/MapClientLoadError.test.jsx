@@ -20,11 +20,17 @@
  * "no error" control cases are green before and after; they prove the setup
  * reaches cityZero at all, so a red above is the guard and not the fixture.
  */
+import MapPage from "@/app/[locale]/map/MapClient";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { MAP_VIEW_STATE_KEY, readMapSelection, writeMapSelection } from "@/lib/map-view-state";
 
 const h = vi.hoisted(() => ({
   loadError: true,
+  loading: false,
+  rows: [],
+  mapRef: { current: null },
+  restoreSelection: vi.fn(),
   sheetSnap: "peek",
   retry: () => {},
   filterArgs: null,
@@ -89,13 +95,13 @@ const CATALOG = [
 ];
 vi.mock("@/app/[locale]/map/state/useProducersFeed", () => ({
   useProducersFeed: () => ({
-    allProducers: [],
+    allProducers: h.rows,
     categories: [],
     catalogSnapshot: CATALOG,
     snapshotPending: false,
     loadProducers: vi.fn(),
     loadArea: vi.fn(),
-    loading: false,
+    loading: h.loading,
     loadError: h.loadError,
     retry: h.retry,
   }),
@@ -113,7 +119,8 @@ vi.mock("@/app/[locale]/map/state/useMapSync", () => ({
     handleMarkerHover: vi.fn(),
     handleSearchThisArea: vi.fn(),
     mapApiRef: { current: null },
-    mapRef: { current: null },
+    mapRef: h.mapRef,
+    restoreSelection: h.restoreSelection,
     registerMapApi: vi.fn(),
     selectedLocation: null,
   }),
@@ -135,7 +142,7 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       hasActiveFilters: true,
       hasNonCityFilters: false,
       clearSheetFilters: vi.fn(),
-      filteredByCategory: [],
+      filteredByCategory: h.rows,
       handleCityFilter: vi.fn(),
       handleCityPickerSelect: vi.fn(),
       hoveredProducerId: null,
@@ -158,14 +165,13 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       toggleCategory: vi.fn(),
       viewportCategoryCounts: {},
       visibleCategoryChips: [],
-      visibleProducers: [],
+      visibleProducers: h.rows,
       visibleToggleChips: [],
     }),
   };
 });
 
 async function renderMap(props = {}) {
-  const { default: MapPage } = await import("@/app/[locale]/map/MapClient");
   return render(<MapPage {...props} />);
 }
 
@@ -176,6 +182,9 @@ const desktopList = () =>
 
 beforeEach(() => {
   h.loadError = true;
+  h.loading = false;
+  h.rows = [];
+  h.restoreSelection.mockClear();
   h.sheetSnap = "peek";
 });
 
@@ -232,5 +241,31 @@ describe("MapClient — the server's chip counts reach the filter hook (MEH-4109
   it("no prop: pendingCounts is null, so the chips wait for the browser's own read", async () => {
     await renderMap();
     expect(h.filterArgs.pendingCounts).toBeNull();
+  });
+});
+
+describe("MapClient — MEH-4694 resume saved selection after retry", () => {
+  it("does not consume the saved selection on failure; retry restores it", async () => {
+    const selected = { id: 101, name: "עסק בעמוד השני", lat: 32.8, lng: 35.0, locations: [] };
+    sessionStorage.removeItem(MAP_VIEW_STATE_KEY);
+    writeMapSelection(selected.id, null, { camera: { lat: 32.8, lng: 35.0, zoom: 12 } });
+    try {
+      h.loading = true;
+      h.loadError = false;
+      const { rerender } = render(<MapPage />);
+      h.loading = false;
+      h.loadError = true;
+      rerender(<MapPage />);
+      expect(h.restoreSelection).not.toHaveBeenCalled();
+      expect(readMapSelection()?.producerId).toBe(selected.id);
+
+      h.loadError = false;
+      h.rows = [selected];
+      rerender(<MapPage />);
+      expect(h.restoreSelection).toHaveBeenCalledTimes(1);
+      expect(h.restoreSelection).toHaveBeenCalledWith(selected, null);
+    } finally {
+      sessionStorage.removeItem(MAP_VIEW_STATE_KEY);
+    }
   });
 });

@@ -156,6 +156,27 @@ from app.models.models import (  # noqa: E402
 )
 from app.utils.clock import ISRAEL_TZ, israel_now  # noqa: E402
 
+# MEH-4715: fail any DB statement run on the event loop's thread (an
+# `async def` route doing sync DB work). Bare import, like ci_shard below.
+import _db_loop_guard  # noqa: E402
+
+_db_loop_guard.install(engine)
+
+
+@pytest.fixture(autouse=True)
+def _no_db_on_event_loop():
+    """Fail a test whose route ran SQL on the event loop, even when the route
+    caught the guard's error in a broad except (MEH-4715)."""
+    _db_loop_guard.take_violations()
+    yield
+    seen = _db_loop_guard.take_violations()
+    if seen:
+        pytest.fail(
+            "Database statements ran on the event loop's thread: "
+            + ", ".join(sorted(set(seen)))
+            + " (tests/_db_loop_guard.py)"
+        )
+
 
 def pytest_configure(config):
     # MEH-214: register the `fuzz` marker so `pytest -m fuzz` / `-m "not fuzz"`
@@ -238,6 +259,7 @@ def _mcp_fields_documented(monkeypatch):
     alone (sells_on_site as "takes orders"); a new field without a
     description fails the test that first returns it."""
     from app.services import mcp_output_docs, mcp_sdk
+    from app.services.mcp_protocol import MAX_RESULT_BYTES
 
     missing: list[str] = []
     real = mcp_sdk.call_tool
@@ -249,12 +271,17 @@ def _mcp_fields_documented(monkeypatch):
             if content is not None:
                 gaps = mcp_output_docs.undocumented(name, content)
                 missing.extend(f"{name}: {path}" for path in gaps)
+            # Topaz 19/12/2026: every answer stays under the size budget.
+            size = len(result["content"][0]["text"].encode())
+            if size > MAX_RESULT_BYTES:
+                missing.append(f"{name}: answer is {size} bytes, over the budget")
         return result
 
     monkeypatch.setattr(mcp_sdk, "call_tool", checked)
     yield
     assert not missing, (
-        "MCP fields with no description in services/mcp_output_docs.py: "
+        "MCP fields with no description in services/mcp_output_docs.py, "
+        "or answers over MAX_RESULT_BYTES (services/mcp_protocol.py): "
         + ", ".join(sorted(set(missing)))
     )
 

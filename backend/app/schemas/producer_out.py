@@ -9,6 +9,7 @@ every name is still importable from app.schemas.schemas.
 """
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, ClassVar, Literal, Self
 from uuid import UUID
 from pydantic import (
@@ -51,6 +52,18 @@ class KashrutCertRef(BaseModel):
     """
 
     badge_code: str
+
+
+class BulkOfferOut(BaseModel):
+    """A business's quantity price from one open group buy (Topaz 16/12):
+    one order of at least `min_units` pays `price_per_unit`. Set by
+    offer_supply.attach_bulk_offers on GET /producers only."""
+
+    group_buy_id: UUID
+    product_name: str | None = None
+    unit: str | None = None
+    min_units: int
+    price_per_unit: Decimal
 
 
 class ProducerListOut(BaseModel):
@@ -128,6 +141,9 @@ class ProducerListOut(BaseModel):
     has_open_group_buy: bool = False
     has_upcoming_event: bool = False
     has_listed_experience: bool = False
+    # Topaz 16/12: the quantity price for a big buyer (a restaurant), from an
+    # open group buy. GET /producers only; None everywhere else.
+    bulk_offer: BulkOfferOut | None = None
     # MEH-4000: the business takes orders on the site — the «הזמנה במהמקור»
     # filter is gated on it. GET /producers sets it per page
     # (product_order_menu.attach_takes_site_orders_list); other list payloads
@@ -203,6 +219,9 @@ class ProducerListOut(BaseModel):
     primary_contact_method: str = "whatsapp"
     contact_email: str | None = None
     phone: str | None = None
+    # Public order links also let the discovery card identify the business website.
+    website: str | None = None
+    external_order_form: str | None = None
     # MEH-18: manual "מומלץ" editorial pick.
     is_recommended: bool = False
     # MEH-18: computed-at-serialization fields — none of these are real
@@ -515,11 +534,9 @@ class ProducerDetailOut(ProducerListOut):
     secondary_phone: str | None = None
     secondary_phone_label: str | None = None
     instagram: str | None = None
-    website: str | None = None
     whatsapp_group: str | None = None
     # MEH-296: extra contact channels (mirror website; owner-editable).
     facebook: str | None = None
-    external_order_form: str | None = None
     # MEH-4564: table-booking link (contact channel "reservation").
     reservation_url: str | None = None
     # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults

@@ -10,7 +10,7 @@ test.describe("Search", () => {
     const opener = page
       .locator('[data-testid="home-search-entry"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
       .filter({ visible: true });
-    await expect(opener).toBeVisible({ timeout: 15_000 });
+    await expect(opener).toBeInViewport({ timeout: 15_000 });
     await hydrated(opener, "the header search control");
     await opener.click();
     const sheet = page.getByTestId("header-search-sheet");
@@ -54,6 +54,7 @@ test.describe("Search", () => {
     await sheet.getByTestId("header-search-sheet-close").click();
     await page.getByTestId("producer-card").nth(4).scrollIntoViewIfNeeded();
     await expect(compact).toBeVisible();
+    await expect(compact).toBeInViewport();
     await compact.click();
     await expect(sheet.getByTestId("hero-search")).toHaveValue("לחם מחמצת");
     await expect(sheet.getByTestId("hero-search")).toBeFocused();
@@ -64,7 +65,7 @@ test.describe("Search", () => {
     const opener = page
       .locator('[data-testid="home-search-entry"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
       .filter({ visible: true });
-    await expect(opener).toBeVisible({ timeout: 15_000 });
+    await expect(opener).toBeInViewport({ timeout: 15_000 });
     await hydrated(opener, "the header search control");
     await opener.click();
     const sheet = page.getByTestId("header-search-sheet");

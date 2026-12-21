@@ -317,7 +317,7 @@ These are the cross-cutting rules:
 - **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
   personal number; use the business channels (WhatsApp Business, Instagram
-  meha_makor, Facebook page «מהמקור») (02/12).
+  mehamakor (meha_makor until 18/12), Facebook page «מהמקור») (02/12).
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
   the skill's limit. Ramp up gradually; stop at the first Meta warning.
@@ -346,7 +346,10 @@ These are the cross-cutting rules:
   approves, then schedule; 1–2 posts a day, no delete/repost. When
   Metricool's monthly quota is spent (it renews on the 1st), the same
   approved post goes out through the Meta Graph API instead, still only
-  after her «כן» (Sapir 09/12, MEH-3324). No
+  after her «כן» (Sapir 09/12, MEH-3324). The brand post about a new
+  business is the exception (Sapir 16/12, MEH-3327): she approves it on
+  /admin/social-posts and the site publishes it at 12:00 through the Meta
+  Graph API, with no Claude in between. No
   Chrome-driven Instagram actions beyond approved DMs (Meta restricted the
   account for "automation" on 22/11). Media goes in Drive folder
   «מהמקור · תמונות לפרסום» (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
