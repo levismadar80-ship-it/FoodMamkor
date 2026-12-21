@@ -29,9 +29,9 @@ describe("JoinCompare", () => {
     });
   });
 
-  it("ends by saying the page leads to her own WhatsApp", () => {
+  it("ends by saying the page link goes in the Instagram bio", () => {
     render(<JoinCompare />);
-    expect(screen.getByTestId("join-compare-note").textContent).toContain("וואטסאפ");
+    expect(screen.getByTestId("join-compare-note").textContent).toContain("בביו");
   });
 
   it("has no exclamation mark or banned brand words in its copy", () => {
