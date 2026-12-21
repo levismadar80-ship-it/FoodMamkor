@@ -34,7 +34,9 @@ from app.models.product_orders import PriceUnit  # MEH-2936: one definition
 UncertainField = Literal["name", "description", "price", "unit"]
 # MEH-4590: a diet label written on the menu; the review screen sends the
 # owner's kept ones as the product's is_<label> flags.
-DietLabel = Literal["vegan", "vegetarian", "gluten_free", "lactose_free", "no_added_sugar"]
+DietLabel = Literal[
+    "vegan", "vegetarian", "gluten_free", "lactose_free", "no_added_sugar"
+]
 
 
 class MenuSize(BaseModel):

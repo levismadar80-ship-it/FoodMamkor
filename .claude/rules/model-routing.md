@@ -34,13 +34,7 @@ line below is house policy and not Anthropic's recommendation, it says so.
 - **`Builder-Model:` names the model that wrote the commit** (workflow.md). An
   escalated fix is written by the escalation model and says so.
 
-## Keep the prompt cache (MEH-4695, Sapir 16/12/2026)
-
-A model switch re-reads the whole conversation uncached; an effort change on
-Opus/Sonnet 5.5 does not (code.claude.com/docs/en/prompt-caching). So keep the
-session's model, escalate to Fable as a subagent (Agent tool, `model: fable`,
-a narrow brief), and compact only between tasks. The advisor tool
-(`advisorModel`) waits for Sapir: `docs/ci/advisor-security-guidance.patch.md`.
+**Keep the prompt cache** (MEH-4695, Sapir 16/12/2026). A model switch re-reads the whole conversation uncached; an effort change does not (code.claude.com/docs/en/prompt-caching). Keep the session's model, escalate to Fable as a subagent (Agent tool, `model: fable`, a narrow brief), compact only between tasks; the advisor tool (`advisorModel`) waits for Sapir: `docs/ci/advisor-security-guidance.patch.md`.
 
 ## How to set it
 

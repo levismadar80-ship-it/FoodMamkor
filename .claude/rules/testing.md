@@ -110,12 +110,9 @@ Full text: [testing-specs.md](./testing-specs.md) «The artifact that asserts co
 ---
 
 ## A test runs the code; it does not read it as text (MEH-3531)
-
-Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec, check or QA script is read or edited.
-
 ## Text that says what the site does is backed by code (MEH-4406)
 
-Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec, check or QA script is read or edited.
+Both bodies are in [testing-specs.md](./testing-specs.md), same headings; it loads when a test, spec, check or QA script is read or edited.
 
 ---
 
