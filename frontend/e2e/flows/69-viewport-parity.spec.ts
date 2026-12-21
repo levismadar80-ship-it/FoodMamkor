@@ -95,7 +95,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/\[slug\]$/,
     side: "phone",
-    key: /^button (שתפו לינק לעסק|הוסיפו למועדפים)$/,
+    key: /^button (שתפו קישור לבית העסק|הוסיפו למועדפים)$/,
     reason: "The phone's icon save and share buttons over the photo (see the desktop row above).",
     card: "MEH-4547",
   },

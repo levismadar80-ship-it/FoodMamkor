@@ -52,6 +52,9 @@ def test_group_notes_empty():
         ("old_commit", "current commit"),
         ("wrong_tag", "different commit"),
         ("same_tag", None),
+        ("tag_only", None),
+        ("stale", "notes do not match"),
+        ("draft", "exists as a draft"),
     ],
 )
 def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, error):
@@ -61,18 +64,27 @@ def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, erro
         "title": "Release v1.5.49 to production",
         "merged_at": "2026-12-21T10:00:00Z" if case != "unmerged" else None,
         "merge_commit_sha": sha,
-        "body": release.MARK + "Synthetic notes",
-        "head": {"ref": "staging", "repo": {"full_name": release.REPO}},
+        "body": release.MARK + f"\nPromotes staging (`{sha}`) to main. עברית",
+        "head": {"sha": "c" * 40 if case == "stale" else sha, "ref": "staging", "repo": {"full_name": release.REPO}},
         "base": {"ref": "main" if case != "wrong_base" else "staging", "repo": {"full_name": release.REPO}},
     }
     reads = []
 
     def api(path, *extra):
+        if path == "graphql" and case in {"same_tag", "tag_only", "draft"}:
+            assert "tag=v1.5.49" in extra
+            entry = None if case == "tag_only" else {"isDraft": case == "draft"}
+            return {"data": {"repository": {"release": entry}}}
+        if path.endswith("/releases") and case == "tag_only":
+            body = Path(extra[-1].split("@", 1)[1]).read_text(encoding="utf-8")
+            assert "עברית" in body and "Release PR: #7071" in body
+            reads.append(path)
+            return {"html_url": "https://example.test/release"}
         assert not extra, "the test must never publish or open anything"
         reads.append(path)
         if path == f"repos/{release.REPO}/pulls/7071":
             return rel
-        if "base=staging" in path and case == "same_tag":
+        if "base=staging" in path and case in {"same_tag", "tag_only"}:
             return []
         pytest.fail(f"unexpected API lookup: {path}")
 
@@ -97,4 +109,21 @@ def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, erro
         assert len(reads) == 1
     else:
         release.finish(7071)
-        assert len(reads) == 2
+        assert len(reads) == (3 if case == "tag_only" else 2)
+
+
+def test_prepare_keeps_stale_pr_intact(monkeypatch):
+    monkeypatch.setattr(release, "sh", lambda *args: "b" * 40)
+    monkeypatch.setattr(release, "open_release_pr", lambda: {"body": release.MARK + "old"})
+    monkeypatch.setattr(release, "gh", lambda *args: pytest.fail("unexpected write"))
+    with pytest.raises(SystemExit, match="notes do not match"):
+        release.prepare(False, False)
+
+
+def test_prepare_checks_the_rollback_target(monkeypatch):
+    sha = "b" * 40
+    body = release.MARK + f"\nPromotes staging (`{sha}`) to main.\n`main` is at `old`"
+    monkeypatch.setattr(release, "sh", lambda *args: sha)
+    monkeypatch.setattr(release, "open_release_pr", lambda: {"body": body})
+    with pytest.raises(SystemExit, match="rollback target changed"):
+        release.prepare(False, False)
