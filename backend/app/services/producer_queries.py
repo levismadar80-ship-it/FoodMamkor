@@ -17,6 +17,7 @@ from sqlalchemy import cast as sa_cast
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
+from app.models.utc_datetime import as_utc
 from app.models import (
     DeliveryArea,
     Favorite,
@@ -285,7 +286,7 @@ def attach_badge_fields(producer: Any) -> Any:
     # serialized.
     producer.pickup_points = producer.offers_pickup
     if producer.created_at:
-        delta = utc_now() - producer.created_at
+        delta = utc_now() - as_utc(producer.created_at)
         producer.days_since_created = max(0, delta.days)
     else:
         producer.days_since_created = None

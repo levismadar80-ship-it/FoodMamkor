@@ -31,6 +31,7 @@ from types import SimpleNamespace
 from typing import Any, Protocol
 from uuid import UUID
 
+from app.models.utc_datetime import as_utc
 from app.services.hebrew_calendar import is_rest_day, rest_windows
 from app.utils.clock import ISRAEL_TZ
 
@@ -168,7 +169,8 @@ def _touches_alcohol_night(local_start: datetime, local_end: datetime) -> bool:
 
 
 def _to_naive_utc(local: datetime) -> datetime:
-    return local.astimezone(UTC).replace(tzinfo=None)
+    # MEH-4443 C3: now aware UTC; the name stays so the callers read the same.
+    return local.astimezone(UTC)
 
 
 def _day_slots(
@@ -290,9 +292,12 @@ def compute_slots(
     """Every slot the business offers from `now` over the next `horizon`
     Israel days (14 unless a long product lead widens it, horizon_days).
 
-    `now_utc` is naive UTC (`utc_now()`). A slot is offered only when it
-    starts at least `lead_time_hours` from now.
+    `now_utc` is `utc_now()`; a naive value is taken as UTC (MEH-4443 C3:
+    slots are aware, and a caller or a frozen test clock may still pass a
+    naive one). A slot is offered only when it starts at least
+    `lead_time_hours` from now.
     """
+    now_utc = as_utc(now_utc)
     earliest = now_utc + timedelta(hours=rules.lead_time_hours)
     today = now_utc.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
     slots: list[Slot] = []
