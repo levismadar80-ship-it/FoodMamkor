@@ -27,6 +27,8 @@ GUARD = Path(
     or REPO / ".claude" / "hooks" / "agent_guardrails.py"
 )
 INSTALL = REPO / ".claude" / "hooks" / "install_thread_settings.py"
+# The banned phrases the CI guards read; the gate must read the same file.
+PHRASES = REPO / "scripts" / "checks" / "outreach-banned-phrases.txt"
 
 CLEAN = (
     "שלום, ראיתי את העמוד שלכם ושמחה לספר שהכנו לכם עמוד במהמקור. אשמח לשמוע מה דעתכם."
@@ -73,6 +75,7 @@ def _env(tmp: Path, session: str = SID) -> dict:
     env = dict(os.environ)
     env["AGENT_GUARD_DIR"] = str(tmp)
     env["CLAUDE_CODE_SESSION_ID"] = session
+    env.setdefault("AGENT_GUARD_PHRASES", str(PHRASES))
     return env
 
 
@@ -184,6 +187,114 @@ def test_lint_flags_each_rule(guard: Path, text: str, needle: str) -> None:
     r = run(guard, "lint", stdin=text)
     assert r.returncode == 1
     assert needle in r.stdout
+
+
+def _phrase_rows() -> list[tuple[str, str]]:
+    rows = []
+    for line in PHRASES.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.lstrip().startswith("#") and "\t" in line:
+            rule_id, pattern = line.split("\t", 1)
+            rows.append((rule_id.strip(), pattern.strip()))
+    return rows
+
+
+def _alternatives() -> list[tuple[str, str]]:
+    # Every alternative of every row, as plain text a message could contain
+    # (the rows use only top-level «|», an optional «s?» and «\b»).
+    out = []
+    for rule_id, pattern in _phrase_rows():
+        for alt in pattern.split("|"):
+            out.append((rule_id, alt.replace("?", "").replace("\\b", "")))
+    return out
+
+
+@pytest.mark.parametrize(("rule_id", "phrase"), _alternatives())
+def test_lint_flags_every_phrase_the_ci_guards_ban(
+    guard: Path, rule_id: str, phrase: str
+) -> None:
+    # Sapir 20/12/2026: the send gate checks the same list CI reads, so a
+    # phrase added to the file is refused at send time with no code change.
+    r = run(guard, "lint", stdin=f"היי דנה, {phrase} ושאר העמוד נשאר כמו שהוא")
+    assert r.returncode == 1, (rule_id, r.stdout)
+    assert f"banned phrase [{rule_id}]" in r.stdout
+
+
+def _ci_guard(rule_id: str) -> str:
+    return "fee-promise-guard.sh" if rule_id.startswith("fee-") else "outreach-wording-guard.sh"
+
+
+@pytest.mark.parametrize(("rule_id", "phrase"), _alternatives())
+def test_each_ci_guard_flags_every_phrase(
+    tmp_path: Path, rule_id: str, phrase: str
+) -> None:
+    # The gate and CI must refuse the same text; a row the shell reads
+    # differently from Python would pass one and block the other.
+    msg = tmp_path / "msg.md"
+    msg.write_text(f"> היי דנה, {phrase} ושאר העמוד נשאר\n", encoding="utf-8")
+    sh = REPO / "scripts" / "checks" / _ci_guard(rule_id)
+    r = subprocess.run(["bash", str(sh), str(msg)], capture_output=True, text=True)
+    assert r.returncode == 1, (rule_id, phrase, r.stdout, r.stderr)
+
+
+def _guard_copy(tmp_path: Path, guard_sh: str, phrases: bytes) -> Path:
+    checks = tmp_path / "scripts" / "checks"
+    checks.mkdir(parents=True)
+    (checks / guard_sh).write_bytes((REPO / "scripts" / "checks" / guard_sh).read_bytes())
+    (checks / "outreach-banned-phrases.txt").write_bytes(phrases)
+    return checks / guard_sh
+
+
+def test_ci_guards_read_crlf_and_indented_comments_like_the_gate(tmp_path: Path) -> None:
+    # Review of #7010: awk kept the «\r» of a CRLF file, so the last
+    # alternative («commission-free\r») stopped matching while Python
+    # stripped it; an indented «#» line was read as a row.
+    phrases = b"  # indented comment\twith a tab\r\nfee-x\tzero fees|commission-free\r\n"
+    sh = _guard_copy(tmp_path, "fee-promise-guard.sh", phrases)
+    msg = tmp_path / "msg.md"
+    msg.write_text("Commission-free, always.\n", encoding="utf-8")
+    r = subprocess.run(["bash", str(sh), str(msg)], capture_output=True, text=True)
+    assert r.returncode == 1, r.stdout
+    assert "Commission-free" in r.stdout
+
+
+@pytest.mark.parametrize("guard_sh", ["outreach-wording-guard.sh", "fee-promise-guard.sh"])
+def test_ci_guards_fail_closed_on_a_row_grep_cannot_compile(
+    tmp_path: Path, guard_sh: str
+) -> None:
+    # grep -E exits 2 on «(unclosed», which «if grep -q» reads as no match;
+    # the gate raises on the same row, so the guard must fail too.
+    phrases = b"x\t(unclosed\nfee-x\t(unclosed\n"
+    sh = _guard_copy(tmp_path, guard_sh, phrases)
+    msg = tmp_path / "msg.md"
+    msg.write_text("> nothing banned here\n", encoding="utf-8")
+    r = subprocess.run(["bash", str(sh), str(msg)], capture_output=True, text=True)
+    assert r.returncode == 1, r.stdout
+    assert "not a valid ERE" in r.stdout
+
+
+def test_the_phrase_list_feeds_both_ci_guards() -> None:
+    ids = [rule_id for rule_id, _ in _phrase_rows()]
+    assert any(i.startswith("fee-") for i in ids)  # fee-promise-guard.sh
+    assert any(not i.startswith("fee-") for i in ids)  # outreach-wording-guard.sh
+    for guard_sh in ("outreach-wording-guard.sh", "fee-promise-guard.sh"):
+        assert "outreach-banned-phrases.txt" in (
+            REPO / "scripts" / "checks" / guard_sh
+        ).read_text(encoding="utf-8")
+
+
+def test_missing_phrase_list_fails_closed(guard: Path) -> None:
+    env = _env(guard)
+    env["AGENT_GUARD_PHRASES"] = str(guard / "no-such-file.txt")
+    r = subprocess.run(
+        [sys.executable, str(GUARD), "lint"],
+        input=CLEAN,
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert r.returncode == 1
+    assert "banned-phrase list missing" in r.stdout
 
 
 def test_lint_passes_clean_text_and_its_carve_outs(guard: Path) -> None:
@@ -599,12 +710,13 @@ def test_installer_against_the_real_repo_settings(tmp_path: Path) -> None:
     text = json.dumps(data)
     assert "$CLAUDE_PROJECT_DIR" not in text
     assert "git rev-parse" not in text
-    assert str(REPO) in text
+    # The installer emits POSIX paths on every platform.
+    assert REPO.as_posix() in text
     deny = data["permissions"]["deny"]
     repo_rules = [d for d in deny if "/**/backend/app/main.py" in d]
     assert repo_rules, "a repo-relative deny must be re-rooted"
-    assert all(d.split("(", 1)[1].startswith(f"/{REPO.parent}/**/") for d in repo_rules)
-    assert f"Edit(/{out}/.claude/settings.json)" in deny
+    assert all(d.split("(", 1)[1].startswith(f"/{REPO.parent.as_posix()}/**/") for d in repo_rules)
+    assert f"Edit(/{out.as_posix()}/.claude/settings.json)" in deny
     assert "Write(//mnt/project-files/agent-guardrails/**)" in deny
     assert install("--out-dir", str(out), "--check").returncode == 0
 

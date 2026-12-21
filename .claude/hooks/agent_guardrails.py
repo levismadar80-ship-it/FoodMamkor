@@ -112,6 +112,36 @@ _BANNED = [
     ("marketplace", re.compile(r"marketplace|פלטפורמת\s+מסחר", re.IGNORECASE), None),
 ]
 
+# The phrases a message to a business never carries, from the same file the CI
+# guards read (scripts/checks/outreach-wording-guard.sh, fee-promise-guard.sh),
+# so a phrase added there is enforced here too (Sapir 20/12/2026, after a
+# message went out that no gate had checked against that list).
+# AGENT_GUARD_PHRASES points a scratch copy of this hook at the repo's file.
+_PHRASES_FILE = Path(
+    os.environ.get("AGENT_GUARD_PHRASES")
+    or Path(__file__).resolve().parents[2]
+    / "scripts"
+    / "checks"
+    / "outreach-banned-phrases.txt"
+)
+
+
+def load_banned_phrases() -> list[tuple[str, re.Pattern]] | None:
+    """(id, pattern) per line of the phrases file; None when it is missing or
+    empty, which lint() reports as a problem (fails closed, like opt-outs)."""
+    try:
+        raw = _PHRASES_FILE.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    out = []
+    for line in raw.splitlines():
+        if not line.strip() or line.lstrip().startswith("#") or "\t" not in line:
+            continue
+        rule_id, pattern = line.split("\t", 1)
+        out.append((rule_id.strip(), re.compile(pattern.strip(), re.IGNORECASE)))
+    return out or None
+
+
 _DRAFT_LINK = re.compile(
     r"mehamakor\.(?:co\.il|online)/(?:[a-z]{2}/)?v/", re.IGNORECASE
 )
@@ -225,6 +255,16 @@ def lint(text: str, *, whole_message: bool = True) -> list[str]:
             if m and not (exc and exc.search(line)):
                 problems.append(f"brand word [{rule_id}]: {m.group(0)}")
                 break
+    phrases = load_banned_phrases()
+    if phrases is None:
+        problems.append(
+            f"banned-phrase list missing or empty: {_PHRASES_FILE} (fails closed)"
+        )
+    else:
+        for rule_id, rx in phrases:
+            m = rx.search(plain)
+            if m:
+                problems.append(f"banned phrase [{rule_id}]: {m.group(0)}")
     if whole_message:
         problems += _page_link_problems(plain)
     hits = opt_out_hits(plain)

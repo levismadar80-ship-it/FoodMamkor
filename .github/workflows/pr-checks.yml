@@ -245,6 +245,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       workflows: ${{ steps.filter.outputs.workflows }}
       deps: ${{ steps.filter.outputs.deps }}
+      npm_deps: ${{ steps.filter.outputs.npm_deps }}
       reuse: ${{ steps.reuse.outputs.reuse }}
       prior: ${{ steps.reuse.outputs.prior }}
     steps:
@@ -292,6 +293,10 @@ jobs:
             deps:
               - 'backend/pyproject.toml'
               - 'backend/uv.lock'
+            # npm audit leg: the frontend manifests, as dependency-audit.yml's npm job.
+            npm_deps:
+              - 'frontend/package.json'
+              - 'frontend/package-lock.json'
       # MEH-4173: a label, unlabel or body edit does not change the code. If an
       # earlier run of this workflow on the same head commit already measured
       # the heavy legs against the same base tip, reuse its results: the heavy
@@ -309,6 +314,7 @@ jobs:
           BE: ${{ steps.filter.outputs.backend }}
           WF: ${{ steps.filter.outputs.workflows }}
           DEPS: ${{ steps.filter.outputs.deps }}
+          NPM_DEPS: ${{ steps.filter.outputs.npm_deps }}
           EVENT_ACTION: ${{ github.event.action }}
           MERGIFY_BATCH: ${{ github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -353,14 +359,16 @@ jobs:
                 R_SEED_COVERAGE: leg("Seed coverage contract (MEH-1706)"),
                 R_BACKEND_MYPY: leg("Backend mypy (ratchet)"),
                 R_FRONTEND_KNIP: leg("Frontend Knip (dead-code ratchet)"),
-                R_FRONTEND_TSC: leg("Frontend tsc strict (warn-only)"),
+                R_FRONTEND_TSC: leg("Frontend tsc strict (ratchet)"),
                 R_FRONTEND_VITEST: leg("Frontend unit tests (vitest)"),
-                R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)") }' <<<"$jobs"
+                R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)"),
+                R_NPM_AUDIT: leg("Frontend dependency audit (npm audit)") }' <<<"$jobs"
           }
           need=()
           if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY); fi
           if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_BUILD R_AI_SCAN R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST); fi
           if [ "$DEPS" = "true" ]; then need+=(R_PIP_AUDIT); fi
+          if [ "$NPM_DEPS" = "true" ]; then need+=(R_NPM_AUDIT); fi
           first_missing() {
             for k in "${need[@]}"; do
               [ "$(jq -r --arg k "$k" '.[$k]' <<<"$prior")" = "missing" ] && { echo "$k"; return; }
@@ -1056,18 +1064,16 @@ jobs:
   # ─────────────────────────────────────────────
   # JOB 7: frontend-tsc-strict (MEH-562 Layer 2)
   # TypeScript strict on e2e/*.ts files via
-  # tsconfig.e2e.json. Baseline: 24 errors in
-  # e2e/rtl.spec.ts (JSDoc `left-*/right-*` comment
-  # terminates block early — pre-existing, TS6 bug).
-  # Two-layer warn-only — see backend-mypy comment above.
+  # tsconfig.e2e.json. Ratcheted (Sapir 20/12): the 96 errors measured that
+  # day are frozen per file and error code in
+  # frontend/scripts/tsc-ratchet-baseline.tsv; only a new one fails.
   # ─────────────────────────────────────────────
   frontend-tsc-strict:
-    name: Frontend tsc strict (warn-only)
+    name: Frontend tsc strict (ratchet)
     needs: changes
     if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && needs.changes.outputs.reuse != 'true' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
-    continue-on-error: true
     defaults:
       run:
         working-directory: frontend
@@ -1085,8 +1091,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts && npm run postinstall
 
-      - name: Run tsc strict (e2e files, warn-only — errors logged, check passes)
-        run: npx tsc --project tsconfig.e2e.json --noEmit || true
+      - name: Ratchet self-test (the comparator must still discriminate)
+        run: node scripts/tsc-ratchet.mjs --self-test
+
+      - name: tsc ratchet (baseline frozen; only NEW errors fail)
+        run: node scripts/tsc-ratchet.mjs
 
   # MEH-2779: 3 parallel shards (`vitest --shard`, blob reporter); the
   # `frontend-vitest` job below merges them (`--merge-reports --coverage`)
@@ -1260,6 +1269,22 @@ jobs:
         run: uv run --with pip-audit pip-audit
         working-directory: backend
 
+  # Frontend CVE gate, the npm twin of pip-audit above (Sapir 20/12). Reads
+  # the lockfile only, so no install. Blocks on high or critical advisories.
+  npm-audit:
+    name: Frontend dependency audit (npm audit)
+    needs: changes
+    if: ${{ needs.changes.outputs.npm_deps == 'true' && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: npm audit (high and above)
+        run: npm audit --package-lock-only --audit-level=high
+        working-directory: frontend
+
   ci-gate:
     name: CI gate (required)
     if: always()
@@ -1279,6 +1304,7 @@ jobs:
       - frontend-tsc-strict
       - frontend-vitest
       - pip-audit
+      - npm-audit
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
@@ -1373,6 +1399,8 @@ jobs:
           R_FRONTEND_VITEST: ${{ needs.frontend-vitest.result }}
           R_PIP_AUDIT: ${{ needs.pip-audit.result }}
           DEPS_TOUCHED: ${{ needs.changes.outputs.deps }}
+          R_NPM_AUDIT: ${{ needs.npm-audit.result }}
+          NPM_DEPS_TOUCHED: ${{ needs.changes.outputs.npm_deps }}
           # MEH-4173: set by the Paths filter job on a label / body event whose
           # commit and base were already measured by an earlier run.
           REUSE: ${{ needs.changes.outputs.reuse }}
@@ -1451,7 +1479,7 @@ jobs:
           # Only success / failure was carried over; `missing` fails check_ran.
           if [ "$REUSE" = "true" ]; then
             echo "Label / body event — heavy legs read from the earlier run of this commit: $PRIOR"
-            for v in R_BUILD R_AI_SCAN R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT; do
+            for v in R_BUILD R_AI_SCAN R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT R_NPM_AUDIT; do
               printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
             done
           fi
@@ -1489,12 +1517,21 @@ jobs:
             echo "No dependency manifest touched — pip-audit not enforced."
           fi
 
+          # Same shape for the frontend manifests: the leg runs only when they
+          # changed, so it is enforced only then.
+          if [ "$NPM_DEPS_TOUCHED" = "true" ]; then
+            echo "Frontend manifest touched — enforcing npm audit:"
+            check_ran "Frontend dependency audit (npm audit)" "$R_NPM_AUDIT"
+          else
+            echo "No frontend manifest touched — npm audit not enforced."
+          fi
+
           if [ "$FRONTEND_TOUCHED" = "true" ] || [ "$WORKFLOWS_TOUCHED" = "true" ]; then
             echo "Frontend stack touched (or workflows changed) — enforcing frontend checks:"
             check_ran "Frontend build (Next.js)" "$R_BUILD"
             check_ran "AI artifact scan (MEH-449)" "$R_AI_SCAN"
             check_ran "Frontend Knip (ratchet)" "$R_FRONTEND_KNIP"
-            check "Frontend tsc strict (warn-only)" "$R_FRONTEND_TSC"
+            check_ran "Frontend tsc strict (ratchet)" "$R_FRONTEND_TSC"
             check_ran "Frontend unit tests (vitest)" "$R_FRONTEND_VITEST"
           else
             echo "Frontend stack not touched — frontend checks not enforced."
