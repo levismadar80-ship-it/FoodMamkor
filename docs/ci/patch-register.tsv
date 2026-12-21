@@ -15,6 +15,7 @@ e2e-gate	applied	.github/workflows/e2e.yml	  e2e-gate:	-	the ruleset half was de
 e2e-gate-strict-skip	applied	.github/workflows/e2e.yml	check_ran "Playwright E2E (Vercel preview)"	-	-
 e2e-local-backend	applied	.github/workflows/e2e.yml	scripts/e2e/start-local-backend.sh	-	-
 e2e-one-backend-queue	dead	-	-	-	-
+e2e-queue-only	pending	.github/workflows/e2e.yml	Sapir 21/12/2026 (MEH-4440 follow-up)	2026-12-21	Sapir 21/12: full E2E on a PR only in the merge queue or with run-e2e; apply docs/ci/e2e-queue-only.diff; final file /mnt/project-files/ci/e2e-queue-only.e2e.yml sha256 6b00acbf…d838; Chrome keeper applies
 e2e-release-coverage	applied	.github/workflows/e2e.yml	branches: [staging, main]	-	applied 20/11 via the web editor
 e2e-skip-green	applied	.github/workflows/e2e.yml	needs.e2e.result == 'skipped' && needs.filter.result == 'success'	-	applied 20/11, adapted to the current if:
 e2e-stability	applied	.github/workflows/e2e.yml	cron: "30 1 * * *"	-	-
@@ -63,6 +64,7 @@ placeholder-search-cron	applied	.github/workflows/placeholder-search-cron.yml	sc
 places-health-probe	applied	.github/workflows/uptime.yml	PLACES_URL	-	applied 20/11; every tick, not hourly
 post-deploy-trim	applied	.github/workflows/post-deploy-checks.yml	17 3 * * 0	-	-
 pr-checks-cancelled-not-failure	applied	.github/workflows/pr-checks.yml	is_cancelled() {	-	-
+pr-checks-one-lane	pending	.github/workflows/pr-checks.yml	Sapir 21/12/2026: ONE lane per PR	2026-12-21	Same patch (docs/ci/e2e-queue-only.patch.md): label, body and ready runs wait in the code lane instead of holding a runner; final file /mnt/project-files/ci/e2e-queue-only.pr-checks.yml sha256 e77f4256…2c66; Chrome keeper applies
 repo-guards	applied	.github/workflows/pr-checks.yml	scripts/checks/run-all.sh	-	-
 settings-hooks-cleanup	applied	.claude/settings.json	scripts/hooks/stop-build-and-test.sh	-	hunk 2 was a deletion, so it has no marker
 staging-co-il	applied	.claude/hooks/check-webfetch-allowlist.sh	staging.mehamakor.co.il|*.mehamakor.co.il	-	-
