@@ -4,7 +4,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 /**
  * MEH-4619 — /join shows the newest real businesses (logo → live page) and a
  * real product card she can tap. The strip reads the public list (approved,
- * never is_test: backend is_business), skips a business with no logo, shows
+ * excludes seeded test businesses via backend is_business), skips a business with no logo, shows
  * at most six and draws nothing when the API fails. The demo card writes no
  * cart and links nowhere.
  */
@@ -13,10 +13,10 @@ const fetchMock = vi.fn();
 vi.mock("@/lib/server-fetch", () => ({ serverFetch: (...a) => fetchMock(...a) }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => key }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
-vi.mock("@/i18n/navigation", () => ({
-  // A stand-in that keeps the target in data-href, so the test reads where each item links.
-  Link: ({ children, href, ...props }) => <span role="link" data-href={href} {...props}>{children}</span>,
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: NextLink } = await import("next/link");
+  return { Link: (props) => <NextLink {...props} prefetch={false} /> };
+});
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ showToast: { success: (...a) => toast(...a), info: (...a) => toast(...a) } }));
 const addToSavedCart = vi.fn(() => ({}));
@@ -75,7 +75,7 @@ describe("MEH-4619 · RecentBusinesses on /join", () => {
     render(await RecentBusinesses());
     const items = screen.getAllByTestId("join-recent-item");
     expect(items).toHaveLength(3);
-    expect(items[0].getAttribute("data-href")).toBe("/biz-7");
+    expect(items[0].getAttribute("href")).toBe("/biz-7");
     expect(items[0].textContent).toContain("עסק 7");
   });
   it("API down or 0 businesses: no heading over an empty row", async () => {
@@ -92,7 +92,7 @@ describe("MEH-4619 · the live demo card", () => {
   it("adds to the cart on screen only: no saved cart, no link, a «just a sample» toast", async () => {
     render(await JoinLiveDemo());
     const card = screen.getByTestId("search-product-card");
-    expect(within(card).queryByRole("link")).toBeNull();
+    expect(within(card).queryByRole("link", { hidden: true })).toBeNull();
     fireEvent.click(screen.getByTestId("search-product-add"));
     expect(addToSavedCart).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith("demo.added");

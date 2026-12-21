@@ -125,7 +125,9 @@ describe("MapPickedCardExtras", () => {
     show({ ...base, phone: "050-1234567", primary_contact_method: "whatsapp" });
     const a = screen.getByTestId("map-picked-contact-whatsapp");
     expect(a.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972501234567\?text=/);
-    expect(a.getAttribute("aria-label")).toBe("שליחת הודעה בוואטסאפ לפרי טבע");
+    // Sapir 21/12: the word under the icon is its name; the long text is the tooltip.
+    expect(a.textContent).toBe("וואטסאפ");
+    expect(a.getAttribute("title")).toBe("שליחת הודעה בוואטסאפ לפרי טבע");
     fireEvent.click(a);
     expect(track).toHaveBeenCalledWith("p1", "whatsapp");
     expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
@@ -136,22 +138,56 @@ describe("MapPickedCardExtras", () => {
     show({ ...base, phone: "03-5551234", primary_contact_method: "phone" });
     const call = screen.getByTestId("map-picked-contact-phone");
     expect(call.getAttribute("href")).toBe("tel:035551234");
-    expect(call.getAttribute("aria-label")).toBe("חיוג לפרי טבע");
+    expect(call.textContent).toBe("התקשרו");
+    expect(call.getAttribute("title")).toBe("חיוג לפרי טבע");
   });
 
-  it("no number, or a website/instagram channel: no contact button", () => {
+  it("a chosen channel with no link: no contact button", () => {
     vi.setSystemTime(at("10:00"));
     expect(pickedCardContact({ ...base, primary_contact_method: "whatsapp" })).toBeNull();
-    expect(pickedCardContact({ ...base, primary_contact_method: "website", website: "https://shop.example" })).toBeNull();
-    show({ ...base, primary_contact_method: "instagram", instagram: "pritevaa" });
+    expect(pickedCardContact({ ...base, primary_contact_method: "instagram" })).toBeNull();
+  });
+
+  // Sapir 21/12 («רק את הכפתור הראשי שהם בחרו», «זה אחיד»): the business's own
+  // main channel, whatever it is, with the business page's word for it.
+  it.each([
+    ["website", { website: "https://shop.example" }, "אתר", /^https:\/\/shop\.example/],
+    ["email", { contact_email: "hi@shop.example" }, "מייל", /^mailto:hi@shop\.example$/],
+    ["external_order", { external_order_form: "https://forms.example/x" }, "טופס הזמנות", /^https:\/\/forms\.example\/x$/],
+    ["instagram", { instagram: "pritevaa" }, "אינסטגרם", /instagram\.com\/pritevaa/],
+    ["facebook", { facebook: "https://facebook.com/pritevaa" }, "פייסבוק", /^https:\/\/facebook\.com\/pritevaa$/],
+    ["reservation", { reservation_url: "https://book.example/t" }, "הזמנת מקום", /^https:\/\/book\.example\/t$/],
+  ])("main channel %s: one column with its word, and no WhatsApp beside it", (method, fields, word, href) => {
+    vi.setSystemTime(at("10:00"));
+    show({ ...base, phone: "0501234567", primary_contact_method: method, ...fields });
+    const a = screen.getByTestId(`map-picked-contact-${method}`);
+    expect(a.textContent).toBe(word);
+    expect(a.getAttribute("href")).toMatch(href);
     expect(screen.queryByTestId("map-picked-contact-whatsapp")).toBeNull();
-    expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
   });
 
   it.each(["website", "instagram", "facebook"])("does not substitute WhatsApp for %s when the list omits the link", (method) => {
     show({ ...base, primary_contact_method: method, phone: "0501234567" });
     expect(screen.queryByTestId("map-picked-contact-whatsapp")).toBeNull();
     expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
+  });
+
+  it("Sapir 21/12: part splits the contact (first column) from the heart (last)", () => {
+    vi.setSystemTime(at("10:00"));
+    const p = { ...base, phone: "050-1234567", primary_contact_method: "whatsapp" };
+    const wrap = (part) =>
+      render(
+        <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+          <MapPickedCardActions producer={p} part={part} />
+        </NextIntlClientProvider>,
+      );
+    const { unmount } = wrap("contact");
+    expect(screen.getByTestId("map-picked-contact-whatsapp")).toBeTruthy();
+    expect(screen.queryByTestId("map-picked-heart")).toBeNull();
+    unmount();
+    wrap("save");
+    expect(screen.queryByTestId("map-picked-contact-whatsapp")).toBeNull();
+    expect(screen.getByTestId("map-picked-heart")).toBeTruthy();
   });
 
   it("Sapir 20/12: no open line and no offers → no extras row at all (the heart lives in the action row)", () => {

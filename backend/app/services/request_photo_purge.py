@@ -24,6 +24,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from app.cloudinary_utils import configure_cloudinary  # MEH-4443
 from app.config import settings
 from app.market import MARKET
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
@@ -51,11 +52,7 @@ def _list_folder() -> Iterable[Asset]:
     import cloudinary
     import cloudinary.api
 
-    cloudinary.config(
-        cloud_name=settings.cloudinary_cloud_name,
-        api_key=settings.cloudinary_api_key,
-        api_secret=settings.cloudinary_api_secret,
-    )
+    configure_cloudinary()
     cursor: str | None = None
     while True:
         kwargs: dict[str, Any] = {

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { ShoppingCart } from "@phosphor-icons/react";
-import { formatEventDate } from "@/lib/format-date";
+import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -13,7 +13,6 @@ import { formatPrice } from "@/lib/utils";
 import { SkeletonList } from "@/components/Skeleton";
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
-import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
@@ -147,7 +146,7 @@ export default function AdminGroupBuysPage() {
                   </span>
                   <span className="text-fg-muted">|</span>
                   <span className="text-fg-muted text-xs">
-                    {t("group_buys.until", { date: formatEventDate(parseNaiveUtc(gb.deadline), locale, { day: "numeric", month: "numeric", year: "numeric" }) })}
+                    {t("group_buys.until", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
                   </span>
                 </div>
 

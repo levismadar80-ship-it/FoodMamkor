@@ -421,6 +421,17 @@ AI_MENU_MODEL = "claude-opus-5-5"
 AI_MENU_MIN_MAX_TOKENS = 8000
 
 
+# MEH-4443: the longest one Anthropic HTTP request may take on a client built
+# with no timeout of its own. The SDK default is 600 s with 2 retries (~30
+# min), and the call usually runs inside the request's open DB transaction,
+# so a hung API held a connection that long. 60 s is the menu reader's value
+# (the slowest call, Opus reading a whole menu). httpx applies it per phase
+# (connect, read, write); a hang stalls in one, so with the SDK's 2 retries the
+# worst case is ~3 min, under the DB's idle-in-transaction cutoff
+# (app/database.py IDLE_IN_TRANSACTION_TIMEOUT_MS).
+AI_HTTP_TIMEOUT_S = 60.0
+
+
 #: A JSON Schema object for structured outputs (MEH-2351).
 JsonSchema = dict[str, object]
 

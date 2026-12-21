@@ -12,6 +12,7 @@ import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
+import JoinCompare from "@/components/join/JoinCompare";
 import JoinLiveDemo from "@/components/join/JoinLiveDemo";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -44,6 +45,7 @@ export const instant = false;
  *           pattern row) · RegisterPreflight.jsx (sister surface, MEH-994; removed in MEH-3656).
  * History:  MEH-995 (creation) · MEH-2564 (step badges) · MEH-2597 (photo) ·
  *           MEH-2799 (v2 rebuild) · MEH-4024 (shortened: benefits, no signup video) ·
+ *           MEH-4574 (Instagram / WhatsApp vs a page here, under the benefits) ·
  *           MEH-4619 (newest businesses under the photo, a live product card
  *           before the video; the page now reads the API, revalidated hourly).
  *
@@ -217,6 +219,9 @@ export default async function JoinPage({ params }) {
         {/* ── What you get: three benefits + a link to the full tool list on
                /join/tools (MEH-4024 — the list used to sit here, 1,587px at 390). ── */}
         <JoinBenefits />
+
+        {/* MEH-4574: «I already have Instagram» — what a page here adds, row by row. */}
+        <JoinCompare />
 
         {/* ── Draft card: "no time for forms? we'll draft it" ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-draft">

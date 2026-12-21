@@ -69,9 +69,11 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(screen.getByTestId("order-sheet-phone")).toHaveValue("");
     // No WhatsApp code to ask for.
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
+    // The returns line is for a buyer, not for the owner typing an order in.
+    expect(screen.queryByTestId("order-sheet-refund")).toBeNull();
   });
 
-  it("quotes and sends on the business's own routes, and lands on the orders tab", async () => {
+  it.each(["0501234567", "00972501234567"])("quotes and sends %s on the business's own routes without a phone error", async (phone) => {
     vi.mocked(api.post).mockImplementation(async (path) => {
       if (path.endsWith("/quote")) return { data: QUOTE };
       return { data: { id: ORDER, status_token: TOKEN } };
@@ -81,13 +83,18 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(api.post).toHaveBeenCalledWith("/producers/me/product-orders/manual/quote", expect.anything());
     expect(screen.getByTestId("order-sheet-after-send")).toHaveTextContent(t.manual_after_send);
     fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "יוסי" } });
-    fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
+    const field = screen.getByTestId("order-sheet-phone");
+    fireEvent.change(field, { target: { value: phone } });
+    fireEvent.blur(field);
+    expect(field).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText(he.error.api.order_destination_bad_phone)).toBeNull();
+    expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
     await act(async () => {
       fireEvent.submit(screen.getByTestId("order-sheet-send").closest("form"));
     });
     const [path, body] = vi.mocked(api.post).mock.calls.at(-1);
     expect(path).toBe("/producers/me/product-orders/manual");
-    expect(body).toMatchObject({ customer_name: "יוסי", phone: "0501234567", producer_id: PRODUCER });
+    expect(body).toMatchObject({ customer_name: "יוסי", phone, producer_id: PRODUCER });
     expect(body).not.toHaveProperty("code");
     expect(body).not.toHaveProperty("repeat_weekly");
     // The token goes to the tab in memory, never into the address bar.
@@ -98,6 +105,7 @@ describe("OrderSheet when the owner adds an order", () => {
   it("the plain preview still sends nothing (control)", async () => {
     sheet({ manual: false });
     expect(screen.getByTestId("order-sheet-send")).toHaveTextContent(t.preview_send);
+    expect(screen.getByTestId("order-sheet-refund")).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 700));
     expect(api.post).not.toHaveBeenCalled();
   });

@@ -5,12 +5,13 @@ Purpose:  The menu reader's rows (what the owner reviews) and the publish body
           (what the owner approved). MEH-3430.
 Does NOT: validate a product's fields itself — MenuProductIn IS ProductCreate,
           the same validator as the owner's own "add product" form, narrowed
-          to the five fields the review screen sends.
+          to the fields the review screen sends.
 Related:  app/routers/menu_import.py · app/services/menu_reader.py ·
           app/limits.py MAX_PRODUCTS
 History:  MEH-3430 (creation; review: publish accepts only the menu fields);
           MEH-3478 (a row's menu heading rides along as `section`);
-          MEH-4554 (a product's sizes ride along as `variants`)
+          MEH-4554 (a product's sizes ride along as `variants`);
+          MEH-4590 (diet labels written on the menu)
 """
 
 from decimal import Decimal
@@ -31,6 +32,11 @@ from app.schemas.catalog import ProductCreate
 from app.models.product_orders import PriceUnit  # MEH-2936: one definition
 
 UncertainField = Literal["name", "description", "price", "unit"]
+# MEH-4590: a diet label written on the menu; the review screen sends the
+# owner's kept ones as the product's is_<label> flags.
+DietLabel = Literal[
+    "vegan", "vegetarian", "gluten_free", "lactose_free", "no_added_sugar"
+]
 
 
 class MenuSize(BaseModel):
@@ -65,6 +71,7 @@ class MenuRow(BaseModel):
     # MEH-4554: two or more sizes, each with its own price («מארז 6 יח' 50,
     # מארז 8 יח' 60»). Empty = one price, as before.
     variants: list[MenuSize] = Field(default_factory=list)
+    diet: list[DietLabel] = Field(default_factory=list)
 
 
 class MenuReadOut(BaseModel):
@@ -72,7 +79,7 @@ class MenuReadOut(BaseModel):
 
 
 # What the review screen sends. Everything else ProductCreate knows (photo,
-# ingredients, allergens, diet flags, the legacy price text) is refused, not
+# ingredients, allergens, low-carb, the legacy price text) is refused, not
 # ignored: a photo would skip the MEH-3247 ownership check and ingredients
 # the batch text check, and a silent drop would hide that from the caller.
 MENU_FIELDS = frozenset(
@@ -84,6 +91,12 @@ MENU_FIELDS = frozenset(
         "price_unit",
         "section",
         "variants",
+        # MEH-4590: the diet labels the reader offered and the owner kept.
+        "is_vegan",
+        "is_vegetarian",
+        "is_gluten_free",
+        "is_lactose_free",
+        "is_no_added_sugar",
     }
 )
 

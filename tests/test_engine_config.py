@@ -8,6 +8,7 @@ These tests pin the env-parsing contract and the Postgres-vs-SQLite kwargs
 split — no live DB needed (create_engine is lazy; we only inspect the kwargs
 builder + the int parser). Safety-net suite untouched.
 """
+
 from app.database import (
     DB_MAX_OVERFLOW,
     DB_POOL_RECYCLE,
@@ -74,7 +75,10 @@ def test_engine_kwargs_postgres_applies_pool():
     assert kw["pool_recycle"] == DB_POOL_RECYCLE
     assert kw["connect_args"] == {
         "connect_timeout": 10,
-        "options": "-c statement_timeout=15000 -c timezone=UTC",
+        "options": (
+            "-c statement_timeout=15000 -c timezone=UTC"
+            " -c idle_in_transaction_session_timeout=600000"
+        ),
     }
 
 

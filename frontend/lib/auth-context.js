@@ -36,6 +36,7 @@ import {
   seedCityFromProfile,
 } from "./use-user-city";
 import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
+import { clearOrderAgainHint } from "./order-again-hint";
 
 const AuthContext = createContext(null);
 
@@ -127,6 +128,7 @@ export function AuthProvider({ children }) {
           if (status === 401 || status === 403) {
             localStorage.removeItem("token");
             localStorage.removeItem("user");
+            clearOrderAgainHint();
           } else {
             publish(() => setAuthUnreachable(true));
           }
@@ -157,6 +159,7 @@ export function AuthProvider({ children }) {
   // setUser/resetFavoritesCache/showToast are all stable refs — empty deps is correct.
   useEffect(() => {
     const handle = () => {
+      clearOrderAgainHint();
       resetFavoritesCache();
       resetSavedCache();
       resetRestockRequests();
@@ -197,6 +200,8 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   const afterLogin = async (me) => {
+    // The previous browser hint cannot follow a newly published identity.
+    clearOrderAgainHint();
     setUser(me);
     ensureFavoritesLoaded();
     await replayPostLoginAction(t);
@@ -224,6 +229,7 @@ export function AuthProvider({ children }) {
       session = res.data;
     }
     setPasskeyTicket(null);
+    clearOrderAgainHint();
     localStorage.setItem("token", session.access_token);
     const me = await api.get("/auth/me");
     return afterLogin(me.data);
@@ -282,6 +288,7 @@ export function AuthProvider({ children }) {
     await api.post("/auth/me/delete", body);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    clearOrderAgainHint();
     // MEH-2915: same reasoning as logout below, and more plainly so — an
     // account that has just been deleted must not leave an unfinished
     // registration draft behind on the device.
@@ -298,6 +305,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    clearOrderAgainHint();
     // MEH-2915: an unfinished registration draft belongs to the session that
     // was signing out, not to whoever uses the device next — the resume
     // banner would otherwise offer one person's fill back to another.

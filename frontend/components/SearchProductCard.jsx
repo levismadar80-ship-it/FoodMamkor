@@ -35,12 +35,17 @@ const THUMB_PX = 160;
  * One more of `key` in the cart `producerId` keeps in this browser.
  * @param {string} producerId
  * @param {string} key
- * @returns {boolean} false when the cart is full (lib/order-cart.js
- *   MAX_LINES, MAX_QTY_PER_ITEM) and stayed as it was
+ * @returns {"added" | "full" | "not_saved"} "full" when the cart is full
+ *   (lib/order-cart.js MAX_LINES, MAX_QTY_PER_ITEM) and stayed as it was
  */
 function addOne(producerId, key) {
-  const had = readSavedCart(producerId)?.[key] ?? 0;
-  return (addToSavedCart(producerId, key)[key] ?? 0) > had;
+  const readQuantity = () => readSavedCart(producerId)?.[key] ?? 0;
+  const had = readQuantity();
+  const next = addToSavedCart(producerId, key)[key] ?? 0;
+  if (next <= had) return "full";
+  // The storage helper can return updated picks even when its write fails.
+  // A search-page add must actually be readable from the cart on the next page.
+  return readQuantity() >= next ? "added" : "not_saved";
 }
 
 /** The card's body: photo, name, business, price. */
@@ -70,6 +75,7 @@ function CardBody({ card }) {
 export default function SearchProductCard({ card, demo = false, demoAddedText = "" }) {
   const t = useTranslations("producers.product_results");
   const tCart = useTranslations("cart");
+  const tError = useTranslations("error");
   const [added, setAdded] = useState(0);
   const href = producerPath({ slug: card.producer_slug, id: card.producer_id }) || "/producers";
   const onAdd = () => {
@@ -79,10 +85,11 @@ export default function SearchProductCard({ card, demo = false, demoAddedText = 
       showToast.success(demoAddedText);
       return;
     }
-    if (!addOne(String(card.producer_id), String(card.id))) {
-      showToast.info(t("cart_full", { business: card.producer_name }), {
-        action: { label: t("to_cart"), href },
-      });
+    const result = addOne(String(card.producer_id), String(card.id));
+    if (result !== "added") {
+      const action = { label: t("to_cart"), href };
+      if (result === "not_saved") showToast.error(tError("generic"), { action });
+      else showToast.info(t("cart_full", { business: card.producer_name }), { action });
       return;
     }
     setAdded((n) => n + 1);

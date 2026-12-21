@@ -1,11 +1,4 @@
 // @ts-check
-import { getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
-import { API_URL } from "@/lib/env";
-import { serverFetch } from "@/lib/server-fetch";
-import { optimizeCloudinary } from "@/lib/cloudinary";
-import { producerPath } from "@/lib/producer-path";
-
 /**
  * Module:   RecentBusinesses
  * Purpose:  On /join, the logos of the businesses that joined last, each a
@@ -23,6 +16,13 @@ import { producerPath } from "@/lib/producer-path";
  *           (fetchFirstPaint, the same fail-soft read)
  * History:  MEH-4619 (creation, 21/12/2026).
  */
+
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { API_URL } from "@/lib/env";
+import { serverFetch } from "@/lib/server-fetch";
+import { optimizeCloudinary } from "@/lib/cloudinary";
+import { producerPath } from "@/lib/producer-path";
 
 export const RECENT_MAX = 6;
 // Fewer than 3 logos under a plural «בתי עסק» heading reads as an empty shop (cold read 21/12).

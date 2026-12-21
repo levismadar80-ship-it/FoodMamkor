@@ -43,6 +43,8 @@ import SearchTermsCard from "@/components/producer/SearchTermsCard";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
 import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
+import PagePayoffsCard from "@/components/producer/PagePayoffsCard";
+import BusyTimesCard from "@/components/producer/BusyTimesCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -214,6 +216,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
     agent_appearances,
     search_terms,
     agent_gaps,
+    page_payoffs,
+    busy_times,
     // AI-visibility test: null for every business not in the test → hidden.
     ai_visibility,
     // Absent on an older payload → the line stays hidden.
@@ -308,7 +312,9 @@ function DeepAnalyticsSection({ analytics, profile }) {
         visibility={ai_visibility}
         gapsCardShown={shownGapKeys(agent_gaps).length > 0}
       />
+      <PagePayoffsCard payoffs={page_payoffs} />
       <SearchTermsCard terms={search_terms} />
+      <BusyTimesCard busy={busy_times} />
 
       {/* Row 2: static cards (followers, reviews) */}
       <div className={METRIC_GROUP + " grid-cols-2"} data-testid="insights-audience">
@@ -317,7 +323,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
           corner="rounded-s-lg"
           icon={Leaf}
           value={follower_count}
-          sub={t("simple_cards.followers_sub_template", { count: new_followers_this_week })}
+          sub={signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week }))}
           // MEH-1101: 0 followers rendered "0 · 0+ השבוע" — a double-zero that
           // reads as failure. Replace with a share invitation; the share text
           // links to the public page when one exists (approved + slug).
@@ -367,7 +373,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="bg-surface border border-border rounded-lg p-5">
           <h2 className="font-headline-md text-lg font-bold mb-3">
             {t("views_chart_title")}
@@ -528,6 +534,23 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
       </p>
       <PeriodChange current={windows?.[period]} previous={previous} period={period} />
     </div>
+  );
+}
+
+/**
+ * «+0 השבוע»: in an RTL line a leading «+» has no number before it to bind to,
+ * so it drew on the wrong side («0+ השבוע»). The signed number is an LTR
+ * isolate; the words around it stay RTL (design sweep 21/12, finding 22).
+ * @param {string} text
+ */
+function signedSub(text) {
+  const m = /^[+−-][\d,.]+/.exec(text);
+  if (!m) return text;
+  return (
+    <>
+      <bdi dir="ltr">{m[0]}</bdi>
+      {text.slice(m[0].length)}
+    </>
   );
 }
 
