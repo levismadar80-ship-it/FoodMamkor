@@ -136,13 +136,14 @@ export default function MapPickedCardExtras({ producer, location = null }) {
 
 /**
  * The WhatsApp / call button and the heart, as icon + word columns for the
- * card's one action row (MapPickupPointPanel renders them after Waze / Google
- * Maps). The link's name is its word («וואטסאפ», «התקשרו»); the longer
- * «שליחת הודעה בוואטסאפ ל…» stays as its tooltip.
- * Returns a fragment: the row owns the layout.
- * @param {{ producer: any }} props
+ * card's one action row. The link's name is its word («וואטסאפ», «התקשרו»);
+ * the longer «שליחת הודעה בוואטסאפ ל…» stays as its tooltip.
+ * `part` (Sapir 21/12, contact first and the heart last, Waze / Google Maps
+ * between them): "contact" = only the WhatsApp / call link, "save" = only the
+ * heart, "all" = both. Returns a fragment: the row owns the layout.
+ * @param {{ producer: any, part?: "contact" | "save" | "all" }} props
  */
-export function MapPickedCardActions({ producer }) {
+export function MapPickedCardActions({ producer, part = "all" }) {
   const t = useTranslations();
   const tc = useTranslations("map.producer_card");
   const tw = useTranslations("producer.detail.contact_card.aria");
@@ -153,7 +154,7 @@ export function MapPickedCardActions({ producer }) {
   const isOwner = Boolean(user && user.producer_id === producer.id);
   return (
     <>
-      {href && (
+      {href && part !== "save" && (
         <ExternalLink
           href={href}
           newTab={contact === "whatsapp"}
@@ -172,7 +173,7 @@ export function MapPickedCardActions({ producer }) {
           <span className={ACTION_TILE_LABEL}>{tw(contact)}</span>
         </ExternalLink>
       )}
-      {!isOwner && (
+      {!isOwner && part !== "contact" && (
         <span data-testid="map-picked-heart" className="contents">
           <FavoriteButton producerId={producer.id} producerName={producer.name || ""} variant="action" />
         </span>

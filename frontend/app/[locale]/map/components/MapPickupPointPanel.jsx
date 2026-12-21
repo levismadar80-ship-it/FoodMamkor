@@ -16,8 +16,8 @@
  *           or decide when it is shown (MobileSheetSelectedCard.jsx). Does not
  *           compute the days or the next date (components/PickupSchedule.jsx),
  *           or build a nav URL (lib/nav-links.js). The WhatsApp / call button
- *           and the heart come in as `actions` (MapPickedCardActions in
- *           MapPickedCardExtras.jsx, MEH-4622).
+ *           comes in as `lead` and the heart as `actions` (MapPickedCardActions
+ *           in MapPickedCardExtras.jsx, MEH-4622).
  * States:   no tapped location (picked from the list) → the business's first
  *           non-secondary point, else its first point; no usable point → only
  *           the actions. An approximate point → no nav links (its pin is not
@@ -63,11 +63,12 @@ export function panelPoint(producer, location) {
 }
 
 /**
- * @param {{ producer: any, location: any, actions?: import("react").ReactNode }} props
- * `actions`: the WhatsApp / call button and the heart (MapPickedCardActions),
- * placed in the same row as the nav icons.
+ * @param {{ producer: any, location: any, lead?: import("react").ReactNode, actions?: import("react").ReactNode }} props
+ * `lead`: the WhatsApp / call button, first in the row (Sapir 21/12: most
+ * businesses work by order or delivery, so contact comes before the way there).
+ * `actions`: the heart, last in the row, after the nav icons.
  */
-export default function MapPickupPointPanel({ producer, location, actions = null }) {
+export default function MapPickupPointPanel({ producer, location, lead = null, actions = null }) {
   const tMini = useTranslations("map.mini");
   const point = panelPoint(producer, location);
   // Pickup details only for a pickup pin she actually tapped.
@@ -78,7 +79,7 @@ export default function MapPickupPointPanel({ producer, location, actions = null
   const hours = pickup ? location.opening_hours || "" : "";
   // MEH-4195: the invite shows as its own link, not inside the note's text.
   const note = pickup ? pickupNoteText(location.pickup_note, location.pickup_group_url) : "";
-  if (!pickup && !navLinks && !actions) return null;
+  if (!pickup && !navLinks && !lead && !actions) return null;
   return (
     <div className="border-t border-border pt-3" data-testid="map-pickup-panel">
       {pickup && (
@@ -99,8 +100,9 @@ export default function MapPickupPointPanel({ producer, location, actions = null
           Maps, Apple Maps and Airbnb do; the nav span is `contents` so its
           two links share the row with the rest. The link's name is its word;
           the longer «פתיחה ב-Waze» stays as the tooltip. */}
-      {(navLinks || actions) && (
+      {(navLinks || lead || actions) && (
       <div className="flex items-start gap-1 px-2 pb-3" data-testid="map-picked-actions">
+        {lead}
         {navLinks && (
           <span className="contents" data-testid="map-pickup-nav">
             <ExternalLink href={navLinks.waze} newTab title={tMini("open_in_waze_aria")} className={ACTION_TILE}>

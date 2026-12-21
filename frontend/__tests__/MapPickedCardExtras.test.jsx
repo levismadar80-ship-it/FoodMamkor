@@ -157,6 +157,24 @@ describe("MapPickedCardExtras", () => {
     expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
   });
 
+  it("Sapir 21/12: part splits the contact (first column) from the heart (last)", () => {
+    vi.setSystemTime(at("10:00"));
+    const p = { ...base, phone: "050-1234567", primary_contact_method: "whatsapp" };
+    const wrap = (part) =>
+      render(
+        <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+          <MapPickedCardActions producer={p} part={part} />
+        </NextIntlClientProvider>,
+      );
+    const { unmount } = wrap("contact");
+    expect(screen.getByTestId("map-picked-contact-whatsapp")).toBeTruthy();
+    expect(screen.queryByTestId("map-picked-heart")).toBeNull();
+    unmount();
+    wrap("save");
+    expect(screen.queryByTestId("map-picked-contact-whatsapp")).toBeNull();
+    expect(screen.getByTestId("map-picked-heart")).toBeTruthy();
+  });
+
   it("Sapir 20/12: no open line and no offers → no extras row at all (the heart lives in the action row)", () => {
     vi.setSystemTime(at("10:00"));
     show({ id: "p2", name: "בלי שעות", phone: "050-1234567", primary_contact_method: "whatsapp" });

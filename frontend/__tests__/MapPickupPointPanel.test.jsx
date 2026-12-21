@@ -18,7 +18,7 @@ vi.mock("@/i18n/navigation", () => ({
 // own test (MapPickedCardExtras.test.jsx); here it is out of the way.
 vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({
   default: () => null,
-  MapPickedCardActions: () => <span data-testid="actions-stub">♡</span>,
+  MapPickedCardActions: ({ part }) => <span data-testid={`actions-stub-${part}`}>{part}</span>,
 }));
 
 vi.mock("@/components/MapProducerCard", () => ({
@@ -152,7 +152,10 @@ describe("MapPickupPointPanel", () => {
     // The way to the business page is the card's own chevron and the tap on a
     // picked card (MapProducerCard, mocked here; MapProducerCard.test.jsx).
     expect(row.contains(screen.getByTestId("map-pickup-nav"))).toBe(true);
-    expect(row.contains(screen.getByTestId("actions-stub"))).toBe(true);
+    // Sapir 21/12: contact first, then Waze / Google Maps, the heart last.
+    const order = [...row.querySelectorAll("[data-testid^=actions-stub], [data-testid=map-pickup-nav] a")]
+      .map((el) => el.dataset.testid ?? el.textContent);
+    expect(order).toEqual(["actions-stub-contact", "Waze", "מפות Google", "actions-stub-save"]);
     // Sapir 21/12: a word under each icon (Google Maps / Apple Maps style).
     // The word is the link's name; the longer «פתיחה ב-…» is its tooltip.
     const links = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")];
