@@ -36,7 +36,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-29 workflows · 27 פעילים · 2 כבויים ב-GitHub · 11 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
+30 workflows · 28 פעילים · 2 כבויים ב-GitHub · 12 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -84,6 +84,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
+| `cancel-closed-pr-runs.yml` | Cancel runs of a closed PR | כש-PR נסגר או ממוזג, מבטל את הריצות שלו שעדיין ממתינות או רצות (רק אירועי pull_request של הענף שלו). | PR (closed) | 1 | לא | לא | קפטן המיזוג | פעיל |
 | `pr-reconcile.yml` | PR reconcile (Linear) | השוואה שבועית בין PRs לכרטיסי Linear (dry-run). | תזמון `0 6 * * 0` UTC<br>ידני | 1 | לא | לא | thread תחזוקה | פעיל |
 | `stale-pr-runs.yml` | Reclaim stale PR checks | מבטל בדיקות ישנות שממתינות בתור אחרי מיזוג, החלפת גרסה או מעבר לטיוטה. הפעלה ידנית מציגה דוח בלבד. | תזמון `23 * * * *` UTC<br>ידני | 1 | לא | לא | צוות הפיתוח | פעיל |
 | `stale.yml` | Stale PR sweep | מסמן PR שלא זז 7 ימים, וסוגר אחרי 7 נוספים. | תזמון `0 6 * * *` UTC<br>ידני | 1 | — | לא | — | פעיל |
@@ -120,14 +121,14 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1653 (57%) · L1 995 (35%) · L2 224 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1657 (57%) · L1 996 (35%) · L2 224 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 105 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 109 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד |
 | L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1548 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 995 | `Backend tests (pytest)` | PR שנוגע ב-backend |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 996 | `Backend tests (pytest)` | PR שנוגע ב-backend |
 | L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 153 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
