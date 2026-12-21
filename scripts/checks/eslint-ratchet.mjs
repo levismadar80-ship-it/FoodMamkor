@@ -179,9 +179,18 @@ function serialize(rows) {
   return [...header, ...body].join("\n") + "\n";
 }
 
+// MEH-4764: CI passes ESLINT_CACHE_LOCATION on PR runs only (actions/cache keeps
+// it between runs). Content strategy: a file is re-linted when its bytes change,
+// and ESLint drops the whole cache when the config or plugin versions change.
+// Merge-queue batches and staging pushes leave it unset and lint everything.
+function cacheArgs() {
+  const loc = process.env.ESLINT_CACHE_LOCATION;
+  return loc ? ["--cache", "--cache-strategy", "content", "--cache-location", loc] : [];
+}
+
 function runEslint(targets) {
   try {
-    const stdout = execFileSync("npx", ["eslint", ...targets, "-f", "json"], {
+    const stdout = execFileSync("npx", ["eslint", ...cacheArgs(), ...targets, "-f", "json"], {
       cwd: FRONTEND_DIR,
       maxBuffer: MAX_BUFFER,
       stdio: ["ignore", "pipe", "inherit"],
