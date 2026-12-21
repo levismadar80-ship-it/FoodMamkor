@@ -17,9 +17,9 @@ import { hydrated } from "./_hydrated";
  *           and its preview image.
  */
 
-const QUESTION_COUNT = 10;
-const GAP_COUNT_ALL = 9;
-const STRENGTH_COUNT_ALL = 9;
+const QUESTION_COUNT = 11;
+const GAP_COUNT_ALL = 10;
+const STRENGTH_COUNT_ALL = 10;
 const PARTS = ["found", "order", "trust"];
 
 /** Answer every question with its first ("best") or last ("worst") option, `override` by question id. */
