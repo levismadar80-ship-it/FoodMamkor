@@ -11,7 +11,7 @@
  * "no order view while the business read is in flight".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -25,7 +25,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
 const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
-vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
+// MEH-2526: «קבלת עדכונים» under the business row reads useAuth; a guest here, the paint is what is tested.
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value, useAuth: () => ({ user: null }) }));
 
 import api from "@/lib/api";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
@@ -89,6 +90,8 @@ describe("the order page paints once (MEH-4111)", () => {
     await act(async () => hold.resolve({ data: business }));
     expect(screen.getByTestId("order-status")).toBeTruthy();
     expect(screen.getByTestId("order-business")).toBeTruthy();
+    // MEH-2526: the real page fills the slot — «קבלת עדכונים» is inside the block, in the same paint.
+    expect(within(screen.getByTestId("order-business")).getByTestId("order-business-updates")).toBeTruthy();
     expect(screen.queryByTestId("order-status-loading")).toBeNull();
   });
 

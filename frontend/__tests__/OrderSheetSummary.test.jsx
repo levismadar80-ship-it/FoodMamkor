@@ -6,7 +6,7 @@
 // estimate) · order-by (lead 0 / > 24 h / < 24 h) · days (1 day × 1 time /
 // 1 day × many / many days; «מועדים נוספים» closed / open).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -20,6 +20,7 @@ import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderByDeadline } from "@/lib/order-sheet";
 
 const t = he.producer.detail.order_sheet;
+const onStale = () => {};
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
 const slot = (start, end, over = {}) => ({ start, end, fulfilment: "pickup", alcohol_ok: true, ...over });
@@ -40,7 +41,7 @@ const MENU = {
 const QUOTE = { subtotal_agorot: 5600, delivery_fee_agorot: 0, total_agorot: 5600, has_estimate: false };
 
 function renderSheet({ menu = MENU, producer = { id: PRODUCER, name: "מאפיית רוח השדה" }, preview = false } = {}) {
-  const tree = <OrderSheet producer={producer} menu={menu} picks={{ [BREAD]: 2 }} onClose={vi.fn()} />;
+  const tree = <OrderSheet producer={producer} menu={menu} picks={{ [BREAD]: 2 }} onStale={onStale} onClose={vi.fn()} />;
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       {preview ? <PreviewModeProvider ownerOrderMenu>{tree}</PreviewModeProvider> : tree}
@@ -131,13 +132,16 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
   });
 
-  it("a business that confirms by itself says so before sending", async () => {
+  it("a business that confirms by itself says so only after the current fixed-price quote", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.auto_title + t.auto_after_send);
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
     pick("order-sheet-slot", FRI_10.start);
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.auto_title + t.auto_after_send);
+    const confirmation = screen.getByTestId("order-sheet-after-send");
+    expect(within(confirmation).getByText(t.auto_title)).toBeInTheDocument();
+    expect(within(confirmation).getByText(t.auto_after_send)).toBeInTheDocument();
   });
 
   it("a weighed order waits for the business even when it confirms by itself", async () => {
@@ -145,8 +149,80 @@ describe("OrderSheet summary (MEH-4004)", () => {
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
     pick("order-sheet-slot", FRI_10.start);
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
+    expect(screen.getByTestId("order-sheet-after-send")).toHaveTextContent(t.after_send);
   });
+
+  it("removes the prior auto note when the quote request changes and keeps it hidden if the new quote fails", async () => {
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({ data: QUOTE })
+      .mockRejectedValueOnce({ response: { status: 422, data: { detail: "אין משלוח לעיר הזאת" } } });
+    renderSheet({ menu: { ...MENU, auto_confirm: true } });
+    await screen.findByText(t.auto_after_send);
+
+    pick("order-sheet-fulfilment", "delivery");
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
+
+    expect(await screen.findByText("אין משלוח לעיר הזאת")).toBeInTheDocument();
+    expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
+    expect(screen.getByTestId("order-sheet-send")).toBeDisabled();
+  });
+
+  it.each([
+    ["fixed", false, t.auto_title + t.auto_after_send, null, t.send_total.replace("{total}", "61")],
+    ["weighed", true, t.after_send, null, t.send_total_estimate.replace("{total}", "61")],
+    ["rejected", null, null, "התמחור לא הצליח", t.send],
+  ])(
+    "keeps the old confirmation and price hidden when the identical pickup quote returns %s after delivery",
+    async (_outcome, hasEstimate, expectedText, expectedError, expectedSendLabel) => {
+      let finishDelivery;
+      let finishPickup;
+      let failPickup;
+      vi.mocked(api.post)
+        .mockResolvedValueOnce({ data: QUOTE })
+        .mockImplementationOnce(() => new Promise((resolve) => { finishDelivery = resolve; }))
+        .mockImplementationOnce(() => new Promise((resolve, reject) => {
+          finishPickup = resolve;
+          failPickup = reject;
+        }));
+      renderSheet({ menu: { ...MENU, auto_confirm: true } });
+      const confirmation = () => screen.queryByTestId("order-sheet-after-send");
+      expect(confirmation()).not.toBeInTheDocument();
+      pick("order-sheet-slot", FRI_10.start);
+      const send = screen.getByTestId("order-sheet-send");
+      await waitFor(() => expect(send).toBeEnabled());
+      expect(send).toHaveTextContent(/56\s*₪/);
+      await screen.findByText(t.auto_after_send);
+
+      pick("order-sheet-fulfilment", "delivery");
+      fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
+      await waitFor(() => expect(finishDelivery).toBeTypeOf("function"));
+      expect(confirmation()).not.toBeInTheDocument();
+
+      pick("order-sheet-fulfilment", "pickup");
+      pick("order-sheet-slot", FRI_10.start);
+      expect(send).toBeDisabled();
+      expect(send).not.toHaveTextContent(/56\s*₪/);
+      expect(confirmation()).not.toBeInTheDocument();
+      await waitFor(() => expect(finishPickup).toBeTypeOf("function"));
+      expect(api.post.mock.calls[2][1]).toEqual(api.post.mock.calls[0][1]);
+      // A slower delivery response must not fill the now-current pickup footer.
+      await act(async () => finishDelivery({ data: { ...QUOTE, total_agorot: 8600, has_estimate: true } }));
+      expect(send).toBeDisabled();
+      expect(send).not.toHaveTextContent(/86\s*₪/);
+      expect(confirmation()).not.toBeInTheDocument();
+
+      await act(async () => {
+        if (expectedError) failPickup({ response: { status: 422, data: { detail: expectedError } } });
+        else finishPickup({ data: { ...QUOTE, subtotal_agorot: 6100, total_agorot: 6100, has_estimate: hasEstimate } });
+      });
+      expect(send).toHaveProperty("disabled", expectedError !== null);
+      expect(send.textContent).toBe(expectedSendLabel);
+      expect(confirmation()?.textContent ?? null).toBe(expectedText);
+      expect(screen.queryByText("התמחור לא הצליח")?.textContent ?? null).toBe(expectedError);
+    },
+  );
 
   it("pickup: the total line alone, no products or delivery line (Baymard 20/12)", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });

@@ -134,7 +134,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
 
   // ── MEH-1753 ─────────────────────────────────────────────────────────────
 
-  it("BADGE_CONFIG carries all twenty badges (guards a shrinking scan)", () => {
+  it("BADGE_CONFIG carries all twenty-two badges (guards a shrinking scan)", () => {
     // A COUNT, not a list of names: the loop above is satisfied by an empty
     // BADGE_CONFIG, so without this a deleted entry would leave the contract
     // reporting a clean pass over ten.
@@ -142,7 +142,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
     // MEH-2693: 13 → 14 (reservist_owned).
     // MEH-2716: 14 → 15 (rescue_saving).
     // MEH-4159: 15 → 20 (three certificate badges + two «בעונה»).
-    expect(Object.keys(BADGE_CONFIG)).toHaveLength(20);
+    expect(Object.keys(BADGE_CONFIG)).toHaveLength(22);
   });
 
   it("every badge that is also a filter axis agrees with it on scope + evidence", () => {
@@ -233,6 +233,20 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
         key: "in_season_oil",
         label: "בעונה",
         tooltip: "עכשיו העונה של שמן זית. כדאי לשאול את בית העסק מה יש כרגע.",
+        color: "muted",
+        aboutHref: null,
+      },
+      in_season_fruit: {
+        key: "in_season_fruit",
+        label: "בעונה",
+        tooltip: "חלק מהפירות כאן בעונה עכשיו. כדאי לשאול את בית העסק מה יש כרגע.",
+        color: "muted",
+        aboutHref: null,
+      },
+      in_season_veg: {
+        key: "in_season_veg",
+        label: "בעונה",
+        tooltip: "חלק מהירקות כאן בעונה עכשיו. כדאי לשאול את בית העסק מה יש כרגע.",
         color: "muted",
         aboutHref: null,
       },

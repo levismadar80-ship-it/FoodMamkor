@@ -108,6 +108,30 @@ describe("SearchProductRow", () => {
     expect(add.textContent).toContain("בעגלה: 2");
   });
 
+  it("does not report an added item when browser storage cannot save it", async () => {
+    renderRow([card()]);
+    const add = await screen.findByTestId("search-product-add");
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+      throw new DOMException("Test storage quota", "QuotaExceededError");
+    });
+    try {
+      fireEvent.click(add);
+      expect(storedCart(FARM)).toBeNull();
+      expect(showToast.success).not.toHaveBeenCalled();
+      expect(showToast.info).not.toHaveBeenCalled();
+      expect(showToast.error).toHaveBeenCalledWith(he.error.generic, {
+        action: { label: T.to_cart, href: "/havat-hagdi" },
+      });
+      expect(add).toHaveTextContent(T.add);
+
+      fireEvent.click(add);
+      expect(storedCart(FARM).picks).toEqual({ [card().id]: 1 });
+      expect(showToast.success).toHaveBeenCalledTimes(1);
+    } finally {
+      write.mockRestore();
+    }
+  });
+
   it("keeps what was already in the business's cart", async () => {
     localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify({ picks: { other: 3 }, at: Date.now() }));
     renderRow([card()]);

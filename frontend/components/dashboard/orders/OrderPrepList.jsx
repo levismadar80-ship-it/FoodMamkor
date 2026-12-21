@@ -110,12 +110,17 @@ export default function OrderPrepList({ orders, onChanged }) {
       live = false;
     };
   }, [orders, attempt]);
-  // A failed read says so: an empty box would read as «nothing to prepare».
-  if (failed) return <PrepFailed onRetry={() => setAttempt((n) => n + 1)} />;
   const soldOutBox = (
     <div aria-live="polite">
       {soldOut && <SoldOutResult done={soldOut} onClose={() => setSoldOut(null)} />}
     </div>
+  );
+  // A failed refresh hides stale prep rows, not a completed sold-out receipt.
+  if (failed) return (
+    <>
+      <PrepFailed onRetry={() => setAttempt((n) => n + 1)} />
+      {soldOut && soldOutBox}
+    </>
   );
   if (!days || days.length === 0) return soldOut ? soldOutBox : null;
   const day = days.find((d) => d.day === picked) ?? days[0];

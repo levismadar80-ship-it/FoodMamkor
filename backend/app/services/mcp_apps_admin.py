@@ -48,9 +48,9 @@ LABEL_KEYS = {
     "missing_upcoming_event": f"{_MISSING}.upcoming_event",
 }
 LABELS: dict[str, str] = {
-    "pending_title": "{count} פריטים ממתינים לאישור",
+    "pending_title": "{count, plural, one {פריט אחד ממתין לאישור} two {שני פריטים ממתינים לאישור} other {{count} פריטים ממתינים לאישור}}",
     "empty": "אין בקשות ממתינות",
-    "waiting": "ממתין {days} ימי עסקים",
+    "waiting": "ממתין {days, plural, one {יום עסקים אחד} two {שני ימי עסקים} other {{days} ימי עסקים}}",
     "duplicate": "כפילות?",
     "no_owner": "בלי בעלים",
     "organizer": "מארגן",

@@ -567,6 +567,17 @@ html[data-from-map] [data-map-replaces-back] [data-history-back-only] {
     display: none;
   }
 }
+/* MEH-4711: a fast scroll on a slow backend reaches the /producers footer
+   before the next page lands. The scroll anchor was <main> or a box in it,
+   whose top never moves, so the footer jumped out of view (CLS 0.42). With
+   <main> and its subtree out of anchor selection the footer is the anchor and
+   stays put. The mark lasts the whole infinite mode, not only while pages
+   remain: dropping it with the last page let <main> anchor that change. */
+@supports selector(:has(*)) {
+  main:has([data-footer-anchor]) {
+    overflow-anchor: none;
+  }
+}
 /* MEH-4112: the same for what follows a page that loads in the browser.
    [data-after-page] marks the dashboard's slim footer and its phone «התנתקות»
    row; the dashboard's own loaders carry data-route-loader. On a reload the

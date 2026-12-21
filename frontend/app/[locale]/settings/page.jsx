@@ -31,6 +31,7 @@ import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
+import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
 import PageTitle from "@/components/ui/PageTitle";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
@@ -154,7 +155,12 @@ function SettingsPageBody() {
         ]}
       />
 
-      {tab === "profile" && <ProfileTab />}
+      {tab === "profile" && (
+        <div className="space-y-6">
+          <ProfileTab />
+          <CartReminderSetting />
+        </div>
+      )}
       {tab === "security" && <SecurityTab />}
     </div>
   );

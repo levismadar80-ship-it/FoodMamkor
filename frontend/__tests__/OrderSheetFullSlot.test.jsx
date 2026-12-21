@@ -2,7 +2,7 @@
 // as «מלא», and a tap on it offers the nearest open times (OpenTable's
 // pattern). Before, a full slot simply vanished from the sheet.
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -12,7 +12,7 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import OrderSheet from "@/components/public/OrderSheet";
 import OrderSheetFullSlot, { nearestOpen } from "@/components/public/OrderSheetFullSlot";
-import { withFull } from "@/components/public/OrderSheetSlots";
+import { SlotChoice, withFull } from "@/components/public/OrderSheetSlots";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -170,5 +170,38 @@ describe("full times: review follow-ups (#6640)", () => {
   it("day mode: the one open day is still picked for her beside a full one", () => {
     renderSheet({ ...menu([D2_08], [D1_08]), time_mode: "day" });
     expect(radios("order-sheet-day").some((b) => b.getAttribute("aria-checked") === "true")).toBe(true);
+  });
+});
+
+describe("the open order sheet's Israel day clock", () => {
+  it("updates the relative label at midnight without changing the chosen slot", () => {
+    const first = "2027-01-01T10:00:00Z";
+    const second = "2027-01-02T10:00:00Z";
+    const onChange = vi.fn();
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-12-31T21:59:30Z"));
+    const view = render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <SlotChoice slots={[slot(first), slot(second)]} value={first} onChange={onChange} onOtherTime={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+    try {
+      const jan1 = () => byValue("order-sheet-day", "2027-01-01");
+      expect(jan1()).toHaveTextContent(he.opening_hours.tomorrow);
+      expect(jan1()).toHaveAttribute("aria-checked", "true");
+
+      act(() => {
+        vi.advanceTimersByTime(90_000);
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      expect(jan1()).toHaveTextContent(he.opening_hours.today);
+      expect(jan1()).not.toHaveTextContent(he.opening_hours.tomorrow);
+      expect(jan1()).toHaveAttribute("aria-checked", "true");
+      expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      vi.useRealTimers();
+    }
   });
 });

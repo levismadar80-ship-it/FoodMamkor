@@ -34,6 +34,7 @@ import logging
 import time
 import uuid
 
+from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
 from app.config import settings
 from app.services.image_mirror import schedule_mirror  # MEH-4190
 
@@ -84,13 +85,10 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
                         MAX_AVATAR_BYTES,
                     )
                     return None
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
+        configure_cloudinary()
         result = cloudinary.uploader.upload(
             bytes(contents),
+            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
             folder="mehamakor/avatars",
             public_id=uuid.uuid4().hex,
             resource_type="image",

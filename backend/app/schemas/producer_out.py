@@ -222,6 +222,14 @@ class ProducerListOut(BaseModel):
     # Public order links also let the discovery card identify the business website.
     website: str | None = None
     external_order_form: str | None = None
+    # Sapir 21/12 (MEH-4622): the /map picked card shows the business's main
+    # channel, whatever it chose, so every public channel link rides the list
+    # (all three were already public on the business page, ProducerDetailOut).
+    instagram: str | None = None
+    # MEH-296: extra contact channels (mirror website; owner-editable).
+    facebook: str | None = None
+    # MEH-4564: table-booking link (contact channel "reservation").
+    reservation_url: str | None = None
     # MEH-18: manual "מומלץ" editorial pick.
     is_recommended: bool = False
     # MEH-18: computed-at-serialization fields — none of these are real
@@ -533,12 +541,8 @@ class ProducerDetailOut(ProducerListOut):
     # MEH-3339: shown as one text line; no CTA reads these.
     secondary_phone: str | None = None
     secondary_phone_label: str | None = None
-    instagram: str | None = None
+    # instagram, facebook, reservation_url: on ProducerListOut since 21/12.
     whatsapp_group: str | None = None
-    # MEH-296: extra contact channels (mirror website; owner-editable).
-    facebook: str | None = None
-    # MEH-4564: table-booking link (contact channel "reservation").
-    reservation_url: str | None = None
     # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
     # true so a row written before the column existed (or any client reading an
     # older payload) keeps the CTA rather than silently losing it -- the failure

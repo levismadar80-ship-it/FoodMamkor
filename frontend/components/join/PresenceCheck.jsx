@@ -4,7 +4,7 @@
 /**
  * Module:   PresenceCheck
  * Purpose:  The free presence check on /join/check (MEH-4407): an intro, then
- *           ten tap questions one per screen, then the result
+ *           eleven tap questions one per screen, then the result
  *           (PresenceResult). Everything stays in the browser.
  * Touches:  PostHog only (`presence_check_completed`, through trackEvent,
  *           which sends nothing without cookie consent).
@@ -45,6 +45,7 @@ function Intro({ onStart }) {
     <div className="text-center" data-testid="presence-intro">
       <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
       <PageTitle kind="hero" className="mb-4 text-balance">{t("h1")}</PageTitle>
+      <p className="mx-auto mb-4 max-w-xl leading-relaxed text-text/85" data-testid="presence-why">{t("why")}</p>
       <p className="mx-auto mb-8 max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
       <Button size="lg" onClick={onStart} data-testid="presence-start">{t("start")}</Button>
     </div>

@@ -56,6 +56,12 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=Staging health
       - check-success=@github-actions/Repo guards
+      # MEH-4467 (Sapir 21/12/2026): a PR that changes a workflow or a local
+      # action needs `Workflow lint` (actionlint + zizmor, new findings only).
+      # Agents push those changes as ordinary PRs; this is their gate.
+      - or:
+          - '-files~=^\.github/(workflows|actions)/'
+          - check-success=Workflow lint
       # MEH-3816 follow-up (20/12/2026, Sapir «מאשרת הכל»): PR #6413 merged a broken map
       # card that only its author had looked at. Both statuses come from
       # .github/workflows/pr-screenshots.yml (piloted on every ready PR since
