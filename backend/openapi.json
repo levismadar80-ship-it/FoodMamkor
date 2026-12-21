@@ -15485,6 +15485,32 @@
         "title": "OwnedMergeRequest",
         "type": "object"
       },
+      "OwnerChange": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "confirm_token": {
+            "maxLength": 200,
+            "title": "Confirm Token",
+            "type": "string"
+          },
+          "tool": {
+            "maxLength": 64,
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "arguments",
+          "confirm_token"
+        ],
+        "title": "OwnerChange",
+        "type": "object"
+      },
       "OwnerChatRequest": {
         "properties": {
           "locale": {
@@ -15542,6 +15568,16 @@
             ],
             "title": "Action"
           },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "draft": {
             "anyOf": [
               {
@@ -15586,6 +15622,59 @@
           "reply"
         ],
         "title": "OwnerChatResponse",
+        "type": "object"
+      },
+      "OwnerConfirmRequest": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "confirm_token": {
+            "maxLength": 200,
+            "title": "Confirm Token",
+            "type": "string"
+          },
+          "locale": {
+            "default": "he",
+            "enum": [
+              "he",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "tool": {
+            "maxLength": 64,
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "arguments",
+          "confirm_token"
+        ],
+        "title": "OwnerConfirmRequest",
+        "type": "object"
+      },
+      "OwnerConfirmResponse": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reply": {
+            "title": "Reply",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "reply"
+        ],
+        "title": "OwnerConfirmResponse",
         "type": "object"
       },
       "OwnerDetachIn": {
@@ -45445,6 +45534,53 @@
           }
         ],
         "summary": "Owner Chat",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/chat/owner/confirm": {
+      "post": {
+        "description": "Her button under a change the assistant prepared (MEH-2109): the tool\nruns again with confirm=true and the preview's token, and re-checks it all\n(the same rules as the dashboard's own routes).",
+        "operationId": "owner_chat_confirm_chat_owner_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerConfirmResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Owner Chat Confirm",
         "tags": [
           "chat"
         ]

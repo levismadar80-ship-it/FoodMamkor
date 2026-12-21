@@ -11759,6 +11759,36 @@
       "followers": "Followers",
       "whats_new": "What's new"
     },
+    "change": {
+      "apply": "Apply change",
+      "dropped": "The change was not saved. Your page stays as it was.",
+      "tools": {
+        "update_page_details": "Update payment and delivery on the page",
+        "set_availability": "Update availability for orders",
+        "update_product": "Update a product",
+        "create_product": "Add a product",
+        "update_business_profile": "Update business and contact details",
+        "delete_product": "Delete a product",
+        "update_opening_hours": "Update opening hours",
+        "create_event": "Add an event",
+        "update_event": "Update an event",
+        "create_workshop": "Add a workshop",
+        "update_workshop": "Update a workshop",
+        "create_group_buy": "Open a group buy",
+        "set_group_buy_status": "Cancel a group buy or mark it fulfilled",
+        "create_rescue_bag": "Add a surprise bag",
+        "cancel_rescue_bag": "Cancel a surprise bag and its reservations",
+        "create_recipe": "Add a recipe",
+        "update_recipe": "Update a recipe",
+        "delete_recipe": "Delete a recipe",
+        "reply_to_review": "Reply to a review",
+        "update_order_settings": "Update how orders are received",
+        "confirm_order": "Confirm a customer's order",
+        "decline_order": "Decline a customer's order",
+        "propose_order_change": "Send a change proposal to the customer",
+        "other": "A change to your page details"
+      }
+    },
     "done": {
       "fields": "The details were saved to your page.",
       "products": "The products were added to your page.",

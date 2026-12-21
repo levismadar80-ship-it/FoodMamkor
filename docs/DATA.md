@@ -3618,6 +3618,21 @@ POST /chat/owner                 👤 owner (require_producer) — MEH-3902, the
                                  Limits 20/min · 120/h per IP, 150/day per business, and
                                  20/day per business for a fill or a product read (each is a
                                  second, larger model call; over it → the heavy_limit line).
+                                 MEH-2109 (20/12): the owner MCP tools (services/
+                                 mcp_owner_tools.py) are offered too, through services/
+                                 owner_assistant_tools.py, with no confirm field: up to 4
+                                 rounds of reads (services/owner_assistant_turn.py), and a
+                                 write tool only previews. The answer then carries change
+                                 {tool, arguments, confirm_token}; nothing is saved.
+POST /chat/owner/confirm         👤 owner (require_producer) — MEH-2109, her «אישור השינוי»
+                                 button under a change. Body {tool, arguments, confirm_token,
+                                 locale}. Runs the same owner tool with confirm=true; the
+                                 token is signed for "dashboard:<user id>:<token_version>"
+                                 (never valid on an MCP connection, or for another owner),
+                                 binds the exact arguments and the page as previewed, lasts
+                                 15 minutes and is spent on use. A read tool, a stale or
+                                 changed preview → {ok:false, reply: change_stale line}; else
+                                 {ok:true, reply: change_saved}. Limits 20/min · 120/h per IP.
 POST /chat/owner/product-photo   👤 owner (require_producer) — MEH-4013, a product photo
                                  attached in the dashboard assistant
                                  (routers/chat_owner_photo.py). Multipart {file, locale he|en}.

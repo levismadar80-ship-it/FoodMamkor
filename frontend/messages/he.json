@@ -11748,6 +11748,36 @@
       "followers": "עוקבים",
       "whats_new": "מה חדש"
     },
+    "change": {
+      "apply": "אישור השינוי",
+      "dropped": "השינוי לא נשמר. העמוד נשאר כמו שהיה.",
+      "tools": {
+        "update_page_details": "עדכון תשלום ומשלוח בעמוד",
+        "set_availability": "עדכון זמינות העסק להזמנות",
+        "update_product": "עדכון מוצר",
+        "create_product": "הוספת מוצר חדש",
+        "update_business_profile": "עדכון פרטי העסק ופרטי הקשר",
+        "delete_product": "מחיקת מוצר",
+        "update_opening_hours": "עדכון שעות הפתיחה",
+        "create_event": "הוספת אירוע חדש",
+        "update_event": "עדכון אירוע",
+        "create_workshop": "הוספת סדנה חדשה",
+        "update_workshop": "עדכון סדנה",
+        "create_group_buy": "פתיחת קבוצת רכישה",
+        "set_group_buy_status": "ביטול קבוצת רכישה או סימונה כהושלמה",
+        "create_rescue_bag": "הוספת סל הפתעה חדש",
+        "cancel_rescue_bag": "ביטול סל הפתעה וההזמנות שבו",
+        "create_recipe": "הוספת מתכון חדש",
+        "update_recipe": "עדכון מתכון",
+        "delete_recipe": "מחיקת מתכון",
+        "reply_to_review": "תשובה לביקורת",
+        "update_order_settings": "עדכון הגדרות קבלת הזמנות",
+        "confirm_order": "אישור הזמנה של לקוח",
+        "decline_order": "דחיית הזמנה של לקוח",
+        "propose_order_change": "שליחת הצעת שינוי ללקוח",
+        "other": "שינוי בפרטי העמוד"
+      }
+    },
     "done": {
       "fields": "הפרטים נשמרו בעמוד.",
       "products": "המוצרים נוספו לעמוד.",
