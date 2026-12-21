@@ -56,10 +56,18 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=Staging health
       - check-success=@github-actions/Repo guards
-      # `PR screenshots` (.github/workflows/pr-screenshots.yml) is NOT a
-      # queue condition yet (review on #6820, 19/12/2026): it becomes one in
-      # a follow-up PR, after a pilot on an ordinary UI PR and a backfill of
-      # the open ones. Until then rule 23's `Screenshots:` link stays the gate.
+      # MEH-3816 follow-up (20/12/2026, Sapir «מאשרת הכל»): PR #6413 merged a broken map
+      # card that only its author had looked at. Both statuses come from
+      # .github/workflows/pr-screenshots.yml (piloted on every ready PR since
+      # 18/12): the shots exist at 390 and 1280, and a Claude that did not
+      # write the code read them with no open finding. A PR without a UI file
+      # gets both green at once. The job never runs for dependabot.
+      - or:
+          - check-success=PR screenshots
+          - author=dependabot[bot]
+      - or:
+          - check-success=Visual review
+          - author=dependabot[bot]
     merge_conditions:
       - check-success=Staging health
       - check-success=CI gate (required)

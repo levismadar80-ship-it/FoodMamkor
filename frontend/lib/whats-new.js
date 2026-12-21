@@ -38,6 +38,11 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.48 (21/12): everything merged to staging between 12/12 and 21/12
+  // (the Mergify queue). The eight pending lines were not approved in time
+  // for the 10:00 release, so they moved to docs/release/whats-new-held.md
+  // and wait for the next release; items: 0.
+  { version: "1.5.48", key: "v1_5_48", date: "2026-12-21", items: 0 },
   // 1.5.47 (12/12): merge trains 10 and 11 (#6412): order destinations, dish
   // add-ons and serving hours, SEO fixes, «עדכונים מבית העסק», insights, the
   // dashboard at 390 and the home first screen, with their additive

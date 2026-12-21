@@ -1,7 +1,7 @@
 """The shared day-order window only uses real, forward Israel times."""
 
 import json
-from datetime import datetime, time
+from datetime import UTC, datetime, time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -41,7 +41,7 @@ def _day_order(month: int, day: int):
 
 @pytest.fixture(autouse=True)
 def fixed_clock(monkeypatch):
-    monkeypatch.setattr(handover, "utc_now", lambda: datetime(2027, 1, 1))
+    monkeypatch.setattr(handover, "utc_now", lambda: datetime(2027, 1, 1, tzinfo=UTC))
 
 
 @pytest.mark.parametrize(
@@ -68,8 +68,8 @@ def test_spring_gap_is_rejected_without_mutating_the_order(starts, ends):
 def test_repeated_hour_keeps_the_default_earlier_fold():
     order = _day_order(10, 31)
     assert handover.handover_window(order, time(1, 30), time(1, 45), False) == (
-        datetime(2027, 10, 30, 22, 30),
-        datetime(2027, 10, 30, 22, 45),
+        datetime(2027, 10, 30, 22, 30, tzinfo=UTC),
+        datetime(2027, 10, 30, 22, 45, tzinfo=UTC),
     )
 
 
@@ -84,6 +84,6 @@ def test_wall_order_is_not_enough_when_absolute_order_reverses():
 def test_ordinary_midnight_default_window_is_unchanged():
     order = _day_order(3, 25)
     assert handover.handover_window(order, time(23, 30), None, False) == (
-        datetime(2027, 3, 25, 21, 30),
-        datetime(2027, 3, 25, 22, 30),
+        datetime(2027, 3, 25, 21, 30, tzinfo=UTC),
+        datetime(2027, 3, 25, 22, 30, tzinfo=UTC),
     )

@@ -92,7 +92,7 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
     // MEH-2858: «גלו עסקים» → / is gone (the logo links home), and the three
     // "who we are" links moved to their own «עלינו» group.
     expect(discover).toEqual(["/producers", "/map", "/mcp#customers"]);
-    // «המליצו על בית עסק» sits next to «ספרו עלינו» (Sapir 13/11).
+    // «המליצו על בית עסק» sits next to «שתפו את מהמקור» (Sapir 13/11).
     expect(about).toEqual(["/about", "/about#what-you-can-do", "/about/why-local", "/about/badges", "/about#faq", "/recommend", "/recommend#share", "/developers"]);
     // The orders guide sits right after «הוסיפו את העסק שלכם» (Smadar 29/11):
     // a business that already joined looks for it there.

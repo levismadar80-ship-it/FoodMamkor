@@ -265,6 +265,7 @@ duplicate	2	מקום איסוף
 duplicate	2	מקסימום משתתפים
 duplicate	2	מרחק
 duplicate	2	משלוח חינם מעל (₪)
+duplicate	2	משלוח לכל הארץ: החבילה יוצאת ב{day}
 duplicate	2	משלוחים ואיסוף
 duplicate	2	משתמשת
 duplicate	2	מתאים לטבעונים
@@ -440,6 +441,7 @@ duplicate	3	מספר טלפון לא תקין
 duplicate	3	מספר רישיון ייצור (משרד הבריאות)
 duplicate	3	מעלה תמונה…
 duplicate	3	משהו השתבש. נסו שוב בעוד רגע.
+duplicate	3	משלוח לכל הארץ
 duplicate	3	משלוחים לכל הארץ
 duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
@@ -505,10 +507,10 @@ duplicate	4	משלוח חינם
 duplicate	4	משלוחים
 duplicate	4	נדחתה
 duplicate	4	נשמר ✓
-duplicate	4	ספרו עלינו
 duplicate	4	צמחוני
 duplicate	4	רכיבים
 duplicate	4	שומרת…
+duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	גראס פד
