@@ -373,8 +373,8 @@ class BusinessOrderOut(_OrderOut):
     # Refs MEH-3962: the buyer's orders with this business, this one included
     # (counted as the customers list counts them).
     customer_orders: int | None = None
-    # Sapir 16/12: her earlier orders with this business marked «לא הגיעו»
-    # (this one left out). The business's own view only.
+    # MEH-4769: her orders with this business marked «לא הגיעו» in the last
+    # year. The business's own view only.
     customer_no_shows: int | None = None
     # MEH-3962: the business's payment log on this order, oldest first, and
     # its sum. None on a shape that does not load it.
@@ -412,7 +412,7 @@ class BusinessCustomerOut(BaseModel):
     last_order_at: datetime
     # MEH-4038: the business's private note on this customer.
     note: str | None = None
-    # Sapir 16/12: her orders with this business marked «לא הגיעו».
+    # MEH-4769: her orders with this business marked «לא הגיעו» in the last year.
     no_show_count: int = 0
 
 

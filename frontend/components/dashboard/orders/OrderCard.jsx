@@ -228,7 +228,7 @@ function OrderMeta({ order }) {
     order.customer_orders >= REPEAT_FROM && (
       <span key="repeat-customer" data-testid="order-repeat-customer">{t("customers.repeat_count", { count: order.customer_orders })}</span>
     ),
-    // Sapir 16/12 (Square, Calendly): her earlier «לא הגיעו» with this business.
+    // MEH-4769: her «לא הגיעו» with this business in the last year.
     order.customer_no_shows > 0 && (
       <span key="no-shows" className="font-semibold text-warning-700" data-testid="order-customer-no-shows">{t("customers.no_show_count", { count: order.customer_no_shows })}</span>
     ),

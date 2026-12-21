@@ -507,14 +507,9 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # Refs MEH-3962: her orders with this business, this one included; the
         # card tags a repeat customer. 0 when the phone was erased.
         "customer_orders": counts.get(str(order.customer_phone), 0),
-        # Sapir 16/12 (Square, Calendly): her earlier «לא הגיעו» with this
-        # business, this order left out, so a card marked no_show does not
-        # count itself. This business's orders only; the buyer never sees it.
-        "customer_no_shows": max(
-            0,
-            no_shows.get(str(order.customer_phone), 0)
-            - (1 if str(order.status) == "no_show" else 0),
-        ),
+        # MEH-4769: her «לא הגיעו» with this business in the last year, the same
+        # number the customers list shows. The buyer never sees it.
+        "customer_no_shows": no_shows.get(str(order.customer_phone), 0),
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),

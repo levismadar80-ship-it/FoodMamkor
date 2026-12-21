@@ -7,7 +7,7 @@ Purpose:  «הלקוחות שלכם» — who ordered from a business through th
           the «לקוח חוזר» tag on each order card (customer_order_counts),
           and in the business's new-order email (orders_so_far). Also how
           many of them the business marked «לא הגיעו»
-          (customer_no_show_counts), seen by this business only.
+          in the last year (customer_no_show_counts), seen by this business only.
 Touches:  DB read only (product_orders, producer_customer_notes).
 Does NOT: count an order the business never took — declined, expired, or
           cancelled (CUSTOMER_EXCLUDED_STATUSES). Does NOT join users: a guest
@@ -23,7 +23,7 @@ History:  MEH-3561 (creation); MEH-4038 (each row carries the business's note);
 """
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -34,12 +34,16 @@ from sqlalchemy.orm import Session
 from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
+from app.utils.clock import utc_now
 
 # MEH-3561: an order she declined, that expired unanswered, or that was
 # cancelled is not a purchase; it does not make anyone a customer.
 CUSTOMER_EXCLUDED_STATUSES = ("declined", "expired", "cancelled")
 # The list is for a small business; a cap keeps one response bounded.
 MAX_CUSTOMERS = 2000
+# MEH-4769: a no-show older than a year no longer follows a customer. The copy
+# says «בשנה האחרונה» and /privacy promises it, so all three change together.
+NO_SHOW_HISTORY = timedelta(days=365)
 
 
 class CustomerRow(TypedDict):
@@ -82,7 +86,7 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
             func.count(ProductOrder.id),
             last,
             func.sum(paid_for),
-            func.count(ProductOrder.id).filter(ProductOrder.status == "no_show"),
+            func.count(ProductOrder.id).filter(*_recent_no_show()),
         )
         .filter(*_customer_orders_filter(producer_id))
         .group_by(ProductOrder.customer_phone)
@@ -123,6 +127,14 @@ def _customer_orders_filter(producer_id: UUID) -> tuple[Any, ...]:
         # A buyer who deleted her account left orders with no phone
         # (services/product_order_privacy.py); she is no one's customer.
         ProductOrder.customer_phone != "",
+    )
+
+
+def _recent_no_show() -> tuple[Any, ...]:
+    """An order of the last year that the business marked «לא הגיעו»."""
+    return (
+        ProductOrder.status == "no_show",
+        ProductOrder.slot_start >= utc_now() - NO_SHOW_HISTORY,
     )
 
 
@@ -180,7 +192,7 @@ def customer_no_show_counts(
     db: Session, producer_id: UUID, phones: Iterable[str]
 ) -> dict[str, int]:
     """How many of each phone's orders with the business were marked «לא
-    הגיעו», for the order card. Counted as the customers list counts them
+    הגיעו» in the last year, for the order card. Counted as the customers list counts them
     (no_show_count), so the card and the list agree; a phone with none is
     left out. One query for a whole page of orders."""
     wanted = {phone for phone in phones if phone}
@@ -191,7 +203,7 @@ def customer_no_show_counts(
         .filter(
             *_customer_orders_filter(producer_id),
             ProductOrder.customer_phone.in_(wanted),
-            ProductOrder.status == "no_show",
+            *_recent_no_show(),
         )
         .group_by(ProductOrder.customer_phone)
         .all()

@@ -1,10 +1,13 @@
-"""A customer's earlier «לא הגיעו» on the owner's order card and in «הלקוחות
-שלכם» (MEH-4769, after Square and Calendly's per-customer no-show count).
+"""A customer's «לא הגיעו» of the last year on the owner's order card and in «הלקוחות
+שלכם» (MEH-4769).
 
-Only this business's own orders count; the order on the card is left out, so
-a card marked no_show does not count itself.
+Only this business's own orders count, and the card and the list show the same
+number.
 """
 
+from datetime import timedelta
+
+from app.utils.clock import utc_now
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import Shop, stored_order
 
@@ -34,9 +37,23 @@ def test_two_earlier_no_shows_show_on_the_new_order(client, db, flag_on):
     other = stored_order(db, shop, "pending", customer_phone=OTHER_PHONE)
     got = _by_id(client.get(f"{URL}?limit=50", headers=shop.headers))
     assert got[str(order.id)]["customer_no_shows"] == 2
-    # The no_show card itself counts only the other one.
-    assert got[str(first.id)]["customer_no_shows"] == 1
+    assert got[str(first.id)]["customer_no_shows"] == 2
     assert got[str(other.id)]["customer_no_shows"] == 0
+
+
+def test_a_no_show_older_than_a_year_no_longer_counts(client, db, flag_on):
+    shop = Shop(db)
+    for days in (364, 366):
+        slot = utc_now() - timedelta(days=days)
+        stored_order(
+            db, shop, "no_show", slot_start=slot, slot_end=slot + timedelta(hours=1)
+        )
+    order = stored_order(db, shop, "pending")
+    got = _by_id(client.get(f"{URL}?limit=50", headers=shop.headers))
+    assert got[str(order.id)]["customer_no_shows"] == 1
+    res = client.get(f"{URL}/customers", headers=shop.headers)
+    (row,) = res.json()["customers"]
+    assert row["no_show_count"] == 1
 
 
 def test_another_business_no_show_never_counts(client, db, flag_on):

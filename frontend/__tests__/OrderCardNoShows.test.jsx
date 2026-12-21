@@ -1,6 +1,6 @@
 // @ts-check
-// MEH-4769 (Square, Calendly): the owner sees how many times this customer
-// did not come before, on the order card and in «הלקוחות שלכם». Real he.json,
+// MEH-4769: the owner sees how many times this customer did not come in the
+// last year, on the order card and in «הלקוחות שלכם». Real he.json,
 // so a broken plural is read, not mocked. Cells: 0 / 1 / 2 / many.
 // Discrimination: render from 0 → the «0» cells go red; drop the plural → the
 // 1 / 2 cells go red.
@@ -40,7 +40,7 @@ function showCard(over) {
   );
 }
 
-describe("order card: earlier no-shows", () => {
+describe("order card: no-shows in the last year", () => {
   it("says nothing at 0", () => {
     showCard({ customer_no_shows: 0 });
     expect(screen.queryByTestId("order-customer-no-shows")).toBeNull();
@@ -52,9 +52,9 @@ describe("order card: earlier no-shows", () => {
   });
 
   it.each([
-    [1, "לא הגיע אליכם פעם אחת בעבר"],
-    [2, "לא הגיע אליכם פעמיים בעבר"],
-    [5, "לא הגיע אליכם 5 פעמים בעבר"],
+    [1, "לא הגיע אליכם פעם אחת בשנה האחרונה"],
+    [2, "לא הגיע אליכם פעמיים בשנה האחרונה"],
+    [5, "לא הגיע אליכם 5 פעמים בשנה האחרונה"],
   ])("at %i says «%s»", (count, text) => {
     showCard({ customer_no_shows: count });
     expect(screen.getByTestId("order-customer-no-shows").textContent).toBe(text);
@@ -83,9 +83,9 @@ describe("customers list: no-shows per customer", () => {
   });
 
   it.each([
-    [1, "לא הגיע אליכם פעם אחת"],
-    [2, "לא הגיע אליכם פעמיים"],
-    [3, "לא הגיע אליכם 3 פעמים"],
+    [1, "לא הגיע אליכם פעם אחת בשנה האחרונה"],
+    [2, "לא הגיע אליכם פעמיים בשנה האחרונה"],
+    [3, "לא הגיע אליכם 3 פעמים בשנה האחרונה"],
   ])("at %i says «%s»", async (count, text) => {
     showList([row(count)]);
     expect((await screen.findByTestId("orders-customers-no-shows")).textContent).toBe(text);
