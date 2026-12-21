@@ -84,4 +84,16 @@ describe("ManualOrderClient (MEH-3816)", () => {
     expect(line.getAttribute("data-step")).toBe("no_products");
     expect(screen.queryByTestId("manual-products")).toBeNull();
   });
+
+  it("a failed menu read → the «failed» line, and no form for a line that could not be sent", async () => {
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === `/producers/${PRODUCER}`) return { data: PRODUCER_PAGE };
+      throw new Error("menu read failed");
+    });
+    page();
+    const line = await screen.findByTestId("order-preview-missing");
+    expect(line.getAttribute("data-step")).toBe("failed");
+    expect(screen.queryByTestId("free-lines")).toBeNull();
+    expect(screen.queryByTestId("manual-products")).toBeNull();
+  });
 });

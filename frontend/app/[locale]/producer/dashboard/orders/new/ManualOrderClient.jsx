@@ -20,7 +20,8 @@
  *           list with search, a custom item, one sticky primary action.
  *           Products not open for ordering are left out: they cannot be added.
  * States:   loading → nothing under the header; menu with 0 products → the
- *           missing-step line only (FreeLines still works); 1 / many products
+ *           missing-step line only (FreeLines still works); a failed menu read
+ *           → the «failed» line and no FreeLines; 1 / many products
  *           → the list, search from SEARCH_FROM rows; a search that finds
  *           nothing → ProductSearchEmpty. The order bar shows from 1 pick.
  * Related:  ../preview/OrderPreviewClient.jsx (useMissingStep, MissingStepLine),
@@ -122,9 +123,12 @@ function ManualOrderForm({ producer }) {
         </ul>
       )}
       {/* MEH-4518: a line not on the menu; once added, the order bar opens the sheet. */}
-      <div className="mt-4">
-        <FreeLines lines={free} hint />
-      </div>
+      {/* Only with a menu: without one the order bar never opens, so a typed line could not be sent. */}
+      {orderCart.menu && (
+        <div className="mt-4">
+          <FreeLines lines={free} hint />
+        </div>
+      )}
       {/* Room for the order bar, so the last row is never under it. */}
       <div className="h-24" aria-hidden="true" />
 
