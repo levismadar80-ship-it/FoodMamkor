@@ -207,7 +207,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (`.mergify.yml`), so nothing merges without a full run. A red batch is
     split until the PR that broke it leaves the queue. `run-e2e` stays as an
     optional early run for a risky PR; `pr-evidence-guard.sh` no longer
-    requires it. When a batch is red, quote it as before — each shard's
+    requires it. Since 21/12 (Sapir) a push to a PR no longer starts the
+    suite or `E2E gate` at all: only the batch, `run-e2e`, a push to staging,
+    the nightly and a manual run do (`docs/ci/e2e-queue-only.patch.md`). When a batch is red, quote it as before — each shard's
     `N passed` / `N failed` / `N flaky`, or the `✘` lines — never
     "E2E gate: success". **A gate that aggregated a SKIPPED run is not
     evidence** (MEH-2956). Read per-JOB conclusions, not the run's (a cancelled
