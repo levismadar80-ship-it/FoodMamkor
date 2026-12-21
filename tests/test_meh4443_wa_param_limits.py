@@ -97,3 +97,14 @@ def test_a_cut_keeps_letters_and_emoji_whole() -> None:
     assert wt.flatten_wa_param("שָׁלוֹם עולם", 3) == "…"
     assert wt.flatten_wa_param("ab👨‍👩‍👧cd", 6) == "ab…"
     assert wt.flatten_wa_param("מוצר   טרי\nמהשדה", 550) == "מוצר טרי מהשדה"
+
+
+def test_literal_braces_in_business_name_are_not_rendered_as_parameters():
+    body = META_BODIES[wt.ProducerChangesRequestedV1.name]
+    # Placeholder-looking text is transmitted as a literal parameter.
+    values = ["עסק {{2}}", "א" * 550]
+    assert len(re.sub(r"\{\{([12])\}\}", lambda m: values[int(m[1]) - 1], body)) <= 1024
+    template = wt.ProducerChangesRequestedV1(
+        **dict(zip(wt.ProducerChangesRequestedV1.model_fields, values))
+    )
+    assert _sent_params(template) == values

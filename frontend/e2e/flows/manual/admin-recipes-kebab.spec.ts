@@ -367,7 +367,7 @@ test.describe("recipes moderation — /admin/recipes", () => {
     const link = page.locator("aside nav, div.md\\:hidden > nav").getByRole("link", { name: /^מתכונים/ });
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute("aria-current", "page");
-    await expect(link.locator('[aria-label$="פריטים לאישור"]'), "no pill at 0").toHaveCount(0);
+    await expect(link.locator('[aria-label$="לאישור"]'), "no pill at 0").toHaveCount(0);
   });
 
   // MT:MEH-997:4 — «אשרי» → toast, out of pending, into «מאושרים» as published.

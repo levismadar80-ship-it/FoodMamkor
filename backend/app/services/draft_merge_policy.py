@@ -269,6 +269,10 @@ REPLACE_TABLES = frozenset(
         "producer_reviews",
         "favorites",
         "favorite_alerts",
+        # Refs MEH-4069: buyers' carts at her business, one per buyer in a
+        # unique constraint, like favorites; the picks name her products,
+        # which move to the draft.
+        "saved_carts",
         "reports",
         "delivery_waitlist",
         "alert_log",

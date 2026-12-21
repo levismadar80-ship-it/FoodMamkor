@@ -10,12 +10,14 @@ Does NOT: validate the draft as a write — the fields she ticks go through
 Related:  app/routers/chat_owner.py · app/schemas/site.py ChatMessage (the
           same per-message caps) · app/schemas/page_fill.py PageDraft
 History:  owner assistant (26/11); actions, locale, unanswered (26/11, MEH-3902);
-          OwnerPhotoOut, a product photo attached in the chat (MEH-4013).
+          OwnerPhotoOut, a product photo attached in the chat (MEH-4013);
+          OwnerChange, a change to her page waiting for her button (MEH-2109).
 """
 
-from typing import Literal
+import json
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.menu_import import MenuRow
 from app.schemas.page_fill import PageDraft
@@ -37,6 +39,42 @@ class OwnerChatRequest(BaseModel):
     locale: Literal["he", "en"] = "he"
 
 
+# MEH-2109: a change the assistant prepared with an owner tool. Nothing is
+# saved until she presses the button, which sends it back to
+# POST /chat/owner/confirm; the tool re-checks it and the token binds the
+# exact arguments to the preview she saw.
+TOOL_NAME_MAX = 64
+CONFIRM_TOKEN_MAX = 200
+
+
+# The largest tool call (a workshop with its sessions) is a few KB; the cap
+# stops a huge body before the tool's own schema check (MEH-3022).
+ARGUMENTS_MAX_BYTES = 16_000
+
+
+class OwnerChange(BaseModel):
+    tool: str = Field(max_length=TOOL_NAME_MAX)
+    arguments: dict[str, Any]
+    confirm_token: str = Field(max_length=CONFIRM_TOKEN_MAX)
+
+    @field_validator("arguments")
+    @classmethod
+    def _arguments_fit(cls, value: dict[str, Any]) -> dict[str, Any]:
+        size = len(json.dumps(value, ensure_ascii=False, default=str).encode())
+        if size > ARGUMENTS_MAX_BYTES:
+            raise ValueError("arguments too large")
+        return value
+
+
+class OwnerConfirmRequest(OwnerChange):
+    locale: Literal["he", "en"] = "he"
+
+
+class OwnerConfirmResponse(BaseModel):
+    ok: bool
+    reply: str
+
+
 class OwnerChatResponse(BaseModel):
     reply: str
     draft: PageDraft | None = None
@@ -46,6 +84,7 @@ class OwnerChatResponse(BaseModel):
     # A question the assistant could not answer: the screen it was about (a
     # key from app/owner_sections.py) or "other". Never her words.
     unanswered: str | None = None
+    change: OwnerChange | None = None
 
 
 # MEH-4013: what a product photo attached in the chat comes back as. The photo

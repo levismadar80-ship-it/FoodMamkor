@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
+from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
 from app.config import settings
 from app.database import get_db
 from app.models import Producer, Product, User
@@ -165,16 +166,13 @@ def store_in_own_folder(source: bytes | str, user: Any) -> str:
     import cloudinary
     import cloudinary.uploader
 
-    cloudinary.config(
-        cloud_name=settings.cloudinary_cloud_name,
-        api_key=settings.cloudinary_api_key,
-        api_secret=settings.cloudinary_api_secret,
-    )
+    configure_cloudinary()
     # SECURITY FIX #6: use a UUID public_id (not file.filename), and
     # resource_type="image" which makes Cloudinary reject non-images
     # server-side as a second layer of defense.
     result = cloudinary.uploader.upload(
         source,
+        timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
         # MEH-3247: per-uploader folder. image_ownership refuses a NEW
         # image URL outside the caller's own folder on every write.
         folder=f"mehamakor/u/{owner_key(user.id)}",
@@ -235,11 +233,7 @@ async def upload_avatar(
         import cloudinary
         import cloudinary.uploader
 
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
+        configure_cloudinary()
         # MEH-375: fixed public_id per user with overwrite=True so a
         # re-upload reuses the same Cloudinary slot instead of creating a
         # new asset and orphaning the previous one. PATCH /users/me still
@@ -248,6 +242,7 @@ async def upload_avatar(
         result = await asyncio.to_thread(
             cloudinary.uploader.upload,
             contents,
+            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
             folder="mehamakor/avatars",
             public_id=f"user_{user.id}",
             overwrite=True,
@@ -350,14 +345,11 @@ async def _store_owner_photo(
         import cloudinary
         import cloudinary.uploader
 
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
+        configure_cloudinary()
         result = await asyncio.to_thread(
             cloudinary.uploader.upload,
             contents,
+            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
             folder="mehamakor/owner",
             public_id=f"owner_{producer.id}",
             overwrite=True,
@@ -415,14 +407,11 @@ async def upload_kashrut_cert(
         import cloudinary
         import cloudinary.uploader
 
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
+        configure_cloudinary()
         result = await asyncio.to_thread(
             cloudinary.uploader.upload,
             contents,
+            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
             folder=f"mehamakor/kashrut/u/{owner_key(user.id)}",  # MEH-3247
             public_id=uuid.uuid4().hex,
             resource_type="image",
@@ -587,14 +576,11 @@ async def _store_clean_photo(contents: bytes, folder: str) -> str:
         import cloudinary
         import cloudinary.uploader
 
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
+        configure_cloudinary()
         result = await asyncio.to_thread(
             cloudinary.uploader.upload,
             contents,
+            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
             folder=folder,
             public_id=uuid.uuid4().hex,
             resource_type="image",

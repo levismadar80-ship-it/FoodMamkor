@@ -67,6 +67,7 @@ from app.services.whatsapp_template_bodies import META_BODIES
 # does it for every field (`_flatten_fields`, `_fit_body`).
 WA_PARAM_MAX_LEN = 550
 WA_BODY_MAX_LEN = 1024
+_BODY_PARAMETER = re.compile(r"\{\{([0-9]+)\}\}")
 _ELLIPSIS = "…"
 _JOINERS = {"\u200d", "\ufe0f", "\ufe0e"}
 # Fields that hold a link, a button payload or a code: cut, they stop working,
@@ -160,9 +161,14 @@ class WhatsAppTemplate(BaseModel):
             if n not in UNCUT_FIELDS and isinstance(getattr(self, n), str)
         ]
         while names:
-            rendered = body
-            for i, n in enumerate(fields, start=1):
-                rendered = rendered.replace("{{" + str(i) + "}}", str(getattr(self, n)))
+            rendered = _BODY_PARAMETER.sub(
+                lambda match: (
+                    str(getattr(self, fields[int(match[1]) - 1]))
+                    if 1 <= int(match[1]) <= len(fields)
+                    else match[0]
+                ),
+                body,
+            )
             over = len(rendered) - WA_BODY_MAX_LEN
             if over <= 0:
                 break

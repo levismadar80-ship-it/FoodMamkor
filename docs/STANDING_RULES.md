@@ -411,5 +411,5 @@ Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
   name); details in `docs/SECRETS.md` «Google Cloud».
 - Real traffic numbers: Sentry pageloads (Vercel Analytics is empty);
   real-user CLS per route is in Sentry.
-- Linear free plan is at its issue limit (03/12): archive old issues or
-  upgrade before opening new ones.
+- Linear has room for new issues again (Sapir 21/12; the free plan caps
+  non-archived issues at 250, so archive Done cards rather than let it fill).

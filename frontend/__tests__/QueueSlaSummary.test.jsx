@@ -13,6 +13,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 import QueueSlaSummary from "@/app/[locale]/admin/producers/QueueSlaSummary";
 
 const row = (over = {}) => ({
@@ -22,9 +23,9 @@ const row = (over = {}) => ({
   ...over,
 });
 
-function renderSummary(rows) {
+function renderSummary(rows, locale = "he") {
   return render(
-    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+    <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : he} onError={() => {}}>
       <QueueSlaSummary rows={rows} />
     </NextIntlClientProvider>,
   );
@@ -33,14 +34,16 @@ function renderSummary(rows) {
 const el = () => screen.queryByTestId("queue-sla-summary");
 
 describe("QueueSlaSummary (MEH-2138 chunk E)", () => {
-  it("CONTROL: the copy carries BOTH placeholders", () => {
-    // If `queue_summary` lost `{count}` or `{days}`, every assertion below that
-    // reads data-count / data-oldest would still pass — those come from props,
-    // not from the string — while the rendered line silently stopped saying
-    // one of the two numbers. This is the only check that looks at the copy.
-    const s = he.admin.producers.queue_summary;
-    expect(s).toContain("{count}");
-    expect(s).toContain("{days}");
+  it.each([
+    ["he", [1], "ממתין אחד · הוותיק: יום עסקים אחד"],
+    ["he", [1, 2], "שניים ממתינים · הוותיק: שני ימי עסקים"],
+    ["he", [1, 7, 3], "3 ממתינים · הוותיק: 7 ימי עסקים"],
+    ["en", [1], "1 waiting · oldest: 1 business day"],
+    ["en", [1, 2], "2 waiting · oldest: 2 business days"],
+    ["en", [1, 7, 3], "3 waiting · oldest: 7 business days"],
+  ])("renders both the queue size and oldest wait in %s for %j", (locale, ages, expected) => {
+    renderSummary(ages.map((days) => row({ business_days_waiting: days })), locale);
+    expect(el().textContent).toBe(expected);
   });
 
   it("counts only the rows that are actually waiting on us", () => {

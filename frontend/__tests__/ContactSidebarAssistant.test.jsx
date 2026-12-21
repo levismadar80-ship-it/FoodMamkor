@@ -15,7 +15,7 @@ import { openBusinessChat } from "@/lib/business-chat";
 import { BusinessChatDraftProvider } from "@/app/[locale]/producer/[id]/components/BusinessChatPrompt";
 
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
-vi.mock("@/lib/business-chat", () => ({ openBusinessChat: vi.fn() }));
+vi.mock("@/lib/business-chat", () => ({ openBusinessChat: vi.fn(), CHAT_INPUT_MAX: 500 }));
 
 const PRODUCER = {
   id: "11111111-2222-3333-4444-555555555555",

@@ -1,0 +1,129 @@
+"""scripts/release/release.py (MEH-4762): the pure parts, no network.
+
+The version bump and the grouping of merged PRs into release notes decide what
+Sapir reads on the release PR, so they are pinned here.
+"""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+_SPEC = importlib.util.spec_from_file_location(
+    "release_script", Path(__file__).resolve().parents[1] / "scripts" / "release" / "release.py"
+)
+release = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(release)
+
+
+def test_bump_patch_and_minor():
+    assert release.bump("v1.5.48", minor=False) == "v1.5.49"
+    assert release.bump("v1.5.48", minor=True) == "v1.6.0"
+
+
+def test_bump_rejects_a_tag_that_is_not_semver():
+    with pytest.raises(SystemExit):
+        release.bump("v1.5", minor=False)
+
+
+def test_group_notes_groups_by_prefix_and_drops_back_merges():
+    notes = release.group_notes([
+        "feat(join): newest businesses on /join (#7058)",
+        "fix(map): one button (#7041)",
+        "ci: npm audit (high) blocks the CI gate (#6959)",
+        "chore: back-merge main after v1.5.48 (#7043)",
+        "MEH-3531: one builder for a business that signs up (#7063)",
+    ])
+    assert notes.index("### Features") < notes.index("### Fixes") < notes.index("### CI, tests and docs")
+    assert "- feat(join): newest businesses on /join (#7058)" in notes
+    assert "back-merge" not in notes
+    assert "### Other\n- MEH-3531: one builder" in notes
+
+
+def test_group_notes_empty():
+    assert release.group_notes([]) == "_No PRs since the last release._"
+
+
+@pytest.mark.parametrize(
+    ("case", "error"),
+    [
+        ("unmerged", "specified merged"),
+        ("wrong_base", "specified merged"),
+        ("old_commit", "current commit"),
+        ("wrong_tag", "different commit"),
+        ("same_tag", None),
+        ("tag_only", None),
+        ("stale", "notes do not match"),
+        ("draft", "exists as a draft"),
+    ],
+)
+def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, error):
+    sha = "a" * 40
+    rel = {
+        "number": 7071,
+        "title": "Release v1.5.49 to production",
+        "merged_at": "2026-12-21T10:00:00Z" if case != "unmerged" else None,
+        "merge_commit_sha": sha,
+        "body": release.MARK + f"\nPromotes staging (`{sha}`) to main. עברית",
+        "head": {"sha": "c" * 40 if case == "stale" else sha, "ref": "staging", "repo": {"full_name": release.REPO}},
+        "base": {"ref": "main" if case != "wrong_base" else "staging", "repo": {"full_name": release.REPO}},
+    }
+    reads = []
+
+    def api(path, *extra):
+        if path == "graphql" and case in {"same_tag", "tag_only", "draft"}:
+            assert "tag=v1.5.49" in extra
+            entry = None if case == "tag_only" else {"isDraft": case == "draft"}
+            return {"data": {"repository": {"release": entry}}}
+        if path.endswith("/releases") and case == "tag_only":
+            body = Path(extra[-1].split("@", 1)[1]).read_text(encoding="utf-8")
+            assert "עברית" in body and "Release PR: #7071" in body
+            reads.append(path)
+            return {"html_url": "https://example.test/release"}
+        assert not extra, "the test must never publish or open anything"
+        reads.append(path)
+        if path == f"repos/{release.REPO}/pulls/7071":
+            return rel
+        if "base=staging" in path and case in {"same_tag", "tag_only"}:
+            return []
+        pytest.fail(f"unexpected API lookup: {path}")
+
+    def shell(*args, **kwargs):
+        if args[:2] == ("git", "fetch"):
+            return ""
+        if args == ("git", "rev-parse", "origin/main"):
+            return "b" * 40 if case == "old_commit" else sha
+        if args == ("git", "tag", "--list", "v1.5.49"):
+            return "v1.5.49"
+        if args == ("git", "rev-parse", "refs/tags/v1.5.49^{commit}"):
+            return "b" * 40 if case == "wrong_tag" else sha
+        if args == ("git", "rev-list", "--count", "origin/staging..origin/main"):
+            return "0"
+        pytest.fail(f"unexpected command: {args}")
+
+    monkeypatch.setattr(release, "gh", api)
+    monkeypatch.setattr(release, "sh", shell)
+    if error:
+        with pytest.raises(SystemExit, match=error):
+            release.finish(7071)
+        assert len(reads) == 1
+    else:
+        release.finish(7071)
+        assert len(reads) == (3 if case == "tag_only" else 2)
+
+
+def test_prepare_keeps_stale_pr_intact(monkeypatch):
+    monkeypatch.setattr(release, "sh", lambda *args: "b" * 40)
+    monkeypatch.setattr(release, "open_release_pr", lambda: {"body": release.MARK + "old"})
+    monkeypatch.setattr(release, "gh", lambda *args: pytest.fail("unexpected write"))
+    with pytest.raises(SystemExit, match="notes do not match"):
+        release.prepare(False, False)
+
+
+def test_prepare_checks_the_rollback_target(monkeypatch):
+    sha = "b" * 40
+    body = release.MARK + f"\nPromotes staging (`{sha}`) to main.\n`main` is at `old`"
+    monkeypatch.setattr(release, "sh", lambda *args: sha)
+    monkeypatch.setattr(release, "open_release_pr", lambda: {"body": body})
+    with pytest.raises(SystemExit, match="rollback target changed"):
+        release.prepare(False, False)

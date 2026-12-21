@@ -18,7 +18,7 @@
 import { parseNaiveUtc } from "@/lib/dates";
 
 /** An order in one of these is over: nothing more will happen to it. */
-const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_show"]);
+export const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_show"]);
 
 /**
  * @typedef {{

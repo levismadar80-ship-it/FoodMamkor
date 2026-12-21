@@ -77,7 +77,7 @@ describe("Footer «גלו» height reserve (MEH-3847)", () => {
     const { container } = render(<Footer />);
     const discover = container.querySelector("#footer-group-discover");
     expect(discover).not.toBeNull();
-    expect(discover.className).toContain("md:min-h-[13.5rem]");
+    expect(discover.className).toContain("md:min-h-[14rem]");
   });
 
   it("reserves nothing on the other groups, whose links never arrive late", () => {
@@ -112,14 +112,14 @@ describe("Footer «גלו» holds rows only for gates the server did not rule ou
   it("holds exactly the rows it draws when only events are on (Sapir's 13/12 footer)", () => {
     const { container } = renderWith({ events: true, experiences: false, groupBuys: false, rescue: false });
     const discover = container.querySelector("#footer-group-discover");
-    // 3 fixed links + events = 4 rows drawn, 4 rows held (7.5rem), not 7.
+    // 3 fixed links + events = 4 rows drawn, 4 rows held (8rem), not 7.
     expect(discover.querySelectorAll("li")).toHaveLength(4);
-    expect(discover.className).toContain("md:min-h-[7.5rem]");
-    expect(discover.className).not.toContain("md:min-h-[13.5rem]");
+    expect(discover.className).toContain("md:min-h-[8rem]");
+    expect(discover.className).not.toContain("md:min-h-[14rem]");
   });
 
   it("keeps the full hold for hubs the server could not answer", () => {
-    expect(discoverReserve({ events: null, experiences: null, groupBuys: null, rescue: null })).toBe("md:min-h-[13.5rem]");
-    expect(discoverReserve({ events: true, experiences: null, groupBuys: false, rescue: false })).toBe("md:min-h-[9.5rem]");
+    expect(discoverReserve({ events: null, experiences: null, groupBuys: null, rescue: null })).toBe("md:min-h-[14rem]");
+    expect(discoverReserve({ events: true, experiences: null, groupBuys: false, rescue: false })).toBe("md:min-h-[10rem]");
   });
 });

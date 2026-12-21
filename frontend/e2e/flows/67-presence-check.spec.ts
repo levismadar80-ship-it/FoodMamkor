@@ -14,12 +14,13 @@ import { hydrated } from "./_hydrated";
  * Related:  components/join/PresenceCheck.jsx · components/join/PresenceResult.jsx.
  * History:  MEH-4407 (creation); v2 13/12: ten questions, a verdict line per
  *           part, the /join draft card's request link, the share page
- *           and its preview image.
+ *           and its preview image. 21/12: the photos question, and with
+ *           #6988 the mentions question (twelve, train 19).
  */
 
-const QUESTION_COUNT = 10;
-const GAP_COUNT_ALL = 9;
-const STRENGTH_COUNT_ALL = 9;
+const QUESTION_COUNT = 12;
+const GAP_COUNT_ALL = 11;
+const STRENGTH_COUNT_ALL = 11;
 const PARTS = ["found", "order", "trust"];
 
 /** Answer every question with its first ("best") or last ("worst") option, `override` by question id. */
@@ -43,8 +44,9 @@ async function answerAll(page: Page, pick: "first" | "last", override: Record<st
 test.describe("presence check (/join/check)", () => {
   test("worst answers: score 0, every gap with its free fill, signup CTA", async ({ page }) => {
     await page.goto("/he/join/check");
-    // «never», not the last answer: «no reviews yet» is neither a gap nor a strength.
-    await answerAll(page, "last", { replies: "never" });
+    // «never» / «none», not the last answers: «no reviews yet» and «no Google
+    // profile» are neither a gap nor a strength.
+    await answerAll(page, "last", { replies: "never", photos: "none" });
     await expect(page.getByTestId("presence-score-value")).toHaveText("0");
     await expect(page.getByTestId("presence-score")).toHaveAttribute("data-band", "weak");
     await expect(page.getByTestId("presence-gap")).toHaveCount(GAP_COUNT_ALL);

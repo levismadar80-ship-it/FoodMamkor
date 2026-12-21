@@ -17,6 +17,28 @@ import { listFormat } from "./intl-cache";
 export const AI_ASSISTANTS = Object.freeze([...names]);
 
 /**
+ * MEH-3200 (Sapir 21/12/2026, «למה הכפתורים לא פשוט נוצרים מהרשימה»): where
+ * each assistant adds a server. None publishes a one-click install link
+ * (checked 21/12: claude.com/docs/connectors/custom/add-unlisted, OpenAI's
+ * developer-mode guide), so /mcp opens this screen and copies the address.
+ * An assistant with no entry gets no button and keeps the paste steps.
+ * Keyed by name in ai-assistants.json; a name removed there loses its button.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const CONNECTORS_SCREEN = Object.freeze({
+  Claude: "https://claude.ai/customize/connectors",
+  ChatGPT: "https://chatgpt.com/plugins",
+});
+
+/**
+ * The assistants in list order that have a connectors screen to open.
+ * @returns {{ name: string, href: string }[]}
+ */
+export function assistantsWithScreen() {
+  return AI_ASSISTANTS.filter((name) => CONNECTORS_SCREEN[name]).map((name) => ({ name, href: CONNECTORS_SCREEN[name] }));
+}
+
+/**
  * The names as one phrase in the reader's language:
  * he «Claude, ‏ChatGPT, ‏Gemini ו-Perplexity», en "Claude, ChatGPT, Gemini, and Perplexity".
  * @param {string} locale
