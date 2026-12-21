@@ -29,6 +29,14 @@
 * `backend/app/services/owner_email_prefs.py` · `backend/app/routers/owner_email_unsubscribe.py` — **השער של כל מייל לא-תפעולי לבית עסק** (בדיקת ההתראות, 10/12). שלוש קטגוריות, כמו הגדרות ההתראות של Google Business Profile: טיפים ותזכורות להשלמת הדף (`tips`), תזכורות לעדכון פרטים (`info_reminders`, העדכון החודשי והשאלה על שעות הפעילות לפני חג; לשאלה לפני חג יש גם קישור משלה, «לא לשלוח לי תזכורות לפני חג», שמפסיק רק אותה), ביקורות חדשות (`customer_activity`). הסיכום השבועי נשאר עם עמודה, קישור ומתג משלו (`weekly_summary_opt_out`), ובחג שנופל ביום ראשון הוא לא נשלח. כולן פועלות כברירת מחדל, ובסוף כל מייל קישור «להפסקת…» שמפסיק רק את הקטגוריה שלו (וגם `List-Unsubscribe` one-click). מיילים תפעוליים (הזמנות, הרשמות, אישור ודחייה, חשבון) בלי קישור הפסקה, כמו ב-Airbnb. תזמון: בלי שבת וחג (`rest_day_today`), וטיפים ועדכון חודשי לא יוצאים אם כבר יצא מייל לא-תפעולי ב-20 השעות האחרונות (`mailed_recently`, נקרא מחותמות השליחה שכבר בשורה; הסיכום השבועי והתראת הביקורת לא בודקים את זה). סדרת הקליטה יוצאת לפי הסדר, 44 שעות הפרש לפחות. השומר: `tests/test_owner_email_prefs.py`.
 * `backend/app/services/job_heartbeat.py` — ה-heartbeat של משימות הרקע; כשל בשליחה נרשם ב-WARNING ולא נבלע.
 
+**מיילים ללקוחות אחרי הזמנה: מה כבר קיים, ולא בונים שוב (21/12/2026).** מהבדיקה מול האתרים הגדולים (Shopify, Etsy, Wolt) ומול הקוד, לפני שנבנה משהו כפול:
+* לקוח חוזר: אין מייל נפרד לבית העסק. התג «לקוח חוזר · N הזמנות» שבכרטיס ההזמנה (MEH-3962) נכנס גם למייל ההזמנה החדשה (`orders_so_far` ב-`backend/app/services/product_order_customers.py`, PR 7011). השומר: `tests/test_repeat_customer_new_order_email.py`.
+* «להזמין שוב» כבר קיים בעמוד ההזמנה (MEH-3764, `frontend/lib/order-again.js`).
+* «נשארו N» מופיע כשנשארו 3 או פחות מהמלאי היומי האמיתי (`LOW_STOCK_AT` ב-`frontend/components/public/OrderStepper.jsx`).
+* מועדפים והתראות מבית עסק: `backend/app/routers/favorites.py` · `backend/app/routers/alerts.py` (ערוצים: וואטסאפ והתראות דפדפן). במקום מייל «חוזרים אלינו» אחרי 45 יום, עמוד ההזמנה מציע את הכפתור הקיים «קבלת עדכונים» מתחת לבית העסק (MEH-2526, `frontend/app/[locale]/order/[id]/OrderBusinessUpdates.jsx`; ספיר בחרה בזה ב-21/12). אם יוחלט בכל זאת על מייל החזרה, הוא נשען על ההסכמה של תזכורת העגלה (PR 6527), עם «פרסומת:» בנושא והסרה בלחיצה אחת (סעיף 30א).
+* הסיכום השבועי לבית העסק כבר קיים (`backend/app/services/weekly_owner_summary.py`, למעלה); אין בו עדיין חלק של הזמנות, ולא מוסיפים אותו בלי החלטה חדשה.
+* תמונה בביקורת כבר קיימת (MEH-3034, `backend/app/services/review_photos.py`).
+
 **Flags.** `RESEND_WEBHOOK_SECRET` — הסוד של ה-webhook ב-Resend; בלעדיו `/webhook/resend` עונה 503. `OUTBOX_EXTERNAL_WORKER` — מי מריץ את התור: false (ברירת מחדל) = האתר, true = ה-worker. `WEEKLY_OWNER_SUMMARY_ENABLED` — הסיכום השבועי (כבוי עד שהשדה נוסף ל-`config.py`). בלי `ANTHROPIC_API_KEY` תכונות ה-AI מתדרדרות, שכבת ההזדהות לא.
 
 **טסטים**

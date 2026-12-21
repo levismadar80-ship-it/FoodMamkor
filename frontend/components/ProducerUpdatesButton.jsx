@@ -87,6 +87,15 @@ const VARIANT_CLASS = {
 
 const typesTo = (value) => Object.fromEntries(TYPES.map((k) => [k, value]));
 
+/**
+ * @param {{
+ *   producerId: string,
+ *   onOpenAlerts?: () => void,
+ *   onChanged?: () => void,
+ *   refreshSignal?: unknown,
+ *   variant?: "pill" | "gallery" | "quiet",
+ * }} props
+ */
 export default function ProducerUpdatesButton({
   producerId,
   onOpenAlerts,

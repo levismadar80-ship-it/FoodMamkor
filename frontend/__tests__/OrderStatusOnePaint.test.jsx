@@ -25,7 +25,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
 const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
-vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
+// MEH-2526: «קבלת עדכונים» under the business row reads useAuth; a guest here, the paint is what is tested.
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value, useAuth: () => ({ user: null }) }));
 
 import api from "@/lib/api";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";

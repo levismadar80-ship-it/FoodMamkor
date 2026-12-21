@@ -16,7 +16,9 @@
  *           contact button, rendered here as is),
  *           components/NavAppGlyphs.jsx AddressNavLinks.
  * History:  MEH-3755 (creation); MEH-4111 (useOrderBusiness: the page waits
- *           for this read, so the block is in the first paint, not pushed in).
+ *           for this read, so the block is in the first paint, not pushed in);
+ *           MEH-2526 (`updates` slot: the order page puts «קבלת עדכונים»
+ *           under the row, OrderBusinessUpdates.jsx).
  */
 
 import { Storefront } from "@phosphor-icons/react";
@@ -49,8 +51,14 @@ export function useOrderBusiness(producerId) {
   });
 }
 
-/** @param {{ producerId: string, pickupAddress?: string | null }} props */
-export default function OrderBusinessLinks({ producerId, pickupAddress = null }) {
+/**
+ * @param {{
+ *   producerId: string,
+ *   pickupAddress?: string | null,
+ *   updates?: ((producer: { id: string, name: string }) => import("react").ReactNode) | null,
+ * }} props
+ */
+export default function OrderBusinessLinks({ producerId, pickupAddress = null, updates = null }) {
   const { data: producer } = useOrderBusiness(producerId);
   const navLinks = pickupAddress ? addressNavLinks(pickupAddress) : null;
   const nav = navLinks ? <AddressNavLinks links={navLinks} testId="order-nav" /> : null;
@@ -70,6 +78,9 @@ export default function OrderBusinessLinks({ producerId, pickupAddress = null })
         {/* MEH-3459: the contact button is the business page's own, not a copy. */}
         <PrimaryContactButton producer={producer} />
       </div>
+      {/* MEH-2526: a slot, so this module (which the cart imports for
+          useOrderBusiness) does not import the updates button. */}
+      {updates ? updates(producer) : null}
       {nav}
     </div>
   );
