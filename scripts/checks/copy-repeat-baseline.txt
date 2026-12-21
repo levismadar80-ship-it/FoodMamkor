@@ -179,7 +179,6 @@ sibling	guides.index.meta_title	guides.index.intro
 sibling	guides.index.meta_title	guides.index.meta_description
 sibling	guides.index.meta_title	guides.index.og_description
 sibling	mcp_docs.sections.data.title	mcp_docs.sections.data.body
-sibling	modals.install_prompt.aria_label	modals.install_prompt.android_subtitle
 sibling	my_orders.guest_link.title	my_orders.guest_link.verify_description
 sibling	orders_guide.after_steps.day_before.title	orders_guide.after_steps.day_before.body
 sibling	phone_verify.code_label	phone_verify.description
