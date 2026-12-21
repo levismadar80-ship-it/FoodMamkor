@@ -161,7 +161,8 @@ def apply_transition(
         raise InvalidTransition(INVALID_TRANSITION_DETAIL)
     if actor.kind not in allowed:
         raise InvalidTransition(ACTOR_NOT_ALLOWED_DETAIL, forbidden=True)
-    if to_status == "ready" and str(order.fulfilment) == "delivery":
+    # MEH-4293: a parcel, like a delivery, goes from confirmed to handed (sent).
+    if to_status == "ready" and str(order.fulfilment) in ("delivery", "shipping"):
         raise InvalidTransition(READY_NOT_FOR_DELIVERY_DETAIL)
 
     order.status = to_status  # type: ignore[assignment]

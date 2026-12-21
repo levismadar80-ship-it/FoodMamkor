@@ -61,8 +61,10 @@ def _handover_refusal(detail: dict[str, object]) -> HTTPException:
 def answer_by(order: ProductOrder) -> datetime:
     """The latest moment a request can still be agreed (naive UTC). An hour
     order: its slot's start. A day order: the end of its day's span, since
-    the hour is still open and may be late in the day."""
-    return order.slot_end if order.time_coordinated else order.slot_start  # type: ignore[return-value]
+    the hour is still open and may be late in the day. A parcel (MEH-4293):
+    the end of its dispatch day, the same deadline its request lapses at."""
+    whole_day = order.time_coordinated or order.fulfilment == "shipping"
+    return order.slot_end if whole_day else order.slot_start  # type: ignore[return-value]
 
 
 def agreed_start(order: ProductOrder) -> datetime:
