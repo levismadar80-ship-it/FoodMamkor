@@ -13,7 +13,7 @@
  * History:  MEH-3430 (creation); MEH-4554 (the sizes the menu lists for one
  *           product, each with its price, removable before publishing);
  *           MEH-4590 (diet labels written next to a product on the menu,
- *           offered pressed, each one the owner can take off).
+ *           offered unticked; the owner ticks the true ones).
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -69,7 +69,9 @@ export function draftExtras(r) {
       ? r.variants.map((/** @type {any} */ v) => ({ name: String(v.name), price: v.price == null ? null : Number(v.price) }))
       : [],
     dietOffered: diet,
-    diet,
+    // Offered, not ticked: a label is a public claim (the diet filters), so
+    // the owner ticks what is true (Sapir 21/12, review 21/12).
+    diet: [],
   };
 }
 
@@ -83,8 +85,8 @@ export function dietFlags(diet) {
 }
 
 /**
- * MEH-4590: the labels the menu wrote next to this product, pressed; a tap
- * takes one off. Nothing shown when the menu wrote none.
+ * MEH-4590: the labels the menu wrote next to this product, offered unticked;
+ * the owner ticks the true ones. Nothing shown when the menu wrote none.
  * @param {{ row: MenuDraftRow, onToggle: (label: string) => void }} props
  */
 function MenuRowDiet({ row, onToggle }) {
@@ -98,6 +100,7 @@ function MenuRowDiet({ row, onToggle }) {
       <p id={id} className="text-xs font-medium text-fg-muted mb-1">{tMenu("diet_found")}</p>
       <ToggleChips labelledBy={id} testIdPrefix={`menu-diet-${row.key}`} value={row.diet ?? []}
         options={offered.map((d) => ({ value: d, label: t(`diet_${d}`) }))} onToggle={onToggle} />
+      <p className="text-xs text-fg-muted mt-1">{t("diet_helper")}</p>
     </div>
   );
 }

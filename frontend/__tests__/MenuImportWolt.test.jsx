@@ -143,7 +143,7 @@ describe("Wolt screenshots → review", () => {
 });
 
 describe("diet labels written on the menu (MEH-4590)", () => {
-  it("offers the labels pressed, one can be taken off, and only the kept one is published; a row with none shows no chips", async () => {
+  it("offers the labels unticked, only the one the owner ticks is published; a row with none shows no chips", async () => {
     mount(0);
     api.post
       .mockResolvedValueOnce({ data: { rows: [{ ...row("קציצות עדשים", "48.00"), diet: ["vegan", "gluten_free"] }, row("שקשוקה")] } })
@@ -155,10 +155,10 @@ describe("diet labels written on the menu (MEH-4590)", () => {
     const diet = within(lentils).getByTestId("menu-row-diet");
     const vegan = within(diet).getByRole("button", { name: he.settings.products.form.diet_vegan });
     const gluten = within(diet).getByRole("button", { name: he.settings.products.form.diet_gluten_free });
-    expect(vegan).toHaveAttribute("aria-pressed", "true");
-    expect(gluten).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(gluten);
+    expect(vegan).toHaveAttribute("aria-pressed", "false");
     expect(gluten).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(vegan);
+    expect(vegan).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: tMenu("publish", { count: 2 }) }));
     await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
     const [first, second] = api.post.mock.calls[1][1].products;
@@ -169,6 +169,14 @@ describe("diet labels written on the menu (MEH-4590)", () => {
 });
 
 describe("menu-batches", () => {
+  it("a product cut off in one screenshot and whole in the next keeps the whole row and both copies' labels", () => {
+    const cut = { name: "פיצה", price_min: null, uncertain: ["price"], diet: ["vegan"] };
+    const whole = { name: "פיצה ", price_min: "58.00", uncertain: [], diet: [] };
+    const { rows, merged } = mergeMenuRows([[cut], [whole]]);
+    expect(merged).toBe(1);
+    expect(rows).toEqual([{ ...whole, diet: ["vegan"] }]);
+  });
+
   it("splits by five and stops at twenty", () => {
     expect(menuBatches(shots(0))).toEqual([]);
     expect(menuBatches(shots(1)).map((b) => b.length)).toEqual([1]);

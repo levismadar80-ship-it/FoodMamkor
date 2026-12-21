@@ -15,9 +15,9 @@
  */
 
 /** The server's MAX_FILES per read (routers/menu_import.py). */
-export const MENU_FILES_PER_READ = 5;
+const MENU_FILES_PER_READ = 5;
 /** Four reads: a whole Wolt store fits, and the business's 30 reads a day last. */
-export const MENU_MAX_FILES = 20;
+const MENU_MAX_FILES = 20;
 
 /**
  * @template T
@@ -37,26 +37,43 @@ export function menuBatches(files) {
 // REUSES: backend/app/routers/menu_import.py:_name_key — the publish route's
 // duplicate rule, so a row merged here is one the server would skip anyway.
 /** @param {string} name */
-export const menuNameKey = (name) => name.replace(/\s+/g, " ").trim().toLocaleLowerCase("he");
+const menuNameKey = (name) => name.replace(/\s+/g, " ").trim().toLocaleLowerCase("he");
 
 /**
+ * How complete a read row is: a price beats none, fewer «כדאי לבדוק» beats
+ * more. A product cut off at the edge of one screenshot and whole in the next
+ * keeps the whole one (review 21/12).
+ * @param {any} row
+ */
+const completeness = (row) =>
+  (row.price_min == null ? 0 : 100) - (Array.isArray(row.uncertain) ? row.uncertain.length : 0);
+
+/**
+ * One row per name, the most complete one; the diet labels any copy carried
+ * are kept.
  * @template {{ name: string }} R
  * @param {R[][]} lists rows of each read, in the order read
  * @returns {{ rows: R[], merged: number }}
  */
 export function mergeMenuRows(lists) {
-  const seen = new Set();
+  /** @type {Map<string, number>} */
+  const at = new Map();
   /** @type {R[]} */
   const rows = [];
   let merged = 0;
   for (const row of lists.flat()) {
     const key = menuNameKey(row.name);
-    if (seen.has(key)) {
-      merged += 1;
+    const i = at.get(key);
+    if (i === undefined) {
+      at.set(key, rows.length);
+      rows.push(row);
       continue;
     }
-    seen.add(key);
-    rows.push(row);
+    merged += 1;
+    const kept = /** @type {any} */ (rows[i]);
+    const best = /** @type {any} */ (completeness(row) > completeness(kept) ? row : kept);
+    const diet = [...new Set([...(kept.diet ?? []), .../** @type {any} */ (row).diet ?? []])];
+    rows[i] = diet.length ? { ...best, diet } : best;
   }
   return { rows, merged };
 }
