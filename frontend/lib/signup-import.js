@@ -77,7 +77,7 @@ export function clearPendingImport() {
 }
 
 // eslint-disable-next-line no-restricted-syntax -- rows the visitor imported on this browser at signup; shown only on her own dashboard
-const readRaw = () => localStorage.getItem(PENDING_KEY);
+const readPendingRaw = () => localStorage.getItem(PENDING_KEY);
 
 /**
  * The rows imported at signup on this browser, for the dashboard's menu
@@ -85,7 +85,7 @@ const readRaw = () => localStorage.getItem(PENDING_KEY);
  * @returns {any[] | null}
  */
 export function usePendingImportRows() {
-  const raw = useStoredValue(readRaw, null);
+  const raw = useStoredValue(readPendingRaw, null);
   return useMemo(() => (raw ? readPendingImport()?.rows ?? null : null), [raw]);
 }
 

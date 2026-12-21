@@ -124,11 +124,11 @@ def test_a_site_that_is_no_store_asks_for_no_list():
 
 
 def test_price_reading():
-    assert store_products._price("45 ILS") == Decimal("45.00")
-    assert store_products._price("12,90") == Decimal("12.90")
-    assert store_products._price(0) is None
-    assert store_products._price("20000") is None
-    assert store_products._price(True) is None
+    assert store_products._store_price("45 ILS") == Decimal("45.00")
+    assert store_products._store_price("12,90") == Decimal("12.90")
+    assert store_products._store_price(0) is None
+    assert store_products._store_price("20000") is None
+    assert store_products._store_price(True) is None
 
 
 # --- the routes ----------------------------------------------------------------

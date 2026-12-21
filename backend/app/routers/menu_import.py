@@ -110,6 +110,20 @@ async def read_upload(
     return _media_type(data), data
 
 
+
+async def read_uploads(files: list[UploadFile], too_big: str) -> list[tuple[str, bytes]]:
+    """Every file, sniffed and within the caps; 413 with `too_big` when there
+    are none or too many. Shared with routers/signup_import.py (MEH-297)."""
+    if not files or len(files) > MAX_FILES:
+        raise HTTPException(status_code=413, detail=too_big)
+    payload: list[tuple[str, bytes]] = []
+    total = 0
+    for upload in files:
+        media, data = await read_upload(upload, MAX_TOTAL_BYTES - total)
+        total += len(data)
+        payload.append((media, data))
+    return payload
+
 @router.post("/read", response_model=MenuReadOut)
 @limiter.limit("10/hour;30/day")  # each read is one paid Opus call
 async def read_my_menu(
@@ -117,14 +131,7 @@ async def read_my_menu(
     files: list[UploadFile] = File(...),
     user: User = Depends(require_producer),
 ) -> MenuReadOut:
-    if not files or len(files) > MAX_FILES:
-        raise HTTPException(status_code=413, detail=_TOO_BIG)
-    payload: list[tuple[str, bytes]] = []
-    total = 0
-    for upload in files:
-        media, data = await read_upload(upload, MAX_TOTAL_BYTES - total)
-        total += len(data)
-        payload.append((media, data))
+    payload = await read_uploads(files, _TOO_BIG)
     if not limiter.limiter.hit(READS_PER_BUSINESS, _READ_SCOPE, str(user.producer_id)):
         raise HTTPException(status_code=429, detail=_DAILY)
     # The SDK is sync and a read takes seconds: off the event loop, as

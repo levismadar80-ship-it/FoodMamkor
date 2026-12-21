@@ -46,7 +46,7 @@ const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 const DRAFT_HREF = "/recommend?mine=1";
 
 /** @param {any} err @param {string} fallback */
-function errorText(err, fallback) {
+function importErrorText(err, fallback) {
   const status = err?.response?.status;
   if ([413, 415, 422, 429, 503].includes(status)) {
     return detailToMessage(err.response.data?.detail) || fallback;
@@ -135,7 +135,7 @@ export default function ImportOpener({ onApply, onSkip }) {
       setRows(data.products ?? []);
       setMode("preview");
     } catch (err) {
-      setError(errorText(err, t("scan_failed")));
+      setError(importErrorText(err, t("scan_failed")));
     } finally {
       setBusy(false);
     }
@@ -158,7 +158,7 @@ export default function ImportOpener({ onApply, onSkip }) {
       setRows(found);
       setMode("preview");
     } catch (err) {
-      setError(errorText(err, t("read_failed")));
+      setError(importErrorText(err, t("read_failed")));
     } finally {
       setBusy(false);
     }
