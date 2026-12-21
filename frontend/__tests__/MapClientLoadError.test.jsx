@@ -20,6 +20,7 @@
  * "no error" control cases are green before and after; they prove the setup
  * reaches cityZero at all, so a red above is the guard and not the fixture.
  */
+import MapPage from "@/app/[locale]/map/MapClient";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MAP_VIEW_STATE_KEY, readMapSelection, writeMapSelection } from "@/lib/map-view-state";
@@ -171,7 +172,6 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
 });
 
 async function renderMap(props = {}) {
-  const { default: MapPage } = await import("@/app/[locale]/map/MapClient");
   return render(<MapPage {...props} />);
 }
 
@@ -248,8 +248,7 @@ describe("MapClient — MEH-4694 resume saved selection after retry", () => {
   it("does not consume the saved selection on failure; retry restores it", async () => {
     const selected = { id: 101, name: "עסק בעמוד השני", lat: 32.8, lng: 35.0, locations: [] };
     sessionStorage.removeItem(MAP_VIEW_STATE_KEY);
-    const { default: MapPage } = await import("@/app/[locale]/map/MapClient");
-    writeMapSelection(selected.id, null, { camera: { lat: 32.8, lng: 35.0, zoom: 12 } });
+      writeMapSelection(selected.id, null, { camera: { lat: 32.8, lng: 35.0, zoom: 12 } });
     try {
       h.loading = true;
       h.loadError = false;
