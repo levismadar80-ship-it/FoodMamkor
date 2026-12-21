@@ -93,11 +93,14 @@ export default function MapPickupPointPanel({ producer, location, actions = null
       {/* Sapir 20/12 («יותר מידי כפתורים»): ONE row of actions, Google Maps
           place-card style: Waze, Google Maps, WhatsApp / call and the heart
           as same-size round icons. Sapir 21/12 («למה צריך את הכפתור של לדף
-          בית העסק»): no page button, the card above already opens the page. */}
+          בית העסק»): no page button, the card above already opens the page
+          (its chevron, MEH-1243). The icons spread over the whole row so it
+          does not read as half empty; the nav span is `contents` so its two
+          links spread with the rest. */}
       {(navLinks || actions) && (
-      <div className="flex items-center gap-1.5 px-3 pb-3" data-testid="map-picked-actions">
+      <div className="flex items-center justify-around gap-1.5 px-3 pb-3" data-testid="map-picked-actions">
         {navLinks && (
-          <span className="flex shrink-0 gap-1.5" data-testid="map-pickup-nav">
+          <span className="contents" data-testid="map-pickup-nav">
             <ExternalLink href={navLinks.waze} newTab aria-label={tMini("open_in_waze_aria")} title={tMini("open_in_waze_aria")} className={ACTION_ICON_BUTTON}>
               <WazeGlyph />
             </ExternalLink>
