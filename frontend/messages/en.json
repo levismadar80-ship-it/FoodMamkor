@@ -5805,6 +5805,17 @@
       "one_place_title": "Everything in one place",
       "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
     },
+    "recent": {
+      "heading": "Businesses that joined recently"
+    },
+    "demo": {
+      "eyebrow": "What customers see",
+      "heading": "A sample product card. Go ahead and tap it",
+      "body": "This is how a product from your page shows up in search on the site. If you turn on orders on the site, customers can add it to the cart and send you an order.",
+      "added": "Just a sample, nothing was sent",
+      "product_name": "Extra virgin olive oil",
+      "product_city": "Pardes Hanna"
+    },
     "compare": {
       "eyebrow": "Already have Instagram or a WhatsApp group?",
       "heading": "What a page on Mehamakor adds to Instagram and WhatsApp",
