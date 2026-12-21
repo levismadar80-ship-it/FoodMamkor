@@ -55,7 +55,7 @@ export function useOrderBusiness(producerId) {
  * @param {{
  *   producerId: string,
  *   pickupAddress?: string | null,
- *   updates?: ((producer: { id: string, name: string }) => import("react").ReactNode) | null,
+ *   updates?: ((producer: { id: string, name: string, slug?: string | null }) => import("react").ReactNode) | null,
  * }} props
  */
 export default function OrderBusinessLinks({ producerId, pickupAddress = null, updates = null }) {

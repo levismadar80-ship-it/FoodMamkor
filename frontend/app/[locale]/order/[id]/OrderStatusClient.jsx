@@ -62,7 +62,7 @@ import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
-const renderUpdates = (/** @type {{ id: string, name: string }} */ producer) => <OrderBusinessUpdates producer={producer} />;
+const renderUpdates = (/** @type {{ id: string, name: string, slug?: string | null }} */ producer) => <OrderBusinessUpdates producer={producer} />;
 import PageTitle from "@/components/ui/PageTitle";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 

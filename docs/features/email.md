@@ -32,7 +32,7 @@
 **מיילים ללקוחות אחרי הזמנה: מה כבר קיים, ולא בונים שוב (21/12/2026).** מהבדיקה מול האתרים הגדולים (Shopify, Etsy, Wolt) ומול הקוד, לפני שנבנה משהו כפול:
 * לקוח חוזר: אין מייל נפרד לבית העסק. התג «לקוח חוזר · N הזמנות» שבכרטיס ההזמנה (MEH-3962) נכנס גם למייל ההזמנה החדשה (`orders_so_far` ב-`backend/app/services/product_order_customers.py`, PR 7011). השומר: `tests/test_repeat_customer_new_order_email.py`.
 * «להזמין שוב» כבר קיים בעמוד ההזמנה (MEH-3764, `frontend/lib/order-again.js`).
-* «נשארו N» מופיע כשנשארו 3 או פחות מהמלאי היומי האמיתי (`LOW_STOCK_AT` ב-`frontend/components/public/OrderStepper.jsx`).
+* «נשארו N» מופיע כשנשארו 3 או פחות מהמלאי היומי האמיתי (`LOW_STOCK_AT` ב-`frontend/lib/daily-stock.js`, מוצג ב-`frontend/components/public/OrderStepper.jsx`).
 * מועדפים והתראות מבית עסק: `backend/app/routers/favorites.py` · `backend/app/routers/alerts.py` (ערוצים: וואטסאפ והתראות דפדפן). במקום מייל «חוזרים אלינו» אחרי 45 יום, עמוד ההזמנה מציע את הכפתור הקיים «קבלת עדכונים» מתחת לבית העסק (MEH-2526, `frontend/app/[locale]/order/[id]/OrderBusinessUpdates.jsx`; ספיר בחרה בזה ב-21/12). אם יוחלט בכל זאת על מייל החזרה, הוא נשען על ההסכמה של תזכורת העגלה (PR 6527), עם «פרסומת:» בנושא והסרה בלחיצה אחת (סעיף 30א).
 * הסיכום השבועי לבית העסק כבר קיים (`backend/app/services/weekly_owner_summary.py`, למעלה); אין בו עדיין חלק של הזמנות, ולא מוסיפים אותו בלי החלטה חדשה.
 * תמונה בביקורת כבר קיימת (MEH-3034, `backend/app/services/review_photos.py`).

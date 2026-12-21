@@ -11,7 +11,7 @@
  * "no order view while the business read is in flight".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -90,6 +90,8 @@ describe("the order page paints once (MEH-4111)", () => {
     await act(async () => hold.resolve({ data: business }));
     expect(screen.getByTestId("order-status")).toBeTruthy();
     expect(screen.getByTestId("order-business")).toBeTruthy();
+    // MEH-2526: the real page fills the slot — «קבלת עדכונים» is inside the block, in the same paint.
+    expect(within(screen.getByTestId("order-business")).getByTestId("order-business-updates")).toBeTruthy();
     expect(screen.queryByTestId("order-status-loading")).toBeNull();
   });
 

@@ -17,21 +17,32 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ push: vi.fn() }),
+  getPathname: ({ href, locale }) => `/${locale}${href}`,
 }));
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
-vi.mock("@/components/AlertPrefsPanel", () => ({
-  default: ({ producerId, producerName, onClose }) => (
+const panel = vi.hoisted(() => ({ mounts: 0 }));
+vi.mock("@/components/AlertPrefsPanel", async () => {
+  const { useEffect } = await import("react");
+  return { default: function PanelStub({ producerId, producerName, onClose }) {
+    useEffect(() => { panel.mounts += 1; }, []);
+    return (
     <div data-testid="alert-prefs-panel" data-producer={producerId}>
       {producerName}
       <button data-testid="panel-close" onClick={onClose} />
     </div>
-  ),
-}));
+    );
+  } };
+});
 const seen = vi.hoisted(() => ({ props: [] }));
 vi.mock("@/components/ProducerUpdatesButton", () => ({
   default: (props) => {
     seen.props.push(props);
-    return <button data-testid="producer-updates-button" onClick={() => props.onOpenAlerts?.()} />;
+    return (
+      <>
+        <button data-testid="producer-updates-button" onClick={() => props.onOpenAlerts?.()} />
+        <button data-testid="stub-write" onClick={() => props.onChanged?.()} />
+      </>
+    );
   },
 }));
 
@@ -74,6 +85,27 @@ describe("«קבלת עדכונים» on the order page (MEH-2526)", () => {
     expect(panel.textContent).toContain(NAME);
     fireEvent.click(screen.getByTestId("panel-close"));
     expect(screen.queryByTestId("alert-prefs-panel")).toBeNull();
+  });
+
+  it("a guest signing in from here comes back to the business page, not to this order (its #t= token would be gone)", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: contractRow(GetProducerProducersProducerIdGetResponse, { id: ID, name: NAME, slug: "honey-farm" }) });
+    show({ updates: renderUpdates });
+    await screen.findByTestId("producer-updates-button");
+    expect(seen.props.at(-1).returnPath).toBe("/he/honey-farm");
+  });
+
+  it("keeps the button and the open panel in step (as on the business page)", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: contractRow(GetProducerProducersProducerIdGetResponse, { id: ID, name: NAME, slug: "honey-farm" }) });
+    show({ updates: renderUpdates });
+    fireEvent.click(await screen.findByTestId("producer-updates-button"));
+    // The panel's open state reaches the button, so closing it re-reads prefs.
+    expect(seen.props.at(-1).refreshSignal).toBe(true);
+    const before = panel.mounts;
+    // A write by the button re-mounts the open panel on fresh values.
+    fireEvent.click(screen.getByTestId("stub-write"));
+    expect(panel.mounts).toBe(before + 1);
+    fireEvent.click(screen.getByTestId("panel-close"));
+    expect(seen.props.at(-1).refreshSignal).toBe(false);
   });
 
   it("without the slot (the cart's use of the module) there is no button", async () => {

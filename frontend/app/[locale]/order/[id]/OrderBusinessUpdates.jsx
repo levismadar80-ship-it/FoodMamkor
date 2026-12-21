@@ -21,20 +21,38 @@
  */
 
 import { useState } from "react";
+import { useLocale } from "next-intl";
 
+import { getPathname } from "@/i18n/navigation";
+import { producerPath } from "@/lib/producer-path";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 
-/** @param {{ producer: { id: string, name: string } }} props */
+/** @param {{ producer: { id: string, name: string, slug?: string | null } }} props */
 export default function OrderBusinessUpdates({ producer }) {
+  const locale = useLocale();
   // In flow under the row: it opens on a click, so nothing is pushed on load.
   const [alertsOpen, setAlertsOpen] = useState(false);
+  // REUSES: ProducerHeader.jsx — a write by the button re-mounts an open panel
+  // (else its Save puts the old values back), and closing the panel re-reads
+  // the button's prefs (else a channel chosen in it is lost on the next tap).
+  const [panelKey, setPanelKey] = useState(0);
+  // After sign-in, back to the business page, not to this order: a guest's
+  // order page opens only with its #t= token (REUSES: OrderAccountOffer.jsx);
+  // the business page's own button finishes the saved «updates» intent.
+  const back = getPathname({ href: producerPath(producer) ?? "/", locale });
   return (
     <div className="px-4 pb-3" data-testid="order-business-updates">
-      <ProducerUpdatesButton producerId={producer.id} onOpenAlerts={() => setAlertsOpen(true)} />
+      <ProducerUpdatesButton
+        producerId={producer.id}
+        onOpenAlerts={() => setAlertsOpen(true)}
+        onChanged={() => setPanelKey((k) => k + 1)}
+        refreshSignal={alertsOpen}
+        returnPath={back}
+      />
       {alertsOpen && (
         <div className="pt-3" data-testid="order-alerts-panel">
-          <AlertPrefsPanel producerId={producer.id} producerName={producer.name} onClose={() => setAlertsOpen(false)} />
+          <AlertPrefsPanel key={panelKey} producerId={producer.id} producerName={producer.name} onClose={() => setAlertsOpen(false)} />
         </div>
       )}
     </div>
