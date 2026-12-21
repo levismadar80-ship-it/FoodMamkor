@@ -71,6 +71,11 @@ Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
    last line of a heading; the same thing named the same way on the screen.
 12. Name the skill in the finding text when one of 9 to 11 found it, e.g.
    «(polish) …».
+13. Items 9 to 11 report a defect a user would notice (a broken, clipped,
+   misaligned, unreadable or unreachable thing, a state that says nothing,
+   a colour or shape that appears nowhere else on the site), never a taste
+   («could be bolder», «I would order it differently»). When unsure, it is
+   not a finding: each finding blocks the merge until someone answers it.
 """
 
 

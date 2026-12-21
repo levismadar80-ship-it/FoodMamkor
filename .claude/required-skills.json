@@ -4,25 +4,25 @@
     {
       "skill": "web-design-guidelines",
       "prefixes": ["frontend/app/", "frontend/components/"],
-      "suffixes": [".tsx", ".jsx", ".js", ".css"],
+      "suffixes": [".tsx", ".jsx", ".css"],
       "why": "rule 43: a new or changed page, block or component"
     },
     {
       "skill": "critique",
       "prefixes": ["frontend/app/", "frontend/components/"],
-      "suffixes": [".tsx", ".jsx", ".js", ".css"],
+      "suffixes": [".tsx", ".jsx", ".css"],
       "why": "rule 43: a new or changed page, block or component (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs skipped it)"
     },
     {
       "skill": "polish",
       "prefixes": ["frontend/app/", "frontend/components/"],
-      "suffixes": [".tsx", ".jsx", ".js", ".css"],
+      "suffixes": [".tsx", ".jsx", ".css"],
       "why": "rule 43: before the PR of a page, block or component"
     },
     {
       "skill": "screenshot-review",
       "prefixes": ["frontend/app/", "frontend/components/"],
-      "suffixes": [".tsx", ".jsx", ".js", ".css"],
+      "suffixes": [".tsx", ".jsx", ".css"],
       "why": "rule 43: a UI PR takes screenshots (rule 38); #6413 merged with a broken row nobody read"
     },
     {

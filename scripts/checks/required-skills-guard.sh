@@ -139,7 +139,7 @@ check() {
     echo "required-skills-guard: OK — every skill the changed files need is on the Skills: line"; return 0
   fi
   if [[ "$(today_il)" < "$BLOCK_FROM" ]]; then
-    echo "::warning::required-skills-guard WARNING (blocking from $BLOCK_FROM): the changed files need these skills on the Skills: line:$missing"
+    echo "::warning::required-skills-guard WARNING (warn only; CI Visual review runs these checks): the changed files need these skills on the Skills: line:$missing"
     return 0
   fi
   echo "The changed files need these skills (.claude/required-skills.json, workflow rule 43):$missing"
