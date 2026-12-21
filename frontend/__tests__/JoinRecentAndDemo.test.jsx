@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 /**
  * MEH-4619 — /join shows the newest real businesses (logo → live page) and a
@@ -14,7 +14,8 @@ vi.mock("@/lib/server-fetch", () => ({ serverFetch: (...a) => fetchMock(...a) })
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => key }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+  // A stand-in that keeps the target in data-href, so the test reads where each item links.
+  Link: ({ children, href, ...props }) => <span role="link" data-href={href} {...props}>{children}</span>,
 }));
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ showToast: { success: (...a) => toast(...a), info: (...a) => toast(...a) } }));
@@ -74,7 +75,7 @@ describe("MEH-4619 · RecentBusinesses on /join", () => {
     render(await RecentBusinesses());
     const items = screen.getAllByTestId("join-recent-item");
     expect(items).toHaveLength(3);
-    expect(items[0].getAttribute("href")).toBe("/biz-7");
+    expect(items[0].getAttribute("data-href")).toBe("/biz-7");
     expect(items[0].textContent).toContain("עסק 7");
   });
   it("API down or 0 businesses: no heading over an empty row", async () => {
@@ -91,7 +92,7 @@ describe("MEH-4619 · the live demo card", () => {
   it("adds to the cart on screen only: no saved cart, no link, a «just a sample» toast", async () => {
     render(await JoinLiveDemo());
     const card = screen.getByTestId("search-product-card");
-    expect(card.querySelector("a")).toBeNull();
+    expect(within(card).queryByRole("link")).toBeNull();
     fireEvent.click(screen.getByTestId("search-product-add"));
     expect(addToSavedCart).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith("demo.added");
