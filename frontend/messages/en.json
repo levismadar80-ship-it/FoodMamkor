@@ -7516,7 +7516,13 @@
           "ingredients": "People who avoid something see what the product is made of without asking.",
           "storage": "Customers know how to store the product and how long it keeps."
         },
-        "answered_aria": "Already answered on your page:"
+        "answered_aria": "Already answered on your page:",
+        "google": {
+          "not_linked": "Your Google profile isn't linked to your page yet. Once it is, we check here once a day that the name, phone and website on Google match your page.",
+          "connect": "Link your Google profile",
+          "all_same": "The name, phone and website on Google match your page.",
+          "open_check": "See the full comparison"
+        }
       },
       "completeness": {
         "red_headline": "A few key details left before you're live",
