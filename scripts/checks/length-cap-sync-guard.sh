@@ -19,11 +19,13 @@
 #   1. OWNER_BIO_MAX (limits.py) == the owner_bio sanitize cap (schemas.py).
 #      A true mirror: the UI counter and the server truncation must agree.
 #      Since MEH-3531 the forms read it from the generated JSON too.
-#   4. No frontend file holds its own copy of these caps (`const OWNER_BIO_MAX
-#      = 300`): a copy is what drifted before (AdminOwnerStoryFields had one
-#      this guard never read).
 #   2. DESC_MAX     <= every description sanitize cap in schemas.py.
 #   3. TAGLINE_MAX  <= every short_description cap in schemas.py.
+#   4. No frontend file holds its own copy of these caps (`const OWNER_BIO_MAX
+#      = 300`): a copy is what drifted before (AdminOwnerStoryFields had one
+#      this guard never read). And both owner-story forms import
+#      OWNER_BIO_MAX from lib/business-text-limits.js and use it as maxLength,
+#      so a form cannot drop the import and type a number in its place.
 #   2-3 are read from backend/app/limits.py (BUSINESS_DESCRIPTION_MAX,
 #   BUSINESS_TAGLINE_MAX) since MEH-4229: the forms get them through the
 #   generated frontend/lib/server-constants.json, so the backend is the one
@@ -124,6 +126,24 @@ check_no_copies() {
   fi
 }
 
+# The two forms that edit owner_bio, and the import each must keep.
+OWNER_BIO_FORMS=(
+  "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx"
+  "frontend/components/admin/AdminOwnerStoryFields.jsx"
+)
+check_forms_import() {
+  local form
+  for form in "${OWNER_BIO_FORMS[@]}"; do
+    if ! grep -qE 'import \{[^}]*\bOWNER_BIO_MAX\b[^}]*\} from "@/lib/business-text-limits"' "$form"; then
+      fail "$form no longer imports OWNER_BIO_MAX from @/lib/business-text-limits"
+    elif ! grep -q 'maxLength={OWNER_BIO_MAX}' "$form"; then
+      fail "$form no longer caps the bio with maxLength={OWNER_BIO_MAX}"
+    else
+      echo "  OK   $form reads OWNER_BIO_MAX from the server's value"
+    fi
+  done
+}
+
 run_checks() {
   echo "length-cap-sync-guard (MEH-1393)"
   echo
@@ -131,6 +151,7 @@ run_checks() {
   # shellcheck disable=SC2046 — word-splitting the cap lists is intended.
   check_equal "OWNER_BIO_MAX / owner_bio" "$(py_const OWNER_BIO_MAX "$LIMITS_PY")" $(server_caps owner_bio)
   check_no_copies
+  check_forms_import
   check_lte   "BUSINESS_DESCRIPTION_MAX / description" "$(py_const BUSINESS_DESCRIPTION_MAX "$LIMITS_PY")" $(server_caps description)
   check_lte   "BUSINESS_TAGLINE_MAX / short_description" "$(py_const BUSINESS_TAGLINE_MAX "$LIMITS_PY")" $(server_caps short_description)
 
@@ -178,7 +199,6 @@ self_test() {
   [ "$status" -eq 1 ] || { echo "[XX] missing server cap slipped through"; st=1; }
 
   # …and a hand copy in a frontend file is caught by the copy pattern.
-  status=0
   printf 'const OWNER_BIO_MAX = 300;\n' | grep -qE "$COPY_RE" || { echo "[XX] copy pattern missed a hand copy"; st=1; }
   printf 'import { OWNER_BIO_MAX } from "x";\n' | grep -qE "$COPY_RE" && { echo "[XX] copy pattern flagged an import"; st=1; }
 
