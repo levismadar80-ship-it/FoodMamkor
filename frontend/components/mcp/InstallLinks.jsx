@@ -37,6 +37,7 @@
 import ExternalLink from "@/components/ui/ExternalLink";
 import { buttonLook } from "@/components/ui/Button";
 import { assistantsWithScreen } from "@/lib/ai-assistants";
+import { copyText } from "@/lib/clipboard";
 
 /** The server's name in the editor's MCP list. */
 export const SERVER_NAME = "mehamakor";
@@ -57,21 +58,6 @@ export function cursorInstallHref(name, url) {
 export function vscodeInstallHref(name, url) {
   const link = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name, type: "http", url }))}`;
   return `https://vscode.dev/redirect?url=${encodeURIComponent(link)}`;
-}
-
-/**
- * Copy the address on the way out. The link still opens its screen when the
- * copy is refused (no clipboard permission, an old browser): the address is
- * on the page right above, so a failed copy never blocks the click.
- * @param {string} url
- */
-export function copyOnOpen(url) {
-  try {
-    const p = globalThis.navigator?.clipboard?.writeText(url);
-    if (p && typeof p.catch === "function") p.catch(() => {});
-  } catch {
-    // ignore: see above
-  }
 }
 
 /**
@@ -111,9 +97,13 @@ export default function InstallLinks({ url, labels, className = "" }) {
             newTab
             className={look}
             data-testid={`mcp-open-${a.name.toLowerCase()}`}
-            onClick={() => copyOnOpen(url)}
+            // copyText never throws and starts the write in this tick, so the
+            // click keeps its user activation and the tab always opens.
+            onClick={() => {
+              copyText(url);
+            }}
           >
-            {labels.open[a.name]}
+            {labels.open[a.name] ?? a.name}
             <span className="sr-only">, {labels.newWindow}</span>
           </ExternalLink>
         ))}

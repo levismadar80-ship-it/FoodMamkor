@@ -122,6 +122,7 @@ describe("InstallLinks", () => {
 
   it("still opens the screen when the copy is refused", () => {
     vi.stubGlobal("navigator", { ...globalThis.navigator, clipboard: { writeText: () => Promise.reject(new Error("denied")) } });
+    // lib/clipboard.copyText swallows the refusal; the link's own href still opens.
     render(<InstallLinks url={URL_} labels={labels(he.mcp_docs.install)} />);
     expect(() => fireEvent.click(screen.getByTestId("mcp-open-claude"))).not.toThrow();
   });
