@@ -15,7 +15,7 @@ import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => <span data-href={href} {...rest}>{children}</span>,
   useRouter: () => ({ push: vi.fn() }),
   getPathname: ({ href, locale }) => `/${locale}${href}`,
 }));
@@ -23,28 +23,30 @@ vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
 const panel = vi.hoisted(() => ({ mounts: 0 }));
 vi.mock("@/components/AlertPrefsPanel", async () => {
   const { useEffect } = await import("react");
+  const { default: Pressable } = await import("@/components/ui/Pressable");
   return { default: function PanelStub({ producerId, producerName, onClose }) {
     useEffect(() => { panel.mounts += 1; }, []);
     return (
     <div data-testid="alert-prefs-panel" data-producer={producerId}>
       {producerName}
-      <button data-testid="panel-close" onClick={onClose} />
+      <Pressable data-testid="panel-close" onClick={onClose} />
     </div>
     );
   } };
 });
 const seen = vi.hoisted(() => ({ props: [] }));
-vi.mock("@/components/ProducerUpdatesButton", () => ({
-  default: (props) => {
+vi.mock("@/components/ProducerUpdatesButton", async () => {
+  const { default: Pressable } = await import("@/components/ui/Pressable");
+  return { default: (props) => {
     seen.props.push(props);
     return (
       <>
-        <button data-testid="producer-updates-button" onClick={() => props.onOpenAlerts?.()} />
-        <button data-testid="stub-write" onClick={() => props.onChanged?.()} />
+        <Pressable data-testid="producer-updates-button" onClick={() => props.onOpenAlerts?.()} />
+        <Pressable data-testid="stub-write" onClick={() => props.onChanged?.()} />
       </>
     );
-  },
-}));
+  } };
+});
 
 import api from "@/lib/api";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
