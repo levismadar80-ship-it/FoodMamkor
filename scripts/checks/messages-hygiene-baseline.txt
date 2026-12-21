@@ -26,6 +26,7 @@ duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
 duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}
+duplicate	2	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	2	אגוזים
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אושרה
@@ -467,7 +468,6 @@ duplicate	3	שאלות נפוצות לבתי עסק
 duplicate	3	שגיאה בשליחה
 duplicate	3	שומרת…
 duplicate	3	שמרו אתכם במועדפים
-duplicate	3	שעות פתיחה
 duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת
 duplicate	3	תוכן
@@ -513,6 +513,7 @@ duplicate	4	צמחוני
 duplicate	4	רכיבים
 duplicate	4	שאלות נפוצות
 duplicate	4	שליחה
+duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
