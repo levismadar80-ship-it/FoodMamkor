@@ -39,6 +39,8 @@ import {
 export function buttonsFor(order, now) {
   const ended = new Date(handoverOf(order).end) <= now; // MEH-4012: the agreed hour
   const pickup = order.fulfilment === "pickup";
+  // MEH-4293: a parcel is not collected, so «לא הגיעו» never fits it.
+  const noShow = ended && order.fulfilment !== "shipping";
   switch (order.status) {
     case "pending":
       // MEH-4389: a custom request has no price yet; the server refuses
@@ -63,13 +65,13 @@ export function buttonsFor(order, now) {
       return [
         ...(pickup ? [{ key: "ready", action: "ready", primary: true }] : []),
         { key: "handed", dialog: "handed", primary: !pickup },
-        ...(ended ? [{ key: "no_show", dialog: "no_show" }] : []),
+        ...(noShow ? [{ key: "no_show", dialog: "no_show" }] : []),
         { key: "cancel", dialog: "cancel" },
       ];
     case "ready":
       return [
         { key: "handed", dialog: "handed", primary: true },
-        ...(ended ? [{ key: "no_show", dialog: "no_show" }] : []),
+        ...(noShow ? [{ key: "no_show", dialog: "no_show" }] : []),
         { key: "cancel", dialog: "cancel" },
       ];
     default:

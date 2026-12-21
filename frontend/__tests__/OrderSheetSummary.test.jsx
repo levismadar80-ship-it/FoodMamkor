@@ -224,12 +224,18 @@ describe("OrderSheet summary (MEH-4004)", () => {
     },
   );
 
-  it("pickup: no breakdown (the total is on the button)", async () => {
+  it("pickup: the total line alone, no products or delivery line (Baymard 20/12)", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
+    // Nothing priced yet: no total line.
+    expect(screen.queryByTestId("order-sheet-totals")).toBeNull();
     pick("order-sheet-slot", FRI_10.start);
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
-    expect(screen.queryByTestId("order-sheet-totals")).toBeNull();
+    const totals = screen.getByTestId("order-sheet-totals");
+    expect(within(totals).getByText(t.total_label)).toBeTruthy();
+    expect(screen.getByTestId("order-sheet-total").textContent.replace(/\s/g, " ")).toBe("56 ₪");
+    expect(screen.queryByTestId("order-sheet-subtotal")).toBeNull();
+    expect(screen.queryByTestId("order-sheet-fee")).toBeNull();
   });
 
   it.each([

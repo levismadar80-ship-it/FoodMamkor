@@ -173,6 +173,7 @@ export default function HomeClient({
         producersTotal={producersTotal}
         visibleCount={visibleCount}
         filters={filters}
+        data-chip-gate="none: HomeProducersGrid gates these itself (visibleAxisChips)"
         chips={chips}
         categories={categories}
         onRemoveChip={handleRemoveChip}
