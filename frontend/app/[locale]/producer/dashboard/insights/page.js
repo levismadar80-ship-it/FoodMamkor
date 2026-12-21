@@ -538,7 +538,7 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
  * @param {string} text
  */
 function signedSub(text) {
-  const m = /^([+−-]\d+)(.*)$/s.exec(text);
+  const m = /^([+−-][\d,.]+)(.*)$/s.exec(text);
   if (!m) return text;
   return (
     <>
