@@ -40,4 +40,21 @@ describe("formatEventDate", () => {
       expect(out.toString()).toBe("19");
     },
   );
+
+  // MEH-4124 follow-up (20/12): an instant is printed on its Israel day, the
+  // same as formatDate. The server renders in UTC and the browser in Israel,
+  // so a review written at 00:30 Israel time (22:30 UTC the day before) read
+  // 12.12 in the server HTML and 13.12 in the browser: React hydration #418
+  // on every business page with such a review, and staging E2E went red.
+  it.each(["UTC", "Asia/Jerusalem", "America/Los_Angeles"])(
+    "an instant near midnight prints its Israel day in %s",
+    (tz) => {
+      const mod = pathToFileURL(path.resolve(__dirname, "../lib/format-date.js")).href;
+      const code = `import("${mod}").then((m) => process.stdout.write(m.formatEventDate("2026-12-12T22:30:00+00:00", "he", { year: "numeric", month: "numeric", day: "numeric" })))`;
+      const out = execFileSync(process.execPath, ["--no-warnings", "-e", code], {
+        env: { ...process.env, TZ: tz },
+      });
+      expect(out.toString()).toBe("13.12.2026");
+    },
+  );
 });

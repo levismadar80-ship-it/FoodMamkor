@@ -4,10 +4,10 @@
 import { useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { MagnifyingGlass, Plant, Leaf, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
+import { MagnifyingGlass, Leaf, Faders, MapPin } from "@phosphor-icons/react";
 import { producersToMapQuery } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
-import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
+import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
@@ -1132,6 +1132,7 @@ export default function ProducersClient({
           <FilterSheet
             open={sheetOpen}
             onClose={closeSheet}
+            data-chip-gate="visibleAxisChips"
             chips={sheetChips}
             chipState={chips}
             onToggleChip={toggleChip}
@@ -1156,6 +1157,7 @@ export default function ProducersClient({
             <p className="sr-only" data-testid="producers-category-label">{t("filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
+              data-chip-gate="visibleCategories"
               chips={categoryChips}
               activeKeys={activeCategoryKeys}
               onChipClick={handleCategorySelect}
@@ -1177,6 +1179,7 @@ export default function ProducersClient({
             is the gated list, so on_site appears only once the catalog
             carries it. */}
         <PromotedServiceChips
+          data-chip-gate="visibleAxisChips"
           chips={visibleChipDefs}
           chipState={chips}
           onToggle={toggleChip}
@@ -1189,6 +1192,7 @@ export default function ProducersClient({
             its neighbours. */}
         <ChipScrollRow
           variant="toggle"
+          data-chip-gate="none: the chosen city as one chip that opens the city picker, not a filter value"
           chips={cityRowChips}
           activeKeys={activeKeys}
           onChipClick={handleChipClick}
@@ -1389,77 +1393,7 @@ function escapeCategories(categories, { searchQ, cityFilter, orderDate, dayFilte
   return categories.filter((cat) => !categoryFilter.includes(String(cat.id)));
 }
 
-export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "" }) {
-  const t = useTranslations("producers");
-  // MEH-2827 PR 4: a search that found nothing is the moment someone knows a
-  // business we don't — the footer link was the only way to /recommend.
-  const tRoot = useTranslations(); // nav.footer.recommend + category_names (MEH-3076)
-  // MEH-2634: ALL live categories, deliberately NOT the `visibleCategories` /
-  // `categoryChips` subset the filter row uses. That subset is data-gated on
-  // what the CURRENT result set loaded (`loadedCategoryIds`), and this state
-  // renders precisely when the result set is EMPTY — so the gated list is
-  // empty too and the escape hatch would offer nothing at all. Measured: 0
-  // chips rendered before this was changed. The gate is right for a chip row
-  // that filters the results in place; it is wrong for a way out of them.
-  const escapeChips = categories;
-  return (
-    <div className="text-center py-16" data-testid="producers-filter-empty">
-      <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4"
-        aria-hidden="true"
-      >
-        {searchQ
-          ? <MagnifyingGlass size={24} weight="bold" className="text-primary" aria-hidden="true" />
-          : <Plant size={24} weight="fill" className="text-primary" aria-hidden="true" />}
-      </div>
-      <h2 className="font-headline-md text-xl font-bold text-text mb-2">
-        {searchQ
-          ? t("empty.no_match_search", { q: searchQ })
-          : orderDate ? t("empty.no_open_on_date") : t("empty.no_match_filters")}
-      </h2>
-      <p className="text-fg-muted text-sm mb-6">
-        {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
-      </p>
-      {/* Baymard 20/12: a filter-only dead end gets the same way out as a
-          search, not only «clear all». */}
-      {onPickCategory && escapeChips.length > 0 && (
-        <div className="flex flex-wrap justify-center gap-2 mb-6">
-          {escapeChips.map((c) => (
-            <Pressable
-              key={c.id}
-              type="button"
-              onClick={() => onPickCategory(c.id)}
-              data-testid="producers-empty-category"
-              className="bg-surface border border-border text-text rounded-full px-4 py-1.5 text-sm hover:border-primary hover:text-primary transition"
-            >
-              {categoryLabel(tRoot, c)}
-            </Pressable>
-          ))}
-        </div>
-      )}
-      <Button
-        type="button"
-        onClick={onClear}
-        data-testid="producers-empty-clear"
-        variant="primary" size="lg"
-      >
-        {t("empty.clear_all_show_all")}
-      </Button>
-      {searchQ && (
-        <div className="mt-4">
-          <Link
-            href={`/recommend?name=${encodeURIComponent(searchQ)}`}
-            data-testid="recommend-link-search"
-            className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            {tRoot("nav.footer.recommend")}
-            <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-          </Link>
-        </div>
-      )}
-    </div>
-  );
-}
+export { FilterEmptyState };
 
 function CatalogEmptyState() {
   const t = useTranslations("producers.catalog_empty");

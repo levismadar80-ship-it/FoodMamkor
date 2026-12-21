@@ -20,7 +20,7 @@ import { render, fireEvent } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 // MEH-4622: the open-now / offers / contact / heart row has its own test.
-vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({ default: () => null }));
+vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({ default: () => null, MapPickedCardActions: () => null }));
 vi.mock("@/components/MapProducerCard", () => ({
   default: ({ producer, active }) => (
     <a data-testid="map-producer-card" data-active={String(active)}>{producer.name}</a>
