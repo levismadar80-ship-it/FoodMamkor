@@ -50,11 +50,12 @@ import useOrderSheetOpen from "@/lib/use-order-sheet-open";
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines";
 import { orderProducts } from "@/lib/product-display-order";
 import { SEARCH_FROM, visibleProducts } from "@/lib/product-menu-filter";
+import { optionalChunk } from "@/lib/optional-chunk";
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";
 import { MissingStepLine, useMissingStep } from "../preview/OrderPreviewClient";
 
-const OrderSheet = dynamic(() => import("@/components/public/OrderSheet"), { ssr: false });
-const ProductSheet = dynamic(() => import("@/components/public/ProductSheet"), { ssr: false });
+const OrderSheet = dynamic(optionalChunk(() => import("@/components/public/OrderSheet"), "OrderSheet"), { ssr: false });
+const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false });
 
 const NO_GROUPS = new Set();
 
