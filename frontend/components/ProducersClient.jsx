@@ -1068,7 +1068,9 @@ export default function ProducersClient({
                   the "הכל" chip or re-tapping the coloured category chip. Only
                   attribute/city/search chips remain removable here; "נקו הכל" still
                   clears both dimensions. */}
-              <DiscoveryAppliedFilters chips={activeChipDefs} onRemove={toggleChip}
+              <DiscoveryAppliedFilters
+                data-chip-gate="none: filters the visitor already chose, each with an x to remove it"
+                chips={activeChipDefs} onRemove={toggleChip}
                 classForChip={(key) => SERVICE_CHIP_KEYS.includes(key) ? "md:hidden" : ""}
                 pillTestId={(key) => `producers-active-filter-${key}`} />
               {/* MEH-2428: no city × here. The city chip in the row above is
