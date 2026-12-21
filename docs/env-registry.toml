@@ -278,6 +278,22 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Site origin used in links in mail and messages."
 
+[vars.GITHUB_EVENT_NAME]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; distinguishes read-only dispatch from scheduled stale PR maintenance."
+
+[vars.GITHUB_REF]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; limits stale PR maintenance to staging."
+
 [vars.GITHUB_REPOSITORY]
 owner = "platform"
 integration = "github"

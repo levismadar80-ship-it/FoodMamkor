@@ -317,6 +317,7 @@ export default [
       "structural/no-route-push-state": "warn",
       "structural/clipboard-owner": "warn",
       "structural/map-attribution": "warn",
+      "structural/chip-row-gate": "warn",
     },
   },
 

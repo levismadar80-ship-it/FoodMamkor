@@ -494,6 +494,8 @@
       "connected": "Signed in",
       "guest_name": "Guest",
       "guest_sub": "Not signed in yet",
+      "add_business": "Add a business",
+      "join_status": "Application status",
       "biz_cta": "Have a business?"
     }
   },
@@ -510,7 +512,11 @@
       "forbidden": "You don't have permission for this action.",
       "not_found": "Item not found.",
       "rate_limited": "Too many attempts. Try again in a few minutes.",
-      "server": "The server is unavailable right now. Try again in a moment."
+      "server": "The server is unavailable right now. Try again in a moment.",
+      "server_ref": "The server is unavailable right now. Try again in a moment. If it keeps happening, send us the incident code: {ref}",
+      "guide": {
+        "getting_paid": "Guide: getting paid"
+      }
     },
     "api": {
       "group_buy_already_joined": "You have already joined this group buy",
@@ -675,6 +681,7 @@
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
       "order_ready_not_for_delivery": "A delivery has no “Ready for pickup” step. When it has been delivered, tap “Handed over”.",
       "order_no_show_too_early": "You can mark «Didn't show» only after the order time has passed",
+      "order_no_show_shipping": "You can't mark «Didn't show» on an order sent as a parcel",
       "order_handover_needed": "This order is for a day only. Set a hand-over time before confirming it",
       "order_handover_passed": "That hand-over time has passed. Choose a later time",
       "order_handover_rest": "That hand-over time falls on Shabbat or a holiday",
@@ -778,7 +785,9 @@
       "ai_visibility_not_found": "No published businesses found at these addresses: {slugs}. Only a business whose page is published can be tested; copy the address from the business page.",
       "ai_visibility_over_limit_day": "The test would pass the daily limit of {models}. Try again in a few hours, or test fewer businesses or ask fewer times.",
       "ai_visibility_over_limit_month": "The test would pass the monthly limit of {models}, which resets at the start of the month. Test fewer businesses or ask fewer times.",
-      "ai_visibility_over_limit_mixed": "The test would pass the daily limit of {day_models} and the monthly limit of {month_models}, which resets at the start of the month. Test fewer businesses or ask fewer times."
+      "ai_visibility_over_limit_mixed": "The test would pass the daily limit of {day_models} and the monthly limit of {month_models}, which resets at the start of the month. Test fewer businesses or ask fewer times.",
+      "shipping_not_offered": "This business does not send orders by post or courier",
+      "shipping_product_not_shipped": "The order has a product this business does not send by post or courier. You can remove it or choose pickup"
     }
   },
   "home": {
@@ -1035,9 +1044,9 @@
       "og_description": "How local businesses get their own page on Mehamakor — about 3 minutes."
     },
     "share": {
-      "title": "Spread the word",
+      "title": "Share Mehamakor",
       "description": "Help more people discover personally vetted local food businesses — share Mehamakor.",
-      "og_title": "Spread the word",
+      "og_title": "Share Mehamakor",
       "og_description": "Help more people discover personally vetted local food businesses — share Mehamakor."
     },
     "favorites": {
@@ -1518,6 +1527,9 @@
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
         "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)",
+        "shipping": "Nationwide shipping",
+        "shipping_day": "The parcel goes out on {day}.",
+        "shipping_transit": "{days, plural, one {It usually arrives a business day later.} other {It usually arrives # business days later.}}",
         "delivery_city_only": "Delivery fees and times are set by city. The full address goes to the business with the order.",
         "save_address_for_later": "Save this address in this browser for next time",
         "use_saved_address": "Use saved address: {place}",
@@ -3891,15 +3903,35 @@
       "search_misses_empty": "No searches without results in the last 30 days.",
       "search_misses_count": "{count, plural, one {once} other {# times}}",
       "agent_usage": "AI agents on the site",
-      "agent_usage_hint": "Last 30 days: how many requests AI agents like Claude and ChatGPT sent the site for users (one conversation is several requests), and which tools they used.",
-      "agent_usage_empty": "No AI agent called the site in the last 30 days.",
-      "agent_usage_total": "{count, plural, one {1 call} other {# calls}} on {days, plural, one {1 day} other {# days}}",
+      "site_orders_title": "Orders through the site",
+      "site_orders_hint": "Orders customers sent to businesses in the last 30 days, and where each stands now. Orders a business entered itself, and orders to the site's test businesses, are not counted.",
+      "site_orders_empty": "No orders were sent in the last 30 days.",
+      "site_orders_total": "{count, plural, one {1 order} other {# orders}} to {businesses, plural, one {1 business} other {# businesses}}",
+      "site_orders_handed": "Handed to the customer",
+      "site_orders_open": "Still open",
+      "site_orders_not_done": "Did not happen (declined, cancelled, customer did not come)",
+      "site_orders_via_ai": "Of these, {count, plural, one {1 was} other {# were}} sent through an AI agent.",
+      "agent_usage_hint": "How many questions AI agents like Claude and ChatGPT asked the site in the last 30 days. Each request from an agent is one question, for example a business search, opening a business page or pricing an order. Our own team's questions through Claude count too, except work in the admin tools.",
+      "agent_usage_empty": "No AI agent asked the site anything in the last 30 days.",
+      "agent_usage_total": "{count, plural, one {1 question} other {# questions}}, on {days, plural, one {1 day} other {# days}} out of 30",
       "agent_usage_by_client": "By agent",
-      "agent_usage_by_tool": "By tool",
-      "agent_usage_no_tools": "No tool has run yet.",
+      "agent_usage_by_tool": "By kind of question",
+      "agent_usage_left_out_ours": "Not counted: {count, plural, one {1 question} other {# questions}} of ours (admin tools work).",
+      "agent_usage_left_out_other": "Not counted: {count, plural, one {1 question} other {# questions}} from scripts and software not recognised as an AI agent.",
+      "agent_usage_since": "This count started on {date}, so earlier days are not shown.",
+      "agent_usage_tools": {
+        "search_businesses": "Search businesses",
+        "get_business": "Open a business page",
+        "list_categories": "List categories",
+        "get_order_menu": "What can be ordered",
+        "quote_order": "Price an order",
+        "search_events": "Search events",
+        "search_experiences": "Search experiences",
+        "search_group_buys": "Search group buys",
+        "search_rescue_bags": "Search rescue bags",
+        "search_recipes": "Search recipes"
+      },
       "top_producers_favorites": "Businesses with the most favorites",
-      "geographic": "Geographic distribution",
-      "map_count": "{count} businesses with map location",
       "rescue": {
         "heading": "Rescue bags — pilot",
         "subtitle": "Last {days} days",
@@ -3916,8 +3948,9 @@
         }
       },
       "liquidity_title": "Contacts per business this week",
-      "liquidity_hint": "Page views and contact clicks in the last 7 days. In brackets: the 7 days before. Businesses with the fewest contacts are on top.",
-      "liquidity_summary": "{contacts} contacts this week ({prev} the week before) · {none} businesses with no contact · {noOwner} without an owner account",
+      "liquidity_hint": "Page views and contact clicks in the last 7 days. Under each number: the 7 days before. Businesses with the fewest contacts are on top.",
+      "liquidity_summary": "{contacts} contacts this week, {prev} the week before · {none} businesses with no contact · {noOwner} without an owner account",
+      "liquidity_prev": "Week before: {count}",
       "liquidity_empty": "No live businesses yet.",
       "liquidity_col_city": "City",
       "liquidity_col_contacts": "Contacts",
@@ -5438,7 +5471,7 @@
     "quiet_label": "Share"
   },
   "share_page": {
-    "h1": "Spread the word",
+    "h1": "Share Mehamakor",
     "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover personally vetted businesses — local food, close to home.",
     "whatsapp": "Share on WhatsApp",
     "copy": "Copy link",
@@ -5450,7 +5483,7 @@
     "email_fallback_toast": "We couldn't open your email app — the message was copied, paste it into your email.",
     "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
     "message": "Discover Mehamakor, local food businesses, each one checked before going live. Worth a look: {url}",
-    "footer_link": "Spread the word"
+    "footer_link": "Share Mehamakor"
   },
   "gallery": {
     "open_aria": "Enlarge image {current}",
@@ -8161,7 +8194,17 @@
           "state_custom_off": "Off: customers can’t send a custom request",
           "custom_hint": "Your business page shows a «Something not on the list?» row. A request comes without a price, and you send a price the customer accepts.",
           "custom_lead_days": "Custom request: at least how many days ahead",
-          "custom_days": "{days, plural, one {1 day} other {# days}}"
+          "custom_days": "{days, plural, one {1 day} other {# days}}",
+          "shipping": "Ship nationwide by post or courier",
+          "state_shipping_on": "On: customers anywhere in the country can order the products you marked for shipping",
+          "state_shipping_off": "Off: pickup or your usual delivery only",
+          "shipping_hint": "You send the parcel your own way, by post or courier. Mark the products that can be shipped in the product list, under each product's «Settings».",
+          "shipping_fee": "Shipping fee in shekels (0 if shipping is free)",
+          "shipping_free_above": "Free shipping from an order of (shekels, optional)",
+          "shipping_transit": "About how many days the parcel is on its way",
+          "shipping_transit_unsaid": "Don't show",
+          "shipping_transit_days": "{days, plural, one {# business day} other {# business days}}",
+          "shipping_fee_required": "To ship nationwide, write what shipping costs. Free shipping is 0."
         },
         "windows": {
           "title": "When orders are handed over",
@@ -8181,7 +8224,8 @@
           "point_own_hours": "Other hours for this point",
           "zones_title": "Hours by delivery zone",
           "zones_lead": "What you set above applies to every zone. A zone that gets deliveries at other hours? Tick it and give it its own hours.",
-          "zone_own_hours": "Other hours for this zone"
+          "zone_own_hours": "Other hours for this zone",
+          "shipping": "Nationwide shipping"
         },
         "tabs": {
           "aria": "Order lists",
@@ -8232,7 +8276,8 @@
           "custom_note": "What they asked for: {note}",
           "custom_photo": "Inspiration photo",
           "custom_expires": "If you don't send a price by {when}, the request is cancelled.",
-          "custom_no_price": "Waiting for your price"
+          "custom_no_price": "Waiting for your price",
+          "slot_shipping": "Nationwide shipping: the parcel goes out on {day}"
         },
         "status": {
           "pending": "New",
@@ -8316,7 +8361,9 @@
           "bulk_needs_price": "{n, plural, one {One product was not opened because it has no price} other {# products were not opened because they have no price}}. Add a price in «Edit».",
           "search_label": "Search products",
           "search_placeholder": "e.g. challah",
-          "search_empty": "No product by that name"
+          "search_empty": "No product by that name",
+          "ships": "This product can be sent by post or courier",
+          "chip_ships": "Can ship nationwide"
         },
         "prep": {
           "title": "What to prepare",
@@ -8366,7 +8413,8 @@
             "label": "WhatsApp reminder",
             "pickup": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}.",
             "pickup_place": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}. Pickup at: {place}.",
-            "delivery": "Hi {name}, a reminder: your order will reach you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}."
+            "delivery": "Hi {name}, a reminder: your order will reach you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}.",
+            "shipping": "Hi {name}, a reminder: your parcel leaves for you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} by post or courier."
           }
         },
         "intro": {
@@ -11383,6 +11431,8 @@
       "body": "With a Mehamakor account your next orders wait in one place, and you can order the same thing every week.",
       "cta": "Create an account"
     },
+    "when_shipping": "Nationwide shipping: the parcel goes out on {day}",
+    "requested_shipping": "You asked for nationwide shipping. The parcel goes out on {day}",
     "proposal_pending": "The business's proposal isn't accepted yet. If it works for you, tap “Works for me”.",
     "proposed_pickup": "Proposed pickup: {day}, {from}–{until}",
     "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",

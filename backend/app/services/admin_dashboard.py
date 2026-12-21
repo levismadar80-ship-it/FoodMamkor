@@ -9,7 +9,8 @@ Does NOT: check the caller is an admin — the router does (`require_admin`).
           Writes nothing.
 Related:  backend/app/routers/admin_extra.py (the two handlers that call this)
 History:  MEH-3538 (moved here unchanged from routers/admin_extra.py);
-          MEH-4098 (search_misses)
+          MEH-4098 (search_misses); refs MEH-2109, 20/12/2026 (site_orders:
+          were there real orders through the site)
 """
 
 from datetime import datetime, timedelta, timezone
@@ -20,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
 from app.models import (
+    ProductOrder,
     Category,
     Event,
     Experience,
@@ -39,9 +41,13 @@ from app.models.models import (
     ProducerNameChangeRequest,
     ProducerRecipe,
 )
+
 from app.services import agent_usage
 from app.services.analytics import israel_day_of, server_health, unique_views_count
-from app.services.producer_listing import is_business  # MEH-2459
+from app.services.producer_listing import (  # MEH-2459
+    is_business,
+    not_test_producer,
+)
 from app.services.whatsapp import undelivered_predicate
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
@@ -208,6 +214,48 @@ def build_analytics(db: Session) -> dict[str, Any]:
         "search_misses": search_misses(db, now),
         # Refs MEH-2109 (07/12): AI assistants calling the MCP servers.
         "agent_usage": agent_usage.summary(db),
+        # Refs MEH-2109 (20/12): real orders customers sent through the site.
+        "site_orders": site_orders(db, now),
+    }
+
+
+# Refs MEH-2109 (20/12): «הזמנות דרך האתר». Sapir asked «האם היו הזמנות
+# אמיתיות דרך האתר?» and no card answered it.
+SITE_ORDERS_DAYS = 30
+_HANDED = ("handed",)
+_OPEN = ("pending", "confirmed", "change_proposed", "ready")
+_NOT_DONE = ("declined", "cancelled", "expired", "no_show")
+
+
+def site_orders(db: Session, now: datetime) -> dict[str, Any]:
+    """Orders customers sent through the site in the last SITE_ORDERS_DAYS.
+
+    Only `source == "site"` (an order the business typed in itself is not one
+    the site brought), and never to a seeded test business. Split by where each order stands now: handed to
+    the customer, still open, or not done (declined, cancelled, expired, no
+    show). A business paused or hidden since still counts. `via_ai` counts the ones sent through an AI app (`via_app`).
+    """
+    rows = (
+        db.query(ProductOrder.status, ProductOrder.producer_id, ProductOrder.via_app)
+        .join(Producer, Producer.id == ProductOrder.producer_id)
+        .filter(
+            # Not is_business(): a business paused since still had a real
+            # order (rule-5a review 20/12). Only test businesses are out.
+            Producer.kind == "producer",
+            not_test_producer(),
+            ProductOrder.source == "site",
+            ProductOrder.created_at >= now - timedelta(days=SITE_ORDERS_DAYS),
+        )
+        .all()
+    )
+    return {
+        "days": SITE_ORDERS_DAYS,
+        "total": len(rows),
+        "businesses": len({pid for _, pid, _ in rows}),
+        "handed": sum(1 for st, _, _ in rows if st in _HANDED),
+        "open": sum(1 for st, _, _ in rows if st in _OPEN),
+        "not_done": sum(1 for st, _, _ in rows if st in _NOT_DONE),
+        "via_ai": sum(1 for _, _, via in rows if via),
     }
 
 
