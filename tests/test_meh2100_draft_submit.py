@@ -105,9 +105,11 @@ def test_every_requirement_code_is_reachable(db):
         MISSING_LOCATION: lambda p: [db.delete(loc) for loc in p.locations],
         MISSING_PHONE_VERIFIED: lambda p: setattr(p, "phone_verified", False),
         # MEH-3660: the owner row, not the producer row, carries this one.
-        MISSING_EMAIL_VERIFIED: lambda p: db.query(User)
-        .filter(User.producer_id == p.id)
-        .update({User.email_verified: False}),
+        MISSING_EMAIL_VERIFIED: lambda p: (
+            db.query(User)
+            .filter(User.producer_id == p.id)
+            .update({User.email_verified: False})
+        ),
     }
     assert set(degrade) == set(SUBMISSION_REQUIREMENTS), (
         "a requirement code has no degrade case — it would never be exercised"
@@ -253,10 +255,12 @@ def test_no_creation_site_writes_a_queue_status():
     root = pathlib.Path(__file__).resolve().parents[1]
     sites = [
         # MEH-3293: the registration creation sites moved out of auth.py.
-        # MEH-3531 step 5: both branches of the signup route now call one
-        # builder, create_registered_producer, so the site is that file.
+        # MEH-3531 step 5: both branches of the signup route call one
+        # builder, create_registered_producer, which writes the draft.
         root / "backend" / "app" / "services" / "producer_queries.py",
-        # MEH-4139: producer_queries.py's site went with POST /producers.
+        # The route itself must not grow a second construction with a queue
+        # status (its draft assertion is skipped below: it builds none).
+        root / "backend" / "app" / "routers" / "auth_register_producer.py",
     ]
     for path in sites:
         source = path.read_text(encoding="utf-8")
@@ -273,7 +277,8 @@ def test_no_creation_site_writes_a_queue_status():
         assert 'status="pending_whatsapp"' not in body, (
             f"{path.name} creates a status removed in MEH-2124"
         )
-        assert 'status="draft"' in body, f"{path.name} lost its draft write"
+        if path.name == "producer_queries.py":
+            assert 'status="draft"' in body, f"{path.name} lost its draft write"
 
 
 # --- 2. the submit gate: one case per requirement ------------------------------

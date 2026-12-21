@@ -1,5 +1,5 @@
 """
-Producer query helpers — pure ORM utilities used by the producers router.
+Producer query helpers — pure ORM utilities used by the producers router, and the one builder of a business that signs up (create_registered_producer).
 
 Lifted from backend/app/routers/producers.py during the MEH-438 refactor.
 These helpers carry no FastAPI surface and can be imported by any router
@@ -783,7 +783,8 @@ def create_registered_producer(
     draft status). `data` is a `ProducerRegister` (typed `Any`: the router
     owns that schema's import). Writes the Producer (flushed, so it has an
     id), its categories in payload order, its delivery areas and its
-    locations. The caller links the user and commits.
+    locations. The caller links the user, runs queue_identity_alerts
+    (identity-check-guard.sh holds this file to that route) and commits.
 
     Status is "draft" (MEH-2100): the business reaches the admin review
     queue only when the owner presses «שליחה לבדיקה»
