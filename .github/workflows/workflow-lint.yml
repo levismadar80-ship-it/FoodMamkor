@@ -1,0 +1,42 @@
+# Workflow lint (MEH-4467, Sapir 21/12/2026): actionlint + zizmor on every PR
+# that changes a workflow or a local action. From 21/12 agents push workflow
+# changes as ordinary PRs (security.md «Workflow changes»); this check is the
+# gate that replaced the write-time deny. It fails only on findings the PR
+# adds (scripts/ci/workflow-lint.sh compares base and head per file and rule),
+# so older findings do not block an unrelated edit.
+# Mergify requires `Workflow lint` only on PRs that touch these paths.
+name: Workflow lint
+
+on:
+  pull_request:
+    branches: [staging, main]
+    paths:
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - "scripts/ci/workflow-lint.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-lint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+      - name: actionlint + zizmor on the changed files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/ci/workflow-lint.sh "origin/$BASE_REF"
