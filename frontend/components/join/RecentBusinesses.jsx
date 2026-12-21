@@ -83,7 +83,7 @@ export default async function RecentBusinesses() {
                 loading="lazy"
                 className="h-14 w-14 rounded-full border border-border bg-surface object-cover"
               />
-              <span className="line-clamp-2 text-xs text-text">{biz.name}</span>
+              <span className="line-clamp-2 break-words text-xs text-text">{biz.name}</span>
             </Link>
           </li>
         ))}
