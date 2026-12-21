@@ -52,7 +52,18 @@ why the baseline is written from CI.
 ## After it is applied
 
 1. The baseline starts empty, and the step prints a `NOT GATED` warning until
-   it is filled. The first staging-based run after #7054 merges prints the bytes;
+   it is filled; after its `fill_by` date (28/12) an empty baseline fails the
+   step, so it cannot stay empty. The first staging-based run after #7054 merges prints the bytes;
    a follow-up PR writes them with `--write` (`page-weight-baseline.json`).
 2. The baseline only goes down. A PR that has to add weight raises it in the
    same PR with the reason in its body; that is Sapir's call (rule 32).
+
+## Known costs (from the review, 21/12)
+
+- A Lighthouse collect that fails (Chrome or lhci, not weight) leaves no
+  report, and the step fails a merge-queue batch. Deliberate: a gate that did
+  not run is not a pass. Mergify retries the batch; a second red on the same
+  error is a CI problem to fix, not to skip.
+- Script bytes of a local build barely move between runs; total bytes include
+  images from the seed and can move a little more, so the total allowance is
+  three times the script one. Revisit both after the first week of CI numbers.

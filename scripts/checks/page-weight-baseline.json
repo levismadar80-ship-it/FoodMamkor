@@ -1,5 +1,6 @@
 {
   "measured_on": null,
-  "note": "Filled from the first staging-based CI run after the workflow patch lands (MEH-4088). Only goes down; a raise needs its reason in the PR body.",
-  "pages": {}
+  "note": "Filled from the first staging-based CI run after the workflow step lands (MEH-4088). Empty after fill_by fails the gate. Only goes down; a raise needs its reason in the PR body.",
+  "pages": {},
+  "fill_by": "2026-12-28"
 }

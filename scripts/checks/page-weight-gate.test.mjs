@@ -5,10 +5,10 @@
 // was shown failing against a broken gate before it was kept (MEH-1619).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { measure, compare, pagePath, ALLOWANCE } from "./page-weight-gate.mjs";
+import { measure, compare, pagePath, reportFile, ALLOWANCE } from "./page-weight-gate.mjs";
 
 function report(pages) {
   const dir = mkdtempSync(join(tmpdir(), "pwg-"));
@@ -60,4 +60,25 @@ test("a report with no byte numbers throws instead of reading as zero", () => {
   writeFileSync(join(dir, "r.json"), JSON.stringify({ audits: {} }));
   writeFileSync(join(dir, "manifest.json"), JSON.stringify([{ url: "http://x/", isRepresentativeRun: true, jsonPath: join(dir, "r.json") }]));
   assert.throws(() => measure(dir), /no byte numbers/);
+});
+
+test("a cwd-relative jsonPath (how lhci 0.17 writes ./lhci-report) is found", () => {
+  // The shape of a real CI manifest: jsonPath = "lhci-report/<file>.json",
+  // relative to the directory lhci ran in (upload.js joins outputDir and file).
+  const root = mkdtempSync(join(tmpdir(), "pwg-"));
+  const dir = join(root, "lhci-report");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "a.report.json"), JSON.stringify({
+    audits: { "resource-summary": { details: { items: [{ resourceType: "script", transferSize: 1 }] } }, "total-byte-weight": { numericValue: 2 } },
+  }));
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify([{ url: "http://localhost:3000/he", isRepresentativeRun: true, jsonPath: "lhci-report/a.report.json" }]));
+  const cwd = process.cwd();
+  try {
+    process.chdir(root);
+    assert.deepEqual(measure("lhci-report"), { "/": { script: 1, total: 2 } });
+    process.chdir(tmpdir());
+    assert.equal(reportFile(dir, "lhci-report/a.report.json"), join(dir, "a.report.json"));
+  } finally {
+    process.chdir(cwd);
+  }
 });

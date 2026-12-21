@@ -28,7 +28,7 @@
 //           (too noisy on shared runners), or gate pages not in the baseline.
 // History:  MEH-4088 (21/12/2026, after the 1.5.47 / 1.5.48 budget failures).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 /** Allowance over the baseline before the gate fails, in bytes. */
 export const ALLOWANCE = { script: 20 * 1024, total: 60 * 1024 };
@@ -39,12 +39,24 @@ export function pagePath(url) {
   return p.replace(/^\/(he|en)(?=\/|$)/, "") || "/";
 }
 
+/**
+ * Where a run's JSON is. lhci 0.17 writes `jsonPath` as join(outputDir, file)
+ * (src/upload/upload.js), so with lighthouserc's "./lhci-report" it is
+ * relative to the directory lhci ran in, not to the report folder: resolve it
+ * from the working directory first, then fall back to the file name inside
+ * the report folder (a report moved or downloaded elsewhere).
+ */
+export function reportFile(dir, jsonPath) {
+  const fromCwd = resolve(jsonPath);
+  return existsSync(fromCwd) ? fromCwd : join(dir, basename(jsonPath));
+}
+
 /** { path: { script, total } } from an lhci filesystem report directory. */
 export function measure(dir) {
   const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
   const out = {};
   for (const run of manifest.filter((r) => r.isRepresentativeRun)) {
-    const lhr = JSON.parse(readFileSync(run.jsonPath.startsWith("/") ? run.jsonPath : join(dir, run.jsonPath), "utf8"));
+    const lhr = JSON.parse(readFileSync(reportFile(dir, run.jsonPath), "utf8"));
     const items = lhr.audits?.["resource-summary"]?.details?.items || [];
     const script = items.find((i) => i.resourceType === "script")?.transferSize;
     const total = lhr.audits?.["total-byte-weight"]?.numericValue;
@@ -90,11 +102,16 @@ function main(argv) {
   const baseline = JSON.parse(readFileSync(file, "utf8"));
   if (Object.keys(baseline.pages || {}).length === 0) {
     // Only until the first CI measurement fills it (MEH-4088): loud, so it is
-    // never read as a pass.
-    console.log(`::warning title=page-weight-gate NOT GATED::${file} has no pages yet, so this run checked nothing. Fill it with --write from a staging-based CI run.`);
-    return 0;
+    // never read as a pass, and a failure once `fill_by` has passed, so an
+    // empty baseline cannot become the permanent state.
+    const late = baseline.fill_by && new Date().toISOString().slice(0, 10) > baseline.fill_by;
+    console.log(`::${late ? "error" : "warning"} title=page-weight-gate NOT GATED::${file} has no pages, so this run checked nothing. Fill it with --write from a staging-based CI run${baseline.fill_by ? ` (due ${baseline.fill_by})` : ""}.`);
+    return late ? 1 : 0;
   }
   const { over, missing } = compare(measured, baseline);
+  for (const p of Object.keys(measured).filter((k) => !(k in baseline.pages))) {
+    console.log(`page-weight-gate: ${p} was measured but has no baseline line, so it is not gated`);
+  }
   for (const p of missing) console.log(`::error title=page-weight-gate::${p} is in the baseline but was not measured in this run`);
   for (const o of over) {
     console.log(`::error title=Page weight over staging::${o.path} ${o.key} ${kib(o.now)}, staging ${kib(o.base)} (+${kib(o.now - o.base)}, allowance ${kib(ALLOWANCE[o.key])}). Cut the weight, or raise the baseline with a reason in the PR body.`);
