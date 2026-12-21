@@ -33,7 +33,7 @@ import re
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta, timezone
+from datetime import timedelta
 from typing import Any, cast
 from urllib.parse import urlencode, urlsplit
 
@@ -48,6 +48,7 @@ from app.models.oauth import OAuthGrant
 from app.services.one_time_secret import token_hash
 from app.services.oauth_clients import Client, ClientError, resolve_client
 from app.utils.clock import utc_now
+from app.models.utc_datetime import as_utc
 
 SCOPES = ("business:read", "business:write")
 ACCESS_TTL = timedelta(hours=1)
@@ -571,10 +572,7 @@ def _user_problem(db: Session, grant: OAuthGrant) -> str | None:
     changed = user.password_changed_at
     if changed is not None:
         # password_changed_at is tz-aware, created_at naive UTC (utc_now).
-        if (
-            changed.timestamp()
-            > grant.created_at.replace(tzinfo=timezone.utc).timestamp()
-        ):
+        if changed.timestamp() > as_utc(grant.created_at).timestamp():
             return "password"
     return None
 

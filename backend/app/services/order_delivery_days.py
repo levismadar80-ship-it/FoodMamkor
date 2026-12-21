@@ -16,7 +16,6 @@ History:  MEH-4207 (creation).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -27,6 +26,7 @@ from app.models.models import DeliveryArea
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.product_order_slots import Slot
 from app.utils.clock import ISRAEL_TZ
+from app.models.utc_datetime import as_utc
 
 
 # An api_error_detail, not a bare sentence (MEH-1943): the copy lives in
@@ -71,7 +71,7 @@ def city_days(db: Session, producer_id: Any, city: str | None) -> CityDays:
 
 def _weekday(slot: Slot) -> int:
     """The slot's Israel weekday, Sunday 0 (DELIVERY_DAYS order)."""
-    local = slot.start.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
+    local = as_utc(slot.start).astimezone(ISRAEL_TZ)
     return (local.weekday() + 1) % 7
 
 

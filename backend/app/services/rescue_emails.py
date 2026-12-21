@@ -18,7 +18,7 @@ History:  MEH-2715 (creation) · MEH-3897 (a prepaid bag: the business's link)
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from html import escape as html_escape
 
 from app.market import MARKET  # MEH-4443
@@ -28,19 +28,18 @@ from app.utils.clock import ISRAEL_TZ
 from app.services.email_layout import frame
 from app.services.prepay_copy import Prepay, buyer_pay_lines
 from app.utils.money import shekels_text
+from app.models.utc_datetime import as_utc
 
 
 def israel_hhmm(value: datetime) -> str:
     """A naive-UTC column value as HH:MM on the Israel clock."""
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
+    value = as_utc(value)
     return value.astimezone(ISRAEL_TZ).strftime("%H:%M")
 
 
 def israel_date(value: datetime) -> date:
     """A naive-UTC column value's calendar day on the Israel clock."""
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
+    value = as_utc(value)
     return value.astimezone(ISRAEL_TZ).date()
 
 
