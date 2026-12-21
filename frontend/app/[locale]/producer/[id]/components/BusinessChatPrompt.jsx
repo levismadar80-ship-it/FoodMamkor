@@ -11,7 +11,6 @@ import { usePreviewMode } from "@/lib/preview-mode";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
 
-
 const BusinessChatDraftContext = createContext(
   /** @type {[string, (draft: string) => void] | null} */ (null),
 );

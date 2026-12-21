@@ -49,7 +49,8 @@ LITERAL = re.compile(r"maxLength\s*(?:=\s*\{\s*\d+\s*\}|:\s*\d+\b)")
 
 # MEH-4443: a number given a name in the same file is still a typed copy
 # (`const MAX_OFFER_HEADLINE = 60;` then `maxLength={MAX_OFFER_HEADLINE}`).
-LOCAL_NUM = re.compile(r"^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*\d+\s*;", re.M)
+# Any declaration form: no semicolon, `let`, `: number`, `as const`; not `60 * 2`.
+LOCAL_NUM = re.compile(r"^\s*(?:export\s+)?(?:const|let)\s+([A-Z][A-Z0-9_]*)\s*(?::\s*number\s*)?=\s*\d+\b(?!\s*[*+/-])", re.M)
 NAMED = re.compile(r"maxLength\s*(?:=\s*\{\s*([A-Z][A-Z0-9_]*)\s*\}|:\s*([A-Z][A-Z0-9_]*)\b)")
 
 def count_text(text):
@@ -97,6 +98,10 @@ cases = [
   ('export const CAP = 60;\nf: { maxLength: CAP },', 1),
   ('const CAP = SHARED.cap;\n<Input maxLength={CAP} />', 0),
   ('import { CAP } from "@/lib/x";\n<Input maxLength={CAP} />', 0),
+  ('const CAP = 60\n<Input maxLength={CAP} />', 1),
+  ('const CAP = 60 as const;\n<Input maxLength={CAP} />', 1),
+  ('let CAP: number = 60;\n<Input maxLength={CAP} />', 1),
+  ('const CAP = 60 * 2;\n<Input maxLength={CAP} />', 0),
 ]
 bad = 0
 for src, want in cases:

@@ -38,7 +38,6 @@ import {
   GetMyProducerProducersMeGetResponse as OwnerProfile,
 } from "@/lib/generated/api.zod";
 
-
 /** Questions to tap, by screen. The overview is where a new owner starts. */
 const PROMPTS_BY_SECTION = /** @type {Record<string, string[]>} */ ({
   "/producer/dashboard": ["next_step", "fill", "add_products"],
