@@ -126,15 +126,16 @@ describe("SearchProductRow", () => {
     expect(screen.getByTestId("order-add")).toBeTruthy();
   });
 
-  it("a full cart is left as it was, and the message names the business", async () => {
+  it("at the per-item cap «+» is off and says why; nothing pops up", async () => {
     const full = { picks: { [card().id]: MAX_QTY_PER_ITEM }, at: Date.now() };
     localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify(full));
     renderRow([card()]);
-    fireEvent.click(await screen.findByTestId("order-plus"));
+    const plus = await screen.findByTestId("order-plus");
+    expect(plus.disabled).toBe(true);
+    expect(screen.getByTestId("order-max-each").textContent).toBe(`עד ${MAX_QTY_PER_ITEM} מכל מוצר`);
+    fireEvent.click(plus);
     expect(storedCart(FARM).picks).toEqual(full.picks);
-    expect(showToast.info).toHaveBeenCalledWith("העגלה של חוות הגדי כבר מלאה. אפשר לעדכן אותה בעמוד העסק.", {
-      action: { label: T.to_cart, href: "/havat-hagdi" },
-    });
+    expect(showToast.info).not.toHaveBeenCalled();
     expect(screen.getByTestId("order-qty").textContent).toBe(String(MAX_QTY_PER_ITEM));
   });
 
@@ -144,7 +145,7 @@ describe("SearchProductRow", () => {
     renderRow([card()]);
     fireEvent.click(await screen.findByTestId("order-add"));
     expect(storedCart(FARM).picks).toEqual(picks);
-    expect(showToast.info).toHaveBeenCalledWith("העגלה של חוות הגדי כבר מלאה. אפשר לעדכן אותה בעמוד העסק.", {
+    expect(showToast.info).toHaveBeenCalledWith(`אפשר להזמין עד ${MAX_LINES} מוצרים שונים מחוות הגדי בהזמנה אחת. כדי להוסיף מוצר חדש, הסירו מוצר אחר בעמוד העסק.`, {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
     expect(screen.getByTestId("order-add")).toBeTruthy();

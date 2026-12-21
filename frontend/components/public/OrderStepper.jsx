@@ -14,7 +14,8 @@
  * History:  MEH-3216 stage 5b (creation; placement A, Sapir 14/11); daily
  *           stock (27/11: «+» stops at what is left, «נשארו N» at 3 or less,
  *           «אזל לימים הקרובים» when no offered day has any left); a bin in
- *           place of «−» at 1 (21/12, MEH-4619)
+ *           place of «−» at 1, «+» off at the per-item cap with its reason
+ *           (21/12, MEH-4619)
  */
 
 import { useEffect, useRef } from "react";
@@ -24,6 +25,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
+import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 
 const ROUND =
   "w-11 h-11 flex items-center justify-center rounded-full text-white focus-ring disabled:opacity-50";
@@ -68,10 +70,17 @@ export default function OrderStepper({ product, qty, onChange }) {
     );
   }
   // «נשארו N» near the end, and whenever «+» has stopped, so a dead button
-  // always says why.
+  // always says why. The same at the per-item cap (server-constants): «+» is
+  // off and «עד 99 מכל מוצר» says why, instead of a tap that does nothing and
+  // a vague pop-up (Sapir 21/12; Shopify greys + at the max and names it).
+  const atCap = qty >= MAX_QTY_PER_ITEM;
   const low = left !== null && (left <= LOW_STOCK_AT || qty >= left) ? (
     <span className="text-xs text-fg-muted" data-testid="order-left">
       {left === 0 ? t("sold_out_days") : t("left", { count: left })}
+    </span>
+  ) : atCap ? (
+    <span className="text-xs text-fg-muted" data-testid="order-max-each">
+      {t("max_each", { count: MAX_QTY_PER_ITEM })}
     </span>
   ) : null;
   if (qty === 0) {
@@ -126,7 +135,7 @@ export default function OrderStepper({ product, qty, onChange }) {
           className={ROUND}
           label={t("add_one", { name: product.name })}
           onClick={() => set(qty + 1)}
-          disabled={left !== null && qty >= left}
+          disabled={atCap || (left !== null && qty >= left)}
           data-testid="order-plus"
         >
           <Plus size={16} weight="bold" aria-hidden="true" />

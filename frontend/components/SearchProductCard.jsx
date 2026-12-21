@@ -27,7 +27,7 @@ import ProductPrice from "@/components/ProductPrice";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { producerPath } from "@/lib/producer-path";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
-import { setQty } from "@/lib/order-cart";
+import { MAX_LINES, setQty } from "@/lib/order-cart";
 import { showToast } from "@/lib/toast";
 import { useStoredValue } from "@/lib/use-client-store";
 
@@ -80,8 +80,10 @@ export default function SearchProductCard({ card, demo = false }) {
     }
     const current = readSavedCart(producerId) ?? {};
     const updated = setQty(current, { id: key, qty: next });
+    // «+» stops itself at the per-item cap (OrderStepper), so a refusal here
+    // is the order's line cap: say the number and the way out.
     if (updated === current) {
-      showToast.info(t("cart_full", { business: card.producer_name }), {
+      showToast.info(t("cart_full", { business: card.producer_name, max: MAX_LINES }), {
         action: { label: t("to_cart"), href },
       });
       return;
