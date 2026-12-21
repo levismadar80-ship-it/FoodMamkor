@@ -2785,7 +2785,7 @@ POST   /admin/producers/{id}/request-changes   admin — MEH-1011: feedback requ
 GET    /admin/users                            admin — search · rows carry rescue_active_no_shows + rescue_blocked (MEH-3226), group_buy_active_no_shows + group_buy_blocked (MEH-3735)
 PUT    /admin/users/{id}/role                  admin. role=consumer **or role=admin** on an account with a linked business (producer_id set) → 409 (MEH-3376): an owner is never an admin, and is not demoted while the business is linked; detach the owner first.
 GET    /admin/audit-log                        admin — MEH-3306. ?limit (1–200, default 50) &before=<ISO created_at> [&before_id=<uuid>]. Newest first. With both, a keyset cursor on (created_at, id), so a tie on created_at at a page edge is not skipped.
-                                               { items: [{ id, actor_id, actor_email, action, target_type, target_id, details, created_at }] }. actor_email is None when the account is gone.
+                                               { items: [{ id, actor_id, actor_email, action, target_type, target_id, target_name, details, created_at }] }. actor_email is None when the account is gone. target_name is the business name when target_type is "producer" (MEH-3816), else None.
                                                The stored IP is not returned.
 POST   /admin/users/{id}/block                 admin  (toggle; blocking the only owner of a live business hides it → {is_blocked, business_hidden, cancelled} — MEH-2871; cancelled = customers' bookings cancelled (bags + sign-ups + group-buy participants, the business's own users excluded) — the same number GET block-impact showed, MEH-3375)
 GET    /admin/users/{id}/block-impact          admin — MEH-3375, read only. { business_name, open_bookings }: the business blocking would hide (same rule as /block; null for a consumer, a co-owned business or an already-blocked user) and its open bookings — reserved bags + registered/waitlisted sign-ups + live group-buy participants, the business's own users excluded (booking_cancellations.count_open_bookings, the same filters the cancel uses).
@@ -3870,7 +3870,8 @@ POST   /category-requests        public (a token is optional), 5/hour. Body {req
 
 GET    /admin/category-requests  admin, 120/min. 200 → requests grouped by name (case-insensitive),
                                  most-requested first: [{requested_name, count, examples[], requests[
-                                 {id, producer_id, status, admin_notes, created_at, reviewed_at}]}].
+                                 {id, producer_id, producer_name, status, admin_notes, created_at, reviewed_at}]}]. producer_name: the
+                                 business's name, None when there is none (MEH-3816).
 
 PATCH  /admin/category-requests/{request_id}   admin, 60/min. Body {status: pending|approved|rejected|
                                  merged, admin_notes?}. 200 → CategoryRequestOut; 404 «בקשה לא נמצאה».
