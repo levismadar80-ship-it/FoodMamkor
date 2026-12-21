@@ -259,6 +259,7 @@ def _mcp_fields_documented(monkeypatch):
     alone (sells_on_site as "takes orders"); a new field without a
     description fails the test that first returns it."""
     from app.services import mcp_output_docs, mcp_sdk
+    from app.services.mcp_protocol import MAX_RESULT_BYTES
 
     missing: list[str] = []
     real = mcp_sdk.call_tool
@@ -270,12 +271,17 @@ def _mcp_fields_documented(monkeypatch):
             if content is not None:
                 gaps = mcp_output_docs.undocumented(name, content)
                 missing.extend(f"{name}: {path}" for path in gaps)
+            # Topaz 19/12/2026: every answer stays under the size budget.
+            size = len(result["content"][0]["text"].encode())
+            if size > MAX_RESULT_BYTES:
+                missing.append(f"{name}: answer is {size} bytes, over the budget")
         return result
 
     monkeypatch.setattr(mcp_sdk, "call_tool", checked)
     yield
     assert not missing, (
-        "MCP fields with no description in services/mcp_output_docs.py: "
+        "MCP fields with no description in services/mcp_output_docs.py, "
+        "or answers over MAX_RESULT_BYTES (services/mcp_protocol.py): "
         + ", ".join(sorted(set(missing)))
     )
 
