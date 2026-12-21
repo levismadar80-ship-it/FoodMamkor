@@ -166,7 +166,7 @@ test.describe("products card — mount and add", () => {
     await openProducts(page);
     await expect(body(page).getByText("הוסיפו את המוצר הראשון שלכם")).toBeVisible();
     await expect(body(page).getByText("לחם מחמצת כוסמין")).toBeVisible();
-    await expect(body(page).getByText("₪32 לכיכר")).toBeVisible();
+    await expect(body(page).getByText("32\u00A0₪ לכיכר")).toBeVisible();
     // The header «הוסיפו מוצר» is suppressed while empty (MEH-1097 F14): exactly one add affordance.
     await expect(body(page).getByRole("button", { name: /הוסיפו מוצר/ })).toHaveCount(1);
     await expect(body(page).getByRole("button", { name: "+ הוסיפו מוצר ראשון" })).toBeVisible();
@@ -184,7 +184,7 @@ test.describe("products card — mount and add", () => {
     await addForm(page).getByLabel(/^מחיר עד/).fill("80");
     await addForm(page).getByRole("button", { name: "הוסיפו מוצר" }).click();
     await expect(page.getByText("המוצר נוסף")).toBeVisible();
-    await expect(rowOf(page, "טסט-טווח")).toContainText("50₪–80₪");
+    await expect(rowOf(page, "טסט-טווח")).toContainText("50\u00A0₪–80\u00A0₪") // no-break space before ₪, MEH-3816;
     expect(writes.map((w) => w.method)).toEqual(["POST"]);
     expect(writes[0].body).toMatchObject({ name: "טסט-טווח", price_min: 50, price_max: 80 });
   });
@@ -198,7 +198,7 @@ test.describe("products card — mount and add", () => {
     await addForm(page).getByLabel("שם המוצר").fill("טסט-יחיד");
     await addForm(page).getByLabel(/^מחיר מ-/).fill("45");
     await addForm(page).getByRole("button", { name: "הוסיפו מוצר" }).click();
-    await expect(rowOf(page, "טסט-יחיד")).toContainText("45₪");
+    await expect(rowOf(page, "טסט-יחיד")).toContainText("45\u00A0₪");
     await expect(rowOf(page, "טסט-יחיד")).not.toContainText("–");
     expect(writes[0].body).toMatchObject({ name: "טסט-יחיד", price_min: 45, price_max: null });
   });
