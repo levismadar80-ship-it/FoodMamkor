@@ -41,7 +41,8 @@ describe("messages/he.json writes the same form", () => {
     const rules = [
       [/[\d}#]₪/, "glued to the number"],
       [/[^\S\u00A0]₪/, "a space other than U+00A0 before the sign"],
-      [/[\s\u00A0]{2,}₪/, "two spaces before the sign"],
+      // JS \s includes U+00A0; two in a row before the sign is the whole test.
+      [/\s\s₪/, "two spaces before the sign"],
     ];
     const bad = withSign.flatMap(([k, v]) => rules.filter(([re]) => re.test(v)).map(([, why]) => `${k}: ${why}`));
     expect(bad, `price not in the «28\u00A0₪» form:\n${bad.join("\n")}`).toEqual([]);
