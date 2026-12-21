@@ -4,7 +4,7 @@
 // so a broken plural is read, not mocked. Cells: 0 / 1 / 2 / many.
 // Discrimination: render from 0 → the «0» cells go red; drop the plural → the
 // 1 / 2 cells go red.
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -16,6 +16,16 @@ import OrderCard from "@/components/dashboard/orders/OrderCard";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
 
 const HOUR_MS = 60 * 60 * 1000; // eslint-disable-line no-magic-numbers -- an hour from now
+const NOW = new Date("2026-12-21T10:00:00Z");
+
+// Only the clock is frozen; real timers keep findBy* working.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 /** @param {Record<string, any>} over */
 function order(over) {
