@@ -1,0 +1,5 @@
+{
+  "measured_on": null,
+  "note": "Filled from the first staging-based CI run after the workflow patch lands (MEH-4088). Only goes down; a raise needs its reason in the PR body.",
+  "pages": {}
+}
