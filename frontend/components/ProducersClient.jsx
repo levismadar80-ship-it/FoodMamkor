@@ -1099,7 +1099,7 @@ export default function ProducersClient({
                   the "הכל" chip or re-tapping the coloured category chip. Only
                   attribute/city/search chips remain removable here; "נקו הכל" still
                   clears both dimensions. */}
-              <DiscoveryAppliedFilters chips={activeChipDefs} onRemove={toggleChip}
+              <DiscoveryAppliedFilters data-chip-gate="none: removable selections already applied by the user" chips={activeChipDefs} onRemove={toggleChip}
                 classForChip={(key) => SERVICE_CHIP_KEYS.includes(key) ? "md:hidden" : ""}
                 pillTestId={(key) => `producers-active-filter-${key}`} />
               {/* MEH-2428: no city × here. The city chip in the row above is
@@ -1218,6 +1218,7 @@ export default function ProducersClient({
           <FilterSheet
             open={sheetOpen}
             onClose={closeSheet}
+            data-chip-gate="visibleAxisChips"
             chips={sheetChips}
             chipState={chips}
             onToggleChip={toggleChip}
@@ -1259,6 +1260,7 @@ export default function ProducersClient({
             <p className="sr-only" data-testid="producers-category-label">{t("filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
+              data-chip-gate="visibleCategories"
               chips={categoryChips}
               activeKeys={activeCategoryKeys}
               onChipClick={handleCategorySelect}
@@ -1267,7 +1269,7 @@ export default function ProducersClient({
           </div>
         )}
         <ProducersServiceRail desktopInSheet={headerConnected} hasCategories={categories.length > 0}
-          visibleChipDefs={visibleChipDefs} chips={chips} toggleChip={toggleChip} cityRowChips={cityRowChips}
+          visibleChipDefs={visibleChipDefs} data-chip-gate="none: chip selection state, not a list of options" chips={chips} toggleChip={toggleChip} cityRowChips={cityRowChips}
           activeKeys={activeKeys} onChipClick={handleChipClick} orderDate={orderDate} orderDateEpoch={orderDateEpoch}
           onOrderDate={handleOrderDate} cityFilter={cityFilter} dayFilters={dayFilters} onSelectDay={handleDaySelected}
           onClearDays={handleClearDays} dayPanelHost={dayPanelHost} />

@@ -21,6 +21,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.product_orders import (
+    SHIPPING_TRANSIT_DAYS_MAX,
     PRODUCT_ORDER_HORIZON_MAX_DAYS,
     PRODUCT_ORDER_HORIZON_MIN_DAYS,
     PRODUCT_ORDER_MAX_CUTOFF_HOURS,
@@ -45,6 +46,10 @@ AUTO_CONFIRM_NEEDS_CAP_DETAIL = (
 # MEH-3216 — Sapir approved NEEDS_ID 19/11 06:05Z.
 BUSINESS_ID_NEEDED_DETAIL = "כדי לקבל הזמנות באתר צריך למלא מספר עוסק או תעודת זהות."
 BUSINESS_ID_FORMAT_DETAIL = "המספר צריך להיות 9 ספרות."
+# MEH-4293 stage 0.
+SHIPPING_NEEDS_FEE_DETAIL = (
+    "כדי לשלוח לכל הארץ צריך לכתוב כמה עולה המשלוח. משלוח חינם הוא 0."
+)
 BUSINESS_ID_DIGITS = 9
 _BUSINESS_ID_SHORT = (
     8  # a ת״ז-based number typed without its leading zero (shape below)
@@ -108,6 +113,18 @@ class ProducerOrderSettingsIn(BaseModel):
     # MEH-3216: «מספר עוסק או ח״פ». Required in the body like the rest, so an
     # older client cannot clear it by leaving it out; null or blank = none.
     business_id_number: str | None = Field(..., max_length=20)
+    # MEH-4293 stage 0: «משלוח לכל הארץ». Optional like time_mode: a form
+    # from before them leaves the saved values (the route uses exclude_unset).
+    shipping_enabled: bool = False
+    shipping_fee_agorot: int | None = Field(None, ge=0, le=MAX_MIN_ORDER_AGOROT)
+    shipping_free_above_agorot: int | None = Field(None, ge=1, le=MAX_MIN_ORDER_AGOROT)
+    shipping_transit_days: int | None = Field(None, ge=1, le=SHIPPING_TRANSIT_DAYS_MAX)
+
+    @model_validator(mode="after")
+    def _shipping_needs_a_fee(self) -> "ProducerOrderSettingsIn":
+        if self.shipping_enabled and self.shipping_fee_agorot is None:
+            raise ValueError(SHIPPING_NEEDS_FEE_DETAIL)
+        return self
 
     @field_validator("business_id_number")
     @classmethod
@@ -168,3 +185,8 @@ class ProducerOrderSettingsOut(BaseModel):
     # up («לעדכן אותי במייל אם יתפנה»), so she can tell whether to raise
     # her cap. Read-only; not in the form she saves.
     slot_alerts_waiting: int = 0
+    # MEH-4293 stage 0.
+    shipping_enabled: bool = False
+    shipping_fee_agorot: int | None = None
+    shipping_free_above_agorot: int | None = None
+    shipping_transit_days: int | None = None

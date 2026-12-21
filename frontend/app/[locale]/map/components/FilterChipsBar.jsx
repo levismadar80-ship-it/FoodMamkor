@@ -142,7 +142,7 @@ function FilterChipsBarLayout({
   const categoryRow = (className, trailing = null) => (
     <ChipScrollRow
       variant="category"
-      chips={categoryChipsWithIcons}
+      data-chip-gate="visibleCategoryChips" chips={categoryChipsWithIcons}
       // MEH-1465: multi-select — pass the selected keys as a Set (ChipScrollRow
       // renders a Direction A ring per selected chip; "כל" ghosts when ≥1 active).
       activeKeys={new Set(chipState.categoryKeys)}
@@ -167,7 +167,7 @@ function FilterChipsBarLayout({
         className={`${inRow ? "" : "mb-2 "}flex flex-wrap items-center gap-1.5`}
         aria-live="polite"
       >
-        <DiscoveryAppliedFilters chips={activeTags} onRemove={onToggleChipClick}
+        <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={activeTags} onRemove={onToggleChipClick}
           pillTestId={() => "map-active-filter-tag"} />
         {activeTags.length > 0 && <Pressable
           type="button"
@@ -221,7 +221,7 @@ function FilterChipsBarLayout({
       open={sheetOpen}
       onClose={closeSheet}
       chipState={chipState}
-      chips={visibleToggleChips}
+      data-chip-gate="visibleToggleChips" chips={visibleToggleChips}
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
       onClearAll={() => clearSheetFilters()}
@@ -253,7 +253,7 @@ function FilterChipsBarLayout({
           the attribute rows' name). */}
       <div role="group" aria-label={t("map.chip_scroll.attribute_aria")} className="flex shrink-0 gap-2">
         <PromotedServiceChips
-          chips={serviceRailChips}
+          data-chip-gate="visibleToggleChips" chips={serviceRailChips}
           chipState={chipState}
           onToggle={onToggleChipClick}
           testIdPrefix="map-service-chip"

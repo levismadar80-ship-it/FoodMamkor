@@ -28,9 +28,9 @@ const REGISTRY = {
   },
   // MEH-3080: the desktop row is split into «מתי» and «קטגוריה», both cut from gatedChips.
   "app/[locale]/events/EventsClient.jsx::gatedCategoryChips": { gate: "visibleCategoryChips" }, // categories
-  // The one sheet's chips, written inline: deliveryChips / generalChips are
+  // The one sheet's panelChips: deliveryChips / generalChips are
   // sheetChips (withChipGroups(gatedChips)) split by key (15/12 preview merge).
-  "app/[locale]/home/HomeProducersGrid.jsx::<inline>": { gate: "visibleAxisChips" },
+  "app/[locale]/home/HomeProducersGrid.jsx::panelChips": { gate: "visibleAxisChips" },
   "app/[locale]/map/components/FilterChipsBar.jsx::serviceRailChips": { gate: "visibleToggleChips" }, // visibleToggleChips minus the chips already on
   "app/[locale]/events/EventsClient.jsx::<inline>": {
     exempt: "chips={[]}: the phone sheet on /events carries dates and «ניקוי הכל» only, no chips",

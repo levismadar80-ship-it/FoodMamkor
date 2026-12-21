@@ -42,8 +42,10 @@
  * lines here. Byte budgets sit ~10% above the heaviest page so normal growth
  * fits and a new heavy dependency does not.
  *
- * Base URL: LHCI_BASE_URL (default production). The workflow runs this on
- * production only. It never reads VERCEL_AUTOMATION_BYPASS_SECRET: Lighthouse
+ * Base URL: LHCI_BASE_URL (default production). post-deploy-checks.yml runs
+ * this on production only; since 20/12 e2e.yml also runs it, warn-only, on a
+ * PR's own build at http://localhost:3000 (shard 2, one run per page), where
+ * no secret exists. It never reads VERCEL_AUTOMATION_BYPASS_SECRET: Lighthouse
  * applies extra headers to EVERY request the page makes (Chrome
  * Network.setExtraHTTPHeaders), so the staging bypass secret would reach
  * Cloudinary, Google, PostHog and Sentry. A staging run is a local one-off

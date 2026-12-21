@@ -62,6 +62,7 @@ from app.services import order_places  # MEH-4180
 from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
+from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services import product_variants  # MEH-3617
 from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
@@ -391,9 +392,17 @@ def _city_zone(db: Session, producer_id: Any, body: OrderCreateIn) -> str | None
 
 
 def _delivery_fee(
-    db: Session, producer: Producer, body: OrderCreateIn, subtotal: int
+    db: Session,
+    producer: Producer,
+    row: ProducerOrderSettings,
+    body: OrderCreateIn,
+    subtotal: int,
 ) -> tuple[int, str | None, str | None]:
     """(fee in agorot, city as stored, address) — all empty for a pickup."""
+    if body.fulfilment == "shipping":
+        # MEH-4293 stage 0: any city in the country, the business's one fee.
+        city = canonical_city(body.delivery_city) or body.delivery_city
+        return shipping.fee(row, subtotal), city, body.delivery_address
     if body.fulfilment != "delivery":
         return 0, None, None
     city = canonical_city(body.delivery_city) or ""
@@ -655,6 +664,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     slots = _offered_slot(db, producer, row, now, body)
     slot, place_known = _pick(db, producer.id, slots, body, owner)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
+    if body.fulfilment == "shipping":
+        # MEH-4293 stage 0: only products she marked «אפשר לשלוח».
+        shipping.refuse_unshippable(db, [ln.product_id for ln in lines])
     # MEH-3618: a product made only on some days, on the slot's Israel day.
     product_weekdays.refuse_closed_day(db, [ln.product_id for ln in lines], slot.start)
     # MEH-3932: a product that must be ordered some days ahead.
@@ -667,7 +679,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         producer,
         [ln.product_id for ln in lines],
         slot.start,
-        day_mode=bool(row.time_mode == "day"),
+        # MEH-4293: a parcel leaves on a day, not at a dish's serving hour.
+        day_mode=bool(row.time_mode == "day" or body.fulfilment == "shipping"),
     )
     # Daily stock: not past a product's or variant's limit for the slot's day.
     # Counted under the business row lock taken above.
@@ -679,16 +692,19 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         raise _conflict(TOO_LARGE_DETAIL)
     if _below_minimum(row, subtotal, owner):
         raise _conflict(BELOW_MINIMUM_DETAIL)
-    fee, city, address = _delivery_fee(db, producer, body, subtotal)
+    fee, city, address = _delivery_fee(db, producer, row, body, subtotal)
     place = order_places.order_place(
         db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
     )
+    # MEH-4012: day orders agree an hour later. Parcels can be answered all day.
+    coordinated = bool(row.time_mode == "day") and body.fulfilment != "shipping"
+    whole_day = row.time_mode == "day" or body.fulfilment == "shipping"
     if check_only:
         raise _AllChecksPassed(
             Checked(
                 slot_start=slot.start,
                 slot_end=slot.end,
-                time_coordinated=bool(row.time_mode == "day"),
+                time_coordinated=coordinated,
                 place_label=place.get("place_label"),
                 lines=lines,
                 subtotal_agorot=subtotal,
@@ -708,7 +724,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         slot_start=slot.start,
         slot_end=slot.end,
         # MEH-4012: a day order; the business agrees the hour on confirming.
-        time_coordinated=row.time_mode == "day",
+        time_coordinated=coordinated,
         note=body.note,
         estimated_total_agorot=subtotal,
         delivery_fee_agorot=fee,
@@ -719,7 +735,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
             now,
             ANSWER_WINDOW.total_seconds() / 3600,
             # MEH-4012: a day order can be agreed until its day's span ends.
-            slot.end if row.time_mode == "day" else slot.start,
+            slot.end if whole_day else slot.start,
         ),
         status_token_hash=token_hash(token),
         idempotency_key=key,

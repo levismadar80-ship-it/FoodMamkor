@@ -475,7 +475,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           {when && <span className="numeric">{" · 1"}</span>}
         </Pressable>
         {deskFiltersOpen && <FilterSheet open onClose={() => setDeskFiltersOpen(false)}
-          chipState={{}} chips={[]} onToggleChip={() => {}}
+          chipState={{}} data-chip-gate="none: event sheet has no business facet chips" chips={[]} onToggleChip={() => {}}
           onClearAll={() => setWhen(null)} resultCount={null} align="start"
           beforeGroups={renderSheetGroups([WHEN_GROUP])} />}
       </>}
@@ -484,7 +484,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           <ChipScrollRow
             variant="category"
             ariaLabel={t("sheet_category")}
-            chips={gatedCategoryChips}
+            data-chip-gate="visibleCategoryChips" chips={gatedCategoryChips}
             activeKeys={activeChipKeys}
             onChipClick={onChipClick}
           />
@@ -581,7 +581,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         open
         onClose={mobileFilters.onClose}
         chipState={{}}
-        chips={[]}
+        data-chip-gate="none: event sheet has no business facet chips" chips={[]}
         onToggleChip={() => {}}
         onClearAll={() => { setCategories(clearCategories); setWhen(null); }}
         resultCount={null}
