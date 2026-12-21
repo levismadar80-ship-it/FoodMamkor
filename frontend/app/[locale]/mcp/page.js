@@ -21,7 +21,7 @@ import { MARKET } from "@/lib/site-region"; // MEH-4443
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
-import { formatAiAssistants } from "@/lib/ai-assistants";
+import { formatAiAssistants, assistantsWithScreen } from "@/lib/ai-assistants";
 import ServerUrl from "@/components/mcp/ServerUrl";
 import InstallLinks from "@/components/mcp/InstallLinks";
 
@@ -156,8 +156,9 @@ const SECTIONS = [
             cursor: tr.rich("install.cursor", { ui: ltrLabel }),
             vscode: tr.rich("install.vscode", { ui: ltrLabel }),
             note: tr("install.note"),
-            claude: tr.rich("install.claude", { ui: ltrLabel }),
-            chatgpt: tr.rich("install.chatgpt", { ui: ltrLabel }),
+            open: Object.fromEntries(
+              assistantsWithScreen().map((a) => [a.name, tr.rich("install.open", { name: a.name, ui: ltrLabel })]),
+            ),
             chatNote: tr("install.chat_note"),
             newWindow,
           }}

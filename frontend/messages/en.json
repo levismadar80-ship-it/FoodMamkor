@@ -11807,8 +11807,7 @@
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",
       "note": "The editor opens with the server's URL and asks you to confirm before adding it.",
-      "claude": "Open in <ui>Claude</ui>",
-      "chatgpt": "Open in <ui>ChatGPT</ui>",
+      "open": "Open in <ui>{name}</ui>",
       "chat_note": "The address is copied. On the screen that opens, select Add and paste it."
     },
     "sections": {
