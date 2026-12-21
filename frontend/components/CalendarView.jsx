@@ -151,14 +151,14 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
     first?.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
   };
 
-  // MEH-4124: pass the grid's own day key, not the Date. formatEventDate reads
-  // an instant in Israel time; a bare YYYY-MM-DD prints as that day, so the
-  // label always matches the browser-local grid (MEH-1988).
-  const monthLabel = formatEventDate(dateKey(currentMonth), locale, {
+  // Grid Dates encode local calendar cells, not real instants. Pass date-only
+  // keys so formatting in the market zone cannot move a cell to another day.
+  const monthKey = dateKey(currentMonth);
+  const monthLabel = formatEventDate(monthKey, locale, {
     month: "long",
     year: "numeric",
   });
-  const monthName = formatEventDate(dateKey(currentMonth), locale, { month: "long" });
+  const monthName = formatEventDate(monthKey, locale, { month: "long" });
 
   return (
     <div className="md:grid md:grid-cols-[18.75rem_minmax(0,1fr)] md:gap-6 md:items-start">
