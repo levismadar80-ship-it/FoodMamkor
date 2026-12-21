@@ -20,7 +20,8 @@
  *           the rest under «הגדרות מתקדמות», OrderSettingsAdvanced.jsx; the
  *           auto-confirm label names a cap only when one is set); MEH-4011
  *           (the `style` prop: an «איך מזמינים אצלכם?» answer fills the form);
- *           MEH-4389 (custom requests: the switch and their days ahead)
+ *           MEH-4389 (custom requests: the switch and their days ahead);
+ *           MEH-4293 («משלוח לכל הארץ», ShippingSettings.jsx)
  */
 
 import { useId, useState } from "react";
@@ -40,6 +41,7 @@ import { filledKeys } from "@/lib/form-draft";
 import { DEFAULT_CAP, applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
+import ShippingSettings, { shippingBody, shippingForm } from "./ShippingSettings"; // MEH-4293
 import { Helped, SwitchRow } from "./OrderSettingsFields";
 import SHARED from "@/lib/server-constants.json";
 
@@ -84,6 +86,7 @@ function toForm(settings) {
     cap: String(settings.auto_confirm_slot_cap ?? ""),
     minimum: (settings.min_order_agorot ?? null) === null ? "" : shekelsText(settings.min_order_agorot),
     businessId: settings.business_id_number ?? "",
+    ...shippingForm(settings),
   };
 }
 
@@ -96,6 +99,8 @@ export function toBody(form) {
   const businessId = businessIdFromInput(form.businessId);
   if (Number.isNaN(businessId)) return { problem: "business_id_format" };
   if (form.enabled && !businessId) return { problem: "business_id_required" };
+  const shipping = shippingBody(form);
+  if (shipping.problem) return { problem: shipping.problem };
   return {
     body: {
       enabled: form.enabled,
@@ -113,6 +118,7 @@ export function toBody(form) {
       // MEH-4389: custom requests (the «משהו שלא ברשימה?» row) and their days ahead.
       custom_requests: Boolean(form.custom_requests),
       custom_lead_days: form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS,
+      ...shipping.body, // MEH-4293 «משלוח לכל הארץ»
     },
   };
 }
@@ -238,6 +244,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
           </Select>
         </div>
       ) : null}
+      <ShippingSettings form={form} set={set} />
       <OrderSettingsAdvanced form={form} set={set} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
