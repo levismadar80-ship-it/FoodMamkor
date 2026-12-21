@@ -20,6 +20,7 @@ vi.mock("next-intl", () => ({
       add_aria: "הוסף למועדפים",
       remove_aria: "הסר ממועדפים",
       inline_label: "שמור",
+      quiet_label: "שמירה",
       login_prompt_message: "כדי לשמור עסקים אוהבים — היכנסו",
     };
     return flat[key] ?? key;
@@ -177,16 +178,16 @@ describe("FavoriteButton", () => {
     expect(btn.textContent).toContain("שמור");
   });
 
-  // Sapir 20/12: the /map picked card's heart is a plain round action button,
-  // not the photo-overlay face, and keeps the gallery variant's name and state.
-  it("action variant: plain round button, icon only, named and unpressed", () => {
+  // Sapir 20/12 + 21/12: the /map picked card's heart is a green circle with
+  // «שמירה» under it, not the photo-overlay face; its name starts with that
+  // word (WCAG 2.5.3) and it keeps the pressed state.
+  it("action variant: green circle with «שמירה» under it, named and unpressed", () => {
     mockUser.current = { id: 1, name: "Test" };
     render(<FavoriteButton producerId={1} variant="action" />);
-    const btn = screen.getByRole("button", { name: "הוסף למועדפים" });
+    const btn = screen.getByRole("button", { name: "שמירה, הוסף למועדפים" });
     expect(btn).toHaveAttribute("aria-pressed", "false");
-    expect(btn.className).toContain("bg-green-50");
-    expect(btn.className).toContain("w-11");
-    expect(btn.textContent).toBe("");
+    expect(btn.querySelector(".bg-green-50.w-11")).not.toBeNull();
+    expect(btn.textContent).toBe("שמירה");
     expect(screen.getAllByTestId("heart-icon").length).toBeGreaterThan(0);
   });
 
