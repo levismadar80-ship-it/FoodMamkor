@@ -19,7 +19,8 @@ Usage:    brief   <capture dir> <pr body file> <out json path>
 Does NOT: run the model (the workflow runs anthropics/claude-code-action with
           the brief), approve anything on its own, or read screenshots that
           are not in the capture dir. A missing or unreadable answer is a
-          failure, never a pass.
+          failure, never a pass; when the action logged why it stopped, that
+          error (sanitised) is the status text (reviewer_error, 21/12).
 Related:  the capture script and its verdict next to this file (rtl-ok: file names),
           .claude/skills/screenshot-review/SKILL.md (the checklist below),
           docs/ci/visual-review.patch.md (the workflow steps).
@@ -153,7 +154,13 @@ def brief(folder, body, out_path):
     return "\n".join(lines) + "\n"
 
 
-SECRETISH = re.compile(r"(sk-ant-[\w-]+|gh[pousr]_\w+|[A-Za-z0-9_\-]{40,})")
+# A token: a known prefix, or any 20+ character run that mixes in a digit
+# (base64, JWT pieces, AWS keys). Error messages have no such words.
+SECRETISH = re.compile(r"(sk-ant-\S+|gh[pousr]_\S+|xox[a-z]-\S+|\S*(?=\S*\d)[A-Za-z0-9_\-.+/=]{20,}\S*)")
+# What may reach a public status and comment: letters, digits and plain
+# punctuation. No backtick, @, #, brackets or <>, so nothing in the text can
+# close the code span, link, mention or cross-reference (rule-5a review).
+UNSAFE = re.compile(r"[^A-Za-z0-9 .,:;'·_\-]")
 
 
 def reviewer_error(path=None):
@@ -163,39 +170,45 @@ def reviewer_error(path=None):
     call ("is_error": true, cost 0) left only «no readable answer
     (FileNotFoundError)» on every UI PR, with no cause. The action writes the
     log to $RUNNER_TEMP/claude-execution-output.json. The text is an error
-    message, not the reviewer's words; it is cut short, stripped of @ and of
-    anything shaped like a token, since it goes to a public status.
+    message, not the reviewer's words; it is cut short, stripped of anything
+    shaped like a token and of every character that markdown or GitHub reads
+    (backtick, @, #, brackets), since it goes to a public status and comment.
+    Any failure here returns "" and the old message stands.
     """
-    path = path or os.path.join(os.environ.get("RUNNER_TEMP", "/nonexistent"), "claude-execution-output.json")
     try:
-        with open(path, encoding="utf-8") as f:
-            log = json.load(f)
-    except (OSError, ValueError):
+        path = path or os.path.join(os.environ.get("RUNNER_TEMP", "/nonexistent"), "claude-execution-output.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                log = json.load(f)
+        except (OSError, ValueError):
+            return ""
+        if not isinstance(log, list):
+            log = [log]
+        texts = []
+        for entry in log:
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("type") == "result" and entry.get("is_error"):
+                for key in ("result", "errors", "error", "subtype"):
+                    val = entry.get(key)
+                    if val:
+                        texts.append(val if isinstance(val, str) else json.dumps(val, ensure_ascii=False))
+                        break
+            elif entry.get("type") == "assistant" and entry.get("error"):
+                msg = entry.get("message") or {}
+                parts = [p.get("text") for p in msg.get("content") or [] if isinstance(p, dict) and isinstance(p.get("text"), str)]
+                texts.append(" ".join(parts) or str(entry.get("error")))
+        seen, uniq = set(), []
+        for t in (t.strip() for t in texts if t):
+            if t and t not in seen:
+                seen.add(t)
+                uniq.append(t)
+        why = " | ".join(uniq)
+        why = SECRETISH.sub(" redacted ", why)
+        why = re.sub(r" +", " ", UNSAFE.sub(" ", why)).strip()
+        return why[:90]
+    except Exception:  # a malformed log must never cost the status (rule-5a review)
         return ""
-    if not isinstance(log, list):
-        log = [log]
-    texts = []
-    for entry in log:
-        if not isinstance(entry, dict):
-            continue
-        if entry.get("type") == "result" and entry.get("is_error"):
-            for key in ("result", "errors", "error", "subtype"):
-                val = entry.get(key)
-                if val:
-                    texts.append(val if isinstance(val, str) else json.dumps(val, ensure_ascii=False))
-                    break
-        elif entry.get("type") == "assistant" and entry.get("error"):
-            msg = entry.get("message") or {}
-            parts = [p.get("text", "") for p in msg.get("content") or [] if isinstance(p, dict) and p.get("type") == "text"]
-            texts.append(" ".join(parts) or str(entry.get("error")))
-    seen, uniq = set(), []
-    for t in (t.strip() for t in texts if t):
-        if t and t not in seen:
-            seen.add(t)
-            uniq.append(t)
-    why = " | ".join(uniq)
-    why = SECRETISH.sub("[redacted]", why).replace("@", "@\u200b").replace("\n", " ")
-    return why[:90]
 
 
 def verdict(folder, answer_path):
@@ -298,6 +311,36 @@ def self_test():
         print(f"  [ok] reviewer error read: {why!r}")
     if reviewer_error(os.path.join(d, "missing.json")) != "":
         print("  [XX] a missing log gave a reason")
+        status = 1
+    json.dump([{"type": "assistant", "error": "x", "message": "str"},
+               {"type": "assistant", "error": "x", "message": {"content": [{"type": "text", "text": None}]}}],
+              open(log, "w"))
+    if reviewer_error(log) not in ("", "x"):
+        print(f"  [XX] a malformed entry gave {reviewer_error(log)!r}")
+        status = 1
+    json.dump([{"type": "result", "is_error": True,
+                "result": "bad `x` [a](http://evil.example) #123 @team AKIAIOSFODNN7EXAMPLE1 eyJhbGciOi.eyJzdWIiOjE.sig123"}],
+              open(log, "w"))
+    why = reviewer_error(log)
+    if any(c in why for c in "`[]()#@<>") or "AKIA" in why or "eyJ" in why:
+        print(f"  [XX] markdown or a token got through: {why!r}")
+        status = 1
+    else:
+        print(f"  [ok] markdown and tokens stripped: {why!r}")
+    d2 = tempfile.mkdtemp()
+    open(os.path.join(d2, "pages.txt"), "w").write("/map\n")
+    json.dump(shot, open(os.path.join(d2, "manifest.json"), "w"))
+    old_temp = os.environ.get("RUNNER_TEMP")
+    os.environ["RUNNER_TEMP"] = d
+    try:
+        got = verdict(d2, os.path.join(d2, "missing.json"))
+    finally:
+        if old_temp is None:
+            os.environ.pop("RUNNER_TEMP")
+        else:
+            os.environ["RUNNER_TEMP"] = old_temp
+    if got[0] != "failure" or "stopped before answering" not in got[1] or len(got[1]) > 140:
+        print(f"  [XX] verdict with a log: {got[:2]!r}")
         status = 1
     open(log, "w").write('[{"type": "result", "is_error": false, "result": "done"}]')
     if reviewer_error(log) != "":
