@@ -76,7 +76,10 @@ export function buttonsFor(order, now) {
       ];
     case "no_show":
       // MEH-4770: marked by mistake. One tap, no dialog: it can be marked again.
-      return [{ key: "undo_no_show", action: "undo-no-show" }];
+      // A site order with no phone is of a deleted account: it stays closed.
+      return order.customer_phone || order.source === "owner"
+        ? [{ key: "undo_no_show", action: "undo-no-show" }]
+        : [];
     default:
       return [];
   }

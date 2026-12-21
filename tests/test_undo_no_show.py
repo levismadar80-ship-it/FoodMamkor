@@ -15,9 +15,11 @@ from app.models.product_orders import (
 )
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
+from app.services.product_order_privacy import release_buyer_orders
 from app.services.product_order_state import Actor, InvalidTransition, reopen_no_show
 from app.utils.clock import utc_now
 from tests import test_meh3263_order_route as route
+from tests.conftest import make_user
 from tests.test_meh3263_order_route import PHONE_STORED, Shop, stored_order
 from tests.test_order_history import _staff_of
 
@@ -122,6 +124,17 @@ def test_order_staff_can_undo_and_the_log_names_them(client, db, flag_on):
     assert (res.status_code, res.json()["status"]) == (200, "confirmed"), res.text
     undone = db.query(ProductOrderEvent).filter_by(from_status="no_show").one()
     assert undone.actor_user_id == person.id
+
+
+def test_an_order_of_a_deleted_account_stays_closed(client, db, flag_on):
+    shop = Shop(db)
+    buyer = make_user(db, email="left@example.com")
+    order = _marked(client, db, shop, user_id=buyer.id, pickup_code="4321")
+    release_buyer_orders(db, buyer.id)
+    db.commit()
+    assert _undo(client, shop, order).status_code == 409
+    db.refresh(order)
+    assert (order.status, order.pickup_code) == ("no_show", None)
 
 
 def test_another_business_gets_404(client, db, flag_on):

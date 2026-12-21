@@ -92,6 +92,10 @@ _MARKED_NO_SHOW_FROM: Final = frozenset(
     status for status, moves in TRANSITIONS.items() if "no_show" in moves
 )
 
+# The name an order keeps once its buyer deleted her account
+# (product_order_privacy.release_buyer_orders).
+DELETED_BUYER_NAME: Final = "חשבון שנמחק"
+
 INVALID_TRANSITION_DETAIL: Final = "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
 # MEH-4034: a delivery goes from «אושרה» straight to «נמסרה ללקוח»; «ready» says
 # «מוכנה לאיסוף» to the buyer, so it is refused for a delivery whoever asks.
@@ -198,6 +202,9 @@ def reopen_no_show(db: Session, order: ProductOrder, actor: Actor) -> ProductOrd
     caller holds the row locked and commits.
     """
     if str(order.status) != "no_show":
+        raise InvalidTransition(INVALID_TRANSITION_DETAIL)
+    # A buyer who deleted her account has no open orders; undo must not make one.
+    if order.customer_name == DELETED_BUYER_NAME and not order.customer_phone:
         raise InvalidTransition(INVALID_TRANSITION_DETAIL)
     if actor.kind not in _BUSINESS:
         raise InvalidTransition(ACTOR_NOT_ALLOWED_DETAIL, forbidden=True)

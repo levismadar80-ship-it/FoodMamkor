@@ -15,6 +15,7 @@ const NOW = new Date("2026-12-22T10:00:00Z");
 const order = (status = "no_show") => ({
   id: "o-1",
   status,
+  customer_phone: "972501234567",
   fulfilment: "pickup",
   slot_start: "2026-12-22T07:00:00Z",
   slot_end: "2026-12-22T08:00:00Z",
@@ -46,6 +47,14 @@ describe("undo a mistaken no-show (MEH-4770)", () => {
       expect(buttonsFor(order(status), NOW).map((b) => b.key)).not.toContain("undo_no_show");
     },
   );
+
+  it("is not offered when the buyer deleted the account", () => {
+    expect(buttonsFor({ ...order(), customer_phone: "", source: "site" }, NOW)).toEqual([]);
+  });
+
+  it("is offered on an order the business added without a phone", () => {
+    expect(buttonsFor({ ...order(), customer_phone: "", source: "owner" }, NOW)).toHaveLength(1);
+  });
 
   it("one tap posts and hands back the server's order", async () => {
     const reopened = order("confirmed");

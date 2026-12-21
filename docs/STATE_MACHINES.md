@@ -71,7 +71,8 @@ when the line has moved.
   It is `reopen_no_show` in `services/product_order_state.py`, outside
   `TRANSITIONS`, so the confirm and ready routes still refuse a closed order.
   The phone block and the no-show counts read the status and follow. Rescue
-  bags and group buys have no such undo.
+  bags and group buys have no such undo. An order whose buyer
+  deleted the account stays closed (409, and no button).
   MEH-4034: `confirmed → ready` exists for a pickup only. `apply_transition`
   refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
   asks; a delivery goes from `confirmed` straight to `handed`. MEH-4293: the
