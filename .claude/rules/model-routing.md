@@ -11,7 +11,7 @@ line below is house policy and not Anthropic's recommendation, it says so.
 | The session itself: planning, code, tests, review of findings | **Opus** (`opus`) | `medium` |
 | A hard bug: unfamiliar code, a flaky test, a schema or auth change | Opus | `high` |
 | Opus at `high` has failed twice on the same problem | Opus | `xhigh`, for that problem only |
-| Opus at `xhigh` still fails | **Fable** (`fable`), for that problem only, then back to Opus | `high` |
+| Opus at `xhigh` still fails | **Fable** (`fable`), for that problem only, as a subagent (see «Keep the prompt cache»), then back to Opus | `high` |
 | A subagent that searches files, reads logs or CI output, lists routes, collects call sites | **Haiku** (`haiku`) | default |
 | A subagent that has to judge what it reads: the rule-5a reviewer, a multi-file audit | **Sonnet** (`sonnet`) | default |
 | The rule-5a reviewer on a RED-tier PR (ADR-016) | **Sonnet first**, in narrow passes (testing.md «RED-tier PRs»); **Fable** only when needed, as that section says | default |
@@ -33,6 +33,14 @@ line below is house policy and not Anthropic's recommendation, it says so.
   the model once, as the table says; if that fails too, stop and describe.
 - **`Builder-Model:` names the model that wrote the commit** (workflow.md). An
   escalated fix is written by the escalation model and says so.
+
+## Keep the prompt cache (MEH-4695, Sapir 16/12/2026)
+
+A model switch re-reads the whole conversation uncached; an effort change on
+Opus/Sonnet 5.5 does not (code.claude.com/docs/en/prompt-caching). So keep the
+session's model, escalate to Fable as a subagent (Agent tool, `model: fable`,
+a narrow brief), and compact only between tasks. The advisor tool
+(`advisorModel`) waits for Sapir: `docs/ci/advisor-security-guidance.patch.md`.
 
 ## How to set it
 
