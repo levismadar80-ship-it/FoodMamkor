@@ -65,9 +65,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  statuses: write
-  id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
 
 concurrency:
   group: pr-screenshots-${{ (inputs.reviewer_probe && github.run_id) || github.event.pull_request.number || inputs.pr || github.run_id }}
@@ -106,6 +103,12 @@ jobs:
            !startsWith(github.head_ref, 'mergify/merge-queue/') &&
            github.actor != 'dependabot[bot]' &&
            (github.event.action != 'labeled' || github.event.label.name == 'merge-queue')) }}
+    # Writes stay on this job: the reviewer probe above needs none of them.
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+      id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 25
     env:
