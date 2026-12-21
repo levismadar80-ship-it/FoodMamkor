@@ -393,6 +393,15 @@ jobs:
           tail -50 /tmp/backend.log || true
           exit 1
 
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+
       - name: Build frontend
         run: npm run build
         working-directory: frontend
@@ -825,6 +834,15 @@ jobs:
           cat /tmp/backend-setup.log
           tail -50 /tmp/backend.log || true
           exit 1
+
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
 
       - name: Build frontend
         if: steps.select.outputs.specs != ''
@@ -1295,6 +1313,15 @@ jobs:
         run: npx playwright install --with-deps webkit
         working-directory: frontend
 
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+
       - name: Build frontend
         run: npm run build
         working-directory: frontend
@@ -1530,6 +1557,15 @@ jobs:
             npx playwright install --with-deps webkit
           fi
         working-directory: frontend
+
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
 
       - name: Build frontend
         run: npm run build
