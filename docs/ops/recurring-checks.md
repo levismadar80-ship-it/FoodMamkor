@@ -46,7 +46,7 @@
 | חיפוש טקסטים זמניים | טקסט דמה שנשאר באתר | `.github/workflows/placeholder-search-cron.yml`, א׳ 07:00 | GitHub | פעילה | GitHub |
 | התאמת PR | PR שמצבם לא תואם ל-Linear | `.github/workflows/pr-reconcile.yml`, א׳ 08:00 | GitHub | פעילה | GitHub |
 | PR ירוקים שלא בתור | PR ל-staging שעברו CI, Deploy ו-Repo guards ואין עליהם merge-queue | `recurring-checks.yml` (job ready_not_queued), כל יום 07:17 | GitHub | פעילה | issue «PR ירוקים שלא נכנסו לתור», נסגר כשאין |
-| **תחזוקה שבועית** | בריאות הריפו (קבצים יתומים, כללים שמפנים לקבצים שאינם) ותיקון חולשות בספריות, וסריקת זיכרון הפרויקט של החשבון לכללים שלא עברו לריפו (`scripts/ops/memory_rules_sweep.py`, MEH-4604) | `.github/workflows/recurring-checks.yml` (job weekly), ב׳ 06:40, בלי AI. סריקת הזיכרון נשארת ידנית בסבב החודשי | GitHub | פעילה | issue «בדיקה שבועית: אזהרות בריפו» כשיש ממצא |
+| **תחזוקה שבועית** | בריאות הריפו (קבצים יתומים, כללים שמפנים לקבצים שאינם, ושורות ב-`docs/ACCESS.md` שלא נבדקו מול הדף החי 120 יום, `scripts/checks/access-staleness.sh`) ותיקון חולשות בספריות, וסריקת זיכרון הפרויקט של החשבון לכללים שלא עברו לריפו (`scripts/ops/memory_rules_sweep.py`, MEH-4604) | `.github/workflows/recurring-checks.yml` (job weekly), ב׳ 06:40, בלי AI. סריקת הזיכרון נשארת ידנית בסבב החודשי | GitHub | פעילה | issue «בדיקה שבועית: אזהרות בריפו» כשיש ממצא |
 | סקירת רשתות | ביצועי הפוסטים ותוכנית לשבוע | משימה מתוזמנת, א׳ 10:40 | א׳ | מושהית | הודעה בפרויקט |
 | בדיקה שבועית על בתי עסק חיים | ה-golden set של קוראי ה-AI, ופיצ'ר אחד בשבוע על נתונים אמיתיים (מחירים, חיפוש, «פתוח עכשיו», מיילים, צ'אט, דשבורד, קורא מסך) | משימה מתוזמנת, א׳ 10:13 | ב׳ | **כובתה 16/12**, להקים בא׳ ([ההוראה](./scheduled-tasks-account-b.md#weekly-dogfooding)) | הערה ב-MEH-4554, PR לתיקונים |
 

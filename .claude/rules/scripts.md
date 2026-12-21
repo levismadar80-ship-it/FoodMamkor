@@ -23,6 +23,7 @@ set a «golden path» (Spotify engineering blog, 2020).
 | Set up a new page's paperwork | `python scripts/scaffold/new-page.py <route> "<what>" --section "<FEATURES heading>" [--feature <slug>]` | the route row in `docs/FEATURES.md`, the route in the feature doc, and the PR body lines a new page needs |
 | Run the tests a change can affect | `python scripts/test_related.py` | the vitest / pytest run for the changed files only (testing.md, MEH-4453) |
 | Sync the branch with staging before a push | `bash scripts/merge-staging.sh` | the merge, with message JSON and `openapi.json` conflicts settled (workflow rule 25) |
+| Check the Skills: line names the skills `.claude/required-skills.json` needs for the changed files | `bash scripts/checks/required-skills-guard.sh` (`--self-test`) | OK, or a warning naming the missing skills; warn only, the CI Visual review runs their checks (MEH-3816) |
 | Run every repo guard locally | `bash scripts/checks/run-all.sh` | each guard's verdict, the same as CI's «Repo guards» |
 | Check the frontend calls real routes | `python scripts/check_api_contract.py` | mismatches and orphans (testing.md) |
 | Change the same thing in more than 5 files | a codemod in `scripts/codemods/` | the files changed and the ones it could not change (STANDING_RULES, PR #6658) |
