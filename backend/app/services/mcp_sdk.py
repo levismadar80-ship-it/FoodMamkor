@@ -94,13 +94,31 @@ def listed_tools(server: McpServer) -> list[types.Tool]:
     ]
 
 
+def chosen_tools(
+    server: McpServer, tools: list[types.Tool], wanted: str | None
+) -> list[types.Tool]:
+    """Topaz 19/12/2026: a client that has no tool search loads every
+    definition up front, so the server URL can ask for fewer, as GitHub's
+    server does: `?tools=read` lists only the read-only tools, `?tools=a,b`
+    only those names. No `tools` lists them all. Only the listing changes:
+    a call still reaches any tool, so an old saved call keeps working."""
+    if not wanted:
+        return tools
+    if wanted.strip() == "read":
+        return [t for t in tools if t.name in server.read_only]
+    names = {name.strip() for name in wanted.split(",")}
+    return [t for t in tools if t.name in names] or tools
+
+
 def _server_for(server: McpServer) -> Server[Any]:
     tools = listed_tools(server)
 
     async def list_tools(
         ctx: Any, params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
-        return types.ListToolsResult(tools=tools)
+        request = getattr(ctx, "request", None)
+        wanted = request.query_params.get("tools") if request is not None else None
+        return types.ListToolsResult(tools=chosen_tools(server, tools, wanted))
 
     async def call(
         ctx: Any, params: types.CallToolRequestParams
