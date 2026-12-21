@@ -182,7 +182,7 @@ async function buildSitemap() {
   // MEH-3994: every published story (none yet; a draft is never offered).
   staticDefs.push(...storySitemapPages());
   // MEH-4619: one /join page per food type (lib/join-types.js).
-  staticDefs.push(...JOIN_TYPES.map((t) => ({ path: joinTypePath(t.slug), priority: 0.5, changeFrequency: "monthly" })));
+  staticDefs.push(...JOIN_TYPES.map((t) => ({ path: joinTypePath(t.slug), priority: 0.5, changeFrequency: /** @type {const} */ ("monthly") })));
   const hubCounts = await getAllHubCounts();
   for (const [key, hub] of Object.entries(HUBS)) {
     if (hubBelongsInSitemap(hubCounts[key])) {
