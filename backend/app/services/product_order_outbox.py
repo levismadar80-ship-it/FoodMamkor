@@ -426,9 +426,9 @@ def _owe_closed(db: Session, order: ProductOrder, now: datetime) -> None:
 
 
 def wa_param(text: str) -> str:
-    """One line, no tabs, bounded: what Meta accepts as a parameter."""
-    flat = re.sub(r"\s+", " ", text.replace("\r", "")).strip()
-    return flat[:_WA_PARAM_MAX_LEN]
+    """One line, no tabs, bounded: what Meta accepts as a parameter.
+    MEH-4443: the owner is `whatsapp_templates.flatten_wa_param`."""
+    return wt.flatten_wa_param(text, _WA_PARAM_MAX_LEN)
 
 
 def pickup_place(db: Session, order: ProductOrder) -> str | None:

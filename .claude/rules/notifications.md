@@ -75,5 +75,10 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   `admin_whatsapp_to` other than the exempt template.
 - `tests/test_meh3596_channel_policy.py` fails on a template class without a
   valid `meta_category`, and on an exemption that is not listed with a reason.
+- `tests/test_meh4443_wa_param_limits.py` builds every template class with
+  long multi-line text: each parameter must come out as one line within its
+  cap, the rendered body within 1024 characters, and a link, payload or code
+  never cut. The base class does the flattening (`flatten_wa_param`), so a
+  caller does not need its own cleaner.
 - Nothing checks the customer and business-owner rows. Whether a message is
   urgent is a judgment. The reviewer (rule 5a) checks it against this table.
