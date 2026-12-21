@@ -92,7 +92,7 @@ describe("business page — the small card", () => {
     expect(card.getAttribute("href")).toBe("/group-buys/gb-1");
     expect(card.querySelectorAll("a, button")).toHaveLength(0);
     expect(card.textContent).toContain("חיסכון של 22% במחיר קבוצתי");
-    expect(card.textContent).toContain("עוד 2 לפתיחת המחיר");
+    expect(card.textContent).toContain("עוד 2 הצטרפויות עד המחיר הקבוצתי");
     expect(card.textContent).not.toContain("-22%");
   });
 
@@ -132,7 +132,7 @@ describe("business page — the small card", () => {
     render(<ProducerActivities producerId="p-1" />);
     const seeds = await screen.findByTestId("gb-progress-seeds");
     expect([...seeds.querySelectorAll("svg")].every((s) => s.dataset.filled === "true")).toBe(true);
-    expect(screen.getByTestId("group-buy-progress-line").textContent).toBe("המחיר נפתח!");
+    expect(screen.getByTestId("group-buy-progress-line").textContent).toBe("המחיר הקבוצתי בתוקף");
   });
 
   it("3 group buys → 2 cards and «הצגת כל 3 קבוצות הרכישה» → all 3; 2 → no button", async () => {
@@ -265,17 +265,17 @@ describe("group-buy page — the join card", () => {
     });
   });
 
-  it("0 joined: every seed empty and «עוד 3 לפתיחת המחיר»", async () => {
+  it("0 joined: every seed empty and «עוד 3 הצטרפויות עד המחיר הקבוצתי»", async () => {
     await renderPage({ ...GB, commits_count: 0 });
     const box = screen.getByTestId("group-buy-progress");
-    expect(box.textContent).toContain("עוד 3 לפתיחת המחיר");
+    expect(box.textContent).toContain("עוד 3 הצטרפויות עד המחיר הקבוצתי");
     expect(box.textContent).toContain("0 מתוך 3 הצטרפו");
   });
 
   it("expired: no «עוד N» line, the count stays", async () => {
     await renderPage({ ...GB, deadline: "2000-01-01T00:00:00Z" });
     const box = screen.getByTestId("group-buy-progress");
-    expect(box.textContent).not.toContain("לפתיחת המחיר");
+    expect(box.textContent).not.toContain("עד המחיר הקבוצתי");
     expect(box.textContent).toContain("1 מתוך 3 הצטרפו");
   });
 
