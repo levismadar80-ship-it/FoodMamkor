@@ -129,3 +129,21 @@ Don't open anything new and don't retry in a loop. Tell the coordinator,
 which tells Sapir in one line: which tab holds a dialog (click «עזיבה»), or,
 for orphan windows no thread can close, close the extra Chrome windows (or
 restart Chrome). This is the only browser step that is hers.
+
+## Hooks in the keeper: probe before every send (20/12/2026)
+
+The keeper thread (started 06/12, the «sapir domains» environment) sent two
+Instagram messages on 20/12 with no hook running: the probe in security.md
+printed, `/etc/claude-code/` and `/root/guardrails-setup.log` did not exist,
+and the audit log has no line from it, nor any `mcp__claude-in-chrome__*` call
+from any thread since 07/12. Its session reports `environment_kind: ccs` (a
+fresh thread reports `anthropic_cloud`) after 74 worker restarts, so its
+current container never ran the setup script. Why a restarted worker skips it
+is unverified. So:
+
+- The thread that sends runs the probe right before every send burst, not once
+  per thread.
+- If the probe prints, nothing is sent from that thread. The send goes to a
+  fresh thread, which probes again, and the keeper is replaced by a new one
+  (update the keeper line in project memory).
+

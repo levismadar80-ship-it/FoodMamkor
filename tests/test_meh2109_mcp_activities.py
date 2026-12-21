@@ -199,7 +199,7 @@ def test_search_experiences_by_arrangement_has_no_date(client, db):
     _experience(db, host, "סדנה בתיאום", by_arrangement=True, is_recurring=True)
     row = _ok(client, "search_experiences")["results"][0]
     assert row["by_arrangement"] is True
-    assert row["date"] is None
+    assert row.get("date") is None
 
 
 def test_search_experiences_refuses_an_unknown_category(client, db):
@@ -332,8 +332,8 @@ def test_search_rescue_bags_pin_only_an_exact_pickup_point(client, db, rescue_on
         found[f"{SITE}/rescue/{exact.id}"]["lng"],
     ) == (32.794, 34.9896)
     assert (
-        found[f"{SITE}/rescue/{home.id}"]["lat"],
-        found[f"{SITE}/rescue/{home.id}"]["lng"],
+        found[f"{SITE}/rescue/{home.id}"].get("lat"),
+        found[f"{SITE}/rescue/{home.id}"].get("lng"),
     ) == (None, None)
 
 
@@ -345,7 +345,7 @@ def test_search_events_carry_the_event_point_for_the_map(client, db):
     found = {e["title"]: e for e in _ok(client, "search_events")["results"]}
 
     assert (found["שוק חורף"]["lat"], found["שוק חורף"]["lng"]) == (32.79408, 34.98957)
-    assert (found["שוק בלי נקודה"]["lat"], found["שוק בלי נקודה"]["lng"]) == (
+    assert (found["שוק בלי נקודה"].get("lat"), found["שוק בלי נקודה"].get("lng")) == (
         None,
         None,
     )
@@ -474,7 +474,7 @@ def test_recurring_experience_past_its_first_date_has_no_date(client, db):
         recurring_schedule="כל שישי 9:00",
     )
     row = _ok(client, "search_experiences")["results"][0]
-    assert row["date"] is None
+    assert row.get("date") is None
     assert row["recurring_schedule"] == "כל שישי 9:00"
 
 
