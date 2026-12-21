@@ -2,7 +2,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle } from "@phosphor-icons/react/ssr";
+import { ArrowRight, CheckCircle } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { BusinessStrip, fetchStrip } from "@/components/join/RecentBusinesses";
@@ -110,7 +110,7 @@ function TypeFaq({ t, tShared }) {
       <p className="mt-8 text-center">
         <Link href="/join" className={LINK_CLASS} data-testid="join-type-back">
           {tShared("more_link")}
-          <ArrowLeft size={16} aria-hidden="true" />
+          <ArrowRight size={16} aria-hidden="true" className="rtl:rotate-180" />
         </Link>
       </p>
     </section>
