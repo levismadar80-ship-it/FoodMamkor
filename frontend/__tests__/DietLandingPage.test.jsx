@@ -723,7 +723,7 @@ describe("MEH-1935 copy contract", () => {
   it("keeps the no-added-sugar intro verbatim (MEH-1935, health claim cut in MEH-2527)", async () => {
     const he = (await import("@/messages/he.json")).default;
     expect(he.diet_pages.pages.no_added_sugar.intro).toBe(
-      "מתוקים בלי סוכר לבן, לחמים על מחמצת בלי המתקה, וממרחים שהפרי עושה בהם את העבודה. כל בית עסק כאן סימן לפחות מוצר אחד בקטלוג כ״ללא סוכר מוסף״, בשביל מי שפשוט רוצה פחות סוכר בבית.",
+      "מתוקים, לחמים וממרחים שבתי העסק סימנו כ״ללא סוכר מוסף״. כל בית עסק כאן סימן לפחות מוצר אחד בקטלוג כך, בשביל מי שרוצה פחות סוכר בבית.",
     );
   });
 

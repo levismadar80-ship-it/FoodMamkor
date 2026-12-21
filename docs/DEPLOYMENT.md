@@ -433,9 +433,9 @@ ruleset belong to the aggregators, the practical consequences invert:
 > MEH-1907 — they read "6" until then). **"Blocking job" (fails its own workflow
 > run) ≠ "required check" (gates the PR via the ruleset).** That distinction is
 > now the single most important line in this section: **15 of the ~17 jobs on a PR
-> are blocking jobs with no vote of their own**, and `pip-audit` is the one of them
-> that reaches the ruleset anyway — as a `check_ran` leg of `ci-gate`
-> (`pr-checks.yml:810`), enforced only when a dependency manifest changed.
+> are blocking jobs with no vote of their own**, and `pip-audit` and `npm-audit`
+> (20/12) are the ones that reach the ruleset anyway — as `check_ran` legs of
+> `ci-gate`, each enforced only when its stack's dependency manifests changed.
 
 After saving both rules, verify by attempting a direct push from a feature branch
 to `staging` — it should be rejected with "protected branch" error.
