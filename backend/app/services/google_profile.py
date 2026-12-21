@@ -43,7 +43,30 @@ _DETAILS_URL = "https://places.googleapis.com/v1/places/{place_id}"
 # Google's answer for a place ID it does not know: 404 NOT_FOUND for an
 # obsolete ID (the place closed or moved), 400 INVALID_ARGUMENT for a
 # malformed one (developers.google.com/maps/documentation/places/web-service/place-id).
-_GONE_STATUSES = frozenset({400, 404})
+# A bad or expired API key is ALSO a 400 INVALID_ARGUMENT (reason
+# API_KEY_INVALID, measured 21/12), so a 400 counts only when its message
+# names the place ID and no ErrorInfo reason blames the key.
+
+
+def _place_is_gone(resp: Any) -> bool:
+    if resp.status_code == 404:
+        return True
+    if resp.status_code != 400:
+        return False
+    try:
+        err = (resp.json() or {}).get("error") or {}
+    except Exception:  # noqa: BLE001 — an unreadable 400 is not proof the place is gone
+        return False
+    reasons = [
+        str(d.get("reason") or "")
+        for d in err.get("details") or []
+        if isinstance(d, dict)
+    ]
+    if any(r.startswith("API_KEY") for r in reasons):
+        return False
+    return "place" in str(err.get("message") or "").lower()
+
+
 _DETAILS_FIELD_MASK = (
     "id,displayName,nationalPhoneNumber,internationalPhoneNumber,"
     "websiteUri,regularOpeningHours.weekdayDescriptions"
@@ -155,7 +178,7 @@ def fetch_details_or_gone(place_id: str) -> tuple[PlaceDetails | None, bool]:
         )
         if resp.status_code != 200:
             log.info("[google_profile] Details %s — fail-quiet", resp.status_code)
-            return None, resp.status_code in _GONE_STATUSES
+            return None, _place_is_gone(resp)
         data = resp.json()
     except Exception as exc:  # noqa: BLE001 — fail-quiet on any network/JSON error
         log.warning("[google_profile] Details failed: %s", exc)
