@@ -154,7 +154,7 @@ const ROLES = [
   { role: "owner", match: /^\/producer\/dashboard(\/|$)/, email: "demo-owner@example.com", env: "DEMO_OWNER_PASSWORD" },
   {
     role: "consumer",
-    match: /^\/(my-orders|my-group-buys|settings|messages)(\/|$)/,
+    match: /^\/(my-orders|my-group-buys|settings|messages|favorites|cart)(\/|$)/,
     email: "demo-consumer@example.com",
     env: "DEMO_CONSUMER_PASSWORD",
   },
