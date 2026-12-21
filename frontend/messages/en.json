@@ -12199,7 +12199,7 @@
       "band": {
         "strong": "Your presence is strong. A few small things are left.",
         "partial": "A good base, but customers still miss you.",
-        "weak": "A few important things are missing, so customers looking for a business like yours may not find you."
+        "weak": "A few important things are missing, so customers may miss you."
       },
       "gaps_count": "{count, plural, =0 {Nothing to improve} one {We found one thing worth improving} other {We found # things worth improving}}",
       "part": {
