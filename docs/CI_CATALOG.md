@@ -66,7 +66,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `changelog.yml` | Update CHANGELOG | עדכון CHANGELOG אוטומטי. כבוי; CHANGELOG נכתב ב-PR docs נפרד (כלל 31). | push → staging רק כשקבצים מסוימים השתנו | 1 | — | לא | — | כבוי ב-GitHub |
 | `post-deploy-checks.yml` | Post-deploy checks | אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי. | push → staging/main<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | כן | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
 | `post-merge-lock-check.yml` | Post-merge lock check | uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging. | push → staging | 1 | — | לא (אחרי מיזוג) | קפטן המיזוג | פעיל |
-| `sync-generated-conflicts.yml` | Sync generated-file conflicts | אחרי כל מיזוג ל-staging: PR בתור שמתנגש רק בקבצים שנוצרים אוטומטית מקבל מיזוג של staging ובנייה מחדש של הקבצים (scripts/merge-staging.sh), ונדחף בטוקן של GitHub App (MEH_SYNC_APP_* או בוט ה-VRT). התנגשות בקוד אמיתי: Claude פותר לפי resolve-conflicts, עד 2 PRs בכל מיזוג ופעם אחת לכל PR (תווית auto-resolve-failed). | push → staging<br>ידני | 2 | לא | לא | ה-thread שפתח את ה-PR (ההתנגשות שנשארה מופיעה בסיכום הריצה) | פעיל |
+| `sync-generated-conflicts.yml` | Sync generated-file conflicts | אחרי כל מיזוג ל-staging: PR בתור שמתנגש רק בקבצים שנוצרים אוטומטית מקבל מיזוג של staging ובנייה מחדש של הקבצים (scripts/merge-staging.sh), ונדחף בטוקן של GitHub App (MEH_SYNC_APP_* או בוט ה-VRT). התנגשות בקוד אמיתי: Claude מציע פתרון לפי resolve-conflicts בלי לדחוף. ה-PR יוצא מהתור ומקבל תגובה עם הפתרון, ואדם בודק ודוחף (תווית conflict-proposal, או auto-resolve-failed). עד 2 PRs בכל מיזוג. | push → staging<br>ידני | 3 | לא | לא | ה-thread שפתח את ה-PR (ההתנגשות שנשארה מופיעה בסיכום הריצה) | פעיל |
 
 ### ניטור מתוזמן
 
