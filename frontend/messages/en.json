@@ -2304,7 +2304,6 @@
       "distance_prefix": "·",
       "wa_message": "Hi! I found you on Mehamakor — {name}",
       "full_profile": "Full profile",
-      "business_page": "Business page",
       "open_until": "Open now · until {time}",
       "closing_soon": "Closing soon · at {time}",
       "closed_opens_today": "Closed · opens today at {time}",
