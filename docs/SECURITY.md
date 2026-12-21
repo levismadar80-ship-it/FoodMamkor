@@ -716,6 +716,11 @@ Supply-chain CVE gate — pip-audit (backend) + npm audit (frontend) run
 per-PR and weekly via cron. Dependabot opens weekly PRs to `staging` for
 `uv` (backend; `pip` until MEH-4078), `npm`, and `github-actions`.
 
+Since 20/12 both audits are also `CI gate` legs in `pr-checks.yml`
+(`pip-audit`, and `npm-audit` running `npm audit --package-lock-only
+--audit-level=high` in `frontend/`), enforced on a PR that changes that
+stack's manifests. `dependency-audit.yml` below stays the weekly sweep.
+
 **CI workflow:** `.github/workflows/dependency-audit.yml`
 - Triggers: `pull_request` (paths-filtered to dep manifests), `schedule`
   (Mon 03:00 UTC = Mon 06:00 Asia/Jerusalem), `workflow_dispatch`.
