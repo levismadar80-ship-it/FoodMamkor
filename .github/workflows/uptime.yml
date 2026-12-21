@@ -75,14 +75,14 @@ jobs:
           pbody=$(curl -sS --max-time 20 --retry 2 --retry-delay 5 -w '\n%{http_code}' "$PLACES_URL" || printf '\n000')
           pcode=$(printf '%s\n' "$pbody" | tail -n 1)
           echo "$PLACES_URL -> HTTP $pcode"
-          if [ "$pcode" != "200" ] || ! printf '%s\n' "$pbody" | grep -q '"status":"ok"'; then
+          if [ "$pcode" != "200" ] || ! grep -q '"status":"ok"' <<<"$pbody"; then
             echo "::warning::Google Places check not ok: $(printf '%s\n' "$pbody" | head -n 1 | cut -c1-200)"
             fail=1
           fi
           abody=$(curl -sS --max-time 20 --retry 2 --retry-delay 5 -w '\n%{http_code}' "$AI_URL" || printf '\n000')
           acode=$(printf '%s\n' "$abody" | tail -n 1)
           echo "$AI_URL -> HTTP $acode"
-          if [ "$acode" != "200" ] || ! printf '%s\n' "$abody" | grep -q '"status":"ok"'; then
+          if [ "$acode" != "200" ] || ! grep -q '"status":"ok"' <<<"$abody"; then
             echo "::warning::AI check not ok: $(printf '%s\n' "$abody" | head -n 1 | cut -c1-200)"
             fail=1
           fi
@@ -91,7 +91,7 @@ jobs:
             cbody=$(curl -sS --max-time 20 --retry 2 --retry-delay 5 -w '\n%{http_code}' "$url" || printf '\n000')
             ccode=$(printf '%s\n' "$cbody" | tail -n 1)
             echo "$url -> HTTP $ccode"
-            if [ "$ccode" != "200" ] || ! printf '%s\n' "$cbody" | grep -q '"status":"ok"'; then
+            if [ "$ccode" != "200" ] || ! grep -q '"status":"ok"' <<<"$cbody"; then
               echo "::warning::$name credentials check not ok: $(printf '%s\n' "$cbody" | head -n 1 | cut -c1-200)"
               fail=1
             fi
@@ -101,7 +101,7 @@ jobs:
                   "$TILE_URL" 2>/dev/null | tr -d '\r' || true)
           tcode=$(printf '%s\n' "$hdr" | awk 'toupper($1) ~ /^HTTP\// {c=$2} END {print c+0}')
           echo "$TILE_URL -> HTTP $tcode"
-          if [ "$tcode" != "200" ] || printf '%s\n' "$hdr" | grep -qi '^x-blocked:'; then
+          if [ "$tcode" != "200" ] || grep -qi '^x-blocked:' <<<"$hdr"; then
             printf '%s\n' "$hdr" | grep -i '^x-blocked:' || true
             echo "::warning::OSM tile blocked or unreachable — map tiles on the site may show «Access blocked»"
             fail=1
