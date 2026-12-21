@@ -37,6 +37,7 @@ from app.models.product_orders import (
 )
 from app.services import indexnow, order_places
 from app.services import product_order_delivery as delivery
+from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services.delivery_zones import zone_names  # MEH-4197
 from app.services.product_order_slots import (
     TIME_MODE_DAY,
@@ -277,6 +278,15 @@ def handover_clause() -> ColumnElement[bool]:
     )
     return or_(
         ProducerOrderSettings.custom_requests.is_(True),
+        # MEH-4293 stage 0: shipping needs no window, only the switch and a
+        # fee (shipping.offers_shipping), plus a product marked to ship.
+        and_(
+            ProducerOrderSettings.shipping_enabled.is_(True),
+            ProducerOrderSettings.shipping_fee_agorot.isnot(None),
+            select(Product.id)
+            .where(Product.producer_id == owner, Product.ships.is_(True))
+            .exists(),
+        ),
         and_(window("delivery"), delivery.can_price_some_city_clause(owner)),
         and_(
             or_(window("pickup"), ProducerOrderSettings.time_mode == TIME_MODE_DAY),
@@ -403,15 +413,28 @@ def open_and_full_slots(
     rules = rules_of(row, lead_time_hours=0 if as_business else None)
     point_ids = [p.id for p in order_places.pickup_points(db, producer.id)]
     own = windows_for(rules, list(windows(db, producer.id)))  # MEH-4012
+    closed = closed_days(producer)
+    horizon = horizon_days(
+        _longest_lead(db, producer.id, bool(row.alcohol_licensed)),
+        int(row.horizon_days),
+    )
     slots = compute_slots(
         order_places.expand_to_points(own, point_ids),
         rules,
         now_utc,
-        closed_days(producer),
-        horizon_days(
-            _longest_lead(db, producer.id, bool(row.alcohol_licensed)),
-            int(row.horizon_days),
-        ),
+        closed,
+        horizon,
+    )
+    # MEH-4293 stage 0: «משלוח לכל הארץ» days, when she ships. Kept apart
+    # from her windows: shipping has none, and adds no pickup span.
+    slots = sorted(
+        [
+            *slots,
+            *shipping.dispatch_slots(
+                row, now_utc, closed, horizon, rules.lead_time_hours
+            ),
+        ],
+        key=lambda s: (s.start, s.fulfilment, s.place()),
     )
     if (
         not as_business

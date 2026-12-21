@@ -6,8 +6,8 @@
  * Purpose:  The action panel under the picked-business card on the phone map,
  *           for EVERY pin (one card for all pins, Sapir 25/11 — Google Maps /
  *           Apple Maps give every place the same card with directions):
- *           Waze / Google Maps to the point when it is exact, and a plain «לדף
- *           בית העסק» button. When the tapped pin is a pickup point or a market
+ *           Waze / Google Maps to the point when it is exact, and a «לדף
+ *           בית העסק» button, all in ONE row (Sapir 20/12). When the tapped pin is a pickup point or a market
  *           stand it also says when and how to collect there (its hours, pickup
  *           days, next pickup, «הוראות איסוף») — MEH-3756.
  * Does NOT: render the business card (MapProducerCard.jsx, central, untouched)
@@ -29,7 +29,9 @@
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
+import { GoogleMapsGlyph, WazeGlyph } from "@/components/NavAppGlyphs";
+import ExternalLink from "@/components/ui/ExternalLink";
+import { ACTION_ICON_BUTTON } from "@/components/ui/overlay-icon-button";
 import PickupSchedule from "@/components/PickupSchedule";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { pickupNoteText } from "@/lib/pickup-note-link";
@@ -59,9 +61,14 @@ export function panelPoint(producer, location) {
   );
 }
 
-/** @param {{ producer: any, location: any }} props */
-export default function MapPickupPointPanel({ producer, location }) {
+/**
+ * @param {{ producer: any, location: any, actions?: import("react").ReactNode }} props
+ * `actions`: the WhatsApp / call button and the heart (MapPickedCardActions),
+ * placed in the same row as the nav icons.
+ */
+export default function MapPickupPointPanel({ producer, location, actions = null }) {
   const tr = useTranslations("map.producer_card");
+  const tMini = useTranslations("map.mini");
   const point = panelPoint(producer, location);
   // Pickup details only for a pickup pin she actually tapped.
   const pickup = isPickupPoint(location);
@@ -72,7 +79,7 @@ export default function MapPickupPointPanel({ producer, location }) {
   const hours = pickup ? location.opening_hours || "" : "";
   // MEH-4195: the invite shows as its own link, not inside the note's text.
   const note = pickup ? pickupNoteText(location.pickup_note, location.pickup_group_url) : "";
-  if (!navLinks && !path) return null;
+  if (!navLinks && !path && !actions) return null;
   return (
     <div className="border-t border-border pt-3" data-testid="map-pickup-panel">
       {pickup && (
@@ -84,18 +91,33 @@ export default function MapPickupPointPanel({ producer, location }) {
           <PickupGroupLink href={location.pickup_group_url} producerId={producer?.id} />
         </div>
       )}
-      {navLinks && <AddressNavLinks links={navLinks} testId="map-pickup-nav" />}
-      {path && (
-        <div className="px-4 pb-3">
+      {/* Sapir 20/12 («יותר מידי כפתורים»): ONE row of actions, Google Maps
+          place-card style. «לדף בית העסק» takes the free width; Waze, Google
+          Maps, WhatsApp / call and the heart are same-size round icons after
+          it. Before: an extras row (contact + a floating photo-style heart),
+          two wide nav pills, and the page button on a third row. */}
+      <div className="flex items-center gap-1.5 px-3 pb-3" data-testid="map-picked-actions">
+        {path && (
           <Link
             href={`${path}?from=${MAP_REFERRER}`}
-            className="flex items-center justify-center min-h-touch rounded-full border border-action-primary text-sm font-semibold text-action-primary hover:bg-primary/5 focus-ring"
+            className="flex min-w-0 flex-1 items-center justify-center min-h-touch rounded-full bg-action-primary px-3 text-sm font-semibold text-white hover:bg-action-primary-hover transition-colors focus-ring"
             data-testid="map-pickup-business-link"
           >
-            {tr("business_page")}
+            <span className="truncate">{tr("business_page")}</span>
           </Link>
-        </div>
-      )}
+        )}
+        {navLinks && (
+          <span className="flex shrink-0 gap-1.5" data-testid="map-pickup-nav">
+            <ExternalLink href={navLinks.waze} newTab aria-label={tMini("open_in_waze_aria")} title={tMini("open_in_waze_aria")} className={ACTION_ICON_BUTTON}>
+              <WazeGlyph />
+            </ExternalLink>
+            <ExternalLink href={navLinks.google} newTab aria-label={tMini("open_in_google_aria")} title={tMini("open_in_google_aria")} className={ACTION_ICON_BUTTON}>
+              <GoogleMapsGlyph />
+            </ExternalLink>
+          </span>
+        )}
+        {actions}
+      </div>
     </div>
   );
 }

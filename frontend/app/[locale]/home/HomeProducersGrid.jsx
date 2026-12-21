@@ -521,6 +521,7 @@ export function HomeProducersGrid({
           <FilterSheet
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
+            data-chip-gate="visibleAxisChips"
             chips={sheetChips}
             chipState={chips}
             onToggleChip={onToggleChip}
@@ -539,6 +540,7 @@ export function HomeProducersGrid({
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
+              data-chip-gate="visibleCategories"
               chips={categoryChips}
               activeKeys={categoryRow.activeKeys}
               onChipClick={(key) => {
@@ -562,6 +564,7 @@ export function HomeProducersGrid({
             would be a second control for the same thing. It steps out until
             the city is cleared; a lit one stays so it can be turned off. */}
         <PromotedServiceChips
+          data-chip-gate="visibleAxisChips"
           chips={rowChips}
           chipState={chips}
           onToggle={(key) => onToggleChip(key, "row")}

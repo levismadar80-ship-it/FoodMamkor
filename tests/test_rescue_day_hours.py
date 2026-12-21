@@ -11,7 +11,7 @@ Shown red against a broken build (PR body):
 """
 
 # ruff: noqa: F811 — fixtures reused from test_rescue.py are injected by name.
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -25,7 +25,7 @@ from test_rescue import rescue_on, shop  # noqa: F401
 DAY = timedelta(days=1)
 THU = date(2026, 12, 10)
 FRI = THU + DAY
-THU_MORNING = datetime(2026, 12, 10, 7, 0)
+THU_MORNING = datetime(2026, 12, 10, 7, 0, tzinfo=UTC)
 
 
 def _pilot(city):
@@ -65,13 +65,13 @@ class TestPlan:
         )
         thu, fri = bags
         # Thursday keeps the routine line: 18:00 Israel = 16:00 UTC, 4 bags.
-        assert (thu.pickup_start, thu.qty_total) == (datetime(2026, 12, 10, 16, 0), 4)
+        assert (thu.pickup_start, thu.qty_total) == (datetime(2026, 12, 10, 16, 0, tzinfo=UTC), 4)
         # Friday has its own row: 12:00–13:30 Israel = 10:00–11:30 UTC, 7 bags.
-        assert fri.pickup_start == datetime(2026, 12, 11, 10, 0)
-        assert fri.pickup_end == datetime(2026, 12, 11, 11, 30)
+        assert fri.pickup_start == datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
+        assert fri.pickup_end == datetime(2026, 12, 11, 11, 30, tzinfo=UTC)
         assert (fri.qty_total, fri.qty_left) == (7, 7)
         # The cancel cut-off follows the day's own start (60 minutes default).
-        assert fri.cancel_until == datetime(2026, 12, 11, 9, 0)
+        assert fri.cancel_until == datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
 
     def test_a_day_taken_off_the_routine_drops_its_row(self):
         thursdays_only = weekday_bit(THU)

@@ -55,5 +55,6 @@ export function reminderText(order, { today, locale, t }) {
     place: (order.place_label ?? "").trim(),
   };
   if (order.fulfilment === "delivery") return t("delivery", values);
+  if (order.fulfilment === "shipping") return t("shipping", values); // MEH-4293: a parcel has a day, no hour
   return t(values.place ? "pickup_place" : "pickup", values);
 }
