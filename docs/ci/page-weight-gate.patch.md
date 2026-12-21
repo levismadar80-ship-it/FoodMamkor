@@ -1,6 +1,6 @@
 # Page weight vs staging: a blocking step in `e2e.yml` (MEH-4088)
 
-> **Pending.** Prepared 21/12/2026; Sapir approved the gate in the project thread on 21/12 («מאשרת»). The Chrome keeper applies `docs/ci/page-weight-gate.diff` on this PR's branch. Final file: `/mnt/project-files/ci/e2e-page-weight-gate.yml`, sha256 `14965acb0a5e00d387f4bbac961f694aa39cc3274c2c0640b72dd908a3a34aa5`.
+> **Applied 21/12/2026** (web-editor commit b30cad137, sha256 checked). Prepared 21/12/2026; Sapir approved the gate in the project thread on 21/12 («מאשרת»). The Chrome keeper applies `docs/ci/page-weight-gate.diff` on this PR's branch. Final file: `/mnt/project-files/ci/e2e-page-weight-gate.yml`, sha256 `14965acb0a5e00d387f4bbac961f694aa39cc3274c2c0640b72dd908a3a34aa5`.
 
 ## Why
 
