@@ -150,7 +150,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     pick pages with a `Screenshot pages: /a, /b` body line) and posts the
     status `PR screenshots` on the head (green only for a 2xx shot that ended
     on the asked page, in WebKit 390 and Chromium 1280; a dynamic page needs a
-    real URL on that line). Nobody captures by hand: the comment's artifact
+    real URL on that line; a page behind login, `/admin` or
+    `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
     line. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
