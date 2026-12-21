@@ -544,12 +544,12 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
  * @param {string} text
  */
 function signedSub(text) {
-  const m = /^([+−-][\d,.]+)(.*)$/s.exec(text);
+  const m = /^[+−-][\d,.]+/.exec(text);
   if (!m) return text;
   return (
     <>
-      <bdi dir="ltr">{m[1]}</bdi>
-      {m[2]}
+      <bdi dir="ltr">{m[0]}</bdi>
+      {text.slice(m[0].length)}
     </>
   );
 }

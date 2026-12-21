@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import RegisterClient from "@/app/[locale]/register/RegisterClient";
 
 /**
@@ -20,15 +20,14 @@ vi.mock("@/lib/env", () => ({
   env: { NEXT_PUBLIC_GOOGLE_CLIENT_ID: "", NEXT_PUBLIC_APPLE_CLIENT_ID: "" },
 }));
 vi.mock("next/image", () => ({ default: () => null }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => (
-    <a href={typeof href === "string" ? href : "#"} {...props}>
-      {children}
-    </a>
-  ),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => "/",
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: NextLink } = await import("next/link");
+  return {
+    Link: ({ href, ...props }) => <NextLink href={typeof href === "string" ? href : "#"} {...props} prefetch={false} />,
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    usePathname: () => "/",
+  };
+});
 vi.mock("@phosphor-icons/react", () => ({
   EnvelopeSimple: () => null,
   Leaf: () => null,
@@ -54,11 +53,9 @@ const NAME_REQUIRED = "auth.register.consumer.validation.name_required";
 const EMAIL_INVALID = "auth.register.consumer.validation.email_invalid";
 
 describe("/register empty submit (finding 57)", () => {
-  it("marks name and email, and prints each message once", async () => {
+  it("marks name and email, and prints each message once", () => {
     render(<RegisterClient />);
-    await act(async () => {
-      fireEvent.click(screen.getByTestId("register-submit"));
-    });
+    fireEvent.click(screen.getByTestId("register-submit"));
     expect(screen.getAllByText(NAME_REQUIRED)).toHaveLength(1);
     expect(screen.getAllByText(EMAIL_INVALID)).toHaveLength(1);
     expect(screen.getByTestId("register-name")).toHaveAttribute("aria-invalid", "true");

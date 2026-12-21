@@ -180,7 +180,7 @@ describe("the open order sheet's Israel day clock", () => {
     const onChange = vi.fn();
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     vi.setSystemTime(new Date("2026-12-31T21:59:30Z"));
-    const sheet = render(
+    const view = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
         <SlotChoice slots={[slot(first), slot(second)]} value={first} onChange={onChange} onOtherTime={vi.fn()} />
       </NextIntlClientProvider>,
@@ -200,7 +200,7 @@ describe("the open order sheet's Israel day clock", () => {
       expect(jan1()).toHaveAttribute("aria-checked", "true");
       expect(onChange).not.toHaveBeenCalled();
     } finally {
-      sheet.unmount();
+      view.unmount();
       vi.useRealTimers();
     }
   });

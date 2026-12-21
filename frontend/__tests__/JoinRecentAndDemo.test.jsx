@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 /**
  * MEH-4619 — /join shows the newest real businesses (logo → live page) and a
@@ -13,9 +13,10 @@ const fetchMock = vi.fn();
 vi.mock("@/lib/server-fetch", () => ({ serverFetch: (...a) => fetchMock(...a) }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => key }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: NextLink } = await import("next/link");
+  return { Link: (props) => <NextLink {...props} prefetch={false} /> };
+});
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ showToast: { success: (...a) => toast(...a), info: (...a) => toast(...a) } }));
 const addToSavedCart = vi.fn(() => ({}));
@@ -91,7 +92,7 @@ describe("MEH-4619 · the live demo card", () => {
   it("adds to the cart on screen only: no saved cart, no link, a «just a sample» toast", async () => {
     render(await JoinLiveDemo());
     const card = screen.getByTestId("search-product-card");
-    expect(card.querySelector("a")).toBeNull();
+    expect(within(card).queryByRole("link", { hidden: true })).toBeNull();
     fireEvent.click(screen.getByTestId("search-product-add"));
     expect(addToSavedCart).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith("demo.added");

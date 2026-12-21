@@ -112,10 +112,10 @@ describe("/cart", () => {
   });
 
   it.each([
-    ["stepper", "setItem", "order-plus"],
-    ["clear", "removeItem", "cart-clear"],
-    ["last line", "removeItem", "order-minus"],
-  ])("reports storage failure for %s without lying about the cart", async (_case, method, button) => {
+    ["stepper", "setItem", "order-plus", ["2"], false],
+    ["clear", "removeItem", "cart-clear", [], true],
+    ["last line", "removeItem", "order-minus", [], true],
+  ])("reports storage failure for %s without lying about the cart", async (_case, method, button, expectedQuantities, expectEmpty) => {
     saveCart(BAKERY, { [BREAD]: 1 });
     show(<CartClient />);
     const card = await screen.findByTestId("cart-business");
@@ -130,8 +130,10 @@ describe("/cart", () => {
       fireEvent.click(control);
       expect(listSavedCarts().map(({ picks }) => picks)).toEqual(button === "order-plus" ? [{ [BREAD]: 2 }] : []);
       await waitFor(() => expect(screen.queryByText(he.error.generic)).toBeNull());
-      if (button === "order-plus") expect(within(card).getByTestId("order-qty")).toHaveTextContent("2");
-      else expect(await screen.findByText(he.cart.empty_title)).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryAllByTestId("order-qty").map((quantity) => quantity.textContent)).toEqual(expectedQuantities);
+        expect(Boolean(screen.queryByText(he.cart.empty_title))).toBe(expectEmpty);
+      });
     } finally {
       fault.mockRestore();
     }

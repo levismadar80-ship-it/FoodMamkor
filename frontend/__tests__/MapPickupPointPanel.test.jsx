@@ -6,13 +6,14 @@
  * details (one card for all pins, Sapir 25/11). Rendered with the real he.json.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: NextLink } = await import("next/link");
+  return { Link: (props) => <NextLink {...props} prefetch={false} /> };
+});
 
 // MEH-4622: the picked card's open-now / offers / contact / heart row has its
 // own test (MapPickedCardExtras.test.jsx); here it is out of the way.
@@ -53,7 +54,7 @@ describe("MapPickupPointPanel", () => {
     show(point());
     expect(screen.getByTestId("pickup-days").textContent).toContain("שלישי");
     expect(screen.getByTestId("map-pickup-note").textContent).toBe("נכנסים מהחצר האחורית");
-    const hrefs = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
+    const hrefs = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true }).map((anchor) => anchor.getAttribute("href"));
     expect(hrefs).toEqual([
       "https://waze.com/ul?ll=32.43,34.92&navigate=yes",
       "https://www.google.com/maps/dir/?api=1&destination=32.43,34.92",
@@ -72,7 +73,7 @@ describe("MapPickupPointPanel", () => {
     expect(screen.getByTestId("map-pickup-panel")).toBeTruthy();
     expect(screen.queryByTestId("pickup-days")).toBeNull();
     expect(screen.queryByTestId("map-pickup-note")).toBeNull();
-    const hrefs = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
+    const hrefs = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true }).map((anchor) => anchor.getAttribute("href"));
     expect(hrefs[0]).toBe("https://waze.com/ul?ll=31.9,34.8&navigate=yes");
     expect(isPickupPoint(null)).toBe(false);
   });
@@ -96,7 +97,7 @@ describe("MapPickupPointPanel", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.queryByTestId("pickup-days")).toBeNull();
-    const waze = screen.getByTestId("map-pickup-nav").querySelector("a").getAttribute("href");
+    const waze = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true })[0].getAttribute("href");
     expect(waze).toBe("https://waze.com/ul?ll=31.5,34.6&navigate=yes");
   });
 
@@ -133,12 +134,12 @@ describe("MapPickupPointPanel", () => {
           <MobileSheetSelectedCard selectedProducer={producer} selectedLocation={location} onClose={() => {}} />
         </NextIntlClientProvider>,
       );
-    const pickup = mount(point());
-    expect(pickup.getByTestId("pickup-days")).toBeTruthy();
-    pickup.unmount();
-    const branch = mount(point({ kind: "branch" }));
-    expect(branch.getByTestId("map-producer-card")).toBeTruthy();
-    expect(branch.queryByTestId("pickup-days")).toBeNull();
+    const { unmount } = mount(point());
+    expect(screen.getByTestId("pickup-days")).toBeTruthy();
+    unmount();
+    mount(point({ kind: "branch" }));
+    expect(screen.getByTestId("map-producer-card")).toBeTruthy();
+    expect(screen.queryByTestId("pickup-days")).toBeNull();
   });
 
   it("Sapir 20/12 + 21/12: Waze, Google Maps and the contact / heart are ONE row, no page button", () => {
@@ -151,14 +152,19 @@ describe("MapPickupPointPanel", () => {
     expect(screen.queryByTestId("map-pickup-business-link")).toBeNull();
     // The way to the business page is the card's own chevron and the tap on a
     // picked card (MapProducerCard, mocked here; MapProducerCard.test.jsx).
-    expect(row.contains(screen.getByTestId("map-pickup-nav"))).toBe(true);
+    const nav = within(row).getByTestId("map-pickup-nav");
     // Sapir 21/12: contact first, then Waze / Google Maps, the heart last.
-    const order = [...row.querySelectorAll("[data-testid^=actions-stub], [data-testid=map-pickup-nav] a")]
-      .map((el) => el.dataset.testid ?? el.textContent);
-    expect(order).toEqual(["actions-stub-contact", "Waze", "מפות Google", "actions-stub-save"]);
+    const actions = within(row).getAllByTestId(/^actions-stub-/);
+    expect(actions).toHaveLength(2);
+    expect(actions[0]).toHaveAttribute("data-testid", "actions-stub-contact");
+    expect(actions[1]).toHaveAttribute("data-testid", "actions-stub-save");
     // Sapir 21/12: a word under each icon (Google Maps / Apple Maps style).
     // The word is the link's name; the longer «פתיחה ב-…» is its tooltip.
-    const links = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")];
+    const links = within(nav).getAllByRole("link", { hidden: true });
+    expect(links).toHaveLength(2);
+    expect(actions[0].compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(links[0].compareDocumentPosition(links[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(links[1].compareDocumentPosition(actions[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(links.map((a) => a.textContent)).toEqual(["Waze", "מפות Google"]);
     expect(links.map((a) => a.getAttribute("title"))).toEqual(["פתיחה ב-Waze", "פתיחה במפות Google"]);
     expect(links.every((a) => !a.hasAttribute("aria-label"))).toBe(true);
