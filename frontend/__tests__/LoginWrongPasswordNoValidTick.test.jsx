@@ -28,11 +28,7 @@ vi.mock("@/lib/env", () => ({
 }));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => (
-    <a href={href} {...rest}>
-      {children}
-    </a>
-  ),
+  Link: ({ children }) => <span>{children}</span>,
 }));
 vi.mock("next/link", () => ({ default: ({ children }) => children }));
 vi.mock("@phosphor-icons/react", () => ({
@@ -60,7 +56,7 @@ describe("MEH-3816 — a refused login shows no «valid» tick", () => {
 
     expect(screen.getAllByText("valid")).toHaveLength(2);
 
-    fireEvent.submit(pw.closest("form"));
+    fireEvent.click(screen.getByTestId("login-submit"));
 
     expect(await screen.findByTestId("login-error")).toBeInTheDocument();
     expect(screen.queryByText("valid")).toBeNull();
