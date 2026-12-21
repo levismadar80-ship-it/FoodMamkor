@@ -455,6 +455,15 @@ def read_html(url: str, html: str) -> SiteScan:
     nodes = [n for raw in reader.json_ld for n in _json_nodes(raw)]
     scan = SiteScan(url=url, ok=True)
     business = _business_node(nodes)
+    site_name = (reader.meta.get("og:site_name") or "").strip()
+    if business and not _types(business) & _BUSINESS_TYPES and site_name:
+        # MEH-297: a site built on an ordering platform carries the platform's
+        # own Organization node (nuna-rest.co.il, on QuickFood, names
+        # «QuickFood» there and «נונה» in og:site_name, measured 21/12). A
+        # plain Organization names the business only when it agrees with
+        # og:site_name; a LocalBusiness node is always the business's own.
+        if _ld_text(business.get("name"), _TEXT_CAP["name"]) != site_name:
+            business = None
     if business:
         _read_business(scan, business)
     _read_meta(scan, reader.meta, reader.title)
