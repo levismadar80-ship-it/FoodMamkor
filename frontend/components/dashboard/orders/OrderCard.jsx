@@ -256,7 +256,10 @@ function OrderHead({ order }) {
         <Clock size={16} className="shrink-0 text-primary" aria-hidden="true" />
         <span>
           {/* MEH-4012: a day order shows its agreed hour, or «השעה בתיאום». */}
-          {handoverOf(order).open
+          {/* MEH-4293: a parcel has a day to send it, no hour. */}
+          {order.fulfilment === "shipping"
+            ? t("card.slot_shipping", { day: dayLabel(order.slot_start, locale) })
+            : handoverOf(order).open
             ? t("card.slot_day", { kind: tWindows(order.fulfilment), day: dayLabel(order.slot_start, locale) })
             : t("card.slot", {
                 kind: tWindows(order.fulfilment),

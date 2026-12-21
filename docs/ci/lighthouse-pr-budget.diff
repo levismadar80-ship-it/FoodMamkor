@@ -1,0 +1,42 @@
+--- a/.github/workflows/e2e.yml
++++ b/.github/workflows/e2e.yml
+@@ -554,6 +554,39 @@
+           fi
+         id: coverage-floor
+ 
++      # Sapir 20/12 (item 5): a Lighthouse budget on the PR's OWN build,
++      # warn-only. It runs against this shard's local `next start` and local
++      # backend (no Vercel preview, so no bypass secret reaches third-party
++      # hosts), on shard 2 only (the shortest), after the tests so it cannot
++      # slow or skew them. Same config and lines as production
++      # (scripts/checks/lighthouserc.cjs, measured on production); one run
++      # per page, so the timing lines are noisy and stay warnings. A line
++      # this build crosses prints a ::warning:: and never fails the job.
++      - name: Lighthouse budget (warn-only, this PR's build)
++        id: lighthouse-pr
++        if: >-
++          always() && github.event_name == 'pull_request' && matrix.shard == 2 &&
++          steps.e2e-run.outcome != 'cancelled' && steps.e2e-run.outcome != 'skipped'
++        continue-on-error: true
++        timeout-minutes: 8
++        env:
++          LHCI_BASE_URL: http://localhost:3000
++        run: |
++          npx --yes @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs --numberOfRuns=1
++          npx --yes @lhci/cli@0.17.0 upload --config=scripts/checks/lighthouserc.cjs
++          if ! npx --yes @lhci/cli@0.17.0 assert --config=scripts/checks/lighthouserc.cjs; then
++            echo "::warning title=Lighthouse budget (warn-only)::This PR's build crosses a line in scripts/checks/lighthouserc.cjs. See this step's log and the lighthouse-pr artifact. Not blocking."
++          fi
++
++      - name: Keep the PR Lighthouse report
++        if: always() && steps.lighthouse-pr.outcome != 'skipped' && steps.lighthouse-pr.outcome != ''
++        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: lighthouse-pr-${{ github.run_id }}
++          path: lhci-report/
++          if-no-files-found: ignore
++          retention-days: 7
++
+       # MEH-2895: the QA report comment moved to the e2e-report job below — two
+       # shards posting into one upserted comment would overwrite each other.
+       - name: Upload blob report (for e2e-report)

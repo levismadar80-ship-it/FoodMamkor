@@ -97,7 +97,7 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 Hybrid Hebrew policy — surface determines grammatical form:
 
 - **UI strings** (buttons, loading, errors, hero H1 + subtitle): gerund (`"טעינה"`) or plural (`"גלו"`, `"הוסיפו"`)
-- **Brand voice** (`/about` narrative, founder letter, below-the-fold editorial): reader address is neutral too (ADR-037, 04/11/2026). Feminine stays only in the founders' first-person voice (two founders, Sapir + Topaz — MEH-3323) (`"אנחנו מכירות"`) and on admin screens
+- **Brand voice** (`/about` narrative, founder letter, below-the-fold editorial): reader address is neutral too (ADR-037, 04/11/2026). Feminine stays only in the founders' first-person voice (two founders, Sapir + Topaz — MEH-3323) (`"אנחנו מכירות"`) and on admin screens. That first-person voice covers every «אנחנו» spoken by the Mehamakor team on any surface, UI strings and emails included (`"אנחנו בונות טיוטה"`, `"אנחנו בודקות"`; Sapir 14/12/2026, MEH-4124). A «אנחנו» spoken by a business (its page, an owner guide's sample text, a message an owner sends) stays neutral/unmarked plural (`"אנחנו שולחים"`)
 - **Forbidden across all surfaces:** slash form (`"טוענ/ת"`), pure masculine (`"המשתמש שלך"`), `"יצרן"`/`"יצרנית"`
 - **Surface-function taxonomy (ADR-024, amended by ADR-037):** every reader-facing surface → neutral (plural / verbal noun / impersonal; masculine plural as unmarked). הבהרה: "pure masculine" forbidden = פנייה זכרית לקוראת (`"המשתמש שלך"`), NOT the owner noun (`"בעלי עסקים"` is permitted — סתמי/unmarked)
 
@@ -214,8 +214,8 @@ Phrasings that survived to production once and must be caught in review:
 
 **מותר** — אותו משפט עצמו, בתפקיד התיאור, מתחת לכותרת שמדווחת על המצב:
 
-- `title: "עדיין אין קבוצות רכש"`
-- `description: "קבוצות רכש = מחיר סיטונאי ללקוחות שלך."`
+- `title: "עדיין אין קבוצות רכישה"`
+- `description: "מחיר קבוצתי נמוך ללקוחות שלכם: אתם קובעים כמה צריכים להצטרף ועד מתי. …"` (the live string since MEH-4124; it also drops «סיטונאי», which promised a wholesale price, and the singular «שלך»)
 
 **נימוק להכרעת מיקום ה-CTA:** ב-מהמקור אין action bar קבוע בעמודי הדשבורד — הכפתור העליון קיים בחלק מהעמודים בלבד. ה"עקביות במיקום" ש-Carbon מגן עליה לא קיימת כאן ממילא, ולכן נשאר רק החיסרון שלה: בעלת עסק מול מסך ריק בלי מוצא.
 

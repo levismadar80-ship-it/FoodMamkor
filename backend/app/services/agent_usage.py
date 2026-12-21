@@ -19,8 +19,17 @@ Related:  services/mcp_sdk.py (_SdkResponse counts the client and sets
           services/admin_dashboard.py (build_analytics reads the summary).
 History:  07/12/2026, refs MEH-2109 (ora agent-readiness, measure first).
           11/12/2026, MEH-4610: per-business counts.
+          12/12/2026, refs MEH-2109: Sapir saw 14,392 «פניות» in 5 days. Every
+          POST was counted (initialize, tools/list, notifications: 4-10 per
+          question) and our own uptime journey (scripts/checks/mcp_journey.py,
+          every 30 minutes) fell into Other. Now each initialize ("connect")
+          and each tools/call ("call", as "family:tool") is counted too; the
+          admin card shows tool calls by AI assistants only, and says what it
+          left out. 20/12: rebuilt on MEH-4593 (#6729), which already skips
+          the uptime monitor and our journey entirely (IGNORED).
 """
 
+import json
 import time
 from collections import Counter
 from collections.abc import Iterable
@@ -41,6 +50,11 @@ from app.models import AgentUsageDaily, Producer, ProducerAgentDaily
 from app.utils.clock import israel_today
 
 logger = structlog.get_logger(__name__)
+
+# Our own checks (the uptime monitor, scripts/checks/mcp_journey.py) are
+# IGNORED below and never counted (MEH-4593). Every call to the admin server is the team's own work, whatever assistant
+# made it (services/mcp_admin_tools.py, ADMIN_SERVER).
+ADMIN_SERVER = "mehamakor-admin"
 
 # (needle in the lower-cased user-agent, family). First match wins, so a more
 # specific needle comes before a generic one ("claude" before "python").
@@ -77,6 +91,12 @@ _SCRIPT_USER_AGENTS = frozenset(
     }
 )
 SUMMARY_DAYS = 30
+# The families whose calls are a person asking through an AI assistant. The
+# rest (scripts, MCP Inspector, the ora.ai readiness scanner, unknown
+# user-agents) are counted apart and not shown as questions.
+ASSISTANTS = frozenset(
+    {"Claude", "ChatGPT", "Perplexity", "Gemini", "Cursor", "Copilot"}
+)
 
 # MEH-4610: the families that are not an assistant showing a business to a
 # person (our own scripts and checks, protocol inspectors, readiness
@@ -101,6 +121,34 @@ def agent_family(user_agent: str | None) -> str:
         if needle in ua:
             return family
     return OTHER
+
+
+def _jsonrpc_message(body: bytes) -> dict[str, Any] | None:
+    """The one JSON-RPC message in a POST body, or None. A batch (a JSON
+    array) is None: the SDK refuses it with a 400, so it is not counted."""
+    try:
+        parsed = json.loads(body or b"null")
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def record_mcp_post(server: str, family: str, body: bytes) -> None:
+    """Count one POST: the family ("client") and an initialize ("connect").
+    Each question ("call", as "family:tool") is counted by
+    mcp_protocol.call_tool once the tool ran, never from the raw body.
+    Nothing for IGNORED (MEH-4593). No I/O; never raises."""
+    if family == IGNORED:
+        return
+    try:
+        record(server, "client", family)
+        message = _jsonrpc_message(body)
+        if message is not None and message.get("method") == "initialize":
+            record(server, "connect", family)
+    except Exception as exc:  # noqa: BLE001 — telemetry is fail-open by design
+        logger.warning(
+            "agent_usage_record_failed", server=server, error=type(exc).__name__
+        )
 
 
 # The counts wait in memory and are written at most every FLUSH_SECONDS, by
@@ -227,30 +275,67 @@ def flush_if_due(force: bool = False) -> None:
 
 
 def summary(db: Session, today: date | None = None) -> dict[str, Any]:
-    """The last SUMMARY_DAYS Israel days: totals by client family and by tool,
-    and how many days had any call. Most used first."""
+    """The last SUMMARY_DAYS Israel days, from the "call" and "connect" rows:
+    questions (tool calls) by AI assistants, by assistant and by tool, the
+    days with any, and the tool calls left out (ours: every
+    call to the admin server; other: scripts and unknown clients).
+    `since` is the first day with "call" rows when that day falls inside the
+    window (the window is then only partly counted: older days counted every
+    POST, which this card no longer shows), else None. Most used first."""
     since = (today or israel_today()) - timedelta(days=SUMMARY_DAYS - 1)
 
-    def totals(kind: str) -> list[dict[str, Any]]:
-        rows = (
-            db.query(AgentUsageDaily.name, func.sum(AgentUsageDaily.calls))
+    def rows(kind: str) -> list[tuple[Any, str, str, int]]:
+        found = (
+            db.query(
+                AgentUsageDaily.day,
+                AgentUsageDaily.server,
+                AgentUsageDaily.name,
+                func.sum(AgentUsageDaily.calls),
+            )
             .filter(AgentUsageDaily.kind == kind, AgentUsageDaily.day >= since)
-            .group_by(AgentUsageDaily.name)
-            .order_by(func.sum(AgentUsageDaily.calls).desc(), AgentUsageDaily.name)
+            .group_by(AgentUsageDaily.day, AgentUsageDaily.server, AgentUsageDaily.name)
             .all()
         )
-        return [{"name": name, "count": int(n)} for name, n in rows]
+        return [(day, server, name, int(n)) for day, server, name, n in found]
 
-    active_days = (
-        db.query(func.count(func.distinct(AgentUsageDaily.day)))
-        .filter(AgentUsageDaily.kind == "client", AgentUsageDaily.day >= since)
+    by_assistant: Counter[str] = Counter()
+    by_tool: Counter[str] = Counter()
+    left_out: Counter[str] = Counter()
+    days: set[Any] = set()
+    for day, server, name, n in rows("call"):
+        family, _, tool = name.partition(":")
+        if server == ADMIN_SERVER:
+            left_out["ours"] += n
+        elif family in ASSISTANTS:
+            by_assistant[family] += n
+            by_tool[tool] += n
+            days.add(day)
+        else:
+            left_out["other"] += n
+    connections = sum(
+        n
+        for _, server, name, n in rows("connect")
+        if name in ASSISTANTS and server != ADMIN_SERVER
+    )
+    first = (
+        db.query(func.min(AgentUsageDaily.day))
+        .filter(AgentUsageDaily.kind == "call")
         .scalar()
     )
-    clients = totals("client")
+
+    def ranked(counts: Counter[str]) -> list[dict[str, Any]]:
+        return [
+            {"name": name, "count": n}
+            for name, n in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        ]
+
     return {
         "days": SUMMARY_DAYS,
-        "requests": sum(row["count"] for row in clients),
-        "active_days": int(active_days or 0),
-        "clients": clients,
-        "tools": totals("tool"),
+        "since": first.isoformat() if first and first > since else None,
+        "questions": sum(by_assistant.values()),
+        "connections": connections,
+        "active_days": len(days),
+        "assistants": ranked(by_assistant),
+        "tools": ranked(by_tool),
+        "left_out": {"ours": left_out["ours"], "other": left_out["other"]},
     }

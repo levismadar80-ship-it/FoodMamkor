@@ -151,9 +151,18 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     status `PR screenshots` on the head (green only for a 2xx shot that ended
     on the asked page, in WebKit 390 and Chromium 1280; a dynamic page needs a
     real URL on that line). Nobody captures by hand: the comment's artifact
-    link goes on the `Screenshots:` line. The status is not a queue condition
-    yet (rollout after a pilot, review on #6820); a VRT diff still fails its
-    own spec; (3) every reviewer / CI-bot comment newer than the last push
+    link goes on the `Screenshots:` line. A state no URL opens (a picked map
+    card, an open sheet) gets a `Screenshot state: <route> click <selector>`
+    line. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
+    reads every shot (`scripts/ci/visual-review.py`): is the changed screen
+    there, and what looks wrong. Its open findings fail the status
+    `Visual review`; a finding that is the design is answered with a
+    `Visual review answer: <why>` body line, then the `merge-queue` label is
+    removed and added to run it again. `PR screenshots` and `Visual review`
+    are both queue conditions. A body that says any evidence is still
+    pending, or a UI PR whose Skills line says screenshot-review did not run,
+    fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still
+    fails its own spec; (3) every reviewer / CI-bot comment newer than the last push
     answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
     answered; (5) every Hebrew string diffed against the card's approved table
     (generic UI copy excepted, rule 22).
