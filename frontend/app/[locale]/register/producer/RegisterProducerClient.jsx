@@ -510,7 +510,11 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-297 + MEH-3457: the opener is answered. A scan fills the fields it
   // read (each one is still shown on its step); product rows wait in this
   // browser for her review on the dashboard (lib/signup-import.js).
-  const closeOpener = () => setShowOpener(false);
+  // The opener and the form swap in place, so she starts the form at its top.
+  const closeOpener = () => {
+    setShowOpener(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
   const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string }} */ result) => {
     const { scan, rows, consentedAt } = result;
     if (scan) setAndSave((prev) => formFromScan(prev, scan));
@@ -1067,7 +1071,7 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* MEH-297: the way into the import opener, on the first step she sees */}
         {!routeIsOrganizer && !prefillToken && !imported && !submitted
           && (step === STEP.ACCOUNT || (isUpgrade && step === STEP.DETAILS)) && (
-          <ImportEntry onOpen={() => setShowOpener(true)} />
+          <ImportEntry onOpen={() => { setShowOpener(true); window.scrollTo({ top: 0, behavior: "instant" }); }} />
         )}
 
         {/* Step 1: Account */}

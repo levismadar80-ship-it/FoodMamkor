@@ -489,7 +489,7 @@
           "preview_more": "{count, plural, one {and one more product} other {and # more products}}",
           "preview_no_price": "No price",
           "continue": "Approve and continue signing up",
-          "draft_body": "Leave a name and WhatsApp number, and we'll prepare your page"
+          "draft_body": "Leave a name and a WhatsApp number, and we'll prepare your page"
         }
       }
     },
