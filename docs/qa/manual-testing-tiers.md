@@ -584,7 +584,7 @@ Listed by line so the acceptance is auditable — not silently blank.
 | line | section | item |
 |---|---|---|
 | 10 | MEH-1938 chunk 5a — מיקום העסק: שורות `producer_locations` ה… | **עסק עם שורת מיקום ראשית** — פתחי עמוד עסק מאושר שיש לו מיקום בעורך המיקומים → **תוצאה מצופה:** ה-MiniMap מרו… |
-| 12 | MEH-1938 chunk 5a — מיקום העסק: שורות `producer_locations` ה… | **מפת האדמין** — `/admin/analytics` (heat map) ו-`/admin/dashboard` (map_points) — הנקודות תואמות לשורה הראשית… |
+| 12 | MEH-1938 chunk 5a — מיקום העסק: שורות `producer_locations` ה… | **מפת האדמין** — `/admin/dashboard` (map_points; כרטיס ה-heat map ב-`/admin/analytics` הוסר 20/12) — הנקודות תואמות לשורה הראשית… |
 | 13 | MEH-1938 chunk 5a — מיקום העסק: שורות `producer_locations` ה… | **עורך אדמין** — `/admin/producers/{id}/edit`: שדות lat/lng ממולאים מהשורה הראשית; שמירה עדיין מנתבת אותם לשור… |
 | 14 | MEH-1938 chunk 5a — מיקום העסק: שורות `producer_locations` ה… | **בעלת עסק, `PUT /producers/me` עם `city`** — דרך ה-API בלבד (אין UI): 200, העיר לא משתנה, אין ping לאדמין. הע… |
 | 29 | MEH-2197 + MEH-2198 — מצב אפס של סינון-יום: קומפקטי, מודע-לס… | **‏ידוע ולא תקלה:** בתוך שורה, כרטיס עם כיתוב מסתיים גבוה יותר מכרטיס בלעדיו — תחתיות הכרטיסים אינן מיושרות. נ… |
