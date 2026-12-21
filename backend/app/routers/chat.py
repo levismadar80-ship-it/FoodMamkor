@@ -32,7 +32,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.config import AI_FAST_MODEL, ai_fast_request_kwargs, settings
+from app.config import (
+    AI_FAST_MODEL,
+    ai_fast_request_kwargs,
+    settings,
+)
 from app.database import get_db
 from app.rate_limit import limiter
 

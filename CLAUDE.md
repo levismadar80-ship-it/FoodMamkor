@@ -21,6 +21,7 @@ Claude Code may name `main` as the base branch (GitHub issue #24516); use `stagi
 - Production safety (MEH-408): destructive commands are blocked by `.claude/hooks/check-bash-safety.sh`; the deny-list is in [.claude/rules/security.md](./.claude/rules/security.md#production-safety--deny-list-meh-408). Guarded steps (DB writes, migrations, messages or posts outside, deletes outside the checkout) run in a thread on Sapir's PC unless the probe in security.md shows the thread's hooks are live (MEH-4467).
 - Schema changes go through Alembic only ([.claude/rules/db.md](./.claude/rules/db.md)); risky ones use Expand-Contract ([ADR-007](./docs/decisions/ADR-007-expand-contract-schema-changes.md)). An Alembic revision waits for Sapir's OK.
 - Branches are `feature/*`; no `claude/*` branches. Keep `Auto-dream` off in Claude Code `/memory` ([ADR-008](./docs/decisions/ADR-008-autodream-defer.md)).
+- A new account, GitHub App, token, secret, Worker or connector gets its row in [docs/ACCESS.md](./docs/ACCESS.md) the same day, names only (§10; `access-register-guard.sh` fails a PR that brings one in without it).
 - Railway port, the Anthropic `http_client`, Resend, AI fail-open and admin tables on the phone (stacked by default, `.table-keep` opts out) are in LOCKED_DECISIONS.md, [backend.md](./.claude/rules/backend.md) and [docs/ADMIN.md](./docs/ADMIN.md).
 - Hebrew in Python comments is allowed, and Hebrew in `detail=` is required ([backend/app/routers/CLAUDE.md](./backend/app/routers/CLAUDE.md)). Automated reviewers flag both; decline those findings (MEH-1823).
 
@@ -42,11 +43,11 @@ Every doc and its content: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «
 
 ## Known Bug Patterns / Gotchas
 
-**The cloud sandbox cannot reach Railway or Vercel URLs** (MEH-2090, proxy 403); production `mehamakor.co.il` is reachable for GET, staging only with the bypass headers in testing.md. A smoke check you could not run is reported as "smoke verification deferred to user (CC sandbox limitation, see MEH-2090)".
+**What the cloud sandbox reaches depends on its environment's allowed hosts** (MEH-2090, MEH-4767): on 21/12 one environment reached `mehamakor.co.il` and staging (with the bypass headers in testing.md), another got proxy 403 for both; `*.up.railway.app` and Vercel URLs are blocked. Measure with one `curl` before relying on it. A smoke check you could not run is reported as "smoke verification deferred to user (CC sandbox limitation, see MEH-2090)".
 
 **A paginated listing proves presence, not absence** (MEH-293, MEH-1797). Before acting on "X doesn't exist", fetch the full set in one window or say it is unverified; for branches, `git ls-remote origin | grep <branch>`.
 
-**VRT-baseline regen (MEH-991) needs a re-trigger push.** A `GITHUB_TOKEN` push fires no workflows; push a follow-up commit or re-merge staging yourself.
+**VRT-baseline regen (MEH-991) pushes with the VRT bot App token, which starts CI** (measured 21/12: commit f3a840f got 17 check runs). Only when `vrt-update.yml` warns it fell back to `GITHUB_TOKEN` does the PR need a follow-up push (merge staging).
 
 **Append-only logs go in a docs-only PR (MEH-1372, rule 31).** `docs/CHANGELOG.md` and `HANDOFF.md` in a code PR turn `changelog-branch-guard.sh` red. Merge `origin/staging` before every push (rule 25).
 

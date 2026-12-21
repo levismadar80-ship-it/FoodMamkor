@@ -116,3 +116,156 @@ def test_the_page_note_names_the_months_the_code_uses():
     assert cert_badges.SEASON_MONTHS["oil"] == frozenset({11, 12, 1})
     assert "דבש באוגוסט ובספטמבר" in note
     assert "שמן זית מנובמבר עד ינואר" in note
+
+
+# MEH-4406: fruit and vegetables, read from the business's own product names.
+def _with_product(db, *, name, slug, product):
+    from app.models.catalog import Product
+
+    p = _in_category(db, name=name, slug=slug)
+    db.add(Product(producer_id=p.id, name=product))
+    db.commit()
+    return p
+
+
+def _row(client, name, params=None):
+    rows = client.get("/producers", params=params or {}).json()
+    return next(r for r in rows if r["name"] == name)
+
+
+def test_strawberries_are_in_season_in_december(db, client, monkeypatch):
+    _freeze(monkeypatch, DECEMBER)
+    _with_product(db, name="משק התותים", slug="fruit", product="תותים מהשדה")
+    assert "משק התותים" in _names(client, {"in_season": "true"})
+    assert _row(client, "משק התותים")["in_season"] == "fruit"
+
+
+def test_strawberries_are_out_of_season_in_june(db, client, monkeypatch):
+    _freeze(monkeypatch, JUNE)
+    _with_product(db, name="משק התותים", slug="fruit", product="תותים מהשדה")
+    assert "משק התותים" not in _names(client, {"in_season": "true"})
+    assert _row(client, "משק התותים")["in_season"] is None
+
+
+def test_a_vegetable_crop_wears_the_vegetable_badge(db, client, monkeypatch):
+    _freeze(monkeypatch, date(2026, 7, 5))
+    _with_product(db, name="ירקות הגליל", slug="veg", product="תירס מתוק")
+    assert _row(client, "ירקות הגליל")["in_season"] == "veg"
+
+
+def test_a_crop_word_outside_fruit_and_veg_does_not_count(db, client, monkeypatch):
+    # A bakery's strawberry cake is not a strawberry in season.
+    _freeze(monkeypatch, DECEMBER)
+    _with_product(db, name="מאפיית הכפר", slug="bread", product="עוגת תותים")
+    assert "מאפיית הכפר" not in _names(client, {"in_season": "true"})
+
+
+def test_crop_kind_reads_the_month_and_the_kind():
+    from app.services.produce_season import crop_kind
+
+    assert crop_kind("תותים", 1) == "fruit"
+    assert crop_kind("תותים", 7) is None
+    assert crop_kind("ארטישוק", 3) == "veg"
+    assert crop_kind("דלעות ערמונים", 10) == "veg"
+    assert crop_kind("עגבניות שרי", 7) is None  # grown all year: no badge
+
+
+def test_a_crop_in_the_description_counts_when_no_product_is_listed(
+    db, client, monkeypatch
+):
+    # Real shape (משתלת אוהד, 14/12): no product list, crops in the description.
+    _freeze(monkeypatch, DECEMBER)
+    p = _in_category(db, name="משתלת הפרי", slug="fruit")
+    p.description = "בימים אלה במקרר: פג׳ויה, אבוקדו, פומלה ולימונים."
+    db.commit()
+    assert "משתלת הפרי" in _names(client, {"in_season": "true"})
+    assert _row(client, "משתלת הפרי")["in_season"] == "fruit"
+
+
+def test_a_word_that_is_also_a_crop_does_not_count_in_the_description(
+    db, client, monkeypatch
+):
+    # «מלון» is a melon and a hotel; in July only a product name may say melon.
+    _freeze(monkeypatch, date(2026, 7, 5))
+    p = _in_category(db, name="פירות המלון", slug="fruit")
+    p.description = "המשק נמצא ליד המלון בקיבוץ."
+    db.commit()
+    assert "פירות המלון" not in _names(client, {"in_season": "true"})
+    assert _row(client, "פירות המלון")["in_season"] is None
+
+
+def test_crop_kind_in_a_description_skips_words_that_are_also_names():
+    from app.services.produce_season import crop_kind
+
+    assert crop_kind("ליד המלון", 7, description=True) is None
+    assert crop_kind("מלון כתום", 7) == "fruit"
+    assert crop_kind("תמר מגדלת ירקות", 9, description=True) is None
+    assert crop_kind("בתותים משתמשים בהדברה ביולוגית", 12, description=True) == "fruit"
+
+
+def test_the_filter_and_the_badge_agree_in_every_month(db, client, monkeypatch):
+    # The SQL clause (the filter) and the Python path (the badge) are two
+    # readings of one table; over a whole year, incl. the year-wrapping crops.
+    _with_product(db, name="משק השנה", slug="fruit", product="תותים ואבוקדו")
+    _with_product(db, name="ירקות השנה", slug="veg", product="תירס")
+    for month in range(1, 13):
+        _freeze(monkeypatch, date(2026, month, 15))
+        listed = _names(client, {"in_season": "true"})
+        for name in ("משק השנה", "ירקות השנה"):
+            badge = _row(client, name)["in_season"]
+            assert (name in listed) is (badge is not None), (month, name)
+
+
+def test_an_out_of_stock_crop_does_not_count(db, client, monkeypatch):
+    from app.models.catalog import Product
+
+    _freeze(monkeypatch, DECEMBER)
+    p = _with_product(db, name="משק הגמר", slug="fruit", product="תותים")
+    db.query(Product).filter(Product.producer_id == p.id).update({"in_stock": False})
+    db.commit()
+    assert "משק הגמר" not in _names(client, {"in_season": "true"})
+    assert _row(client, "משק הגמר")["in_season"] is None
+
+
+def test_a_crop_stem_counts_only_at_the_start_of_a_word():
+    # Review of #6530: plain substring matching read «מתאנול» as figs and
+    # «תותח» as strawberries. A stem counts at a word start, after up to two
+    # prefix letters, and a few ordinary words that start with one are ruled out.
+    from app.services.produce_season import crop_kind
+
+    assert crop_kind("בתותים משתמשים בהדברה", 12, description=True) == "fruit"
+    assert crop_kind("והרימונים", 10) == "fruit"
+    assert crop_kind("תותח", 1) is None
+    assert crop_kind("מתאנול", 7) is None
+    assert crop_kind("תמרוקי טבע", 9) is None
+    assert crop_kind("ענבל", 7) is None
+    assert crop_kind("ענבים", 7) == "fruit"
+
+
+def test_a_business_with_no_description_still_lists_by_its_products(
+    db, client, monkeypatch
+):
+    # A NULL description must not turn the whole season test NULL.
+    _freeze(monkeypatch, DECEMBER)
+    p = _with_product(db, name="משק בלי תיאור", slug="fruit", product="תותים")
+    p.description = None
+    db.commit()
+    assert "משק בלי תיאור" in _names(client, {"in_season": "true"})
+    q = _in_category(db, name="משק ריק", slug="fruit")
+    q.description = None
+    db.commit()
+    assert "משק ריק" not in _names(client, {"in_season": "true"})
+
+
+def test_a_product_the_admin_hid_does_not_count(db, client, monkeypatch):
+    from app.models.catalog import Product
+    from app.utils.clock import utc_now
+
+    _freeze(monkeypatch, DECEMBER)
+    p = _with_product(db, name="משק המוסתר", slug="fruit", product="תותים")
+    db.query(Product).filter(Product.producer_id == p.id).update(
+        {"hidden_by_admin_at": utc_now()}
+    )
+    db.commit()
+    assert "משק המוסתר" not in _names(client, {"in_season": "true"})
+    assert _row(client, "משק המוסתר")["in_season"] is None

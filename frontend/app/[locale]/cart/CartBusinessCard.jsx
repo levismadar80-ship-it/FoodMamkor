@@ -23,6 +23,7 @@
 
 import { Storefront } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import OrderSheetLines from "@/components/public/OrderSheetLines";
@@ -65,6 +66,7 @@ export default function CartBusinessCard({ producerId, picks }) {
   const t = useTranslations("cart");
   const tShare = useTranslations("share");
   const tError = useTranslations("error");
+  const [storageFailed, setStorageFailed] = useState(false);
   const { data: producer } = useOrderBusiness(producerId);
   const { data, error, isLoading, isValidating, mutate } = useApi(`/producers/${producerId}/order-menu`, { transform: parseMenu, view: "cart-menu" });
   const menu = error ? null : data;
@@ -101,7 +103,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         <>
           <div className="border-t border-border">
             {/* − to 0 takes the line out; the last line out removes the cart. */}
-            <OrderSheetLines picks={priced.shown} byId={priced.byId} onChange={(key, qty) => saveCart(producerId, setQty(picks, { id: key, qty }))} />
+            <OrderSheetLines picks={priced.shown} byId={priced.byId} onChange={(key, qty) => setStorageFailed(!saveCart(producerId, setQty(picks, { id: key, qty })))} />
           </div>
           {priced.gone > 0 && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-some-gone">{t("some_gone")}</p>}
           {priced.short > 0 && (
@@ -114,6 +116,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         <p className="text-base text-fg-muted" data-testid="cart-not-orderable">{menu ? t("all_gone") : t("not_taking")}</p>
       )}
 
+      {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         {usable && priced ? (
           <span className="font-semibold tabular-nums" data-testid="cart-total">
@@ -123,7 +126,7 @@ export default function CartBusinessCard({ producerId, picks }) {
           <span />
         )}
         <div className="flex items-center gap-2">
-          <Button variant="text" size="sm" onClick={() => clearSavedCart(producerId)} data-testid="cart-clear">
+          <Button variant="text" size="sm" onClick={() => setStorageFailed(!clearSavedCart(producerId))} data-testid="cart-clear">
             {t("clear")}
           </Button>
           {usable && href && (

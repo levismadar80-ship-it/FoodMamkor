@@ -1,5 +1,6 @@
+import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463: «שאלות שכדאי לענות עליהן בעמוד». The server sends the missing
@@ -20,7 +21,7 @@ vi.mock("next-intl", async () => {
   };
 });
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => React.createElement("a", { href, ...rest }, children),
 }));
 const put = vi.fn();
 const track = vi.fn();
@@ -158,9 +159,22 @@ describe("CustomerQuestions", () => {
     expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
   });
 
+  it("the vegan question (20/12) sits under the filter topic and links to the products", () => {
+    render(<Card producer={producer(["vegan"], [], ["kosher", "allergens", "vegan"])} />);
+    expect(screen.getByText(Q.items.vegan.q)).toBeTruthy();
+    expect(screen.getByText(Q.items.vegan.hint)).toBeTruthy();
+    const topic = screen.getByTestId("customer-questions-topic-filters");
+    expect(within(topic).getByTestId("customer-question-vegan")).toBeTruthy();
+    const link = screen.getByRole("link", { name: new RegExp(Q.answer) });
+    expect(link.getAttribute("href")).toBe("/producer/dashboard/edit#profile-products");
+  });
+
   it("an unknown id from a newer server is skipped, not shown as a key", () => {
     render(<Card producer={producer(["future_q", "payment"])} />);
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    // Rows only: the Google details line under the list has its own link.
+    const rows = screen.getAllByTestId(/^customer-question-[a-z_]+$/);
+    expect(rows.map((r) => r.dataset.testid)).toEqual(["customer-question-payment"]);
+    expect(within(rows[0]).getAllByRole("link")).toHaveLength(1);
   });
 
   it("every question can be marked not relevant: saved on the server, then «ביטול» brings it back", async () => {

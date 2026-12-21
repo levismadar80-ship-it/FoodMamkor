@@ -56,7 +56,7 @@ LABEL_KEYS = {
     "free": "events.list.free",
     "on_request": "product_price.varies",
     "by_arrangement": "experiences.detail.by_arrangement",
-    "minutes": "experiences.detail.duration_minutes",
+    "minutes": "experiences.detail.duration_minutes_mcp",
     "unit_prefix": "group_buys.card.unit_prefix",
     "progress": "group_buys.card.progress_label",
     "until": "rescue.row.until",

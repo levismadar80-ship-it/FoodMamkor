@@ -72,7 +72,8 @@ export default function SearchTermsCard({ terms }) {
               ) : (
                 <p className="text-xs text-fg-muted tabular-nums" data-testid="insights-search-terms-funnel">
                   {t("funnel", {
-                    shown: fmt.format(r.shown),
+                    // English ICU formats the plural count itself; Hebrew interpolates it.
+                    shown: locale === "en" ? r.shown : fmt.format(r.shown),
                     clicked: fmt.format(r.clicked),
                     contacted: fmt.format(r.contacted),
                   })}

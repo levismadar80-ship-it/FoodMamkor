@@ -25,6 +25,10 @@ PUSH_FAILED = "failed"
 _GONE_STATUSES = (404, 410)
 
 
+# MEH-4443: one browser push service request; a slow one is skipped.
+PUSH_TIMEOUT_S = 10
+
+
 def _no_redirect_session() -> requests.Session:
     """A requests session that refuses to follow a redirect, so a push
     service host can never bounce the POST to another address (SSRF)."""
@@ -42,7 +46,7 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
     body: str,
     url: str = "/",
     ttl: int = 0,
-    timeout: float | None = None,
+    timeout: float | None = PUSH_TIMEOUT_S,
 ) -> str:
     """Send a single Web Push notification to one subscription endpoint.
 

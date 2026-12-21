@@ -8,7 +8,7 @@
  *           generated from backend/app/limits.py by scripts/shared_constants.py.
  *           Change a cap there, then run the script.
  * History:  MEH-1393 (the length guard); MEH-4014 (description 150 → 750);
- *           MEH-4229 (creation).
+ *           MEH-4229 (creation); MEH-3531 (OWNER_BIO_MAX, was a copy in two forms).
  */
 import SHARED from "@/lib/server-constants.json";
 
@@ -17,6 +17,9 @@ export const DESC_MAX = SHARED.business_description_max;
 
 /** One-line description on the business card (BUSINESS_TAGLINE_MAX). */
 export const TAGLINE_MAX = SHARED.business_tagline_max;
+
+/** «מאחורי העסק», owner and admin alike (limits.py OWNER_BIO_MAX). */
+export const OWNER_BIO_MAX = SHARED.owner_bio_max;
 
 /** Gallery photos, owner and admin alike (MAX_GALLERY_IMAGES). */
 export const GALLERY_MAX = SHARED.max_gallery_images;

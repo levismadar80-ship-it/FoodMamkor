@@ -1,0 +1,78 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   PagePayoffsCard
+ * Purpose:  MEH-4617 — «מה עוד אפשר להוסיף לעמוד» on the insights page: what
+ *           the business's page is missing among the things that help people
+ *           who reach it (gallery of 3+, a photo on every product, an owner
+ *           photo), each with a link to add it and, when the site-wide numbers
+ *           are clear, WhatsApp taps per 100 views on pages with it and without.
+ *           Hidden when nothing is missing.
+ * Does NOT: compare the business with other businesses or rank it (dropped
+ *           11/12), or work out the numbers (backend services/page_payoffs.py,
+ *           which sends null when the sample is small or the gap unclear).
+ * Related:  app/[locale]/producer/dashboard/insights/page.js (mount point) ·
+ *           ProfileCompletenessCard (same edit-page anchors).
+ * History:  MEH-4617 (creation).
+ */
+
+import { z } from "zod";
+import { useTranslations } from "next-intl";
+import { ImageSquare } from "@phosphor-icons/react";
+import { Link as LocaleLink } from "@/i18n/navigation";
+import Heading from "@/components/ui/Heading";
+import { buttonLook } from "@/components/ui/Button";
+
+const EDIT = "/producer/dashboard/edit";
+/** Same anchors ProfileCompletenessCard deep-links to. */
+const HREF = {
+  gallery: `${EDIT}#profile-images`,
+  product_photos: `${EDIT}#profile-products`,
+  owner_photo: `${EDIT}#owner-story`,
+};
+const KEYS = Object.keys(HREF);
+
+const Item = z.object({
+  key: z.string(),
+  with_per_100: z.number().nullable().catch(null),
+  without_per_100: z.number().nullable().catch(null),
+});
+const Items = z.array(Item).catch([]);
+
+/**
+ * @param {{ payoffs?: unknown }} props
+ */
+export default function PagePayoffsCard({ payoffs }) {
+  const t = useTranslations("dashboard.producer.analytics.page_payoffs");
+  const items = Items.parse(payoffs ?? []).filter((i) => KEYS.includes(i.key));
+  if (items.length === 0) return null;
+  const anyNumber = items.some((i) => i.with_per_100 != null && i.without_per_100 != null);
+
+  return (
+    <section className="bg-surface border border-border rounded-lg p-5" data-testid="insights-page-payoffs">
+      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
+        <ImageSquare size={18} aria-hidden="true" className="text-primary shrink-0" />
+        {t("title")}
+      </Heading>
+      <p className="text-xs text-fg-muted mb-4">{t("intro")}</p>
+      <ul className="space-y-4">
+        {items.map((i) => (
+          <li key={i.key} data-testid={`insights-page-payoff-${i.key}`}>
+            <p className="text-sm font-semibold text-text">{t(`${i.key}.label`)}</p>
+            <p className="text-xs text-fg-muted">{t(`${i.key}.missing`)}</p>
+            {i.with_per_100 != null && i.without_per_100 != null && (
+              <p className="text-xs text-text mt-1" data-testid={`insights-page-payoff-${i.key}-rate`}>
+                {t("rate", { with: i.with_per_100, without: i.without_per_100 })}
+              </p>
+            )}
+            <LocaleLink href={HREF[/** @type {keyof typeof HREF} */ (i.key)]} className={`${buttonLook("outlined", "sm")} mt-2`}>
+              {t(`${i.key}.action`)}
+            </LocaleLink>
+          </li>
+        ))}
+      </ul>
+      {anyNumber && <p className="text-xs text-fg-muted mt-4">{t("footnote")}</p>}
+    </section>
+  );
+}
