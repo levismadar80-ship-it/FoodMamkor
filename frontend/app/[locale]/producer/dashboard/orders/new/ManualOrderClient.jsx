@@ -96,7 +96,7 @@ function ManualOrderForm({ producer }) {
               <li key={product.id} className="flex items-center gap-3 py-2 min-h-[72px] border-b border-border" data-testid="manual-product">
                 <ProductThumb src={product.image_url} name={product.name} px={56} className="w-14 h-14 max-w-[56px] max-h-[56px] rounded-md" />
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-text">{product.name}</p>
+                  <p className="font-medium text-text break-words">{product.name}</p>
                   {variantsOf(product).length > 0 && (
                     <p className="text-xs text-fg-muted mt-0.5">{variantNamesLine(product)}</p>
                   )}
@@ -163,6 +163,8 @@ export default function ManualOrderClient() {
   const producerId = user?.producer_id;
   const step = useMissingStep(producerId);
   const [producer, setProducer] = useState(/** @type {any} */ (null));
+  // The business read failed: the same «could not load» line as a failed menu.
+  const [readFailed, setReadFailed] = useState(false);
   // MEH-4518: free lines belong to this visit: leaving the page (or signing
   // out) drops them, as a sent order does.
   useEffect(() => clearFreeLines, []);
@@ -171,7 +173,7 @@ export default function ManualOrderClient() {
     let live = true;
     api.get(`/producers/${producerId}`).then(
       (res) => { if (live) setProducer(res.data); },
-      () => { if (live) setProducer(null); },
+      () => { if (live) setReadFailed(true); },
     );
     return () => {
       live = false;
@@ -189,7 +191,11 @@ export default function ManualOrderClient() {
         description={t("manual_banner")}
         className="mb-4"
       />
-      {step && step !== "loading" && <MissingStepLine step={step} />}
+      {readFailed && step !== "failed" ? (
+        <MissingStepLine step="failed" />
+      ) : (
+        step && step !== "loading" && <MissingStepLine step={step} />
+      )}
       {producer && (
         <PreviewModeProvider ownerOrderMenu manualOrder>
           <ManualOrderForm producer={producer} />
