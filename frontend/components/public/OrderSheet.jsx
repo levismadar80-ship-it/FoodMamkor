@@ -173,6 +173,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       // MEH-4231: the city she saved on the site (or in her profile) starts
       // the field; read when the sheet opens on her tap, so nothing moves
       // under her eyes (MEH-3857). Never on the owner's own order (MEH-4200).
+      // eslint-disable-next-line structural/saved-city-render -- the sheet mounts on her tap, after the load
       city: manual ? "" : (readUserCity() ?? ""),
       address: "",
       name: me?.name ?? "",

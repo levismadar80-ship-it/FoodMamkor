@@ -1777,7 +1777,6 @@ frontend/__tests__/SaveButtonSignInInPlace.test.jsx	design-system/no-html-anchor
 frontend/__tests__/SaveButtonSignInInPlace.test.jsx	design-system/no-html-button	1
 frontend/__tests__/SaveButtonSignInInPlace.test.jsx	no-restricted-syntax	2
 frontend/__tests__/SaveButtonSignInInPlace.test.jsx	testing-library/no-unnecessary-act	1
-frontend/__tests__/SavedCityConsumersGuard.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/ScanSmallFixes.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/ScanSmallFixes.test.jsx	vitest/no-commented-out-tests	1
 frontend/__tests__/SearchCorrectionNote.test.jsx	testing-library/no-container	2

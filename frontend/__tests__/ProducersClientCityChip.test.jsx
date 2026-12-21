@@ -149,7 +149,9 @@ vi.mock("@/lib/producer-filters", () => ({
   openNowChipVisible: () => false,
 }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: savedCity, setCity: setCityMock, clearCity: vi.fn() }),
+  readUserCity: () => savedCity,
+  useUserCity: () => ({ setCity: setCityMock, clearCity: vi.fn() }),
+  useUserCityInRender: () => savedCity,
 }));
 // MEH-4074: «למתי?» reads the Israel day; fixed so «היום» / «מחר» are known.
 vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-01" }));
