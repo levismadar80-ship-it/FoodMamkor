@@ -23,6 +23,7 @@
 //           open anything but BASE_URL.
 //
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -76,6 +77,19 @@ if (pages.length === 0) {
   if (pages.length === 0 && unresolved.length === 0) pages = ["/"];
 }
 pages = [...new Set(pages)].slice(0, MAX_PAGES);
+
+// MEH-3816 follow-up: a changed state that no URL opens (a picked map card, an open
+// sheet) is captured from a `Screenshot state:` line: a route, then clicks,
+// e.g. `Screenshot state: /map click [data-testid="map-marker"]`. Up to 3
+// lines; each is shot at both widths after its clicks. A step that fails is
+// recorded with its error, and the visual reviewer reports the state as not
+// captured. #6413's broken row lived in such a state; the CI shot of `/`
+// could never have shown it.
+const MAX_STATES = 3;
+const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
+  .map((m) => ({ route: m[1], steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
+  .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && st.steps.length > 0)
+  .slice(0, MAX_STATES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
   console.log(pages.join("\n"));
   for (const u of unresolved) console.log(`unresolved ${u}`);
@@ -86,6 +100,20 @@ if (process.env.PR_SCREENSHOTS_DRY_RUN) {
 // may come from another checkout (the workflow's own revision).
 const require = createRequire(path.join(process.env.FRONTEND_DIR || path.join(root, "frontend"), "package.json"));
 const { chromium, webkit } = require("@playwright/test");
+
+// The measured half of the screenshot-review skill (MEH-3816 follow-up): screenChecks
+// from the PR head's frontend/e2e/_screen-checks.mjs (overflow, cut-off bars,
+// tap targets, broken images, axe, the same label twice, layout shift). Its
+// lines go into the manifest, and scripts/ci/visual-review.py hands them to
+// the fresh reviewer with the images. Best effort: a head without the helper
+// still gets its screenshots, and the manifest says the checks did not run.
+let screenChecks = null;
+try {
+  const helper = path.join(process.env.FRONTEND_DIR || path.join(root, "frontend"), "e2e", "_screen-checks.mjs");
+  ({ screenChecks } = await import(pathToFileURL(helper).href));
+} catch (e) {
+  console.log(`pr-screenshots: screenChecks unavailable (${e.message.split("\n")[0]})`);
+}
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(path.join(OUT, "unresolved.txt"), unresolved.map((u) => u + "\n").join(""));
@@ -103,6 +131,44 @@ const slug = (p) =>
 
 const manifest = [];
 
+async function shootState(page, name, used, st, i) {
+  let status = null;
+  let error = null;
+  try {
+    const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
+    status = response ? response.status() : null;
+    await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+    for (const sel of st.steps) {
+      await page.locator(sel).first().click({ timeout: 10000 });
+      await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+    }
+  } catch (e) {
+    error = e.message.split("\n")[0];
+    console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
+  }
+  const file = path.join(OUT, `${slug(st.route)}-state${i + 1}-${name}.jpg`);
+  await page.screenshot({ path: file, fullPage: false, type: "jpeg", quality: 70 }).catch(() => {});
+  let problems = null;
+  if (!error && screenChecks) {
+    try {
+      problems = (await screenChecks(page, `${name} state ${i + 1}`)).problems;
+    } catch (e) {
+      problems = [`screenChecks failed: ${e.message.split("\n")[0]}`];
+    }
+  }
+  manifest.push({
+    route: st.route,
+    state: st.steps.map((x) => `click ${x}`).join(" "),
+    status,
+    final_route: error ? null : normRoute(new URL(page.url()).pathname),
+    error,
+    browser: used.name(),
+    viewport: page.viewportSize(),
+    file: path.basename(file),
+    problems,
+  });
+}
+
 async function shoot(browserType, name, contextOptions) {
   let browser;
   let used = browserType;
@@ -117,6 +183,7 @@ async function shoot(browserType, name, contextOptions) {
   }
   const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
   const page = await context.newPage();
+  for (const [i, st] of states.entries()) await shootState(page, name, used, st, i);
   for (const p of pages) {
     // The HTTP status and the route the page ended on go in the manifest, so
     // a 404, a login redirect or a failed load cannot pass for the page
@@ -134,6 +201,14 @@ async function shoot(browserType, name, contextOptions) {
     const finalRoute = error ? null : normRoute(new URL(page.url()).pathname);
     const file = path.join(OUT, `${slug(p)}-${name}.jpg`);
     if (!error) await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 70 });
+    let problems = null;
+    if (!error && screenChecks) {
+      try {
+        problems = (await screenChecks(page, `${name} ${p}`)).problems;
+      } catch (e) {
+        problems = [`screenChecks failed: ${e.message.split("\n")[0]}`];
+      }
+    }
     manifest.push({
       route: p,
       status,
@@ -142,6 +217,7 @@ async function shoot(browserType, name, contextOptions) {
       browser: used.name(),
       viewport: page.viewportSize(),
       file: error ? null : path.basename(file),
+      problems,
     });
     console.log(`pr-screenshots: ${p} ${name} status=${status} final=${finalRoute}`);
   }
