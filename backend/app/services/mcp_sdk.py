@@ -233,14 +233,16 @@ class _SdkResponse(Response):
         self._body = body
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        # Refs MEH-2109 (07/12): one count per POST by assistant family, for
-        # the admin card «סוכני AI באתר». In memory only; never raises.
+        # Refs MEH-2109: counts for the admin card «סוכני AI באתר»: the POST
+        # by assistant family and (12/12) an initialize. Each question is
+        # counted by mcp_protocol.call_tool once the tool ran (20/12).
+        # In memory only; never raises.
         user_agent = Headers(scope=scope).get("user-agent")
         family = agent_family(user_agent)
         # Classify this request and its tool tasks for analytics only.
         token = agent_usage.current_family.set(family)
         try:
-            agent_usage.record(self._server.name, "client", family)
+            agent_usage.record_mcp_post(self._server.name, family, self._body)
             # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
             # When anything upstream already consumed it — on production that is
             # sentry-sdk's FastAPI integration, which reads the JSON body for its

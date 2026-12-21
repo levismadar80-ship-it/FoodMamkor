@@ -445,6 +445,12 @@ def call_tool(
     # server's own handlers (mcp_sdk refuses any other), so the table stays
     # bounded. Never raises.
     agent_usage.record(server.server_info["name"], "tool", name)
+    # Refs MEH-2109 (20/12): one question, counted only once the tool ran, so
+    # a body the SDK refuses (a batch, a bad Accept header) counts nothing.
+    # The family comes from mcp_sdk's ContextVar; None outside a request.
+    family = agent_usage.current_family.get()
+    if family:
+        agent_usage.record(server.server_info["name"], "call", f"{family}:{name}")
     # Never the arguments: a search text or an owner's reply can be personal.
     logger.info(
         "mcp tool call server=%s tool=%s outcome=%s ms=%d",

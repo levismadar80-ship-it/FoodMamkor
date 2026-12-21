@@ -141,7 +141,7 @@ export default function OrderDayRow({ order }) {
         ))}
       </ul>
       {order.note && <p className="text-sm text-fg-muted">{t(order.is_custom ? "custom_note" : "note", { note: isolate(order.note) })}</p>}
-      {order.fulfilment === "delivery" && <DeliveryWhere order={order} />}
+      {order.fulfilment !== "pickup" && <DeliveryWhere order={order} />}
       {call && (
         <div className="print:hidden flex flex-wrap gap-x-4">
           <ExternalLink

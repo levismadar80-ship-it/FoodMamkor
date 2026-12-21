@@ -144,7 +144,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 - The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
-- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list) and each tool call by tool name, buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
+- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list), each tool call by tool name, and since 12/12 each `initialize` by family and each tool call as `family:tool`, so the admin card can show questions from AI assistants apart from protocol traffic and the admin server (the uptime monitor and our journey are not counted at all, MEH-4593); buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
 
 **`/mcp` answers agents too (07/12/2026).** Agent scanners probe the site's own
 `/mcp` (ora.ai: "/mcp serves an HTML page, not an MCP endpoint"). The middleware
@@ -208,8 +208,14 @@ how to sign up for an event or a workshop (`sign_up`), a workshop's minimum
 and whether it is at the host's home or in a public place (`place_kind`; the
 street stays hidden, as on the page), a group buy's allergens, pickup place,
 window and notes, a rescue item's name and why it was left, and a recipe's
-instructions (`tests/test_meh2109_mcp_activity_fields.py`). Still undecided:
-an event's phone, a workshop's meeting list, a group buy's price tiers.
+instructions (`tests/test_meh2109_mcp_activity_fields.py`). On 20/12 the last
+six were decided and the undecided lists are empty: the business's number in
+`sign_up.phone` only when the public page offers WhatsApp or a call to sign
+up (a landline uses the call action; full items and unusable contacts have no
+signup phone; a workshop waitlist is separate), a course's `course_meetings`, a group
+buy's `price_tiers` and `next_tier`, and the names of the products a recipe
+links (`products`). A group buy's `payment_open` is not shown: the tool gives
+no payment link, paying happens on the page.
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
