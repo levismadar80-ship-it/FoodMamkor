@@ -122,6 +122,11 @@ export const ProducerListSchema = z.object({
   external_order_form: z.string().nullable().optional(),
   primary_contact_method: z.string().nullable().optional(),
   contact_email: z.string().nullable().optional(),
+  // Sapir 21/12 (MEH-4622): the /map picked card's contact column is the
+  // business's main channel, any of them; declared because z.object strips.
+  instagram: z.string().nullable().optional(),
+  facebook: z.string().nullable().optional(),
+  reservation_url: z.string().nullable().optional(),
   // MEH-902: delivery relation — array of {city, delivery_day, ...} that
   // MapProducerCard.jsx:44-46 reads to render the "delivers to your city"
   // pill. Permissive on every field (incl. city/delivery_day) so the

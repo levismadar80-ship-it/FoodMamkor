@@ -30,7 +30,18 @@
  */
 
 import { useTranslations } from "next-intl";
-import { CalendarBlank, Phone, UsersThree, WhatsappLogo } from "@phosphor-icons/react";
+import {
+  CalendarBlank,
+  CalendarCheck,
+  EnvelopeSimple,
+  FacebookLogo,
+  Globe,
+  InstagramLogo,
+  Phone,
+  Receipt,
+  UsersThree,
+  WhatsappLogo,
+} from "@phosphor-icons/react";
 
 import FavoriteButton from "@/components/FavoriteButton";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -42,24 +53,40 @@ import { useNow } from "@/lib/use-israel-today";
 import { humanTime } from "@/lib/time-format";
 import { useAuth } from "@/lib/auth-context";
 import { waGreeting } from "@/lib/wa-greeting";
+import { withReferralParams } from "@/lib/utils";
 import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 
 const DEAL_TAG =
   "inline-flex w-fit max-w-full items-center gap-1 rounded-full bg-primary/10 border border-primary/30 text-primary px-2 py-0.5 text-2xs font-semibold";
 
+// Sapir 21/12 («זה אחיד»): the row's first column is the business's own main
+// channel, whatever it chose, with the same word the business page uses
+// (producer.detail.contact_card.aria) and the same icons as ContactCard.jsx.
+// Every link rides the map's list (ProducerListOut; Instagram, Facebook and
+// table booking joined it on 21/12).
+const CONTACT_TILE = {
+  whatsapp: { Icon: WhatsappLogo, newTab: true },
+  phone: { Icon: Phone, newTab: false },
+  website: { Icon: Globe, newTab: true, href: (p) => withReferralParams(contactHref("website", p)) },
+  email: { Icon: EnvelopeSimple, newTab: false },
+  external_order: { Icon: Receipt, newTab: true },
+  instagram: { Icon: InstagramLogo, newTab: true },
+  facebook: { Icon: FacebookLogo, newTab: true },
+  reservation: { Icon: CalendarCheck, newTab: true },
+};
+
 /**
- * The one contact channel this card offers: WhatsApp or a call, only when it
- * is the business's resolved channel and the number builds a link.
+ * The one contact channel this card offers: the business's chosen channel,
+ * when the map's list carries its link. A chosen channel with no link here
+ * gives no button: a public phone number is not permission to offer WhatsApp
+ * in its place. Only a row with no choice stored falls back to the resolver.
  * @param {any} producer
- * @returns {"whatsapp" | "phone" | null}
+ * @returns {keyof typeof CONTACT_TILE | null}
  */
 export function pickedCardContact(producer) {
-  const selectedMethod = producer?.primary_contact_method;
-  // List responses can omit the link for a non-phone channel. A public
-  // phone number is not permission to offer WhatsApp in its place.
-  if (selectedMethod && selectedMethod !== "whatsapp" && selectedMethod !== "phone") return null;
-  const method = getResolvedMethod(producer);
-  if (method !== "whatsapp" && method !== "phone") return null;
+  if (!producer) return null;
+  const method = producer.primary_contact_method || getResolvedMethod(producer);
+  if (!method || !CONTACT_TILE[method]) return null;
   return contactHref(method, producer) ? method : null;
 }
 
@@ -150,25 +177,25 @@ export function MapPickedCardActions({ producer, part = "all" }) {
   const { user } = useAuth();
   if (!producer) return null;
   const contact = pickedCardContact(producer);
-  const href = contact ? contactHref(contact, producer, waGreeting(t, producer)) : null;
+  const tile = contact ? CONTACT_TILE[contact] : null;
+  const href = !tile ? null : tile.href ? tile.href(producer) : contactHref(contact, producer, waGreeting(t, producer));
+  const ContactIcon = tile?.Icon;
+  // The long «שליחת הודעה בוואטסאפ ל…» tooltip exists for WhatsApp and a call.
+  const title = contact === "whatsapp" || contact === "phone" ? tc(`contact_${contact}_aria`, { name: producer.name || "" }) : undefined;
   const isOwner = Boolean(user && user.producer_id === producer.id);
   return (
     <>
       {href && part !== "save" && (
         <ExternalLink
           href={href}
-          newTab={contact === "whatsapp"}
+          newTab={tile.newTab}
           onClick={() => trackPrimaryCtaClick(producer.id, contact)}
-          title={tc(`contact_${contact}_aria`, { name: producer.name || "" })}
+          title={title}
           data-testid={`map-picked-contact-${contact}`}
           className={ACTION_TILE}
         >
           <span className={ACTION_TILE_FACE}>
-            {contact === "whatsapp" ? (
-              <WhatsappLogo size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" />
-            ) : (
-              <Phone size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" />
-            )}
+            <ContactIcon size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" />
           </span>
           <span className={ACTION_TILE_LABEL}>{tw(contact)}</span>
         </ExternalLink>

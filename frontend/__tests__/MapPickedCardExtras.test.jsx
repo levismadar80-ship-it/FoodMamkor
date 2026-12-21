@@ -142,13 +142,28 @@ describe("MapPickedCardExtras", () => {
     expect(call.getAttribute("title")).toBe("חיוג לפרי טבע");
   });
 
-  it("no number, or a website/instagram channel: no contact button", () => {
+  it("a chosen channel with no link: no contact button", () => {
     vi.setSystemTime(at("10:00"));
     expect(pickedCardContact({ ...base, primary_contact_method: "whatsapp" })).toBeNull();
-    expect(pickedCardContact({ ...base, primary_contact_method: "website", website: "https://shop.example" })).toBeNull();
-    show({ ...base, primary_contact_method: "instagram", instagram: "pritevaa" });
+    expect(pickedCardContact({ ...base, primary_contact_method: "instagram" })).toBeNull();
+  });
+
+  // Sapir 21/12 («רק את הכפתור הראשי שהם בחרו», «זה אחיד»): the business's own
+  // main channel, whatever it is, with the business page's word for it.
+  it.each([
+    ["website", { website: "https://shop.example" }, "אתר", /^https:\/\/shop\.example/],
+    ["email", { contact_email: "hi@shop.example" }, "מייל", /^mailto:hi@shop\.example$/],
+    ["external_order", { external_order_form: "https://forms.example/x" }, "טופס הזמנות", /^https:\/\/forms\.example\/x$/],
+    ["instagram", { instagram: "pritevaa" }, "אינסטגרם", /instagram\.com\/pritevaa/],
+    ["facebook", { facebook: "https://facebook.com/pritevaa" }, "פייסבוק", /^https:\/\/facebook\.com\/pritevaa$/],
+    ["reservation", { reservation_url: "https://book.example/t" }, "הזמנת מקום", /^https:\/\/book\.example\/t$/],
+  ])("main channel %s: one column with its word, and no WhatsApp beside it", (method, fields, word, href) => {
+    vi.setSystemTime(at("10:00"));
+    show({ ...base, phone: "0501234567", primary_contact_method: method, ...fields });
+    const a = screen.getByTestId(`map-picked-contact-${method}`);
+    expect(a.textContent).toBe(word);
+    expect(a.getAttribute("href")).toMatch(href);
     expect(screen.queryByTestId("map-picked-contact-whatsapp")).toBeNull();
-    expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
   });
 
   it.each(["website", "instagram", "facebook"])("does not substitute WhatsApp for %s when the list omits the link", (method) => {

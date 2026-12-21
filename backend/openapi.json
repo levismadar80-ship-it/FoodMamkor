@@ -22437,6 +22437,17 @@
             ],
             "title": "Extra Hours"
           },
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
           "favorites_count": {
             "default": 0,
             "title": "Favorites Count",
@@ -22546,6 +22557,17 @@
               }
             ],
             "title": "In Season"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
           },
           "is_recommended": {
             "default": false,
@@ -22787,6 +22809,17 @@
             "default": false,
             "title": "Rescued Recently",
             "type": "boolean"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "default": false,
