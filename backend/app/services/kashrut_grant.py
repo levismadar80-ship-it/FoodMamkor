@@ -26,7 +26,7 @@ def certificate_expiry(expires_on: date) -> datetime:
     """The last moment of the printed expiry day in Israel, as the naive UTC
     the `kashrut_expires_at` column stores (it is compared against utc_now())."""
     end_of_day = datetime.combine(expires_on, time.max, tzinfo=ISRAEL_TZ)
-    return end_of_day.astimezone(timezone.utc).replace(tzinfo=None)
+    return end_of_day.astimezone(timezone.utc)
 
 
 def apply_badge(

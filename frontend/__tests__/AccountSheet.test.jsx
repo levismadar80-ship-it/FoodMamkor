@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import AccountSheet from "@/components/AccountSheet";
 
@@ -22,6 +22,12 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: () => <button type="button">lang-toggle</button>,
 }));
+
+const gate = vi.hoisted(() => ({ ordersOn: false }));
+vi.mock("@/lib/use-my-orders-nav-gate", () => ({
+  useMyOrdersNavGate: () => gate.ordersOn,
+}));
+beforeEach(() => { gate.ordersOn = false; });
 
 const baseProps = () => ({
   open: true,
@@ -146,21 +152,66 @@ describe("AccountSheet", () => {
         <AccountSheet {...baseProps()} user={{ name: "X", role }} />,
       );
       expect(
-        screen.queryByText("account.sheet.biz_cta"),
+        screen.queryByText("account.sheet.add_business"),
       ).not.toBeInTheDocument();
       unmount();
     }
   });
 
-  it("the business CTA shows for a guest and for a consumer", () => {
-    for (const user of [null, { name: "דנה", role: "consumer" }]) {
-      const { unmount } = render(<AccountSheet {...baseProps()} user={user} />);
-      expect(
-        screen.getByRole("link", { name: /account\.sheet\.biz_cta/ }),
-      ).toHaveAttribute("href", "/register/producer");
-      unmount();
-    }
+  it("preserves the guest CTA, and names the signed-in action distinctly", () => {
+    const { rerender } = render(<AccountSheet {...baseProps()} />);
+    const guest = screen.getByRole("link", { name: "account.sheet.biz_cta" });
+    expect(guest).toHaveAttribute("href", "/register/producer");
+    expect(guest.querySelectorAll("svg")).toHaveLength(2);
+    rerender(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "consumer" }} />);
+    const consumer = screen.getByRole("link", { name: "account.sheet.add_business" });
+    expect(consumer).toHaveAttribute("href", "/register/producer");
+    expect(consumer.querySelectorAll("svg")).toHaveLength(1);
   });
+
+  const linkPaths = () => screen.getAllByRole("link").map((el) => el.getAttribute("href"));
+
+  it.each([true, false])("places customer orders first only with history (%s)", (history) => {
+    gate.ordersOn = history;
+    render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "consumer" }} />);
+    expect(linkPaths()).toEqual([
+      ...(history ? ["/my-orders"] : []), "/favorites", "/register/producer", "/settings",
+    ]);
+  });
+
+  it("a pending producer opens the existing status dashboard as a secondary action", () => {
+    gate.ordersOn = true;
+    render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "producer", producer_id: "p1", producer_status: "pending", producer_kind: "producer" }} />);
+    expect(linkPaths()).toEqual(["/my-orders", "/favorites", "/producer/dashboard", "/settings"]);
+    expect(screen.getByRole("link", { name: "account.sheet.join_status" })).toHaveAttribute("href", "/producer/dashboard");
+    expect(screen.queryByText("sweep_tail.event_new.crumb_dashboard")).not.toBeInTheDocument();
+    expect(screen.queryByText("account.sheet.add_business")).not.toBeInTheDocument();
+  });
+
+  it("an approved business sees management first, then its owner's own purchases", () => {
+    gate.ordersOn = true;
+    render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "producer", producer_id: "p1", producer_status: "approved", producer_kind: "producer" }} />);
+    expect(linkPaths()).toEqual(["/producer/dashboard", "/my-orders", "/favorites", "/settings"]);
+    expect(screen.getByRole("link", { name: "sweep_tail.event_new.crumb_dashboard" })).toHaveAttribute("href", "/producer/dashboard");
+    expect(screen.getByRole("link", { name: "my_orders.title_business" })).toBeInTheDocument();
+  });
+
+  it.each([["draft", "producer"], ["rejected", "producer"], ["inactive", "producer"], ["approved", "organizer"]])(
+    "keeps the safe existing dashboard label for %s/%s", (producer_status, producer_kind) => {
+      render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "producer", producer_id: "p1", producer_status, producer_kind }} />);
+      expect(screen.getByRole("link", { name: "account.menu.dashboard" })).toBeInTheDocument();
+      expect(screen.queryByText("sweep_tail.event_new.crumb_dashboard")).not.toBeInTheDocument();
+      expect(screen.queryByText("account.sheet.join_status")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([["admin", "/admin"], ["consumer", "/producer/dashboard/orders"]])(
+    "keeps privileged work ahead of shopping (%s)", (role, workPath) => {
+      gate.ordersOn = true;
+      render(<AccountSheet {...baseProps()} user={{ name: "דנה", role, staff_of: role === "consumer" ? { id: "p1" } : null }} />);
+      expect(linkPaths().slice(0, 3)).toEqual([workPath, "/my-orders", "/favorites"]);
+    },
+  );
 
   it("scrim click closes the sheet", () => {
     const onClose = vi.fn();

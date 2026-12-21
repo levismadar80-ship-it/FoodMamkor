@@ -18,6 +18,7 @@ from app.limits import MAX_CITIES_PER_ZONE, MAX_DELIVERY_ZONES
 from app.models.models import City
 from app.services import form_filler
 from tests.conftest import auth_header, make_producer, make_user
+from app.api_errors import detail_text
 
 URL = "/producers/me/ai-fill/delivery"
 TEXT = (
@@ -271,4 +272,4 @@ def test_no_key_is_the_hebrew_503(client, db, monkeypatch):
     user = _owner(db)
     r = client.post(URL, json={"text": TEXT}, headers=auth_header(user))
     assert r.status_code == 503
-    assert "ידנית" in r.json()["detail"]
+    assert "ידנית" in detail_text(r.json()["detail"])

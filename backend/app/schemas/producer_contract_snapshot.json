@@ -36,6 +36,7 @@
     "delivery_nationwide",
     "description",
     "distance_km",
+    "external_order_form",
     "extra_hours",
     "favorites_count",
     "free_delivery_above",
@@ -105,7 +106,8 @@
     "vegetarian_scope",
     "verification_doc_type",
     "verification_tier",
-    "verified_at"
+    "verified_at",
+    "website"
   ],
   "ProducerDetailOut": [
     "active_offer",

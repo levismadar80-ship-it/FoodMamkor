@@ -11,9 +11,10 @@ Split out of producer_me.py (MEH-3266); the code is moved verbatim.
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from app.services.producer_queries import business_not_found
 from app.auth import require_producer
 from app.database import get_db
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -89,7 +90,7 @@ def producer_analytics(
     """
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     pid = cast(UUID, producer.id)
 
@@ -144,13 +145,9 @@ def producer_analytics(
     #      the oldest bucket, since that bucket starts at 21:00/22:00 UTC the
     #      previous day.
     today = israel_today()
-    window_start = (
-        datetime.combine(
-            today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
-        )
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
+    window_start = datetime.combine(
+        today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
+    ).astimezone(timezone.utc)
     israel_day = israel_day_of(ProducerPageView.created_at)
     # MEH-160: the chart dedupes per DAY on the same column the windowed
     # counters use, so the series and the headline number cannot disagree.

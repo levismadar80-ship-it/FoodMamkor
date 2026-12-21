@@ -22,7 +22,7 @@ History:  MEH-4148 (creation, 02/12/2026 — Sapir chose «דחוף מיד + מ�
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -37,7 +37,7 @@ DIGEST_KIND = "admin_digest"
 # A digest row is never "due" for the email dispatcher: it waits for the
 # morning job. DO NOT give it a real time — the dispatcher would send it
 # alone (email_outbox._claim also skips the kind, belt and braces).
-HOLD_UNTIL = datetime(9999, 12, 31)  # naive, like every send_after
+HOLD_UNTIL = datetime(9999, 12, 31, tzinfo=UTC)  # MEH-4443 C3: aware UTC
 
 # Advisory lock key for the morning send (MEH-4148).
 _LOCK_KEY = 4148
@@ -157,6 +157,10 @@ def send_morning_digest(db: Session, *, now: datetime | None = None) -> int:
     from app.services.draft_reminder import reminder_lines
 
     sections[CHECK].extend(reminder_lines(db, now=now))
+    # MEH-3327: today's brand post, waiting for her «כן».
+    from app.services.social_post_queue import israel_date_of, todays_post_lines
+
+    sections[APPROVE].extend(todays_post_lines(db, today=israel_date_of(now)))
     count = sum(len(v) for v in sections.values())
     if count == 0:
         db.rollback()

@@ -25,6 +25,7 @@
 |---|---|---|---|---|---|
 | כל טסטי הדפדפן (E2E) | כל הזרימות באתר, ב-Chrome וב-Safari | `.github/workflows/e2e.yml`, 03:30 | GitHub | פעילה | GitHub. טסט לא יציב פותח כרטיס ב-Linear |
 | ניקוי PR ישנים | PR שלא זזו | `.github/workflows/stale.yml`, 08:00 | GitHub | פעילה | תווית על ה-PR |
+| ניקוי בדיקות PR מיושנות | מבטל רק בדיקות PR שממתינות על קומיט שכבר הוחלף; הפעלה ידנית לקריאה בלבד | `.github/workflows/stale-pr-runs.yml`, בדקה 23 בכל שעה (UTC) | GitHub | פעילה | סיכום הריצה ב-GitHub Actions |
 | סריקת אבטחה CodeQL | חולשות אבטחה בקוד | `.github/workflows/codeql.yml`, ראשון 03:17 UTC | GitHub | פעילה | לשונית Security ב-GitHub |
 | **סבב בוקר מאוחד** | שגיאות ב-Sentry, משימות GitHub שנכשלו, מיילים על מכסות וחיוב. ביום ב׳ גם שדות ההרשמה. ביום א׳ גם דייג'סט «מה חדש» וסיכום שבועי | משימה מתוזמנת, 08:41 | א׳ | מושהית, ממתינה להפעלה | הודעה בפרויקט, כרטיסים ב-Linear |
 | גיבוי Linear ל-Drive | עותק של כל כרטיס, לפני שמוחקים כרטיסים סגורים | `infra/apps-script/linear-backup.gs`, ג׳ ושבת 23:00 (Apps Script, בלי AI) | Google | פעילה (הותקנה 16/12, ריצה ראשונה: 81 כרטיסים) | Drive, תיקיית «כרטיסים לפי MEH»; מייל כשנכשל |
@@ -44,6 +45,7 @@
 | בדיקות אחרי עלייה לאוויר | דפים מרכזיים באתר החי | `.github/workflows/post-deploy-checks.yml`, א׳ 05:17 | GitHub | פעילה | GitHub |
 | חיפוש טקסטים זמניים | טקסט דמה שנשאר באתר | `.github/workflows/placeholder-search-cron.yml`, א׳ 07:00 | GitHub | פעילה | GitHub |
 | התאמת PR | PR שמצבם לא תואם ל-Linear | `.github/workflows/pr-reconcile.yml`, א׳ 08:00 | GitHub | פעילה | GitHub |
+| PR ירוקים שלא בתור | PR ל-staging שעברו CI, Deploy ו-Repo guards ואין עליהם merge-queue | `recurring-checks.yml` (job ready_not_queued), כל יום 07:17 | GitHub | פעילה | issue «PR ירוקים שלא נכנסו לתור», נסגר כשאין |
 | **תחזוקה שבועית** | בריאות הריפו (קבצים יתומים, כללים שמפנים לקבצים שאינם) ותיקון חולשות בספריות, וסריקת זיכרון הפרויקט של החשבון לכללים שלא עברו לריפו (`scripts/ops/memory_rules_sweep.py`, MEH-4604) | `.github/workflows/recurring-checks.yml` (job weekly), ב׳ 06:40, בלי AI. סריקת הזיכרון נשארת ידנית בסבב החודשי | GitHub | פעילה | issue «בדיקה שבועית: אזהרות בריפו» כשיש ממצא |
 | סקירת רשתות | ביצועי הפוסטים ותוכנית לשבוע | משימה מתוזמנת, א׳ 10:40 | א׳ | מושהית | הודעה בפרויקט |
 | בדיקה שבועית על בתי עסק חיים | ה-golden set של קוראי ה-AI, ופיצ'ר אחד בשבוע על נתונים אמיתיים (מחירים, חיפוש, «פתוח עכשיו», מיילים, צ'אט, דשבורד, קורא מסך) | משימה מתוזמנת, א׳ 10:13 | ב׳ | **כובתה 16/12**, להקים בא׳ ([ההוראה](./scheduled-tasks-account-b.md#weekly-dogfooding)) | הערה ב-MEH-4554, PR לתיקונים |

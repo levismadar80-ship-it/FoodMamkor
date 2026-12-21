@@ -242,6 +242,13 @@ def delete_listing(
 
 Additional notes:
 
+- **One test over every write route (20/12/2026):**
+  `tests/test_write_routes_use_caller.py` walks the mounted app and fails when a
+  signed-in, non-admin write route with an id in its path never compares or
+  passes the caller (and has no ownership dependency). It is a floor, not proof
+  the comparison is right; an id in the request body is not covered. 78 routes
+  in scope on 20/12, none missing. A route that may skip the caller goes in its
+  `EXEMPT` list with a reason.
 - **`POST /producers` historical gap:** this endpoint was public
   until April 2026 — anyone could create a pending producer row with
   no user association. Fixed in `feature/fix-producers-post-auth`
@@ -272,6 +279,13 @@ missing or wrong. It sits outside the DB bulkhead, so a refused body holds no
 DB slot, and inside CORS / X-Request-ID / the security headers. The 5 MB image
 cap below is a second, narrower check inside the upload route. The WhatsApp
 webhook keeps its own smaller cap.
+
+**Request id on a 500 (MEH-1943, 17/12).** The backend's own 500 also carries
+`X-Request-ID` (`server_error_with_headers`, read from `request.state`), the
+id that `CorrelationIdMiddleware` validated or generated, never the raw
+incoming header. The site shows its first 8 characters as «קוד תקלה»; it is a
+random id with no user data, and Sentry has it as the `request_id` tag on both
+the backend and the browser event.
 
 **Browser cap 4 MB (MEH-3399).** A browser upload goes through Vercel's `/api`
 proxy, which answers any body above ~4.5 MB with its own English plain-text 413
@@ -335,6 +349,8 @@ async def validate_and_upload_image(file: UploadFile) -> str:
     )
     return result["secure_url"]
 ```
+
+**מכסת Cloudinary מול בקשות מבחוץ (MEH-4190, 14/12):** כל אחד יכול לבקש מ-Cloudinary גודל חדש של תמונה שלנו, וכל גודל חדש נספר במכסה. כמו imgix, ‏Cloudflare Images ו-Google Cloud CDN, האתר מבקש רק רשימה סגורה של גדלים (רוחב 320/640/1200/1920 ושישה יחסי חיתוך, `CLOUDINARY_WIDTHS` / `CLOUDINARY_RATIOS` ב-`frontend/lib/cloudinary.js`), והרשימה המלאה ב-`backend/app/data/cloudinary_allowed_transformations.json` מסומנת «allowed for strict transformations» בכל לילה (`services/cloudinary_strict.py`). כשההגדרה Strict transformations דולקת בקונסולה של Cloudinary ‏(Settings > Security), כל גודל אחר מקבל 404. `CloudinaryStrictAllowlist.test.js` נכשל כשקוד בונה גודל שלא ברשימה.
 
 **מחיקת תמונה ישנה (MEH-3247):** ניקוי תמונה מ-Cloudinary בודק קודם שאף שורה
 אחרת לא משתמשת באותו public_id (`services/image_refs.py`), ואם הבדיקה נכשלת —
@@ -855,6 +871,15 @@ GOOGLE_CLIENT_ID=your_google_client_id
 GOOGLE_CLIENT_SECRET=your_google_secret
 APPLE_CLIENT_ID=com.mehamakor.app
 ```
+
+**Secret scanning (20/12/2026).** `scripts/checks/secret-scan-guard.sh` runs in
+Repo guards on every PR and staging push. It reads the lines the change adds and
+fails on a private key, a cloud or API token (AWS, GitHub, Anthropic, OpenAI,
+Google, Stripe, Slack, Resend, Linear, Sentry, Cloudinary) or a database URL with
+a real password. It does not read history or the whole tree; GitHub's own secret
+scanning and push protection do that, from the repo's settings (Code
+security); their state is not visible from a Claude session, so check it there. A flagged key is treated as leaked: rotate it first.
+`--tree` scans every tracked file (0 findings in 7,058 files on 20/12).
 
 ### 11. Admin endpoint — הגנה כפולה
 

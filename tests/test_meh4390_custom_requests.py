@@ -467,7 +467,7 @@ def test_an_observant_business_takes_no_request_for_shabbat(
     # Both clocks frozen on a Tuesday. Left on the real clock, the order path's
     # own rest check (MEH-3296) answered first whenever the suite ran on Friday
     # afternoon or Shabbat, and this test went red for that reason only.
-    now = datetime(2027, 3, 2, 8, 0)
+    now = datetime(2027, 3, 2, 8, 0, tzinfo=UTC)
     monkeypatch.setattr(custom, "utc_now", lambda: now)
     monkeypatch.setattr(custom, "israel_today", lambda: date(2027, 3, 2))
     monkeypatch.setattr(order_create, "utc_now", lambda: now)
@@ -481,7 +481,7 @@ def test_an_observant_business_takes_no_request_for_shabbat(
 
 def test_the_business_has_48_active_hours_to_answer(client, db, flag_on, sent, monkeypatch):
     # A Tuesday with no rest day in the next 48 hours; both clocks frozen.
-    now = datetime(2027, 3, 2, 8, 0)
+    now = datetime(2027, 3, 2, 8, 0, tzinfo=UTC)
     monkeypatch.setattr(custom, "utc_now", lambda: now)
     monkeypatch.setattr(custom, "israel_today", lambda: date(2027, 3, 2))
     shop = _shop(db)

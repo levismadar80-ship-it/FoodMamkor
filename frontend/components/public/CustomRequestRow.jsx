@@ -57,7 +57,11 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
     window.scrollTo({ top: intent.scrollY });
   }, [user, producerId, shown]);
   if (!shown) return null;
-  const offered = menu ? fulfilmentsOffered(menu, false) : [];
+  // MEH-4293: a custom request is picked up or delivered, never a parcel.
+  const all = menu ? fulfilmentsOffered(menu, false) : [];
+  const offered = all.filter((way) => way !== "shipping");
+  // A business that only ships has no way left for one, so the row is not offered.
+  if (!offered.length && all.includes("shipping")) return null;
   const ways = offered.length ? offered : ["pickup"];
   return (
     <div className="mt-6 rounded-lg border border-border bg-surface p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="custom-request-row">

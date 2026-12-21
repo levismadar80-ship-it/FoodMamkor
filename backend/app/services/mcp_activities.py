@@ -19,6 +19,7 @@ History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות
           added the same evening, «וגם חוויות צריך»).
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
@@ -27,13 +28,13 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Query, Session, joinedload, selectinload
 
 from app.market import MARKET  # MEH-4444
-from app.services import mcp_apps
-from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models import Event, Producer
 from app.models.events import GroupBuy
 from app.models.recipes import ProducerRecipe
 from app.routers.events import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
+from app.services import mcp_apps
+from app.services.group_buy_pickup_text import is_delivery_only
 from app.services.mcp_directory import (
     ToolInputError,
     _clip,
@@ -42,6 +43,7 @@ from app.services.mcp_directory import (
     _reject_unknown,
     site_url,
 )
+from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.services.producer_listing import is_business
 from app.utils.clock import israel_iso, israel_today
 from app.utils.sql import LIKE_ESCAPE, escape_like
@@ -142,6 +144,61 @@ def _coord(value: Any) -> float | None:
     return round(float(value), 5) if value is not None else None
 
 
+_PHONE_DIRECTION_MARKS = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+_PHONE_NON_DIGITS = re.compile(r"[^0-9]")
+_MARKET_NATIONAL = re.compile(r"[2-9][0-9]{7,8}")
+_WHATSAPP_NATIONAL = re.compile(r"[5-9][0-9]{8}")
+
+
+def _is_public_whatsapp_phone(phone: str, digits: str) -> bool:
+    """Match RegistrationCta's phone.js display rule, not the write validator.
+
+    A stored stray plus before a local number is still local; digits after
+    an extension marker count toward the displayed action.
+    """
+    text = _PHONE_DIRECTION_MARKS.sub("", phone).strip()
+    code = MARKET.phone_country_code
+    international = f"00{code}"
+    if digits.startswith(international):
+        national = digits[len(international) :].removeprefix("0")
+    elif text.startswith(("+", "(+")):
+        if digits.startswith(code):
+            national = digits[len(code) :].removeprefix("0")
+        elif digits.startswith("0"):
+            national = digits[1:]
+        else:
+            return False
+    else:
+        rest = digits[len(code) :].removeprefix("0") if digits.startswith(code) else ""
+        national = (
+            rest if _MARKET_NATIONAL.fullmatch(rest) else digits.removeprefix("0")
+        )
+    return _WHATSAPP_NATIONAL.fullmatch(national) is not None
+
+
+def _sign_up(
+    method: str | None, url: str | None, phone: str | None = None, *, is_full: bool
+) -> dict[str, Any]:
+    """The configured method and the actionable public signup contact, if any."""
+    method = method or "site_form"
+    contact = None
+    # Match RegistrationCta: full off-site items have no signup phone. A full
+    # workshop can offer a distinct waitlist, not a phone signup.
+    if not is_full and method in ("whatsapp", "phone") and phone:
+        digits = _PHONE_NON_DIGITS.sub("", phone)
+        if method == "whatsapp" and _is_public_whatsapp_phone(phone, digits):
+            contact = phone
+        elif len(digits) >= 9:
+            method, contact = "phone", phone
+
+    return {
+        "method": method,
+        # A full off-site item shows "full" on the page, not its link.
+        "url": (url or None) if method == "external_url" and not is_full else None,
+        "phone": contact,
+    }
+
+
 def _event_row(ev: Any) -> dict[str, Any]:
     return {
         "title": ev.title,
@@ -159,6 +216,13 @@ def _event_row(ev: Any) -> dict[str, Any]:
         "price_ils": None if ev.price_on_request else ev.price,
         "price_on_request": bool(ev.price_on_request),
         "spots_left": ev.spots_left,
+        # MEH-2109 (14/12): how to sign up, as the event page offers it.
+        "sign_up": _sign_up(
+            ev.registration_method,
+            ev.registration_url,
+            ev.producer_phone,
+            is_full=ev.max_participants is not None and ev.spots_left == 0,
+        ),
         "description": _clip(ev.description, 300),
         "business": _owner_link(
             ev.producer_name, ev.owner_slug, organizer=ev.owner_kind == "organizer"
@@ -224,6 +288,20 @@ def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
         "price_per_person_ils": _amount(data["price_per_person"]),
         "price_on_request": bool(data.get("price_on_request")),  # MEH-4423
         "spots_left": data["spots_left"],
+        # MEH-2109 (14/12): what the experience page shows beside the price.
+        "min_participants": data["min_participants"],
+        "place_kind": data["location_type"],
+        "sign_up": _sign_up(
+            data["registration_method"],
+            data["registration_url"],
+            host.get("producer_phone"),
+            is_full=data["max_participants"] is not None and data["spots_left"] == 0,
+        ),
+        # MEH-3898: a course's meetings, soonest first; [] = not a course.
+        "course_meetings": [
+            {"date": str(m["date"]), "time": str(m["time"])}
+            for m in data["course_meetings"]
+        ],
         "description": _clip(data["description"], 300),
         "business": _owner_link(host.get("producer_name"), host.get("producer_slug")),
     }
@@ -300,6 +378,18 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
         }
         if data.get("bulk_min_units")
         else None,
+        # MEH-4416: price by units committed, and what the next step needs.
+        "price_tiers": [
+            {"min_units": t["min_units"], "price": _amount(t["price"])}
+            for t in data["price_tiers"] or []
+        ]
+        or None,
+        "next_tier": {
+            "units_needed": data["next_tier"]["units_needed"],
+            "price": _amount(data["next_tier"]["price"]),
+        }
+        if data.get("next_tier")
+        else None,
         "participants": {
             "joined": data["commits_count"],
             "needed": gb.min_participants,
@@ -309,10 +399,37 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
         "deadline": _israel_iso(gb.deadline),
         "city": gb.city,
         "description": _clip(gb.description, 300),
+        # MEH-2109 (14/12): what the group buy's page says about getting it.
+        "allergens": data["allergens"],
+        "pickup": _group_buy_pickup(data),
+        "delivery_note": _clip(data["delivery_note"], 300),
+        "fulfillment_note": _clip(data["fulfillment_note"], 300),
         "business": _owner_link(
             data["producer_name"], gb.producer.slug if gb.producer else None
         ),
     }
+
+
+def _group_buy_pickup(data: dict[str, Any]) -> dict[str, Any] | None:
+    """The pickup branch as public as the page makes it (location_out already
+    drops the street of an approximate branch), its window and note; None for
+    a buy with none of them (delivery only)."""
+    # A delivery-only buy (the same test as the page and the reminders) shows no
+    # pickup branch and no pickup window, even if one was saved.
+    if is_delivery_only(
+        data["pickup_note"], data["delivery_note"], data["fulfillment_note"]
+    ):
+        return None
+    place = data["pickup_location"] or {}
+    pickup = {
+        "place": place.get("label"),
+        "city": place.get("city"),
+        "address": place.get("address"),
+        "start": _israel_iso(data["pickup_starts_at"]),
+        "end": _israel_iso(data["pickup_ends_at"]),
+        "note": _clip(data["pickup_note"], 300),
+    }
+    return pickup if any(v is not None for v in pickup.values()) else None
 
 
 def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -376,6 +493,16 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
         "lng": _coord(row.get("lng")),
         "typical_items": row["typical_items"],
         "allergens": row["allergens"],
+        # MEH-2109 (14/12): as the bag's page shows them. A single item (MEH-4421)
+        # has a name; a surprise bag has typical_items instead.
+        "item": {
+            "name": row["item_name"],
+            "description": _clip(row["item_description"], 300),
+        }
+        if row["item_name"]
+        else None,
+        "why_left": row["reason"],
+        "cancel_until": _israel_iso(row["cancel_until"]),
         "business": _owner_link(biz["name"], biz["slug"]),
     }
 
@@ -417,6 +544,15 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         "cook_time_min": recipe.cook_time_min,
         "total_time_min": sum(times) if times else None,
         "servings": recipe.servings,
+        # MEH-2109 (14/12): the method, as the recipe page shows it.
+        "instructions": _clip(recipe.instructions, 1500),
+        # The products the recipe page links to, as it filters them: the
+        # business's public products only (no draft, none an admin hid).
+        "products": [
+            p.name
+            for p in recipe.products or []
+            if not p.is_draft and p.hidden_by_admin_at is None
+        ],
         "business": _owner_link(recipe.producer.name, slug),
     }
 
@@ -451,9 +587,10 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     if business:
         query = query.filter(func.lower(Producer.slug) == business.lower())
     total, rows = _page(
-        query.options(joinedload(ProducerRecipe.producer)).order_by(
-            ProducerRecipe.created_at.desc()
-        ),
+        query.options(
+            joinedload(ProducerRecipe.producer),
+            selectinload(ProducerRecipe.products),
+        ).order_by(ProducerRecipe.created_at.desc()),
         limit,
         offset,
     )
@@ -648,6 +785,9 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "price": "price_ils",
             "price_on_request": "price_on_request",
             "spots_left": "spots_left",
+            "registration_method": "sign_up.method",
+            "registration_url": "sign_up.url",
+            "producer_phone": "sign_up.phone",
             "description": "description",
             "producer_name": "business.name",
             "owner_slug": "business.url",
@@ -662,9 +802,6 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "max_participants": "spots_left already says how many places are left.",
             "registered_count": "spots_left already says how many places are left.",
         },
-        undecided=frozenset(
-            {"producer_phone", "registration_method", "registration_url"}
-        ),
     ),
     ToolFields(
         tool="search_experiences",
@@ -684,6 +821,11 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "price_per_person": "price_per_person_ils",
             "price_on_request": "price_on_request",
             "spots_left": "spots_left",
+            "min_participants": "min_participants",
+            "location_type": "place_kind",
+            "registration_method": "sign_up.method",
+            "registration_url": "sign_up.url",
+            "course_meetings": "course_meetings",
             "description": "description",
             "host": "business.name",
         },
@@ -696,15 +838,6 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "registered_count": "spots_left already says how many places are left.",
             "participants_count": "spots_left already says how many places are left.",
         },
-        undecided=frozenset(
-            {
-                "course_meetings",
-                "location_type",
-                "min_participants",
-                "registration_method",
-                "registration_url",
-            }
-        ),
     ),
     ToolFields(
         tool="search_group_buys",
@@ -718,6 +851,8 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "current_unit_price": "price_per_unit.group",
             "bulk_min_units": "bulk_price.min_units",
             "bulk_price_per_unit": "bulk_price.per_unit",
+            "price_tiers": "price_tiers",
+            "next_tier": "next_tier",
             "commits_count": "participants.joined",
             "min_participants": "participants.needed",
             "units_left": "units_left",
@@ -725,6 +860,13 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "deadline": "deadline",
             "city": "city",
             "description": "description",
+            "allergens": "allergens",
+            "pickup_location": "pickup.place",
+            "pickup_starts_at": "pickup.start",
+            "pickup_ends_at": "pickup.end",
+            "pickup_note": "pickup.note",
+            "delivery_note": "delivery_note",
+            "fulfillment_note": "fulfillment_note",
             "producer_name": "business.name",
         },
         not_shown={
@@ -737,21 +879,8 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "max_units": "units_left already says how many units can still be joined.",
             "units_total": "units_left already says how many units can still be joined.",
             "max_participants": "participants.needed and units_left say what a buyer needs to know.",
+            "payment_open": "Whether the page shows the payment link; the tool gives no payment link, paying happens on the page.",
         },
-        undecided=frozenset(
-            {
-                "allergens",
-                "delivery_note",
-                "fulfillment_note",
-                "next_tier",
-                "payment_open",
-                "pickup_ends_at",
-                "pickup_location",
-                "pickup_note",
-                "pickup_starts_at",
-                "price_tiers",
-            }
-        ),
     ),
     ToolFields(
         tool="search_rescue_bags",
@@ -767,6 +896,10 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "pickup_end": "pickup.end",
             "typical_items": "typical_items",
             "allergens": "allergens",
+            "item_name": "item.name",
+            "item_description": "item.description",
+            "reason": "why_left",
+            "cancel_until": "cancel_until",
             "producer": "business.name",
         },
         not_shown={
@@ -774,9 +907,6 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "qty_total": "bags_left already says how many bags are left.",
             "item_image_url": _PICTURE,
         },
-        undecided=frozenset(
-            {"cancel_until", "item_description", "item_name", "reason"}
-        ),
     ),
     ToolFields(
         tool="search_recipes",
@@ -789,6 +919,8 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "prep_time_min": "prep_time_min",
             "cook_time_min": "cook_time_min",
             "servings": "servings",
+            "instructions": "instructions",
+            "product_ids": "products",
             "producer_id": "business.name",
         },
         not_shown={
@@ -799,6 +931,5 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "moderation_status": _FILTERED,
             "moderation_notes": "The reviewer's note to the owner, not for the public.",
         },
-        undecided=frozenset({"instructions", "product_ids"}),
     ),
 )

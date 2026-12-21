@@ -454,6 +454,10 @@ producer_order_settings.custom_lead_days	business	a business's order settings
 producer_order_settings.custom_requests	business	a business's order settings
 producer_order_settings.enabled	business	a business's order settings
 producer_order_settings.lead_time_hours	business	a business's order settings
+producer_order_settings.shipping_enabled	business	a business's order settings
+producer_order_settings.shipping_fee_agorot	business	a business's order settings
+producer_order_settings.shipping_free_above_agorot	business	a business's order settings
+producer_order_settings.shipping_transit_days	business	a business's order settings
 producer_order_settings.min_order_agorot	business	a business's order settings
 producer_order_settings.producer_id	business	a business's order settings
 producer_order_settings.shabbat_observant	business	a business's order settings
@@ -783,6 +787,7 @@ products.allergens	business	a product a business lists
 products.available_weekdays	business	a product a business lists
 products.daily_limit	business	a product a business lists
 products.lead_days	business	a product a business lists
+products.ships	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists
 products.gluten_detail	business	a product a business lists
@@ -1154,6 +1159,8 @@ social_posts.published_at	business	a post on Mehamakor's own Instagram/Facebook 
 social_posts.error	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.created_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.updated_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.approved_at	not-personal	when the admin approved / when the publisher claimed a brand post (MEH-3324)
+social_posts.publish_started_at	not-personal	when the admin approved / when the publisher claimed a brand post (MEH-3324)
 producer_search_terms_monthly.producer_id	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.month	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.term	cookies	a search typed on the site, counted per business and month

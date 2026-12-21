@@ -334,7 +334,8 @@ describe("AdminExperiencesPage — phone layout + AI label (MEH-2426)", () => {
   it("the table stacks below md, and each value cell is labelled with its column header", async () => {
     await renderWith([PENDING]);
     const table = document.querySelector("table");
-    expect(table).toHaveClass("table-stack");
+    // MEH-3531: stacking is the admin shell default; the page must not opt out.
+    expect(table).not.toHaveClass("table-keep");
     // overflow-hidden on the wrapper is what clipped the actions column at 375.
     expect(table.parentElement).not.toHaveClass("overflow-hidden");
     const labels = [...bodyRows()[0].querySelectorAll("td[data-label]")].map((td) =>

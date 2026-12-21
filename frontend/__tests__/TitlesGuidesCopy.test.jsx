@@ -87,4 +87,9 @@ describe("/about/for-businesses/guides (FinalGuides)", () => {
 describe("copy rows 5 + 7 (neutral plural, Sapir verbatim 08/11)", () => {
   it("nav.footer.cta_pitch", () => expect(he.nav.footer.cta_pitch).toBe("יש לכם עסק מזון מקומי?"));
   it("account.sheet.biz_cta", () => expect(he.account.sheet.biz_cta).toBe("יש לכם בית עסק?"));
+  it("locks the signed-in mobile business row per role", () => {
+    expect(he.account.sheet.add_business).toBe("הוספת בית עסק");
+    expect(he.account.sheet.join_status).toBe("סטטוס ההצטרפות");
+    expect(he.sweep_tail.event_new.crumb_dashboard).toBe("ניהול העסק");
+  });
 });

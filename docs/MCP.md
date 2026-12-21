@@ -35,7 +35,7 @@ business page already shows. Card: MEH-2109.
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
 | `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
-| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet); the facts sending refuses on (MEH-4620): **day_orders** (the latest hour a same-day order is taken), **lead_time_hours**, **made_on_days** (weekdays a product is made), **contains_alcohol** per product and **alcohol_ok** (whether the business may sell it to her). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
 | `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). `cart_url`: the business page with this cart filled (`?cart=<product>[~<variant>]:<qty>,…`, read by `frontend/lib/order-link.js`), where the buyer picks the time and sends. Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
@@ -144,7 +144,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 - The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
-- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list) and each tool call by tool name, buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
+- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list), each tool call by tool name, and since 12/12 each `initialize` by family and each tool call as `family:tool`, so the admin card can show questions from AI assistants apart from protocol traffic and the admin server (the uptime monitor and our journey are not counted at all, MEH-4593); buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
 
 **`/mcp` answers agents too (07/12/2026).** Agent scanners probe the site's own
 `/mcp` (ora.ai: "/mcp serves an HTML page, not an MCP endpoint"). The middleware
@@ -203,6 +203,19 @@ schema for each is shown on a key the tool documents, not shown with a
 reason, or in a frozen undecided list that only shrinks (`ACTIVITY_FIELDS` in
 `backend/app/services/mcp_activities.py`,
 `tests/test_meh2109_mcp_activity_parity.py`).
+The same day the agent was given the undecided fields a customer asks about:
+how to sign up for an event or a workshop (`sign_up`), a workshop's minimum
+and whether it is at the host's home or in a public place (`place_kind`; the
+street stays hidden, as on the page), a group buy's allergens, pickup place,
+window and notes, a rescue item's name and why it was left, and a recipe's
+instructions (`tests/test_meh2109_mcp_activity_fields.py`). On 20/12 the last
+six were decided and the undecided lists are empty: the business's number in
+`sign_up.phone` only when the public page offers WhatsApp or a call to sign
+up (a landline uses the call action; full items and unusable contacts have no
+signup phone; a workshop waitlist is separate), a course's `course_meetings`, a group
+buy's `price_tiers` and `next_tier`, and the names of the products a recipe
+links (`products`). A group buy's `payment_open` is not shown: the tool gives
+no payment link, paying happens on the page.
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
@@ -705,11 +718,17 @@ connection's account; no tool takes a user, a name or a phone.
   arguments; for a send also the price she was shown (re-quoted at confirm,
   so a price changed since the preview makes it stale), for a cancel or an
   answer the order, its status and its last update. It lives 15 minutes.
-  The preview prices the cart; the slot, the minimum order and stock are
-  checked again when it is sent.
+  The preview prices the cart and runs every check sending runs
+  (`check_order` in `services/product_order_create.py`, MEH-4620: slot,
+  Shabbat, capacity, delivery city and day, weekday, lead time, daily stock,
+  alcohol, minimum, the phone's caps), writing nothing; it shows each line,
+  its price, the place and the slot in Israel time. A cancel or accept
+  preview is refused when the move cannot happen.
 - **One order per confirm.** The order's idempotency key is a UUIDv5 of the
   connection and the token, so a confirm retried after a lost answer replays
-  the same order (`_replayed`) instead of sending a second.
+  the same order (`_replayed`) instead of sending a second. Past the site's
+  10-minute replay window (the token lives 15), the tool finds the order
+  that key made for her and answers «already sent» (MEH-4620).
 - **Only a verified phone.** The chat cannot take a WhatsApp code, so only an
   account whose phone is verified can send (MEH-3680's codeless path); the
   others are sent to `/settings`. From the 4th order to her phone in an hour

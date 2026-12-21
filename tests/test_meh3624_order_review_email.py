@@ -5,7 +5,7 @@ when she already reviewed the business, when the business is no longer live,
 when the order is not handed, or when there is no usable address.
 """
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -203,15 +203,15 @@ def test_an_observant_business_holds_it_until_shabbat_ends_and_then_sends(
     )
     db.commit()
     row = _owe_review(db, shop, make_user(db))
-    saturday_noon = datetime(2026, 11, 28, 10)  # 12:00 Israel, inside rest
+    saturday_noon = datetime(2026, 11, 28, 10, tzinfo=UTC)  # 12:00 Israel, inside rest
     row.send_after = saturday_noon - timedelta(minutes=1)
     db.commit()
     outbox.dispatch_due(db, now=saturday_noon)
     db.expire_all()
     held = db.get(ProductOrderNotification, row.id)
-    assert held.outcome == "pending" and held.send_after == datetime(2026, 11, 28, 19)
+    assert held.outcome == "pending" and held.send_after == datetime(2026, 11, 28, 19, tzinfo=UTC)
     assert wire.mail == []
-    outbox.dispatch_due(db, now=datetime(2026, 11, 28, 19, 2))
+    outbox.dispatch_due(db, now=datetime(2026, 11, 28, 19, 2, tzinfo=UTC))
     assert outcome_of(db, row)[0] == "sent"  # not dropped as stale
 
 
