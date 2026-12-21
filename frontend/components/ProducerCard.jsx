@@ -183,6 +183,9 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 
 // MEH-991 (CARD-09) v4 LOCK: never more than 2 visible badges on a card.
 const BADGE_STRIP_MAX = 2;
+// MEH-4088: the loading preview is blurred (blur-md), so the optimizer's
+// smallest copies are enough: 32 CSS px asks for the 64px copy on a 1.75x phone.
+const PREVIEW_SIZES = "32px";
 
 /**
  * MEH-2856: how many badges fit on the card's ONE badge line.
@@ -263,8 +266,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // row instead of a chip. MEH-2744: that row then shows only the threshold.
   // MEH-3861: the same Israel day OfferBadge reads, so card and chip agree.
   const today = useIsraelToday();
-  // MEH-3894: a logo that fails to load falls back to the seed, not a broken image.
-  const logoSrc = useImageLoads(producer.logo_url ? optimizeCloudinary(producer.logo_url, { width: 112 }) : null);
   const freeAbove = freeDeliveryThreshold(producer.active_offer, today);
   // Same namespace BadgeRow.jsx and KashrutBadgeStrip.jsx:115 use, so the
   // overflow rows read the identical `kashrut.badges.*.label` strings the
@@ -326,9 +327,18 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-4467: the URL that failed, so a new imgSrc resets it by itself.
   const [failedImgSrc, setFailedImgSrc] = useState(/** @type {string | null} */ (null));
   const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
+  // MEH-3894: a logo that fails to load falls back to the seed, not a broken image.
+  // MEH-4088 (21/12): the logo is drawn only on the no-photo tile, so it is
+  // probed only there. Probing it on every card downloaded a logo nobody saw
+  // (10 on the home page, 16 on /producers, each the 320px R2 copy).
+  const showsPhoto = Boolean(imgSrc) && !imgError;
+  const logoSrc = useImageLoads(!showsPhoto && producer.logo_url ? optimizeCloudinary(producer.logo_url, { width: 112 }) : null);
   // A small blurred copy of the same photo under it while it loads, instead
   // of an empty sand box (LQIP; lib/cloudinary.js previewPhotoUrl: our 320px
-  // R2 copy, no Cloudinary traffic). Lazy like the photo, so cards below the
+  // R2 copy, no Cloudinary traffic). MEH-4088 (21/12): drawn through the image
+  // optimizer at 32 CSS px (PREVIEW_SIZES), about 1 KB, not the whole 320px
+  // copy (~10 KB) — under blur-md the two look the same, and the full copy on
+  // every card put the home page over its Lighthouse byte line. Lazy like the photo, so cards below the
   // fold fetch nothing. Removed once the photo has loaded, so a photo with
   // transparent parts never shows the blur through. Keyed by URL like
   // failedImgSrc: a new photo gets its own preview without an effect.
@@ -347,6 +357,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
   // MEH-4613: the search that showed this card, read back by contact-tracking
   // (searchTermTag) for the owner's «מה חיפשו כשמצאו אתכם».
+  // MEH-4088 (21/12): prefetch on touch, hover or focus, not on sight. Since
+  // the home hero shrank, the first cards sit in the first screen, and Next's
+  // viewport prefetch loaded the business page's own JS (~85 KB gzip) and its
+  // RSC for each one on every home load (the same trade as the site chrome,
+  // MEH-2850 / MEH-3628, and the home map link, MEH-3748).
   const producerHref = searchTerm
     ? `${taggedHref}${taggedHref.includes("?") ? "&" : "?"}st=${encodeURIComponent(searchTerm.trim().slice(0, 60))}`
     : taggedHref;
@@ -471,6 +486,12 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     : orderLineLabel;
   const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
 
+  // REUSES: lib/use-intent-prefetch.js — the same three events, on the
+  // router this card already pushes with (handleRootClick), so the path is
+  // prefetched exactly as it is opened. Next dedupes a repeated prefetch.
+  const prefetchPage = () => router.prefetch(producerHref);
+  const intent = { onPointerEnter: prefetchPage, onTouchStart: prefetchPage, onFocus: prefetchPage };
+
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
     if (onClick) {
@@ -498,6 +519,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {/* MEH-991 (CARD-23): inset ring — the card's overflow-hidden clips the
             outward .focus-ring box-shadow on this edge-flush link (ImageGallery.jsx:100 idiom). */}
         <Link
+          prefetch={false}
+          {...intent}
           href={producerHref}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
@@ -508,7 +531,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 alt=""
                 aria-hidden="true"
                 fill
-                unoptimized
+                sizes={PREVIEW_SIZES}
                 data-blur-preview=""
                 className="object-cover blur-md"
                 loading={previewLoading}
@@ -809,7 +832,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             by side in a 2-column grid at 390 it cut names early («חוות ערוגו…»).
             sm and up unchanged. */}
         <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-[1fr_auto] sm:gap-3 items-baseline">
-          <Link href={producerHref} className="block min-w-0 focus-ring">
+          <Link prefetch={false} {...intent} href={producerHref} className="block min-w-0 focus-ring">
             {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
             <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-base ease-quart leading-snug line-clamp-2">
               {highlightQuery
