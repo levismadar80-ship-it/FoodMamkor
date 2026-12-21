@@ -2,7 +2,7 @@
 /**
  * Module:   presence-check
  * Purpose:  The questions, points and scoring of the free business presence
- *           check (/join/check, MEH-4407). A business owner answers eleven tap
+ *           check (/join/check, MEH-4407). A business owner answers twelve tap
  *           questions; the score is out of 100 in three parts: «found»
  *           (40), «order» (40), «trust» (20). Every answer below full
  *           points is a gap, and every gap names the Mehamakor tool that
@@ -117,13 +117,32 @@ export const QUESTIONS = [
     ],
   },
   {
+    // Sapir 21/12/2026: photos on the Google profile. Google's own guidance
+    // asks for at least 3 photos of what you sell, and local-SEO audits
+    // (BrightLocal, SEJ) check them. Points come from the two review questions
+    // (14 → 10, 6 → 4), so «trust» stays 20; with «mentions» (MEH-4735) the four
+    // trust questions share it 8 / 5 / 4 / 3 (train 19, 21/12).
+    id: "photos",
+    category: "trust",
+    fill: "photos",
+    answers: [
+      { id: "many", points: 5 },
+      { id: "few", points: 2 },
+      { id: "none", points: 0 },
+      // No Google profile: the «maps» question already took those points, so
+      // this one is not counted twice (the same reasoning as replies/none_yet).
+      { id: "no_profile", points: 5, neutral: true },
+    ],
+  },
+  {
     id: "reviews",
     category: "trust",
     fill: "reviews",
     answers: [
-      // MEH-4735 (Sapir 20/12): rebalanced so «trust» stays 20 with mentions.
-      { id: "many", points: 11 },
-      { id: "few", points: 5 },
+      // MEH-4735 + MEH-4407 photos (train 19, 21/12): rebalanced so «trust»
+      // stays 20 with four questions: reviews 8, photos 5, mentions 4, replies 3.
+      { id: "many", points: 8 },
+      { id: "few", points: 4 },
       { id: "almost_none", points: 0 },
     ],
   },
@@ -133,12 +152,12 @@ export const QUESTIONS = [
     category: "trust",
     fill: "replies",
     answers: [
-      { id: "always", points: 4 },
-      { id: "sometimes", points: 2 },
+      { id: "always", points: 3 },
+      { id: "sometimes", points: 1 },
       { id: "never", points: 0 },
       // Cold read 13/12: with no reviews there is nothing to answer. Full
       // points, and neither a gap nor a strength («אתם עונים לביקורות» would be untrue).
-      { id: "none_yet", points: 4, neutral: true },
+      { id: "none_yet", points: 3, neutral: true },
     ],
   },
   {
@@ -148,8 +167,8 @@ export const QUESTIONS = [
     category: "trust",
     fill: "mentions",
     answers: [
-      { id: "several", points: 5 },
-      { id: "once_twice", points: 3 },
+      { id: "several", points: 4 },
+      { id: "once_twice", points: 2 },
       { id: "none", points: 0 },
     ],
   },

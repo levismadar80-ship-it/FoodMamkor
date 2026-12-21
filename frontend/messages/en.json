@@ -12100,6 +12100,15 @@
           "no": "No"
         }
       },
+      "photos": {
+        "title": "Does your business profile on Google Maps have photos of what you sell?",
+        "a": {
+          "many": "Yes, many",
+          "few": "A few",
+          "none": "None",
+          "no_profile": "We're not on Google Maps"
+        }
+      },
       "reviews": {
         "title": "Do customers leave you reviews online?",
         "a": {
@@ -12169,6 +12178,7 @@
         "products": "Customers can't see what you sell and for how much",
         "ordering": "No clear way to order from you in advance",
         "hours": "Customers don't know when and how they get their order",
+        "photos": "Without photos it's hard to tell what you sell, so customers move on to another business",
         "reviews": "Not enough reviews to help new customers decide",
         "replies": "Reviews with no reply look like nobody is listening",
         "mentions": "Without enough mentions of you outside the site, AI is less sure about recommending you"
@@ -12181,6 +12191,7 @@
         "products": "A product list with prices and photos. Upload a photo of your menu and get a ready list to check and publish",
         "orders": "Customers order on your page, you choose manual or automatic approval, and payment goes straight to you",
         "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
+        "photos": "Photos of your business at the top of your Mehamakor page, and a photo for each product",
         "reviews": "Reviews on your page, and a review-request link you send to customers",
         "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit",
         "mentions": "A Mehamakor page is one more place that mentions you, with a short link to share in groups"
@@ -12194,6 +12205,7 @@
         "products": "Your products and prices are online",
         "ordering": "People can order from you online",
         "hours": "Hours and delivery are in one place",
+        "photos": "Your Google profile has photos",
         "reviews": "You have many reviews",
         "replies": "You reply to reviews",
         "mentions": "People write about you elsewhere too"
