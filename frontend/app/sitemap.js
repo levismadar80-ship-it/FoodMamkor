@@ -37,6 +37,7 @@ import { HUBS, getAllHubCounts, hubBelongsInSitemap } from "@/lib/listing-supply
 import { isGroupBuyLive } from "@/lib/seo";
 import { liveSitemapStaticPages } from "@/lib/sitemap-static";
 import { storySitemapPages } from "@/lib/stories";
+import { JOIN_TYPES, joinTypePath } from "@/lib/join-types";
 import { producerPath } from "@/lib/producer-path";
 import { HOLIDAY_PAGE_MIN, holidayPagePath, holidayPages } from "@/lib/holiday-pages";
 
@@ -180,6 +181,8 @@ async function buildSitemap() {
   // same fail-closed choice the diet pages below make.
   // MEH-3994: every published story (none yet; a draft is never offered).
   staticDefs.push(...storySitemapPages());
+  // MEH-4619: one /join page per food type (lib/join-types.js).
+  staticDefs.push(...JOIN_TYPES.map((t) => ({ path: joinTypePath(t.slug), priority: 0.5, changeFrequency: "monthly" })));
   const hubCounts = await getAllHubCounts();
   for (const [key, hub] of Object.entries(HUBS)) {
     if (hubBelongsInSitemap(hubCounts[key])) {

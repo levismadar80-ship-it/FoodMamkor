@@ -10,6 +10,7 @@ import { guidePath } from "@/lib/owner-guides";
 import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
+import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import JoinLiveDemo from "@/components/join/JoinLiveDemo";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
@@ -357,6 +358,8 @@ export default async function JoinPage({ params }) {
             </Link>
           </p>
         </section>
+        {/* MEH-4619: the six /join/for/<type> pages */}
+        <JoinTypeLinks />
       </div>
 
       {/* ── Closing band: full brand green, runs into the footer (MEH-2487 marker) ── */}
