@@ -19,6 +19,7 @@ from app.services.product_order_state import Actor, InvalidTransition, reopen_no
 from app.utils.clock import utc_now
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import PHONE_STORED, Shop, stored_order
+from tests.test_order_history import _staff_of
 
 flag_on = route.flag_on
 URL = "/producers/me/product-orders"
@@ -109,6 +110,18 @@ def test_a_second_undo_is_refused(client, db, flag_on):
     order = _marked(client, db, shop)
     assert _undo(client, shop, order).status_code == 200
     assert _undo(client, shop, order).status_code == 409
+
+
+def test_order_staff_can_undo_and_the_log_names_them(client, db, flag_on):
+    shop = Shop(db)
+    order = _marked(client, db, shop)
+    person, headers = _staff_of(db, shop)
+    res = client.post(
+        f"/producers/me/product-orders/{order.id}/undo-no-show", headers=headers
+    )
+    assert (res.status_code, res.json()["status"]) == (200, "confirmed"), res.text
+    undone = db.query(ProductOrderEvent).filter_by(from_status="no_show").one()
+    assert undone.actor_user_id == person.id
 
 
 def test_another_business_gets_404(client, db, flag_on):
