@@ -1,0 +1,18 @@
+# Module:   outreach-banned-phrases.txt (MEH-4377 follow-up, Sapir 20/12/2026)
+# Purpose:  The one list of phrases that never go out in a message to a business.
+#           Read by scripts/checks/outreach-wording-guard.sh (ids without the
+#           fee- prefix), scripts/checks/fee-promise-guard.sh (fee- ids) and the
+#           send gate, .claude/hooks/agent_guardrails.py lint() (every id, case-
+#           insensitive). Add a phrase here and CI and the gate both enforce it.
+# Format:   <id><TAB><pattern>. The pattern is POSIX ERE that Python re reads the
+#           same way: literals, |, ? and \b only. # starts a comment line.
+# Why each: outreach-wording-guard.sh «THE RULE» and fee-promise-guard.sh header.
+launch-period	בתקופת ההשקה
+nothing-to-do	לא צריך לעשות כלום
+not-binding	לא מחייב
+advert	פרסומת
+opt-out-line	אם לא מתאים
+stays-free	וכך יישאר
+delete-promise	מחקתי|מחקנו|אמחק|אמחוק|נמחוק
+fee-he	בלי עמלות|ללא עמלות|אין עמלות
+fee-en	no commissions?\b|no transaction fees?\b|zero fees?\b|commission-free

@@ -1,6 +1,9 @@
 # Enforce LF line endings for shell scripts on all platforms.
 # Prevents CRLF corruption on Windows clones that would break #!/bin/bash shebangs.
 *.sh text eol=lf
+# The banned-phrase list is read by awk in CI and by Python in the send gate;
+# a CRLF copy would make the two disagree (review of #7010).
+scripts/checks/*.txt text eol=lf
 
 # Append-only session log — use git's built-in `union` merge driver so
 # concurrent additions from different branches both land instead of
