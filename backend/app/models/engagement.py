@@ -13,7 +13,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -25,6 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSON, UUID
 from sqlalchemy.orm import relationship
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -41,7 +41,7 @@ class Favorite(Base):
         primary_key=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
 
     user = relationship("User", back_populates="favorites")
     producer = relationship("Producer", back_populates="favorited_by")
@@ -93,7 +93,7 @@ class SavedItem(Base):
     )
     item_type = Column(String(20), nullable=False)
     item_id = Column(UUID(as_uuid=True), nullable=False)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
 class FavoriteAlert(Base):
@@ -144,8 +144,8 @@ class FavoriteAlert(Base):
     )
     push_subscription = Column(JSON, nullable=True)
     whatsapp_opt_in = Column(Boolean, default=False, server_default="false")
-    created_at = Column(DateTime, default=utc_now)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
     user = relationship("User")
     producer = relationship("Producer")
@@ -196,8 +196,8 @@ class DeliveryWaitlistEntry(Base):
         nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    notified_at = Column(DateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    notified_at = Column(UtcDateTime, nullable=True)
     # MEH-2673: «אשמח לארח נקודת מסירה ב{עיר}». True = she ticked the box AND
     # clicked the confirmation link mailed to this address — consent for THIS
     # business to see her email; the owner reads it on /producers/me/analytics
@@ -208,10 +208,10 @@ class DeliveryWaitlistEntry(Base):
     )
     # MEH-2673: when the last host-confirmation mail went out — the per-entry
     # resend cooldown (services/delivery_waitlist.claim_host_confirm_send).
-    host_confirm_sent_at = Column(DateTime, nullable=True)
+    host_confirm_sent_at = Column(UtcDateTime, nullable=True)
     # MEH-2673: when the link was clicked — the consent record behind
     # wants_to_host (Privacy Law amendment 13: who consented to what, when).
-    host_confirmed_at = Column(DateTime, nullable=True)
+    host_confirmed_at = Column(UtcDateTime, nullable=True)
 
     producer = relationship("Producer")
 
@@ -259,7 +259,7 @@ class AlertLog(Base):
     alert_type = Column(
         String(32), nullable=False
     )  # new_event|new_product|delivery_area
-    sent_at = Column(DateTime, default=utc_now, nullable=False)
+    sent_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
 # MEH-4182: the kinds of item a report can name (kind, column, table). Must
@@ -360,7 +360,7 @@ class Report(Base):
         nullable=True,
     )
     reason = Column(Text)
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
     # MEH-1266: report lifecycle. status ∈ {open, resolved, dismissed};
     # dashboard counters + /admin/reports filter on status == "open".
     status = Column(
@@ -369,7 +369,7 @@ class Report(Base):
         default="open",
         server_default=text("'open'"),
     )
-    resolved_at = Column(DateTime, nullable=True)
+    resolved_at = Column(UtcDateTime, nullable=True)
     # SET NULL (not CASCADE): closing an account must not delete the report
     # history — only drop the resolver attribution.
     resolved_by = Column(
@@ -389,12 +389,12 @@ class NewsletterSubscriber(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(200), unique=True, nullable=False)
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
     # MEH-4210: proof of consent for holiday campaigns (s. 30A). Written by
     # POST /newsletter/confirm; NULL = not proven (rows from before it), and
     # such a row gets no campaign. consent_version names the wording she saw
     # (NEWSLETTER_CONSENT_VERSION in app/routers/marketing.py).
-    consented_at = Column(DateTime, nullable=True)
+    consented_at = Column(UtcDateTime, nullable=True)
     consent_version = Column(String(40), nullable=True)
 
 
@@ -405,7 +405,7 @@ class ContactMessage(Base):
     name = Column(String(200), nullable=False)
     email = Column(String(200), nullable=False)
     message = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
 
 
 class ProducerReview(Base):
@@ -454,14 +454,14 @@ class ProducerReview(Base):
     stars = Column(Integer, nullable=False)  # 1-5
     body = Column(Text, nullable=True)
     is_hidden = Column(Boolean, default=False, server_default="false")
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
     # MEH-1039: business-owner reply to a customer review — one per review,
     # set/edited only by the producer owner (review.producer_id ==
     # user.producer_id). Both nullable / Expand-only (ADR-007) — existing rows
     # predate the reply. Naive DateTime to match created_at above and the
     # utcnow() the endpoint writes (CHUNK B). Alembic revision b8f3d21a9c47.
     reply = Column(Text, nullable=True)
-    reply_at = Column(DateTime, nullable=True)
+    reply_at = Column(UtcDateTime, nullable=True)
     # MEH-1428 chunk 1: how the reviewer passed the contact gate —
     # "click" (a WhatsApp/contact click row, the pre-MEH-1428 path) or
     # "invite_link" (a signed "request a review" token, reviews.py guard 3)
@@ -488,7 +488,7 @@ class ProducerReview(Base):
     # was hidden. NULL = not edited since the admin last hid or unhid it (both
     # clear it). Admin-only signal. Nullable, Expand-only (ADR-007). Alembic
     # revision d7a3f5c1e2b8.
-    edited_after_hidden_at = Column(DateTime, nullable=True)
+    edited_after_hidden_at = Column(UtcDateTime, nullable=True)
 
     producer = relationship("Producer", back_populates="reviews")
     user = relationship("User")
@@ -529,11 +529,11 @@ class ReviewPhoto(Base):
     position = Column(Integer, nullable=False)
     is_hidden = Column(Boolean, nullable=False, default=False, server_default="false")
     created_at = Column(
-        DateTime, nullable=False, default=utc_now, server_default=func.now()
+        UtcDateTime, nullable=False, default=utc_now, server_default=func.now()
     )
     # An admin hide/unhide and an author's re-order write the row (MEH-4460).
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         onupdate=utc_now,
@@ -554,4 +554,4 @@ class SearchQuery(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     query = Column(Text, nullable=False)
     results_count = Column(Integer, nullable=False, default=0)
-    searched_at = Column(DateTime, nullable=False, default=utc_now)
+    searched_at = Column(UtcDateTime, nullable=False, default=utc_now)
