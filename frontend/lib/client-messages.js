@@ -302,7 +302,8 @@ export const ROUTE_NAMESPACES = {
   // MEH-4519: the sign-in and /join pages read all of `auth` / `join`, which
   // the root ships only in part (CORE_SUBTREES).
   "forgot-password": ["auth"],
-  "join": ["join"],
+  // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`.
+  "join": ["join", "cart", "price_unit", "product_variants"],
   "login": ["auth"],
   "verify-email": ["auth"],
 };

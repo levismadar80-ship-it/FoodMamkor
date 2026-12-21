@@ -11,6 +11,8 @@ import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
+import JoinLiveDemo from "@/components/join/JoinLiveDemo";
+import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
@@ -40,7 +42,9 @@ export const instant = false;
  *           docs/COPY_BANK.md § /join v2 (the strings) · docs/BRAND.md §6 (the
  *           pattern row) · RegisterPreflight.jsx (sister surface, MEH-994; removed in MEH-3656).
  * History:  MEH-995 (creation) · MEH-2564 (step badges) · MEH-2597 (photo) ·
- *           MEH-2799 (v2 rebuild) · MEH-4024 (shortened: benefits, no signup video).
+ *           MEH-2799 (v2 rebuild) · MEH-4024 (shortened: benefits, no signup video) ·
+ *           MEH-4619 (newest businesses under the photo, a live product card
+ *           before the video; the page now reads the API, revalidated hourly).
  *
  * Media: same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
@@ -206,6 +210,9 @@ export default async function JoinPage({ params }) {
           className="mb-10 sm:mb-14"
         />
 
+        {/* MEH-4619: the newest businesses, each a link to its live page (proof the site is alive). */}
+        <RecentBusinesses />
+
         {/* ── What you get: three benefits + a link to the full tool list on
                /join/tools (MEH-4024 — the list used to sit here, 1,587px at 390). ── */}
         <JoinBenefits />
@@ -226,6 +233,9 @@ export default async function JoinPage({ params }) {
             </Link>
           </div>
         </section>
+
+        {/* MEH-4619: a real product card she can tap, before the video of a whole page. */}
+        <JoinLiveDemo />
 
         {/* ── One page video, click-to-play (MEH-2310's /join half) ── */}
         <section className="mb-14 sm:mb-20 text-center" data-testid="join-video">

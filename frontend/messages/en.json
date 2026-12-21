@@ -5782,6 +5782,17 @@
       "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
       "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
+    },
+    "recent": {
+      "heading": "Businesses that joined recently"
+    },
+    "demo": {
+      "eyebrow": "What customers see",
+      "heading": "A real product card. Try it",
+      "body": "This is how a product from your page shows up in search on the site. Customers add it to the cart and send you an order.",
+      "added": "Just a sample, nothing was sent",
+      "product_name": "Spelt sourdough loaf",
+      "product_city": "Pardes Hanna"
     }
   },
   "about_business": {
