@@ -91,7 +91,14 @@ PRODUCT_ORDER_STATUSES = (
     "expired",
     "no_show",
 )
-PRODUCT_ORDER_FULFILMENTS = ("pickup", "delivery")
+# MEH-4293 stage 0: a weekly window hands over by pickup or local delivery;
+# an order may also be «משלוח לכל הארץ» (shipping), which has no window of its
+# own (services/product_order_shipping.py makes its dispatch days). Weekly
+# repeats stay window kinds (product_order_repeats CHECK).
+WINDOW_FULFILMENTS = ("pickup", "delivery")
+PRODUCT_ORDER_FULFILMENTS = (*WINDOW_FULFILMENTS, "shipping")
+# MEH-4293: how many business days a parcel travels, as the business states it.
+SHIPPING_TRANSIT_DAYS_MAX = 14
 PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
 # MEH-4200: who wrote the order — the buyer on the site, or the business itself
 # (an order it took by phone, WhatsApp or at the stall). An owner order is
@@ -231,6 +238,17 @@ class ProducerOrderSettings(Base):
             f"custom_lead_days >= 1 AND custom_lead_days <= {CUSTOM_REQUEST_MAX_LEAD_DAYS}",
             name="producer_order_settings_custom_lead_days_check",
         ),
+        # MEH-4293 stage 0 (revision e5c1a7f3b9d4).
+        CheckConstraint(
+            "(shipping_fee_agorot IS NULL OR shipping_fee_agorot >= 0) AND "
+            "(shipping_free_above_agorot IS NULL OR shipping_free_above_agorot > 0)",
+            name="producer_order_settings_shipping_money_check",
+        ),
+        CheckConstraint(
+            "shipping_transit_days IS NULL OR (shipping_transit_days >= 1 AND "
+            f"shipping_transit_days <= {SHIPPING_TRANSIT_DAYS_MAX})",
+            name="producer_order_settings_shipping_days_check",
+        ),
     )
 
     producer_id = Column(
@@ -295,6 +313,17 @@ class ProducerOrderSettings(Base):
         nullable=False,
         server_default=text(str(CUSTOM_REQUEST_DEFAULT_LEAD_DAYS)),
     )
+    # MEH-4293 stage 0: «משלוח לכל הארץ» by post or courier, for the products
+    # marked `ships`. Offered only while on AND a fee is set (0 = free); the
+    # fee is waived at or above `shipping_free_above_agorot`. Transit days are
+    # what the buyer is told after the parcel leaves. No carrier API: the
+    # business sends it herself (MEH-4293 steps 1-6 are the courier link).
+    shipping_enabled = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    shipping_fee_agorot = Column(Integer, nullable=True)
+    shipping_free_above_agorot = Column(Integer, nullable=True)
+    shipping_transit_days = Column(SmallInteger, nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -330,7 +359,7 @@ class ProducerOrderWindow(Base):
             "end_time > start_time", name="producer_order_windows_time_check"
         ),
         CheckConstraint(
-            _check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
+            _check_in("fulfilment", WINDOW_FULFILMENTS),
             name="producer_order_windows_fulfilment_check",
         ),
         # MEH-4157: a pickup window may name a point, a delivery window a

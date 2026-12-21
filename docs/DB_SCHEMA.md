@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-94 tables, 1165 columns.
+94 tables, 1170 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -70,7 +70,7 @@
 | `producer_offers` | 11 | producers |
 | `producer_order_destinations` | 17 | producer_locations, producer_staff, producers |
 | `producer_order_feeds` | 4 | producers |
-| `producer_order_settings` | 17 | producers |
+| `producer_order_settings` | 21 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
 | `producer_posts` | 7 | producers |
@@ -96,7 +96,7 @@
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
-| `products` | 44 | catalog_connections, producers |
+| `products` | 45 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -1277,6 +1277,10 @@
 | `business_id_number` | `VARCHAR(9)` | yes |  |  | business |
 | `custom_requests` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `custom_lead_days` | `SMALLINT` | NOT NULL | server: `3`<br>app: `3` |  | business |
+| `shipping_enabled` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `shipping_fee_agorot` | `INTEGER` | yes |  |  | business |
+| `shipping_free_above_agorot` | `INTEGER` | yes |  |  | business |
+| `shipping_transit_days` | `SMALLINT` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -1288,6 +1292,8 @@
 - `producer_order_settings_horizon_check`: `horizon_days >= 14 AND horizon_days <= 60`
 - `producer_order_settings_lead_time_check`: `lead_time_hours >= 0 AND lead_time_hours <= 168`
 - `producer_order_settings_min_order_check`: `min_order_agorot IS NULL OR min_order_agorot >= 0`
+- `producer_order_settings_shipping_days_check`: `shipping_transit_days IS NULL OR (shipping_transit_days >= 1 AND shipping_transit_days <= 14)`
+- `producer_order_settings_shipping_money_check`: `(shipping_fee_agorot IS NULL OR shipping_fee_agorot >= 0) AND (shipping_free_above_agorot IS NULL OR shipping_free_above_agorot > 0)`
 - `producer_order_settings_slot_cap_check`: `auto_confirm_slot_cap IS NULL OR auto_confirm_slot_cap >= 1`
 - `producer_order_settings_slot_minutes_check`: `slot_minutes IN (30, 60, 120)`
 - `producer_order_settings_time_mode_check`: `time_mode IN ('slots', 'day')`
@@ -1996,7 +2002,7 @@
 - `product_orders_amounts_check`: `estimated_total_agorot >= 0 AND delivery_fee_agorot >= 0 AND (final_total_agorot IS NULL OR final_total_agorot >= 0)`
 - `product_orders_channel_check`: `channel IN ('qr', 'wa', 'ig', 'fb')`
 - `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
-- `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
+- `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery', 'shipping')`
 - `product_orders_handover_check`: `(handover_start IS NULL AND handover_end IS NULL) OR (handover_start IS NOT NULL AND handover_end > handover_start)`
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
@@ -2120,6 +2126,7 @@
 | `available_weekdays` | `SMALLINT` | yes |  |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
 | `lead_days` | `SMALLINT` | yes |  |  | business |
+| `ships` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
 | `is_draft` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |

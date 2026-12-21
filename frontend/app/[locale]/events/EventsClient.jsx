@@ -482,6 +482,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 // MEH-4605: the row holds the date chips too (MEH-3118), so
                 // «סינון לפי קטגוריה» named only half of it.
                 ariaLabel={t("chips_aria")}
+                data-chip-gate="dropZeroChips"
                 chips={gatedChips}
                 activeKeys={activeChipKeys}
                 onChipClick={onChipClick}
