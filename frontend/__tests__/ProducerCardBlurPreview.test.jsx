@@ -14,7 +14,8 @@ import ProducerCard from "@/components/ProducerCard";
  * not on sight.
  */
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
+const intl = vi.hoisted(() => ({ locale: "he" }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => intl.locale }));
 
 // next/image is the REAL component: the assertion is on the attribute it writes.
 const prefetch = vi.fn();
@@ -182,5 +183,18 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
     fireEvent.touchStart(links[0]);
     expect(prefetch).toHaveBeenCalledTimes(1);
     expect(prefetch.mock.calls[0][0]).toBe(links[0].getAttribute("href"));
+  });
+
+  it("on the English site the prefetched page is the /en page the link opens", () => {
+    prefetch.mockClear();
+    intl.locale = "en";
+    try {
+      render(<ProducerCard producer={producer([RAW])} />);
+      const link = screen.getAllByRole("link").find((a) => a.getAttribute("href")?.includes("/"));
+      fireEvent.focus(link);
+      expect(prefetch.mock.calls[0][0]).toBe(`/en${link.getAttribute("href")}`);
+    } finally {
+      intl.locale = "he";
+    }
   });
 });

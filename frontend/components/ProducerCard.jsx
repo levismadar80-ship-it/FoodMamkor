@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import Image from "next/image";
 import { Clock, HeartStraight } from "@phosphor-icons/react";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
@@ -486,10 +487,13 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     : orderLineLabel;
   const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
 
-  // REUSES: lib/use-intent-prefetch.js — the same three events, on the
-  // router this card already pushes with (handleRootClick), so the path is
-  // prefetched exactly as it is opened. Next dedupes a repeated prefetch.
-  const prefetchPage = () => router.prefetch(producerHref);
+  // REUSES: lib/use-intent-prefetch.js — the same three events. This router
+  // is next/navigation's, which adds no locale, so the path carries it the
+  // way the i18n Link does (prefix only off the default locale, "as-needed"):
+  // /en cards prefetch and open /en pages (MEH-4088 review). Next dedupes a
+  // repeated prefetch.
+  const localizedHref = locale === routing.defaultLocale ? producerHref : `/${locale}${producerHref}`;
+  const prefetchPage = () => router.prefetch(localizedHref);
   const intent = { onPointerEnter: prefetchPage, onTouchStart: prefetchPage, onFocus: prefetchPage };
 
   const handleRootClick = (e) => {
@@ -497,7 +501,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     if (onClick) {
       onClick(producer);
     } else {
-      router.push(producerHref);
+      router.push(localizedHref);
     }
   };
 
