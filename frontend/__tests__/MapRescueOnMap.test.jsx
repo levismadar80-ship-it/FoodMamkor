@@ -49,14 +49,14 @@ describe("bags on the map — pilot on", () => {
     expect(row.textContent).toContain("סל הפתעה");
     // The window is isolated LTR (LRI … PDI), so it cannot read backwards.
     expect(screen.getByTestId("map-rescue-row-window").textContent).toBe("איסוף היום ⁦19:00–21:00⁩");
-    expect(screen.getByTestId("map-rescue-row-price").textContent).toBe("15 ₪");
+    expect(screen.getByTestId("map-rescue-row-price").textContent).toBe("15\u00A0₪");
     expect(screen.queryByTestId("map-rescue-row-worth")).toBeNull();
   });
 
   it("a worth above the price is struck, and read aloud as worth and price", () => {
     showRow(producer(bag({ value_min_agorot: 4500 })));
-    expect(screen.getByTestId("map-rescue-row-worth").textContent).toBe("45 ₪");
-    expect(screen.getByTestId("map-rescue-row").textContent).toContain("שווי 45 ₪, משלמים 15 ₪");
+    expect(screen.getByTestId("map-rescue-row-worth").textContent).toBe("45\u00A0₪");
+    expect(screen.getByTestId("map-rescue-row").textContent).toContain("שווי 45\u00A0₪, משלמים 15\u00A0₪");
   });
 
   it("no bag today, no row", () => {

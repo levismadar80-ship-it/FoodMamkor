@@ -776,7 +776,7 @@ describe("ProducerCard — Phase B anatomy", () => {
         producer={{ ...minimalProducer, has_physical_location: false, offers_delivery: true, delivers: true, delivery_fee: 35 }}
       />,
     );
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 35₪");
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 35 ₪");
   });
 
   it("joins every service with « · », and «הזמנה במהמקור» gets its own green line", () => {
@@ -785,7 +785,7 @@ describe("ProducerCard — Phase B anatomy", () => {
         producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
       />,
     );
-    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29₪ · איסוף עצמי · חנות");
+    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29 ₪ · איסוף עצמי · חנות");
     const orders = screen.getByTestId("card-site-orders");
     expect(orders).toHaveTextContent("הזמנה במהמקור");
     expect(orders.className).toMatch(/text-primary/);
@@ -860,7 +860,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
   it("renders the fee amount when delivery_fee is a positive number", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 15 }} />);
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח: 15₪");
+    expect(row).toHaveTextContent("משלוח: 15 ₪");
   });
 
   it("renders 'free delivery' — not '0₪' — when delivery_fee is exactly 0", () => {
@@ -885,7 +885,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
       />,
     );
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח מ-20₪");
+    expect(row).toHaveTextContent("משלוח מ-20 ₪");
     expect(row).not.toHaveTextContent("25");
   });
 
@@ -921,7 +921,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
       />,
     );
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח לכל הארץ: 30₪");
+    expect(row).toHaveTextContent("משלוח לכל הארץ: 30 ₪");
     expect(row).not.toHaveTextContent("חינם");
   });
 
@@ -1238,7 +1238,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
   it("shows only «חינם מעל 150₪» when there is also a fee, and drops the chip", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: freeOffer }} />);
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח חינם מעל 150₪");
+    expect(row).toHaveTextContent("משלוח חינם מעל 150 ₪");
     expect(row).not.toHaveTextContent("20₪");
     expect(row).not.toHaveTextContent("·");
     expect(screen.queryByTestId("offer-chip")).not.toBeInTheDocument();
@@ -1246,7 +1246,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
 
   it("shows «חינם מעל 150₪» when no fee is stated", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: null, active_offer: freeOffer }} />);
-    expect(screen.getByTestId("card-free-above")).toHaveTextContent(/^חינם מעל 150₪$/);
+    expect(screen.getByTestId("card-free-above")).toHaveTextContent(/^חינם מעל 150 ₪$/);
     expect(screen.queryByTestId("offer-chip")).not.toBeInTheDocument();
   });
 
@@ -1255,14 +1255,14 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
     // MEH-4222: visible again — the shared line has no truck to stand for it.
     const row = screen.getByTestId("card-delivery-fee");
     expect(row.querySelector(".sr-only")).toBeNull();
-    expect(row).toHaveTextContent(/^משלוח חינם מעל 150₪$/);
+    expect(row).toHaveTextContent(/^משלוח חינם מעל 150 ₪$/);
     expect(screen.getByTestId("card-free-above")).not.toHaveTextContent("משלוח");
   });
 
   // MEH-4222 review: «חינם» wins over the nationwide wording.
   it("a nationwide shipper keeps its free-above threshold", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 30, active_offer: freeOffer }} />);
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150₪$/);
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150 ₪$/);
   });
 
   it("a nationwide shipper with a free delivery says «משלוח חינם»", () => {
@@ -1272,7 +1272,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
 
   it("still states the fee when there is no threshold", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: null }} />);
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 20₪");
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 20 ₪");
     expect(screen.queryByTestId("card-free-above")).not.toBeInTheDocument();
   });
 

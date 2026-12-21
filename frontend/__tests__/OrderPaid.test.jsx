@@ -80,7 +80,7 @@ describe("the order card", () => {
     open.mockRestore();
     expect(href).toContain("https://wa.me/972501234567?text=");
     expect(href).toContain("שלום דנה לוי");
-    expect(href).toContain("56 ₪");
+    expect(href).toContain("56\u00A0₪");
   });
 
   it("marking sends paid: true and shows the server's order", async () => {
@@ -142,7 +142,7 @@ describe("the order card", () => {
     wrap(<OrdersBoard orders={[owed()]} onChanged={vi.fn()} payLink={LINK} />);
     const text = reminder();
     expect(text).toContain(`\n${LINK}\n`);
-    expect(text).toContain("56 ₪");
+    expect(text).toContain("56\u00A0₪");
     expect(text).not.toContain("בדרך שסיכמנו");
   });
 

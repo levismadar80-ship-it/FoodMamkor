@@ -276,7 +276,7 @@ describe("the buyer side", () => {
 
   it("the bag row says «שווי 45 ₪, משלמים 15 ₪» to a screen reader", () => {
     wrap(<BagRow offer={offer} />);
-    expect(screen.getByTestId("rescue-row-worth-sr").textContent).toBe("שווי 45 ₪, משלמים 15 ₪");
+    expect(screen.getByTestId("rescue-row-worth-sr").textContent).toBe("שווי 45\u00A0₪, משלמים 15\u00A0₪");
   });
 
   it("the bag row reads no worth when the business gave none", () => {

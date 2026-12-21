@@ -120,7 +120,7 @@ describe("«נגמר» in «מה להכין»", () => {
     const href = decodeURIComponent(tell[0].getAttribute("href"));
     expect(href).toContain("https://wa.me/972501234567");
     expect(href).toContain("שלום דנה, מצטערים, המלאי של חלה נגמר, ולכן הסרנו את המוצר מההזמנה שלכם ל");
-    expect(href).toContain("הסכום החדש לתשלום: 90 ₪");
+    expect(href).toContain("הסכום החדש לתשלום: 90\u00A0₪");
     expect(onChanged).toHaveBeenCalledTimes(5);
     fireEvent.click(screen.getByTestId("sold-out-close"));
     expect(screen.queryByTestId("sold-out-result")).toBeNull();
