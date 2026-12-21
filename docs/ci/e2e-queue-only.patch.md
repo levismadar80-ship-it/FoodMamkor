@@ -1,6 +1,6 @@
 # e2e-queue-only — the full E2E runs once, in the merge queue; label and body runs wait instead of holding a runner (Sapir 21/12)
 
-State: **pending** (prepared 21/12 on `feature/meh-4440-e2e-queue-only`; the Chrome keeper commits the two workflow files to that branch).
+State: **applied** (21/12, committed on `feature/meh-4440-e2e-queue-only` by the thread, Sapir's card of 21/12).
 
 ## Why
 The repo is public, so `e2e.yml` ran in public mode: every push to a PR that touched `frontend/` or `backend/` ran 4 Playwright shards, and the Mergify batch then ran the suite again (rule 40). A label, unlabel or body edit started a `pr-checks.yml` run in its own concurrency lane whose Paths filter job held a runner up to 35 minutes waiting for the code run of the same commit (MEH-4226). About 88 runs were queued on the morning of 21/12. Sapir approved (21/12): run the heavy E2E only in the merge queue, and a new push cancels the previous run of the same PR.
