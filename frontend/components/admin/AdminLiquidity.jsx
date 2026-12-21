@@ -8,7 +8,8 @@
  * Does NOT: count. Numbers come from `GET /admin/analytics/liquidity`
  *           (backend/app/services/admin_liquidity.py), which reuses the
  *           owner dashboard's counting rules.
- * History:  MEH-4553 (creation).
+ * History:  MEH-4553 (creation). 20/12, refs MEH-2109: the week before is
+ *           named under each number instead of in brackets.
  */
 "use client";
 
@@ -21,9 +22,13 @@ import Heading from "@/components/ui/Heading";
 
 /** @param {{ now: number, prev: number }} props */
 function Pair({ now, prev }) {
+  // Refs MEH-2109 (20/12): «13 (12)» did not say what the brackets were.
+  // The week before now sits under the number, named.
+  const t = useTranslations("admin.analytics");
   return (
     <span>
-      {now} <span className="text-fg-muted">({prev})</span>
+      {now}{" "}
+      <span className="block text-xs font-normal text-fg-muted">{t("liquidity_prev", { count: prev })}</span>
     </span>
   );
 }

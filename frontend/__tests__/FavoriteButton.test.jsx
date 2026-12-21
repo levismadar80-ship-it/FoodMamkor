@@ -177,6 +177,19 @@ describe("FavoriteButton", () => {
     expect(btn.textContent).toContain("שמור");
   });
 
+  // Sapir 20/12: the /map picked card's heart is a plain round action button,
+  // not the photo-overlay face, and keeps the gallery variant's name and state.
+  it("action variant: plain round button, icon only, named and unpressed", () => {
+    mockUser.current = { id: 1, name: "Test" };
+    render(<FavoriteButton producerId={1} variant="action" />);
+    const btn = screen.getByRole("button", { name: "הוסף למועדפים" });
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    expect(btn.className).toContain("bg-green-50");
+    expect(btn.className).toContain("w-11");
+    expect(btn.textContent).toBe("");
+    expect(screen.getAllByTestId("heart-icon").length).toBeGreaterThan(0);
+  });
+
   it("shows correct aria-label for unfavorited state (all variants)", () => {
     mockUser.current = { id: 1, name: "Test" };
     const { rerender } = render(<FavoriteButton producerId={1} />);
