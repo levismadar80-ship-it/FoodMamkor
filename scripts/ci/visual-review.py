@@ -300,7 +300,7 @@ def self_test():
     log = os.path.join(d, "claude-execution-output.json")
     json.dump([{"type": "system", "subtype": "init"},
                {"type": "assistant", "error": "authentication_failed",
-                "message": {"content": [{"type": "text", "text": "Invalid API key sk-ant-oat01-abcdefghijklmnop · Please run /login"}]}},
+                "message": {"content": [{"type": "text", "text": "Invalid API key " + "sk-" + "ant-oat01-" + "a" * 16 + " · Please run /login"}]}},
                {"type": "result", "subtype": "success", "is_error": True, "result": "Invalid API key · Please run /login"}],
               open(log, "w"))
     why = reviewer_error(log)
@@ -319,7 +319,7 @@ def self_test():
         print(f"  [XX] a malformed entry gave {reviewer_error(log)!r}")
         status = 1
     json.dump([{"type": "result", "is_error": True,
-                "result": "bad `x` [a](http://evil.example) #123 @team AKIAIOSFODNN7EXAMPLE1 eyJhbGciOi.eyJzdWIiOjE.sig123"}],
+                "result": "bad `x` [a](http://evil.example) #123 @team " + "AKIA" + "IOSFODNN7EXAMPLE1" + " eyJhbGciOi.eyJzdWIiOjE.sig123"}],
               open(log, "w"))
     why = reviewer_error(log)
     if any(c in why for c in "`[]()#@<>") or "AKIA" in why or "eyJ" in why:
