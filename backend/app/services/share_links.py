@@ -34,13 +34,14 @@ import re
 import secrets
 import string
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models.share_links import SHARE_LINK_SCOPES, ShareLink
 from app.utils.clock import utc_now
+from app.models.utc_datetime import as_utc
 
 CODE_LENGTH = 12
 _ALPHABET = string.ascii_letters + string.digits
@@ -86,7 +87,7 @@ def mint_share_code(
             created_by=created_by,
         )
     )
-    return code, expires_at.replace(tzinfo=timezone.utc)
+    return code, as_utc(expires_at)
 
 
 def revoke_share_codes(db: Session, *, producer_id: UUID, scope: str) -> int:

@@ -27,6 +27,7 @@ from app.services.group_buy_pickup_place import place_line
 from app.services.group_buy_pickup_text import is_delivery_only, pickup_lines
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, utc_now
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,7 @@ logger = logging.getLogger(__name__)
 def _until_end_of_tomorrow(now: datetime) -> datetime:
     """Naive UTC for the end of tomorrow on the Israel clock: a 17:00 run
     covers tomorrow's pickups, and any later today it has not mailed yet."""
-    local = now.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
+    local = as_utc(now).astimezone(ISRAEL_TZ)
     end_local = datetime.combine(local.date() + timedelta(days=2), time(0), ISRAEL_TZ)
     return end_local.astimezone(timezone.utc)
 
