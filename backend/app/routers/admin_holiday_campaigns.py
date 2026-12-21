@@ -10,7 +10,7 @@ History:  MEH-4210 (creation, 04/12/2026)
 """
 
 from typing import Any
-from datetime import datetime, timezone
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -32,13 +32,6 @@ from app.services.holiday_campaigns import audience_counts, in_rest_window
 from app.utils.clock import utc_now
 
 router = APIRouter(prefix="/admin/holiday-campaigns", tags=["admin-holiday-campaigns"])
-
-
-def _campaign_naive_utc(value: datetime) -> datetime:
-    # MEH-4443 C3: aware UTC now; a naive value is taken as UTC.
-    if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
 
 
 def _get(db: Session, campaign_id: UUID) -> HolidayCampaign:
@@ -102,7 +95,7 @@ def create_campaign(
     db: Session = Depends(get_db),
 ) -> HolidayCampaign:
     data = body.model_dump()
-    data["send_at"] = _campaign_naive_utc(body.send_at)
+    data["send_at"] = as_utc(body.send_at)
     campaign = HolidayCampaign(**data, status="draft")
     db.add(campaign)
     db.commit()
@@ -129,7 +122,7 @@ def update_campaign(
         )
     for key, value in body.model_dump().items():
         setattr(campaign, key, value)
-    campaign.send_at = _campaign_naive_utc(body.send_at)  # type: ignore[assignment]
+    campaign.send_at = as_utc(body.send_at)  # type: ignore[assignment]
     db.commit()
     db.refresh(campaign)
     return campaign

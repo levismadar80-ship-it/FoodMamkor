@@ -16,7 +16,7 @@ History:  MEH-3618 (creation)
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -26,6 +26,7 @@ from app.models.models import Product
 from app.services.product_order_slots import israel_weekday
 from app.utils.clock import ISRAEL_TZ
 from app.utils.weekdays import is_open
+from app.models.utc_datetime import as_utc
 
 
 def day_closed_detail(name: str) -> str:
@@ -35,7 +36,7 @@ def day_closed_detail(name: str) -> str:
 
 def slot_weekday(start: datetime) -> int:
     """The Israel-clock day of a slot start (naive UTC or aware)."""
-    aware = start if start.tzinfo is not None else start.replace(tzinfo=UTC)
+    aware = as_utc(start)
     return israel_weekday(aware.astimezone(ISRAEL_TZ).date())
 
 

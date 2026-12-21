@@ -18,7 +18,7 @@ History:  MEH-2644 (creation, chunk 1/4 of the rescue-bags pilot)
 """
 
 from datetime import date as date_type
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -38,6 +38,7 @@ from app.schemas.schemas import (
     reject_emoji,
 )
 from app.services.sanitization import sanitize_text
+from app.models.utc_datetime import as_utc
 
 # The wire-level status vocabularies. Spelled as Literals rather than built
 # from the model tuples because Pydantic needs them at class-definition time,
@@ -53,22 +54,11 @@ RescueReason = Literal["cancelled_order", "leftover", "made_extra"]
 # as "2026-11-05T16:00:00" — no zone — which the generated
 # `zod.iso.datetime({offset: true})` rejects (so /rescue showed no bags at
 # all) and which `new Date()` reads as Israel local time (two hours early).
-def _as_utc(value: datetime) -> datetime:
-    """Output side: a naive value is UTC; say so, so the JSON carries `Z`."""
-    if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
-
-
-def _to_naive_utc(value: datetime) -> datetime:
-    """Input side: whatever offset the caller wrote, store the UTC instant in
-    the column. MEH-4443 C3: aware UTC now, a naive value taken as UTC, so it
-    compares with `utc_now()` and with every stored instant."""
-    return _as_utc(value)
-
-
-UtcDatetimeOut = Annotated[datetime, AfterValidator(_as_utc)]
-UtcDatetimeIn = Annotated[datetime, AfterValidator(_to_naive_utc)]
+# Output: a naive value is UTC, so the JSON carries `Z`. Input: whatever
+# offset the caller wrote, the UTC instant (MEH-4443 C3). One owner for both,
+# app.models.utc_datetime.as_utc (MEH-3531 step 5).
+UtcDatetimeOut = Annotated[datetime, AfterValidator(as_utc)]
+UtcDatetimeIn = Annotated[datetime, AfterValidator(as_utc)]
 
 
 RescueOrderStatus = Literal["reserved", "handed", "no_show", "cancelled"]
