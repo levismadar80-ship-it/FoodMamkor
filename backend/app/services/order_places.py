@@ -239,6 +239,9 @@ def order_place(
 
 
 NO_PLACE: tuple[str, str] = ("", "")
+# MEH-4293: the parcel fulfilment (product_order_shipping.SHIPPING; not imported
+# from there, to keep this module free of the slot helpers it feeds).
+SHIPPING = "shipping"
 
 
 def place_key(location_id: Any, zone_name: Any) -> tuple[str, str]:
@@ -255,7 +258,9 @@ class SlotLoad:
     MEH-4180, or two places at one hour) counts at every place of that kind
     at its hour, so the cap is never passed; a delivery with no zone does not
     fill a pickup point. A slot with no place counts every order of its hour,
-    as before MEH-4196."""
+    as before MEH-4196. A parcel (MEH-4293, fulfilment «shipping») has no
+    handover hour: parcels count only against parcels of the same dispatch
+    day, never against a pickup or delivery slot that starts at 08:00 too."""
 
     def __init__(self, rows: Any) -> None:
         self._at: dict[tuple[datetime, str, tuple[str, str]], int] = defaultdict(int)
@@ -263,9 +268,14 @@ class SlotLoad:
         for start, fulfilment, location_id, zone_name, count in rows:
             key = (start, fulfilment, place_key(location_id, zone_name))
             self._at[key] += int(count)
-            self._hour[start] += int(count)
+            if fulfilment != SHIPPING:
+                self._hour[start] += int(count)
 
     def taken(self, start: datetime, fulfilment: str, place: tuple[str, str]) -> int:
+        if fulfilment == SHIPPING:
+            return sum(
+                n for (s, f, _), n in self._at.items() if s == start and f == SHIPPING
+            )
         if place == NO_PLACE:
             return self._hour[start]
         return (

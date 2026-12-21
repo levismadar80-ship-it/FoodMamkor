@@ -94,7 +94,13 @@ REVIEW_REQUEST_AFTER = timedelta(hours=24)
 
 _WA_PARAM_MAX_LEN = 200
 _DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
-_FULFILMENT = {"pickup": "איסוף", "delivery": "משלוח"}
+_FULFILMENT = {
+    "pickup": "איסוף",
+    "delivery": "משלוח",
+    "shipping": "משלוח לכל הארץ",  # MEH-4293 stage 0
+}
+# MEH-4293: a parcel has no hand-over hour; its slot is the day it leaves.
+SHIPPING_DAY = "(יום יציאת החבילה)"
 # MEH-4337: a pickup names where (Sapir 05/12: «למה אין כתובת?»). The
 # approved WhatsApp templates carry it in their «אופן קבלה» parameter; the
 # emails in a line of their own. As public as the business made it: the city
@@ -342,6 +348,8 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         if (
             isinstance(slot_start, datetime)
             and slot_start - now >= DAY_BEFORE_MIN_NOTICE
+            # MEH-4293: nobody comes to a parcel; there is no «מחר».
+            and not _shipping(order)
         ):
             _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
     elif to_status == "ready":
@@ -492,8 +500,14 @@ def _coordinating(order: ProductOrder) -> bool:
     return bool(order.time_coordinated) and order.handover_start is None
 
 
+def _shipping(order: ProductOrder) -> bool:
+    return str(order.fulfilment) == "shipping"
+
+
 def _hours_text(order: ProductOrder) -> str:
     """«HH:MM–HH:MM» for an email, or «השעה בתיאום» while it is open."""
+    if _shipping(order):
+        return SHIPPING_DAY
     if _coordinating(order):
         return COORDINATED_HOURS
     return f"{_hhmm(_starts(order))}–{_hhmm(_ends(order))}"
@@ -503,6 +517,8 @@ def _when_day(order: ProductOrder) -> str:
     """The day for a WhatsApp template. Its hours are fixed fields, so while
     the hour is open the day says so and the fields carry the day's span."""
     day = _day(order.slot_start)
+    if _shipping(order):
+        return f"{day} {SHIPPING_DAY}"
     return f"{day} ({COORDINATED_HOURS})" if _coordinating(order) else day
 
 
