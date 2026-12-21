@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "user_city";
 const EVENT_NAME = "mehamakor:city-changed";
@@ -13,17 +13,23 @@ export const USER_CITY_CHANGED_EVENT = EVENT_NAME;
 
 function read() {
   try {
-    // eslint-disable-next-line no-restricted-syntax -- the one reader for this key; its callers are listed in __tests__/SavedCityConsumersGuard.test.js
+    // eslint-disable-next-line no-restricted-syntax -- the one reader for this key; structural/saved-city-render holds its callers
     return localStorage.getItem(STORAGE_KEY) || null;
   } catch {
     return null;
   }
 }
 
-/** Current localStorage user_city (or null). Non-hook reader for callers
- *  outside a component (e.g. the auth-context write-back listener). */
+/** A city picked while storage is blocked (private mode), for this page load.
+ *  @type {{ city: string | null } | null} */
+let held = null;
+
+/** The saved city right now (or null). Call it where something HAPPENS: a tap
+ *  handler, an event listener. Never while rendering: the server drew the page
+ *  without it, so whatever it paints moves after the load (MEH-3857).
+ *  structural/saved-city-render reports a call made while rendering. */
 export function readUserCity() {
-  return read();
+  return held ? held.city : read();
 }
 
 /**
@@ -36,7 +42,7 @@ export function readUserCity() {
 export function seedCityFromProfile(profileCity) {
   if (!profileCity) return;
   try {
-    // eslint-disable-next-line no-restricted-syntax -- the one reader for this key; its callers are listed in __tests__/SavedCityConsumersGuard.test.js
+    // eslint-disable-next-line no-restricted-syntax -- the one reader for this key; structural/saved-city-render holds its callers
     if (localStorage.getItem(STORAGE_KEY)) return; // localStorage wins
     localStorage.setItem(STORAGE_KEY, profileCity);
   } catch {
@@ -50,7 +56,9 @@ function subscribeCity(onChange) {
   // MEH-1269: named handlers, so the cleanup removes what it added.
   /** @param {StorageEvent} e */
   const onStorage = (e) => {
-    if (e.key === STORAGE_KEY) onChange();
+    if (e.key !== STORAGE_KEY) return;
+    held = null; // another tab could write, so storage is the truth again
+    onChange();
   };
   window.addEventListener(EVENT_NAME, onChange);
   window.addEventListener("storage", onStorage);
@@ -60,14 +68,10 @@ function subscribeCity(onChange) {
   };
 }
 
+/** Save or clear the city. Returns no city on purpose (MEH-3531): a component
+ *  reads it with readUserCity() when she taps, so painting it after the load
+ *  is not the default. */
 export function useUserCity() {
-  // MEH-4467: a store (null on the server and while hydrating), not state
-  // copied in by an effect. `override` keeps a choice made here when storage
-  // is blocked (private mode), as the state version did.
-  const stored = useSyncExternalStore(subscribeCity, read, () => null);
-  const [override, setCityState] = useState(/** @type {{ city: string | null } | null} */ (null));
-  const city = override ? override.city : stored;
-
   const setCity = useCallback((newCity) => {
     try {
       if (newCity) {
@@ -76,12 +80,20 @@ export function useUserCity() {
         localStorage.removeItem(STORAGE_KEY);
       }
     } catch {}
-    // Storage took it → follow storage; blocked → hold the choice locally.
-    setCityState(read() === (newCity || null) ? null : { city: newCity || null });
+    // Storage took it → follow storage; blocked → hold the choice in memory.
+    held = read() === (newCity || null) ? null : { city: newCity || null };
     window.dispatchEvent(new CustomEvent(EVENT_NAME));
   }, []);
 
   const clearCity = useCallback(() => setCity(null), [setCity]);
 
-  return { city, setCity, clearCity };
+  return { setCity, clearCity };
+}
+
+/** The saved city as a render value: null on the server and while hydrating,
+ *  then the city. Everything it paints appears after the load, so each import
+ *  needs an eslint-disable for structural/saved-city-render that says why
+ *  nothing moves. */
+export function useUserCityInRender() {
+  return useSyncExternalStore(subscribeCity, readUserCity, () => null);
 }
