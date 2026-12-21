@@ -36,23 +36,11 @@ line below is house policy and not Anthropic's recommendation, it says so.
 
 ## Keep the prompt cache (MEH-4695, Sapir 16/12/2026)
 
-Every request re-sends the whole conversation, and the API reuses only an
-unchanged prefix. Each model has its own cache, so switching the session's
-model re-reads the whole conversation uncached (code.claude.com/docs/en/prompt-caching).
-
-- **Pick the session's model at the start and keep it.** Do not `/model` in
-  the middle of a task. On Opus 5.5 and Sonnet 5.5 a change of effort keeps
-  the cache, so raising the effort (the table above) costs nothing extra.
-- **Escalate to Fable as a subagent, never by switching the session.** The
-  Agent tool with `model: fable`, given only the question and the files it
-  needs (the same narrow brief as testing.md «RED-tier PRs»). A subagent has
-  its own cache and leaves the session's cache intact.
-- **The advisor tool** (`advisorModel`, code.claude.com/docs/en/advisor) lets
-  the session consult a stronger model at decision points without a switch,
-  and toggling it keeps the cache. It is set in `.claude/settings.json`, which
-  is Sapir's to change: `docs/ci/advisor-security-guidance.patch.md`.
-- **Compact at a break between tasks**, not mid-task: a compaction rebuilds
-  the cache once.
+A model switch re-reads the whole conversation uncached; an effort change on
+Opus/Sonnet 5.5 does not (code.claude.com/docs/en/prompt-caching). So keep the
+session's model, escalate to Fable as a subagent (Agent tool, `model: fable`,
+a narrow brief), and compact only between tasks. The advisor tool
+(`advisorModel`) waits for Sapir: `docs/ci/advisor-security-guidance.patch.md`.
 
 ## How to set it
 
