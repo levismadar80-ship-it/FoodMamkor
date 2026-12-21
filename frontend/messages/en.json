@@ -9354,7 +9354,17 @@
         "publish": "{count, plural, one {Publish one product} other {Publish # products}}",
         "failed": "We couldn't read the menu. Try a straighter, sharper photo, or add products by hand.",
         "cap": "Up to 100 products per page. Choose which ones to publish.",
-        "sections_hint": "Menu headings will be saved as groups."
+        "sections_hint": "Menu headings will be saved as groups.",
+        "merged": "{count, plural, one {One product appeared more than once, and we added it once.} other {# products appeared more than once, and we added each one once.}}",
+        "partial": "Some files couldn't be read. You can publish what we found, then upload all the files again. A product already published won't be added twice.",
+        "capped": "We read only the first 20 files. You can upload the rest after publishing.",
+        "diet_found": "Diet labels written on the menu. Tick the ones that are true for this product.",
+        "wolt_button": "Import from Wolt",
+        "wolt_title": "Have a store on Wolt?",
+        "wolt_how": "Open your store in the Wolt app, scroll from top to bottom and take screenshots. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
+        "wolt_pick": "Choose screenshots",
+        "wolt_photos": "We don't copy photos from the screenshots. If the photos are yours, you can upload the original files to each product after publishing.",
+        "wolt_prices": "These are the prices as they appear on Wolt. You can keep them or change any price before publishing."
       },
       "catalog_sync": {
         "button": "Import from a sheet",
