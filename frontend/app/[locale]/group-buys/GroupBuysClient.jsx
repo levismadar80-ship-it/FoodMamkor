@@ -282,6 +282,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         <div className="pt-3 mb-3">
           <ChipScrollRow
             variant="toggle"
+            data-chip-gate="dropZeroChips"
             chips={dropZeroChips({
               chips: [
                 { key: "open", label: t("status_open") },

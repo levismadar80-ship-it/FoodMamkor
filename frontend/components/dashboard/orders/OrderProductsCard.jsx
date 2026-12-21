@@ -100,6 +100,7 @@ function ProductSummary({ product }) {
     !product.in_stock && t("chip_sold_out"),
     typeof product.daily_limit === "number" && t("chip_limit", { n: product.daily_limit }),
     typeof product.lead_days === "number" && t("lead_option", { n: product.lead_days }),
+    product.ships && t("chip_ships"), // MEH-4293
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return <p className="text-xs text-fg-muted" data-testid="order-product-summary">{parts.join(" · ")}</p>;
@@ -115,7 +116,7 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
   const t = useTranslations("dashboard.producer.orders");
   const tMenu = useTranslations("account.menu"); // «הגדרות», one key for the word (messages-hygiene)
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null }} */ ({}));
-  const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
+  const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, ships?: boolean, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
     setState({ busy: true });
     try {
       onSaved(await saveProductOrdering(product, change));
@@ -176,6 +177,11 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
           <DailyLimits product={product} busy={Boolean(state.busy)} save={save} />
           {/* MEH-3932: how many days ahead this product must be ordered. */}
           <LeadDaysField id={`lead-${key}`} value={product.lead_days} busy={Boolean(state.busy)} onSave={(days) => save({ lead_days: days })} />
+          {/* MEH-4293: may go in a «משלוח לכל הארץ» parcel (never with alcohol). */}
+          {!product.contains_alcohol && (
+            <SwitchLine id={`ships-${key}`} label={t("products.ships")} checked={Boolean(product.ships)}
+              busy={Boolean(state.busy)} onChange={(on) => save({ ships: on })} />
+          )}
         </div>
       </details>
       {(state.error || error) && <InlineMessage tone="error">{state.error || error}</InlineMessage>}

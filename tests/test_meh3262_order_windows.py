@@ -18,7 +18,7 @@ import pytest
 
 from app.models.models import Producer, Product
 from app.models.product_orders import (
-    PRODUCT_ORDER_FULFILMENTS,
+    WINDOW_FULFILMENTS,
     PRODUCT_ORDER_MAX_LEAD_HOURS,
     PRODUCT_ORDER_MAX_WINDOWS,
     PRODUCT_ORDER_SLOT_MINUTES,
@@ -258,7 +258,8 @@ def test_night_slots_are_marked_as_not_for_alcohol():
 def test_the_revision_checks_match_the_model_constants():
     source = REVISION.read_text(encoding="utf-8")
     minutes = ", ".join(str(m) for m in PRODUCT_ORDER_SLOT_MINUTES)
-    fulfilments = ", ".join(f"'{f}'" for f in PRODUCT_ORDER_FULFILMENTS)
+    # MEH-4293: a window is pickup or delivery; «shipping» has no window.
+    fulfilments = ", ".join(f"'{f}'" for f in WINDOW_FULFILMENTS)
     for literal in (
         f"slot_minutes IN ({minutes})",
         f"lead_time_hours <= {PRODUCT_ORDER_MAX_LEAD_HOURS}",
