@@ -882,7 +882,7 @@
     "active_order": {
       "label": "Active order",
       "details": "Details",
-      "many": "{count} active orders",
+      "many": "{count, plural, one {# active order} other {# active orders}}",
       "all": "All orders"
     },
     "favorites_strip": {

@@ -882,7 +882,7 @@
     "active_order": {
       "label": "הזמנה פעילה",
       "details": "לפרטים",
-      "many": "{count} הזמנות פעילות",
+      "many": "{count, plural, one {הזמנה פעילה אחת} two {שתי הזמנות פעילות} other {# הזמנות פעילות}}",
       "all": "לכל ההזמנות"
     },
     "favorites_strip": {
