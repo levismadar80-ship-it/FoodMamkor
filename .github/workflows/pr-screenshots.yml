@@ -92,7 +92,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
-          claude_args: '--model sonnet --max-turns 1 --tools ""'
+          claude_args: '--model sonnet --max-turns 1 --tools Read --disallowed-tools Read'
           prompt: 'Reply with exactly OK. Do not use any tools.'
       - name: Report only a fixed failure category
         if: always()

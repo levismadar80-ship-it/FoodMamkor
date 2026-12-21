@@ -37,7 +37,7 @@ def classify(messages):
     for event in reversed(errors):
         # Ignore identifiers, duration and cost when looking for HTTP status codes.
         fields = {k: event[k] for k in ("result", "error", "errors", "status", "status_code",
-                  "error_status", "apiErrorStatus", "message", "subtype") if k in event}
+                  "error_status", "api_error_status", "apiErrorStatus", "message", "subtype") if k in event}
         text = json.dumps(fields, ensure_ascii=False)
         for reason, pattern in REASONS:
             if re.search(pattern, text, re.I):
@@ -48,6 +48,7 @@ def classify(messages):
 def self_test():
     assert classify([{"type": "assistant", "error": "authentication_failed"}]) == "authentication"
     assert classify([{"type": "system", "subtype": "api_retry", "error_status": 429}]) == "usage limit"
+    assert classify([{"type": "system", "subtype": "api_retry", "api_error_status": 503}]) == "service unavailable"
     assert classify([{"type": "user", "message": "401"}]) == "no SDK error details"
     assert classify([{"type": "result", "is_error": True, "result": "secret-14012"}]) == "unclassified SDK error"
     assert classify({}) == "invalid diagnostic format"
