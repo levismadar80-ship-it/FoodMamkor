@@ -5784,8 +5784,8 @@
       "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
     },
     "compare": {
-      "eyebrow": "Already on Instagram?",
-      "heading": "An Instagram page or a WhatsApp group, next to a page on Mehamakor",
+      "eyebrow": "Already have Instagram or a WhatsApp group?",
+      "heading": "What a page on Mehamakor adds to Instagram and WhatsApp",
       "col_social": "Instagram or WhatsApp",
       "col_page": "A page on Mehamakor",
       "rows": {
@@ -5796,13 +5796,13 @@
         },
         "prices": {
           "topic": "Where customers see what you sell and for how much",
-          "social": "In posts and stories that disappear after a day",
-          "page": "What you offer, with prices, always in one place"
+          "social": "In posts, and in stories that disappear after a day",
+          "page": "Everything you offer, with prices, in one place"
         },
         "hours": {
           "topic": "When you're open and where",
           "social": "Customers ask you in a message",
-          "page": "Hours, area and delivery areas are on the page"
+          "page": "Hours, location and delivery areas are on the page"
         },
         "orders": {
           "topic": "How customers order",
@@ -5816,11 +5816,11 @@
         },
         "open": {
           "topic": "Who can see it",
-          "social": "They need to follow you or join the group",
+          "social": "A group has to be joined, and on Instagram people usually follow you first",
           "page": "Anyone can open the page, no app and no sign-up"
         }
       },
-      "note": "You don't have to choose: the button on your page goes straight to your WhatsApp."
+      "note": "You don't have to choose. Put the page's link in your Instagram bio, and the contact button on the page opens a chat with you on WhatsApp, by phone or on another channel you pick."
     }
   },
   "about_business": {
