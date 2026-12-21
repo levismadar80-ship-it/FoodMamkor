@@ -102,7 +102,7 @@ describe("SearchProductRow", () => {
     expect(storedCart(FARM).picks).toEqual({ [card().id]: 2 });
     expect(screen.getByTestId("order-qty").textContent).toBe("2");
     fireEvent.click(screen.getByRole("button", { name: "אחד פחות: גבינת עיזים רכה" }));
-    fireEvent.click(screen.getByRole("button", { name: "הסרה: גבינת עיזים רכה" }));
+    fireEvent.click(screen.getByRole("button", { name: "הסרה מהעגלה: גבינת עיזים רכה" }));
     expect(storedCart(FARM)?.picks ?? {}).toEqual({}); // the last one out clears the saved cart
     expect(screen.getByTestId("order-add")).toBeTruthy();
     expect(showToast.success).not.toHaveBeenCalled();

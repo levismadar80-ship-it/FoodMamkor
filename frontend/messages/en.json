@@ -1417,7 +1417,7 @@
         "add": "Add",
         "add_one": "One more: {name}",
         "remove_one": "One less: {name}",
-        "remove_last": "Remove: {name}",
+        "remove_last": "Remove from cart: {name}",
         "sold_out": "Sold out for now",
         "estimate": "About {price} ₪ · the final price is set on weighing",
         "estimate_range": "Up to {price} ₪ · the final price is set when the business confirms",

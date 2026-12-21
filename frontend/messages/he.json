@@ -1417,7 +1417,7 @@
         "add": "הוספה",
         "add_one": "עוד אחד: {name}",
         "remove_one": "אחד פחות: {name}",
-        "remove_last": "הסרה: {name}",
+        "remove_last": "הסרה מהעגלה: {name}",
         "sold_out": "אזל כרגע",
         "estimate": "בערך {price} ₪ · המחיר הסופי נקבע בשקילה",
         "estimate_range": "עד {price} ₪ · המחיר הסופי ייקבע כשבית העסק יאשר",
