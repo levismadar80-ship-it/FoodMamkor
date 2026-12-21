@@ -33,12 +33,16 @@ from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 
 Fulfilment = Literal["pickup", "delivery"]
+# MEH-4293 stage 0: an order (not a window, not a custom request) may also be
+# «משלוח לכל הארץ». Its slot is a dispatch day (product_order_shipping).
+OrderFulfilment = Literal["pickup", "delivery", "shipping"]
 
 TOO_MANY_LINES_DETAIL = f"אפשר להזמין עד {PRODUCT_ORDER_MAX_LINES} מוצרים בהזמנה אחת"
 DUPLICATE_PRODUCT_DETAIL = "אותו מוצר מופיע פעמיים בהזמנה"
 NAME_DETAIL = "צריך למלא שם"
 DELIVERY_NEEDS_ADDRESS_DETAIL = "למשלוח צריך למלא עיר וכתובת"
 DELIVERY_NEEDS_CITY_DETAIL = "למשלוח צריך לבחור עיר"
+SHIPPING_NO_REPEAT_DETAIL = "משלוח לכל הארץ אי אפשר להזמין כל שבוע"
 PROPOSAL_EMPTY_DETAIL = "צריך להציע מועד אחר או סכום אחר"
 NOTE_DETAIL = "צריך לכתוב הסבר קצר"
 
@@ -117,7 +121,7 @@ class OrderCreateIn(BaseModel):
     items: list[OrderLineIn] = Field(
         ..., min_length=1, max_length=PRODUCT_ORDER_MAX_LINES
     )
-    fulfilment: Fulfilment
+    fulfilment: OrderFulfilment
     slot_start: datetime
     customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
     phone: str = Field(..., min_length=9, max_length=20)
@@ -184,10 +188,13 @@ class OrderCreateIn(BaseModel):
     @model_validator(mode="after")
     def _whole_order(self) -> "OrderCreateIn":
         _no_twin_lines(self.items)
-        if self.fulfilment == "delivery" and not (
+        # MEH-4293: a parcel needs the same city and address as a delivery.
+        if self.fulfilment in ("delivery", "shipping") and not (
             self.delivery_city and self.delivery_address
         ):
             raise ValueError(DELIVERY_NEEDS_ADDRESS_DETAIL)
+        if self.fulfilment == "shipping" and self.repeat_weekly:
+            raise ValueError(SHIPPING_NO_REPEAT_DETAIL)
         return self
 
 
@@ -200,7 +207,7 @@ class OrderQuoteIn(BaseModel):
     items: list[OrderLineIn] = Field(
         ..., min_length=1, max_length=PRODUCT_ORDER_MAX_LINES
     )
-    fulfilment: Fulfilment
+    fulfilment: OrderFulfilment
     delivery_city: str | None = Field(default=None, max_length=100)
 
     @field_validator("items", mode="before")
