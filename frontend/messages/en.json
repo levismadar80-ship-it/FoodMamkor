@@ -8560,7 +8560,6 @@
           "repeat": "Returning customer",
           "repeat_count": "Returning customer · {count, plural, one {# order} other {# orders}}",
           "no_show_count": "{count, plural, one {Didn't show up for you once in the last year} other {Didn't show up for you # times in the last year}}",
-          "no_shows": "{count, plural, one {Didn't show up for you once in the last year} other {Didn't show up for you # times in the last year}}",
           "total": "Orders total: ₪{total}",
           "empty": "When orders come in, you'll see here who ordered and who came back.",
           "download": "Download (CSV)",
