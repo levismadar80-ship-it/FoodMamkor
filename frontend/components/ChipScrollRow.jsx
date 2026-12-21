@@ -139,7 +139,7 @@ function chipPastEndEdge(chip) {
  * which is the bug class MEH-1545 hit on the arrow side; sharing the hook's
  * filler-discounted math fixes both at once.
  *
- * @param {{ chips: object[], variant?: string, activeKey?: string, activeKeys?: Set<string> | Record<string, boolean>, onChipClick?: (key: string) => void, className?: string, trailing?: import("react").ReactNode, trailingActive?: boolean, ariaLabel?: string }} props
+ * @param {{ chips: object[], variant?: string, activeKey?: string, activeKeys?: Set<string> | Record<string, boolean>, onChipClick?: (key: string) => void, className?: string, leading?: import("react").ReactNode, leadingActive?: boolean, trailing?: import("react").ReactNode, trailingActive?: boolean, ariaLabel?: string }} props
  */
 export default function ChipScrollRow({
   chips,
@@ -152,6 +152,8 @@ export default function ChipScrollRow({
   // /map phone row puts the promoted service chips here). They scroll, fade and
   // take the arrows / wheel with the row, but they are NOT part of the roving
   // tab stop below — only this component's own chips rove (data-roving-chip).
+  leading = null,
+  leadingActive = false,
   trailing = null,
   // MEH-3062: true while a control inside `trailing` is lit. The mount pin to
   // the inline-start would otherwise undo the caller's scroll to that control
@@ -312,7 +314,7 @@ export default function ChipScrollRow({
       variant === "category"
         ? categorySet.size > 0
         : Object.values(activeKeys).some(Boolean);
-    if (hasActiveFilter || trailingActive || userMovedRowRef.current) return undefined;
+    if (hasActiveFilter || leadingActive || trailingActive || userMovedRowRef.current) return undefined;
     // Re-checks the touch flag: the deferred pin fires one frame later, and a
     // touch can land inside that frame on a slow device.
     const pinStart = () => {
@@ -427,6 +429,7 @@ export default function ChipScrollRow({
         // MEH-2199 chunk 1: the keyboard the role above has always declared.
         onKeyDown={onToolbarKeyDown}
       >
+        {leading}
         {chips.map(withChipCopy).map((chip) => {
           const active = isActive(chip);
           // MEH-1465 + MEH-1181-A "Direction A": a SELECTED category chip carries

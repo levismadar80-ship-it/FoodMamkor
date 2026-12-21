@@ -9,7 +9,7 @@ Does NOT: grant or approve a badge (backend/app/routers/admin_kashrut.py), or
           business's one expiry (kashrut_grant.py).
 Related:  backend/app/services/trust_tier.py (CERT_BADGE_CODES) ·
           frontend/lib/badges.js (earnsBadge: cert_*, in_season).
-History:  MEH-4159 (creation).
+History:  MEH-4159 (creation); MEH-4406 (produce by product names).
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.models import KashrutBadgeRequest
 from app.models.models import Category, Producer
+from app.services.produce_season import produce_in_season, produce_in_season_clause
 from app.services.producer_queries import attach_rescue_saving
 from app.services.trust_tier import CERT_BADGE_CODES
 from app.utils.clock import israel_today
@@ -102,9 +103,12 @@ def _mentions_olive(p: Any) -> bool:
     return any("זית" in str(getattr(p, f, None) or "") for f in fields)
 
 
-def attach_in_season(producers: list[Any]) -> list[Any]:
-    """Set `in_season` to the category slug in season today, or None."""
+def attach_in_season(producers: list[Any], db: Session | None = None) -> list[Any]:
+    """Set `in_season` to the category slug in season today, or None. With a
+    session, a fruit or vegetable business with a product in season gets
+    "fruit" or "veg", the crop's category (MEH-4406, produce_season.py)."""
     today = israel_today()
+    produce = produce_in_season(db, producers, today.month) if db is not None else {}
     for p in producers:
         slugs = {
             getattr(c, "slug", None) for c in (getattr(p, "categories", None) or [])
@@ -112,13 +116,16 @@ def attach_in_season(producers: list[Any]) -> list[Any]:
         if "oil" in slugs and not _mentions_olive(p):
             slugs.discard("oil")
         p.in_season = season_for(sorted(s for s in slugs if s), today)
+        if p.in_season is None:
+            p.in_season = produce.get(p.id)
     return producers
 
 
 def in_season_now_clause(today: date | None = None) -> Any:
     """SQL condition for "in season now", the one meaning across the site
     (MEH-4406): an editor's mark that has not expired, OR a category whose
-    calendar season (SEASON_MONTHS) is this month. The «שמנים» category counts
+    calendar season (SEASON_MONTHS) is this month, OR a fruit or vegetable
+    business with a product in season (produce_season.py). The «שמנים» category counts
     only with «זית» in the business's own words, as on the card badge.
 
     Never NULL, so its negation partitions the table (`?in_season=false`)."""
@@ -139,6 +146,9 @@ def in_season_now_clause(today: date | None = None) -> Any:
             )
             cond = cond & words.contains("זית")
         by_calendar.append(cond)
+    produce = produce_in_season_clause(day.month)  # MEH-4406
+    if produce is not None:
+        by_calendar.append(produce)
     return or_(mark, *by_calendar) if by_calendar else mark
 
 
@@ -147,4 +157,4 @@ def attach_page_badges(producers: list[Any], db: Session) -> list[Any]:
     the certificate badges and «בעונה» (MEH-4159). One query each."""
     attach_rescue_saving(producers, db)
     attach_cert_badges(producers, db)
-    return attach_in_season(producers)
+    return attach_in_season(producers, db)

@@ -6,19 +6,20 @@
  * details (one card for all pins, Sapir 25/11). Rendered with the real he.json.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: NextLink } = await import("next/link");
+  return { Link: (props) => <NextLink {...props} prefetch={false} /> };
+});
 
 // MEH-4622: the picked card's open-now / offers / contact / heart row has its
 // own test (MapPickedCardExtras.test.jsx); here it is out of the way.
 vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({
   default: () => null,
-  MapPickedCardActions: () => <span data-testid="actions-stub">♡</span>,
+  MapPickedCardActions: ({ part }) => <span data-testid={`actions-stub-${part}`}>{part}</span>,
 }));
 
 vi.mock("@/components/MapProducerCard", () => ({
@@ -49,18 +50,17 @@ const show = (location) =>
   );
 
 describe("MapPickupPointPanel", () => {
-  it("a pickup point: days, the note, nav to the point and the business page button", () => {
+  it("a pickup point: days, the note, nav to the point, and no page button (Sapir 21/12)", () => {
     show(point());
     expect(screen.getByTestId("pickup-days").textContent).toContain("שלישי");
     expect(screen.getByTestId("map-pickup-note").textContent).toBe("נכנסים מהחצר האחורית");
-    const hrefs = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
+    const hrefs = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true }).map((anchor) => anchor.getAttribute("href"));
     expect(hrefs).toEqual([
       "https://waze.com/ul?ll=32.43,34.92&navigate=yes",
       "https://www.google.com/maps/dir/?api=1&destination=32.43,34.92",
     ]);
-    const link = screen.getByTestId("map-pickup-business-link");
-    expect(link.textContent).toBe("לדף בית העסק");
-    expect(link.getAttribute("href")).toBe("/meshek-dugma?from=map");
+    expect(screen.queryByTestId("map-pickup-business-link")).toBeNull();
+    expect(screen.queryByText("לדף בית העסק")).toBeNull();
   });
 
   it("a market stand gets the panel too", () => {
@@ -68,21 +68,19 @@ describe("MapPickupPointPanel", () => {
     expect(screen.getByTestId("map-pickup-panel")).toBeTruthy();
   });
 
-  it("a branch pin: nav to the branch and the button, no pickup details", () => {
+  it("a branch pin: nav to the branch, no pickup details", () => {
     show(point({ kind: "branch", label: null, lat: 31.9, lng: 34.8, pickup_note: "לא אמור להופיע" }));
     expect(screen.getByTestId("map-pickup-panel")).toBeTruthy();
     expect(screen.queryByTestId("pickup-days")).toBeNull();
     expect(screen.queryByTestId("map-pickup-note")).toBeNull();
-    const hrefs = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
+    const hrefs = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true }).map((anchor) => anchor.getAttribute("href"));
     expect(hrefs[0]).toBe("https://waze.com/ul?ll=31.9,34.8&navigate=yes");
-    expect(screen.getByTestId("map-pickup-business-link").getAttribute("href")).toBe("/meshek-dugma?from=map");
     expect(isPickupPoint(null)).toBe(false);
   });
 
-  it("an approximate branch (a home business): only the button", () => {
+  it("an approximate branch (a home business) and no actions: no panel at all", () => {
     show(point({ kind: "branch", precision: "approximate" }));
-    expect(screen.queryByTestId("map-pickup-nav")).toBeNull();
-    expect(screen.getByTestId("map-pickup-business-link")).toBeTruthy();
+    expect(screen.queryByTestId("map-pickup-panel")).toBeNull();
   });
 
   it("picked from the list (no location): the business's own point, not its pickup", () => {
@@ -99,37 +97,27 @@ describe("MapPickupPointPanel", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.queryByTestId("pickup-days")).toBeNull();
-    const waze = screen.getByTestId("map-pickup-nav").querySelector("a").getAttribute("href");
+    const waze = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true })[0].getAttribute("href");
     expect(waze).toBe("https://waze.com/ul?ll=31.5,34.6&navigate=yes");
   });
 
-  it("no usable point at all: only the button", () => {
+  it("no usable point at all and no actions: no panel at all", () => {
     show(null);
-    expect(screen.queryByTestId("map-pickup-nav")).toBeNull();
-    expect(screen.getByTestId("map-pickup-business-link")).toBeTruthy();
+    expect(screen.queryByTestId("map-pickup-panel")).toBeNull();
   });
 
-  it("a point with nothing set: only the nav links and the button", () => {
+  it("a point with nothing set: only the nav links", () => {
     show(point({ pickup_days: null, pickup_note: null }));
     expect(screen.queryByTestId("pickup-terms")).toBeNull();
     expect(screen.queryByTestId("map-pickup-note")).toBeNull();
     expect(screen.getByTestId("map-pickup-nav")).toBeTruthy();
-    expect(screen.getByTestId("map-pickup-business-link")).toBeTruthy();
   });
 
-  it("an approximate point: no nav links (the pin is not where she collects)", () => {
+  it("an approximate pickup point: no nav links (the pin is not where she collects), its days still shown", () => {
     show(point({ precision: "approximate", pickup_note: null }));
     expect(screen.queryByTestId("map-pickup-nav")).toBeNull();
-    expect(screen.getByTestId("map-pickup-business-link")).toBeTruthy();
-  });
-
-  it("a business with no slug links by id", () => {
-    render(
-      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <MapPickupPointPanel producer={{ ...producer, slug: null }} location={point()} />
-      </NextIntlClientProvider>,
-    );
-    expect(screen.getByTestId("map-pickup-business-link").getAttribute("href")).toBe(`/producer/${producer.id}?from=map`);
+    expect(screen.getByTestId("pickup-days")).toBeTruthy();
+    expect(screen.queryByTestId("map-picked-actions")).toBeNull();
   });
 
   it("several days and opening hours: every day is listed", () => {
@@ -146,27 +134,39 @@ describe("MapPickupPointPanel", () => {
           <MobileSheetSelectedCard selectedProducer={producer} selectedLocation={location} onClose={() => {}} />
         </NextIntlClientProvider>,
       );
-    const pickup = mount(point());
-    expect(pickup.getByTestId("pickup-days")).toBeTruthy();
-    pickup.unmount();
-    const branch = mount(point({ kind: "branch" }));
-    expect(branch.getByTestId("map-producer-card")).toBeTruthy();
-    expect(branch.getByTestId("map-pickup-business-link")).toBeTruthy();
-    expect(branch.queryByTestId("pickup-days")).toBeNull();
+    const { unmount } = mount(point());
+    expect(screen.getByTestId("pickup-days")).toBeTruthy();
+    unmount();
+    mount(point({ kind: "branch" }));
+    expect(screen.getByTestId("map-producer-card")).toBeTruthy();
+    expect(screen.queryByTestId("pickup-days")).toBeNull();
   });
 
-  it("Sapir 20/12: the page button, Waze, Google Maps and the contact / heart are ONE row", () => {
+  it("Sapir 20/12 + 21/12: Waze, Google Maps and the contact / heart are ONE row, no page button", () => {
     render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
         <MobileSheetSelectedCard selectedProducer={producer} selectedLocation={point({ kind: "branch" })} onClose={() => {}} />
       </NextIntlClientProvider>,
     );
     const row = screen.getByTestId("map-picked-actions");
-    expect(row.contains(screen.getByTestId("map-pickup-business-link"))).toBe(true);
-    expect(row.contains(screen.getByTestId("map-pickup-nav"))).toBe(true);
-    expect(row.contains(screen.getByTestId("actions-stub"))).toBe(true);
-    // The icon-only nav links keep a name for a screen reader.
-    const labels = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")].map((a) => a.getAttribute("aria-label"));
-    expect(labels).toEqual(["פתיחה ב-Waze", "פתיחה במפות Google"]);
+    expect(screen.queryByTestId("map-pickup-business-link")).toBeNull();
+    // The way to the business page is the card's own chevron and the tap on a
+    // picked card (MapProducerCard, mocked here; MapProducerCard.test.jsx).
+    const nav = within(row).getByTestId("map-pickup-nav");
+    // Sapir 21/12: contact first, then Waze / Google Maps, the heart last.
+    const actions = within(row).getAllByTestId(/^actions-stub-/);
+    expect(actions).toHaveLength(2);
+    expect(actions[0]).toHaveAttribute("data-testid", "actions-stub-contact");
+    expect(actions[1]).toHaveAttribute("data-testid", "actions-stub-save");
+    // Sapir 21/12: a word under each icon (Google Maps / Apple Maps style).
+    // The word is the link's name; the longer «פתיחה ב-…» is its tooltip.
+    const links = within(nav).getAllByRole("link", { hidden: true });
+    expect(links).toHaveLength(2);
+    expect(actions[0].compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(links[0].compareDocumentPosition(links[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(links[1].compareDocumentPosition(actions[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(links.map((a) => a.textContent)).toEqual(["Waze", "מפות Google"]);
+    expect(links.map((a) => a.getAttribute("title"))).toEqual(["פתיחה ב-Waze", "פתיחה במפות Google"]);
+    expect(links.every((a) => !a.hasAttribute("aria-label"))).toBe(true);
   });
 });

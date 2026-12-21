@@ -38,6 +38,7 @@ vi.mock("@/components/AddressSearch", () => ({
 
 import ExperienceDetailClient from "@/app/[locale]/experiences/[id]/ExperienceDetailClient";
 import ExperienceForm from "@/components/ExperienceForm";
+import { heFmt } from "./helpers/he-format";
 
 const D = he.experiences.detail;
 const T = he.experiences.new;
@@ -77,7 +78,7 @@ describe("experience page — minimum to run", () => {
   it("minimum with no cap still shows", async () => {
     await page({ min_participants: 3, participants_count: 0, max_participants: null, spots_left: null });
     expect(screen.queryByTestId("experience-capacity")).not.toBeInTheDocument();
-    expect(screen.getByTestId("experience-min").textContent).toBe(D.min_to_open.replace("{n}", "3"));
+    expect(screen.getByTestId("experience-min").textContent).toBe(heFmt(D.min_to_open, { n: "3" }));
   });
 
   it("minimum of 1 → no line (any sign-up opens it)", async () => {

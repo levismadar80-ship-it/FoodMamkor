@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import api from "@/lib/api";
 import HeroSearch from "@/components/HeroSearch";
@@ -51,9 +51,7 @@ async function focusEmpty() {
     </SWRConfig>,
   );
   expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).not.toContain("/categories");
-  await act(async () => {
-    fireEvent.focus(screen.getByRole("combobox"));
-  });
+  fireEvent.focus(screen.getByRole("combobox"));
   return screen.findByTestId("hero-search-history");
 }
 

@@ -14,7 +14,7 @@ import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
-import { formatEventDate } from "@/lib/format-date";
+import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -458,7 +458,7 @@ export default function GroupBuyDetailClient({ id }) {
         )}
         <p className="mt-2.5 border-t border-accent/35 pt-2 flex w-full items-center gap-1 text-xs text-fg-muted">
           <Clock size={14} aria-hidden="true" />
-          {t("deadline_prefix", { date: formatEventDate(parseNaiveUtc(gb.deadline), locale, { day: "numeric", month: "long", year: "numeric" }) })}
+          {t("deadline_prefix", { date: formatGroupBuyDeadline(gb.deadline, locale, "long") })}
         </p>
       </div>
 
