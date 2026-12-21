@@ -54,13 +54,13 @@ _STORE_PATHS = {
 }
 
 
-def _text(value: Any, cap: int) -> str:
+def _plain_text(value: Any, cap: int) -> str:
     if not isinstance(value, str):
         return ""
     return _SPACE.sub(" ", unescape(_TAG.sub(" ", value))).strip()[:cap]
 
 
-def _price(value: Any) -> Decimal | None:
+def _store_price(value: Any) -> Decimal | None:
     """A price in shekels, or None when it is no usable price (0, too big,
     not a number). «45 ILS», «45.90», 45 all read."""
     if isinstance(value, bool) or value is None:
@@ -77,7 +77,7 @@ def _price(value: Any) -> Decimal | None:
     return price.quantize(Decimal("0.01"))
 
 
-def _row(
+def _menu_row(
     name: str, description: str, price: Decimal | None, sizes: list[MenuSize]
 ) -> MenuRow:
     uncertain: list[Any] = [] if price is not None or sizes else ["price"]
@@ -95,18 +95,18 @@ def page_rows(scan: SiteScan) -> list[MenuRow]:
     price («החל מ-250») is marked uncertain: the owner checks it."""
     rows: list[MenuRow] = []
     for item in scan.value("products") or []:
-        name = _text(item.get("name"), _NAME_CAP)
+        name = _plain_text(item.get("name"), _NAME_CAP)
         if not name:
             continue
-        price = _price(item.get("price"))
-        row = _row(name, "", price, [])
+        price = _store_price(item.get("price"))
+        row = _menu_row(name, "", price, [])
         if item.get("price_from") and price is not None:
             row.uncertain = ["price"]
         rows.append(row)
     return rows[:MAX_PRODUCTS]
 
 
-def _sizes(pairs: list[tuple[str, Decimal | None]]) -> list[MenuSize]:
+def _store_sizes(pairs: list[tuple[str, Decimal | None]]) -> list[MenuSize]:
     sizes: list[MenuSize] = []
     seen: set[str] = set()
     for name, price in pairs:
@@ -129,17 +129,17 @@ def _shopify_rows(data: Any) -> list[MenuRow]:
     for p in products if isinstance(products, list) else []:
         if not isinstance(p, dict):
             continue
-        name = _text(p.get("title"), _NAME_CAP)
+        name = _plain_text(p.get("title"), _NAME_CAP)
         if not name:
             continue
         variants = [v for v in p.get("variants") or [] if isinstance(v, dict)]
-        pairs = [(_text(v.get("title"), 60), _price(v.get("price"))) for v in variants]
+        pairs = [(_plain_text(v.get("title"), 60), _store_price(v.get("price"))) for v in variants]
         prices = [price for _, price in pairs if price is not None]
-        sizes = _sizes(pairs)
+        sizes = _store_sizes(pairs)
         rows.append(
-            _row(
+            _menu_row(
                 name,
-                _text(p.get("body_html"), _DESC_CAP),
+                _plain_text(p.get("body_html"), _DESC_CAP),
                 min(prices) if prices else None,
                 sizes,
             )
@@ -158,7 +158,7 @@ def _woo_price(prices: Any) -> Decimal | None:
         raw = Decimal(str(prices.get("price", "")))
     except (InvalidOperation, ValueError, TypeError):
         return None
-    return _price(raw / (Decimal(10) ** minor))
+    return _store_price(raw / (Decimal(10) ** minor))
 
 
 def _woo_rows(data: Any) -> list[MenuRow]:
@@ -166,11 +166,11 @@ def _woo_rows(data: Any) -> list[MenuRow]:
     for p in data if isinstance(data, list) else []:
         if not isinstance(p, dict):
             continue
-        name = _text(p.get("name"), _NAME_CAP)
+        name = _plain_text(p.get("name"), _NAME_CAP)
         if not name:
             continue
-        desc = _text(p.get("short_description") or p.get("description"), _DESC_CAP)
-        rows.append(_row(name, desc, _woo_price(p.get("prices")), []))
+        desc = _plain_text(p.get("short_description") or p.get("description"), _DESC_CAP)
+        rows.append(_menu_row(name, desc, _woo_price(p.get("prices")), []))
         if len(rows) >= MAX_PRODUCTS:
             break
     return rows

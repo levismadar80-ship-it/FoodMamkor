@@ -16,7 +16,7 @@ Does NOT: save anything: no producer, no product, no file. The details fill
           (routers/menu_import.py publish). Read Instagram, Facebook or Wolt
           (MEH-297 decision 3, Wolt terms 12.3), copy images (MEH-1184), or
           call the AI on a website's text.
-Related:  routers/menu_import.py (read_upload, the owner's own read) ·
+Related:  routers/menu_import.py (read_uploads, the owner's own read) ·
           frontend/app/[locale]/register/producer/steps/ImportOpener.jsx ·
           frontend/lib/signup-import.js.
 History:  MEH-297 + MEH-3457 (creation, 21/12/2026).
@@ -31,7 +31,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
-from app.routers.menu_import import MAX_FILES, MAX_TOTAL_BYTES, read_upload
+from app.routers.menu_import import read_uploads
 from app.schemas.menu_import import MenuReadOut
 from app.schemas.signup_import import SignupScanIn, SignupScanOut
 from app.services import ai_budget
@@ -68,7 +68,7 @@ def _require_consent(confirmed: bool, kind: str, what: str) -> None:
     logger.info("signup import consent: kind=%s what=%s", kind, what[:200])
 
 
-def _scan(url: str) -> SignupScanOut:
+def _scan_site_for_signup(url: str) -> SignupScanOut:
     scan = scan_site(url)
     if not scan.ok:
         return SignupScanOut(ok=False, reason=scan.reason, url=scan.url)
@@ -96,7 +96,7 @@ async def scan_for_signup(
 ) -> SignupScanOut:
     _require_consent(body.owner_confirmed, "link", body.url)
     # The fetch is blocking and can take seconds: off the event loop.
-    out = await asyncio.to_thread(_scan, body.url)
+    out = await asyncio.to_thread(_scan_site_for_signup, body.url)
     logger.info(
         "signup scan: ok=%s reason=%s products=%s", out.ok, out.reason, len(out.products)
     )
@@ -111,14 +111,7 @@ async def read_for_signup(
     owner_confirmed: bool = Form(False),
 ) -> MenuReadOut:
     _require_consent(owner_confirmed, "menu", f"{len(files)} files")
-    if not files or len(files) > MAX_FILES:
-        raise HTTPException(status_code=413, detail=_TOO_BIG)
-    payload: list[tuple[str, bytes]] = []
-    total = 0
-    for upload in files:
-        media, data = await read_upload(upload, MAX_TOTAL_BYTES - total)
-        total += len(data)
-        payload.append((media, data))
+    payload = await read_uploads(files, _TOO_BIG)
     if not ai_budget.allow_share("signup-menu", SIGNUP_MENU_READS_PER_DAY):
         raise HTTPException(status_code=503, detail=_UNAVAILABLE)
     rows = await asyncio.to_thread(read_menu, payload)
