@@ -31,7 +31,7 @@ describe("ThemePicker", () => {
     render(<ThemePicker />);
     openAll();
     screen.getByRole("radiogroup", { name: "מראה" }); // throws when the group lost its name
-    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["בהיר", "כהה", "אוטומטי"]);
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["בהיר", "כהה", "לפי המכשיר"]);
     expect(radio("בהיר").getAttribute("aria-checked")).toBe("true");
     expect(radio("כהה").getAttribute("aria-checked")).toBe("false");
   });
@@ -53,7 +53,7 @@ describe("ThemePicker", () => {
   it("automatic sets system; light clears both the attribute and the key", () => {
     render(<ThemePicker />);
     openAll();
-    fireEvent.click(radio("אוטומטי"));
+    fireEvent.click(radio("לפי המכשיר"));
     expect(html.getAttribute("data-theme")).toBe("system");
     expect(localStorage.getItem(THEME_KEY)).toBe("system");
     fireEvent.click(radio("בהיר"));
@@ -65,8 +65,8 @@ describe("ThemePicker", () => {
     html.setAttribute("data-theme", "system");
     render(<ThemePicker />);
     openAll();
-    expect(radio("אוטומטי").getAttribute("aria-checked")).toBe("true");
-    expect(radio("אוטומטי").tabIndex).toBe(0);
+    expect(radio("לפי המכשיר").getAttribute("aria-checked")).toBe("true");
+    expect(radio("לפי המכשיר").tabIndex).toBe(0);
     expect(radio("בהיר").tabIndex).toBe(-1);
   });
 
@@ -93,7 +93,7 @@ describe("ThemePicker cards (account sheet, MEH-4358)", () => {
     openAll();
     expect(scopes("בהיר")).toEqual(["light"]);
     expect(scopes("כהה")).toEqual(["dark"]);
-    expect(scopes("אוטומטי")).toEqual(["light", "dark"]);
+    expect(scopes("לפי המכשיר")).toEqual(["light", "dark"]);
   });
 
   it("a card still picks, and the preview is hidden from screen readers", () => {
