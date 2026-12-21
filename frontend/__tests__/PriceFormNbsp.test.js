@@ -37,12 +37,14 @@ describe("messages/he.json writes the same form", () => {
     expect(withSign.length).toBeGreaterThan(50);
   });
 
-  it("a sign after a digit or a «}» has a NBSP right before it, and nothing else", () => {
-    // digit or «}», then no space or a plain one, then the sign (U+00A0 is not matched)
-    const bad = withSign
-      .filter(([, v]) => /[\d}][^\S\u00A0]*₪/.test(v))
-      .map(([k]) => k);
-    expect(bad, `sign not preceded by U+00A0:\n${bad.join("\n")}`).toEqual([]);
+  it("a sign after a digit, a «}» or a «#» has one NBSP right before it, and nothing else", () => {
+    const rules = [
+      [/[\d}#]₪/, "glued to the number"],
+      [/[^\S\u00A0]₪/, "a space other than U+00A0 before the sign"],
+      [/[\s\u00A0]{2,}₪/, "two spaces before the sign"],
+    ];
+    const bad = withSign.flatMap(([k, v]) => rules.filter(([re]) => re.test(v)).map(([, why]) => `${k}: ${why}`));
+    expect(bad, `price not in the «28\u00A0₪» form:\n${bad.join("\n")}`).toEqual([]);
   });
 
   it("no sign sits directly before a digit or a «{» (the old «₪35» form)", () => {
