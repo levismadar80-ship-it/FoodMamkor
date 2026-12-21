@@ -1454,13 +1454,15 @@
         "add": "Add",
         "add_one": "One more: {name}",
         "remove_one": "One less: {name}",
+        "remove_last": "Remove from cart: {name}",
         "sold_out": "Sold out for now",
         "estimate": "About {price} ₪ · the final price is set on weighing",
         "estimate_range": "Up to {price} ₪ · the final price is set when the business confirms",
         "alcohol": "18+ only. You will be asked to show ID at pickup.",
         "bar": "Order · {count, plural, one {# item} two {# items} other {# items}} · {total} ₪",
         "sold_out_days": "Sold out for the coming days",
-        "left": "{count, plural, one {# left} other {# left}}"
+        "left": "{count, plural, one {# left} other {# left}}",
+        "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
         "free_line": {
@@ -5186,13 +5188,8 @@
     "product_results": {
       "heading": "Products that match your search",
       "business_in_city": "{business} · {city}",
-      "add": "Add to cart",
-      "add_sr": ", {product}",
-      "add_more_sr": ", add another {product}",
-      "in_cart": "In cart: {count}",
-      "added": "Added to {business}'s cart",
       "to_cart": "Go to the business page",
-      "cart_full": "Your cart at {business} is full. You can change it on the business page."
+      "cart_full": "One order from {business} can hold up to {max} different items. To add a new one, remove another item on the business page."
     }
   },
   "reviews": {
@@ -5837,7 +5834,8 @@
       "eyebrow": "What customers see",
       "heading": "A sample product card. Go ahead and tap it",
       "body": "This is how a product from your page shows up in search on the site. If you turn on orders on the site, customers can add it to the cart and send you an order.",
-      "added": "Just a sample, nothing was sent",
+      "product_name": "Extra virgin olive oil",
+      "product_city": "Pardes Hanna",
       "product_name": "Extra virgin olive oil",
       "product_city": "Pardes Hanna"
     },
@@ -12419,7 +12417,7 @@
     "qty_less": "One dish less",
     "add": "Add to order · ₪{price}",
     "added": "{count, plural, one {Added to the order: {name}} other {Added # to the order: {name}}}",
-    "cart_full": "The order is full. Remove an item and try again.",
+    "cart_full": "One order can hold up to {max} different items. To add this dish, remove another item from the order.",
     "line_full": "You reached the most of this dish one order can hold."
   },
   "place_features": {
