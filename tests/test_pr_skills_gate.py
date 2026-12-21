@@ -191,10 +191,19 @@ def test_changed_component_without_web_design_guidelines_is_blocked(env, tmp_pat
     assert "web-design-guidelines" in r.stderr
 
 
-def test_changed_component_passes_once_the_skill_ran(env, tmp_path):
+def test_changed_component_passes_once_the_skills_ran(env, tmp_path):
+    env["PR_SKILLS_GATE_CHANGED"] = "frontend/app/[locale]/page.tsx"
+    # MEH-3816 (21/12): critique, polish and screenshot-review joined the UI rows.
+    _ran(env, "web-design-guidelines", "critique", "polish", "screenshot-review")
+    assert _run(GATE, _create(tmp_path), env).returncode == 0
+
+
+def test_changed_component_with_only_the_first_skill_is_still_blocked(env, tmp_path):
     env["PR_SKILLS_GATE_CHANGED"] = "frontend/app/[locale]/page.tsx"
     _ran(env, "web-design-guidelines")
-    assert _run(GATE, _create(tmp_path), env).returncode == 0
+    r = _run(GATE, _create(tmp_path), env)
+    assert r.returncode == 2
+    assert "critique" in r.stderr
 
 
 def test_migration_needs_privacy_shield_even_if_line_says_not_run(env, tmp_path):
