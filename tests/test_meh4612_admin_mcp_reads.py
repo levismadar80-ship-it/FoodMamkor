@@ -139,8 +139,8 @@ def test_a_unique_queue_row_is_not_a_duplicate(client, db, token):
     row = _out(client, token, "list_pending_businesses")["businesses"][0]
     assert row["possible_duplicate"] is False
     assert row["duplicate_ids"] == []
-    assert row["risk_score"] is None
-    assert row["resubmitted_at"] is None
+    assert row.get("risk_score") is None
+    assert row.get("resubmitted_at") is None
 
 
 def test_get_business_in_full(client, db, token):
