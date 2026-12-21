@@ -384,7 +384,7 @@ test.describe("owner invite", () => {
     // The token leaves the address bar before anything else happens — the
     // MEH-2324 rule, and the reason this page exists in two route folders.
     await expect(page).toHaveURL(/\/owner-invite(\?.*)?$/, { timeout: 15_000 });
-    await expect(page.url()).not.toContain(token);
+    expect(page.url()).not.toContain(token);
 
     await expect(page.getByTestId("owner-invite-ready")).toBeVisible();
     await expect(page.getByTestId("owner-invite-title")).toContainText(business.name);
@@ -465,7 +465,18 @@ test.describe("owner invite", () => {
     const api = await page.request.get(`/api/producers/${business.id}`);
     expect(api.status(), "the public API must not return a hidden business").toBe(404);
     const res = await page.goto(`/he/producer/${business.id}`);
-    expect(res?.status(), "a hidden business answers a real 404").toBe(404);
+    // Staging run 50160911473 (18/12): 200 here while the API above said 404.
+    // The runner's next-start log had «[middleware/producerExists] fetch threw
+    // … failing open TimeoutError»: middleware.js gives up after 3 s, or skips
+    // the lookup for 30 s after two throws, and lets the page render (its
+    // documented fail-open), and the backend logged no lookup for that id at
+    // all. The message says so, so a repeat is read as a slow backend and not
+    // as a leaked business.
+    expect(
+      res?.status(),
+      "a hidden business answers a real 404. A 200 after the API's 404 above is middleware.js failing open " +
+        "(lookup over 3 s, or its breaker open): look for «failing open» in the next-start log",
+    ).toBe(404);
     await expect(page.locator("#main-content h1")).toHaveText(he.errors.not_found.heading, {
       timeout: 15_000,
     });

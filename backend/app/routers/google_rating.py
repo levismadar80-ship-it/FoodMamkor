@@ -34,9 +34,10 @@ import threading
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
+from app.services.producer_queries import business_not_found
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -74,6 +75,9 @@ _SEARCH_FIELD_MASK = (
     "places.id,places.displayName,places.formattedAddress,places.userRatingCount"
 )
 MAX_CANDIDATES = 3
+# MEH-4443: the admin's own search wording; the form reads it from
+# server-constants.json (google_search_query_max).
+SEARCH_QUERY_MAX = 120
 
 # MEH-4061: Place Details (Enterprise) is free for 1,000 calls a month, then
 # billed, and the rating may not be cached (ToS above) — every page view is a
@@ -182,7 +186,7 @@ def get_google_rating(
         .first()
     )
     if row is None:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
 
     place_id = row[0]
     # MEH-2886 chunk 3: the DB is done — give the connection back BEFORE the
@@ -270,7 +274,7 @@ def get_google_place_candidates(
     request: Request,
     # MEH-2602: the admin's own wording, when name + city found nothing (the
     # business is listed on Google under another name). Replaces the query.
-    q: str | None = Query(None, max_length=120),
+    q: str | None = Query(None, max_length=SEARCH_QUERY_MAX),
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any] | Response:
@@ -288,7 +292,7 @@ def get_google_place_candidates(
         .first()
     )
     if row is None:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     name, city = row
     # MEH-2886 chunk 3: release the connection before the Google call (same
     # reason as get_google_rating above).
@@ -330,7 +334,7 @@ def put_google_place_id(
         .first()
     )
     if producer is None:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise business_not_found()
     producer.google_place_id = body.google_place_id  # type: ignore[assignment]
     db.commit()
     return GooglePlaceIdOut(google_place_id=producer.google_place_id)

@@ -16,16 +16,17 @@ vi.mock("@/components/FavoriteButton", () => ({
 const track = vi.fn();
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: (...a) => track(...a) }));
 
-import MapPickedCardExtras, { pickedCardContact } from "@/app/[locale]/map/components/MapPickedCardExtras";
+import MapPickedCardExtras, { MapPickedCardActions, pickedCardContact } from "@/app/[locale]/map/components/MapPickedCardExtras";
 
 // Thursday 10 Dec 2026, Israel (UTC+2).
 const at = (hhmm) => new Date(`2026-12-10T${hhmm}:00+02:00`);
 const base = { id: "p1", name: "פרי טבע", opening_hours: "Sun-Thu 09:00-19:00, Fri 08:00-14:00" };
 
-const show = (producer) =>
+const show = (producer, location = null) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <MapPickedCardExtras producer={producer} />
+      <MapPickedCardExtras producer={producer} location={location} />
+      <MapPickedCardActions producer={producer} />
     </NextIntlClientProvider>,
   );
 
@@ -71,6 +72,24 @@ describe("MapPickedCardExtras", () => {
     vi.setSystemTime(at("10:00"));
     show({ ...base, has_physical_location: false });
     expect(screen.queryByTestId("map-picked-open-status")).toBeNull();
+  });
+
+  it("review 12/12: open until midnight is not «closing soon» at 20:00", () => {
+    vi.setSystemTime(at("20:00"));
+    show({ ...base, opening_hours: "Sun-Sat 18:00-00:00" });
+    expect(screen.getByTestId("map-picked-open-status").textContent).toBe("פתוח עכשיו · עד 24:00");
+  });
+
+  it("review 12/12: 24/7 says «פתוח עכשיו» with no closing time", () => {
+    vi.setSystemTime(at("23:30"));
+    show({ ...base, opening_hours: "Sun-Sat 00:00-24:00" });
+    expect(screen.getByTestId("map-picked-open-status").textContent).toBe("פתוח עכשיו");
+  });
+
+  it("review 12/12: a tapped market stand shows the stand's hours, not the shop's", () => {
+    vi.setSystemTime(at("10:00"));
+    show(base, { kind: "market_stand", opening_hours: "Fri 08:00-13:00" });
+    expect(screen.getByTestId("map-picked-open-status").textContent).toBe("סגור · נפתח מחר ב־8:00");
   });
 
   it("no hours: no status line", () => {
@@ -133,6 +152,14 @@ describe("MapPickedCardExtras", () => {
     show({ ...base, primary_contact_method: method, phone: "0501234567" });
     expect(screen.queryByTestId("map-picked-contact-whatsapp")).toBeNull();
     expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
+  });
+
+  it("Sapir 20/12: no open line and no offers → no extras row at all (the heart lives in the action row)", () => {
+    vi.setSystemTime(at("10:00"));
+    show({ id: "p2", name: "בלי שעות", phone: "050-1234567", primary_contact_method: "whatsapp" });
+    expect(screen.queryByTestId("map-picked-extras")).toBeNull();
+    expect(screen.getByTestId("map-picked-contact-whatsapp")).toBeTruthy();
+    expect(screen.getByTestId("map-picked-heart")).toBeTruthy();
   });
 
   it("the heart: there for a guest, gone for the business's own owner", () => {

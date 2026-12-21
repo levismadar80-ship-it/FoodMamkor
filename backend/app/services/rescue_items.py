@@ -91,7 +91,13 @@ def item_fields(
     # another business's pickup point (rescue_writes.publish_offer).
     # A draft product is not public yet: its name, text and photo must not
     # reach the bag list through an item (same filter as producer_me).
-    if product is None or product.producer_id != producer_id or product.is_draft:
+    # MEH-3926: nor is a product the admin hid.
+    if (
+        product is None
+        or product.producer_id != producer_id
+        or product.is_draft
+        or product.hidden_by_admin_at is not None
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
@@ -137,7 +143,10 @@ def check_point_day_room(
         if base.filter(RescueOffer.item_name.is_(None)).first():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="יש כבר סל פעיל בנקודת האיסוף הזאת בתאריך הזה",
+                detail=api_error_detail(
+                    "rescue_active_bag_exists",
+                    "יש כבר סל פעיל בנקודת האיסוף הזאת בתאריך הזה",
+                ),
             )
         return
     items = base.filter(RescueOffer.item_name.isnot(None)).count()

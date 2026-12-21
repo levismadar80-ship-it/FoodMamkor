@@ -62,6 +62,7 @@ from app.services import order_places  # MEH-4180
 from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
+from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services import product_variants  # MEH-3617
 from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
@@ -121,6 +122,29 @@ TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צרי
 # MEH-3691: the copy lives with the one check (services/own_business.py).
 OWN_BUSINESS_DETAIL = own_business.OWN_BUSINESS_DETAIL
 CODE_USED_DETAIL = phone_codes.CODE_WRONG_DETAIL
+
+
+@dataclass(frozen=True)
+class Checked:
+    """MEH-4620: what an order would be, after every check create_order runs,
+    with nothing written (check_order). The customer MCP server shows it as
+    the preview she says yes to."""
+
+    slot_start: Any
+    slot_end: Any
+    time_coordinated: bool
+    place_label: str | None
+    lines: list[ProductOrderItem]
+    subtotal_agorot: int
+    delivery_fee_agorot: int
+
+
+class _AllChecksPassed(Exception):  # noqa: N818 — a result, not an error
+    """Raised by create_order(check_only=True) where it would start writing."""
+
+    def __init__(self, checked: Checked) -> None:
+        super().__init__("checked")
+        self.checked = checked
 
 
 @dataclass(frozen=True)
@@ -236,6 +260,7 @@ def order_lines(
             Product.id.in_(list(wanted)),
             Product.producer_id == body.producer_id,
             Product.is_draft.is_(False),  # MEH-2312: a draft cannot be ordered
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
             Product.is_orderable.is_(True),
             Product.in_stock.is_(True),
             Product.price_min.isnot(None),
@@ -279,7 +304,7 @@ def order_lines(
         )
         if resolved in seen:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=DUPLICATE_PRODUCT_DETAIL,
             )
         seen.add(resolved)
@@ -367,9 +392,17 @@ def _city_zone(db: Session, producer_id: Any, body: OrderCreateIn) -> str | None
 
 
 def _delivery_fee(
-    db: Session, producer: Producer, body: OrderCreateIn, subtotal: int
+    db: Session,
+    producer: Producer,
+    row: ProducerOrderSettings,
+    body: OrderCreateIn,
+    subtotal: int,
 ) -> tuple[int, str | None, str | None]:
     """(fee in agorot, city as stored, address) — all empty for a pickup."""
+    if body.fulfilment == "shipping":
+        # MEH-4293 stage 0: any city in the country, the business's one fee.
+        city = canonical_city(body.delivery_city) or body.delivery_city
+        return shipping.fee(row, subtotal), city, body.delivery_address
     if body.fulfilment != "delivery":
         return 0, None, None
     city = canonical_city(body.delivery_city) or ""
@@ -470,7 +503,7 @@ def _phone_proof(
         return None
     if body.code is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=phone_codes.CODE_WRONG_DETAIL,
         )
     return phone_codes.check_code(db, phone, body.code)
@@ -496,7 +529,7 @@ def _check_alcohol(
     has_alcohol = any(line.contains_alcohol for line in lines)
     if has_alcohol and not body.age_declared:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=AGE_DETAIL
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=AGE_DETAIL
         )
     if has_alcohol and not slot.alcohol_ok:
         raise _conflict(ALCOHOL_SLOT_DETAIL)
@@ -548,7 +581,7 @@ def spend_code(
     if not phone_codes.consume(db, code_row):
         db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=CODE_USED_DETAIL
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=CODE_USED_DETAIL
         )
     if user is not None:
         user_phone_verify.keep_order_proved_phone(user, phone)
@@ -580,8 +613,12 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     owner: Actor | None = None,
     via_app: str | None = None,
     free_items: Sequence[FreeLineIn] = (),
+    check_only: bool = False,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
+
+    MEH-4620: `check_only` runs every check below and stops where the order
+    would be written (use check_order, which also rolls back the locks).
 
     MEH-3933: `repeat_id` is the weekly-repeat job making this week's order.
     The phone was proved when the buyer asked for the repeat, so no code is
@@ -627,6 +664,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     slots = _offered_slot(db, producer, row, now, body)
     slot, place_known = _pick(db, producer.id, slots, body, owner)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
+    if body.fulfilment == "shipping":
+        # MEH-4293 stage 0: only products she marked «אפשר לשלוח».
+        shipping.refuse_unshippable(db, [ln.product_id for ln in lines])
     # MEH-3618: a product made only on some days, on the slot's Israel day.
     product_weekdays.refuse_closed_day(db, [ln.product_id for ln in lines], slot.start)
     # MEH-3932: a product that must be ordered some days ahead.
@@ -639,7 +679,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         producer,
         [ln.product_id for ln in lines],
         slot.start,
-        day_mode=bool(row.time_mode == "day"),
+        # MEH-4293: a parcel leaves on a day, not at a dish's serving hour.
+        day_mode=bool(row.time_mode == "day" or body.fulfilment == "shipping"),
     )
     # Daily stock: not past a product's or variant's limit for the slot's day.
     # Counted under the business row lock taken above.
@@ -651,7 +692,25 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         raise _conflict(TOO_LARGE_DETAIL)
     if _below_minimum(row, subtotal, owner):
         raise _conflict(BELOW_MINIMUM_DETAIL)
-    fee, city, address = _delivery_fee(db, producer, body, subtotal)
+    fee, city, address = _delivery_fee(db, producer, row, body, subtotal)
+    place = order_places.order_place(
+        db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
+    )
+    # MEH-4012: day orders agree an hour later. Parcels can be answered all day.
+    coordinated = bool(row.time_mode == "day") and body.fulfilment != "shipping"
+    whole_day = row.time_mode == "day" or body.fulfilment == "shipping"
+    if check_only:
+        raise _AllChecksPassed(
+            Checked(
+                slot_start=slot.start,
+                slot_end=slot.end,
+                time_coordinated=coordinated,
+                place_label=place.get("place_label"),
+                lines=lines,
+                subtotal_agorot=subtotal,
+                delivery_fee_agorot=fee,
+            )
+        )
 
     order = ProductOrder(
         producer_id=producer.id,
@@ -661,13 +720,11 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         fulfilment=body.fulfilment,
         delivery_city=city,
         delivery_address=address,
-        **order_places.order_place(
-            db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
-        ),
+        **place,
         slot_start=slot.start,
         slot_end=slot.end,
         # MEH-4012: a day order; the business agrees the hour on confirming.
-        time_coordinated=row.time_mode == "day",
+        time_coordinated=coordinated,
         note=body.note,
         estimated_total_agorot=subtotal,
         delivery_fee_agorot=fee,
@@ -678,7 +735,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
             now,
             ANSWER_WINDOW.total_seconds() / 3600,
             # MEH-4012: a day order can be agreed until its day's span ends.
-            slot.end if row.time_mode == "day" else slot.start,
+            slot.end if whole_day else slot.start,
         ),
         status_token_hash=token_hash(token),
         idempotency_key=key,
@@ -704,3 +761,29 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token)
+
+
+def check_order(
+    db: Session, body: OrderCreateIn, user: User | None, via_app: str | None = None
+) -> Checked:
+    """MEH-4620: run every check create_order runs for this buyer (slot,
+    Shabbat, capacity, delivery city and day, weekday, lead time, serving
+    hours, daily stock, alcohol, minimum, the phone's standing and the
+    codeless cap) and write nothing. A refusal raises exactly as sending
+    would. Rolls back at the end: the checks take row locks.
+
+    DO NOT pass a body with a phone code: a wrong code is committed as a try
+    (product_order_phone.check_code), so a dry run would spend one."""
+    if body.code is not None:
+        raise ValueError("check_order takes no phone code")
+    try:
+        create_order(db, body, user, via_app=via_app, check_only=True)
+    except _AllChecksPassed as passed:
+        db.rollback()
+        return passed.checked
+    except Exception:
+        db.rollback()
+        raise
+    # create_order returned: the key replayed an order already sent.
+    db.rollback()
+    raise ValueError("check_order needs a fresh idempotency key")

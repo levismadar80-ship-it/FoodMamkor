@@ -1,0 +1,238 @@
+name: Recurring checks
+
+# Sapir, 16/12/2026 (workflow rule 49, docs/ops/recurring-checks.md «הצעה»):
+# recurring checks run as code on a free clock, never as Claude scheduled
+# tasks. Each job opens a GitHub issue only when it finds something (or, for
+# the reminders, once a month / quarter); a clean run sends nothing. One open
+# issue per title: a repeat finding adds a comment instead of a new issue.
+#
+# The job's `if:` conditions match these cron strings verbatim
+# (github.event.schedule). Change a cron here = change it there too.
+
+on:
+  schedule:
+    - cron: "40 4 * * 1"       # weekly maintenance, Monday 06:40 Israel (winter)
+    - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
+    - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
+    - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
+    - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "weekly | monthly | quarterly | ai_golden | ready_not_queued"
+        required: true
+        default: weekly
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  checks: read
+  statuses: read
+
+# A dispatch and a cron of the same job never run side by side, so two runs
+# cannot both miss the open issue and open two.
+concurrency:
+  group: recurring-checks-${{ inputs.job || github.event.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  # MEH-4440 (Topaz 19/12): a PR that is green but never got the merge-queue
+  # label sits forever (6737). Mergify does not queue unlabeled PRs on
+  # purpose (do-not-merge, held work), so this only LISTS them once a day.
+  ready_not_queued:
+    name: Green PRs not in the merge queue
+    if: github.event.schedule == '17 5 * * *' || inputs.job == 'ready_not_queued'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: List them in one issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prs = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', base: 'staging', per_page: 100 });
+            const skip = new Set(['merge-queue', 'do-not-merge', 'queued']);
+            const rows = [];
+            for (const pr of prs) {
+              if (pr.draft || pr.labels.some((l) => skip.has(l.name))) continue;
+              const runs = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: pr.head.sha, per_page: 100 });
+              const gate = runs.filter((r) => /^(CI gate \(required\)|Deploy gate \(required\)|Repo guards)$/.test(r.name));
+              if (gate.length < 3 || gate.some((r) => r.conclusion !== 'success')) continue;
+              rows.push(`- #${pr.number} ${pr.title}`);
+            }
+            const title = 'PR ירוקים שלא נכנסו לתור';
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (!rows.length) {
+              if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed' });
+              return;
+            }
+            const body = ['ה-PR האלה ירוקים (CI, Deploy, Repo guards) ובלי התווית merge-queue. כל אחד: להוסיף merge-queue, או do-not-merge עם הסיבה.', '', ...rows].join('\n');
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
+  weekly:
+    name: Weekly maintenance
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'weekly'
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Guards and the register
+        id: scan
+        run: |
+          set +e
+          out="$RUNNER_TEMP/report.txt"
+          : > "$out"
+          bash scripts/checks/run-all.sh > "$RUNNER_TEMP/guards.txt" 2>&1
+          guards=$?
+          grep -E '^───── (WARN|FAIL)' "$RUNNER_TEMP/guards.txt" >> "$out"
+          python3 scripts/ops/recurring_checks_drift.py > "$RUNNER_TEMP/drift.txt" 2>&1
+          drift=$?
+          grep '^MISSING' "$RUNNER_TEMP/drift.txt" >> "$out"
+          # Exit 2 = the drift check could not run (register or folder gone).
+          if [ "$drift" -gt 1 ]; then { echo "drift check did not run (exit $drift):"; tail -20 "$RUNNER_TEMP/drift.txt"; } >> "$out"; fi
+          # A broken run-all.sh with no WARN/FAIL line still says why.
+          if [ "$guards" != "0" ] && [ ! -s "$out" ]; then { echo "run-all.sh exit $guards, last lines:"; tail -40 "$RUNNER_TEMP/guards.txt"; } >> "$out"; fi
+          if [ -s "$out" ] || [ "$guards" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+          cat "$out"
+      - name: Open or update the issue
+        if: steps.scan.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/report.txt', 'utf8');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await upsert(github, context, 'בדיקה שבועית: אזהרות בריפו',
+              ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, ו-workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
+            async function upsert(github, context, title, body) {
+              const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+              const existing = open.find((i) => !i.pull_request && i.title === title);
+              if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+              else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+            }
+
+  monthly:
+    name: Monthly MCP version + reminder
+    if: github.event.schedule == '23 6 1 * *' || inputs.job == 'monthly'
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: MCP SDK major version
+        id: mcp
+        run: |
+          set +e
+          python3 scripts/ops/mcp_version_check.py | tee "$RUNNER_TEMP/mcp.txt"
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Issues
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          MCP_CODE: ${{ steps.mcp.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const month = new Date().toISOString().slice(0, 7);
+            await upsert(`בדיקות חודשיות עם AI — ${month}`, [
+              'תזכורת חודשית. ספיר מחליטה מה מריצים החודש, כל בדיקה בשיחה אחת בחשבון הבית (workflow rule 49).',
+              '',
+              '- [ ] נראות ב-AI (`docs/ops/ai-visibility-protocol.md`)',
+              '- [ ] פיצ\'ר אחד על בתי עסק אמיתיים (`docs/ops/scheduled-tasks-account-b.md`, שלב 2)',
+              '- [ ] סקילים מוכנים חדשים (`docs/ops/recurring-checks.md`)',
+              '- [ ] מה האתר יודע מול מה שהוא מספר (`docs/audits/announce-check.md`)',
+              '- [ ] ציד בדיקות לא יציבות (`docs/testing/monthly-flaky-hunt.md`)',
+              '',
+              'בדיקה שמצאה בעיה פותחת issue משלה. את ה-issue הזה סוגרים בסוף החודש.',
+            ].join('\n'));
+            // After the reminder, so a broken MCP step never costs the reminder.
+            let mcp = '(mcp_version_check.py wrote no output)';
+            try { mcp = fs.readFileSync(process.env.RUNNER_TEMP + '/mcp.txt', 'utf8'); } catch (e) {}
+            if (process.env.MCP_CODE !== '0') {
+              await upsert('MCP: גרסה ראשית חדשה או בדיקה שלא רצה', mcp);
+            }
+            async function upsert(title, body) {
+              const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+              const existing = open.find((i) => !i.pull_request && i.title === title);
+              if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+              else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+            }
+
+  quarterly:
+    name: Quarterly reminder
+    if: github.event.schedule == '23 7 2 1,4,7,10 *' || inputs.job == 'quarterly'
+    # Always GitHub-hosted, also in private mode: about 25 min a month of the
+    # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const q = new Date().toISOString().slice(0, 7);
+            const title = `בדיקה רבעונית: פרטיות, תקנון ונגישות — ${q}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            if (open.some((i) => !i.pull_request && i.title === title)) return;
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title,
+              body: [
+                'תזכורת רבעונית (workflow rule 49). האם הטקסטים המשפטיים עדיין תואמים למה שהאתר עושה, ומה השתנה בחוק.',
+                'שיחה אחת בחשבון הבית, עם הסקילים israeli-privacy-shield, israeli-ecommerce-compliance ו-israeli-accessibility-compliance.',
+                'כל פער נפתח כ-issue משלו. שינוי טקסט מחכה לאישור של ספיר, מילה במילה.',
+              ].join('\n'),
+            });
+
+  ai_golden:
+    name: AI readers golden set (staging)
+    # Real owner texts through staging's own AI routes, as the demo owner
+    # (scripts/ai_golden/run.py --staging, MEH-4554). Staging pays the model
+    # calls with its own key: about 6 short calls a week. No new secret.
+    if: github.event.schedule == '13 8 * * 0' || inputs.job == 'ai_golden'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run the golden set
+        id: run
+        env:
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set +e
+          # pip fails the step (and the job), so scheduled-failure-alert.yml
+          # reports it as a broken run, not as a wrong AI answer.
+          pip install --quiet requests==2.32.5 || exit 1
+          python3 scripts/ai_golden/run.py --staging > "$RUNNER_TEMP/golden.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/golden.txt"
+          # run.py: 1 = an answer was wrong, 2 = no answer (login, HTTP, limit).
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the issue
+        if: steps.run.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/golden.txt', 'utf8');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const wrong = process.env.CODE === '1';
+            const title = wrong ? 'סט הזהב של ה-AI: תשובה שגויה' : 'סט הזהב של ה-AI: הבדיקה לא קיבלה תשובה';
+            const lead = wrong
+              ? 'טקסט אמיתי של בעל עסק עבר דרך ה-AI ב-staging, והתשובה שחזרה שונה מהנכונה (`scripts/ai_golden/cases.json`). שיחה בפרויקט מתקנת את הסיבה.'
+              : 'הבדיקה לא קיבלה תשובה מ-staging (כניסה, HTTP או מגבלת קצב). זו לא טעות של ה-AI: בודקים את staging ואת הסודות של הבדיקה.';
+            const body = [lead, '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });

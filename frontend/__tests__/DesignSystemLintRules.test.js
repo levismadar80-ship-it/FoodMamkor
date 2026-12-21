@@ -63,6 +63,12 @@ tester.run("no-html-time", rule("no-html-time"), {
   invalid: [bad("<input type='time' />"), bad("<Input type=\"time\" />"), bad("<Input type={'datetime-local'} />"), bad('<input type={"time"} />'), bad("<input type='TIME' />")],
 });
 
+// A native date field shows the phone's own format and picker; ui/DateField owns dates.
+tester.run("no-html-date", rule("no-html-date"), {
+  valid: ["<DateField value='2026-12-17' onChange={f} />", "<input type='time' />", "<Input type='datetime-local' />"],
+  invalid: [bad("<input type='date' />"), bad("<Input type=\"date\" />"), bad("<Input type={'date'} />"), bad("<input type='DATE' />")],
+});
+
 tester.run("no-html-anchor", rule("no-html-anchor"), {
   valid: ["<Link href='/'>בית</Link>"],
   invalid: [bad("<a href='https://x.example'>x</a>")],

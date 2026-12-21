@@ -84,6 +84,7 @@ from app.database import SessionLocal, get_db
 from app.models.models import PhoneOtpToken
 from tests.conftest import auth_header, make_category, make_producer, make_user
 from app.utils.clock import utc_now
+from app.api_errors import detail_text
 
 PING_TARGET = "app.services.producer_owner_update.notify_admin_producer_review_ready"
 
@@ -372,7 +373,7 @@ def test_a_second_confirm_after_the_first_completes_is_still_idempotent(client, 
 
     assert first.status_code == 200, first.text
     assert second.status_code == 200, second.text
-    assert second.json()["detail"] == "הטלפון כבר מאומת"
+    assert detail_text(second.json()["detail"]) == "הטלפון כבר מאומת"
     assert ping.call_count == 0
 
 
@@ -391,7 +392,7 @@ def test_a_wrong_code_still_returns_the_same_400(client, db):
     )
 
     assert resp.status_code == 400
-    assert resp.json()["detail"] == "קוד שגוי או פג תוקף"
+    assert detail_text(resp.json()["detail"]) == "קוד שגוי או פג תוקף"
 
 
 def test_parallel_wrong_guesses_get_at_most_five_comparisons(client, db, monkeypatch):

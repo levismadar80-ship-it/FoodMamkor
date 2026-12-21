@@ -70,7 +70,7 @@ const pick = (label) => fireEvent.click(screen.getByRole("menuitem", { name: lab
 describe("MEH-1405 — ManageEventsPage", () => {
   it("lists own events with active/canceled badges", async () => {
     await renderPage();
-    await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+    expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(screen.getByText("אירוע מבוטל")).toBeInTheDocument();
     expect(screen.getAllByText(L.badge_active).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(L.badge_inactive).length).toBeGreaterThanOrEqual(1);
@@ -78,7 +78,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
 
   it("cancel toggle PUTs is_active:false for an active event", async () => {
     await renderPage();
-    await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+    expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     // The active event's toggle shows the "cancel" label, inside its ⋮.
     expect(screen.queryByRole("button", { name: L.action_cancel })).toBeNull();
     openMenu("אירוע פעיל");
@@ -91,7 +91,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
   it("delete confirms then DELETEs and removes the row", async () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     await renderPage();
-    await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+    expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.action_delete })).toBeNull();
     openMenu("אירוע פעיל");
     pick(L.action_delete);
@@ -103,7 +103,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
   it("delete does nothing when confirm is dismissed", async () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     await renderPage();
-    await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+    expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     openMenu("אירוע פעיל");
     pick(L.action_delete);
     expect(api.delete).not.toHaveBeenCalled();
@@ -127,13 +127,13 @@ describe("MEH-1405 — ManageEventsPage", () => {
   it("empty list renders EXACTLY 1 create-CTA (the EmptyState one)", async () => {
     api.get.mockResolvedValue({ data: [] });
     await renderPage();
-    await waitFor(() => expect(screen.getByText(L.empty_title)).toBeInTheDocument());
+    expect(await screen.findByText(L.empty_title)).toBeInTheDocument();
     expect(createCtaCount()).toBe(1);
   });
 
   it("non-empty list renders EXACTLY 1 create-CTA (the header one)", async () => {
     await renderPage();
-    await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+    expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(createCtaCount()).toBe(1);
     expect(screen.queryByText(L.empty_title)).not.toBeInTheDocument();
   });
@@ -141,7 +141,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
   // MEH-3438: «שכפול» opens the create form seeded from this row.
   it("each row links «שכפול» to the create form with ?from=<id>", async () => {
     await renderPage();
-    await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+    expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(screen.getByTestId("duplicate-e1")).toHaveAttribute("href", "/producer/dashboard/events/new?from=e1");
     expect(screen.getByTestId("duplicate-e2")).toHaveTextContent(L.action_duplicate);
   });
@@ -153,7 +153,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
     async (status) => {
       AUTH.user.producer_status = status;
       await renderPage();
-      await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+      expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
       expect(screen.getByTestId("events-pending-note")).toHaveTextContent(L.pending_note);
     },
   );
@@ -162,7 +162,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
     AUTH.user.producer_status = "draft";
     api.get.mockResolvedValue({ data: [] });
     await renderPage();
-    await waitFor(() => expect(screen.getByText(L.empty_title)).toBeInTheDocument());
+    expect(await screen.findByText(L.empty_title)).toBeInTheDocument();
     expect(screen.getByTestId("events-pending-note")).toBeInTheDocument();
   });
 
@@ -174,7 +174,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
   ])("a %s business sees its own note (%s)", async (status, key) => {
     AUTH.user.producer_status = status;
     await renderPage();
-    await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+    expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(L[key]).toBeTruthy();
     expect(screen.getByTestId("events-pending-note")).toHaveTextContent(L[key]);
   });
@@ -182,7 +182,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
   it.each([["approved"], [undefined]])("no note when the status is %s", async (status) => {
     if (status) AUTH.user.producer_status = status;
     await renderPage();
-    await waitFor(() => expect(screen.getByText("אירוע פעיל")).toBeInTheDocument());
+    expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(screen.queryByTestId("events-pending-note")).toBeNull();
   });
 });

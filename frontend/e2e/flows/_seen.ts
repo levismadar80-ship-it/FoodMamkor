@@ -1,4 +1,4 @@
-import { expect, type Locator } from "@playwright/test";
+import { errors, expect, type Locator } from "@playwright/test";
 
 /**
  * Module:   _seen
@@ -94,7 +94,12 @@ export async function seenState(target: Locator): Promise<SeenResult> {
     if (!pinned(hit)) return first;
     el.scrollIntoView({ block: "center" });
     return sample();
-  }, undefined, { timeout: 1_000 });
+  }, undefined, { timeout: 1_000 }).catch((error: unknown): SeenResult => {
+    // A resolved locator can briefly detach or stop matching during hydration.
+    // Keep this failed sample inside expect.poll; other errors still escape.
+    if (!(error instanceof errors.TimeoutError)) throw error;
+    return "(a) in-viewport: element not sampled before locator evaluation timed out";
+  });
 }
 
 export async function expectSeen(target: Locator, label = "element", timeout?: number): Promise<void> {

@@ -127,7 +127,7 @@ describe("MEH-3026 — the gates the plain approve can still hit", () => {
   it("a photo-gate 422 takes the existing blocked path, not a silent no-op", async () => {
     apiMock.post.mockImplementation((url) =>
       url.endsWith("/approve")
-        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק ללא תמונה." } } })
+        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות." } } })
         : Promise.resolve({ data: {} }),
     );
     mockApi([LICENSE_PENDING_ROW]);
@@ -154,6 +154,22 @@ describe("MEH-3026 — the gates the plain approve can still hit", () => {
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(PHONE));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(toastMock.info).not.toHaveBeenCalled();
+  });
+
+  it("a 422 with an unknown code and no text shows an error toast, not a crash or the blocked path", async () => {
+    apiMock.post.mockImplementation((url) =>
+      url.endsWith("/approve")
+        ? Promise.reject({ response: { status: 422, data: { detail: { code: "some_new_gate" } } } })
+        : Promise.resolve({ data: {} }),
+    );
+    mockApi([LICENSE_PENDING_ROW]);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
+    await screen.findByText(BASE_ROW.name);
+    fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
+    expect(toastMock.info).not.toHaveBeenCalled();
+    expect(toastMock.success).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 

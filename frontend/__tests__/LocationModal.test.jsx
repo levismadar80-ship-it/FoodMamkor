@@ -27,7 +27,7 @@ vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => Promise.resolve({ data: [] })) },
 }));
 
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalDialog"; // the dialog itself; LocationModal.jsx is its lazy door
 import { STORAGE_KEY, EVENT_NAME } from "@/lib/user-location";
 
 afterEach(() => vi.clearAllMocks());

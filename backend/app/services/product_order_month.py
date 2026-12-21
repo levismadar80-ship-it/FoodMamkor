@@ -31,7 +31,7 @@ from app.services.billing_summary import Month
 
 def _utc_naive(moment: datetime) -> datetime:
     """`handed_at` is stored as naive UTC; the month edges are Israel time."""
-    return moment.astimezone(timezone.utc).replace(tzinfo=None)
+    return moment.astimezone(timezone.utc)
 
 
 def month_product_orders(

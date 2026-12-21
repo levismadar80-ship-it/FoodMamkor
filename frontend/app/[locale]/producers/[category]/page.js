@@ -13,12 +13,14 @@
  *           page links to); app/[locale]/producers/region/[region]/page.js.
  * History:  MEH-4406 (creation, 2026-12-07).
  */
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import LandingListingPage from "@/components/landing/LandingListingPage";
 import { categoryLabel } from "@/lib/category-label";
-import { fetchLandingCategories, fetchListing, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
+import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page";
+import { fetchCategoryListing, fetchLandingCategories, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
 import {
   REGION_KEYS,
   REGION_PAGE_MIN,
@@ -40,15 +42,19 @@ const PER_PAGE = 24;
  *
  * @param {string} categorySlug
  */
-async function resolveCategoryPage(categorySlug) {
+// React.cache: one read for generateMetadata + the page (see [slug]/page.js).
+const resolveCategoryPage = cache(async function resolveCategoryPage(categorySlug) {
   if (RESERVED_CATEGORY_SLUGS.includes(categorySlug)) return null;
   const categories = await fetchLandingCategories();
   const category = categories.find((c) => c.slug === categorySlug);
   if (!category) return null;
-  const { items, total } = await fetchListing(`category=${encodeURIComponent(category.id)}`, PER_PAGE);
-  if (total < REGION_PAGE_MIN) return null;
+  // The count and first page have separate cache keys. Only the shared count
+  // may gate the route, so a directory link cannot disagree with this 404.
+  const { total: eligibilityTotal } = await fetchCategoryListing(category.id);
+  if (eligibilityTotal < REGION_PAGE_MIN) return null;
+  const { items, total } = await fetchCategoryListing(category.id, PER_PAGE);
   return { category, categories, items, total };
-}
+});
 
 /**
  * Chips (MEH-1204 §B): this category in each region whose cell passes the
@@ -126,11 +132,15 @@ export default async function CategoryLandingPage({ params }) {
     {
       heading: t("chips_categories"),
       testId: "category-chips-categories",
-      links: siblings.categories.map((c) => ({
-        key: c.slug,
-        href: categoryPagePath(c.slug),
-        label: t("h1", { category: categoryLabel(tRoot, c) }),
-      })),
+      links: [
+        ...siblings.categories.map((c) => ({
+          key: c.slug,
+          href: categoryPagePath(c.slug),
+          label: t("h1", { category: categoryLabel(tRoot, c) }),
+        })),
+        // MEH-4615: every category, grouped, including those under 5 businesses.
+        { key: "all-categories", href: CATEGORIES_PAGE_PATH, label: tRoot("producers.filters.category_all") },
+      ],
     },
   ];
 

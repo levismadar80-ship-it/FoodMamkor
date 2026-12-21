@@ -28,7 +28,8 @@
 import type { Page, Route } from "@playwright/test";
 
 import { expect, test } from "./_cloudinary-stub";
-import { pickProducer, watchPageErrors, type FeedProducer } from "./_producer-fixture";
+import { layoutSettled } from "./_layout-settled";
+import { watchPageErrors, type FeedProducer } from "./_producer-fixture";
 import he from "../../messages/he.json";
 
 const SYNTHETIC = 12;
@@ -75,10 +76,14 @@ test.beforeAll(async ({ request }) => {
   // fetch then answered 404. The seeded demo business (DEMO_SLUG in
   // backend/scripts/seed_demo_business.py, seeded by
   // scripts/e2e/start-local-backend.sh and on staging) is never removed.
-  producer = await pickProducer(request, {
-    label: `the seeded demo business (slug ${DEMO_SLUG})`,
-    matches: (p) => p.slug === DEMO_SLUG,
-  });
+  // The seed has a stable slug. Fetch just that business rather than paging
+  // the shared directory on every repeat of the desktop and mobile suites.
+  const response = await request.get(`/api/producers/by-slug/${DEMO_SLUG}`);
+  expect(response.status(), `Lookup of seeded business ${DEMO_SLUG}`).toBe(200);
+  const detail: FeedProducer = await response.json();
+  expect(detail.slug).toBe(DEMO_SLUG);
+  expect(detail.id).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+  producer = detail;
 });
 
 // MEH-3529: keep the trace of a failed FIRST attempt (the config records only
@@ -117,8 +122,8 @@ test.describe("MEH-3021 — long product list collapses", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     const rows = page.getByTestId("product-row");
-    const total = await rows.count(); // DOM rows while closed: 8 (2 hidden on phone)
-    expect(total, "closed list renders the desktop preview").toBe(DESKTOP_ROWS);
+    // DOM rows while closed: 8 (2 hidden on phone)
+    await expect(rows, "closed list renders the desktop preview").toHaveCount(DESKTOP_ROWS);
     const isMobile = (page.viewportSize()?.width ?? 1280) < 768;
     // MEH-3529 (staging push 20/11, mobile, passed on retry): 3 visible where 6
     // were expected, with all 8 rows in the DOM. Not reproduced locally (90/90,
@@ -152,6 +157,11 @@ test.describe("MEH-3021 — long product list collapses", () => {
     const count = Number(m![0]);
     expect(label).toBe(showAll(count));
 
+    // A visible toggle below the fold may still move during WebKit auto-scroll.
+    // Scroll first, then wait for the box, scroll offset and document height to
+    // agree across frames before the one real click (MEH-3449).
+    await toggle.scrollIntoViewIfNeeded();
+    await layoutSettled(toggle);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveText(he.producer.detail.sections.products.show_less);
@@ -231,10 +241,16 @@ test.describe("MEH-3055 — product group chips", () => {
     await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("product-row")).toHaveCount(4);
 
+    // Same window as the toggle test above (MEH-3449): the page is still
+    // settling (sticky sidebar measure, images), and a shift between mousedown
+    // and mouseup loses the click while Playwright reports it done.
+    await chips.nth(2).scrollIntoViewIfNeeded();
+    await layoutSettled(chips.nth(2));
     await chips.nth(2).click();
     await expect(chips.nth(2)).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("product-row")).toHaveCount(1);
 
+    await layoutSettled(chips.first());
     await chips.first().click();
     await expect(page.getByTestId("product-row")).toHaveCount(4);
   });

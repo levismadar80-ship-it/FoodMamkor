@@ -93,8 +93,8 @@ def _day_span(day: date) -> tuple[datetime, datetime]:
     start = datetime.combine(day, DAY_SPAN_STARTS, tzinfo=ISRAEL_TZ)
     end = datetime.combine(day, DAY_SPAN_ENDS, tzinfo=ISRAEL_TZ)
     return (
-        start.astimezone(UTC).replace(tzinfo=None),
-        end.astimezone(UTC).replace(tzinfo=None),
+        start.astimezone(UTC),
+        end.astimezone(UTC),
     )
 
 
@@ -130,7 +130,7 @@ def _check_image(body: CustomRequestIn, user: User | None) -> str | None:
         return None
     if user is None or not image_ownership.is_own_upload(user, body.image_url):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=IMAGE_DETAIL
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=IMAGE_DETAIL
         )
     return body.image_url
 

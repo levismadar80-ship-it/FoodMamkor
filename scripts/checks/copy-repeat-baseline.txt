@@ -4,7 +4,6 @@ pair	about_badges.intro
 pair	about_why_local.taste_body
 pair	accessibility.sections.commitment.body
 pair	accessibility.sections.gaps.body
-pair	admin.analytics.agent_usage_hint
 pair	admin.business_events.intro
 pair	admin.business_experiences.intro
 pair	admin.outreach.call_script
@@ -162,7 +161,6 @@ sibling	dashboard.producer.vanity_link.label	dashboard.producer.vanity_link.hint
 sibling	dashboard.producer.video.input_label	dashboard.producer.video.hint
 sibling	dashboard.producer.video.replace_label	dashboard.producer.video.hint
 sibling	events.form.repeat.label	events.form.repeat.until_hint
-sibling	events.form.repeat.until_label	events.form.repeat.until_hint
 sibling	events.list.title	events.list.empty_experiences_body
 sibling	google_profile.link_title	google_profile.lead
 sibling	google_profile.search_label	google_profile.lead

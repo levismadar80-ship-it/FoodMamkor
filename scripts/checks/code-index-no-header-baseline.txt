@@ -137,7 +137,7 @@ frontend/components/IosViewportPin.jsx
 frontend/components/KashrutBadgeStrip.jsx
 frontend/components/LanguageToggle.jsx
 frontend/components/Lightbox.jsx
-frontend/components/LocationModal.jsx
+frontend/components/LocationModalDialog.jsx
 frontend/components/LoginPromptGoogle.jsx
 frontend/components/LoginPromptModal.jsx
 frontend/components/MapBottomSheet.jsx

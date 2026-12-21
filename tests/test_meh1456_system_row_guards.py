@@ -29,6 +29,7 @@ from conftest import auth_header, make_category, make_producer, make_user
 from app.constants import LICENSE_REQUIRED_CATEGORIES
 from app.models.models import Category
 from seed_data import CATEGORIES, seed_categories
+from app.api_errors import detail_text
 
 # Derived from the two real tuples, never hardcoded: a constants.py edit that
 # licensed every seeded row would otherwise leave the unlicensed case silently
@@ -71,7 +72,7 @@ def test_renaming_a_system_row_is_rejected(db, client):
     )
 
     assert resp.status_code == 422, resp.text
-    detail = resp.json()["detail"]
+    detail = detail_text(resp.json()["detail"])
     # Explains WHY (system row) and WHERE the change belongs (a migration).
     assert "מערכת" in detail
     assert "מיגרציה" in detail
@@ -98,7 +99,7 @@ def test_system_guard_answers_before_the_licence_guard(db, client):
     )
 
     assert resp.status_code == 422, resp.text
-    detail = resp.json()["detail"]
+    detail = detail_text(resp.json()["detail"])
     assert "מערכת" in detail
     assert "רישיון" not in detail, (
         "the MEH-1571 licensing message answered first — ordering regressed"
@@ -136,7 +137,7 @@ def test_deleting_a_system_row_with_no_producers_is_rejected(db, client):
     )
 
     assert resp.status_code == 422, resp.text
-    detail = resp.json()["detail"]
+    detail = detail_text(resp.json()["detail"])
     assert "מערכת" in detail
     assert "מיגרציה" in detail
 
@@ -159,7 +160,7 @@ def test_system_delete_guard_answers_before_the_linked_count(db, client):
     assert resp.status_code == 422, (
         f"expected the system refusal, got {resp.status_code}: {resp.text}"
     )
-    assert "מערכת" in resp.json()["detail"]
+    assert "מערכת" in detail_text(resp.json()["detail"])
 
 
 # ── the unchanged paths (pass in both worlds — regression cover) ──────────
@@ -202,7 +203,7 @@ def test_licensed_non_system_row_still_gets_the_licence_message(db, client):
     )
 
     assert resp.status_code == 422, resp.text
-    detail = resp.json()["detail"]
+    detail = detail_text(resp.json()["detail"])
     assert "רישיון" in detail, "the MEH-1571 message was swallowed by the new guard"
 
     db.expire_all()

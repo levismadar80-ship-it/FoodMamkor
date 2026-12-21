@@ -19,6 +19,7 @@ import { detailToMessage } from "@/lib/errors";
 import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
+import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
@@ -223,6 +224,9 @@ export default function Footer({ year }) {
   ];
   const aboutLinks = [
     { href: "/about", label: t("nav.footer.about") },
+    // MEH-4506: what a customer can do beyond searching (alerts, orders,
+    // restock, waitlist), the /about block of components/about/WhatYouCanDo.jsx.
+    { href: `/about#${WHAT_YOU_CAN_DO_ID}`, label: t("nav.footer.how_it_works") },
     // MEH-1289: reader-facing "why local" editorial page.
     { href: "/about/why-local", label: t("nav.footer.why_local") },
     // MEH-3265: the badges explainer was linked only from /about and the badge
@@ -309,7 +313,7 @@ export default function Footer({ year }) {
                 the sr-only label IS the accessible name and the MEH-2308 2.5.3
                 mismatch cannot arise. 44×44 tap targets (MEH-2311); -ms-3 pulls
                 the first glyph back in line with the tagline's start edge. */}
-            <ul className="-ms-3 flex items-center">
+            <ul className="-ms-3 flex flex-wrap items-center">
               {FOOTER_PROFILES.map(({ network, url: href }) => {
                 const Icon = SOCIAL_ICONS[network];
                 const label = `nav.footer.${network}_aria`;
@@ -433,7 +437,7 @@ export default function Footer({ year }) {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t("nav.footer.newsletter_placeholder")}
                 /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
-                className="w-full bg-transparent text-white placeholder:text-white/40 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
+                className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
                 style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
               />
               <Pressable

@@ -9,7 +9,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv for fast, reproducible installs from the lock file.
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+# MEH-4270: a fixed version and digest, never `:latest`, so a new uv release
+# cannot change the build of a commit that already passed CI. To move it:
+# take the version from pypi.org/project/uv and the index digest of
+# ghcr.io/astral-sh/uv:<version>. tests/test_meh4270_dockerfile_nonroot.py.
+COPY --from=ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 /uv /bin/uv
 
 WORKDIR /app
 
@@ -39,6 +43,19 @@ ENV PATH="/app/.venv/bin:${PATH}"
 
 COPY backend/ .
 
+# MEH-4270: the server runs as a user without root (CIS Docker Benchmark 4.1,
+# hadolint DL3002). The files above stay owned by root, so the process can
+# read its code but not rewrite it. Nothing writes to the image at runtime:
+# uploads go to Cloudinary / R2, and neither Railway service mounts a volume
+# (checked 17/12/2026). A volume would mount as root: if one is ever added,
+# give its path to this user, or set RAILWAY_RUN_UID=0 (Railway docs, volumes).
+# The bytecode of the app code is compiled here, because the server user
+# cannot write __pycache__ next to it (the venv's was compiled by uv sync).
+# DO NOT add `--chown=app` to the COPY lines above — MEH-4270.
+RUN python -m compileall -q /app/app /app/scripts /app/alembic \
+    && useradd --system --uid 10001 --create-home --home-dir /home/app app
+USER app
+
 # Railway (and most PaaS) injects $PORT at runtime. Default to 8000 for
 # docker-compose / local runs.
 ENV PORT=8000
@@ -55,7 +72,7 @@ ENV PYTHONUNBUFFERED=1
 #   - `python -u -m uvicorn` is equivalent to the `uvicorn` console
 #     script but guarantees unbuffered stdout even if PYTHONUNBUFFERED
 #     somehow isn't honored
-#   - DO NOT also set `startCommand` in railway.json — Railway runs
+#   - DO NOT also set `start` for the web service in .railway/railway.ts — Railway runs
 #     that without a shell and ${PORT:-8000} would be passed literally,
 #     causing "Invalid value for '--port'". Let the Dockerfile CMD win.
 #   - MEH-2903: migrations run through scripts/migrate_on_boot.py, which

@@ -53,7 +53,7 @@ describe("RescueSection with single items", () => {
   it("with items only, the heading is not «סל הפתעה»", async () => {
     rows = [row({ id: "i1", date: today(), item_name: "מגש פסטה" })];
     render(<RescueSection producer={{ id: "p-1" }} />);
-    await waitFor(() => expect(screen.getByText("home.title")).toBeTruthy());
+    expect(await screen.findByText("home.title")).toBeTruthy();
     expect(screen.queryByText("section.title")).toBeNull();
     expect(screen.getByTestId("rescue-section-stock").textContent).toContain("row.left_short");
   });

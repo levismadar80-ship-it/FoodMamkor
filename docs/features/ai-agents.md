@@ -14,6 +14,7 @@
 * `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור, אייקון, ומ-07/12 גם `tools` (שם, כותרת ותיאור של כל כלי; `tests/test_meh2109_agent_site.py` מחזיק אותו שווה לשרת).
 * `backend/app/routers/public_openapi.py` · `frontend/app/openapi.json/route.js` — ‏‎/openapi.json, מפרט OpenAPI של נתיבי הקריאה הציבוריים בלבד (רשימה סגורה), לסוכנים ולכלי API (07/12, שלב 1 של ציון ora). מ-09/12 מכריז גם על סכמת OAuth (‏`mehamakorOAuth`) עם ארבעת ה-scopes מ-`oauth_server.py`, וכל נתיב ציבורי אומר `security: []`. השומר: `tests/test_meh2109_public_openapi.py`.
 * `backend/app/problem_details.py` — שגיאות בפורמט RFC 9457 ‏(`application/problem+json`) לסוכן שמבקש אותו בכותרת `Accept`; כל לקוח אחר מקבל את `{"detail": ...}` הרגיל, בלי שינוי (10/12). השומר: `tests/test_meh2109_problem_details.py`.
+* `backend/app/validation_messages.py` — ב-422, ה-`msg` של כל שגיאה של Pydantic עצמו (אורך, שדה חסר, מספר) עובר לעברית, בשני הפורמטים; `type`, `loc` ו-`ctx` נשארים כמו שהם (16/12). השומר: `tests/test_meh4443_hebrew_422.py`.
 * `frontend/middleware.js` (`isAgentMcpRequest`) — ‏`/mcp` עונה לסוכן כשרת MCP ולאדם כדף התיעוד (07/12). השומר: `frontend/__tests__/MiddlewareAgentMcp.test.js`.
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt`, `llms-full.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
@@ -73,7 +74,7 @@
 * `frontend/lib/md-twins.js` — מי מבקש Markdown ואיזה דף יש לו תאום, משותף ל-middleware ולנתיב.
 * `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
 * `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.
-* `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109). מאז 11/12 (MEH-4610) גם לכל בית עסק: כמה פעמים עוזר הציג אותו ב-`search_businesses` או פתח אותו ב-`get_business`, לטבלה `producer_agent_daily`, לכרטיס של בעל העסק «עוזרי AI הציגו אתכם».
+* `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109). מאז 11/12 (MEH-4610) גם לכל בית עסק: כמה פעמים עוזר הציג אותו ב-`search_businesses` או פתח אותו ב-`get_business`, לטבלה `producer_agent_daily`, לכרטיס של בעל העסק «עוזרי AI הציגו אתכם». פניות עם מזהי הדפדפן המתועדים של Better Stack או המזהים המדויקים של סקריפט המסע ושאלות הסוכן אינן נספרות (MEH-4593); המזהים משמשים לספירה בלבד, לא לבקרת גישה. מ-12/12 הכרטיס מציג רק **שאלות**: קריאות לכלים של עוזרי AI. לחיצת יד (`initialize`) ורשימת כלים לא נספרות כשאלה; כל קריאה לשרת המנהל נספרת בנפרד, וכך גם סקריפטים ותוכנות לא מוכרות.
 
 **Flags.** אין.
 
@@ -85,7 +86,7 @@
 * `frontend/__tests__/AgentMarkdownNegotiation.test.js` — מי מקבל Markdown ומי HTML, והתאומים החדשים.
 * `frontend/__tests__/AgentReadyFiles.test.js` — ה-digest של ה-skill, ‏/auth.md, ה-Schema Feed ושורת robots.txt.
 * `frontend/__tests__/WebMcpTools.test.jsx` — רישום, ביטול ברישום, קריאה לשרת.
-* `tests/test_meh2109_agent_usage.py` · `frontend/__tests__/AdminAgentUsage.test.jsx` — הספירה: כל פנייה לפי עוזר, כל כלי, כלי לא מוכר לא נשמר, ספירה שנכשלת לא מפילה את הפנייה, 30 ימים בלבד, והכרטיס במצבי 0 / 1 / רבים.
+* `tests/test_meh2109_agent_usage.py` · `frontend/__tests__/AdminAgentUsage.test.jsx` — הספירה: כל פנייה לפי עוזר, כל כלי, לחיצת יד אינה שאלה, שאלה נספרת רק כשהכלי רץ (batch שנדחה לא נספר), שרת המנהל נספר בנפרד, בדיקת הזמינות והבדיקות שלנו לא נספרות בכלל, כלי לא מוכר לא נשמר, ספירה שנכשלת לא מפילה את הפנייה, 30 ימים בלבד, והכרטיס במצבי 0 / 1 / רבים ועם שורות «לא נספרו».
 * `tests/test_meh2109_mcp_server.py` — הפרוטוקול, רק בתי עסק מאושרים, מגבלה של 60 בדקה.
 * `tests/test_bulkhead_mcp_cap.py` — קריאות MCP תקועות לא חוסמות את שאר האתר: עד 3 בבת אחת, ניתוק אחרי 20 שניות; קריאה רביעית מחכה עד 3 שניות למקום (עד 16 ממתינות), כך שכמה קריאות במקביל מאותו עוזר עוברות (MEH-4560).
 * `tests/test_meh2109_mcp_core.py` — מה ששני השרתים עושים אותו דבר: ‏Origin, גרסה, בדיקת קלט, קריסה, שורת לוג.
@@ -101,4 +102,5 @@
 * `tests/test_meh2109_mcp_parity.py` — כל סינון של דף החיפוש (`SearchFilters`) הוא ארגומנט של `search_businesses` או מופיע ב-`NOT_EXPOSED` עם סיבה (`backend/app/services/mcp_search_args.py`), וכל שדה של דף העסק ושל מוצר מוצג לסוכן או מופיע עם סיבה (`backend/app/services/mcp_business_out.py`).
 * `tests/test_meh2109_mcp_activities.py` — כלי הפעילות: רק מה שהרשימה הציבורית מראה, כתובות הדפים, ארגומנט לא מוכר נדחה.
 * `tests/test_meh2109_mcp_activity_parity.py` — כל שדה בסכמה הציבורית של אירוע, חוויה, קנייה קבוצתית, שקית הצלה ומתכון מוצג לסוכן, מופיע עם סיבה, או ברשימת «עוד לא הוחלט» של 14/12 שרק מתקצרת (`ACTIVITY_FIELDS` ב-`backend/app/services/mcp_activities.py`).
+* `tests/test_meh2109_mcp_activity_fields.py` — השדות שהסוכן קיבל ב-14/12: איך נרשמים לאירוע ולסדנה, מינימום משתתפים וסוג המקום, אלרגנים ואיסוף בקנייה קבוצתית, שם הפריט וסיבת ההצלה, והוראות המתכון.
 * `tests/test_meh2109_mcp_contract.py` — חוזה אחד על כל כלי בכל שרת MCP באתר (השרתים נמצאים לבד, כך ששרת חדש נכנס בלי שורה כאן): שם snake_case, כלי ↔ handler, כותרת ותיאור, ארבעת רמזי ה-annotations, סכמה שדוחה מפתח לא מוכר ומגבילה כל מחרוזת ורשימה; ובשרת הציבורי, ארגומנט לא מוכר מחזיר שגיאת כלי ולא קריסה.

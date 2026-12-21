@@ -53,7 +53,6 @@ import {
   promotedChip,
   filtersButton,
   sheetPanel,
-  counter,
   heroSearch,
   openSearch,
   backToTop,
@@ -63,10 +62,8 @@ import {
   pinWeekdayNoon,
 } from "./_home-shared";
 import { icu } from "./_map-shared";
+import { layoutSettled } from "../_layout-settled";
 
-
-// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
-test.beforeEach(({ page }) => pinWeekdayNoon(page));
 
 test.beforeAll(() => {
   // A schema change reds the spec HERE, loudly, instead of letting the fixture
@@ -114,6 +111,9 @@ test.beforeAll(() => {
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
 });
+
+// MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
+test.beforeEach(({ page }) => pinWeekdayNoon(page));
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
@@ -190,14 +190,13 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     await expect(hero).toHaveCount(1, FIRST_PAINT);
     await expect(hero.getByRole("heading", { level: 1, name: HERO.title })).toBeVisible();
     await expect(hero.getByText(HERO.subtitle, { exact: true })).toBeVisible();
-    // At Wed 12:00 the greeting is «צהריים טובים» (lib/prehydration-flags-inline.js).
-    const tag = hero.getByTestId("hero-greeting");
-    await expect(tag).toBeVisible();
+    // Wed 12:00 is an ordinary day: no greeting since Sapir 13/12 (holidays
+    // only, lib/prehydration-flags-inline.js), so the tag line takes no room.
+    await expect(hero.getByTestId("hero-greeting")).toBeHidden();
     const vh = await page.evaluate(() => window.innerHeight);
     const heroBox = await box(hero);
     for (const [name, l] of [
       ["h1", hero.getByRole("heading", { level: 1 })],
-      ["greeting tag", tag],
     ] as const) {
       const b = await box(l);
       expect(b.y, `${name} starts inside the hero band`).toBeGreaterThanOrEqual(heroBox.y - 1);
@@ -683,9 +682,6 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     await promotedChip(page, "has_delivery").click();
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
-    await expect(counter(page)).toHaveText(
-      PROD.counter.replace("{shown}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
-    );
     // MEH-3080: the label names how many it adds (the rest of the 16, under the cap of 24).
     await scope(page).getByRole("button", { name: icu(PROD.load_more, PRODUCERS.length - PAGE_SIZE) }).click();
     await expect(cards(page)).toHaveCount(PRODUCERS.length);
@@ -733,8 +729,8 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
       .toBe(false);
   });
 
-  // MT:1174:5 — a chip AND a category are both marked, and the counter keeps
-  //   counting. Sapir 11/12: the category's mark is its lit photo tile.
+  // MT:1174:5 — a chip AND a category are both marked (the counter left on
+  //   13/12, Sapir). Sapir 11/12: the category's mark is its lit photo tile.
   test("an active sheet chip is tagged and an active category is lit in its row", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
@@ -746,11 +742,21 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
     const nonPromoted = HOME_CHIPS.find((c) => !(PROMOTED as readonly string[]).includes(c.key));
     if (!nonPromoted) throw new Error("every home axis is promoted — the tag row has no possible subject");
-    await sheetPanel(page).getByTestId(`chip-${nonPromoted.key}`).click();
+    const row = sheetPanel(page).getByTestId(`chip-${nonPromoted.key}`);
+    // Staging run 50600567593 (20/12): this click waited its whole 20 s on
+    // "visible, enabled and stable" and passed on retry, with no line saying
+    // which of the three never held. Each is now its own gate, so a repeat names
+    // its cause. The panel is anchored to the filter bar, and a loaded local run
+    // saw that bar move 152 px up 3.3 s after load with the sheet open, so the
+    // row is also let settle (MEH-3449's gate, which also fails by name when
+    // animation frames stop: `last` stays empty) before the click.
+    await expect(row, "the sheet's row is on screen").toBeVisible();
+    await expect(row, "the sheet's row is enabled").toBeEnabled();
+    await layoutSettled(row);
+    await row.click();
     await page.keyboard.press("Escape");
     await expect(scope(page).getByTestId(`home-active-filter-${nonPromoted.key}`)).toBeVisible();
     await expect(litTiles(page)).toHaveCount(1);
-    await expect(counter(page)).toBeVisible();
   });
 
   // MT:1174:6 — the applied row reads in the RTL direction and nothing overflows.

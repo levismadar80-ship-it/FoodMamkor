@@ -152,6 +152,9 @@ export function pricingCopyValues(list = currentPriceList()) {
     earlyMonths: String(list.launchJoinerMonths),
     disputeDays: String(list.disputeDays),
     priceChangeDays: String(list.priceChangeNoticeDays),
+    // MEH-4467: terms §11 «unpaid», days to settle after the reminder.
+    // Not on a price list (list 1 is frozen): a deadline, not a price.
+    unpaidDays: String(SHARED.unpaid_settle_days),
   };
 }
 

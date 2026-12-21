@@ -13,6 +13,7 @@ import io
 from unittest.mock import patch
 
 from conftest import auth_header, make_user
+from app.api_errors import detail_text
 
 # Minimal valid JPEG magic bytes (+ padding to pass size check)
 JPEG_HEADER = b"\xff\xd8\xff\xe0" + b"\x00" * 20
@@ -93,7 +94,7 @@ class TestAvatarUpload:
         user = make_user(db)
         resp = _upload(client, auth_header(user), data=NOT_IMAGE, filename="evil.txt", content_type="text/plain")
         assert resp.status_code == 400
-        assert "JPG" in resp.json()["detail"] or "PNG" in resp.json()["detail"]
+        assert "JPG" in detail_text(resp.json()["detail"]) or "PNG" in detail_text(resp.json()["detail"])
 
     def test_empty_file_rejected_400(self, client, db):
         user = make_user(db)

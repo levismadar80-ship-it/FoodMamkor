@@ -4,7 +4,7 @@ Module:   product_search
 Purpose:  Find products by what the shopper typed, across every business:
           the product rows the hero dropdown reads, and the product cards the
           results page shows above the businesses («גבינת עיזים» → goat cheese
-          from several businesses, each with «הוספה לסל» when it can be added
+          from several businesses, each with «הוספה לעגלה» when it can be added
           as is).
 Touches:  products, producers, producer_order_settings (reads only).
 Does NOT: search businesses (services/search_service.py) or read the query's
@@ -108,6 +108,7 @@ def matching_products(
         .join(Producer, Producer.id == Product.producer_id)
         .filter(is_business())  # MEH-2459
         .filter(Product.is_draft.is_(False))  # MEH-2312: drafts are not public
+        .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
         .filter(
             *token_conditions(
                 list(parsed.text_words), [Product.name, Product.description]

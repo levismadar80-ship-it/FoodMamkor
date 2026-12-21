@@ -1,0 +1,333 @@
+# PR screenshots (rules 23/38) — Topaz 18/12/2026; own job since the review
+# on #6820, 19/12. PRs waited for someone to capture and attach phone +
+# desktop screenshots. This job builds the PR's frontend against the Railway
+# staging backend (the same backend the nightly E2E uses), captures the
+# most-affected pages (scripts/ci/pr-screenshots.mjs: 390×844 WebKit + 1280
+# Chromium), uploads them, keeps one PR comment with the artifact link, and
+# posts the commit status `PR screenshots` on the PR head.
+#
+# The status is green only when scripts/ci/pr-screenshots-verdict.py finds,
+# for every page, a 2xx shot that ended on that page in both browsers (a
+# Chromium fallback, a 404, a login redirect, a dynamic page with no real URL
+# or two shots sharing a file fail it) AND the upload returned an artifact
+# URL. A diff with no UI file gets a green status at once, no build.
+#
+# Rollout (review on #6820): piloted on every ready PR from 18/12 (634 runs
+# by 20/12). Since MEH-3816 follow-up (20/12, Sapir «מאשרת הכל») `PR screenshots` and
+# `Visual review` are both Mergify queue conditions.
+#
+# Visual review (MEH-3816 follow-up): PR #6413 merged a broken map card whose phone
+# shot only its author had looked at. After the capture, a Claude that did
+# not write the code (claude-code-action, Sonnet) reads every shot with the
+# brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
+# screen in the shots at all. Its open findings fail the status
+# `Visual review`. A finding that is the design is answered with a
+# `Visual review answer: <why>` line in the body; the next run weighs it
+# (re-add the `merge-queue` label to start one without a push). A missing or
+# unreadable answer fails, never passes.
+#
+# Triggers:
+# - a ready PR to staging, on every new head (opened, synchronize, reopened,
+#   ready_for_review), in both CI modes; never on a Mergify batch;
+# - the `merge-queue` label, as a backfill: it runs only when the head has no
+#   green `PR screenshots` status yet;
+# - a manual run with `pr`: a backfill for one open PR. It checks that the PR
+#   is open, ready, targets staging and comes from this repo, captures its
+#   current head, and posts the status only if that is still the head;
+# - a manual run with only `pages`: an exercise on the ref it runs on. It
+#   prints the verdict and the manifest and posts nothing.
+#
+# Two checkouts (review on #6820): the capture and verdict scripts come from
+# this workflow's own revision (`ci/`), the build from the exact PR head
+# (`app/`), so a PR head older than these scripts can still be captured. A
+# green status needs an explicit result: route detection ran and found no UI
+# file, or the capture passed the verdict. Anything else posts `failure`.
+name: PR screenshots
+
+on:
+  pull_request:
+    branches: [staging]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Backfill: the number of an open PR to staging"
+        required: false
+        default: ""
+      pages:
+        description: "Exercise (no pr): routes to capture, space-separated (e.g. / /no-such-page /admin)"
+        required: false
+        default: "/"
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+  id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
+
+concurrency:
+  group: pr-screenshots-${{ github.event.pull_request.number || inputs.pr || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture PR screenshots
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+          (!github.event.pull_request.draft &&
+           !startsWith(github.head_ref, 'mergify/merge-queue/') &&
+           github.actor != 'dependabot[bot]' &&
+           (github.event.action != 'labeled' || github.event.label.name == 'merge-queue')) }}
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      OUT_DIR: ${{ github.workspace }}/pr-screenshots
+      API_URL: https://foodmamkor-staging.up.railway.app
+    steps:
+      - name: Resolve the PR
+        id: pr
+        env:
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          EVENT_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_ACTION: ${{ github.event.action }}
+          INPUT_PR: ${{ inputs.pr }}
+          INPUT_PAGES: ${{ inputs.pages }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -z "$INPUT_PR" ]; then
+            { echo "mode=exercise"; echo "sha=$GITHUB_SHA"; } >> "$GITHUB_OUTPUT"
+            printf 'Screenshot pages: %s\n' "$INPUT_PAGES" > /tmp/pr-body.txt
+            echo "frontend/app/manual-run" > /tmp/changed-files.txt
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            case "$INPUT_PR" in ''|*[!0-9]*) echo "::error::pr must be a number"; exit 1 ;; esac
+            number="$INPUT_PR"
+            info=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" \
+              --jq '[.state, .base.ref, .head.repo.full_name, .head.sha, .draft] | @tsv')
+            IFS=$'\t' read -r state base head_repo sha draft <<<"$info"
+            [ "$state" = "open" ] || { echo "::error::PR #$number is $state"; exit 1; }
+            [ "$base" = "staging" ] || { echo "::error::PR #$number targets $base, not staging"; exit 1; }
+            [ "$head_repo" = "$GITHUB_REPOSITORY" ] || { echo "::error::PR #$number comes from $head_repo"; exit 1; }
+            [ "$draft" = "false" ] || { echo "::error::PR #$number is a draft"; exit 1; }
+          else
+            number="$EVENT_PR"; sha="$EVENT_SHA"
+            if [ "$EVENT_ACTION" = "labeled" ]; then
+              # MEH-3816 follow-up: both statuses green, or the run goes ahead (a body
+              # answer to a visual finding is weighed by a new run).
+              have=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/status" \
+                --jq '[.statuses[] | select(.context == "PR screenshots" or .context == "Visual review") | select(.state == "success") | .context] | unique | length')
+              if [ "$have" = "2" ]; then
+                echo "PR screenshots and Visual review already green on ${sha:0:7}; nothing to backfill"
+                echo "mode=skip" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+            fi
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" --jq '.body // ""' > /tmp/pr-body.txt
+          : > /tmp/changed-files.txt
+          for page in 1 2 3; do
+            chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}/files?per_page=100&page=${page}" --jq '.[].filename')
+            [ -z "$chunk" ] && break
+            printf '%s\n' "$chunk" >> /tmp/changed-files.txt
+          done
+          { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the capture scripts (this workflow's revision)
+        if: steps.pr.outputs.mode != 'skip'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+          sparse-checkout: scripts/ci
+
+      - name: Check out the PR head to build
+        if: steps.pr.outputs.mode != 'skip'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          path: app
+
+      - name: Pages to capture
+        id: pages
+        if: steps.pr.outputs.mode != 'skip'
+        run: |
+          set -euo pipefail
+          out=$(CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" \
+            PR_SCREENSHOTS_DRY_RUN=1 node ci/scripts/ci/pr-screenshots.mjs)
+          echo "$out"
+          if printf '%s\n' "$out" | grep -qE '^(/|unresolved )'; then ui=true; else ui=false; fi
+          { echo "ui=$ui"; echo "detected=true"; } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        if: steps.pages.outputs.ui == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: app/frontend/package-lock.json
+
+      - name: Cache Playwright browsers
+        if: steps.pages.outputs.ui == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-webkit-${{ hashFiles('app/frontend/package-lock.json') }}
+
+      - name: Install, build and start the frontend
+        if: steps.pages.outputs.ui == 'true'
+        working-directory: app/frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: ${{ env.API_URL }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts && npm run postinstall
+          npx playwright install --with-deps chromium webkit || echo "::warning::browser install failed — a missing WebKit fails the status"
+          npm run build
+          nohup npm run start > /tmp/next-start.log 2>&1 &
+          for i in $(seq 1 30); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo 000)" = "200" ] && exit 0
+            sleep 3
+          done
+          echo "::error::next start did not serve 200 within ~90s."; tail -30 /tmp/next-start.log; exit 1
+
+      - name: Capture
+        id: shots
+        if: steps.pages.outputs.ui == 'true'
+        env:
+          FRONTEND_DIR: ${{ github.workspace }}/app/frontend
+        run: |
+          set -euo pipefail
+          CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ci/scripts/ci/pr-screenshots.mjs
+
+      # MEH-3816 follow-up: a Claude that did not write the code reads the shots.
+      - name: Write the visual review brief
+        id: vr_brief
+        if: steps.shots.outcome == 'success' && steps.pr.outputs.mode == 'pr'
+        run: |
+          set -euo pipefail
+          python3 -I ci/scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$OUT_DIR/visual-review.json" \
+            > "$OUT_DIR/visual-review-brief.md"
+
+      - name: Visual review (a fresh Claude reads the screenshots)
+        if: steps.vr_brief.outcome == 'success'
+        continue-on-error: true  # no answer file = a red `Visual review`, posted below
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: "claude"
+          # Sonnet, not the builder's model: maker != checker (claude-review.yml, MEH-2295).
+          # Read only the capture folder, write only the answer file: a prompt
+          # injection in the body or on a screen cannot reach the env, .git or
+          # the scripts the next step runs (rule-5a review on this PR).
+          claude_args: >-
+            --model claude-sonnet-5-5 --max-turns 40
+            --allowed-tools "Read(./pr-screenshots/**),Write(./pr-screenshots/visual-review.json)"
+            --disallowed-tools "Bash,Edit,MultiEdit,Glob,Grep,WebFetch,WebSearch,NotebookEdit"
+          prompt: |
+            Read ${{ env.OUT_DIR }}/visual-review-brief.md and do exactly what it says.
+            Write only the JSON file it names. Do not post anything.
+
+      - name: Upload
+        id: upload
+        if: always() && steps.shots.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-screenshots
+          path: pr-screenshots/
+          retention-days: 30
+
+      - name: Post the status and the comment
+        if: always() && steps.pr.outcome == 'success' && steps.pr.outputs.mode != 'skip'
+        env:
+          MODE: ${{ steps.pr.outputs.mode }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
+          UI: ${{ steps.pages.outputs.ui }}
+          DETECTED: ${{ steps.pages.outputs.detected }}
+          SHOTS_OUTCOME: ${{ steps.shots.outcome }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          target="$RUN_URL"
+          if [ "$DETECTED" != "true" ]; then
+            state=failure; desc="route detection did not run or failed; nothing was checked"
+          elif [ "$UI" = "false" ]; then
+            state=success; desc="no UI file in the diff, no screenshots needed"
+          elif [ "$UI" != "true" ]; then
+            state=failure; desc="route detection gave no result"
+          elif [ "$SHOTS_OUTCOME" != "success" ]; then
+            state=failure; desc="the capture did not finish (${SHOTS_OUTCOME:-not run})"
+          else
+            IFS='|' read -r state desc < <(python3 -I ci/scripts/ci/pr-screenshots-verdict.py "$OUT_DIR")
+            if [ "$state" = "success" ] && [ -z "$ARTIFACT_URL" ]; then
+              state=failure; desc="the upload returned no artifact URL"
+            fi
+            if [ -n "$ARTIFACT_URL" ]; then target="$ARTIFACT_URL"; fi
+          fi
+          echo "PR screenshots: $state — $desc"
+          if [ "$MODE" = "exercise" ] || [ -z "$PR_NUMBER" ]; then
+            cat "$OUT_DIR/manifest.json" 2>/dev/null || true
+            exit 0
+          fi
+          now=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)
+          if [ "$now" != "$HEAD_SHA" ]; then
+            echo "::notice::PR #$PR_NUMBER moved to ${now:0:7} during the run; no status posted for ${HEAD_SHA:0:7}"
+            exit 0
+          fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state="$state" -f context="PR screenshots" -f description="${desc:0:140}" -f target_url="$target" >/dev/null
+          [ -s "$OUT_DIR/manifest.json" ] || exit 0
+          marker='<!-- pr-screenshots (rules 23/38) -->'
+          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s, HTTP %s" % (s["route"], s["browser"], s["viewport"]["width"], s.get("status")) for s in json.load(open(sys.argv[1]))))' "$OUT_DIR/manifest.json")
+          body=$(printf '%s\n**צילומי מסך אוטומטיים (כללים 23/38)** מהבנייה של ה-PR ב-`%s`, מול שרת ה-staging. סטטוס: %s — %s\n\nלהורדה (לשורה `Screenshots:` בגוף ה-PR): %s\n\n%s\n\nכדי לבחור עמודים אחרים: שורה `Screenshot pages: /a, /b` בגוף ה-PR.\n' \
+            "$marker" "${HEAD_SHA:0:7}" "$state" "$desc" "$target" "$shots")
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" >/dev/null
+          fi
+
+      - name: Post the visual review status and comment
+        if: always() && steps.pr.outcome == 'success' && steps.pr.outputs.mode == 'pr'
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
+          UI: ${{ steps.pages.outputs.ui }}
+          SHOTS_OUTCOME: ${{ steps.shots.outcome }}
+        run: |
+          set -euo pipefail
+          comment=""
+          if [ "$UI" = "false" ]; then
+            state=success; desc="no UI file in the diff, no visual review needed"
+          elif [ "$SHOTS_OUTCOME" != "success" ]; then
+            state=failure; desc="no screenshots were captured, so nothing was reviewed"
+          else
+            out=$(python3 -I ci/scripts/ci/visual-review.py verdict "$OUT_DIR" "$OUT_DIR/visual-review.json")
+            IFS='|' read -r state desc <<<"$(head -n 1 <<<"$out")"
+            comment=$(tail -n +2 <<<"$out")
+          fi
+          echo "Visual review: $state — $desc"
+          now=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)
+          if [ "$now" != "$HEAD_SHA" ]; then
+            echo "::notice::PR #$PR_NUMBER moved to ${now:0:7}; no Visual review status for ${HEAD_SHA:0:7}"
+            exit 0
+          fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state="$state" -f context="Visual review" -f description="${desc:0:140}" -f target_url="$RUN_URL" >/dev/null
+          [ -n "$comment" ] || exit 0
+          marker='<!-- visual-review (MEH-3816 follow-up) -->'
+          body=$(printf '%s\n**קריאת צילומי המסך על ידי Claude שלא כתב את הקוד** (`%s`). סטטוס: %s\n\n%s\n\nממצא שהוא חלק מהעיצוב: שורה `Visual review answer: <למה>` בגוף ה-PR, ואז להסיר ולהוסיף את התווית `merge-queue` כדי שהקורא ישקול אותה.\n' \
+            "$marker" "${HEAD_SHA:0:7}" "$state" "$comment")
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" >/dev/null
+          fi

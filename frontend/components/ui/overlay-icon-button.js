@@ -27,3 +27,12 @@ export const OVERLAY_ICON_SIZE = 18;
 // Off = the page's text ink, on = the saved-green fill — the same pair the
 // heart has always used, so the bell beside it no longer reads green while off.
 export const overlayIconInk = (on) => (on ? "text-primary" : "text-text");
+
+// The same 44px round icon button when it sits on the page, not on a photo:
+// the map's picked card puts Waze, Google Maps, WhatsApp / call and the heart
+// in ONE row beside «לדף בית העסק» (Sapir 20/12: the heart's white floating
+// circle looked odd on a plain card and the card had three rows of buttons).
+// Soft green fill, the colour the nav pills already had, so every action in
+// the row reads as one set.
+export const ACTION_ICON_BUTTON =
+  "w-11 h-11 shrink-0 grid place-items-center rounded-full bg-green-50 text-primary hover:bg-green-100 transition disabled:opacity-50 focus-ring";

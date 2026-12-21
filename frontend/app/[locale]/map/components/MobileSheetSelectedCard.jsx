@@ -7,7 +7,7 @@ import MapProducerCard from "@/components/MapProducerCard";
 import Pressable from "@/components/ui/Pressable";
 import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
 import MapRescueRow from "./MapRescueRow";  // MEH-3824
-import MapPickedCardExtras from "./MapPickedCardExtras";  // MEH-4622
+import MapPickedCardExtras, { MapPickedCardActions } from "./MapPickedCardExtras";  // MEH-4622
 
 // The gap between the card and the sheet's top edge, and what it adds to the
 // edge the map controls ride (card height + this gap, on both sides).
@@ -143,12 +143,18 @@ export default function MobileSheetSelectedCard({
           direction, or on /en the X would land on the photo. */}
       <div dir="rtl" className="relative rounded-md bg-background shadow-lg">
         <MapProducerCard producer={selectedProducer} active />
-        {/* MEH-4622 (Sapir 11/12): open now, live offers, WhatsApp / call, heart. */}
-        <MapPickedCardExtras producer={selectedProducer} />
+        {/* MEH-4622 (Sapir 11/12): open now and live offers, as text. */}
+        <MapPickedCardExtras producer={selectedProducer} location={selectedLocation} />
         {/* Every pin: Waze / Google Maps (exact points) and «לדף בית העסק»;
             a pickup point / market stand also says when and how to collect
             there (MEH-3756). One card for all pins (Sapir 25/11). */}
-        <MapPickupPointPanel producer={selectedProducer} location={selectedLocation} />
+        {/* Sapir 20/12: WhatsApp / call and the heart join the nav icons and
+            «לדף בית העסק» in the panel's one action row. */}
+        <MapPickupPointPanel
+          producer={selectedProducer}
+          location={selectedLocation}
+          actions={<MapPickedCardActions producer={selectedProducer} />}
+        />
         {/* MEH-3824: the bag today, when there is one (price, window, link). */}
         <div className="empty:hidden px-2 pb-2">
           <MapRescueRow producer={selectedProducer} />

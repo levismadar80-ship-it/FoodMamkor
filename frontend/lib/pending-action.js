@@ -61,7 +61,8 @@ export function consumePendingAction(type, producerId) {
     if (intent?.type !== type || intent?.producerId !== producerId) return null;
     sessionStorage.removeItem(KEY);
     // An intent with no time (stored before the TTL existed) still counts.
-    const age = Date.now() - Number(intent.at ?? Date.now());
+    const now = Date.now();
+    const age = now - Number(intent.at ?? now);
     if (!(age >= 0 && age < PENDING_TTL_MS)) return null;
     return { scrollY: Number(intent.scrollY) || 0, data: intent.data ?? null };
   } catch {

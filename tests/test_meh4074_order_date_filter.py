@@ -28,6 +28,7 @@ from app.models.product_orders import (
 )
 from app.services import order_date_filter
 from tests.conftest import add_main_address, make_producer
+from app.api_errors import detail_text
 
 # Tuesday 1/12/2026, 10:00 in Israel (UTC+2). Wednesday 2/12 is weekday 3,
 # Friday 4/12 is weekday 5, Saturday 5/12 is weekday 6.
@@ -153,7 +154,7 @@ def test_the_delivery_axis_needs_a_delivery_slot(db):
 def test_a_past_date_or_one_past_60_days_is_refused(client, db, day):
     res = client.get("/producers", params={"order_date": day})
     assert res.status_code == 422
-    assert "תאריך" in res.json()["detail"]
+    assert "תאריך" in detail_text(res.json()["detail"])
 
 
 def test_today_and_the_last_day_with_a_slot_are_accepted(client, db):

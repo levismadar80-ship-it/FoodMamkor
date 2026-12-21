@@ -18,6 +18,7 @@ This file is the source of truth for both of her Claude accounts. Project files 
 - No paid API and no OpenAI key (Sapir, 09/12).
 - Extra free source: Bing Webmaster «AI Performance» (Copilot citations), read monthly through Sapir's Chrome.
 - ChatGPT and Gemini: only Sapir's manual screenshots, kept separate and never counted in the 100.
+- This protocol measures the site (מהמקור) for the monthly score. A second, separate mechanism tests single businesses for their owners: `/admin/ai-visibility` (`backend/app/services/ai_visibility_runner.py`, PR #6544) asks Gemini (free tier) and Claude (console credits, hard daily and monthly limits in code; a model over its limit is left out of the run, which goes ahead with the other) and shows the result only on the owner's insights page. Its numbers are never counted here.
 
 ## Scores for each run
 

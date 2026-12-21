@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { EyeSlash, Star } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -33,6 +34,7 @@ import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
@@ -241,7 +243,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           t={tSuggest}
           testId="reply"
           idPrefix={`reply-${review.id}-ai`}
-          maxLength={1000}
+          {...serverTextLimit(SHARED.field_max.ReviewReplyUpdate.reply)}
           request={async () => {
             const r = await api.post(`/reviews/${review.id}/reply/suggest`);
             return typeof r.data?.reply === "string" ? r.data.reply : "";
@@ -257,7 +259,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={2}
-          maxLength={1000}
+          {...serverTextLimit(SHARED.field_max.ReviewReplyUpdate.reply)}
           placeholder={t("reply_placeholder")}
           className="w-full resize-none"
         />
@@ -669,7 +671,7 @@ export default function ReviewsSection({
           block it hugged the left edge while the number sat in the middle. */}
       {showSummary && (
         <div
-          className={showDistribution ? "flex items-center gap-6 mb-6" : "flex items-center gap-2.5 mb-6"}
+          className={showDistribution ? "flex items-center gap-6 mb-6" : "flex flex-wrap items-center gap-2.5 mb-6"}
           data-testid="reviews-summary"
         >
           {/* MEH-1337: with the bars, the number · stars · count stack into one
@@ -754,15 +756,14 @@ export default function ReviewsSection({
                     letter={avatarInitial(formatName(review.user_name, anonymousFallback), "")}
                   />
                   <div className="min-w-0">
-                    <p className="font-body-md font-semibold text-base text-text leading-snug">
+                    <p className="font-body-md font-semibold text-base text-text leading-snug [overflow-wrap:anywhere]">
                       {formatName(review.user_name, anonymousFallback)}
                       {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS) && (
-                        <span
-                          className="ms-2 text-sm font-normal text-fg-muted"
-                          dir="ltr"
-                          data-testid="review-date"
-                        >
-                          {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}
+                        <span className="ms-2 text-sm font-normal text-fg-muted">
+                          {/* dir="ltr" on the date alone: on this span it made ms-2 a
+                              left margin, and the date touched the name (MEH-4605).
+                              The test id sits on the bdi, which carries the dir. */}
+                          <bdi dir="ltr" data-testid="review-date">{formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}</bdi>
                         </span>
                       )}
                     </p>
@@ -883,7 +884,7 @@ export default function ReviewsSection({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
-                maxLength={500}
+                {...serverTextLimit(SHARED.field_max.ReviewCreateNested.body)}
                 className="w-full resize-none"
                 placeholder={t("body_placeholder")}
               />

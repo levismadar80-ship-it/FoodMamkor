@@ -1,0 +1,71 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   DateCalendar
+ * Purpose:  The month grid inside ui/DateField's dialog: React DayPicker
+ *           (MIT) in Hebrew, right to left, week starting on Sunday.
+ * Why:      its own module so DateField can load it on first open. DayPicker,
+ *           date-fns and their CSS are ~22 KB gzip (one chunk, local build),
+ *           which sat in the first load of every page with a date field,
+ *           /producers included (its «למתי?» row), and broke that page's
+ *           450 KB budget (60-first-load-js-budget).
+ * Does NOT: open, close or hold the value — DateField does.
+ * Related:  ui/DateField.jsx (loadCalendar).
+ *
+ * @param {{
+ *   selected?: Date,
+ *   onSelect: (d: Date | undefined) => void,
+ *   minDate?: Date,
+ *   maxDate?: Date,
+ * }} props
+ */
+import { DayPicker } from "react-day-picker";
+// The one locale, not "react-day-picker/locale": that entry re-exports every
+// date-fns locale (~190 modules), which a test runner loads in full.
+import { he } from "react-day-picker/locale/he";
+import "react-day-picker/style.css";
+
+// WAI-ARIA date picker dialog: focus opens on the chosen day, else today.
+// ui/Dialog focuses the `data-autofocus` element after its children mount,
+// so the day is marked instead of using DayPicker's own autoFocus.
+/** @param {any} props */
+function ChosenFirst({ day, modifiers, ...props }) {
+  return <button {...props} data-autofocus={modifiers.selected || undefined} />;
+}
+/** @param {any} props */
+function TodayFirst({ day, modifiers, ...props }) {
+  return <button {...props} data-autofocus={modifiers.today || undefined} />;
+}
+
+const ACCENT = /** @type {import("react").CSSProperties} */ ({
+  "--rdp-accent-color": "rgb(var(--color-primary))",
+  "--rdp-accent-background-color": "rgb(var(--color-primary) / 0.12)",
+  "--rdp-today-color": "rgb(var(--color-primary))",
+});
+
+/** @param {{ selected?: Date, onSelect: (d: Date | undefined) => void, minDate?: Date, maxDate?: Date }} props */
+export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
+  /** @type {any[]} */
+  const disabledDays = [];
+  if (minDate) disabledDays.push({ before: minDate });
+  if (maxDate) disabledDays.push({ after: maxDate });
+  return (
+    <DayPicker
+      mode="single"
+      locale={he}
+      dir="rtl"
+      weekStartsOn={0}
+      selected={selected}
+      onSelect={onSelect}
+      defaultMonth={selected || minDate || maxDate}
+      startMonth={minDate}
+      endMonth={maxDate}
+      disabled={disabledDays}
+      components={{ DayButton: selected ? ChosenFirst : TodayFirst }}
+      // On the picker root itself: react-day-picker/style.css sets these
+      // on .rdp-root, so a value on a parent never reaches the days.
+      style={ACCENT}
+    />
+  );
+}

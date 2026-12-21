@@ -666,11 +666,14 @@ Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.
 
-A box that must be at least one screen tall uses **`min-h-svh`** (`100svh`),
-never `min-h-screen` / `100vh`: on an iPhone 100vh is the height with Safari's
-toolbar hidden, so while the toolbar shows the box runs under it, and `dvh`
-resizes the box during a scroll. `scripts/checks/viewport-unit-guard.sh` fails
-a new one (MEH-4059).
+A box that must be at least one screen tall uses `100svh`, never `100vh`: on
+an iPhone 100vh is the height with Safari's toolbar hidden, so while the
+toolbar shows the box runs under it, and `dvh` resizes the box during a scroll.
+Since MEH-3531 `tailwind.config.js` maps `screen` heights to `100svh`, so
+`min-h-svh` and `min-h-screen` (also `h-screen`, `max-h-screen`) are the same,
+each with a `100vh` fallback for browsers without svh (`globals.css` for
+`min-h-svh`, a plugin in `tailwind.config.js` for the `-screen` classes).
+`scripts/checks/viewport-unit-guard.sh` fails a new `100vh` (MEH-4059).
 
 ## Elevation & Depth
 
@@ -1362,7 +1365,8 @@ stacked small links (the `/about` closing links) gives each link a 44px row
 with no gap instead of `.tap-area`, so two hit areas never overlap.
 Two inline links side by side (a row's «עריכה · מחיקה») take `min-h-touch
 md:min-h-0` (height only), not `.tap-area`, whose 44px-wide `::before` would
-overlap the neighbour. On a phone, `.table-stack` action cells give each
+overlap the neighbour. On a phone, stacked-table action cells (`.table-stack`, and
+every table in the admin shell by default, MEH-3531) give each
 button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
 (`globals.css`, `.leaflet-touch .leaflet-bar a`; desktop keeps 30). A compact
 admin control with `md:min-h-8` grows to the 32px pointer floor on desktop.
@@ -1493,7 +1497,7 @@ through `format-date.js`).
 **The rule: an asterisk is an enforced gate, always.** A field showing `*`
 must block submission on both sides (client `validate*Form` + Pydantic
 required). A genuinely optional field never shows an asterisk — it carries
-`common.optional_suffix` (`(אופציונלי)`) when naming its optionality helps.
+`common.optional_suffix` (`(לא חובה)`) when naming its optionality helps.
 No third state exists; a marker that does not gate is the bug this section
 exists to prevent (precedents: MEH-951's visual-only city marker, and the
 three unenforced starred fields MEH-2013/2015 closed).
