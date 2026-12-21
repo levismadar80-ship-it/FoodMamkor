@@ -37,6 +37,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 def build() -> dict[str, object]:
     from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
     from app.models import (
+        producer_posts,
         product_order_notes,
         product_order_payments,
         product_orders,
@@ -81,6 +82,11 @@ def build() -> dict[str, object]:
         "max_gallery_images": limits.MAX_GALLERY_IMAGES,
         "business_description_max": limits.BUSINESS_DESCRIPTION_MAX,
         "owner_bio_max": limits.OWNER_BIO_MAX,
+        # The owner's offer headline and «עדכונים» posts (MEH-4443: the
+        # last caps the dashboard kept as its own named copies).
+        "offer_headline_max": catalog.MAX_OFFER_HEADLINE,
+        "post_max_chars": producer_posts.POST_MAX_CHARS,
+        "max_live_posts": limits.MAX_LIVE_POSTS,
         "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
@@ -252,6 +258,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "producer_license_number",
             "secondary_phone_label",
             "price_range",
+            "recommended_note",
         ),
         "ProducerAdminCreate": ("producer_license_number", "secondary_phone_label"),
     },
@@ -292,6 +299,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "ReviewCreateNested": ("body",),
     },
     "app.schemas.product_variants": {"ProductVariantIn": ("name",)},
+    "app.schemas.product_orders": {"ProducerOrderSettingsIn": ("business_id_number",)},
     "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
     "app.schemas.rescue": {
         "RescueOfferCreate": ("item_name", "item_description"),

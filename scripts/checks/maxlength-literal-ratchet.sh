@@ -16,7 +16,9 @@
 #           the server does not state, a field whose limit lives in a validator
 #           and not in the schema) or a deliberate tighter UX cap. Only the
 #           literal form is counted: `maxLength={SOME_CONST}` is not, and neither
-#           are comments, __tests__ and e2e.
+#           are comments, __tests__ and e2e. A name the same file gives a
+#           number (`const CAP = 60;` → `maxLength={CAP}`) counts as a literal
+#           (MEH-4443): only a value read from elsewhere is not counted.
 # Related:  scripts/shared_constants.py (FIELD_MAX_SPEC), tests/test_shared_constants.py,
 #           scripts/checks/dark-surface-ratchet.sh (ratchet shape).
 # History:  MEH-4443 (creation).
@@ -45,7 +47,13 @@ from pathlib import Path
 
 LITERAL = re.compile(r"maxLength\s*(?:=\s*\{\s*\d+\s*\}|:\s*\d+\b)")
 
+# MEH-4443: a number given a name in the same file is still a typed copy
+# (`const MAX_OFFER_HEADLINE = 60;` then `maxLength={MAX_OFFER_HEADLINE}`).
+LOCAL_NUM = re.compile(r"^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*\d+\s*;", re.M)
+NAMED = re.compile(r"maxLength\s*(?:=\s*\{\s*([A-Z][A-Z0-9_]*)\s*\}|:\s*([A-Z][A-Z0-9_]*)\b)")
+
 def count_text(text):
+    local = set(LOCAL_NUM.findall(text))
     n = 0
     for line in text.splitlines():
         stripped = line.lstrip()
@@ -53,6 +61,7 @@ def count_text(text):
             continue
         code = re.sub(r"//.*$", "", line) if "http" not in line else line
         n += len(LITERAL.findall(code))
+        n += sum(1 for a, b in NAMED.findall(code) if (a or b) in local)
     return n
 
 def scan(root="frontend"):
@@ -84,6 +93,10 @@ cases = [
   ('// maxLength={80} in a comment', 0),
   (' * maxLength?: number }} Props', 0),
   ('const el = <A maxLength={5} /><B maxLength={6} />;', 2),
+  ('const CAP = 60;\n<Input maxLength={CAP} />', 1),
+  ('export const CAP = 60;\nf: { maxLength: CAP },', 1),
+  ('const CAP = SHARED.cap;\n<Input maxLength={CAP} />', 0),
+  ('import { CAP } from "@/lib/x";\n<Input maxLength={CAP} />', 0),
 ]
 bad = 0
 for src, want in cases:
