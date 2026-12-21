@@ -83,6 +83,10 @@ BUSINESS_DESCRIPTION_MAX = 750
 # the same number), so the owner never writes a line the card hides. Live
 # taglines on 03/12: median 74, 6 of 26 over 80 (kept whole, never cut).
 BUSINESS_TAGLINE_MAX = 80
+# «מאחורי העסק» (owner_bio): the owner's dashboard and the admin form count
+# against it; the schemas' owner_bio sanitize caps must equal it
+# (length-cap-sync-guard.sh). MEH-1335, read by the forms since MEH-3531.
+OWNER_BIO_MAX = 300
 MAX_DELIVERY_CITIES = 300
 # MEH-3484: named delivery zones (producers.delivery_zones JSONB) — a
 # request-list cap like product groups, and cities per zone.

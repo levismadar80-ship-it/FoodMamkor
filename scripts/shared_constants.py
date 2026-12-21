@@ -80,6 +80,7 @@ def build() -> dict[str, object]:
         "farmer_declaration_categories": list(constants.FARMER_DECLARATION_CATEGORIES),
         "max_gallery_images": limits.MAX_GALLERY_IMAGES,
         "business_description_max": limits.BUSINESS_DESCRIPTION_MAX,
+        "owner_bio_max": limits.OWNER_BIO_MAX,
         "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.

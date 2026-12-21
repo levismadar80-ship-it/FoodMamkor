@@ -12,11 +12,16 @@
 #           scripts/checks/README.md (authoring contract),
 #           .claude/rules/workflow.md ("Architectural smell #2").
 # History:  MEH-1393 (creation; surfaced by PR #1990's review on MEH-1335);
-#           MEH-4229 (the two form caps read from backend/app/limits.py).
+#           MEH-4229 (the two form caps read from backend/app/limits.py);
+#           MEH-3531 (OWNER_BIO_MAX too; frontend copies fail).
 #
 # THE INVARIANTS (verified against the code, not the ticket's assumption)
-#   1. OWNER_BIO_MAX (cards/OwnerStoryCard.jsx) == the owner_bio sanitize cap (schemas.py).
+#   1. OWNER_BIO_MAX (limits.py) == the owner_bio sanitize cap (schemas.py).
 #      A true mirror: the UI counter and the server truncation must agree.
+#      Since MEH-3531 the forms read it from the generated JSON too.
+#   4. No frontend file holds its own copy of these caps (`const OWNER_BIO_MAX
+#      = 300`): a copy is what drifted before (AdminOwnerStoryFields had one
+#      this guard never read).
 #   2. DESC_MAX     <= every description sanitize cap in schemas.py.
 #   3. TAGLINE_MAX  <= every short_description cap in schemas.py.
 #   2-3 are read from backend/app/limits.py (BUSINESS_DESCRIPTION_MAX,
@@ -40,10 +45,6 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # `|| exit 1` is load-bearing (SC2164) — see scripts/checks/README.md.
 cd "$REPO_ROOT" || exit 1
 
-# MEH-3152: the cards moved out of edit/cards.jsx into one file each, so each
-# constant is read from the file that owns it.
-CARDS_DIR="frontend/app/[locale]/producer/dashboard/edit/cards"
-OWNER_STORY="$CARDS_DIR/OwnerStoryCard.jsx"
 LIMITS_PY="backend/app/limits.py"
 # Every schema module: the models were split out of schemas.py by area
 # (MEH-3270), so a cap can sit in any of them. SCHEMAS is the label printed in
@@ -59,11 +60,6 @@ fail() {
 }
 
 # --- extraction helpers (grep-level on purpose — see README contract) -------
-
-# First numeric literal assigned to a `const NAME = N;` in cards.jsx.
-client_const() {
-  sed -n "s/^\(export \)\{0,1\}const $1 = \([0-9][0-9]*\);.*/\2/p" "$2" | head -n 1
-}
 
 # `NAME = N` at the start of a line in a Python module (limits.py).
 py_const() {
@@ -88,12 +84,12 @@ server_caps() {
 # check_lte   NAME client server_caps…   → client must be <= every server cap
 check_equal() {
   local name="$1" client="$2"; shift 2
-  [ -n "$client" ] || { fail "$name: client constant not found under $CARDS_DIR"; return; }
+  [ -n "$client" ] || { fail "$name: client constant not found in $LIMITS_PY"; return; }
   [ "$#" -gt 0 ] || { fail "$name: no server cap found in $SCHEMAS"; return; }
   local cap
   for cap in "$@"; do
     if [ "$client" -ne "$cap" ]; then
-      fail "$name: client=$client != server=$cap ($CARDS_DIR vs $SCHEMAS:1)"
+      fail "$name: client=$client != server=$cap ($LIMITS_PY vs $SCHEMAS:1)"
       return
     fi
   done
@@ -102,7 +98,7 @@ check_equal() {
 
 check_lte() {
   local name="$1" client="$2"; shift 2
-  [ -n "$client" ] || { fail "$name: client constant not found under $CARDS_DIR"; return; }
+  [ -n "$client" ] || { fail "$name: client constant not found in $LIMITS_PY"; return; }
   [ "$#" -gt 0 ] || { fail "$name: no server cap found in $SCHEMAS"; return; }
   local cap
   for cap in "$@"; do
@@ -114,12 +110,27 @@ check_lte() {
   echo "  OK   $name: client=$client <= server ($*)"
 }
 
+# A cap the backend owns, written again as a number in a frontend file. The
+# forms import it from lib/business-text-limits.js (generated values).
+COPY_RE='const (OWNER_BIO_MAX|DESC_MAX|TAGLINE_MAX|GALLERY_MAX) = [0-9]'
+check_no_copies() {
+  local hits
+  hits=$(grep -rnE "$COPY_RE" frontend/app frontend/components frontend/lib frontend/hooks 2>/dev/null)
+  if [ -n "$hits" ]; then
+    fail "a backend length cap is copied as a number (import it from @/lib/business-text-limits):"
+    echo "$hits" | sed 's/^/         /'
+  else
+    echo "  OK   no frontend copy of OWNER_BIO_MAX / DESC_MAX / TAGLINE_MAX / GALLERY_MAX"
+  fi
+}
+
 run_checks() {
   echo "length-cap-sync-guard (MEH-1393)"
   echo
 
   # shellcheck disable=SC2046 — word-splitting the cap lists is intended.
-  check_equal "OWNER_BIO_MAX / owner_bio" "$(client_const OWNER_BIO_MAX "$OWNER_STORY")" $(server_caps owner_bio)
+  check_equal "OWNER_BIO_MAX / owner_bio" "$(py_const OWNER_BIO_MAX "$LIMITS_PY")" $(server_caps owner_bio)
+  check_no_copies
   check_lte   "BUSINESS_DESCRIPTION_MAX / description" "$(py_const BUSINESS_DESCRIPTION_MAX "$LIMITS_PY")" $(server_caps description)
   check_lte   "BUSINESS_TAGLINE_MAX / short_description" "$(py_const BUSINESS_TAGLINE_MAX "$LIMITS_PY")" $(server_caps short_description)
 
@@ -166,8 +177,13 @@ self_test() {
   check_equal "fixture-missing" 300 >/dev/null
   [ "$status" -eq 1 ] || { echo "[XX] missing server cap slipped through"; st=1; }
 
+  # …and a hand copy in a frontend file is caught by the copy pattern.
+  status=0
+  printf 'const OWNER_BIO_MAX = 300;\n' | grep -qE "$COPY_RE" || { echo "[XX] copy pattern missed a hand copy"; st=1; }
+  printf 'import { OWNER_BIO_MAX } from "x";\n' | grep -qE "$COPY_RE" && { echo "[XX] copy pattern flagged an import"; st=1; }
+
   if [ "$st" -eq 0 ]; then
-    echo "self-test OK — all 6 cases behaved as specified."
+    echo "self-test OK — all 8 cases behaved as specified."
   else
     echo "self-test FAILED."
   fi
