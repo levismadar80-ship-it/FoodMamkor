@@ -62,7 +62,11 @@ from app.services import product_options  # MEH-4572 chunk E
 from app.schemas.product_order_sold_out import SoldOutIn, SoldOutOut  # MEH-4296
 from app.services.product_order_sold_out import sold_out_for_day  # MEH-4296
 from app.services.product_order_customer_messages import customer_messages
-from app.services.product_order_customers import customer_order_counts, list_customers
+from app.services.product_order_customers import (
+    customer_no_show_counts,
+    customer_order_counts,
+    list_customers,
+)
 from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_payments import payments_by_order  # MEH-3962
@@ -199,9 +203,9 @@ def _views(
     # MEH-4205: each business's single places, read once, not once per order.
     only: dict[Any, dict[str, str]] = {}
     # Refs MEH-3962: every buyer's order count on this page, in one query.
-    counts = customer_order_counts(
-        db, access.producer_id, (order.customer_phone for order in orders)
-    )
+    phones = [str(order.customer_phone) for order in orders]
+    counts = customer_order_counts(db, access.producer_id, phones)
+    no_shows = customer_no_show_counts(db, access.producer_id, phones)
     # MEH-3962: the page's payment logs in one query, not one per order.
     paid = payments_by_order(db, (o.id for o in orders))
     views = []
@@ -214,6 +218,7 @@ def _views(
                 order,
                 only[order.producer_id],
                 counts=counts,
+                no_shows=no_shows,
                 payments=paid,
                 owner=access.is_owner,
             )

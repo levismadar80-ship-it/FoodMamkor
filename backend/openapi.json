@@ -3377,6 +3377,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_show_count": {
+            "default": 0,
+            "title": "No Show Count",
+            "type": "integer"
+          },
           "note": {
             "anyOf": [
               {
@@ -3488,6 +3493,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_no_shows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer No Shows"
           },
           "customer_orders": {
             "anyOf": [
@@ -16315,6 +16331,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_no_shows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer No Shows"
           },
           "customer_orders": {
             "anyOf": [
