@@ -63,6 +63,20 @@ def test_no_place_id_returns_204_without_calling_google(client, db, monkeypatch)
     assert r.content == b""
 
 
+def test_seeded_demo_uses_neither_google_nor_rating_budget(client, db, monkeypatch):
+    from scripts._seed_demo_business_p01 import DEMO_PRODUCER
+
+    p = make_producer(db)
+    _map_place(db, p, DEMO_PRODUCER["google_place_id"])
+    monkeypatch.setattr(google_rating.settings, "google_places_api_key", "test-key")
+    calls = []
+    monkeypatch.setattr(google_rating, "_take_daily_slot", lambda: not calls.append("budget"))
+    monkeypatch.setattr(google_rating, "_fetch_place_details", lambda _: calls.append("google"))
+    response = client.get(f"/producers/{p.id}/google-rating")
+    assert response.status_code == 204
+    assert not calls
+
+
 def test_below_min_reviews_returns_204(client, db, monkeypatch):
     """Live profile with < 10 reviews → 204 (cannibalization gate)."""
     p = make_producer(db)

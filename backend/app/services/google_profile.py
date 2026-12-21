@@ -64,7 +64,12 @@ def _place_is_gone(resp: Any) -> bool:
     ]
     if any(r.startswith("API_KEY") for r in reasons):
         return False
-    return "place" in str(err.get("message") or "").lower()
+    if err.get("status") != "INVALID_ARGUMENT":
+        return False
+    message = str(err.get("message") or "").strip().lower()
+    return message.startswith(
+        ("not a valid place id", "invalid place id", "the provided place id is invalid")
+    )
 
 
 _DETAILS_FIELD_MASK = (
@@ -74,6 +79,10 @@ _DETAILS_FIELD_MASK = (
 _TIMEOUT_SECONDS = 4.0
 MAX_CANDIDATES = 3
 _MIN_NAME_OVERLAP = 3
+
+# The staging seed keeps this ID to exercise the mapped-data shape. It is not
+# a Google record and must never leave the app or count as a live link.
+DEMO_GOOGLE_PLACE_ID = "ChIJDemoRuachHasadeh0000000000"
 
 SAME = "same"
 DIFFERENT = "different"
@@ -93,6 +102,13 @@ def available() -> bool:
     """True when the server has a Places key. Without one the tool says
     «לא זמין» and makes no call."""
     return bool(settings.google_places_api_key)
+
+
+def live_place_id(place_id: str | None) -> str | None:
+    """Keep actual Places identifiers; the known demo fixture is not a link."""
+    if not place_id or place_id == DEMO_GOOGLE_PLACE_ID:
+        return None
+    return place_id
 
 
 def _headers(mask: str) -> dict[str, str]:
@@ -168,7 +184,7 @@ def fetch_details_or_gone(place_id: str) -> tuple[PlaceDetails | None, bool]:
     closed or moved and got a new ID, or the ID was never valid), so a linked
     profile that is gone is not reported as «Google is down». (None, False)
     is no key or a Google outage. NEVER cached."""
-    if not available():
+    if not available() or live_place_id(place_id) is None:
         return None, False
     try:
         resp = httpx.get(
