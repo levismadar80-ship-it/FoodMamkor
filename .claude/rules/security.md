@@ -56,24 +56,24 @@ Full threat model, header list, CORS config, and 3-step audit protocol:
   it) is not pursued: no agent here needs a narrower boundary than L1 + L2
   already give every agent (Sapir 01/12/2026, MEH-3742). A concrete need
   opens a new card. See [docs/agent-permissions-investigation.md](../../docs/agent-permissions-investigation.md).
-- **Workflow changes are ordinary PRs (Sapir 21/12/2026, MEH-4766; replaces
-  the MEH-2486 «human or Claude in Chrome commits» rule).** Measured 21/12: a
-  thread can `git push` `.github/workflows/**` on a feature branch. The gate is
-  at merge time, as big repos do it: CODEOWNERS puts `/.github/` and
-  `/.claude/` on Sapir's review (MEH-1915), and `Workflow lint`
+- **Workflow changes are ordinary PRs (Sapir 21/12/2026, MEH-4766; replaces the
+  MEH-2486 «human or Claude in Chrome commits» rule).** Measured 21/12: a thread
+  can `git push` `.github/workflows/**` on a feature branch. The gate is at
+  merge time, as big repos do it: CODEOWNERS puts `/.github/` and `/.claude/` on
+  Sapir's review (MEH-1915), and `Workflow lint`
   (`.github/workflows/workflow-lint.yml`, actionlint + zizmor, fails on a
-  finding the PR adds; also checks `.mergify.yml` against Mergify's schema) is
-  a Mergify queue condition for any PR that touches `.github/workflows` or
-  `.github/actions`. Never push a workflow change to staging or main directly,
-  and never through Sapir's Chrome.
-  Until Sapir takes the three `.github/workflows/**` entries out of
-  `permissions.deny` in `.claude/settings.json` (Sapir-only, rule 32), a
-  thread's auto mode refuses the edit; the thread asks her once on a card and
-  goes ahead on her yes. Hooks, `settings.json` and the lint config still wait
-  for Sapir's word. Old patch docs stay as records: a thread applies a
-  `pending` row's patch in a PR and moves the row to `applied`
-  (`patch-register-guard.sh`, MEH-3520); no new patch docs for workflows.
-  Never write `.github/**` through the Contents API to get around a deny.
+  finding the PR adds; also checks `.mergify.yml` against Mergify's schema) is a
+  Mergify queue condition for any PR that touches `.github/workflows/**`,
+  `.github/actions/**` or `.mergify.yml`. Never push a workflow change to
+  staging or main directly, and never through Sapir's Chrome. Until Sapir takes
+  the three `.github/workflows/**` entries out of `permissions.deny` in
+  `.claude/settings.json` (Sapir-only, rule 32), a thread's auto mode refuses
+  the edit; the thread asks her once on a card and goes ahead on her yes. Hooks,
+  `settings.json` and the lint config still wait for Sapir's word. Old patch
+  docs stay as records: a thread applies a `pending` row's patch in a PR and
+  moves the row to `applied` (`patch-register-guard.sh`, MEH-3520); no new patch
+  docs for workflows. Never write `.github/**` through the Contents API to get
+  around a deny.
 
 ---
 
