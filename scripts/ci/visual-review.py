@@ -54,6 +54,23 @@ CHECKLIST = """\
    finding unless the image shows it is harmless; say which. «not run on this
    head» is not a finding: it only means you have no measurements for that
    shot, so look harder.
+
+The design skills, run here on every screen PR instead of trusted from a
+Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
+9. critique: visual hierarchy (the eye lands on the main thing first);
+   information order (what a customer or owner needs first is on top); can
+   a user tell what is tappable; an empty, error or loading state that says
+   nothing; generic «AI template» look that does not fit the site.
+10. design principles (the house design system): primary green #2e6853 and
+   background #F5F0E8; buttons, headings, cards and chips look like the
+   same kind of element elsewhere on the site; no new colour, radius or
+   shadow that appears nowhere else.
+11. polish: things that should line up do; gaps between like items are
+   equal; text contrast readable (no light grey on white or on green); tap
+   targets at 390 at least about a finger wide; one word left alone on the
+   last line of a heading; the same thing named the same way on the screen.
+12. Name the skill in the finding text when one of 9 to 11 found it, e.g.
+   «(polish) …».
 """
 
 

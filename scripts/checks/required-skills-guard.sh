@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Module:   required-skills-guard.sh
-# Purpose:  WARN until BLOCK_FROM, then BLOCKING. A pull request whose changed
+# Purpose:  WARN ONLY, by design. A pull request whose changed
 #           files match a row of .claude/required-skills.json must name that
 #           row's skill on its `Skills:` line, and not as «<skill> not run»
 #           (workflow rule 43).
@@ -31,8 +31,13 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 TABLE="${REQ_SKILLS_TABLE:-$REPO/.claude/required-skills.json}"
-# Warn for a day while open UI PRs add the skills to their bodies.
-BLOCK_FROM="2026-12-23"
+# Warn-only on purpose (21/12, research for Sapir): a line the author writes
+# is the weakest assurance there is (OpenSSF best-practices discussion 217;
+# Chromatic and GOV.UK run the check itself in CI). The design skills' visual
+# checks run for real in the CI Visual review (scripts/ci/visual-review.py,
+# checklist items 9-12); this warning only reminds the author to run them
+# before the PR. The self-test passes its own date to exercise the block path.
+BLOCK_FROM="9999-12-31"
 
 . "$HERE/lib/merge-queue-batch.sh"
 if [ "${1:-}" != "--self-test" ] && is_merge_queue_batch; then
