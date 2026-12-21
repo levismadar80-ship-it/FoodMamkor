@@ -324,11 +324,12 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
         aria-controls={open ? menuId : undefined}
         onClick={handleToggle}
         // MEH-2587: 40x40 below md — the bare 26px kebab was the smallest
-        // target in the phone card; desktop table density is unchanged.
+        // target in the phone card. MEH-3816 (#42): 32px from md up, the
+        // desktop floor (it was 26px).
         className={
           touch
             ? "inline-flex items-center justify-center rounded-full min-h-11 min-w-11 text-fg-muted hover:bg-surface hover:text-text transition focus-visible:ring-2 focus-visible:ring-primary"
-            : "inline-flex items-center justify-center rounded-lg p-1 max-md:min-h-touch max-md:min-w-touch text-muted hover:bg-background-alt hover:text-text transition"
+            : "inline-flex items-center justify-center rounded-lg p-1 min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-muted hover:bg-background-alt hover:text-text transition"
         }
       >
         <DotsThreeVertical size={touch ? 20 : 18} weight="bold" aria-hidden="true" />
