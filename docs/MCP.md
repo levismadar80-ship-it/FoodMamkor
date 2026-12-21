@@ -208,8 +208,14 @@ how to sign up for an event or a workshop (`sign_up`), a workshop's minimum
 and whether it is at the host's home or in a public place (`place_kind`; the
 street stays hidden, as on the page), a group buy's allergens, pickup place,
 window and notes, a rescue item's name and why it was left, and a recipe's
-instructions (`tests/test_meh2109_mcp_activity_fields.py`). Still undecided:
-an event's phone, a workshop's meeting list, a group buy's price tiers.
+instructions (`tests/test_meh2109_mcp_activity_fields.py`). On 20/12 the last
+six were decided and the undecided lists are empty: the business's number in
+`sign_up.phone` only when the public page offers WhatsApp or a call to sign
+up (a landline uses the call action; full items and unusable contacts have no
+signup phone; a workshop waitlist is separate), a course's `course_meetings`, a group
+buy's `price_tiers` and `next_tier`, and the names of the products a recipe
+links (`products`). A group buy's `payment_open` is not shown: the tool gives
+no payment link, paying happens on the page.
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
