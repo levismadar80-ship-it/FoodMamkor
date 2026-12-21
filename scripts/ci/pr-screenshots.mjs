@@ -19,8 +19,14 @@
 //           into the `PR screenshots` status (scripts/ci/pr-screenshots-verdict.py).
 //           Exit 0 with no files when the diff has no UI file (same test as
 //           pr-evidence-guard.sh is_ui_file) and no `Screenshot pages:` line.
-// Does NOT: compare against a baseline (the VRT specs do that), log in, or
-//           open anything but BASE_URL.
+//           DEMO_ADMIN_PASSWORD / DEMO_OWNER_PASSWORD / DEMO_CONSUMER_PASSWORD
+//           (optional): a page behind login (/admin, /producer/dashboard, a
+//           buyer's own pages) is shot signed in as that staging demo account
+//           (MEH-3816, 21/12: #7046's admin and dashboard shots all ended on
+//           /login). Without the variable the page opens signed out and the
+//           verdict names the /login it ended on.
+// Does NOT: compare against a baseline (the VRT specs do that), or open
+//           anything but BASE_URL.
 //
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -132,6 +138,68 @@ const slug = (p) =>
 
 const manifest = [];
 
+// MEH-3816 (21/12): pages behind login, and the staging demo account that sees
+// each (the same three accounts frontend/e2e/global-setup.ts signs in).
+const ROLES = [
+  { role: "admin", match: /^\/admin(\/|$)/, email: "demo-admin@example.com", env: "DEMO_ADMIN_PASSWORD" },
+  { role: "owner", match: /^\/producer\/dashboard(\/|$)/, email: "demo-owner@example.com", env: "DEMO_OWNER_PASSWORD" },
+  {
+    role: "consumer",
+    match: /^\/(my-orders|my-group-buys|settings|messages)(\/|$)/,
+    email: "demo-consumer@example.com",
+    env: "DEMO_CONSUMER_PASSWORD",
+  },
+];
+const roleFor = (route) => ROLES.find((r) => r.match.test(route)) || null;
+const FGP = "__Secure-Fgp";
+
+// One browser context per role, so a signed-in page never shares a session
+// with a public one. The login is /auth/login through the local server's /api
+// proxy (5 a minute per IP: one per role per browser, a 429 waits once).
+async function openPage(browser, contextOptions, account) {
+  const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
+  const page = await context.newPage();
+  if (!account) return page;
+  const password = process.env[account.env];
+  if (!password) {
+    console.log(`pr-screenshots: ${account.env} is not set; ${account.role} pages open signed out`);
+    return page;
+  }
+  let res = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    res = await context.request.post(BASE + "/api/auth/login", {
+      data: { email: account.email, password },
+      failOnStatusCode: false,
+    });
+    if (res.status() !== 429 || attempt === 2) break;
+    await new Promise((r) => setTimeout(r, 61000));
+  }
+  const token = res.ok() ? (await res.json()).access_token : null;
+  if (!token) {
+    console.log(`pr-screenshots: the demo ${account.role} login answered HTTP ${res.status()}`);
+    return page;
+  }
+  // The token is bound to the __Secure-Fgp cookie. WebKit does not send a
+  // Secure cookie to http://localhost (measured 21/12 with Playwright's WebKit),
+  // and a request route cannot add a Cookie header with continue(), so an /api
+  // call that lacks it is fetched here with the cookie and fulfilled.
+  const fgp = (await context.cookies()).find((c) => c.name === FGP);
+  if (fgp) {
+    await context.route(BASE + "/api/**", async (route) => {
+      const headers = route.request().headers();
+      if ((headers.cookie || "").includes(FGP + "=")) return route.continue();
+      const cookie = [headers.cookie, `${FGP}=${fgp.value}`].filter(Boolean).join("; ");
+      return route.fulfill({ response: await route.fetch({ headers: { ...headers, cookie } }) });
+    });
+  }
+  await context.addInitScript((t) => {
+    if (!localStorage.getItem("token")) localStorage.setItem("token", t);
+    localStorage.setItem("cookieConsent", "essential");
+  }, token);
+  console.log(`pr-screenshots: signed in as the demo ${account.role}`);
+  return page;
+}
+
 async function shootState(page, name, used, st, i) {
   let status = null;
   let error = null;
@@ -182,10 +250,16 @@ async function shoot(browserType, name, contextOptions) {
     browser = await chromium.launch();
     name += "-chromium";
   }
-  const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
-  const page = await context.newPage();
-  for (const [i, st] of states.entries()) await shootState(page, name, used, st, i);
+  const sessions = new Map();
+  const pageFor = async (route) => {
+    const account = roleFor(route);
+    const key = account ? account.role : "public";
+    if (!sessions.has(key)) sessions.set(key, await openPage(browser, contextOptions, account));
+    return sessions.get(key);
+  };
+  for (const [i, st] of states.entries()) await shootState(await pageFor(st.route), name, used, st, i);
   for (const p of pages) {
+    const page = await pageFor(p);
     // The HTTP status and the route the page ended on go in the manifest, so
     // a 404, a login redirect or a failed load cannot pass for the page
     // (review on #6820): the verdict accepts only a 2xx on the asked route.
