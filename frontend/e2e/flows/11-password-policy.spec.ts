@@ -88,7 +88,7 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     // Wait past the 500ms PasswordInput debounce + the /auth/check-password
     // round-trip. Playwright's default actionTimeout is 10s, plenty.
     await expect(
-      page.getByText(/הסיסמה הזו דלפה ברשת/),
+      page.getByText(/הסיסמה הזו נחשפה בדליפת מידע/),
     ).toBeVisible({ timeout: 20_000 });
 
     // Submit (if enabled) must surface the same failure on the form-level
@@ -105,7 +105,7 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     await expect(submit).toBeEnabled();
     await submit.click();
     await expect(page.getByTestId("register-error")).toHaveText(
-      /הסיסמה הזו דלפה ברשת/,
+      /הסיסמה הזו נחשפה בדליפת מידע/,
       { timeout: 20_000 },
     );
   });
@@ -120,9 +120,9 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     await page.getByLabel(/^מייל \*$/).fill(u.email);
     await page.getByLabel(/^סיסמה$/).fill(SAFE_PASSWORD_A);
 
-    // Wait for breach-check to settle on "✓ לא דלפה ברשת".
+    // Wait for breach-check to settle on "✓ לא נחשפה בדליפת מידע".
     await expect(
-      page.getByText(/✓\s*לא דלפה ברשת|לא דלפה ברשת/),
+      page.getByText(/✓\s*לא נחשפה בדליפת מידע|לא נחשפה בדליפת מידע/),
     ).toBeVisible({ timeout: 5000 });
 
     // MEH-306: same BottomNav overlap mitigation as scenario 2.
@@ -194,7 +194,7 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     // transient double-mount, tolerate — MEH-891
     await page.getByLabel(/^סיסמה חדשה$/).first().fill(DENY_LISTED_12);
     await expect(
-      page.getByText(/הסיסמה הזו דלפה ברשת/),
+      page.getByText(/הסיסמה הזו נחשפה בדליפת מידע/),
     ).toBeVisible({ timeout: 5000 });
   });
 

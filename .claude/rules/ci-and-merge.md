@@ -303,7 +303,7 @@ as-of claim here before acting on it.
 `unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
 finished earlier `pr-checks.yml` run on the same head commit and the same base
 tip. When it has a success or failure for every heavy leg this stack enforces
-(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
+(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit, npm audit), those
 jobs skip and `CI gate` reads them from that run. A run whose own `Paths
 filter` failed is not read (MEH-4545: its skipped shards made the aggregators
 report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.
