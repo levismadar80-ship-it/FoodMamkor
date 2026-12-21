@@ -1,19 +1,26 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, queryByAttribute } from "@testing-library/react";
 import ProducerCard from "@/components/ProducerCard";
 
 /**
  * Blurred preview while the card photo loads (Sapir 15/12, Wolt/Airbnb-style
- * placeholder). The photo box shows a blurred 320px R2 copy of the same photo
- * (lib/cloudinary.js previewPhotoUrl) under the photo until next/image reports
+ * placeholder). The photo box shows a blurred small copy of the same photo
+ * (lib/cloudinary.js previewPhotoUrl, through the image optimizer at its
+ * smallest sizes since MEH-4088) under the photo until next/image reports
  * the photo loaded or failed, then removes it.
+ *
+ * MEH-4088 (21/12) also holds two weight cuts here: the logo is downloaded only
+ * on the no-photo tile that draws it, and the card links prefetch on touch,
+ * not on sight.
  */
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
+const intl = vi.hoisted(() => ({ locale: "he" }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => intl.locale }));
 
 // next/image is the REAL component: the assertion is on the attribute it writes.
+const prefetch = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), prefetch, replace: vi.fn() }),
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -84,10 +91,17 @@ const photo = () => screen.getByRole("img", { name: "מאפיית רוח השד�
 const preview = () => queryByAttribute("data-blur-preview", document.body, () => true);
 
 describe("ProducerCard — blurred preview while the photo loads", () => {
-  it("shows our 320px R2 copy of its own photo, blurred, under the photo", () => {
+  it("shows a small optimized copy of our R2 copy of its own photo, blurred, under the photo", () => {
     render(<ProducerCard producer={producer([RAW])} />);
     const el = preview();
-    expect(el.getAttribute("src")).toBe(R2_PREVIEW);
+    // MEH-4088: through the optimizer, never the 320px file itself.
+    const src = new URL(el.getAttribute("src"), "http://x");
+    expect(src.pathname).toBe("/_next/image");
+    expect(src.searchParams.get("url")).toBe(R2_PREVIEW);
+    // sizes 32px: the browser takes the smallest candidate that covers 32 CSS
+    // px (64px on a 1.75x phone). The srcset lists the small copies.
+    expect(el.getAttribute("sizes")).toBe("32px");
+    expect(el.getAttribute("srcset")).toMatch(/&w=64&/);
     expect(el.className).toContain("blur-md");
     expect(el.getAttribute("aria-hidden")).toBe("true");
     // Under the photo: earlier in the same box, so the photo paints on top
@@ -129,5 +143,58 @@ describe("ProducerCard — blurred preview while the photo loads", () => {
   it("none on the no-photo name plate", () => {
     render(<ProducerCard producer={producer([])} />);
     expect(preview()).toBeNull();
+  });
+});
+
+describe("ProducerCard — no download the card does not show (MEH-4088)", () => {
+  const LOGO = "https://img.mehamakor.co.il/o/w320/v1/logo.png";
+  const Real = window.Image;
+  afterEach(() => vi.restoreAllMocks());
+  const probed = () => {
+    const seen = [];
+    vi.spyOn(window, "Image").mockImplementation(function Probe() {
+      const img = new Real();
+      Object.defineProperty(img, "src", { set: (v) => seen.push(v), get: () => "" });
+      return img;
+    });
+    return seen;
+  };
+
+  it("does not download the logo when the card shows a photo", () => {
+    const seen = probed();
+    render(<ProducerCard producer={{ ...producer([RAW]), logo_url: LOGO }} />);
+    expect(seen).not.toContain(LOGO);
+    expect(screen.queryByTestId("card-logo")).toBeNull();
+  });
+
+  it("still downloads and draws the logo on the no-photo tile", () => {
+    const seen = probed();
+    render(<ProducerCard producer={{ ...producer([]), logo_url: LOGO }} />);
+    expect(seen).toContain(LOGO);
+    expect(screen.getByTestId("card-logo")).toBeTruthy();
+  });
+
+  it("card links do not prefetch on sight, and prefetch the page on touch", () => {
+    prefetch.mockClear();
+    render(<ProducerCard producer={producer([RAW])} />);
+    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.includes("/"));
+    expect(links.length).toBeGreaterThanOrEqual(2);
+    expect(prefetch).not.toHaveBeenCalled();
+    fireEvent.touchStart(links[0]);
+    expect(prefetch).toHaveBeenCalledTimes(1);
+    expect(prefetch.mock.calls[0][0]).toBe(links[0].getAttribute("href"));
+  });
+
+  it("on the English site the prefetched page is the /en page the link opens", () => {
+    prefetch.mockClear();
+    intl.locale = "en";
+    try {
+      render(<ProducerCard producer={producer([RAW])} />);
+      const link = screen.getAllByRole("link").find((a) => a.getAttribute("href")?.includes("/"));
+      fireEvent.focus(link);
+      expect(prefetch.mock.calls[0][0]).toBe(`/en${link.getAttribute("href")}`);
+    } finally {
+      intl.locale = "he";
+    }
   });
 });

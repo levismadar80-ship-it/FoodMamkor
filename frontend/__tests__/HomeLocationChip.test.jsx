@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { act, render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
 
 // Sapir 13/12 (decision card, option ג): the home page's location question is
@@ -46,9 +46,9 @@ describe("HomeLocationChip (Sapir 13/12)", () => {
     // The window is a lazy chunk (LocationModal.jsx): it appears once loaded.
     expect(await screen.findByRole("dialog")).toContainElement(screen.getByTestId("location-modal-near-me"));
     expect(screen.getByText("modals.location.title")).toBeInTheDocument();
-    await act(async () => fireEvent.click(screen.getByTestId("location-modal-near-me")));
+    fireEvent.click(screen.getByTestId("location-modal-near-me"));
     expect(onNearMe).toHaveBeenCalledWith({ inPlace: true });
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("a denied location stays in the window and says so; the saved city is one tap", async () => {
@@ -56,8 +56,8 @@ describe("HomeLocationChip (Sapir 13/12)", () => {
     const onSelectCity = vi.fn();
     render(<HomeLocationChip {...base} onNearMe={onNearMe} onSelectCity={onSelectCity} userCity="חיפה" />);
     fireEvent.click(chip());
-    await act(async () => fireEvent.click(await screen.findByTestId("location-modal-near-me")));
-    expect(screen.getByRole("dialog")).toHaveTextContent("modals.location.geo_denied");
+    fireEvent.click(await screen.findByTestId("location-modal-near-me"));
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent("modals.location.geo_denied"));
     fireEvent.click(screen.getByTestId("location-modal-saved-city"));
     expect(onSelectCity).toHaveBeenCalledWith("חיפה");
     expect(screen.queryByRole("dialog")).toBeNull();

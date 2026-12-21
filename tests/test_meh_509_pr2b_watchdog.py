@@ -87,6 +87,25 @@ def test_decide_template_vacation_wins_over_business_hours():
     assert template.to_components()[0]["parameters"][0]["text"] == "מהמקור"
 
 
+def test_decide_template_vacation_ends_after_its_return_date():
+    """MEH-4406: nobody has to switch vacation off. The day after the return
+    date the after-hours reply is back; on the return date itself vacation
+    still answers."""
+    evening = datetime(2026, 6, 2, 22, 0, tzinfo=IL)
+    lapsed = _decide_template(
+        vacation_active=True, vacation_return_date=date(2026, 6, 1), now=evening
+    )
+    assert isinstance(lapsed, AfterHoursResponseHe)
+    morning = datetime(2026, 6, 2, 10, 0, tzinfo=IL)
+    assert _decide_template(
+        vacation_active=True, vacation_return_date=date(2026, 6, 1), now=morning
+    ) is None
+    on_the_day = _decide_template(
+        vacation_active=True, vacation_return_date=date(2026, 6, 2), now=morning
+    )
+    assert isinstance(on_the_day, VacationResponseHeV2)
+
+
 def test_decide_template_after_hours():
     moment = datetime(2026, 5, 24, 22, 0, tzinfo=IL)
     template = _decide_template(

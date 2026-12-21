@@ -52,7 +52,9 @@ GENERATION = {
     # A business (or its admin) presses a button and pays for a generation.
     # MEH-3902: the owner's dashboard assistant; 150/day per business, and a
     # tighter 20/day for the page fill / product read it runs (HEAVY_DAILY).
-    "app.routers.chat_owner",
+    # MEH-2109: the model call moved from chat_owner to this module; it runs
+    # only inside a chat_owner turn, under the same caps.
+    "app.services.owner_assistant_turn",
     "app.services.bio_generator",
     "app.services.description_writer",
     "app.services.form_filler",

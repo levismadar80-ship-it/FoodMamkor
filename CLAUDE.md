@@ -43,11 +43,11 @@ Every doc and its content: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «
 
 ## Known Bug Patterns / Gotchas
 
-**The cloud sandbox cannot reach Railway or Vercel URLs** (MEH-2090, proxy 403); production `mehamakor.co.il` is reachable for GET, staging only with the bypass headers in testing.md. A smoke check you could not run is reported as "smoke verification deferred to user (CC sandbox limitation, see MEH-2090)".
+**What the cloud sandbox reaches depends on its environment's allowed hosts** (MEH-2090, MEH-4767): on 21/12 one environment reached `mehamakor.co.il` and staging (with the bypass headers in testing.md), another got proxy 403 for both; `*.up.railway.app` and Vercel URLs are blocked. Measure with one `curl` before relying on it. A smoke check you could not run is reported as "smoke verification deferred to user (CC sandbox limitation, see MEH-2090)".
 
 **A paginated listing proves presence, not absence** (MEH-293, MEH-1797). Before acting on "X doesn't exist", fetch the full set in one window or say it is unverified; for branches, `git ls-remote origin | grep <branch>`.
 
-**VRT-baseline regen (MEH-991) needs a re-trigger push.** A `GITHUB_TOKEN` push fires no workflows; push a follow-up commit or re-merge staging yourself.
+**VRT-baseline regen (MEH-991) pushes with the VRT bot App token, which starts CI** (measured 21/12: commit f3a840f got 17 check runs). Only when `vrt-update.yml` warns it fell back to `GITHUB_TOKEN` does the PR need a follow-up push (merge staging).
 
 **Append-only logs go in a docs-only PR (MEH-1372, rule 31).** `docs/CHANGELOG.md` and `HANDOFF.md` in a code PR turn `changelog-branch-guard.sh` red. Merge `origin/staging` before every push (rule 25).
 

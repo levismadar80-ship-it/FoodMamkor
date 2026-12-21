@@ -139,8 +139,9 @@ _BUSINESS_CARD: Docs = {
     ),
     "in_season": (
         "The category slug in season this month for what it sells (e.g. "
-        "honey), from the calendar; null otherwise. The in_season search "
-        "filter matches this or an editor's mark."
+        "honey, or fruit / veg when a crop it names is in season), from the "
+        "calendar; null otherwise. The in_season search filter matches this "
+        "or an editor's mark."
     ),
     "grass_fed": "True when the business declares grass-fed animals (its declaration).",
     "reservist_owned": "True when the business declares it is owned by a reservist (a site badge).",

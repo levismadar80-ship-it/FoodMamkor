@@ -15,8 +15,11 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ push: vi.fn() }),
+  getPathname: ({ href }) => (typeof href === "string" ? href : "/"),
 }));
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
+// MEH-2526: the order page renders «קבלת עדכונים», which reads the session (a guest here).
+vi.mock("@/lib/auth-context", async (importOriginal) => ({ ...(await importOriginal()), useAuth: () => ({ user: null }) }));
 
 import api from "@/lib/api";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";

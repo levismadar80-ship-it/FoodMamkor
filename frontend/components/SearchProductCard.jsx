@@ -58,6 +58,7 @@ function CardBody({ card }) {
  */
 export default function SearchProductCard({ card, demo = false }) {
   const t = useTranslations("producers.product_results");
+  const tError = useTranslations("error");
   const producerId = String(card.producer_id);
   const key = String(card.id);
   const [demoQty, setDemoQty] = useState(0);
@@ -88,7 +89,11 @@ export default function SearchProductCard({ card, demo = false }) {
       });
       return;
     }
-    saveCart(producerId, updated); // notifies the store, so qty follows
+    // notifies the store, so qty follows. Storage full or blocked (private
+    // mode): nothing was kept, so the counter stays and the shopper is told.
+    if (!saveCart(producerId, updated)) {
+      showToast.error(tError("generic"), { action: { label: t("to_cart"), href } });
+    }
   };
   return (
     <article className="flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card">

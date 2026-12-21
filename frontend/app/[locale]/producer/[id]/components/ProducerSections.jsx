@@ -18,7 +18,7 @@ import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import { badgeIcon } from "@/lib/chip-icons";
-import { formatEventDate } from "@/lib/format-date";
+import { formatDate } from "@/lib/format-date";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers"; // MEH-3460, MEH-3977
 import PartnerStoresLine from "@/components/PartnerStoresLine";
@@ -991,10 +991,7 @@ export default function ProducerSections({
           {producer.updated_at && (
             <span className="whitespace-nowrap">
               {t("producer.detail.last_updated", {
-                date: formatEventDate(producer.updated_at, locale, {
-                  month: "long",
-                  year: "numeric",
-                }),
+                date: formatDate(producer.updated_at, locale, "monthYear"),
               })}
               {/* the dot rides with its item, so a wrap never strands it */}
               <span aria-hidden="true" className="ms-2">·</span>

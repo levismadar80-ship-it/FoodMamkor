@@ -8,6 +8,7 @@
 * `frontend/app/[locale]/register/` · `frontend/app/[locale]/register/producer/` · `frontend/app/[locale]/register/organizer/`
 * `frontend/app/[locale]/join/` · `frontend/app/[locale]/join/pricing/` · `frontend/app/[locale]/join/tools/`
 * MEH-4459: בשאלות הנפוצות ב-`/join`, תשובה שאומרת שגוגל או ChatGPT מוצאים את העמוד מקבלת שורת מקור (`FAQ_SOURCES` ב-`frontend/app/[locale]/join/page.js`): ההסבר של גוגל, ודף הסורקים של OpenAI. הטסט: `frontend/__tests__/JoinFaqSources.test.jsx`.
+* MEH-4574: ב-`/join`, מתחת ליתרונות, השוואה בין עמוד אינסטגרם או קבוצת וואטסאפ לבין עמוד במהמקור, שורה לכל נושא (`frontend/components/join/JoinCompare.jsx`, השורות ב-`COMPARE_ROWS`). הטסט: `frontend/__tests__/JoinCompare.test.jsx`.
 * MEH-4619: ב-`/join` שורת בתי העסק שהצטרפו לאחרונה (`frontend/components/join/RecentBusinesses.jsx`, קורא `GET /producers?sort=newest`, רק עם לוגו, נעלמת כשה-API לא עונה) וכרטיס מוצר חי לדוגמה (`frontend/components/join/JoinLiveDemo.jsx` על `frontend/components/SearchProductCard.jsx` במצב `demo`, שלא כותב לעגלה). הטסט: `frontend/__tests__/JoinRecentAndDemo.test.jsx`.
 * `frontend/app/[locale]/claim/` · `frontend/app/[locale]/claim/[token]/`
 * `frontend/app/[locale]/owner-invite/` · `frontend/app/[locale]/owner-invite/[token]/`

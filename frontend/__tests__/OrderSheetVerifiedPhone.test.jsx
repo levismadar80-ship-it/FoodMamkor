@@ -76,11 +76,16 @@ describe("OrderSheet for a signed-in buyer", () => {
     auth.value = null;
   });
 
-  it("fills her name and verified phone, shows no code step, and sends without a code", async () => {
+  it.each(["+972501234567", "00972501234567"])("fills her verified phone and sends %s without a code or invalid-number error", async (phone) => {
     auth.value = user();
     renderSheet();
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
-    expect(screen.getByTestId("order-sheet-phone").value).toBe("+972501234567");
+    const field = screen.getByTestId("order-sheet-phone");
+    expect(field.value).toBe("+972501234567");
+    fireEvent.change(field, { target: { value: phone } });
+    fireEvent.blur(field);
+    expect(field).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText(he.error.api.order_destination_bad_phone)).toBeNull();
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
     expect(screen.queryByTestId("order-sheet-code")).toBeNull();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
@@ -88,7 +93,7 @@ describe("OrderSheet for a signed-in buyer", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders")[1];
     expect(sent).not.toHaveProperty("code");
-    expect(sent).toMatchObject({ phone: "+972501234567", customer_name: "דנה לוי" });
+    expect(sent).toMatchObject({ phone, customer_name: "דנה לוי" });
     expect(api.post).not.toHaveBeenCalledWith("/product-orders/phone-code", expect.anything());
   });
 

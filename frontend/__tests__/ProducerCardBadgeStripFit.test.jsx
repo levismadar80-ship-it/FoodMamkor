@@ -235,7 +235,7 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
     render(<ProducerCard producer={twoBadges} />);
     expect(visibleKeys()).toEqual([first]);
     expect(plusN()).toHaveTextContent("+1");
-    expect(plusN()).toHaveAttribute("aria-label", "הצגת עוד 1 תגיות");
+    expect(plusN()).toHaveAttribute("aria-label", "+1 · הצגת עוד 1 תגיות");
   });
 
   it("two short badges → both, no «+N»", () => {

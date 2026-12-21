@@ -3,6 +3,52 @@
 // testability (MEH-542). Reuses the existing is_recommended flag (no schema).
 
 import { producerPath } from "./producer-path";
+import { israelToday } from "./israel-date";
+
+const DAY_MS = 86_400_000;
+const WEEK_DAYS = 7;
+// 1970-01-01 was a Thursday: +4 makes each week start on Sunday, the
+// Israeli week.
+const SUNDAY_OFFSET = 4;
+
+/**
+ * Number of the Israel calendar week (Sunday to Saturday) that holds `now`.
+ * @param {Date} now
+ * @returns {number}
+ */
+export function israelWeekNumber(now) {
+  const days = Math.floor(Date.parse(`${israelToday(now)}T00:00:00Z`) / DAY_MS);
+  return Math.floor((days + SUNDAY_OFFSET) / WEEK_DAYS);
+}
+
+/**
+ * MEH-4406: with no editor's pick, the block still shows a business, and a
+ * different one each week, so it never waits for someone to mark one.
+ * Order is by id, so every caller (server seed, client) gets the same one.
+ * @param {Array<object>} eligible rows with a short_description
+ * @param {Date} now
+ * @returns {?object}
+ */
+function weeklyPick(eligible, now) {
+  const pool = eligible
+    .filter((producer) => producer.images?.[0])
+    .sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1)); // byte order: same on server and browser
+  if (pool.length === 0) return null;
+  return pool[israelWeekNumber(now) % pool.length];
+}
+
+/** @param {Array<object>} candidates recommended rows */
+function newestPick(candidates) {
+  // Stable sort: equal keys keep load order; nulls sink to the end (oldest).
+  return [...candidates].sort((a, b) => {
+    const da = a.days_since_created;
+    const db = b.days_since_created;
+    if (da == null && db == null) return 0;
+    if (da == null) return 1;
+    if (db == null) return -1;
+    return da - db; // ascending — fewer days since creation = newer = first
+  })[0];
+}
 
 /**
  * Newest recommended producer with a usable short_description, mapped to the
@@ -15,23 +61,19 @@ import { producerPath } from "./producer-path";
  * homepage payload already carries — `ProducerListOut` exposes it but NOT raw
  * `created_at`, so no schema/serializer change is needed. Ties (same day) and
  * rows missing the value fall back to stable load order.
+ *
+ * MEH-4406: with no recommended business (the mark now expires after a year,
+ * services/editor_pick_expiry.py), the block rotates weekly through the
+ * businesses with a short description and a photo.
  * @param {Array<object>} producers loaded /producers list
+ * @param {Date} [now] clock, for tests
  * @returns {?object} editorial object, or null when nothing is featurable
  */
-export function selectFeaturedProducer(producers) {
-  const candidates = (producers || []).filter(
-    (producer) => producer.is_recommended && (producer.short_description || "").trim(),
-  );
-  if (candidates.length === 0) return null;
-  // Stable sort: equal keys keep load order; nulls sink to the end (oldest).
-  const source = [...candidates].sort((a, b) => {
-    const da = a.days_since_created;
-    const db = b.days_since_created;
-    if (da == null && db == null) return 0;
-    if (da == null) return 1;
-    if (db == null) return -1;
-    return da - db; // ascending — fewer days since creation = newer = first
-  })[0];
+export function selectFeaturedProducer(producers, now = undefined) {
+  const eligible = (producers || []).filter((producer) => (producer.short_description || "").trim());
+  const recommended = eligible.filter((producer) => producer.is_recommended);
+  const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, now ?? new Date());
+  if (!source) return null;
   return {
     name: source.name,
     city: source.city,

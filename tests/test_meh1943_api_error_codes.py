@@ -80,3 +80,36 @@ def test_duplicate_badge_request_speaks_hebrew_only(client, db):
         "message": "בקשה לתג הזה כבר ממתינה לאישור",
         "params": {},
     }
+
+
+def test_order_date_errors_keep_plain_legacy_payloads(monkeypatch):
+    from datetime import date, timedelta
+    from types import SimpleNamespace
+
+    import pytest
+    from fastapi import HTTPException
+
+    from app.routers import product_order_business as business
+    from app.services import product_order_custom as custom
+
+    today = date(2026, 12, 17)
+    monkeypatch.setattr(custom, "israel_today", lambda: today)
+    with pytest.raises(HTTPException) as too_long:
+        business._in_days(None, today, today + timedelta(days=42))
+    with pytest.raises(HTTPException) as too_far:
+        custom._check_day(None, SimpleNamespace(custom_lead_days=2), today + timedelta(days=181))
+    details = [
+        (too_long.value.detail, "orders_range_too_long", 42),
+        (too_far.value.detail, "custom_request_too_far", 180),
+    ]
+    for lead in (1, 2):
+        with pytest.raises(HTTPException) as too_soon:
+            custom._check_day(None, SimpleNamespace(custom_lead_days=lead), today)
+        details.append((too_soon.value.detail, "custom_request_too_soon", lead))
+
+    for actual, code, days in details:
+        assert actual == {
+            "code": code,
+            "message": HE_API[code].format(days=days),
+            "params": {"days": days},
+        }
