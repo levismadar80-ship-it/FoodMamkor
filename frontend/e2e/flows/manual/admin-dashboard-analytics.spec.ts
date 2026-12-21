@@ -255,7 +255,10 @@ const card = (page: Page, heading: string) =>
   page.locator("main div.bg-surface").filter({ has: page.getByRole("heading", { name: heading, exact: true }) }).last();
 /** The pills that are actually rendered — the desktop sidebar and the mobile nav each carry a set; the other is display:none.
  *  MEH-2359: the pending-businesses count sits on BOTH approvals entries («מה מחכה לטיפול» + «בתי עסק»), so a count resolves to two. */
-const pill = (page: Page, count: number) => page.locator(`[aria-label="${count} פריטים לאישור"]:visible`);
+// he.json admin.common.items_pending_label is an ICU plural (one / two / other).
+const pendingLabel = (count: number) =>
+  count === 1 ? "פריט אחד לאישור" : count === 2 ? "שני פריטים לאישור" : `${count} פריטים לאישור`;
+const pill = (page: Page, count: number) => page.locator(`[aria-label="${pendingLabel(count)}"]:visible`);
 /** A visible ADMIN-nav link (sidebar or phone strip, never the home's queue rows) by its accessible-name prefix — the pill text is part of the name. */
 const navLink = (page: Page, label: string) =>
   page.locator("aside nav, div.md\\:hidden > nav").getByRole("link", { name: new RegExp(`^${label}`) }).locator("visible=true");
@@ -493,7 +496,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     // and the layout pushed /login over it (MEH-3172).
     await openDashboard(page);
     await expect(navLink(page, "מה מחכה לטיפול"), "the nav is rendered").toBeVisible();
-    await expect(page.locator('[aria-label$="פריטים לאישור"]')).toHaveCount(0);
+    await expect(page.locator('[aria-label$="לאישור"]')).toHaveCount(0);
   });
 
   // MT:MEH-2359:3 — a queue is listed only while its count is > 0; «דיווחים» stays at 0.
@@ -518,7 +521,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     for (const label of ["דיווחים", "כשרות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
       await expect(navLink(page, label), `«${label}» stays listed`).toBeVisible();
     }
-    await expect(page.locator('[aria-label$="פריטים לאישור"]'), "no numeric pill while the count is unknown").toHaveCount(0);
+    await expect(page.locator('[aria-label$="לאישור"]'), "no numeric pill while the count is unknown").toHaveCount(0);
   });
 
   // MT:MEH-2359:4 — «עוד» is collapsed on the home and opens itself on a deep link into one of its pages.

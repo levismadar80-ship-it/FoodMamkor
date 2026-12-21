@@ -97,6 +97,7 @@ from app.routers import (
     product_order_buyer,
     product_order_offer,
     product_restock,  # MEH-4000 follow-up: «לעדכן אותי»
+    saved_carts,  # Refs MEH-4069: cart mirror + cart reminder
     product_order_slot_alerts,  # MEH-3216 follow-up: «לעדכן אותי אם יתפנה»
     product_options,  # MEH-4572
     product_variants,
@@ -255,6 +256,7 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_options.router)  # MEH-4572
     app.include_router(product_variants.router)
     app.include_router(product_restock.router)
+    app.include_router(saved_carts.router)
     app.include_router(product_order_slot_alerts.router)
     # MEH-3263: stage 2b — the order itself: the buyer sends and follows it,
     # the business acts on it. Same flag, same 404 while off.

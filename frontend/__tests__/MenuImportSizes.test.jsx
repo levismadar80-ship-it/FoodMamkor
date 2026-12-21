@@ -10,6 +10,7 @@ import { NextIntlClientProvider, createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import MenuImport from "@/components/MenuImport";
+import { heFmt } from "./helpers/he-format";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
@@ -65,7 +66,7 @@ describe("menu sizes", () => {
   it("three sizes, one removed: it is not sent and the price follows the rest", async () => {
     const three = [...SIZES, { name: "מארז 12 יח'", price: "85.00" }];
     await readMenu([row({ price_max: "85.00", variants: three })]);
-    fireEvent.click(screen.getByRole("button", { name: V.remove.replace("{name}", "מארז 12 יח'") }));
+    fireEvent.click(screen.getByRole("button", { name: heFmt(V.remove, { name: "מארז 12 יח'" }) }));
     expect(within(screen.getByTestId("menu-row-sizes")).getAllByRole("listitem")).toHaveLength(2);
     const sent = await publish();
     expect(sent.variants).toEqual([{ name: "מארז 6 יח'", price: 50 }, { name: "מארז 8 יח'", price: 60 }]);
@@ -74,7 +75,7 @@ describe("menu sizes", () => {
 
   it("two sizes, one removed: no choice is left, the size left is the product price", async () => {
     await readMenu([row({ variants: SIZES })]);
-    fireEvent.click(screen.getByRole("button", { name: V.remove.replace("{name}", "מארז 6 יח'") }));
+    fireEvent.click(screen.getByRole("button", { name: heFmt(V.remove, { name: "מארז 6 יח'" }) }));
     expect(screen.queryByTestId("menu-row-sizes")).toBeNull();
     const sent = await publish();
     expect(sent).not.toHaveProperty("variants");

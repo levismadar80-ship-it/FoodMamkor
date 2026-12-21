@@ -182,7 +182,7 @@ export default function AdminKashrutPage() {
             type="button"
             onClick={() => runReminders(false)}
             disabled={remindersBusy}
-            className="bg-surface border border-border text-text text-sm px-4 py-2 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
+            className="min-h-touch md:min-h-0 bg-surface border border-border text-text text-sm px-4 py-2 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
           >
             {remindersBusy ? t("kashrut.reminders.loading") : t("kashrut.reminders.preview")}
           </Pressable>

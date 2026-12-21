@@ -8,6 +8,7 @@ import { render, screen } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
+import { heFmt } from "./helpers/he-format";
 
 const h = vi.hoisted(() => ({ messages: null, locale: "he" }));
 vi.mock("next-intl/server", () => ({
@@ -36,7 +37,7 @@ describe("GuideArticle shell copy", () => {
 
   it("en: the shell is English, not Hebrew", async () => {
     await renderGuide("en", en);
-    expect(screen.getByText(en.guides.article.eyebrow.replace("{minutes}", "4"))).toBeTruthy();
+    expect(screen.getByText(heFmt(en.guides.article.eyebrow, { minutes: 4 }, "en"))).toBeTruthy();
     expect(screen.getByText(en.guides.article.back)).toBeTruthy();
     expect(screen.queryByText("חזרה למדריכים")).toBeNull();
     expect(screen.getByText("The Mehamakor team")).toBeTruthy();

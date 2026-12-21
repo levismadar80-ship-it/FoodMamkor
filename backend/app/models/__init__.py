@@ -100,6 +100,9 @@ from app.models.producer_posts import ProducerPost  # noqa: E402,F401
 # (models.py is at its 1500-line cap).
 import app.models.order_destinations  # noqa: E402,F401
 
+# Refs MEH-4069: saved carts + the cart reminder's consent, own module.
+import app.models.saved_carts  # noqa: E402,F401
+
 # MEH-4650: a business's browsers that hear a new order (Web Push).
 import app.models.business_push  # noqa: E402,F401
 
