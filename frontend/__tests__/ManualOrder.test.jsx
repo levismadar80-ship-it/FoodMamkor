@@ -69,6 +69,8 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(screen.getByTestId("order-sheet-phone")).toHaveValue("");
     // No WhatsApp code to ask for.
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
+    // The returns line is for a buyer, not for the owner typing an order in.
+    expect(screen.queryByTestId("order-sheet-refund")).toBeNull();
   });
 
   it.each(["0501234567", "00972501234567"])("quotes and sends %s on the business's own routes without a phone error", async (phone) => {
@@ -103,6 +105,7 @@ describe("OrderSheet when the owner adds an order", () => {
   it("the plain preview still sends nothing (control)", async () => {
     sheet({ manual: false });
     expect(screen.getByTestId("order-sheet-send")).toHaveTextContent(t.preview_send);
+    expect(screen.getByTestId("order-sheet-refund")).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 700));
     expect(api.post).not.toHaveBeenCalled();
   });
