@@ -44,6 +44,7 @@ from app.services import owner_email_prefs as prefs
 # exactly the duplication MEH-1242 removed. Reading a public constant does
 # not violate the MEH-1587 freeze on that module's bodies/logic.
 from app.services.onboarding_followup import SITE_DOMAIN
+from app.models.utc_datetime import as_utc
 
 # MEH-2100: the single source of truth for "what is this business missing?",
 # shared with POST /producers/me/submit-for-review so the email and the gate
@@ -297,26 +298,6 @@ def _missing_items(producer: Producer) -> list[str]:
     ]
 
 
-def _as_utc(value: datetime) -> datetime:
-    """Read a stored timestamp as tz-aware UTC.
-
-    Both halves of this module's arithmetic come out of the DB with DIFFERENT
-    awareness, which is the whole reason this exists: `Producer.created_at` is
-    `Column(DateTime)` — naive, written by `datetime.utcnow` — while
-    `email_pending_nudge_sent_at` is `Column(DateTime(timezone=True))`.
-    Subtracting one from the other raises `TypeError: can't subtract
-    offset-naive and offset-aware datetimes`, and on this code path that
-    exception would be caught by the per-producer `except` and logged as a
-    per-row failure — i.e. the entire sequence would silently stop sending,
-    with a warning nobody reads. Coerce at the boundary instead.
-
-    Naive is read as UTC, matching `clock.business_days_waiting`'s stated
-    convention; SQLite also hands back naive values for a tz-aware column, so
-    this must hold under the test driver too.
-    """
-    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
-
-
 def _sequence_start(producer: Producer) -> datetime:
     """When this producer's nudge clock starts: the LATER of `created_at` and
     `declared_at` (MEH-2340).
@@ -334,11 +315,11 @@ def _sequence_start(producer: Producer) -> datetime:
     DO NOT anchor on `users.terms_accepted_at` instead: it is per-account and
     moves on a terms re-acceptance, which would restart the sequence.
     """
-    created = _as_utc(producer.created_at)  # type: ignore[arg-type]
+    created = as_utc(producer.created_at)  # type: ignore[arg-type]
     declared = producer.declared_at
     if declared is None:
         return created
-    return max(created, _as_utc(declared))  # type: ignore[arg-type]
+    return max(created, as_utc(declared))  # type: ignore[arg-type]
 
 
 def _due_mark(producer: Producer, now: datetime) -> int | None:
@@ -367,7 +348,7 @@ def _due_mark(producer: Producer, now: datetime) -> int | None:
     # is the claim moment for a claimed draft (_sequence_start, MEH-2340).
     created = _sequence_start(producer)
     sent = producer.email_pending_nudge_sent_at
-    sent = _as_utc(sent) if sent is not None else None  # type: ignore[arg-type,assignment]
+    sent = as_utc(sent) if sent is not None else None  # type: ignore[arg-type,assignment]
 
     for days in reversed(marks):
         if now - created < timedelta(days=days):

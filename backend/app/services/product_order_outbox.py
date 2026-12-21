@@ -37,7 +37,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from types import ModuleType
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -469,7 +469,7 @@ def address_line_for(order: ProductOrder, place: str | None) -> str:
 
 
 def _local(at: datetime) -> datetime:
-    return at.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
+    return as_utc(at).astimezone(ISRAEL_TZ)
 
 
 def _day(at: object) -> str:

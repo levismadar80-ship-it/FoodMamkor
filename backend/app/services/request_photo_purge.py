@@ -28,6 +28,7 @@ from app.config import settings
 from app.market import MARKET
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.services.request_photos import REQUEST_FOLDER
+from app.models.utc_datetime import as_utc
 
 log = logging.getLogger(__name__)
 
@@ -88,8 +89,7 @@ def old_request_photos(assets: Iterable[Asset], now: datetime) -> list[str]:
             )
         except ValueError:
             continue
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=timezone.utc)
+        created = as_utc(created)
         if created < cutoff:
             old.append(url)
     return old

@@ -15,7 +15,7 @@ History:  MEH-4572 chunk D (creation)
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Product, Producer
 from app.utils.clock import ISRAEL_TZ
+from app.models.utc_datetime import as_utc
 
 
 def hours_by_group(producer: Producer) -> dict[str, dict[str, str]]:
@@ -49,7 +50,7 @@ def outside_detail(name: str, hours: dict[str, str]) -> str:
 
 def slot_hhmm(start: datetime) -> str:
     """The Israel-clock HH:MM of a slot start (naive UTC or aware)."""
-    aware = start if start.tzinfo is not None else start.replace(tzinfo=UTC)
+    aware = as_utc(start)
     return aware.astimezone(ISRAEL_TZ).strftime("%H:%M")
 
 

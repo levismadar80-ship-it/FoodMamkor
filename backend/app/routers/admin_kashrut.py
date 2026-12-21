@@ -1,7 +1,7 @@
 """MEH-51: Admin endpoints for kashrut badge review + ambassador toggle."""
 
 from typing import Any
-from datetime import timedelta, timezone
+from datetime import timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -44,6 +44,7 @@ from app.services.whatsapp_templates import KashrutExpiryReminderV1
 from app.utils.pii import mask_phone
 from app.utils.phone import whatsapp_destination
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
+from app.models.utc_datetime import as_utc
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 
@@ -191,7 +192,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
             producer.name,  # type: ignore[arg-type]
             # The stored expiry (may be an earlier live badge's — MEH-2518),
             # read back as the Israeli calendar day the public page shows.
-            producer.kashrut_expires_at.replace(tzinfo=timezone.utc)
+            as_utc(producer.kashrut_expires_at)  # type: ignore[arg-type]  # legacy Column annotation
             .astimezone(ISRAEL_TZ)
             .strftime("%d/%m/%Y"),
             path,

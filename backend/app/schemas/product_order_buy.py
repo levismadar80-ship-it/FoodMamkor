@@ -14,7 +14,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-4296 (BulkActionIn /
 """
 
 import re
-from datetime import UTC, datetime, time
+from datetime import datetime, time
 from typing import Any, Literal
 from uuid import UUID
 
@@ -31,6 +31,7 @@ from app.models.product_orders import (
 from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
+from app.models.utc_datetime import as_utc
 
 Fulfilment = Literal["pickup", "delivery"]
 # MEH-4293 stage 0: an order (not a window, not a custom request) may also be
@@ -51,13 +52,10 @@ _MIN_NAME_LETTERS = 2
 _MIN_NOTE_LETTERS = 3
 
 
-def _naive_utc(value: datetime) -> datetime:
-    """The repo stores naive UTC. An aware time is converted; a naive one is
-    taken as UTC (what the order menu hands out, minus the zone)."""
-    # MEH-4443 C3: the result is aware UTC (the name is kept for callers).
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=UTC)
-    return value.astimezone(UTC).replace(microsecond=0)
+def _utc_second(value: datetime) -> datetime:
+    """The UTC instant to the second; a naive time is taken as UTC (what the
+    order menu hands out, minus the zone). MEH-3531: `as_utc` is the owner."""
+    return as_utc(value).replace(microsecond=0)
 
 
 def _clean(value: str | None) -> str | None:
@@ -170,7 +168,7 @@ class OrderCreateIn(BaseModel):
     @field_validator("slot_start")
     @classmethod
     def _slot_as_stored(cls, value: datetime) -> datetime:
-        return _naive_utc(value)
+        return _utc_second(value)
 
     @field_validator("customer_name")
     @classmethod
@@ -540,7 +538,7 @@ class ProposeChangeIn(BaseModel):
     @field_validator("slot_start")
     @classmethod
     def _slot_as_stored(cls, value: datetime | None) -> datetime | None:
-        return None if value is None else _naive_utc(value)
+        return None if value is None else _utc_second(value)
 
     @field_validator("note")
     @classmethod
