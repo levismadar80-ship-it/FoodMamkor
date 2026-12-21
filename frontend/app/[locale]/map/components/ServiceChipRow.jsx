@@ -67,6 +67,7 @@ export default function ServiceChipRow({ chipState, onToggleChip, chips = [], ch
       {/* `chips` is the GATED list (visibleMapToggleChips), so on_site only
           appears once the catalog carries it — same gate as the sheet. */}
       <PromotedServiceChips
+        data-chip-gate="prop"
         chips={chips}
         chipState={chipState}
         onToggle={onToggleChip}
