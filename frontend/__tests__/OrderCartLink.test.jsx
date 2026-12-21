@@ -122,7 +122,7 @@ describe("the business page cart (useOrderCart) takes the link", () => {
     const { result } = renderHook(() => useOrderCart(takes), { wrapper });
     await waitFor(() => expect(result.current.count).toBe(3));
     expect(result.current.picks).toEqual({ [BREAD]: 2, [`${CHEESE}~${BIG}`]: 1 });
-    expect(toast.success).toHaveBeenCalledWith("הוספנו להזמנה את הפריטים מהקישור");
+    expect(toast.success).toHaveBeenCalledWith("הוספנו לעגלה את הפריטים מהקישור");
     expect(window.location.search).toBe("");
   });
 
