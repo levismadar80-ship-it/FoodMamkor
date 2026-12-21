@@ -155,7 +155,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
     line. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
-    there, and what looks wrong. Its open findings fail the status
+    there, and what looks wrong; since 21/12 it also runs the visual checks
+    of `critique`, the design principles and `polish` (items 9 to 13,
+    defects only, never taste). Its open findings fail the status
     `Visual review`; a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
     removed and added to run it again. `PR screenshots` and `Visual review`
@@ -302,7 +304,7 @@ as-of claim here before acting on it.
 `unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
 finished earlier `pr-checks.yml` run on the same head commit and the same base
 tip. When it has a success or failure for every heavy leg this stack enforces
-(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
+(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit, npm audit), those
 jobs skip and `CI gate` reads them from that run. A run whose own `Paths
 filter` failed is not read (MEH-4545: its skipped shards made the aggregators
 report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.
