@@ -8,10 +8,12 @@
  *           A field the model was unsure of carries «כדאי לבדוק»; a row with
  *           no price says so and blocks the publish until one is typed.
  * Touches:  nothing — the parent (MenuImport.jsx) owns the rows.
- * Does NOT: set allergens / diet flags / photos (those stay in the product
- *           form; the publish route refuses them).
+ * Does NOT: set allergens / photos, or a diet label the menu did not write
+ *           (those stay in the product form; the publish route refuses them).
  * History:  MEH-3430 (creation); MEH-4554 (the sizes the menu lists for one
- *           product, each with its price, removable before publishing).
+ *           product, each with its price, removable before publishing);
+ *           MEH-4590 (diet labels written next to a product on the menu,
+ *           offered pressed, each one the owner can take off).
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -23,6 +25,7 @@ import Select from "@/components/ui/Select";
 import { PRICE_UNITS } from "@/lib/product-price";
 import { formatPrice } from "@/lib/utils";
 import IconButton from "@/components/ui/IconButton";
+import ToggleChips from "@/components/ui/ToggleChips";
 
 const UNITS = PRICE_UNITS;  // MEH-2936: one list
 const MIN_PRICE = 1;
@@ -50,8 +53,54 @@ export function rowProblem(row) {
 /**
  * @typedef {{ key: string, name: string, description: string, price_min: string,
  *   price_max: string, price_unit: string, uncertain: string[], section?: string,
- *   variants?: { name: string, price: number | null }[] }} MenuDraftRow
+ *   variants?: { name: string, price: number | null }[],
+ *   dietOffered?: string[], diet?: string[] }} MenuDraftRow
  */
+
+/**
+ * The parts of a draft row read from the reader's lists: MEH-4554 sizes and
+ * MEH-4590 diet labels (offered = what the menu wrote; diet = what she keeps).
+ * @param {any} r @returns {Partial<MenuDraftRow>}
+ */
+export function draftExtras(r) {
+  const diet = Array.isArray(r.diet) ? r.diet.map(String) : [];
+  return {
+    variants: Array.isArray(r.variants)
+      ? r.variants.map((/** @type {any} */ v) => ({ name: String(v.name), price: v.price == null ? null : Number(v.price) }))
+      : [],
+    dietOffered: diet,
+    diet,
+  };
+}
+
+/**
+ * MEH-4590: the kept labels as the product's flags (is_vegan …), the same
+ * fields the product form saves.
+ * @param {string[]} diet @returns {Record<string, boolean>}
+ */
+export function dietFlags(diet) {
+  return Object.fromEntries(diet.map((d) => [`is_${d}`, true]));
+}
+
+/**
+ * MEH-4590: the labels the menu wrote next to this product, pressed; a tap
+ * takes one off. Nothing shown when the menu wrote none.
+ * @param {{ row: MenuDraftRow, onToggle: (label: string) => void }} props
+ */
+function MenuRowDiet({ row, onToggle }) {
+  const t = useTranslations("settings.products.form");
+  const tMenu = useTranslations("settings.products.menu_import");
+  const offered = row.dietOffered ?? [];
+  if (offered.length === 0) return null;
+  const id = `${row.key}-diet`;
+  return (
+    <div data-testid="menu-row-diet">
+      <p id={id} className="text-xs font-medium text-fg-muted mb-1">{tMenu("diet_found")}</p>
+      <ToggleChips labelledBy={id} testIdPrefix={`menu-diet-${row.key}`} value={row.diet ?? []}
+        options={offered.map((d) => ({ value: d, label: t(`diet_${d}`) }))} onToggle={onToggle} />
+    </div>
+  );
+}
 
 /** @param {{ flag: boolean }} props */
 function CheckFlag({ flag }) {
@@ -157,6 +206,10 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
       </div>
       <MenuRowSizes sizes={row.variants ?? []}
         onRemove={(i) => set(withoutSize(row, i))} />
+      <MenuRowDiet row={row} onToggle={(d) => {
+        const kept = row.diet ?? [];
+        set({ diet: kept.includes(d) ? kept.filter((x) => x !== d) : [...kept, d] });
+      }} />
       {problem && (
         <p className="text-xs text-error" data-testid={noPrice ? "menu-row-no-price" : "menu-row-problem"}>
           {t(problem)}

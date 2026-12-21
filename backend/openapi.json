@@ -3086,6 +3086,18 @@
             },
             "title": "Files",
             "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "const": "wolt",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           }
         },
         "required": [
@@ -12054,6 +12066,20 @@
               }
             ],
             "title": "Description"
+          },
+          "diet": {
+            "items": {
+              "enum": [
+                "vegan",
+                "vegetarian",
+                "gluten_free",
+                "lactose_free",
+                "no_added_sugar"
+              ],
+              "type": "string"
+            },
+            "title": "Diet",
+            "type": "array"
           },
           "name": {
             "title": "Name",
