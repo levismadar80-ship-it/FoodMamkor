@@ -256,7 +256,9 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
               </span>
               <span className="text-fg-muted shrink-0">
                 <span className="numeric" dir="ltr">
-                  {MARKET.currencySymbol}{Number(d.price_min ?? 0)}
+                  {Number(d.price_min ?? 0)}
+                  {"\u00A0"}
+                  {MARKET.currencySymbol}
                 </span>{" "}
                 {tUnit(UNIT_KEYS.has(d.price_unit) ? d.price_unit : "unit")}
               </span>

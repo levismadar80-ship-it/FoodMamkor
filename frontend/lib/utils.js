@@ -182,9 +182,12 @@ export function formatPrice(amount, { unit = null } = {}) {
   if (amount == null || amount === "") return null;
   const n = Number(amount);
   if (Number.isNaN(n)) return null;
-  // MEH-4468: the market's grouping and sign (Israel: «1,234.5₪»).
+  // MEH-4468: the market's grouping and sign. MEH-3816 (21/12): a no-break
+  // space before the sign, the CLDR he-IL form Intl prints («1,234.5 ₪»), so
+  // the copy in messages/he.json and this helper write one price form and the
+  // two never split across lines.
   const digits = numberFormat(MARKET.locale, { maximumFractionDigits: 2 }).format(n);
-  const base = `${digits}${MARKET.currencySymbol}`;
+  const base = `${digits}\u00A0${MARKET.currencySymbol}`;
   return unit ? `${base} / ${unit}` : base;
 }
 

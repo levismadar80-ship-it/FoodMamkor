@@ -190,7 +190,7 @@ describe("RecipeDetail related products (MEH-2654)", () => {
     const links = screen.getAllByTestId("recipe-product-link");
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("/ruach-hasadeh?product=p-1");
-    expect(links[0].textContent).toContain("32₪");
+    expect(links[0].textContent).toContain("32\u00A0₪");
   });
 
   it("many products: each row links to its own product; legacy price_range still shows", () => {
@@ -205,7 +205,7 @@ describe("RecipeDetail related products (MEH-2654)", () => {
       "/ruach-hasadeh?product=p-2",
       "/ruach-hasadeh?product=p-3",
     ]);
-    expect(screen.getByText("38₪–45₪")).toBeTruthy();
+    expect(screen.getByText("38 ₪–45 ₪")).toBeTruthy();
     expect(screen.getByText("מ-40₪ למארז")).toBeTruthy();
   });
 });

@@ -392,7 +392,7 @@ describe("the row", () => {
     const worth = await screen.findAllByTestId("rescue-row-worth");
     expect(worth).toHaveLength(1);
     expect(worth[0].tagName).toBe("S");
-    expect(worth[0].textContent).toBe("45 ₪");
+    expect(worth[0].textContent).toBe("45\u00A0₪");
   });
 
   it("«עוד שעה» only when pickup opens within the hour", async () => {
@@ -469,7 +469,7 @@ describe("the business-page section — the bag card", () => {
     expect(card.tagName).toBe("A");
     expect(card.getAttribute("href")).toBe("/rescue/o1");
     expect(card.querySelector("svg.ltr\\:rotate-180")).not.toBeNull();
-    expect(screen.getByTestId("rescue-section-price").textContent).toBe("15 ₪");
+    expect(screen.getByTestId("rescue-section-price").textContent).toBe("15\u00A0₪");
   });
 
   it("nothing on the card can be pressed by itself: no reserve button, no link under it, no fold", async () => {
@@ -490,7 +490,7 @@ describe("the business-page section — the bag card", () => {
     const { unmount } = render(<RescueSection producer={PRODUCER} />);
     const worth = await screen.findByTestId("rescue-section-worth");
     expect(worth.tagName).toBe("S");
-    expect(worth.textContent).toBe("45 ₪");
+    expect(worth.textContent).toBe("45\u00A0₪");
     unmount();
 
     fetchOffers.mockResolvedValue([offer({ value_min_agorot: 1000 })]);

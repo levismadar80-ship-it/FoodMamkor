@@ -307,7 +307,7 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
  */
 function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
-  const priceText = priceIsTotal ? `${shekelsText(price)} ${MARKET.currencySymbol}` : price > 0 ? `+${shekelsText(price)} ${MARKET.currencySymbol}` : "";
+  const priceText = priceIsTotal ? `${shekelsText(price)}\u00A0${MARKET.currencySymbol}` : price > 0 ? `+${shekelsText(price)}\u00A0${MARKET.currencySymbol}` : "";
   return (
     <div className={`flex items-center gap-3 min-h-touch py-1 ${soldOut ? "text-fg-muted" : "text-text"}`} data-testid="dish-choice-row">
       {children}

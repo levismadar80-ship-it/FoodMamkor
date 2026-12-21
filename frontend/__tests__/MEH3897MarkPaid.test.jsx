@@ -118,27 +118,27 @@ describe("the buyer's confirmation", () => {
     expect(screen.queryByTestId("rescue-prepay")).toBeNull();
     expect(screen.getByTestId("rescue-paid-confirmed").textContent).toBe("בית העסק אישר שהתשלום התקבל");
     // The price line keeps saying the bag was paid ahead, never «לשלם באיסוף».
-    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("שולם מראש: 15 ₪");
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("שולם מראש: 15\u00A0₪");
   });
 
   it("a handed bag that was marked paid says «שולם מראש», never «לשלם באיסוף»", () => {
     render(<RescueConfirmation order={order({ status: "handed", paid_at: new Date().toISOString() })} prepay={{ link: BIT, timing: "advance" }} />);
-    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("שולם מראש: 15 ₪");
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("שולם מראש: 15\u00A0₪");
   });
 
   it("the link was removed after the mark: still «שולם מראש»", () => {
     render(<RescueConfirmation order={order({ paid_at: new Date().toISOString() })} prepay={{ link: null, timing: "pickup" }} />);
-    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("שולם מראש: 15 ₪");
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("שולם מראש: 15\u00A0₪");
     expect(screen.getByTestId("rescue-paid-confirmed")).toBeTruthy();
   });
 
   it("no mark, no link: the counter line as before", () => {
     render(<RescueConfirmation order={order()} prepay={{ link: null, timing: null }} />);
-    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("לשלם באיסוף: 15 ₪");
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("לשלם באיסוף: 15\u00A0₪");
   });
 
   it("a deposit stays a deposit after the mark: the rest is still paid at the counter", () => {
     render(<RescueConfirmation order={order({ paid_at: new Date().toISOString() })} prepay={{ link: BIT, timing: "deposit" }} />);
-    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15 ₪ · את היתרה משלמים באיסוף");
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15\u00A0₪ · את היתרה משלמים באיסוף");
   });
 });
