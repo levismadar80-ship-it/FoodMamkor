@@ -384,7 +384,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "52244b4a98b1ee9206f8d705182fdb241522ae8d405e2be669180c6ada3161f8"
+      "computedHash": "c8800e1ebdff147f69a55916b369c635b1679af02a6c9fc672805481d78d896d"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
@@ -420,6 +420,11 @@
       "source": "vercel/next.js",
       "sourceType": "github",
       "computedHash": "733be3445a90e16a7f491782210bdc6db67d498509acf599d3daafa642ee62de"
+    },
+    "steward": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "1c0a896ca7333b9864973ac3e4c2caf0361781ca60602d57dc8ad378e88468cc"
     }
   }
 }

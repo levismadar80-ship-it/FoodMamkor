@@ -29,6 +29,7 @@ import {
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,
+  ACTION_ICON_BUTTON,
   overlayIconInk,
 } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
@@ -41,6 +42,7 @@ import Pressable from "@/components/ui/Pressable";
  * Variants:
  *   - "default" (sidebar pair with ShareButton)    — emoji heart in a 44×44 tap target
  *   - "gallery" (absolute overlay on ImageGallery) — 32px white circle in a 44px hit area (MEH-3115), HeartStraight icon
+ *   - "action" (a row of round actions on a plain surface, the map's picked card) — 44px soft-green circle, no shadow
  *   - "inline"  (next to <h1> in producer header)  — small heart + "שמור" text
  *
  * Shared behavior: reads favorited state from the shared favorites-cache
@@ -70,7 +72,7 @@ export default function FavoriteButton(props) {
   return <ProducerFavoriteButton key={props.producerId} {...props} />;
 }
 
-/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "inline" | "quiet", onFavorited?: () => void }} props */
+/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "action" | "inline" | "quiet", onFavorited?: () => void }} props */
 function ProducerFavoriteButton({
   producerId,
   producerName = "",
@@ -118,7 +120,7 @@ function ProducerFavoriteButton({
         // MEH-1334: quiet (header actions row) suppresses the inline panel
         // like gallery — a block panel inside the flex row breaks the layout,
         // and this page never showed it before (its only mount was gallery).
-        if (variant !== "gallery" && variant !== "quiet") setShowAlertPanel(true);
+        if (variant !== "gallery" && variant !== "quiet" && variant !== "action") setShowAlertPanel(true);
         // MEH-1693: page-level handoff. Fires for EVERY variant — the two
         // suppressed above are precisely the ones that need it, and a surface
         // that passes no callback is unaffected. Placed after the await so it
@@ -212,6 +214,18 @@ function ProducerFavoriteButton({
             aria-hidden="true"
           />
         </span>
+      </Pressable>
+    );
+  } else if (variant === "action") {
+    // Map picked card (Sapir 20/12): the heart in the one action row, the same
+    // circle as Waze / Google Maps / WhatsApp beside it, not a photo overlay.
+    button = (
+      <Pressable type="submit" {...commonProps} className={ACTION_ICON_BUTTON}>
+        <HeartStraight
+          size={OVERLAY_ICON_SIZE}
+          weight={favorited ? "fill" : "regular"}
+          aria-hidden="true"
+        />
       </Pressable>
     );
   } else if (variant === "quiet") {

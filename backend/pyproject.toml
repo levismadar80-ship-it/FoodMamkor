@@ -373,6 +373,7 @@ files = [
     "app/models/recipes.py",
     "app/models/rescue.py",
     "app/models/retired_slug.py",  # MEH-4443 (moved out of models.py)
+    "app/models/utc_datetime.py",  # MEH-4443 C3
     "app/pricing.py",
     "app/rate_limit.py",
     "app/router_registry.py",
@@ -609,6 +610,7 @@ files = [
     "app/services/product_order_guards.py",
     "app/services/product_order_menu.py",
     "app/services/product_order_quote.py",
+    "app/services/product_order_shipping.py",
     "app/services/product_order_outbox.py",
     "app/services/email_outbox.py",  # MEH-3535
     "app/models/email_outbox.py",  # MEH-3535

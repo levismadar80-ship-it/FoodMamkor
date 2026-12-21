@@ -92,7 +92,8 @@ const PROGRESS_AT = { pending: 0, change_proposed: 0, confirmed: 1, ready: 2, ha
  * @param {string | undefined} fulfilment
  */
 export function progressSteps(fulfilment) {
-  return fulfilment === "delivery" ? PROGRESS_STEPS.filter((key) => key !== "ready") : PROGRESS_STEPS;
+  // MEH-4293: a parcel («shipping») skips «מוכנה» too.
+  return fulfilment === "delivery" || fulfilment === "shipping" ? PROGRESS_STEPS.filter((key) => key !== "ready") : PROGRESS_STEPS;
 }
 
 /** The step the order is on (0–3), or null when it has no bar. */
@@ -128,15 +129,15 @@ export function statusView(order) {
     headline: order.is_custom && headline === "sent" ? "sent_custom"
       : headline === "ready" && order.fulfilment !== "pickup" ? "confirmed" : headline,
     waiting: order.status === "pending",
-    when: committed ? (order.fulfilment === "delivery" ? "when_delivery" : "when_pickup") : null,
+    when: committed ? `when_${order.fulfilment === "pickup" ? "pickup" : order.fulfilment}` : null, // MEH-4293: when_shipping
     // MEH-3960: while she waits, the time she asked for (not yet agreed, so
     // no address and no calendar button).
-    requested: order.status === "pending" ? (order.fulfilment === "delivery" ? "requested_delivery" : "requested_pickup") : null,
+    requested: order.status === "pending" ? `requested_${order.fulfilment === "pickup" ? "pickup" : order.fulfilment}` : null,
     // MEH-4231: and where she asked for it: the pickup point she chose (or the
     // business's only one, as the order keeps it, with its street only when
     // the point is public to the street), or the city of her delivery. The
     // business's primary address still waits for the yes, as before.
-    requestedWhere: order.status === "pending" ? ((order.fulfilment === "delivery" ? order.delivery_city : order.place_label) || null) : null,
+    requestedWhere: order.status === "pending" ? ((order.fulfilment !== "pickup" ? order.delivery_city : order.place_label) || null) : null,
     code: committed && Boolean(order.pickup_code),
     proposal: order.status === "change_proposed" && Boolean(order.proposal),
     // A proposal shows its own total; a second, older one beside it would

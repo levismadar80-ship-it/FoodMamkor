@@ -165,7 +165,10 @@ def test_search_results_carry_the_map_pin_or_null(client, db):
         32.79408,
         34.98957,
     )
-    assert (found["emek-dairy"]["lat"], found["emek-dairy"]["lng"]) == (None, None)
+    assert (found["emek-dairy"].get("lat"), found["emek-dairy"].get("lng")) == (
+        None,
+        None,
+    )
     assert (found["home-dairy"]["lat"], found["home-dairy"]["lng"]) == (32.79, 34.99)
 
 

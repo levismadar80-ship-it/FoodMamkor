@@ -14,23 +14,26 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 vi.mock("next-intl", async () => {
+  // The real ICU formatter over the real he.json, so plural strings
+  // («עוד הצטרפות אחת» / «עוד # הצטרפויות») render as users see them.
+  const actual = await vi.importActual("next-intl");
   const he = (await import("../messages/he.json")).default;
-  const { createTranslator } = await vi.importActual("next-intl");
-  const lookup = (p) => p.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
   const make = (ns) => {
-    const fn = (key, vals) => {
-      let s = lookup(ns ? `${ns}.${key}` : key) ?? `${ns}.${key}`;
-      if (typeof s === "string" && vals) {
-        s = createTranslator({ locale: "he", messages: { fixture: s } })("fixture", vals);
-      }
-      return s;
-    };
-    fn.rich = fn;
-    fn.raw = fn;
+    const t = actual.createTranslator({
+      locale: "he",
+      messages: he,
+      namespace: ns,
+      onError: () => {},
+      getMessageFallback: ({ namespace, key }) => `${namespace}.${key}`,
+    });
+    const fn = (key, vals) => t(key, vals);
+    fn.rich = (key, vals) => t.rich(key, vals);
+    fn.raw = (key) => t.raw(key);
     return fn;
   };
   return { useTranslations: make, useLocale: () => "he", useFormatter: () => ({ dateTime: () => "" }) };
 });
+
 vi.mock("@/i18n/navigation", () => ({
   // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
   useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
@@ -95,7 +98,7 @@ describe("business page — the small card", () => {
     expect(card.getAttribute("href")).toBe("/group-buys/gb-1");
     expect(card.querySelectorAll("a, button")).toHaveLength(0);
     expect(card.textContent).toContain("חיסכון של 22% במחיר קבוצתי");
-    expect(card.textContent).toContain("עוד 2 לפתיחת המחיר");
+    expect(card.textContent).toContain("עוד שתי הצטרפויות עד המחיר הקבוצתי");
     expect(card.textContent).not.toContain("-22%");
   });
 
@@ -135,7 +138,7 @@ describe("business page — the small card", () => {
     render(<ProducerActivities producerId="p-1" />);
     const seeds = await screen.findByTestId("gb-progress-seeds");
     expect([...seeds.querySelectorAll("svg")].every((s) => s.dataset.filled === "true")).toBe(true);
-    expect(screen.getByTestId("group-buy-progress-line").textContent).toBe("המחיר נפתח!");
+    expect(screen.getByTestId("group-buy-progress-line").textContent).toBe("המחיר הקבוצתי בתוקף");
   });
 
   it("3 group buys → 2 cards and «הצגת כל 3 קבוצות הרכישה» → all 3; 2 → no button", async () => {
@@ -268,17 +271,17 @@ describe("group-buy page — the join card", () => {
     });
   });
 
-  it("0 joined: every seed empty and «עוד 3 לפתיחת המחיר»", async () => {
+  it("0 joined: every seed empty and «עוד 3 הצטרפויות עד המחיר הקבוצתי»", async () => {
     await renderPage({ ...GB, commits_count: 0 });
     const box = screen.getByTestId("group-buy-progress");
-    expect(box.textContent).toContain("עוד 3 לפתיחת המחיר");
+    expect(box.textContent).toContain("עוד 3 הצטרפויות עד המחיר הקבוצתי");
     expect(box.textContent).toContain("0 מתוך 3 הצטרפו");
   });
 
   it("expired: no «עוד N» line, the count stays", async () => {
     await renderPage({ ...GB, deadline: "2000-01-01T00:00:00Z" });
     const box = screen.getByTestId("group-buy-progress");
-    expect(box.textContent).not.toContain("לפתיחת המחיר");
+    expect(box.textContent).not.toContain("עד המחיר הקבוצתי");
     expect(box.textContent).toContain("1 מתוך 3 הצטרפו");
   });
 
