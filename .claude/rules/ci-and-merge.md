@@ -155,7 +155,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
     line. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
-    there, and what looks wrong. Its open findings fail the status
+    there, and what looks wrong; since 21/12 it also runs the visual checks
+    of `critique`, the design principles and `polish` (items 9 to 13,
+    defects only, never taste). Its open findings fail the status
     `Visual review`; a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
     removed and added to run it again. `PR screenshots` and `Visual review`
