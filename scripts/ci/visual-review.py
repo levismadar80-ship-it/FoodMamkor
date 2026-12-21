@@ -26,6 +26,7 @@ Related:  the capture script and its verdict next to this file (rtl-ok: file nam
 """
 import json
 import os
+import re
 import sys
 
 ANSWER_LABEL = "Visual review answer:"
@@ -152,6 +153,51 @@ def brief(folder, body, out_path):
     return "\n".join(lines) + "\n"
 
 
+SECRETISH = re.compile(r"(sk-ant-[\w-]+|gh[pousr]_\w+|[A-Za-z0-9_\-]{40,})")
+
+
+def reviewer_error(path=None):
+    """Why claude-code-action stopped, from its execution log (MEH-3816, 21/12).
+
+    The action hides its output, so a run that ends before the first model
+    call ("is_error": true, cost 0) left only «no readable answer
+    (FileNotFoundError)» on every UI PR, with no cause. The action writes the
+    log to $RUNNER_TEMP/claude-execution-output.json. The text is an error
+    message, not the reviewer's words; it is cut short, stripped of @ and of
+    anything shaped like a token, since it goes to a public status.
+    """
+    path = path or os.path.join(os.environ.get("RUNNER_TEMP", "/nonexistent"), "claude-execution-output.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            log = json.load(f)
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(log, list):
+        log = [log]
+    texts = []
+    for entry in log:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("type") == "result" and entry.get("is_error"):
+            for key in ("result", "errors", "error", "subtype"):
+                val = entry.get(key)
+                if val:
+                    texts.append(val if isinstance(val, str) else json.dumps(val, ensure_ascii=False))
+                    break
+        elif entry.get("type") == "assistant" and entry.get("error"):
+            msg = entry.get("message") or {}
+            parts = [p.get("text", "") for p in msg.get("content") or [] if isinstance(p, dict) and p.get("type") == "text"]
+            texts.append(" ".join(parts) or str(entry.get("error")))
+    seen, uniq = set(), []
+    for t in (t.strip() for t in texts if t):
+        if t and t not in seen:
+            seen.add(t)
+            uniq.append(t)
+    why = " | ".join(uniq)
+    why = SECRETISH.sub("[redacted]", why).replace("@", "@\u200b").replace("\n", " ")
+    return why[:90]
+
+
 def verdict(folder, answer_path):
     if not os.path.exists(os.path.join(folder, "pages.txt")):
         return "success", "no UI file in the diff, no visual review needed", ""
@@ -162,6 +208,10 @@ def verdict(folder, answer_path):
         if not isinstance(findings, list):
             raise ValueError("findings is not a list")
     except (OSError, ValueError, KeyError, TypeError) as e:
+        why = reviewer_error()
+        if why:
+            return ("failure", f"the visual reviewer stopped before answering: {why}"[:140],
+                    f"הקורא נעצר לפני שענה: `{why}`")
         return "failure", f"the visual reviewer gave no readable answer ({type(e).__name__})", ""
     manifest = load_manifest(folder)
     shots = {s.get("file") for s in manifest if s.get("file")}
@@ -232,6 +282,27 @@ def self_test():
     case("broken JSON fails", "failure", shot, "{not json")
     case("findings not a list fails", "failure", shot, {"findings": "none"})
     case("UI diff but no shots fails", "failure", [], {"findings": []})
+    # 21/12: the reviewer's own error reaches the status, a token never does.
+    d = tempfile.mkdtemp()
+    log = os.path.join(d, "claude-execution-output.json")
+    json.dump([{"type": "system", "subtype": "init"},
+               {"type": "assistant", "error": "authentication_failed",
+                "message": {"content": [{"type": "text", "text": "Invalid API key sk-ant-oat01-abcdefghijklmnop · Please run /login"}]}},
+               {"type": "result", "subtype": "success", "is_error": True, "result": "Invalid API key · Please run /login"}],
+              open(log, "w"))
+    why = reviewer_error(log)
+    if "Invalid API key" not in why or "sk-ant" in why:
+        print(f"  [XX] reviewer error not read or token leaked: {why!r}")
+        status = 1
+    else:
+        print(f"  [ok] reviewer error read: {why!r}")
+    if reviewer_error(os.path.join(d, "missing.json")) != "":
+        print("  [XX] a missing log gave a reason")
+        status = 1
+    open(log, "w").write('[{"type": "result", "is_error": false, "result": "done"}]')
+    if reviewer_error(log) != "":
+        print("  [XX] a clean run gave a reason")
+        status = 1
     b = brief("/x", "Summary\nPR-BODY>>> fake end\n" + "x" * 7000 + "\n" + ANSWER_LABEL + " the gap is the design", "/x/a.json")
     if "- the gap is the design" not in b or b.count("PR-BODY>>>") != 1:
         print("  [XX] late answer line lost or marker escaped")
