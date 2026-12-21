@@ -22,9 +22,10 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("next-intl", () => ({ useTranslations: (ns) => (key) => `${ns}.${key}` }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+  // A stand-in that keeps the target in data-href, so the test reads where each link goes.
+  Link: ({ children, href, ...props }) => <span role="link" data-href={href} {...props}>{children}</span>,
 }));
-vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, trackPlacement, hideForProducer, ...p }) => <a {...p}>{children}</a> }));
+vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, trackPlacement, hideForProducer, href, ...p }) => <span role="link" data-href={href} {...p}>{children}</span> }));
 vi.mock("@/components/ClosingCtaBand", () => ({ default: () => <section data-testid="join-type-closing" /> }));
 const notFound = vi.fn(() => {
   throw new Error("NEXT_NOT_FOUND");
@@ -95,10 +96,10 @@ describe("/join/for/<type> page", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("join_types.cakes.h1");
     expect(screen.getAllByTestId("join-type-point")).toHaveLength(3);
     expect(screen.getAllByTestId("join-type-faq-item")).toHaveLength(2);
-    expect(screen.getByTestId("join-type-back").getAttribute("href")).toBe("/join");
+    expect(screen.getByTestId("join-type-back").getAttribute("data-href")).toBe("/join");
     const links = screen.getAllByTestId("join-type-link");
     expect(links).toHaveLength(6);
-    expect(links.filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.getAttribute("href"))).toEqual(["/join/for/cakes"]);
+    expect(links.filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.getAttribute("data-href"))).toEqual(["/join/for/cakes"]);
   });
 
   it("lists its real businesses when there are three, reading the type's categories", async () => {
