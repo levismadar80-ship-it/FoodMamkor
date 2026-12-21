@@ -269,7 +269,7 @@ duplicate	2	משלוחים ואיסוף
 duplicate	2	משתמשת
 duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
-duplicate	2	מתוך {count} ביקורות
+duplicate	2	מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
@@ -379,7 +379,7 @@ duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
 duplicate	24	ביטול
-duplicate	3	{count} ביקורות
+duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
@@ -597,6 +597,7 @@ unused	events.detail.all_events
 unused	events.detail.contact_producer
 unused	events.list.tab_experiences
 unused	experiences.detail.all_experiences
+unused	experiences.detail.duration_minutes_mcp
 unused	experiences.detail.spots_count
 unused	experiences.detail.whatsapp_cta
 unused	gallery.thumb_aria

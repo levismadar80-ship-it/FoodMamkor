@@ -50,6 +50,24 @@ body{margin:0;padding-block:4px 8px;padding-inline:0;font-family:var(--font);col
   function fill(tpl, vars){
     return String(tpl).replace(/\{(\w+)\}/g, function(_, k){ return vars[k] != null ? vars[k] : ""; });
   }
+  // he.json counts are ICU plurals (one / two / other): pick each form, then fill.
+  function plural(tpl, vars){
+    var s = String(tpl), out = "", i = 0, m, re = /\{(\w+), plural, /g;
+    while ((m = re.exec(s))) {
+      var depth = 1, j = re.lastIndex;
+      while (j < s.length && depth) { if (s[j] === "{") depth++; else if (s[j] === "}") depth--; j++; }
+      var body = s.slice(re.lastIndex, j - 1), forms = {}, f = /(\w+) \{/g, x;
+      while ((x = f.exec(body))) {
+        var d = 1, k = f.lastIndex;
+        while (k < body.length && d) { if (body[k] === "{") d++; else if (body[k] === "}") d--; k++; }
+        forms[x[1]] = body.slice(f.lastIndex, k - 1); f.lastIndex = k;
+      }
+      var n = vars[m[1]], key = n === 1 ? "one" : n === 2 ? "two" : "other";
+      out += s.slice(i, m.index) + (forms[key] != null ? forms[key] : forms.other || "");
+      i = j; re.lastIndex = j;
+    }
+    return fill(out + s.slice(i), vars);
+  }
   function openLink(url){
     if (typeof url === "string" && url.indexOf("https://") === 0) request("ui/open-link", {url:url});
   }
@@ -61,7 +79,7 @@ body{margin:0;padding-block:4px 8px;padding-inline:0;font-family:var(--font);col
     var chips = el("div", "chips");
     if (b.kind === "organizer") chips.appendChild(el("span", "chip", L.organizer));
     if (typeof b.business_days_waiting === "number")
-      chips.appendChild(el("span", "chip", fill(L.waiting, {days:b.business_days_waiting})));
+      chips.appendChild(el("span", "chip", plural(L.waiting, {days:b.business_days_waiting})));
     if (b.has_owner === false) chips.appendChild(el("span", "chip", L.no_owner));
     if (b.possible_duplicate === true) chips.appendChild(el("span", "chip", L.duplicate));
     if (chips.childNodes.length) c.appendChild(chips);
@@ -88,7 +106,7 @@ body{margin:0;padding-block:4px 8px;padding-inline:0;font-family:var(--font);col
       list.appendChild(el("p", "empty", L.empty));
       return;
     }
-    head.textContent = fill(L.pending_title, {count:rows.length});
+    head.textContent = plural(L.pending_title, {count:rows.length});
     head.hidden = false;
     rows.forEach(function(b){ list.appendChild(card(b)); });
   }

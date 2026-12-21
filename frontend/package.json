@@ -72,6 +72,7 @@
     "globals": "17.15.0",
     "jiti": "^2.7.0",
     "jsdom": "^30.0.1",
+    "intl-messageformat": "^12.1.5",
     "knip": "^6.53.0",
     "orval": "8.52.0",
     "postcss": "^8.5.34",

@@ -1186,10 +1186,10 @@
       "breadcrumb_home": "בית",
       "back_to_map": "חזרה למפה",
       "google_rating": {
-        "chip_count": "{count} ביקורות ב-<google></google>",
+        "chip_count": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}} ב-<google></google>",
         "card_label": "הדירוג ב-Google Maps",
         "card_title": "הדירוג ב-<google></google>",
-        "card_count": "מתוך {count} ביקורות",
+        "card_count": "מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}",
         "card_cta": "לקריאה ב-<google></google> ‹"
       },
       "aria": {
@@ -1234,13 +1234,13 @@
         "events": {
           "heading": "אירועים קרובים",
           "free": "כניסה חופשית",
-          "show_all_count": "הצגת כל {count} האירועים"
+          "show_all_count": "{count, plural, one {הצגת האירוע} two {הצגת שני האירועים} other {הצגת כל {count} האירועים}}"
         },
         "products": {
           "heading": "מוצרים",
           "allergens_note": "יש לכם רגישות למזון? שאלו את בית העסק לפני ההזמנה.",
           "signature_label": "המוצר המוביל",
-          "show_all": "הצגת כל {count} המוצרים",
+          "show_all": "{count, plural, one {הצגת המוצר} two {הצגת שני המוצרים} other {הצגת כל {count} המוצרים}}",
           "show_less": "הצגת פחות",
           "groups_all": "הכל",
           "groups_other": "עוד מוצרים",
@@ -1285,7 +1285,7 @@
         "group_buys": {
           "heading": "קבוצות רכישה פתוחות",
           "show_all": "הצגת כל קבוצות הרכישה",
-          "show_all_count": "הצגת כל {count} קבוצות הרכישה"
+          "show_all_count": "{count, plural, one {הצגת קבוצת הרכישה} two {הצגת שתי קבוצות הרכישה} other {הצגת כל {count} קבוצות הרכישה}}"
         }
       },
       "header": {
@@ -1565,7 +1565,7 @@
       },
       "badges": {
         "delivery_only": "משלוחים בלבד",
-        "overflow_aria": "הצגת עוד {count} תגיות",
+        "overflow_aria": "הצגת {count, plural, one {עוד תגית אחת} two {עוד שתי תגיות} other {עוד {count} תגיות}}",
         "overflow_heading": "עוד על העסק הזה"
       },
       "bulk_unit_fallback": "יח׳",
@@ -1740,7 +1740,7 @@
       "servings_stepper_label": "מנות",
       "servings_less": "פחות מנות",
       "servings_more": "יותר מנות",
-      "servings_note": "הכמויות חושבו ל-{n} מנות. שורה בלי מספר נשארת כמו שנכתבה.",
+      "servings_note": "הכמויות חושבו ל{n, plural, one {מנה אחת} two {שתי מנות} other {-{n} מנות}}. שורה בלי מספר נשארת כמו שנכתבה.",
       "minutes_unit": "דק",
       "ingredients_heading": "רכיבים",
       "instructions_heading": "הוראות הכנה",
@@ -2400,8 +2400,8 @@
       "error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
       "no_data": "אין נתונים עדיין",
       "no_results": "אין נתונים עדיין",
-      "items_pending_label": "{count} פריטים לאישור",
-      "items_pending_title": "{count} פריטים ממתינים לאישור",
+      "items_pending_label": "{count, plural, one {פריט אחד לאישור} two {שני פריטים לאישור} other {{count} פריטים לאישור}}",
+      "items_pending_title": "{count, plural, one {פריט אחד ממתין לאישור} two {שני פריטים ממתינים לאישור} other {{count} פריטים ממתינים לאישור}}",
       "brand_admin": "מהמקור Admin"
     },
     "layout": {
@@ -2474,7 +2474,7 @@
       },
       "list": {
         "title": "בתי עסק",
-        "records_count": "{count} רשומות"
+        "records_count": "{count, plural, one {רשומה אחת} two {שתי רשומות} other {{count} רשומות}}"
       },
       "toolbar": {
         "search_placeholder": "חיפוש לפי שם או עיר…",
@@ -2573,13 +2573,13 @@
           "label": "תמונות",
           "thumb_alt": "תמונה {index} של {name}",
           "broken": "תמונה שבורה — לא נטענה",
-          "more_alt": "עוד {count} תמונות"
+          "more_alt": "{count, plural, one {עוד תמונה אחת} two {עוד שתי תמונות} other {עוד {count} תמונות}}"
         },
         "confirm_delete": "למחוק את \"{name}\"? פעולה זו אינה הפיכה.",
         "confirm_delete_type_name": "כדי למחוק, הקלידו את שם בית העסק",
         "delete_error": "מחיקת בית העסק נכשלה. נסו שוב.",
         "deleting": "מוחקים…",
-        "waiting_badge": "ממתין {days} ימי עסקים",
+        "waiting_badge": "ממתין {days, plural, one {יום עסקים אחד} two {שני ימי עסקים} other {{days} ימי עסקים}}",
         "waiting_tooltip_submitted": "נשלח לבדיקה: {when}",
         "waiting_tooltip_created": "נוצר: {when}",
         "waiting_tooltip_resubmitted": "נשלח שוב לבדיקה: {when}",
@@ -2722,7 +2722,7 @@
           "google_place_search_hint": "חיפוש לפי שם ועיר. בחרי מועמדת כדי למלא את ה-place_id.",
           "google_place_no_results": "לא נמצאו תוצאות בגוגל",
           "google_place_error": "החיפוש נכשל, נסי שוב",
-          "google_place_reviews": "{count} ביקורות",
+          "google_place_reviews": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}",
           "google_place_low_reviews": "פחות מ-10 ביקורות — השורה לא תוצג",
           "lat": "Latitude",
           "lng": "Longitude",
@@ -2790,11 +2790,11 @@
           "open": "פתיחת העמוד הקיים",
           "create_anyway": "זה בית עסק אחר, ליצור בכל זאת",
           "owner_prefix": "בחשבון",
-          "more": "ועוד {count} עסקים דומים ברשימת בתי העסק."
+          "more": "{count, plural, one {ועוד עסק דומה אחד} two {ועוד שני עסקים דומים} other {ועוד {count} עסקים דומים}} ברשימת בתי העסק."
         }
       },
       "toast_approved": "העסק אושר",
-      "queue_summary": "{count} ממתינים · הוותיק: {days} ימי עסקים",
+      "queue_summary": "{count, plural, one {ממתין אחד} two {שניים ממתינים} other {{count} ממתינים}} · הוותיק: {days, plural, one {יום עסקים אחד} two {שני ימי עסקים} other {{days} ימי עסקים}}",
       "toast_status_updated": "הסטטוס עודכן",
       "reject": {
         "confirm": "פעולה זו תשלח מייל לבית העסק. להמשיך?",
@@ -2942,7 +2942,7 @@
           "empty": "אין סעיפים פעילים. אפשר להוסיף בהגדרות."
         },
         "approve_confirm": {
-          "message": "נשארו {count} סעיפים לא מסומנים ברשימת הבדיקה. לאשר בכל זאת?",
+          "message": "{count, plural, one {נשאר סעיף אחד לא מסומן} two {נשארו שני סעיפים לא מסומנים} other {נשארו {count} סעיפים לא מסומנים}} ברשימת הבדיקה. לאשר בכל זאת?",
           "message_unavailable": "רשימת הבדיקה לא נטענה — לא ניתן לוודא שכל הסעיפים נבדקו.",
           "confirm": "אשרי בכל זאת",
           "cancel": "חזרה לבדיקה"
@@ -2958,7 +2958,7 @@
           "search_error": "החיפוש נכשל, נסי שוב",
           "manual_label": "השם בגוגל או place_id",
           "manual_submit": "חיפוש",
-          "reviews_count": "{count} ביקורות",
+          "reviews_count": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}",
           "too_few_reviews": "פחות מ-10 ביקורות — השורה לא תוצג",
           "saving": "שומרת…",
           "save_error": "השמירה נכשלה, נסי שוב"
@@ -3019,7 +3019,7 @@
         "import_cta": "ייבוא כטיוטות",
         "result": "נוספו {created} טיוטות · {skipped} כפולים דולגו · {invalid} שורות לא תקינות",
         "invalid_row": "שורה {n} ({name}): {reason}",
-        "approved": "{count} מוצרים אושרו ועלו לאתר",
+        "approved": "{count, plural, one {מוצר אחד אושר ועלה לאתר} two {שני מוצרים אושרו ועלו לאתר} other {{count} מוצרים אושרו ועלו לאתר}}",
         "drafts_title": "טיוטות ({count})",
         "drafts_empty": "אין טיוטות שממתינות לאישור.",
         "approve_all_cta": "אישור כל הטיוטות ({count})",
@@ -3128,7 +3128,7 @@
     "users": {
       "email_bounced_badge": "מיילים לא מגיעים",
       "title": "משתמשים",
-      "count": "{count} משתמשים",
+      "count": "{count, plural, one {משתמש אחד} two {שני משתמשים} other {{count} משתמשים}}",
       "search_placeholder": "חיפוש לפי מייל או שם…",
       "role_filter": {
         "all": "כל התפקידים",
@@ -3177,7 +3177,7 @@
         "block_business": "לחסום את {name}? בית העסק «{business}» יוסתר מהאתר.",
         "block_none": "אין בו הזמנות פתוחות.",
         "block_one": "הזמנה פתוחה אחת תבוטל, ומי שהזמינה תקבל מייל.",
-        "block_many": "{count} הזמנות פתוחות יבוטלו, וכל מי שהזמינה תקבל מייל.",
+        "block_many": "{count, plural, one {הזמנה פתוחה אחת תבוטל, ומי שהזמינה תקבל מייל.} two {שתי הזמנות פתוחות יבוטלו, וכל מי שהזמינה תקבל מייל.} other {{count} הזמנות פתוחות יבוטלו, וכל מי שהזמינה תקבל מייל.}}",
         "block_restore": "שחרור החסימה לא מחזיר את בית העסק. מחזירים אותו בכפתור «הפעל» בדף בתי העסק.",
         "block_submit": "לחסום",
         "block_impact_error": "לא הצלחנו לבדוק אם יש הזמנות פתוחות. נסי שוב."
@@ -3452,7 +3452,7 @@
         "send_now": "שלחי עכשיו",
         "row_sent": "נשלח",
         "row_failed": "נכשל",
-        "sent_toast": "נשלחו {count} תזכורות"
+        "sent_toast": "{count, plural, one {נשלחה תזכורת אחת} two {נשלחו שתי תזכורות} other {נשלחו {count} תזכורות}}"
       },
       "revoked_toast": "התג בוטל",
       "approve_modal": {
@@ -3510,7 +3510,7 @@
       "section_open": "בתי עסק עם דיווחים פתוחים",
       "auto_flag_badge": "3+ דיווחים",
       "no_reports": "אין דיווחים פתוחים",
-      "report_count": "{count} דיווחים",
+      "report_count": "{count, plural, one {דיווח אחד} two {שני דיווחים} other {{count} דיווחים}}",
       "actions": {
         "suspend": "השהה עסק",
         "ignore": "התעלם",
@@ -3636,7 +3636,7 @@
         "saving": "בשמירה…",
         "submit": "שמרו הגדרות",
         "nothing_to_save_title": "אין שינויים לשמירה",
-        "unsaved_count": "{count} שינויים לא שמורים"
+        "unsaved_count": "{count, plural, one {שינוי אחד לא שמור} two {שני שינויים לא שמורים} other {{count} שינויים לא שמורים}}"
       },
       "checklist": {
         "title": "רשימת בדיקה לפני אישור",
@@ -3699,7 +3699,7 @@
     },
     "category_requests": {
       "title": "בקשות קטגוריה",
-      "subtitle": "קטגוריות שבתי עסק ביקשו להוסיף — מקובצות לפי שם. {count} קבוצות",
+      "subtitle": "קטגוריות שבתי עסק ביקשו להוסיף — מקובצות לפי שם. {count, plural, one {קבוצה אחת} two {שתי קבוצות} other {{count} קבוצות}}",
       "load_error": "שגיאה בטעינה",
       "status_updated": "הסטטוס עודכן",
       "update_error": "שגיאה בעדכון",
@@ -3934,7 +3934,7 @@
       "top_producers_favorites": "בתי עסק עם הכי הרבה מועדפים",
       "rescue": {
         "heading": "סלי הצלה — הפיילוט",
-        "subtitle": "{days} הימים האחרונים",
+        "subtitle": "{days, plural, one {היום האחרון} two {היומיים האחרונים} other {{days} הימים האחרונים}}",
         "error": "לא הצלחנו לטעון את נתוני סלי ההצלה",
         "tiles": {
           "offers": "הצעות שפורסמו",
@@ -4200,7 +4200,7 @@
     },
     "name_change_requests": {
       "title": "בקשות לשינוי שם",
-      "subtitle": "{count} בקשות ממתינות",
+      "subtitle": "{count, plural, one {בקשה אחת ממתינה} two {שתי בקשות ממתינות} other {{count} בקשות ממתינות}}",
       "empty": "אין בקשות ממתינות",
       "current_label": "שם נוכחי",
       "requested_label": "שם מבוקש",
@@ -4257,9 +4257,9 @@
       "every_screen": "בכל המסכים",
       "more_screens": "ועוד {count}",
       "no_screen": "לא נמצא מסך שמשתמש בקבוצה הזו",
-      "count": "{count} טקסטים",
+      "count": "{count, plural, one {טקסט אחד} two {שני טקסטים} other {{count} טקסטים}}",
       "shown_of": "מוצגים {shown} מתוך {count}",
-      "more_rows": "ועוד {count} טקסטים בקבוצה. כדאי לצמצם את החיפוש.",
+      "more_rows": "{count, plural, one {ועוד טקסט אחד בקבוצה} two {ועוד שני טקסטים בקבוצה} other {ועוד {count} טקסטים בקבוצה}}. כדאי לצמצם את החיפוש.",
       "empty": "לא נמצא טקסט שמתאים לחיפוש"
     },
     "testimonials": {
@@ -4376,7 +4376,7 @@
       "tab_experiences_short": "חוויות",
       "tab_group_buys": "קבוצות רכישה",
       "tab_rescue": "סלי הפתעה",
-      "course_meetings": "קורס · {count} מפגשים"
+      "course_meetings": "קורס · {count, plural, one {מפגש אחד} two {שני מפגשים} other {{count} מפגשים}}"
     },
     "categories": {
       "all": "הכל",
@@ -4403,7 +4403,7 @@
       "contact_producer": "יצירת קשר עם בית העסק",
       "all_events": "→ כל האירועים",
       "organized_by": "מאורגן על ידי",
-      "participants_limit": "עד {n} משתתפים",
+      "participants_limit": "עד {n, plural, one {משתתף אחד} two {שני משתתפים} other {{n} משתתפים}}",
       "free": "כניסה חופשית",
       "breadcrumb_home": "בית",
       "breadcrumb_events": "אירועים",
@@ -4494,17 +4494,18 @@
       "free": "כניסה חופשית",
       "sold_out": "הסדנה מלאה",
       "spots_left_few": "{n, plural, one {נשאר מקום אחרון} two {נשארו # מקומות} other {נשארו # מקומות}}",
-      "min_to_open": "נפתחת ב-{n} נרשמים לפחות",
+      "min_to_open": "{n, plural, one {נפתחת כשיש נרשם אחד} two {נפתחת בשני נרשמים לפחות} other {נפתחת ב-{n} נרשמים לפחות}}",
       "min_reached": "הסדנה יוצאת לפועל",
       "waitlist_cta": "לרשימת ההמתנה בוואטסאפ",
       "waitlist_message": "היי! אשמח להיכנס לרשימת ההמתנה של \"{title}\"",
       "spots_count": "{spots} מתוך {max}",
       "breadcrumb_home": "בית",
       "breadcrumb_experiences": "חוויות",
-      "duration_minutes": "{count} דקות",
+      "duration_minutes": "{count, plural, one {דקה אחת} two {שתי דקות} other {{count} דקות}}",
+      "duration_minutes_mcp": "{count} דקות",
       "duration_hours": "{count, plural, one {שעה} two {שעתיים} other {# שעות}}",
       "duration_hours_half": "{count, plural, one {שעה וחצי} two {שעתיים וחצי} other {# שעות וחצי}}",
-      "duration_mixed": "{hours} ו-{minutes} דקות",
+      "duration_mixed": "{hours} ו{minutes, plural, one {דקה} two {שתי דקות} other {-{minutes} דקות}}",
       "recurring": "מתקיימת באופן קבוע: {schedule}",
       "recurring_bare": "מתקיימת באופן קבוע",
       "starts_from": "החל מ-{date}",
@@ -5740,7 +5741,7 @@
       "eyebrow": "מה מקבלים",
       "heading": "ממלאים פרטים פעם אחת. העמוד עובד בשבילכם.",
       "shelf_aria": "סוגי הכלים",
-      "more": "כל {n} הכלים",
+      "more": "{n, plural, one {הכלי} two {שני הכלים} other {כל {n} הכלים}}",
       "panel_hint": "לחיצה מציגה למטה את הכלים מהקבוצה הזאת",
       "pause": "עצירת הסרטון",
       "play": "הפעלת הסרטון",
@@ -6434,7 +6435,7 @@
       }
     },
     "article": {
-      "eyebrow": "מדריך לבעלי עסקים · קריאה כ-{minutes} דקות",
+      "eyebrow": "מדריך לבעלי עסקים · {minutes, plural, one {קריאה של כדקה} two {קריאה של כשתי דקות} other {קריאה כ-{minutes} דקות}}",
       "team_name": "צוות {brand}",
       "back": "חזרה למדריכים",
       "dashboard_link": "פתחו בלוח הבקרה: {place}",
@@ -6829,8 +6830,8 @@
         "none": "עוד אין הזמנות דרך האתר החודש",
         "one": "החודש הגיעה דרך האתר הזמנה אחת",
         "one_value": "החודש הגיעה דרך האתר הזמנה אחת, בשווי {value}",
-        "many": "החודש הגיעו דרך האתר {count} הזמנות",
-        "many_value": "החודש הגיעו דרך האתר {count} הזמנות, בשווי {value}"
+        "many": "החודש {count, plural, one {הגיעה דרך האתר הזמנה אחת} two {הגיעו דרך האתר שתי הזמנות} other {הגיעו דרך האתר {count} הזמנות}}",
+        "many_value": "{count, plural, one {החודש הגיעה דרך האתר הזמנה אחת} two {החודש הגיעו דרך האתר שתי הזמנות} other {החודש הגיעו דרך האתר {count} הזמנות}}, בשווי {value}"
       },
       "loading_data": "טעינת נתונים…",
       "loading_analytics": "טעינת סטטיסטיקות…",
@@ -7247,7 +7248,7 @@
           "rating": "דירוג",
           "views": "צפיות",
           "window_7d": "7 הימים האחרונים",
-          "rating_sub": "{count} ביקורות"
+          "rating_sub": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}"
         },
         "hero": {
           "views_week_label": "צפיות השבוע",
@@ -7277,7 +7278,7 @@
           "followers_zero_prefix": "עדיין אף אחת — ",
           "followers_zero_share": "שתפו את העמוד",
           "rating_label": "דירוג ממוצע",
-          "rating_sub_template": "מתוך {count} ביקורות"
+          "rating_sub_template": "מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}"
         },
         "views_chart_title": "צפיות ב-30 הימים האחרונים",
         "views_chart_tooltip": "גרף יומי של צפיות בעמוד. כל נקודה = יום בודד. אפשר להשוות לימי השיווק באינסטגרם או בקבוצות.",
@@ -7290,7 +7291,7 @@
         "coverage_requests": {
           "title": "ביקוש מאזורים חדשים",
           "row_one": "פנייה אחת למשלוח ל{city}",
-          "row_many": "{count} פניות למשלוח ל{city}",
+          "row_many": "{count, plural, one {פנייה אחת} two {שתי פניות} other {{count} פניות}} למשלוח ל{city}",
           "empty": "עוד אין בקשות. כשמישהו ישאל על עיר שלא ברשימה, זה יופיע כאן.",
           "scope": "נספרות לחיצות על «לשאול בוואטסאפ» ב-30 הימים האחרונים. שיחות שהמשיכו בוואטסאפ לא נספרות."
         },
@@ -7306,11 +7307,11 @@
             "action": "לבדיקת הפרטים"
           },
           "search_few_clicks": {
-            "text": "חיפשו «{term}» והופעתם {shown} פעמים, אבל כמעט אף אחד לא נכנס. תמונה ראשית ברורה ושורה שמסבירה מה אתם מוכרים עוזרות להיכנס.",
+            "text": "חיפשו «{term}» והופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}}, אבל כמעט אף אחד לא נכנס. תמונה ראשית ברורה ושורה שמסבירה מה אתם מוכרים עוזרות להיכנס.",
             "action": "לעריכת העמוד"
           },
           "ai_not_opened": {
-            "text": "עוזרי AI הציגו אתכם {shown} פעמים ולא ביקשו את הפרטים המלאים. תיאור מלא, עם המוצרים והשעות, עוזר להם להמליץ עליכם.",
+            "text": "עוזרי AI הציגו אתכם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} ולא ביקשו את הפרטים המלאים. תיאור מלא, עם המוצרים והשעות, עוזר להם להמליץ עליכם.",
             "action": "להשלמת התיאור"
           },
           "share_link": {
@@ -7442,7 +7443,7 @@
           "tooltip": "החיפושים באתר שהציגו אתכם, ומה קרה אחריהם: כמה נכנסו לעמוד שלכם וכמה פנו אליכם. חיפוש שנעשה פחות מחמש פעמים מופיע בלי מספרים, כדי לא לחשוף מי חיפש. חיפושים בגוגל לא מגיעים אלינו.",
           "this_month": "החודש",
           "last_month": "בחודש שעבר",
-          "funnel": "הופעתם {shown} פעמים · נכנסו לעמוד {clicked} · פנו אליכם {contacted}",
+          "funnel": "הופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} · נכנסו לעמוד {clicked} · פנו אליכם {contacted}",
           "rare": "פחות מ-5 חיפושים",
           "empty": "עוד אין חיפושים באתר שהציגו אתכם החודש. כשמישהו יחפש ויגיע אליכם, זה יופיע כאן."
         }
@@ -8227,7 +8228,7 @@
           "custom_requests": "לקבל בקשות אישיות, כמו עוגה לאירוע או מגש לפי בקשה",
           "state_enabled_on": "פעיל: לקוחות יכולים להזמין מהעמוד שלכם",
           "state_enabled_off": "כבוי: לקוחות לא יכולים להזמין",
-          "state_auto_on": "פעיל: עד {count} הזמנות לכל מועד מאושרות לבד, והשאר מחכות לאישור שלכם",
+          "state_auto_on": "פעיל: {count, plural, one {הזמנה אחת לכל מועד מאושרת לבד} two {עד שתי הזמנות לכל מועד מאושרות לבד} other {עד {count} הזמנות לכל מועד מאושרות לבד}}, והשאר מחכות לאישור שלכם",
           "state_auto_on_any": "פעיל: כל הזמנה מאושרת לבד",
           "state_auto_off": "כבוי: אתם מאשרים כל הזמנה בעצמכם",
           "state_custom_on": "פעיל: כשההזמנות באתר פתוחות, לקוחות יכולים לשלוח בקשה אישית",
@@ -8817,7 +8818,7 @@
           "getting_paid": "איך מקבלים תשלום",
           "self_check": "איפה אתם מופיעים"
         },
-        "minutes": "קריאה כ-{minutes} דקות",
+        "minutes": "{minutes, plural, one {קריאה של כדקה} two {קריאה של כשתי דקות} other {קריאה כ-{minutes} דקות}}",
         "groups": {
           "your_page": "העמוד שלכם",
           "new_customers": "לקוחות חדשים",
@@ -9433,7 +9434,7 @@
         "same_city": {
           "labelled": "כבר יש ''{label}'' ב{city}.",
           "unlabelled": "כבר יש {kind} ב{city}.",
-          "many": "כבר יש {count} מיקומים ב{city}.",
+          "many": "כבר יש {count, plural, one {מיקום אחד} two {שני מיקומים} other {{count} מיקומים}} ב{city}.",
           "generic": "כבר יש מיקום ביישוב הזה.",
           "action": "כדי שהלקוחות יבדילו ביניהם, תנו למיקום הזה שם — לפחות שלוש אותיות."
         },
@@ -9973,7 +9974,7 @@
       "title": "טוב שנשאר",
       "title_city": "טוב שנשאר ב{city}",
       "all": "לכל הסלים",
-      "all_count": "לכל {count} הסלים ←",
+      "all_count": "{count, plural, one {לסל ←} two {לשני הסלים ←} other {לכל {count} הסלים ←}}",
       "lead": "סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי."
     },
     "list": {
@@ -10203,7 +10204,7 @@
       "cancel_offer_title": "לבטל את הסל של היום?",
       "cancel_offer_none": "אף אחד עוד לא שריין.",
       "cancel_offer_one": "יש שריון אחד פעיל. נשלח לו מייל שהסל בוטל.",
-      "cancel_offer_many": "יש {n} שריונים פעילים. נשלח לכולם מייל שהסל בוטל.",
+      "cancel_offer_many": "{n, plural, one {יש שריון פעיל אחד. נשלח לו} two {יש שני שריונים פעילים. נשלח לשניהם} other {יש {n} שריונים פעילים. נשלח לכולם}} מייל שהסל בוטל.",
       "cancel_offer_yes": "כן, לבטל",
       "cancel_offer_no": "לא",
       "not_in_pilot": "סלי הפתעה עדיין לא פתוחים ב{city}. כשהם ייפתחו שם, אפשר יהיה לפרסם מכאן.",
@@ -10325,8 +10326,8 @@
       "upcoming_title": "הימים הקרובים",
       "upcoming_help": "לוחצים על יום כדי לדלג עליו או להחזיר אותו.",
       "day_skipped": "מדלגים",
-      "strip_on": "בלוח של מחר: {qty} סלים ב-{price}, {from}–{to}",
-      "strip_on_at": "{place}, בלוח של מחר: {qty} סלים ב-{price}, {from}–{to}",
+      "strip_on": "בלוח של מחר: {qty, plural, one {סל אחד} two {שני סלים} other {{qty} סלים}} ב-{price}, {from}–{to}",
+      "strip_on_at": "{place}, בלוח של מחר: {qty, plural, one {סל אחד} two {שני סלים} other {{qty} סלים}} ב-{price}, {from}–{to}",
       "strip_skipped": "מחר מדלגים, אין סל",
       "strip_skipped_at": "{place}: מחר מדלגים, אין סל",
       "skip_tomorrow": "לדלג על מחר",
@@ -11045,7 +11046,7 @@
         "label": "סרטון בדף העסק: מדביקים קישור מיוטיוב, מאינסטגרם או מפייסבוק"
       }
     },
-    "total_line": "{count} כלים, כולם חינם בתקופת ההשקה. לחצו על כרטיס לכל הכלים שלו.",
+    "total_line": "{count, plural, one {כלי אחד, חינם} two {שני כלים, שניהם חינם} other {{count} כלים, כולם חינם}} בתקופת ההשקה. לחצו על כרטיס לכל הכלים שלו.",
     "note_line": "את רוב הכלים לא צריך להפעיל. ממלאים את הפרטים, והם עובדים לבד."
   },
   "owner_invite": {
