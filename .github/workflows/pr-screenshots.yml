@@ -210,6 +210,11 @@ jobs:
         if: steps.pages.outputs.ui == 'true'
         env:
           FRONTEND_DIR: ${{ github.workspace }}/app/frontend
+          # MEH-4767: a page behind login is shot as the seeded demo account of
+          # its role (staging backend). Unset on a fork: shot signed out.
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
           CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ci/scripts/ci/pr-screenshots.mjs
