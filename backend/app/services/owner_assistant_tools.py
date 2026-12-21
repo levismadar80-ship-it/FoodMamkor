@@ -183,8 +183,10 @@ def run_for_model(
 # about herself never reaches the model from here: her name, her order note
 # and the note on each line. The owner reads them on the order card
 # (dashboard_url); the connector, behind its consent screen, still returns
-# them. Owner-written notes (owner_note, a proposal's note) stay.
-_CUSTOMER_KEYS = frozenset({"customer_name", "customer_note"})
+# them. The owner's internal order note is hidden too: the privacy notice says
+# it may hold a customer's allergy. A proposal's note (what she tells the
+# customer) stays.
+_CUSTOMER_KEYS = frozenset({"customer_name", "customer_note", "owner_note"})
 _HIDDEN = "Not shown in this chat. The owner sees it on the order card."
 
 

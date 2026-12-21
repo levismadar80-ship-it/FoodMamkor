@@ -319,7 +319,9 @@ def test_customer_name_and_notes_never_reach_the_model(db, monkeypatch):
 
     monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
     shop = Shop(db)
-    order = stored_order(db, shop, note="אלרגיה לבוטנים, לבן שלי")
+    order = stored_order(
+        db, shop, note="אלרגיה לבוטנים, לבן שלי", owner_note="רגישה לגלוטן"
+    )
     calls = _scripted(
         monkeypatch,
         [[_use("get_order", {"order_id": str(order.id)})], [_text("יש הזמנה")]],
@@ -329,10 +331,11 @@ def test_customer_name_and_notes_never_reach_the_model(db, monkeypatch):
     assert str(order.id) in content  # the tool ran and answered
     assert "דנה לוי" not in content
     assert "אלרגיה לבוטנים" not in content
+    assert "רגישה לגלוטן" not in content
     assert tools._HIDDEN in content
 
 
-def test_a_line_note_is_hidden_but_an_owner_note_is_kept():
+def test_line_and_owner_notes_are_hidden_but_a_proposal_note_is_kept():
     out = tools._without_customer_text(
         {
             "items": [{"name": "חלה", "note": "בלי שומשום, לאמא"}],
@@ -343,6 +346,6 @@ def test_a_line_note_is_hidden_but_an_owner_note_is_kept():
     )
     assert out["items"][0]["note"] == tools._HIDDEN
     assert out["items"][0]["name"] == "חלה"
-    assert out["owner_note"] == "אישרתי בטלפון"
+    assert out["owner_note"] == tools._HIDDEN
     assert out["proposal"]["note"] == "אפשר בשעה 10"
     assert out["customer_name"] is None
