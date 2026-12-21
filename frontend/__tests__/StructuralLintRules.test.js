@@ -326,10 +326,13 @@ describe("additive structural coverage for existing source guards", () => {
 });
 
 describe("wired through the repo's eslint.config.mjs", () => {
+  // Only the structural rules run (ESLint's `ruleFilter`): the repo config,
+  // its globs and plugins still load, which is the wiring these cases check,
+  // but the ~200 other rules no longer run on every file. Linting
+  // ProducersClient.jsx with every rule took 2 s idle and 5.5 s on a loaded
+  // runner, past the 5 s test budget (PR #6960 CI, 21/12).
   const eslint = new ESLint({
     cwd: path.resolve(__dirname, ".."),
-    // These probes assert only structural rules. Keep the real repo config and
-    // parser, without running unrelated rules on full-size component fixtures.
     ruleFilter: ({ ruleId }) => ruleId.startsWith("structural/"),
   });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
