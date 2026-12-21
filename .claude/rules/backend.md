@@ -82,3 +82,4 @@ Fail-open if `RESEND_API_KEY` is unset. **Never revert to `smtplib`.** An `impor
 
 Which doc a backend PR updates is the one table in workflow.md rule 11
 (DATA.md, `.ai/diagrams/`, STATE_MACHINES, SYSTEM_MAP).
+- **MCP tools:** a new or changed tool follows «Token budget» in [docs/MCP.md](../../docs/MCP.md) (answer ≤ 20 KB, paged, nulls, short errors, card fields, `?tools=`).
