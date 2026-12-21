@@ -1126,8 +1126,15 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci --ignore-scripts && npm run postinstall
+      # MEH-4763 (Sapir 21/12): in a merge-queue batch a failed test gets ONE
+      # more attempt, so one slow run does not drop five PRs; a test that
+      # needed it is written to .vitest-flaky/ and gets a Linear card below.
+      # A PR run keeps retry 0: the author still sees the flake red.
       - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} (with coverage — merged below)
-        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} --reporter=blob --reporter=default
+        env:
+          VITEST_RETRY: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') && '1' || '0' }}
+          VITEST_FLAKY_OUT: .vitest-flaky/flaky-${{ matrix.shard }}.json
+        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} --retry="$VITEST_RETRY" --includeTaskLocation --reporter=blob --reporter=default --reporter=../scripts/ci/vitest-flaky-reporter.mjs
       - name: Upload blob report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1135,6 +1142,15 @@ jobs:
           path: frontend/.vitest-reports/
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 1
+      - name: Upload flaky list (merge-queue batch)
+        if: ${{ !cancelled() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-flaky-${{ matrix.shard }}
+          path: frontend/.vitest-flaky/
+          include-hidden-files: true
+          if-no-files-found: ignore
           retention-days: 1
 
   # MEH-2779: same id and name as the single job it replaces — the CI gate
@@ -1189,6 +1205,30 @@ jobs:
 
       - name: Coverage ratchet (baseline frozen; only a DROP fails)
         run: node ../scripts/checks/coverage-ratchet.mjs
+
+      # MEH-4763: a test that passed only on the batch's retry gets a Linear
+      # card (or a comment on its open card), like an E2E flake (MEH-4374).
+      - name: Download flaky lists (merge-queue batch)
+        if: ${{ !cancelled() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-flaky-*
+          path: frontend/.vitest-flaky
+          merge-multiple: true
+      - name: Open a card per flaky unit test (merge-queue batch)
+        if: ${{ !cancelled() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        # A Linear outage prints ::error:: but must not drop the whole batch.
+        continue-on-error: true
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          LINEAR_TEAM_ID: 58671ff4-d808-45a2-a09c-ccbd4a151cee
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --test ../scripts/ci/__tests__/flaky-to-linear.test.mjs
+          shopt -s nullglob
+          files=(.vitest-flaky/*.json)
+          if [ "${#files[@]}" -eq 0 ]; then echo "no flaky list (no retry was needed)"; exit 0; fi
+          node ../scripts/ci/flaky-to-linear.mjs --entries "${files[@]}"
 
   # ─────────────────────────────────────────────
   # JOB: linear-mentions — workflow.md rule 29 (Linear auto-reopen guard)
