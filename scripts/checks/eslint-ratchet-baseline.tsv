@@ -266,7 +266,6 @@ frontend/__tests__/ChatWidgetMobile.test.jsx	testing-library/no-manual-cleanup	1
 frontend/__tests__/ChatWidgetPrint.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ChatWidgetPrint.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/ChatWidgetPrint.test.jsx	testing-library/no-manual-cleanup	1
-frontend/__tests__/ChipRowGateGuard.test.js	vitest/no-conditional-expect	1
 frontend/__tests__/ChipScrollRow.test.jsx	testing-library/no-container	7
 frontend/__tests__/ChipScrollRow.test.jsx	testing-library/no-node-access	16
 frontend/__tests__/ChipScrollRowEndEdgeScroll.test.jsx	testing-library/no-container	1

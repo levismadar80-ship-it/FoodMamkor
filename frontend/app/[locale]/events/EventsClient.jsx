@@ -476,7 +476,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 // MEH-4605: the row holds the date chips too (MEH-3118), so
                 // «סינון לפי קטגוריה» named only half of it.
                 ariaLabel={t("chips_aria")}
-                chips={gatedChips}
+                data-chip-gate="dropZeroChips" chips={gatedChips}
                 activeKeys={activeChipKeys}
                 onChipClick={onChipClick}
               />
@@ -530,7 +530,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         open
         onClose={mobileFilters.onClose}
         chipState={{}}
-        chips={[]}
+        data-chip-gate="none: event sheet has no business facet chips" chips={[]}
         onToggleChip={() => {}}
         onClearAll={resetFilters}
         resultCount={null}

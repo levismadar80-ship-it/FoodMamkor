@@ -1185,6 +1185,7 @@ export default function ProducersClient({
           <FilterSheet
             open={sheetOpen}
             onClose={closeSheet}
+            data-chip-gate="visibleAxisChips"
             chips={sheetChips}
             chipState={chips}
             onToggleChip={toggleChip}
@@ -1219,6 +1220,7 @@ export default function ProducersClient({
             <p className="sr-only" data-testid="producers-category-label">{t("filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
+              data-chip-gate="visibleCategories"
               chips={categoryChips}
               activeKeys={activeCategoryKeys}
               onChipClick={handleCategorySelect}
@@ -1240,6 +1242,7 @@ export default function ProducersClient({
             is the gated list, so on_site appears only once the catalog
             carries it. */}
         <PromotedServiceChips
+          data-chip-gate="visibleAxisChips"
           chips={visibleChipDefs}
           chipState={chips}
           onToggle={toggleChip}
@@ -1253,6 +1256,7 @@ export default function ProducersClient({
             its neighbours. */}
         <ChipScrollRow
           variant="toggle"
+          data-chip-gate="none: the chosen city as one chip that opens the city picker, not a filter value"
           chips={cityRowChips}
           activeKeys={activeKeys}
           onChipClick={handleChipClick}
