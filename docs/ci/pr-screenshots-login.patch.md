@@ -12,7 +12,12 @@ pages → consumer), one browser context per role, through the local server's
 `http://localhost` (measured 21/12), so an `/api` call without it is fetched
 with the cookie by the script and fulfilled. The workflow (this patch) passes
 the three `DEMO_*_PASSWORD` secrets to the Capture step only, the same secrets
-`e2e.yml` already passes; the visual-review step never sees them.
+`e2e.yml` already passes; the visual-review step never sees them. The script
+reads them and deletes them from its environment before it imports the PR
+head's `_screen-checks.mjs`, and logs in once per role per run. The login
+itself goes through the PR's own `next start` proxy, the same trust as
+`e2e.yml`, where PR code runs with these secrets (same-repo PRs only: fork
+runs get no secrets and `workflow_dispatch` refuses fork PRs).
 
 **Apply.** `docs/ci/pr-screenshots-login.diff`. Final file:
 `/mnt/project-files/ci/pr-screenshots-login.yml`, sha256
@@ -23,3 +28,6 @@ Checked: `git apply --check`, YAML parses. Independent of the git-root patch
 **Verify after.** This PR's own run (the script comes from the PR merge ref):
 a `Screenshot pages: /admin/producers, /producer/dashboard/share` line, and
 both shots end on their page, not `/login`.
+
+**Applied.** Web-editor commit da02b7b7694 on this branch (Chrome keeper, 21/12);
+the committed file's sha256 matches the prepared one.
