@@ -63,6 +63,10 @@ MEH-2972 workflow change on, a test that passes only on retry no longer fails a
 staging or nightly run; `e2e-report` prints a `::warning::` with the count
 instead. That trade only holds if every warning becomes a card — name the test
 and the line, and link the run.
+**Unit tests too (MEH-4763, Sapir 21/12):** in a merge-queue batch vitest
+retries a failed test once (`--retry=1`; PR runs keep 0), and each test that
+passed only on the retry gets a card the same way
+(`scripts/ci/vitest-flaky-reporter.mjs` → `flaky-to-linear.mjs --entries`).
 **A card is not the end: the session that sees a flake fixes it (Sapir 06/12,
 MEH-4365).** On a PR run, staging or the nightly, a test that passed only on
 retry is fixed at the root the same day by the session that saw it, unasked:
