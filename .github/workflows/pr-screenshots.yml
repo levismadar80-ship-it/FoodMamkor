@@ -215,6 +215,7 @@ jobs:
             > "$OUT_DIR/visual-review-brief.md"
 
       - name: Visual review (a fresh Claude reads the screenshots)
+        id: visual_reviewer
         if: steps.vr_brief.outcome == 'success'
         continue-on-error: true  # no answer file = a red `Visual review`, posted below
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
@@ -304,6 +305,7 @@ jobs:
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
           UI: ${{ steps.pages.outputs.ui }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
+          REVIEW_OUTCOME: ${{ steps.visual_reviewer.outcome }}
         run: |
           set -euo pipefail
           comment=""
@@ -311,6 +313,20 @@ jobs:
             state=success; desc="no UI file in the diff, no visual review needed"
           elif [ "$SHOTS_OUTCOME" != "success" ]; then
             state=failure; desc="no screenshots were captured, so nothing was reviewed"
+          elif [ "$REVIEW_OUTCOME" != "success" ]; then
+            # Never print the execution log or reflect model text in a status.
+            state=failure
+            desc="visual reviewer execution failed"
+            if [ -f "$RUNNER_TEMP/claude-execution-output.json" ]; then
+              reason=$(jq -rs '
+                [.. | objects | select(.type == "result" and .is_error == true) | (.result, .status, .status_code, .error) | select(. != null) | tostring] | join(" ") |
+                if test("rate.limit|usage.limit|spend(ing)?.limit|quota|too many requests|429"; "i") then "usage limit"
+                elif test("authentication|unauthorized|invalid.*token|login|401"; "i") then "authentication"
+                elif test("model.*(unavailable|not found|not exist|access|invalid)"; "i") then "model unavailable"
+                elif test("overloaded|temporarily unavailable"; "i") then "service unavailable"
+                else empty end' "$RUNNER_TEMP/claude-execution-output.json" 2>/dev/null) || reason=""
+              if [ -n "$reason" ]; then desc="$desc ($reason)"; fi
+            fi
           else
             out=$(python3 -I scripts/ci/visual-review.py verdict "$OUT_DIR" "$OUT_DIR/visual-review.json")
             IFS='|' read -r state desc <<<"$(head -n 1 <<<"$out")"
