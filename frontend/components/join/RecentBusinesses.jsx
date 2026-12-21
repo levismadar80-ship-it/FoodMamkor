@@ -50,7 +50,7 @@ export function pickRecent(rows) {
  * The public list for `query`, fail-soft: [] when the API does not answer.
  * @param {string} query  e.g. "sort=newest" or "category=3&category=7"
  */
-export async function fetchStrip(query) {
+async function fetchStrip(query) {
   return (await fetchStripOrNull(query)) ?? [];
 }
 

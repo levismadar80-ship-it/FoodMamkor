@@ -14,7 +14,7 @@
  * History:  MEH-4619 (creation, 21/12/2026).
  */
 
-export const JOIN_TYPES_BASE = "/join/for";
+const JOIN_TYPES_BASE = "/join/for";
 
 /**
  * slug: the URL part. key: the messages block. categories: site category
