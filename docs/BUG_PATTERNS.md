@@ -414,3 +414,22 @@ days (17/12). Next reports one through `reportError`, which the browser SDK
 records, so the bug needs a mismatch that so far only the tests made. The
 load guard prints its problems into the job log when a test already failed,
 so the next red names the mismatch.
+
+---
+
+## A dead Google Place ID answers 400, and it looks like an outage (MEH-4463)
+
+**Pattern:** Google answers a Place ID it no longer knows with 404
+`NOT_FOUND`, or with 400 `INVALID_ARGUMENT` and a message about the ID. Code
+that treats every non-200 as «Google is down» tells the owner to try again
+later, forever. Code that treats every 400 as «the place is gone» tells her to
+reconnect when the fault is ours, such as a bad field mask, whose message also
+contains the word «places».
+
+**Fix:** `_place_is_gone` in `backend/app/services/google_profile.py` reads the
+status and how the message starts, never a loose word search.
+
+**Demo data:** the seeded demo business carries `DEMO_GOOGLE_PLACE_ID`, which
+Google has never known. `live_place_id()` treats it as no connection, so
+staging and the E2E run never call Google for it. A new route that reads
+`google_place_id` goes through `live_place_id()`.
