@@ -11,10 +11,8 @@ test.describe("Search", () => {
     await expect(searchInput).toBeVisible({ timeout: 15_000 });
     await hydrated(searchInput, "the hero search field");
     await searchInput.fill("חלב");
-    // Click the submit directly: Enter would pick the first suggestion.
-    const submit = hero.getByTestId("hero-search-submit");
-    await expect(submit).toBeVisible({ timeout: 15_000 });
-    await submit.click();
+    // With no explicit selection, Enter submits the query, not a fuzzy suggestion.
+    await searchInput.press("Enter");
 
     await page.waitForURL(/\/producers\?q=/, { timeout: 20_000 });
     await page.waitForLoadState("domcontentloaded");

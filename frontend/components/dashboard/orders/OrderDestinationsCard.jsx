@@ -111,10 +111,19 @@ function useDestinations(active) {
   const [rows, setRows] = useState(/** @type {Dest[] | null} */ (null));
   const [failed, setFailed] = useState(false);
   const asked = useRef(false);
-  const reload = () =>
-    loadDestinations()
-      .then((list) => { setRows(list); setFailed(false); })
-      .catch(() => setFailed(true));
+  const readVersion = useRef(0);
+  const reload = () => {
+    const version = ++readVersion.current;
+    return loadDestinations()
+      .then((list) => {
+        if (version !== readVersion.current) return;
+        setRows(list);
+        setFailed(false);
+      })
+      .catch(() => { if (version === readVersion.current) setFailed(true); });
+  };
+  /** @param {Dest} row */
+  const recordAdded = (row) => setRows((list) => [row, ...(list ?? []).filter((other) => other.id !== row.id)]);
   useEffect(() => {
     if (!active) return undefined;
     if (!asked.current) { asked.current = true; reload(); }
@@ -122,13 +131,14 @@ function useDestinations(active) {
     document.addEventListener("visibilitychange", back);
     return () => document.removeEventListener("visibilitychange", back);
   }, [active]);
-  return { rows, failed, reload };
+  return { rows, failed, reload, recordAdded };
 }
 
 /** @param {{ active: boolean }} props `active`: the tab holding the card is open. */
 export default function OrderDestinationsCard({ active }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
-  const { rows, failed, reload } = useDestinations(active);
+  const tError = useTranslations("error");
+  const { rows, failed, reload, recordAdded } = useDestinations(active);
   const [adding, setAdding] = useState(false);
   // One next step at a time, shown in its own row; a resend replaces it.
   const [started, setStarted] = useState(/** @type {Started | null} */ (null));
@@ -137,6 +147,8 @@ export default function OrderDestinationsCard({ active }) {
   const onAdded = (next) => {
     setAdding(false);
     setStarted(next);
+    // The write is confirmed. An unavailable list must not hide its next step.
+    recordAdded(next.destination);
     reload();
   };
 
@@ -147,7 +159,12 @@ export default function OrderDestinationsCard({ active }) {
       <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="block w-fit text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
         {t("guide_link")}
       </Link>
-      {failed && <InlineMessage>{t("failed")}</InlineMessage>}
+      {failed && (
+        <InlineMessage>
+          {t("failed")}
+          <Button variant="text" size="sm" onClick={reload}>{tError("retry")}</Button>
+        </InlineMessage>
+      )}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted" data-testid="destinations-empty">{t("empty")}</p>}
       {rows && rows.length > 0 && (
         <ul data-testid="destinations-rows" aria-live="polite">

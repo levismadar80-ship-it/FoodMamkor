@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 
 const ROOT = join(__dirname, "..");
 const DIRS = ["app", "components", "lib"];
@@ -38,5 +39,19 @@ describe("group-buy deadline is parsed as UTC (MEH-3219 B13)", () => {
         .filter(Boolean),
     );
     expect(hits).toEqual([]);
+  });
+});
+
+describe("group-buy deadline display", () => {
+  it.each(["2026-12-31T23:30:00", "2026-12-31T23:30:00Z", "2027-01-01T01:30:00+02:00"])(
+    "uses the Israel calendar day for %s and preserves the requested style",
+    (value) => {
+      expect(formatGroupBuyDeadline(value, "he")).toBe("1.1.2027");
+      expect(formatGroupBuyDeadline(value, "en", "long")).toBe("January 1, 2027");
+    },
+  );
+
+  it("does not display an invalid deadline", () => {
+    expect(formatGroupBuyDeadline("not-a-date", "he")).toBe("");
   });
 });

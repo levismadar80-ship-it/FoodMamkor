@@ -862,6 +862,14 @@ status = "active"
 set_in = ["railway:api:production"]
 purpose = "Signing secret of the Resend delivery webhook (MEH-3839). Production only."
 
+[vars.RUNNER_TEMP]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "GitHub Actions temporary directory used to locate the visual review execution log."
+
 [vars.SECRET_KEY]
 owner = "api"
 integration = "auth"

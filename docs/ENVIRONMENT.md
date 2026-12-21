@@ -255,6 +255,7 @@
 | `R2_SECRET_ACCESS_KEY` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `RAILWAY_ENVIRONMENT` | `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py`, `backend/scripts/seed_demo_producers.py` +2 |
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
+| `RUNNER_TEMP` | `scripts/ci/visual-review.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
 | `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |
@@ -268,9 +269,9 @@
 | `secrets.BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml` |
 | `secrets.BROWSERSTACK_USERNAME` | `iphone-real-device.yml` |
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml`, `pr-screenshots.yml` |
-| `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml` |
-| `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `recurring-checks.yml` |
+| `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
+| `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` +1 |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |

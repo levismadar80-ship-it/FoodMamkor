@@ -5,16 +5,39 @@ import SearchTermsCard from "@/components/producer/SearchTermsCard";
 // MEH-4613 — «מה חיפשו כשמצאו אתכם». States: no key (older payload, hidden),
 // nothing yet (empty line), this month's terms with the funnel and a rare
 // term without numbers, and last month shown while this month is still empty.
-vi.mock("next-intl", () => ({
-  useTranslations: (ns) => (k, values) =>
-    values ? `${ns}.${k}:${values.shown}/${values.clicked}/${values.contacted}` : `${ns}.${k}`,
-  useLocale: () => "he",
-}));
+const intl = vi.hoisted(() => ({ locale: "he", funnel: null }));
+vi.mock("next-intl", async () => {
+  const { createTranslator } = await vi.importActual("next-intl");
+  return {
+    useTranslations: (ns) => (k, values) => {
+      if (k === "funnel" && intl.funnel) {
+        return createTranslator({ locale: intl.locale, messages: { funnel: intl.funnel } })("funnel", values);
+      }
+      return values ? `${ns}.${k}:${values.shown}/${values.clicked}/${values.contacted}` : `${ns}.${k}`;
+    },
+    useLocale: () => intl.locale,
+  };
+});
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 
 const NS = "dashboard.producer.analytics.search_terms";
 
 describe("SearchTermsCard", () => {
+  it.each([
+    ["en", "Shown {shown, plural, one {# time} other {# times}} · {clicked} opened your page · {contacted} contacted you", "Shown 1,234 times · 5,678 opened your page · 9 contacted you"],
+    ["he", "הופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} · נכנסו לעמוד {clicked} · פנו אליכם {contacted}", "הופעתם 1,234 פעמים · נכנסו לעמוד 5,678 · פנו אליכם 9"],
+  ])("formats large search counts in %s", (locale, message, expected) => {
+    intl.locale = locale;
+    intl.funnel = message;
+    try {
+      render(<SearchTermsCard terms={{ this_month: [{ term: "cheese", shown: 1234, clicked: 5678, contacted: 9 }], last_month: [] }} />);
+      expect(screen.getByTestId("insights-search-terms-funnel").textContent).toBe(expected);
+    } finally {
+      intl.locale = "he";
+      intl.funnel = null;
+    }
+  });
+
   it("renders nothing on a payload without the key", () => {
     const { container } = render(<SearchTermsCard terms={undefined} />);
     expect(container.innerHTML).toBe("");

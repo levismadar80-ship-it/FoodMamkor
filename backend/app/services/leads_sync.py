@@ -34,6 +34,7 @@ from app.services.admin_producer_reads import attach_has_owner
 from app.services.indexnow import producer_urls
 from app.utils.phone import international_digits, local_digits
 from app.utils.clock import utc_now
+from app.models.utc_datetime import as_utc
 
 ClaimLink = Literal["owner", "active", "expired", "none"]
 
@@ -112,7 +113,7 @@ def _iso(value: datetime | None) -> str | None:
     if value is None:
         return None
     if value.tzinfo is None:  # naive columns here are UTC (utc_now)
-        value = value.replace(tzinfo=timezone.utc)
+        value = as_utc(value)
     return value.astimezone(timezone.utc).isoformat()
 
 

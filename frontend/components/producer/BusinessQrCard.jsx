@@ -130,7 +130,7 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
           <LocaleLink
             href="/producer/dashboard/qr-card"
             data-testid="business-qr-print-card"
-            className="text-sm text-center border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
+            className="min-h-touch md:min-h-8 inline-flex items-center justify-center text-sm text-center border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
           >
             {t("print_card")}
           </LocaleLink>

@@ -38,7 +38,7 @@ graph LR
     App[FastAPI app] --> Auth[auth.router<br/>/auth/*]
     App --> Producers[producers.router<br/>/producers/*]
     App --> ProducerMe[producer_me.router + producer_me_analytics.router · producer_me_review.router · producer_me_locations.router<br/>/producers/me/* (one prefix, four files by area, MEH-3266)]
-    App --> MenuImport[menu_import.router<br/>/producers/me/menu-import/read POST · /publish POST<br/>MEH-3430 read a menu with Claude, nothing saved; publish the reviewed rows]
+    App --> MenuImport[menu_import.router<br/>/producers/me/menu-import/read POST · /publish POST<br/>MEH-3430 read a menu with Claude, nothing saved; publish the reviewed rows; MEH-4590 source=wolt screenshots]
     App --> OwnerGoogleProfile[producer_google_profile.router<br/>/producers/me/google-profile (GET status · PUT link/unlink, name-or-phone match, 409)<br/>/candidates · /check — live Places, nothing stored, 10/hour (MEH-3641)]
     App --> ProductOrganize[product_organize.router<br/>/producers/me/product-groups<br/>/producers/me/product-groups/assign (MEH-3477) · /suggest (MEH-3478, AI; 10/day per business, MEH-3497)<br/>/producers/me/product-order<br/>/producers/me/products/:id/group]
     App --> Testimonials[testimonials.router<br/>/producers/me/testimonials (GET, POST upload, DELETE /:id) + admin_router /admin/testimonials (queue) + /admin/producers/:producer_id/testimonials/:id (approve/reject) — MEH-4271]
@@ -310,6 +310,7 @@ graph LR
     Owner[OwnerAssistant.jsx in the dashboard tab row] --> ChatOwner[POST /chat/owner<br/>👤 owner · MEH-3902<br/>her status + missing items + screen]
     ChatOwner -->|fill_page_from_chat| PageFiller[page_filler.read_page<br/>draft only, she ticks what to save<br/>PUT /producers/me]
     Owner -->|camera button| OwnerPhoto[POST /chat/owner/product-photo<br/>👤 owner · MEH-4013<br/>stored in her folder, then a name suggestion<br/>product added only by POST /producers/me/products]
+    ChatOwner -->|a change, previewed| OwnerConfirm[POST /chat/owner/confirm<br/>👤 owner · MEH-2109<br/>her button applies the owner MCP tool<br/>confirm=true + the preview's token]
     ChatQA -->|names one business| ChatBiz[chat_business_context<br/>MEH-3481: whitelisted page facts<br/>no phone/email/address · fail-open]
 ```
 

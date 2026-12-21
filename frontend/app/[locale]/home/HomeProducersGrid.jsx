@@ -532,28 +532,6 @@ export function HomeProducersGrid({
             align="start"
           />
         </div>
-        {/* MEH-3080: the categories ride the same rail, after «סינון» and
-            before a hairline and the service chips — /producers' order
-            (MEH-3075), held in the DOM at every width (VisualOrderGuard). */}
-        {showCategoryChips && (
-          <div className="relative shrink-0 lg:hidden" data-testid="home-category-row">
-            <p className="sr-only">{t("producers.filters.category_label")}</p>
-            <ChipScrollRow
-              variant="category"
-              data-chip-gate="visibleCategories"
-              chips={categoryChips}
-              activeKeys={categoryRow.activeKeys}
-              onChipClick={(key) => {
-                onCategorySelect(categoryRow.nextSelection(key));
-                backToResultsTop();
-              }}
-              className="max-lg:-mb-1"
-            />
-          </div>
-        )}
-        {showCategoryChips && (
-          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
-        )}
         {/* MEH-2598: the shared promoted trio. `gatedChips`, not CHIPS_CONFIG:
             on_site is data-gated (a new axis), and a promoted chip that
             returns nothing would look broken. An active axis survives every
@@ -584,6 +562,25 @@ export function HomeProducersGrid({
           inRow
           panelHost={dayPanelHost}
         />
+        {showCategoryChips && (
+          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
+        )}
+        {showCategoryChips && (
+          <div className="relative shrink-0 lg:hidden" data-testid="home-category-row">
+            <p className="sr-only">{t("producers.filters.category_label")}</p>
+            <ChipScrollRow
+              variant="category"
+              data-chip-gate="visibleCategories"
+              chips={categoryChips}
+              activeKeys={categoryRow.activeKeys}
+              onChipClick={(key) => {
+                onCategorySelect(categoryRow.nextSelection(key));
+                backToResultsTop();
+              }}
+              className="max-lg:-mb-1"
+            />
+          </div>
+        )}
       </div>
       {/* MEH-3080: inside the sticky bar below lg, so a tall panel is capped
           and scrolls (as /producers' day panel). */}

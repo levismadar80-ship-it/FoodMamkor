@@ -1005,7 +1005,7 @@ export default function MapPage({ initialChipGate = null }) {
           </div>
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
-              <CitySearch id="map-city-search-desktop" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+              <CitySearch id="map-city-search-desktop" label={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.placeholder")} />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
@@ -1134,7 +1134,7 @@ export default function MapPage({ initialChipGate = null }) {
               reflows to full width. goToMyLocation wiring + empty-near-me
               fallback live on the pill via handleGoToMyLocation. */}
           <div className="mb-2">
-            <CitySearch id="map-city-search-mobile" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+            <CitySearch id="map-city-search-mobile" label={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.placeholder")} />
           </div>
           {/* MEH-2014: the mobile half of the clear affordance. The sort
               <select> sits in the sheet's count row (MEH-4547), and the NearMePill writes a location here,

@@ -24,10 +24,12 @@ from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from app.cloudinary_utils import configure_cloudinary  # MEH-4443
 from app.config import settings
 from app.market import MARKET
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.services.request_photos import REQUEST_FOLDER
+from app.models.utc_datetime import as_utc
 
 log = logging.getLogger(__name__)
 
@@ -50,11 +52,7 @@ def _list_folder() -> Iterable[Asset]:
     import cloudinary
     import cloudinary.api
 
-    cloudinary.config(
-        cloud_name=settings.cloudinary_cloud_name,
-        api_key=settings.cloudinary_api_key,
-        api_secret=settings.cloudinary_api_secret,
-    )
+    configure_cloudinary()
     cursor: str | None = None
     while True:
         kwargs: dict[str, Any] = {
@@ -88,8 +86,7 @@ def old_request_photos(assets: Iterable[Asset], now: datetime) -> list[str]:
             )
         except ValueError:
             continue
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=timezone.utc)
+        created = as_utc(created)
         if created < cutoff:
             old.append(url)
     return old

@@ -209,6 +209,13 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
     send raises. Returns how many Resend accepted."""
     delivered = 0
     emails = recipients(db)
+    campaign_id = campaign.id
+    # MEH-4443: no DB transaction stays open across the sends (each can take
+    # ~20 s, Resend's timeout). Load the row, detach it so reading it in
+    # render() opens nothing, and end the transaction the query began.
+    db.refresh(campaign)
+    db.expunge(campaign)
+    db.commit()
     try:
         for email in emails:
             try:
@@ -217,11 +224,12 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
             except Exception:  # noqa: BLE001 — one address never stops the rest
                 log.exception("[CAMPAIGN] %s: one send raised", campaign.id)
     finally:
-        db.query(HolidayCampaign).filter(HolidayCampaign.id == campaign.id).update(
+        db.query(HolidayCampaign).filter(HolidayCampaign.id == campaign_id).update(
             {"status": "sent", "recipients_count": delivered},
             synchronize_session=False,
         )
         db.commit()
+        db.add(campaign)  # back in the session for the caller; expires on next commit
     log.info("[CAMPAIGN] %s sent: %d of %d", campaign.id, delivered, len(emails))
     return delivered
 

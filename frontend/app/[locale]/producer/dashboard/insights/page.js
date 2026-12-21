@@ -43,6 +43,8 @@ import SearchTermsCard from "@/components/producer/SearchTermsCard";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
 import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
+import PagePayoffsCard from "@/components/producer/PagePayoffsCard";
+import BusyTimesCard from "@/components/producer/BusyTimesCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -214,6 +216,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
     agent_appearances,
     search_terms,
     agent_gaps,
+    page_payoffs,
+    busy_times,
     // AI-visibility test: null for every business not in the test → hidden.
     ai_visibility,
     // Absent on an older payload → the line stays hidden.
@@ -308,7 +312,9 @@ function DeepAnalyticsSection({ analytics, profile }) {
         visibility={ai_visibility}
         gapsCardShown={shownGapKeys(agent_gaps).length > 0}
       />
+      <PagePayoffsCard payoffs={page_payoffs} />
       <SearchTermsCard terms={search_terms} />
+      <BusyTimesCard busy={busy_times} />
 
       {/* Row 2: static cards (followers, reviews) */}
       <div className={METRIC_GROUP + " grid-cols-2"} data-testid="insights-audience">
@@ -538,12 +544,12 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
  * @param {string} text
  */
 function signedSub(text) {
-  const m = /^([+−-][\d,.]+)(.*)$/s.exec(text);
+  const m = /^[+−-][\d,.]+/.exec(text);
   if (!m) return text;
   return (
     <>
-      <bdi dir="ltr">{m[1]}</bdi>
-      {m[2]}
+      <bdi dir="ltr">{m[0]}</bdi>
+      {text.slice(m[0].length)}
     </>
   );
 }

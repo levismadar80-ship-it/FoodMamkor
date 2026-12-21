@@ -402,7 +402,8 @@ function LoginPageBody() {
             {emailInvalid && (
               <InlineMessage id="login-email-error" size="xs" className="text-start">{t("email_invalid")}</InlineMessage>
             )}
-            {emailValid && (
+            {/* MEH-3816: no green tick next to a refused login — it read as «the password is right». */}
+            {emailValid && !error && (
               <p className="text-xs text-primary text-start">{t("valid")}</p>
             )}
           </div>
@@ -469,7 +470,7 @@ function LoginPageBody() {
             {passwordInvalid && (
               <InlineMessage id="login-password-error" size="xs" className="text-start">{t("password_required")}</InlineMessage>
             )}
-            {passwordValidLength && (
+            {passwordValidLength && !error && (
               <p className="text-xs text-primary text-start" data-testid="login-password-valid">{t("valid")}</p>
             )}
           </div>

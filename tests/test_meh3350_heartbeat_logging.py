@@ -22,30 +22,31 @@ import structlog
 from app.services import job_heartbeat
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-STARTUP = REPO / "backend" / "app" / "startup.py"
+BACKEND_APP = REPO / "backend" / "app"
+HEARTBEAT_OWNERS = (
+    BACKEND_APP / "startup.py",
+    # MEH-4406: startup registers this job, but its decorator lives here.
+    BACKEND_APP / "services" / "document_expiry_email.py",
+)
 
 
-def _heartbeat_slugs_in_startup() -> set[str]:
-    """Every slug passed to @heartbeat in startup.py, read from the AST.
-
-    The AST and not a grep: a grep over `@heartbeat(` would also match the
-    word inside a comment or a docstring, and this file's whole job is to be
-    the thing that does not lie about coverage.
-    """
-    tree = ast.parse(STARTUP.read_text(encoding="utf-8"))
+def _heartbeat_slugs_in_job_sources() -> set[str]:
+    """Read literal @heartbeat slugs from the covered job owners, not comments."""
     slugs: set[str] = set()
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.FunctionDef):
-            continue
-        for dec in node.decorator_list:
-            if not isinstance(dec, ast.Call):
+    for path in HEARTBEAT_OWNERS:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef):
                 continue
-            name = dec.func.id if isinstance(dec.func, ast.Name) else getattr(dec.func, "attr", "")
-            if name != "heartbeat" or not dec.args:
-                continue
-            first = dec.args[0]
-            if isinstance(first, ast.Constant) and isinstance(first.value, str):
-                slugs.add(first.value)
+            for dec in node.decorator_list:
+                if not isinstance(dec, ast.Call):
+                    continue
+                name = dec.func.id if isinstance(dec.func, ast.Name) else getattr(dec.func, "attr", "")
+                if name != "heartbeat" or not dec.args:
+                    continue
+                first = dec.args[0]
+                if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                    slugs.add(first.value)
     return slugs
 
 
@@ -54,15 +55,18 @@ def test_the_probe_can_see_slugs_at_all() -> None:
     satisfy «no slug is missing» and «no slug is extra» at the same time, so a
     broken parser would read as a clean bill of health. This runs first.
     """
-    found = _heartbeat_slugs_in_startup()
+    found = _heartbeat_slugs_in_job_sources()
     assert len(found) >= 5, (
-        f"the AST walk found only {len(found)} @heartbeat slug(s) in {STARTUP}. "
+        f"the AST walk found only {len(found)} @heartbeat slug(s) in the covered job sources. "
         "Every result in this file is void, not passing — the decorator was "
         "probably renamed or moved."
     )
     assert "auto-reply-watchdog" in found, (
         "the one slug that definitely has a live monitor was not found, so the "
         "walk is looking in the wrong place"
+    )
+    assert "document-expiry-daily" in found, (
+        "the walk did not find the decorator in the extracted document expiry job"
     )
 
 
@@ -73,7 +77,7 @@ def test_every_heartbeat_slug_is_classified() -> None:
     @heartbeat to a job reads as "now monitored" while six of seven slugs have
     no monitor in Sentry at all, so their silence raises nothing.
     """
-    found = _heartbeat_slugs_in_startup()
+    found = _heartbeat_slugs_in_job_sources()
     known = job_heartbeat.MONITORED_SLUGS | job_heartbeat.UNMONITORED_SLUGS
     unclassified = found - known
     assert not unclassified, (
