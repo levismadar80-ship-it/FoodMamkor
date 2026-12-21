@@ -37,11 +37,12 @@ from __future__ import annotations
 from typing import Any
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime
 
 from app.config import settings
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -224,7 +225,7 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     # MEH-1533: an exception escaping a background task leaves no trace, so
     # the formatting is inside the guard too, as in send_funded_notifications.
     try:
-        day = deadline.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
+        day = as_utc(deadline).astimezone(ISRAEL_TZ)
         subject = f'מהמקור — ההצטרפות לקבוצה "{title}" נקלטה'
         body = (
             f"שלום,\n\n"

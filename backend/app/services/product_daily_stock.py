@@ -37,6 +37,7 @@ from app.models.product_orders import (
 )
 from app.services import prep_other_tools  # MEH-4462
 from app.utils.clock import ISRAEL_TZ
+from app.models.utc_datetime import as_utc
 
 # Every order that still holds its units: waiting, confirmed, ready, or
 # already handed over. Declined / cancelled / expired / no-show give them back.
@@ -70,7 +71,7 @@ def only_left_detail(name: str, left: int) -> str:
 
 def israel_day(start: datetime) -> date:
     """The Israel-clock day of a slot start (naive UTC or aware)."""
-    aware = start if start.tzinfo is not None else start.replace(tzinfo=UTC)
+    aware = as_utc(start)
     return aware.astimezone(ISRAEL_TZ).date()
 
 

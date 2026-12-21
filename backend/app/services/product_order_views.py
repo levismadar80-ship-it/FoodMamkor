@@ -17,7 +17,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3216 stage 5a
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session, selectinload
@@ -43,6 +43,7 @@ from app.services import order_places  # MEH-4205
 from app.services.product_order_customers import customer_order_counts  # MEH-3962
 from app.services.product_order_payments import payments_by_order  # MEH-3962
 from app.services.product_order_margin import order_margin  # MEH-3962
+from app.models.utc_datetime import as_utc
 
 # A token never expires on its own, so the page behind it stops answering a
 # while after the order closed: it holds a name and a city. Except by id for
@@ -53,7 +54,7 @@ _VISIBLE_PHONE_DIGITS = 2
 
 
 def _aware(value: datetime | None) -> datetime | None:
-    return None if value is None else value.replace(tzinfo=UTC)
+    return None if value is None else as_utc(value)
 
 
 def mask_phone(phone: str) -> str:
