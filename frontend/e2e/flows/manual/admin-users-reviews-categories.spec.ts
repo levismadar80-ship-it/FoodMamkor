@@ -939,16 +939,15 @@ test.describe("/admin/content — categories", () => {
     await expect(categoryList(page).getByRole("listitem")).toHaveCount(2);
   });
 
-  // MT:MEH-530:27 — every row carries «N בתי עסק», 0 for an empty category.
+  // MT:MEH-530:27 — every row carries its business count, 0 for an empty category.
   test("every category row shows its producer count, 0 included", async ({ page }) => {
     await stubAdmin(page);
     await openCategories(page);
     await expect(categoryRow(page, "לחמים ואפייה").getByText("3 בתי עסק")).toBeVisible();
     await expect(categoryRow(page, "פירות וירקות").getByText("0 בתי עסק")).toBeVisible();
-    // «1 בתי עסק» is what the page renders today — the plural for a count of 1, not correct Hebrew.
-    // Asserted as measured (the row's claim is "N בתי עסק on every row"); a copy fix that adds the
-    // singular («1 בית עסק») moves this line, not the app. Recorded on card 2261, never fixed inline.
-    await expect(categoryRow(page, "דבש ומרקחות").getByText("1 בתי עסק")).toBeVisible();
+    // A count of 1 reads «בית עסק אחד» since the design sweep of 21/12 added the singular
+    // (card 2261's note: a copy fix moves this line, not the app).
+    await expect(categoryRow(page, "דבש ומרקחות").getByText("בית עסק אחד")).toBeVisible();
   });
 
   // The failure path is not a numbered row here (it is for reviews, :21) — the same
