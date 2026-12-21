@@ -19,7 +19,8 @@ Related:  app/routers/product_order_business.py (GET …/customers);
 History:  MEH-3561 (creation); MEH-4038 (each row carries the business's note);
           Refs MEH-3962 (9/12/2026, Cake it: the sum per customer, and the
           count per phone on the order card); Refs MEH-3962 (21/12/2026,
-          the same tag in the new-order email, orders_so_far)
+          the same tag in the new-order email, orders_so_far); MEH-4769 (no-shows
+          of the last year, on the list and the order card)
 """
 
 from collections.abc import Iterable
@@ -53,7 +54,7 @@ class CustomerRow(TypedDict):
     total_agorot: int
     last_order_at: datetime
     note: str | None
-    # Pickup reminder extras (Sapir 16/12): her orders with this business
+    # MEH-4769: her orders with this business
     # the business marked «לא הגיעו». This business's orders only: another
     # business's marks never show here.
     no_show_count: int

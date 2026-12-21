@@ -62,6 +62,9 @@ def test_another_business_no_show_never_counts(client, db, flag_on):
     mine = stored_order(db, shop, "pending")
     got = _by_id(client.get(f"{URL}?limit=50", headers=shop.headers))
     assert got[str(mine.id)]["customer_no_shows"] == 0
+    res = client.get(f"{URL}/customers", headers=shop.headers)
+    (row,) = res.json()["customers"]
+    assert row["no_show_count"] == 0
 
 
 def test_a_single_order_answer_carries_it(client, db, flag_on):
