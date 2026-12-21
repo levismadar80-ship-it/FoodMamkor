@@ -42,3 +42,59 @@ def test_group_notes_groups_by_prefix_and_drops_back_merges():
 
 def test_group_notes_empty():
     assert release.group_notes([]) == "_No PRs since the last release._"
+
+
+@pytest.mark.parametrize(
+    ("case", "error"),
+    [
+        ("unmerged", "specified merged"),
+        ("wrong_base", "specified merged"),
+        ("old_commit", "current commit"),
+        ("wrong_tag", "different commit"),
+        ("same_tag", None),
+    ],
+)
+def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, error):
+    sha = "a" * 40
+    rel = {
+        "number": 7071,
+        "title": "Release v1.5.49 to production",
+        "merged_at": "2026-12-21T10:00:00Z" if case != "unmerged" else None,
+        "merge_commit_sha": sha,
+        "body": release.MARK + "Synthetic notes",
+        "head": {"ref": "staging", "repo": {"full_name": release.REPO}},
+        "base": {"ref": "main" if case != "wrong_base" else "staging", "repo": {"full_name": release.REPO}},
+    }
+    reads = []
+
+    def api(path, *extra):
+        assert not extra, "the test must never publish or open anything"
+        reads.append(path)
+        if path == f"repos/{release.REPO}/pulls/7071":
+            return rel
+        if "base=staging" in path and case == "same_tag":
+            return []
+        pytest.fail(f"unexpected API lookup: {path}")
+
+    def shell(*args, **kwargs):
+        if args[:2] == ("git", "fetch"):
+            return ""
+        if args == ("git", "rev-parse", "origin/main"):
+            return "b" * 40 if case == "old_commit" else sha
+        if args == ("git", "tag", "--list", "v1.5.49"):
+            return "v1.5.49"
+        if args == ("git", "rev-parse", "refs/tags/v1.5.49^{commit}"):
+            return "b" * 40 if case == "wrong_tag" else sha
+        if args == ("git", "rev-list", "--count", "origin/staging..origin/main"):
+            return "0"
+        pytest.fail(f"unexpected command: {args}")
+
+    monkeypatch.setattr(release, "gh", api)
+    monkeypatch.setattr(release, "sh", shell)
+    if error:
+        with pytest.raises(SystemExit, match=error):
+            release.finish(7071)
+        assert len(reads) == 1
+    else:
+        release.finish(7071)
+        assert len(reads) == 2

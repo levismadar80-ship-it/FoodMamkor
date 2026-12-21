@@ -11,7 +11,7 @@ Two steps, each safe to run twice:
       draft with all of it. An open release PR → prints it and stops.
       Nothing merges: main only on Sapir's «go merge» (RELEASE_CHECKLIST.md).
 
-  python scripts/release/release.py finish
+  python scripts/release/release.py finish <PR number>
       After she merged the release PR: tags the merge commit, publishes the
       GitHub Release with the same notes and the rollback target, and opens the
       main -> staging back-merge PR. Done parts print «already done».
@@ -151,7 +151,7 @@ def prepare(minor: bool, dry: bool) -> None:
 ## Release {version}
 
 Promotes staging (`{sh('git', 'rev-parse', '--short=9', 'origin/staging')}`) to main. Previous release: {last}.
-Merging this PR is Sapir's step («go merge»); after it, run `python scripts/release/release.py finish`.
+Merging this PR is Sapir's step («go merge»); after it, run `python scripts/release/release.py finish <PR number>`.
 
 «מה חדש» entry for {version[1:]}: {wn}
 
@@ -179,15 +179,33 @@ docs/RELEASE_CHECKLIST.md, sections א׳–ו׳, each line with its evidence.
     print(f"opened #{pr['number']} {pr['html_url']}")
 
 
-def finish() -> None:
+def finish(pr_number: int) -> None:
+    if pr_number < 1:
+        sys.exit("error: pass the approved release PR number")
     sh("git", "fetch", "-q", "origin", "main", "staging", "--tags")
-    prs = gh(f"repos/{REPO}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=10") or []
-    rel = next((p for p in prs if p.get("merged_at") and (p.get("body") or "").startswith(MARK)), None)
-    if not rel:
-        sys.exit("error: no merged release PR opened by release.py; run `prepare` and have it merged first")
-    version = re.search(r"Release (v\d+\.\d+\.\d+)", rel["title"]).group(1)
-    sha = rel["merge_commit_sha"]
+    rel = gh(f"repos/{REPO}/pulls/{pr_number}")
+    if not isinstance(rel, dict):
+        sys.exit("error: the release PR was not found")
+    head, base = rel.get("head") or {}, rel.get("base") or {}
+    title = re.fullmatch(r"Release (v\d+\.\d+\.\d+) to production", rel.get("title") or "")
+    if (
+        rel.get("number") != pr_number
+        or not rel.get("merged_at")
+        or not (rel.get("body") or "").startswith(MARK)
+        or not title
+        or head.get("ref") != "staging"
+        or base.get("ref") != "main"
+        or (head.get("repo") or {}).get("full_name") != REPO
+        or (base.get("repo") or {}).get("full_name") != REPO
+    ):
+        sys.exit("error: expected the specified merged staging-to-main release PR")
+    version = title.group(1)
+    sha = rel.get("merge_commit_sha") or ""
+    if not re.fullmatch(r"[a-f0-9]{40}", sha) or sha != sh("git", "rev-parse", "origin/main"):
+        sys.exit("error: the selected release is not the current commit on main")
     if sh("git", "tag", "--list", version):
+        if sh("git", "rev-parse", f"refs/tags/{version}^{{commit}}") != sha:
+            sys.exit("error: the release tag already points to a different commit")
         print(f"already done: tag {version}")
     else:
         notes = rel["body"].replace(MARK, "").strip()
@@ -215,9 +233,10 @@ def main() -> None:
     p = sub.add_parser("prepare")
     p.add_argument("--minor", action="store_true", help="bump X.Y+1.0 instead of the patch number")
     p.add_argument("--dry-run", action="store_true", help="print the PR, open nothing")
-    sub.add_parser("finish")
+    f = sub.add_parser("finish")
+    f.add_argument("pr_number", type=int, help="number of the approved and merged main PR")
     a = ap.parse_args()
-    prepare(a.minor, a.dry_run) if a.cmd == "prepare" else finish()
+    prepare(a.minor, a.dry_run) if a.cmd == "prepare" else finish(a.pr_number)
 
 
 if __name__ == "__main__":
