@@ -41,7 +41,7 @@ def _files(*blobs):
 def fake_reader(monkeypatch):
     seen = {}
 
-    def fake(files):
+    def fake(files, source=None):
         seen["files"] = files
         return [MenuRow(name="לחם מחמצת", price_min=Decimal("32"))]
 
@@ -96,7 +96,7 @@ def test_read_refuses_an_oversized_file(client, db, fake_reader, monkeypatch):
 
 
 def test_read_without_ai_answers_503_not_an_empty_menu(client, db, monkeypatch):
-    monkeypatch.setattr(route, "read_menu", lambda files: None)
+    monkeypatch.setattr(route, "read_menu", lambda files, source=None: None)
     user, _ = _owner(db)
     r = client.post("/producers/me/menu-import/read", files=_files(JPEG), headers=auth_header(user))
     assert r.status_code == 503

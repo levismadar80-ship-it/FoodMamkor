@@ -148,12 +148,14 @@ export default function MobileSheetSelectedCard({
         {/* Every pin: Waze / Google Maps (exact points) and «לדף בית העסק»;
             a pickup point / market stand also says when and how to collect
             there (MEH-3756). One card for all pins (Sapir 25/11). */}
-        {/* Sapir 20/12: WhatsApp / call and the heart join the nav icons and
-            «לדף בית העסק» in the panel's one action row. */}
+        {/* Sapir 20/12: WhatsApp / call and the heart join the nav icons in
+            the panel's one action row. Sapir 21/12: contact first (most
+            businesses work by order or delivery), the heart last. */}
         <MapPickupPointPanel
           producer={selectedProducer}
           location={selectedLocation}
-          actions={<MapPickedCardActions producer={selectedProducer} />}
+          lead={<MapPickedCardActions producer={selectedProducer} part="contact" />}
+          actions={<MapPickedCardActions producer={selectedProducer} part="save" />}
         />
         {/* MEH-3824: the bag today, when there is one (price, window, link). */}
         <div className="empty:hidden px-2 pb-2">

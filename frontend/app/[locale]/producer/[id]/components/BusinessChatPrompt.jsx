@@ -4,15 +4,12 @@
 import { createContext, useContext, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PaperPlaneTilt, Sparkle } from "@phosphor-icons/react";
-import { openBusinessChat } from "@/lib/business-chat";
+import { CHAT_INPUT_MAX, openBusinessChat } from "@/lib/business-chat";
 import { businessChatPrompts } from "@/lib/business-chat-prompts";
 import { businessChatHandoff } from "@/lib/business-chat-handoff";
 import { usePreviewMode } from "@/lib/preview-mode";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
-
-// The panel's own field has the same cap (components/ChatWidget.jsx input).
-const CHAT_MAX_CHARS = 500;
 
 const BusinessChatDraftContext = createContext(
   /** @type {[string, (draft: string) => void] | null} */ (null),
@@ -143,7 +140,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           placeholder={t("page_other")}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          maxLength={CHAT_MAX_CHARS}
+          maxLength={CHAT_INPUT_MAX}
           enterKeyHint="send"
           className="min-w-0 flex-1 bg-transparent py-2 text-base text-text placeholder:text-fg-muted focus:outline-none"
         />

@@ -136,6 +136,31 @@ describe("«נגמר» in «מה להכין»", () => {
     expect(screen.queryByTestId("sold-out-result")).toBeNull();
   });
 
+  it("keeps the successful receipt and its follow-up when the prep refresh fails", async () => {
+    const onChanged = await show([line()]);
+    await screen.findByTestId("sold-out-open");
+    const changed = order("confirmed", "לקוח דמה", 9000);
+    api.get
+      .mockRejectedValueOnce(new Error("prep refresh failed"))
+      .mockResolvedValueOnce({ data: { days: [] } });
+    api.post.mockResolvedValue({ data: { changed: [changed], closed: [], skipped: 0, marked: true } });
+
+    fireEvent.click(screen.getByTestId("sold-out-open"));
+    fireEvent.click(screen.getByTestId("sold-out-yes"));
+    await screen.findByTestId("orders-prep-failed");
+
+    expect(screen.getByTestId("sold-out-result")).toBeTruthy();
+    expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(1);
+    expect(screen.queryByTestId("sold-out-open")).toBeNull();
+    expect(onChanged).toHaveBeenCalledWith(changed);
+
+    fireEvent.click(screen.getByTestId("orders-prep-retry"));
+    await vi.waitFor(() => expect(screen.queryByTestId("orders-prep-failed")).toBeNull());
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("sold-out-result")).toBeTruthy();
+  });
+
   it("the result stays when the re-read list no longer has the product", async () => {
     await show([line()]);
     await screen.findByTestId("sold-out-open");

@@ -16,6 +16,7 @@
  *           Every write announces itself (notifyClientStore), so the header's
  *           cart link and /cart follow a change made on a business page.
  * Related:  lib/use-order-cart.js (reads and writes it),
+ *           lib/saved-cart-server.js (a signed-in buyer's server copy, Refs MEH-4069),
  *           components/public/OrderSheet.jsx (clears it once the order is sent),
  *           lib/use-saved-carts.js (every cart at once: the header and /cart)
  * History:  buyer order journey research 30/11/2026, gap 2; MEH-4069
@@ -25,6 +26,7 @@
 
 import { MAX_LINES, MAX_QTY_PER_ITEM, setQty } from "@/lib/order-cart-picks";
 import { notifyClientStore } from "@/lib/use-client-store";
+import { mirrorCart } from "@/lib/saved-cart-server"; // Refs MEH-4069
 
 const PREFIX = "meh_cart_";
 // A cart older than this is from another week's menu: start empty.
@@ -73,29 +75,37 @@ export function readSavedCart(producerId, now = Date.now()) {
 
 /**
  * Save the picks for this business; an empty cart removes the entry.
+ * Return whether the browser accepted the storage change.
  * @param {string} producerId
  * @param {Record<string, number>} picks
  * @param {number} [now]
  */
 export function saveCart(producerId, picks, now = Date.now()) {
+  mirrorCart(producerId, picks); // Refs MEH-4069: the reminder's server copy
   try {
     if (Object.keys(picks).length === 0) localStorage.removeItem(savedCartKey(producerId));
     else localStorage.setItem(savedCartKey(producerId), JSON.stringify({ picks, at: now }));
   } catch {
     // Storage full or blocked (private mode): the cart still works for this
     // visit, as it did before it was saved.
+    return false;
+  } finally {
+    notifyClientStore();
   }
-  notifyClientStore();
+  return true;
 }
 
 /** @param {string} producerId */
 export function clearSavedCart(producerId) {
+  mirrorCart(producerId, {}); // Refs MEH-4069
   try {
     localStorage.removeItem(savedCartKey(producerId));
   } catch {
-    // Nothing to clear.
+    return false;
+  } finally {
+    notifyClientStore();
   }
-  notifyClientStore();
+  return true;
 }
 
 /**

@@ -74,3 +74,5 @@ POST /weekly-summary/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the t
 POST /owner-emails/unsubscribe	the e-mailed token is the credential
 POST /owner-emails/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the token is the credential
 POST /upload/request-photo	a business asking for a sample page has no account yet (MEH-4399); 10/hour per IP, 5 MB cap, magic bytes, EXIF/GPS stripped, fresh UUID in mehamakor/requests; never shown on the site, only the admin sees the URL
+POST /cart-reminders/unsubscribe	the buyer stops the cart reminder email; the e-mailed token is the credential; 20/hour per IP (Refs MEH-4069)
+POST /cart-reminders/unsubscribe/one-click	RFC 8058 one-click unsubscribe from the cart reminder email; the token is the credential (Refs MEH-4069)

@@ -41,8 +41,11 @@ const REVEAL_VIEWPORTS = 2;
 // When the launcher is away (desktop-only pages, an open panel, a form page),
 // the var is absent → 0, and this button takes the launcher's own slot instead
 // of floating 60px above nothing. max(... − 4px, 0px) turns 64 → 60, 0 → 0.
+// MEH-4697: the home page's «הזמנה פעילה» bar publishes
+// --active-order-bar-clearance (its height + 12px) while shown; on a phone the
+// button stacks above it rather than covering its «לפרטים». Absent → 0.
 const BOTTOM_MOBILE =
-  `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px) + max(var(--chat-fab-clearance, 0px) - 4px, 0px))`;
+  `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px) + max(var(--chat-fab-clearance, 0px) - 4px, 0px) + var(--active-order-bar-clearance, 0px))`;
 const BOTTOM_DESKTOP = "calc(84px + var(--cookie-banner-h, 0px))";
 
 export default function BackToTop() {

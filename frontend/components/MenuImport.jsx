@@ -17,7 +17,9 @@
  *           lib/menu-image.js.
  * History:  MEH-3430 (creation); MEH-3902 (`initialRows`: the dashboard
  *           assistant hands rows it read from the owner's chat text straight
- *           to the same review).
+ *           to the same review); MEH-4590 (up to 20 files, read 5 at a time
+ *           and merged by lib/menu-batches.js; «ייבוא מוולט» from the owner's
+ *           own Wolt screenshots, MenuImportWolt.jsx).
  */
 
 import { useRef, useState } from "react";
@@ -29,7 +31,9 @@ import { detailToMessage } from "@/lib/errors";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import MenuReviewRow, { rowProblem } from "@/components/MenuReviewRow";
+import MenuReviewRow, { rowProblem, draftExtras, dietFlags } from "@/components/MenuReviewRow";
+import { WoltEntry, WoltReviewNotes } from "@/components/MenuImportWolt";
+import { readMenuInBatches } from "@/lib/menu-batches";
 import {
   ReadMyMenuProducersMeMenuImportReadPostResponse as MenuReadOut,
   PublishMyMenuProducersMeMenuImportPublishPostResponse as MenuPublishOut,
@@ -37,10 +41,10 @@ import {
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-constants.json";
 
-const MAX_MENU_FILES = 5;
 const MAX_PRODUCTS = SHARED.max_products;
 const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
+const NO_READ = { source: "menu", merged: 0, failed: false, capped: false };
 
 /** @param {any} r @param {number} i @returns {import("./MenuReviewRow").MenuDraftRow} */
 function toDraft(r, i) {
@@ -55,10 +59,8 @@ function toDraft(r, i) {
     uncertain: Array.isArray(r.uncertain) ? r.uncertain : [],
     // MEH-3478: the menu heading; the server turns it into a product group.
     section: typeof r.section === "string" ? r.section : "",
-    // MEH-4554: sizes with their own price; the server writes each as a variant.
-    variants: Array.isArray(r.variants)
-      ? r.variants.map((/** @type {any} */ v) => ({ name: String(v.name), price: v.price == null ? null : Number(v.price) }))
-      : [],
+    // MEH-4554 sizes; MEH-4590 diet labels written on the menu.
+    ...draftExtras(r),
   };
 }
 
@@ -72,6 +74,7 @@ function toPayload(r) {
     price_unit: r.price_unit,
     ...(r.section?.trim() ? { section: r.section.trim() } : {}),
     ...(r.variants?.length ? { variants: r.variants } : {}),
+    ...dietFlags(r.diet ?? []),
   };
 }
 
@@ -87,11 +90,13 @@ function errorText(err, fallback) {
   return fallback;
 }
 
-/** @param {File[]} files */
-async function buildForm(files) {
+/** @param {File[]} files one read's batch (lib/menu-batches.js) @param {"menu"|"wolt"} source */
+async function buildForm(files, source) {
   const fd = new FormData();
+  // MEH-4590: the reader is told the files are Wolt screenshots.
+  if (source === "wolt") fd.append("source", "wolt");
   let total = 0;
-  for (const f of files.slice(0, MAX_MENU_FILES)) {
+  for (const f of files) {
     const blob = await shrinkMenuImage(f);
     total += blob.size;
     fd.append("files", blob, f.name);
@@ -118,27 +123,35 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     /** @type {import("./MenuReviewRow").MenuDraftRow[]} */ ((initialRows ?? []).map(toDraft)),
   );
   const [error, setError] = useState("");
+  // MEH-4590: what the review says about the read: its source, rows merged,
+  // a batch that failed, files past the cap.
+  const [read, setRead] = useState(NO_READ);
 
-  const onFiles = async (/** @type {FileList | null} */ list) => {
+  const readBatch = async (/** @type {File[]} */ batch, /** @type {"menu"|"wolt"} */ source) => {
+    const fd = await buildForm(batch, source);
+    if (!fd) throw { response: { status: 413, data: { detail: tp("errors.upload_size") } } };
+    const res = await api.post("/producers/me/menu-import/read", fd);
+    // Rule 19: parse before use; a shape we don't know is a failed read.
+    const parsed = MenuReadOut.safeParse(res.data);
+    if (!parsed.success) throw new Error("shape");
+    return parsed.data.rows;
+  };
+
+  const onFiles = async (/** @type {FileList | null} */ list, source = /** @type {"menu"|"wolt"} */ ("menu")) => {
     const files = Array.from(list ?? []);
     if (inputRef.current) inputRef.current.value = "";
     if (files.length === 0) return;
     setError("");
     setPhase("reading");
-    try {
-      const fd = await buildForm(files);
-      if (!fd) throw { response: { status: 413, data: { detail: tp("errors.upload_size") } } };
-      const res = await api.post("/producers/me/menu-import/read", fd);
-      // Rule 19: parse before use; a shape we don't know is a failed read.
-      const parsed = MenuReadOut.safeParse(res.data);
-      const found = parsed.success ? parsed.data.rows.map(toDraft) : [];
-      if (found.length === 0) throw new Error("empty");
-      setRows(found);
-      setPhase("review");
-    } catch (err) {
-      setError(errorText(err, t("failed")));
+    const out = await readMenuInBatches(files, (batch) => readBatch(batch, source));
+    if (out.rows.length === 0) {
+      setError(errorText(out.lastError, t("failed")));
       setPhase("idle");
+      return;
     }
+    setRows(out.rows.map(toDraft));
+    setRead({ source, merged: out.merged, failed: out.failed, capped: out.capped });
+    setPhase("review");
   };
 
   const publish = async () => {
@@ -173,6 +186,8 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     </Button>
   );
 
+  const wolt = <WoltEntry busy={phase === "reading"} onFiles={(list) => onFiles(list, "wolt")} />;
+
   if (phase === "review" || phase === "publishing") {
     const overCap = productCount + rows.length > MAX_PRODUCTS;
     const missingPrice = rows.some((r) => rowProblem(r) !== null);
@@ -183,6 +198,12 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
         {rows.some((r) => r.section?.trim()) && (
           <p className="text-xs text-fg-muted" data-testid="menu-sections-hint">{t("sections_hint")}</p>
         )}
+        {read.merged > 0 && (
+          <p className="text-xs text-fg-muted" data-testid="menu-merged">{t("merged", { count: read.merged })}</p>
+        )}
+        {read.failed && <InlineMessage tone="info" size="xs" data-testid="menu-partial">{t("partial")}</InlineMessage>}
+        {read.capped && <InlineMessage tone="info" size="xs" data-testid="menu-capped">{t("capped")}</InlineMessage>}
+        {read.source === "wolt" && <WoltReviewNotes />}
         {overCap && <InlineMessage tone="info" size="xs" data-testid="menu-cap">{t("cap")}</InlineMessage>}
         <ul className="space-y-3">
           {rows.map((r) => (
@@ -197,7 +218,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
             disabled={rows.length === 0 || overCap || missingPrice || phase === "publishing"}>
             {t("publish", { count: rows.length })}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => { setRows([]); setError(""); setPhase("idle"); }}>
+          <Button type="button" variant="ghost" onClick={() => { setRows([]); setError(""); setPhase("idle"); setRead(NO_READ); }}>
             {tp("cancel_edit_cta")}
           </Button>
         </div>
@@ -211,17 +232,18 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       <section data-testid="menu-strip" className="border border-primary/30 bg-primary/5 rounded-lg p-4 mb-4">
         <p className="text-sm font-semibold text-text">{t("strip_title")}</p>
         <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
-        {pickButton("outlined")}
+        <div className="flex flex-wrap items-center gap-2">{pickButton("outlined")}{wolt}</div>
         {picker}
         {error && <InlineMessage size="sm" className="mt-2">{error}</InlineMessage>}
       </section>
     );
   }
   return (
-    <div data-testid="menu-button" className="mb-4">
+    <div data-testid="menu-button" className="mb-4 flex flex-wrap items-center gap-2">
       {pickButton("outlined")}
+      {wolt}
       {picker}
-      {error && <InlineMessage size="sm" className="mt-2">{error}</InlineMessage>}
+      {error && <InlineMessage size="sm" className="basis-full">{error}</InlineMessage>}
     </div>
   );
 }

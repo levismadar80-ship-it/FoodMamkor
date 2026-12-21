@@ -21,7 +21,13 @@
  *             in the docs' HTTPS redirect `https://vscode.dev/redirect?url=…`
  *             (a page can't tell whether VS Code is installed; the redirect
  *             page says what to do when it isn't).
- *           Claude and ChatGPT publish no such link; they keep the pasted URL.
+ *           Claude and ChatGPT publish no such link (checked 21/12/2026:
+ *           claude.com/docs/connectors/custom/add-unlisted, OpenAI's
+ *           «developer mode» guide): a server is added only on their own
+ *           connectors screen, by pasting its address. So their buttons copy
+ *           the address and open that screen (Sapir 21/12, «להוסיף»), one
+ *           per assistant in lib/ai-assistants (the site's one list) that has
+ *           a screen there: CONNECTORS_SCREEN.
  * Does NOT: hold the address (app/[locale]/mcp/page.js passes it) or the words
  *           (the page passes them, from `mcp_docs.install`).
  * Related:  app/[locale]/mcp/page.js (the one caller), components/mcp/ServerUrl.jsx,
@@ -30,6 +36,8 @@
  */
 import ExternalLink from "@/components/ui/ExternalLink";
 import { buttonLook } from "@/components/ui/Button";
+import { assistantsWithScreen } from "@/lib/ai-assistants";
+import { copyText } from "@/lib/clipboard";
 
 /** The server's name in the editor's MCP list. */
 export const SERVER_NAME = "mehamakor";
@@ -55,7 +63,7 @@ export function vscodeInstallHref(name, url) {
 /**
  * @param {{
  *   url: string,
- *   labels: { title: import("react").ReactNode, cursor: import("react").ReactNode, vscode: import("react").ReactNode, note: import("react").ReactNode, newWindow: string },
+ *   labels: { title: import("react").ReactNode, cursor: import("react").ReactNode, vscode: import("react").ReactNode, note: import("react").ReactNode, open: Record<string, import("react").ReactNode>, chatNote: import("react").ReactNode, newWindow: string },
  *   className?: string,
  * }} props
  */
@@ -81,6 +89,26 @@ export default function InstallLinks({ url, labels, className = "" }) {
         </ExternalLink>
       </div>
       <p className="mt-2 text-sm text-fg-muted">{labels.note}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {assistantsWithScreen().map((a) => (
+          <ExternalLink
+            key={a.name}
+            href={a.href}
+            newTab
+            className={look}
+            data-testid={`mcp-open-${a.name.toLowerCase()}`}
+            // copyText never throws and starts the write in this tick, so the
+            // click keeps its user activation and the tab always opens.
+            onClick={() => {
+              copyText(url);
+            }}
+          >
+            {labels.open[a.name] ?? a.name}
+            <span className="sr-only">, {labels.newWindow}</span>
+          </ExternalLink>
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-fg-muted">{labels.chatNote}</p>
     </div>
   );
 }

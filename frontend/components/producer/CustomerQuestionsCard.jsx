@@ -22,6 +22,9 @@
 
 import { useTranslations } from "next-intl";
 import CustomerQuestions, { QUESTION_HREF } from "@/components/CustomerQuestions";
+import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
+
+const BOX = "bg-background border border-border rounded-lg p-6 md:p-8 mb-8";
 import DismissedHintsFooter from "@/components/DismissedHintsFooter";
 import useDismissedHints from "@/hooks/useDismissedHints";
 
@@ -36,18 +39,23 @@ export default function CustomerQuestionsCard({ producer }) {
     // MEH-4463 (15/12): without this line a question hidden on an earlier
     // visit could never come back once nothing else was open.
     const hiddenCount = dh.hints.filter((key) => key.startsWith("question:")).length;
-    if (hiddenCount === 0) return null;
+    // A complete business still hears when Google shows other details.
+    const google = <GoogleDetailsCheck producer={producer} quiet className={BOX} />;
+    if (hiddenCount === 0) return google;
     return (
-      <div data-testid="customer-questions-hidden-only" className="mb-8 text-sm text-fg-muted">
-        <p>{tQ("hidden_only", { count: hiddenCount })}</p>
-        <DismissedHintsFooter dh={dh} />
-      </div>
+      <>
+        {google}
+        <div data-testid="customer-questions-hidden-only" className="mb-8 text-sm text-fg-muted">
+          <p>{tQ("hidden_only", { count: hiddenCount })}</p>
+          <DismissedHintsFooter dh={dh} />
+        </div>
+      </>
     );
   }
   return (
     <div
       data-testid="customer-questions-card"
-      className="bg-background border border-border rounded-lg p-6 md:p-8 mb-8"
+      className={BOX}
     >
       <CustomerQuestions producer={producer} dh={dh} standalone />
       <DismissedHintsFooter dh={dh} />

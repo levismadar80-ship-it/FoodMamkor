@@ -15,25 +15,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 import heMessages from "../messages/he.json";
+import { heFmt } from "./helpers/he-format";
 
 function lookup(key) {
   return key.split(".").reduce((o, k) => (o == null ? o : o[k]), heMessages);
 }
 
-// Minimal ICU: only the {name} substitution and plural selection these keys use.
+// The app's own ICU formatter (plural branches may hold their own {n}).
 function format(raw, values = {}) {
   if (typeof raw !== "string") return raw;
-  let out = raw.replace(/\{(\w+), plural,([\s\S]*)\}$/, (_m, varName, body) => {
-    const n = Number(values[varName]);
-    const branches = {};
-    const re = /(one|two|other)\s*\{([^{}]*)\}/g;
-    let m;
-    while ((m = re.exec(body)) !== null) branches[m[1]] = m[2];
-    const pick = n === 1 ? branches.one : n === 2 ? branches.two : branches.other;
-    return (pick ?? branches.other ?? "").replace("#", String(n));
-  });
-  out = out.replace(/\{(\w+)\}/g, (_m, k) => (values[k] !== undefined ? String(values[k]) : `{${k}}`));
-  return out;
+  return heFmt(raw, values);
 }
 
 // MEH-3226: t.rich splits <tag>…</tag> and hands each chunk to its renderer.
