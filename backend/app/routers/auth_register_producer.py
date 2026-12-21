@@ -65,10 +65,8 @@ from app.services.oauth_verifiers import (
 )
 from app.constants import TERMS_VERSION
 from app.services.license_validation import ensure_license_for_categories
-from app.services.producer_queries import (
-    create_registered_producer,
-    market_stand_centroids,
-)
+from app.services.producer_queries import market_stand_centroids
+from app.services.producer_signup import create_registered_producer
 from app.services.password_policy import validate_password
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
 from app.services.outreach_lead_registration import mark_lead_registered  # MEH-3026

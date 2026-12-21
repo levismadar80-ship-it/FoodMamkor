@@ -36,7 +36,7 @@ cd "$REPO_ROOT" || exit 1
 
 # builder file → the file that runs the identity check for it
 REGISTRY="
-backend/app/services/producer_queries.py backend/app/routers/auth_register_producer.py
+backend/app/services/producer_signup.py backend/app/routers/auth_register_producer.py
 backend/app/services/admin_producer_writes.py backend/app/services/admin_create_duplicates.py
 "
 CHECK_RE='queue_identity_alerts|identity_matches'
@@ -96,8 +96,8 @@ $tmp/app/a.py $tmp/app/ok.py" "$hits" | grep -c "builds no Producer")
   [ "$got" -eq 1 ] || { echo "self-test FAIL stale: $got, expected 1"; fails=1; }
   # Anchored on the real tree: the signup builder builds a business
   # (MEH-3531 step 5: create_registered_producer, called by the signup router).
-  got=$(scan backend/app | grep -c '^backend/app/services/producer_queries.py:')
-  [ "$got" -ge 1 ] || { echo "self-test FAIL anchor: no construction found in producer_queries.py"; fails=1; }
+  got=$(scan backend/app | grep -c '^backend/app/services/producer_signup.py:')
+  [ "$got" -ge 1 ] || { echo "self-test FAIL anchor: no construction found in producer_signup.py"; fails=1; }
   rm -rf "$tmp"
   [ "$fails" -eq 0 ] && echo "identity-check-guard self-test PASS"
   return "$fails"
