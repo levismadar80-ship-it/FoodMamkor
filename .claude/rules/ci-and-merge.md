@@ -213,7 +213,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     optional early run for a risky PR; `pr-evidence-guard.sh` no longer
     requires it. Since 21/12 (Sapir) a push to a PR no longer starts the
     suite or `E2E gate` at all: only the batch, `run-e2e`, a push to staging,
-    the nightly and a manual run do (`docs/ci/e2e-queue-only.patch.md`). When a batch is red, quote it as before — each shard's
+    the nightly and a manual run do (`docs/ci/e2e-queue-only.patch.md`). On a `run-e2e` PR run the suite is cut to the specs the change can reach (MEH-4467, `scripts/ci/e2e-select-specs.mjs` with the route map of the last staging runs; anything it cannot place runs everything; `docs/ci/e2e-smart-select.patch.md`); a queue batch, staging, the nightly and a manual run always run it whole. When a batch is red, quote it as before — each shard's
     `N passed` / `N failed` / `N flaky`, or the `✘` lines — never
     "E2E gate: success". **A gate that aggregated a SKIPPED run is not
     evidence** (MEH-2956). Read per-JOB conclusions, not the run's (a cancelled
