@@ -59,17 +59,29 @@ concurrency:
   # Each action class cancels only its own kind, so a label toggle can never
   # cancel a synchronize run (cancelled maps to FAIL in the aggregator).
   # Mergify batch metadata for the same tested merge SHA waits in GitHub's queue.
-  # Keep the original per-event lanes for ordinary PRs. On a batch, a newer
-  # pending snapshot can replace an older one only for the same merge SHA.
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
+  # On a batch, a newer pending snapshot can replace an older one only for
+  # the same merge SHA. (The per-event lanes above were merged on 21/12, below.)
+  #
+  # Sapir 21/12/2026: ONE lane per PR. A label, unlabel, body edit or
+  # ready_for_review run joins the code lane and, with cancel-in-progress off,
+  # waits there as a pending run, which holds no runner, until the run in
+  # front ends. It then starts with a finished run of its commit to reuse
+  # (MEH-4173), so it runs the light jobs only. Before, it started at once in
+  # its own lane and its Paths filter job held a runner up to 35 minutes
+  # waiting for that run (MEH-4226). A newer pending run replaces an older
+  # one that never started and so posts nothing; when a label run replaces a
+  # pending code run of the same head, it finds nothing to reuse and runs
+  # every leg itself, so no verdict is lost. A push still cancels the running
+  # and pending runs of its PR: they test a head nobody will merge.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || 'code' }}
   # MEH-4226: a label or body run no longer cancels the one before it. Such a
   # run may now wait (up to 35 min) for the code run of its commit, and a
   # cancelled waiter posts a red CI gate on the live head. With
   # cancel-in-progress off, GitHub keeps one running + one pending per bucket
   # and a newer pending run replaces the older pending one, which never started
-  # and so posts nothing. Code runs (the `code` and `ready_for_review` buckets)
-  # still cancel their older run, as before.
-  cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
+  # and so posts nothing. Since 21/12 ready_for_review waits the same way;
+  # only a code event (opened, synchronize, reopened) cancels.
+  cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["ready_for_review","labeled","unlabeled","edited"]'), github.event.action) }}
 
 jobs:
   branch-name-gate:
