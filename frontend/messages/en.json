@@ -71,8 +71,7 @@
       "newsletter_placeholder": "Your email, please",
       "newsletter_submit": "Join",
       "newsletter_success": "We sent you a confirmation email. Your signup is complete once you click the link in it.",
-      "cookie_settings": "Cookie settings",
-      "faq_shoppers": "FAQ"
+      "cookie_settings": "Cookie settings"
     },
     "opportunities": "Finds",
     "cart_aria": "{count, plural, =0 {My carts} one {My carts, 1 item} other {My carts, # items}}"
@@ -12425,33 +12424,5 @@
     "kept_note": "Carts are kept in this browser for 7 days.",
     "empty_title": "No carts here",
     "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here."
-  },
-  "shopper_faq": {
-    "items": {
-      "how": {
-        "q": "How does Mehamakor work?",
-        "a": "Search by category, by «Near me» or by a city you want delivery to, and open a business page. The page shows what the business offers and how to get it. Some businesses take orders right on the page. The others have a button for the channel the business chose: WhatsApp, phone, email, Instagram, Facebook or its own website."
-      },
-      "pay": {
-        "q": "Do I pay through the site?",
-        "a": "No. You pay the business directly, and the money does not go through Mehamakor. A business that wrote how to pay it, for example Bit, PayBox, bank transfer or cash, shows it on its page. If it is not written, ask the business."
-      },
-      "pickup": {
-        "q": "Can I get delivery, or only pick up?",
-        "a": "Each business decides. If there is pickup, its page says where. If there is delivery, it says which cities. In an order on the site you choose among the ways the business offers before sending."
-      },
-      "who": {
-        "q": "Who am I buying from?",
-        "a": "Directly from the business. Mehamakor does not buy or sell anything, it connects you. Someone on the team checks every business before it goes on the site. The «Verified» badge means someone on the team checked a licence or exemption document the business showed. When the expiry date we recorded from that document passes, the badge comes off by itself."
-      },
-      "sold_out": {
-        "q": "What if a product has sold out?",
-        "a": "At some businesses that take orders on the site, the page says how many are left when only a few units of a product remain. Next to a product the business marked as sold out you can tap «Notify me». You need to be signed in, and when the business brings the product back we email you."
-      },
-      "my_area": {
-        "q": "There are no businesses near me. What now?",
-        "a": "The map shows which businesses are near you, and some of them deliver to your city. Know a good business nearby? Tap the «Recommend a business» link at the bottom of this page and tell us about it."
-      }
-    }
   }
 }
