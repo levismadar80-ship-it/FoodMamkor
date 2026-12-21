@@ -15,6 +15,14 @@
 
 import { useEffect } from "react";
 
+/**
+ * What one chat message may hold, in every chat box (the site chat, the
+ * business page's field, the owner's assistant). A tighter cap than the
+ * server's ChatMessage.content (2,000) on purpose: a question, not a
+ * document. One name so the three boxes cannot drift (MEH-4443).
+ */
+export const CHAT_INPUT_MAX = 500;
+
 const BUSINESS_CHAT_EVENT = "mehamakor:business-chat";
 // The widget is a lazy chunk; a tap before it has mounted would be lost (an
 // event has no memory). The last request is kept this long and replayed when

@@ -390,7 +390,7 @@ export function HomeProducersGrid({
             <span /> keeps the map link at the end). Server-rendered with the
             row, so both are in the first frame. */}
         {tiles.length > 0 ? (
-          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="inline-flex min-h-touch shrink-0 items-center whitespace-nowrap md:min-h-8 text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {t("producers.filters.category_all")}
           </Link>
         ) : (
@@ -404,7 +404,7 @@ export function HomeProducersGrid({
             single item over the Lighthouse byte budget.
             Sapir 13/12: phones only reach /map from the bottom bar's «מפה»,
             so the link shows from md up, where there is no bottom bar. */}
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area ms-auto shrink-0 whitespace-nowrap text-primary hover:underline hidden md:flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="ms-auto min-h-8 shrink-0 whitespace-nowrap text-primary hover:underline hidden md:flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} className="text-current" />
           {t("home.producers.map_link")}
         </Link>
@@ -532,28 +532,6 @@ export function HomeProducersGrid({
             align="start"
           />
         </div>
-        {/* MEH-3080: the categories ride the same rail, after «סינון» and
-            before a hairline and the service chips — /producers' order
-            (MEH-3075), held in the DOM at every width (VisualOrderGuard). */}
-        {showCategoryChips && (
-          <div className="relative shrink-0 lg:hidden" data-testid="home-category-row">
-            <p className="sr-only">{t("producers.filters.category_label")}</p>
-            <ChipScrollRow
-              variant="category"
-              data-chip-gate="visibleCategories"
-              chips={categoryChips}
-              activeKeys={categoryRow.activeKeys}
-              onChipClick={(key) => {
-                onCategorySelect(categoryRow.nextSelection(key));
-                backToResultsTop();
-              }}
-              className="max-lg:-mb-1"
-            />
-          </div>
-        )}
-        {showCategoryChips && (
-          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
-        )}
         {/* MEH-2598: the shared promoted trio. `gatedChips`, not CHIPS_CONFIG:
             on_site is data-gated (a new axis), and a promoted chip that
             returns nothing would look broken. An active axis survives every
@@ -584,6 +562,25 @@ export function HomeProducersGrid({
           inRow
           panelHost={dayPanelHost}
         />
+        {showCategoryChips && (
+          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
+        )}
+        {showCategoryChips && (
+          <div className="relative shrink-0 lg:hidden" data-testid="home-category-row">
+            <p className="sr-only">{t("producers.filters.category_label")}</p>
+            <ChipScrollRow
+              variant="category"
+              data-chip-gate="visibleCategories"
+              chips={categoryChips}
+              activeKeys={categoryRow.activeKeys}
+              onChipClick={(key) => {
+                onCategorySelect(categoryRow.nextSelection(key));
+                backToResultsTop();
+              }}
+              className="max-lg:-mb-1"
+            />
+          </div>
+        )}
       </div>
       {/* MEH-3080: inside the sticky bar below lg, so a tall panel is capped
           and scrolls (as /producers' day panel). */}

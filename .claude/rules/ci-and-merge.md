@@ -161,7 +161,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     defects only, never taste). Its open findings fail the status
     `Visual review`; a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
-    removed and added to run it again. `PR screenshots` and `Visual review`
+    removed and added to run it again. A reviewer that never answered fails
+    the status with the action's own error text (21/12). `PR screenshots` and `Visual review`
     are both queue conditions. A body that says any evidence is still
     pending, or a UI PR whose Skills line says screenshot-review did not run,
     fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still
@@ -210,7 +211,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (`.mergify.yml`), so nothing merges without a full run. A red batch is
     split until the PR that broke it leaves the queue. `run-e2e` stays as an
     optional early run for a risky PR; `pr-evidence-guard.sh` no longer
-    requires it. When a batch is red, quote it as before — each shard's
+    requires it. Since 21/12 (Sapir) a push to a PR no longer starts the
+    suite or `E2E gate` at all: only the batch, `run-e2e`, a push to staging,
+    the nightly and a manual run do (`docs/ci/e2e-queue-only.patch.md`). When a batch is red, quote it as before — each shard's
     `N passed` / `N failed` / `N flaky`, or the `✘` lines — never
     "E2E gate: success". **A gate that aggregated a SKIPPED run is not
     evidence** (MEH-2956). Read per-JOB conclusions, not the run's (a cancelled

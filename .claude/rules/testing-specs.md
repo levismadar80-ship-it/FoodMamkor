@@ -463,7 +463,7 @@ Never write the secret to a file, commit, PR body or log.
 
 ### 3. Log in as a seeded demo account — a screen behind login is checked, not skipped (MEH-3140)
 
-Staging carries three QA users, and their passwords are in every session's env:
+Staging carries three QA users. Their passwords are CI secrets, and in a session's env only when its cloud environment sets them (21/12: set in one environment, missing in another; check `env | grep -c '^DEMO_'`):
 
 | Role | Account | Password env var |
 |---|---|---|

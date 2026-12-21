@@ -103,7 +103,7 @@ describe("HeroSearch state resets (MEH-4467)", () => {
     expect(screen.queryByText("ם 1", { exact: false })).not.toBeInTheDocument();
   });
 
-  it("a shorter answer arriving under the active option moves it back to the first row", async () => {
+  it("a shorter query result clears the old active option and ArrowDown starts at the first row", async () => {
     render(<HeroSearch placeholder="חיפוש" srLabel="חיפוש" />);
     const input = screen.getByRole("combobox");
     await act(async () => {
@@ -111,19 +111,24 @@ describe("HeroSearch state resets (MEH-4467)", () => {
     });
     await change(input, "לח");
     await settle();
-    // The next query's rows are still the old answer until its debounce ends:
-    // the owner arrows down through them meanwhile.
-    await change(input, "לבן");
-    for (let i = 0; i < 3; i += 1) {
+    const down = async () => {
       await act(async () => {
         fireEvent.keyDown(input, { key: "ArrowDown" });
       });
-    }
+    };
     const options = () => screen.getAllByRole("option");
+    for (let i = 0; i < 4; i += 1) await down();
     expect(input.getAttribute("aria-activedescendant")).toBe(options()[3].id);
 
+    // Even a key press during debounce must not select the previous query's rows.
+    await change(input, "לבן");
+    await down();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(input.getAttribute("aria-activedescendant")).toBeNull();
     await settle();
     expect(options()).toHaveLength(2);
+    expect(input.getAttribute("aria-activedescendant")).toBeNull();
+    await down();
     expect(input.getAttribute("aria-activedescendant")).toBe(options()[0].id);
   });
 });

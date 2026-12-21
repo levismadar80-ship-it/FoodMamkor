@@ -52,7 +52,6 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authState }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (d) => (typeof d === "string" ? d : null) }));
-vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "7.7.2026" }));
 vi.mock("@/components/ui/EmptyState", () => ({ default: () => <div data-testid="empty-state" /> }));
 vi.mock("@/lib/contact-tracking", () => ({
   pingWhatsAppBeacon: vi.fn(),
@@ -128,6 +127,17 @@ function mockReviews(reviews) {
 }
 
 describe("ReviewsSection — business reply (MEH-1039)", () => {
+  it("renders the review and reply on their Israel date across midnight and year end", async () => {
+    mockReviews([{
+      ...withReply,
+      created_at: "2026-12-31T23:30:00",
+      reply_at: "2026-12-31T23:40:00Z",
+    }]);
+    render(<ReviewsSection producerId="p-1" isOwner={false} />);
+    expect(await screen.findByTestId("review-date")).toHaveTextContent("1.1.2027");
+    expect(screen.getByTestId("review-reply")).toHaveTextContent("1.1.2027");
+  });
+
   it("renders the reply block + heading when review.reply is present", async () => {
     mockReviews([withReply]);
     render(<ReviewsSection producerId="p-1" isOwner={false} />);

@@ -3,7 +3,7 @@ name = "foodmamkor-backend"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi==0.167.0",
+    "fastapi==0.168.0",
     "uvicorn[standard]==0.56.0",
     # Held at 2.0: SQLAlchemy 2.1 resolves postgresql:// to psycopg v3, and this
     # backend ships psycopg2 only (Dependabot #3956 broke conftest import).
@@ -35,7 +35,7 @@ dependencies = [
     # MEH-2109: MCP tool arguments are checked against each inputSchema
     # (services/mcp_protocol.py). MIT, Rust core, already in the lock via
     # schemathesis.
-    "jsonschema-rs==0.65.0",
+    "jsonschema-rs==0.66.0",
     # MEH-2109 (04/12/2026): the official MCP SDK, MIT. Speaks the protocol
     # for our three MCP servers; only services/mcp_sdk.py imports it.
     # Dependabot proposes each release (docs/MCP.md «How it stays current»).
@@ -51,12 +51,12 @@ dev = [
     "mutmut>=3.10.0",
     "mypy==2.4.1",
     "pip-audit>=2.10.1",
-    "hypothesis>=6.170.43",
+    "hypothesis>=6.173.3",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-rerunfailures>=16.7",
     "pytest-timeout>=2.4.0",
-    "pytest-xdist>=3.8.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.15.20,<0.16",  # held: 0.17 enables new default rules (1,601 findings); upgrade is its own card
     "schemathesis>=4.33.4",
 ]
@@ -200,6 +200,8 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/services/busy_times.py",  # MEH-4621 views by weekday and hour
+    "app/services/page_payoffs.py",  # MEH-4617 what the page is missing
     "app/models/ai_visibility.py",  # AI-visibility test
     "app/routers/admin_ai_visibility.py",
     "app/schemas/ai_visibility.py",
@@ -268,6 +270,11 @@ files = [
     "app/routers/producer_me_order_destinations.py",  # MEH-4432
     "app/services/email_link_token.py",  # MEH-4429
     "app/routers/order_destination_unsubscribe.py",  # MEH-4429
+    "app/models/saved_carts.py",  # Refs MEH-4069
+    "app/services/cart_reminder.py",  # Refs MEH-4069
+    "app/services/cart_reminder_job.py",  # Refs MEH-4069
+    "app/schemas/saved_carts.py",  # Refs MEH-4069
+    "app/routers/saved_carts.py",  # Refs MEH-4069
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
     "app/services/oauth_refusals.py",  # MEH-2109 refused assistants → digest
