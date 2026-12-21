@@ -253,7 +253,9 @@ def test_no_creation_site_writes_a_queue_status():
     root = pathlib.Path(__file__).resolve().parents[1]
     sites = [
         # MEH-3293: the registration creation sites moved out of auth.py.
-        root / "backend" / "app" / "routers" / "auth_register_producer.py",
+        # MEH-3531 step 5: both branches of the signup route now call one
+        # builder, create_registered_producer, so the site is that file.
+        root / "backend" / "app" / "services" / "producer_queries.py",
         # MEH-4139: producer_queries.py's site went with POST /producers.
     ]
     for path in sites:
