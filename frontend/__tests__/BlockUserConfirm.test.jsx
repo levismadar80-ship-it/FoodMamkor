@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import he from "@/messages/he.json";
 import BlockUserConfirm from "@/components/admin/BlockUserConfirm";
+import { heFmt } from "./helpers/he-format";
 
 // MEH-3375 — before an admin blocks a user, the confirm shows what the block
 // takes down. The cells that matter: no business · business × 0 / 1 / many
@@ -15,7 +16,7 @@ vi.mock("next-intl", () => ({
   // The real he.json strings, with {name}-style placeholders filled in.
   useTranslations: (scope) => (key, values = {}) => {
     const raw = `${scope}.${key}`.split(".").reduce((o, k) => o?.[k], he) ?? key;
-    return String(raw).replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? ""));
+    return heFmt(String(raw), values);
   },
 }));
 

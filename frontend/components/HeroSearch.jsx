@@ -64,7 +64,7 @@ const MAX_TOTAL_MOBILE = 8;
 const MAX_TOTAL_DESKTOP = 10;
 // MEH-1685: thumbnail renders at 40px; 80px delivered = 2× for retina.
 const THUMB_PX = 80;
-const EMPTY_RESULT = { producers: [], products: [], cities: [], categories: [] };
+const EMPTY_RESULT = { producers: [], products: [], cities: [], categories: [], forQuery: null, forAsTyped: false };
 
 /**
  * MEH-1685: split a total budget across sections round-robin, so each
@@ -168,6 +168,7 @@ export default function HeroSearch({
   const [results, setResults] = useState(EMPTY_RESULT);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
+  const [keyboardSelected, setKeyboardSelected] = useState(false);
   const [loading, setLoading] = useState(false);
   // MEH-3415: «לחפש בכל זאת» — re-run the query with no keyboard-layout
   // re-read. Any new keystroke clears it (see onChange).
@@ -198,7 +199,6 @@ export default function HeroSearch({
   const isDesktop = useMediaQuery("(min-width: 768px)") === true;
   const containerRef = useRef(null);
   const inputRef = useRef(null);
-  const abortRef = useRef(null);
 
   // MEH-1684: rotating placeholder (Bobcat pattern — example queries teach what
   // the field accepts). Paused while the field is focused or holds text, so it
@@ -230,10 +230,8 @@ export default function HeroSearch({
   useEffect(() => {
     const q = value.trim();
     if (q.length < 2) return;
+    const controller = new AbortController();
     const handle = setTimeout(() => {
-      abortRef.current?.abort?.();
-      const controller = new AbortController();
-      abortRef.current = controller;
       setLoading(true);
       api
         .get("/search", {
@@ -245,11 +243,20 @@ export default function HeroSearch({
         // MEH-3415: remember which query these results answer, so the
         // correction note never pairs one query's correction with another's
         // text during the debounce.
-        .then((r) => setResults({ ...(r.data || EMPTY_RESULT), forQuery: q }))
-        .catch(() => setResults(EMPTY_RESULT))
-        .finally(() => setLoading(false));
+        .then((r) => {
+          if (!controller.signal.aborted) setResults({ ...(r.data || EMPTY_RESULT), forQuery: q, forAsTyped: asTyped });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setResults({ ...EMPTY_RESULT, forQuery: q, forAsTyped: asTyped });
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
     }, DEBOUNCE_MS);
-    return () => clearTimeout(handle);
+    return () => {
+      clearTimeout(handle);
+      controller.abort();
+    };
   }, [value, asTyped]);
 
   // Outside-click closes dropdown.
@@ -264,7 +271,10 @@ export default function HeroSearch({
   // MEH-1685: the ONE capped view of the results — both the rendered rows and
   // the keyboard model read from it, so arrow keys can never land on a row
   // that was sliced away.
+  const trimmed = value.trim();
+  const resultsAreCurrent = results.forQuery === trimmed && results.forAsTyped === asTyped;
   const visible = useMemo(() => {
+    if (!resultsAreCurrent) return EMPTY_RESULT;
     const producers = results.producers.slice(0, MAX_PER_SECTION);
     const categories = results.categories.slice(0, MAX_PER_SECTION);
     const cities = results.cities.slice(0, MAX_PER_SECTION);
@@ -277,7 +287,7 @@ export default function HeroSearch({
       categories: categories.slice(0, cCap),
       cities: cities.slice(0, cityCap),
     };
-  }, [results, isDesktop]);
+  }, [results, resultsAreCurrent, isDesktop]);
 
   // Flat rows for keyboard navigation in autocomplete mode.
   const flatRows = useMemo(() => {
@@ -312,7 +322,6 @@ export default function HeroSearch({
   );
 
   // Derived open/mode flags (used by both the keyboard handler and render).
-  const trimmed = value.trim();
   const isAutocomplete = trimmed.length >= 2;
   const hasAutoResults = flatRows.length > 0;
   const showAutocomplete = isOpen && isAutocomplete;
@@ -320,9 +329,11 @@ export default function HeroSearch({
   // The single set of rows the arrow keys + activedescendant address.
   const navRows = showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
 
-  // Keep the highlighted index within the currently-shown row set — during
-  // render, not in an effect (MEH-4467).
-  if (highlightIdx > navRows.length - 1 && highlightIdx !== 0) setHighlightIdx(0);
+  // A stale highlight must never turn into a selection of the first suggestion.
+  if (highlightIdx >= navRows.length && highlightIdx !== -1) {
+    setHighlightIdx(-1);
+    setKeyboardSelected(false);
+  }
 
   // Unified selection dispatch — autocomplete rows navigate, query rows search.
   const selectRow = (row) => {
@@ -335,7 +346,8 @@ export default function HeroSearch({
 
   const handleFocus = () => {
     setIsOpen(true);
-    setHighlightIdx(0);
+    setHighlightIdx(isAutocomplete ? -1 : 0);
+    setKeyboardSelected(false);
     // MEH-1684: freeze the rotating placeholder for as long as the field is
     // focused (blur re-arms it — see handleBlur).
     setIsFocused(true);
@@ -372,20 +384,30 @@ export default function HeroSearch({
     }
 
     // One keyboard model for both dropdown states (autocomplete + recent):
-    // ArrowUp/Down move the active option, Enter selects it,
+    // ArrowUp/Down move the active option; Enter selects it or submits typed text,
     // Escape closes, Delete removes the active recent query (APG combobox).
     if (navRows.length > 0) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
+        setKeyboardSelected(true);
         setHighlightIdx((i) => Math.min(i + 1, navRows.length - 1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setHighlightIdx((i) => Math.max(i - 1, 0));
+        setKeyboardSelected(true);
+        setHighlightIdx((i) => i < 0 ? navRows.length - 1 : Math.max(i - 1, 0));
       } else if (e.key === "Enter") {
         e.preventDefault();
         const row = navRows[highlightIdx];
-        if (row) selectRow(row);
-        else submitRaw();
+        if (row && (!isAutocomplete || keyboardSelected)) {
+          selectRow(row);
+        } else {
+          // Keep direct navigation for an unambiguous exact business name,
+          // never for a fuzzy suggestion (including a pointer hovering its row).
+          const name = trimmed.toLocaleLowerCase();
+          const exact = navRows.filter((r) => r.kind === "producer" && r.data.name?.trim().toLocaleLowerCase() === name);
+          if (exact.length === 1) selectRow(exact[0]);
+          else submitRaw();
+        }
       } else if (e.key === "Escape") {
         setIsOpen(false);
       } else if (e.key === "Delete" && navRows[highlightIdx]?.kind === "recent") {
@@ -426,7 +448,8 @@ export default function HeroSearch({
           setValue(e.target.value);
           setAsTyped(false);
           setIsOpen(true);
-          setHighlightIdx(0);
+          setHighlightIdx(e.target.value.trim().length >= 2 ? -1 : 0);
+          setKeyboardSelected(false);
         }}
         onFocus={handleFocus}
         // MEH-1684: blur only re-arms the placeholder rotation — the dropdown
@@ -449,7 +472,7 @@ export default function HeroSearch({
         aria-autocomplete="list"
         aria-controls={listboxId}
         aria-activedescendant={
-          isOpen && navRows.length > 0
+          isOpen && highlightIdx >= 0 && navRows.length > 0
             ? rowId(Math.min(highlightIdx, navRows.length - 1))
             : undefined
         }
@@ -483,17 +506,19 @@ export default function HeroSearch({
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl max-h-[70vh] overflow-auto text-start"
           dir="rtl"
         >
-          {!loading && !asTyped && results.corrected_query && results.forQuery === trimmed && (
+          {!loading && !asTyped && resultsAreCurrent && results.corrected_query && (
             <SearchCorrectionNote
               corrected={results.corrected_query}
               original={trimmed}
               onSearchAsTyped={() => {
                 setAsTyped(true);
                 setLoading(true);
+                setHighlightIdx(-1);
+                setKeyboardSelected(false);
               }}
             />
           )}
-          {loading && !hasAutoResults && (
+          {(loading || !resultsAreCurrent) && !hasAutoResults && (
             <p className="px-3 py-3 text-xs text-fg-muted">{t("loading")}</p>
           )}
           {/* MEH-1975: a no-results state has to offer a way out, not just
@@ -503,7 +528,7 @@ export default function HeroSearch({
               here and submitted lands on /producers, which already does this
               well (FilterEmptyState: category chips + clear-all), so the way
               out is simply a door to that surface rather than a new pattern. */}
-          {!loading && !hasAutoResults && (
+          {!loading && resultsAreCurrent && !hasAutoResults && (
             <div className="px-3 py-3">
               <p className="text-xs text-fg-muted">
                 {t("no_results_for")} &quot;{trimmed}&quot;

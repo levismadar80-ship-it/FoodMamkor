@@ -37,6 +37,8 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import OwnerRow from "@/components/OwnerRow";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
+import { ContactCircle, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4692
+import { buttonLook } from "@/components/ui/Button";
 import SaveButton from "@/components/SaveButton"; // MEH-2558
 import ShareButton from "@/components/ShareButton";
 import Seed from "@/components/brand/Seed"; // MEH-2844
@@ -117,6 +119,7 @@ function ServingsStepper({ value, onChange, t }) {
 
 export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const t = useTranslations("recipes.detail");
+  const tRoot = useTranslations(); // MEH-4692: the business page's «להזמנה» label
   const ingredients = splitRecipeLines(recipe.ingredients);
   const steps = splitRecipeLines(recipe.instructions);
 
@@ -393,9 +396,26 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                 {t("producer_cta_heading", { name: producer.name })}
               </SectionHeading>
               <div className="flex flex-col items-start gap-2 w-full sm:max-w-xs">
-                <div className="w-full">
-                  <PrimaryContactButton producer={producer} />
-                </div>
+                {/* MEH-4692 (Sapir 21/12): a business that takes orders on the
+                    site leads with «להזמנה», which opens its products; the
+                    contact steps into the round icon beside it, as on the
+                    business page (MEH-4001). */}
+                {takesSiteOrdersFirst(producer) ? (
+                  <div className="flex items-center gap-3 w-full" data-testid="recipe-site-order-row">
+                    <ContactCircle producer={producer} testId="recipe-site-order-contact" />
+                    <Link
+                      href={`/${producer.slug}#section-products`}
+                      className={`${buttonLook("primary", "lg")} flex-1`}
+                      data-testid="recipe-site-order-cta"
+                    >
+                      {tRoot("producer.detail.order_cart.cta")}
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="w-full">
+                    <PrimaryContactButton producer={producer} />
+                  </div>
+                )}
                 <Link
                   href={`/${producer.slug}`}
                   className={`text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current ${LINK_FOCUS}`}

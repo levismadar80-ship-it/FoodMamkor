@@ -89,6 +89,10 @@ GROUP_BUY_PICKUP_REMINDER_TZ = MARKET.time_zone
 # 21:00 after it), so no email goes out on Shabbat.
 OWNER_TOMORROW_CRON = "0 12,18,21 * * *"
 OWNER_TOMORROW_TZ = MARKET.time_zone
+# MEH-4406: the owner's licence / kashrut certificate expiry email, 09:00 on
+# the Israel clock (services/document_expiry_email.py skips Saturday).
+DOCUMENT_EXPIRY_CRON = "0 9 * * *"
+DOCUMENT_EXPIRY_TZ = MARKET.time_zone
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier
 # day, 08:00 on the Israel clock. Once a day: see services/rescue_reminders.py.
 RESCUE_REMINDER_CRON = "0 8 * * *"
@@ -188,6 +192,9 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-4369: the hourly meaning-search refresh; fail-open, a missed run
         # only delays new embeddings. Same plan limit (MEH-3332).
         "semantic-refresh-hourly",
+        # MEH-4406: the licence / kashrut expiry reminder. Same plan limit
+        # (MEH-3332).
+        "document-expiry-daily",
     }
 )
 

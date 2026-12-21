@@ -236,10 +236,10 @@ function Section({ title, children, testId }) {
   );
 }
 
-// MEH-2274: mirrors ProducerUpdate.recommended_note's `max_length=500`
-// (schemas.py). The server is the enforcer — this only stops the admin from
+// MEH-2274: ProducerUpdate.recommended_note's limit, read from the server
+// (MEH-4443). The server is the enforcer — this only stops the admin from
 // typing past the limit and getting a 422 after she has written the note.
-const RECOMMENDED_NOTE_MAX = 500;
+const RECOMMENDED_NOTE_MAX = SHARED.field_max.ProducerUpdate.recommended_note;
 
 function Field({ label, children, full = false }) {
   return (

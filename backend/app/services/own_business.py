@@ -52,6 +52,12 @@ BUYER_ROUTES: dict[tuple[str, str], str] = {
     ("PUT", "/producers/{producer_id}/slot-alert"): "a notice to herself",
     ("POST", "/users/me/favorites/{producer_id}"): "her own list",
     ("PUT", "/users/me/favorites/{producer_id}/alerts"): "her own list",
+    # Refs MEH-4069: a copy of the cart in her own browser; the order it may
+    # lead to is refused when it is sent.
+    (
+        "PUT",
+        "/users/me/saved-carts/{producer_id}",
+    ): "her own cart; the order itself is refused",
     ("POST", "/producers/{producer_id}/reviews"): "refused in reviews.py",
     ("POST", "/producers/{producer_id}/report"): "a report to the admin",
     ("POST", "/producers/{producer_id}/view"): "analytics beacon",

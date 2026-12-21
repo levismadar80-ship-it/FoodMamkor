@@ -70,7 +70,7 @@
 * `frontend/lib/page-md.js` — בניית תאומי הדפים ודף ה-404 ב-Markdown, מאותן הודעות שהדפים מציגים.
 * `frontend/lib/agent-twins.js` — תאומי ‏/mcp, הדפים ש-`llms.txt` מונה ובתי העסק (09/12).
 * `frontend/components/mcp/ServerUrl.jsx` — תיבת כתובת שרת בדף ‏/mcp: בנייד שוברת שורה רק לפני «/», לא באמצע מילה, ומתחתיה כפתור «העתקה» (`frontend/components/ui/CopyButton.jsx`) (11/12). ב-11/12 גם «שאלות ותקלות» בדף וב-‏/mcp.md עברה ממייל לדף ‏/contact. השומר: `frontend/__tests__/McpServerUrl.test.jsx`, והבדיקה ברוחב 390 ב-`frontend/e2e/flows/manual/mcp-docs.spec.ts`.
-* `frontend/components/mcp/InstallLinks.jsx` — בדף ‏/mcp, תחת הכתובת ב«איך מחברים»: «הוספה ל-Cursor» ו«הוספה ל-VS Code» בלחיצה אחת, לפי פורמט הקישור שכל עורך מפרסם בתיעוד שלו (MEH-3200, 12/12). השומר: `frontend/__tests__/McpInstallLinks.test.jsx`.
+* `frontend/components/mcp/InstallLinks.jsx` — בדף ‏/mcp, תחת הכתובת ב«איך מחברים»: «הוספה ל-Cursor» ו«הוספה ל-VS Code» בלחיצה אחת, לפי פורמט הקישור שכל עורך מפרסם בתיעוד שלו (MEH-3200, 12/12). מתחתם, «פתיחה ב-Claude» ו«פתיחה ב-ChatGPT»: מעתיקים את הכתובת ופותחים את מסך החיבורים של העוזר, כי אצלם אין קישור התקנה (21/12). הכפתורים נבנים מהרשימה האחת `frontend/lib/ai-assistants.json` דרך `CONNECTORS_SCREEN` ב-`frontend/lib/ai-assistants.js`; עוזר בלי מסך כזה נשאר בלי כפתור. השומר: `frontend/__tests__/McpInstallLinks.test.jsx`.
 * `frontend/lib/md-twins.js` — מי מבקש Markdown ואיזה דף יש לו תאום, משותף ל-middleware ולנתיב.
 * `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
 * `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.

@@ -6,7 +6,7 @@
 * `frontend/app/[locale]/[slug]/recipes/[recipe_id]/`
 * `frontend/app/[locale]/producer/dashboard/recipes/` ‏(+ `[id]/edit`)
 * `frontend/app/[locale]/admin/recipes/`
-* בלוק «מתכונים מהעונה» בדף הבית (MEH-4447): `GET /recipes/in-season` מחזיר עד 6 מתכונים של בתי עסק שסומנו בעונה (`in_season_until`), והבלוק `frontend/app/[locale]/home/HomeSeasonalRecipes.jsx` מוצג מ-3 מתכונים ומעלה.
+* בלוק «מתכונים מהעונה» בדף הבית (MEH-4447): `GET /recipes/in-season` מחזיר עד 6 מתכונים של בתי עסק בעונה: סימון עורכת בתוקף (`in_season_until`), או מאז MEH-4406 קטגוריה בעונתה או גידול בעונה במוצר או בתיאור של משק פירות וירקות (`in_season_now_clause` ב-`backend/app/services/cert_badges.py`), והבלוק `frontend/app/[locale]/home/HomeSeasonalRecipes.jsx` מוצג מ-3 מתכונים ומעלה.
 * כתובת מתכון עם ה-slug הישן של בית עסק ששינה כתובת מקבלת 301 לכתובת החדשה (MEH-3342), דרך `frontend/middleware.js` ו-`frontend/lib/middleware-exists.js`, רק כשהמתכון מפורסם בכתובת החדשה.
 
 **קבצים מרכזיים**
@@ -17,6 +17,7 @@
 * `backend/app/routers/form_fill.py` · `backend/app/services/form_filler.py` · `backend/app/data/form_maps/recipe.json` — «יש לכם מתכון כתוב?» (MEH-3740): מדביקים מתכון ומקבלים טיוטה של הטופס, בלי שמירה. מפת השדות היא המקור לרשימת השדות; ההסבר של כל «?» נמצא ב-`recipes.form.help` בקבצי ההודעות.
 * `frontend/components/FormFillBox.jsx` · `frontend/components/FieldHelpLabel.jsx` · `frontend/lib/recipe-draft.js` — התיבה בראש הטופס (מצב יצירה בלבד), ה-«?» ליד כל שדה, והכנסת הטיוטה לטופס.
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף המתכונים באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
+* `frontend/components/public/RecipeDetail.jsx` — דף המתכון. בתיבת בית העסק בתחתית: עסק שמקבל הזמנות באתר ויש לו מוצרים מוביל ב«להזמנה» אל המוצרים בדף שלו, והקשר בעיגול לידו; כל עסק אחר מקבל את כפתור הקשר (MEH-4692, ספיר 21/12). שומר: `frontend/__tests__/SiteOrderLeadsEverywhere.test.jsx`.
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על המתכון» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
 * `backend/app/services/mcp_owner_recipes.py` — אותם צעדים מחיבור AI של בית העסק (שרת ה-MCP של בעלי העסק, MEH-2109): רשימה, הוספה, עריכה ומחיקה, תמיד תצוגה מקדימה ואז אישור, עם אותה בדיקת AI ואותה מגבלה של 10 בשעה. עוברים דרך `create_recipe_for`, `update_recipe_for` ו-`delete_recipe_for` ב-`backend/app/routers/producer_recipes.py`. טסט: `tests/test_owner_mcp_recipes.py`.
 

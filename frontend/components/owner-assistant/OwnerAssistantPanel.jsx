@@ -28,16 +28,16 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import CollectionNotice from "@/components/CollectionNotice";
 import OwnerAssistantCard from "@/components/owner-assistant/OwnerAssistantCard";
+import OwnerAssistantChangeCard from "@/components/owner-assistant/OwnerAssistantChangeCard";
 import OwnerAssistantText from "@/components/owner-assistant/OwnerAssistantText";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import { trackEvent } from "@/lib/analytics";
+import { CHAT_INPUT_MAX } from "@/lib/business-chat"; // MEH-4443
 import { MAX_PHOTOS, photoReply, sendOwnerPhotos } from "@/lib/owner-photos";
 import {
   OwnerChatChatOwnerPostResponse as OwnerChatOut,
   GetMyProducerProducersMeGetResponse as OwnerProfile,
 } from "@/lib/generated/api.zod";
-
-const INPUT_MAX = 500;
 
 /** Questions to tap, by screen. The overview is where a new owner starts. */
 const PROMPTS_BY_SECTION = /** @type {Record<string, string[]>} */ ({
@@ -49,7 +49,7 @@ const DEFAULT_PROMPTS = ["this_screen", "next_step", "fill"];
 /**
  * @typedef {{ role: "user" | "assistant", content: string, draft?: any, products?: any[],
  *   action?: string, done?: string, photos?: import("@/lib/owner-photos").PhotoRow[],
- *   photosAdded?: number }} OwnerMessage
+ *   photosAdded?: number, change?: any, changeGen?: number, changeLine?: string }} OwnerMessage
  */
 
 /**
@@ -121,17 +121,22 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       const parsed = OwnerChatOut.safeParse(res.data);
       if (!parsed.success) throw new Error("shape");
       if (gen !== generation.current) return;
-      const { reply, draft, products, action, unanswered } = parsed.data;
+      const { reply, draft, products, action, unanswered, change } = parsed.data;
       if (draft || products?.length || action) {
         trackEvent("owner_assistant_card", { section, kind: draft ? "fields" : products?.length ? "products" : action });
       }
       if (unanswered) trackEvent("owner_assistant_unanswered", { section, topic: unanswered });
+      if (change) trackEvent("owner_assistant_change", { section, tool: change.tool });
       setMessages((prev) => [...prev, {
         role: "assistant",
         content: reply || t("fallback"),
         draft: draft || undefined,
         products: products?.length ? products : undefined,
         action: action || undefined,
+        change: change || undefined,
+        // MEH-2109: the chat this change belongs to, so her late answer to it
+        // is dropped once a new chat has started.
+        changeGen: change ? gen : undefined,
       }]);
     } catch (e) {
       if (gen === generation.current) setError(/** @type {any} */ (e)?.response?.status === 429 ? t("error_rate_limit") : t("error_generic"));
@@ -192,6 +197,16 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     if (kind === "photos") return;
     setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, done: kind } : m)));
   };
+  // MEH-2109: her answer to a change the assistant prepared, kept in its message.
+  // `gen` is the chat the message was written in (`changeGen`), not the one
+  // running when her answer arrives.
+  const settleChange = (/** @type {number} */ index, /** @type {{ ok: boolean, line: string }} */ result, /** @type {number} */ gen) => {
+    // A new chat started while her answer was on its way: that message is gone.
+    if (gen !== generation.current) return;
+    trackEvent("owner_assistant_change_answer", { section, applied: result.ok });
+    if (result.ok) announceOwnerPageUpdated();
+    setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, change: undefined, changeLine: result.line } : m)));
+  };
   const patchProfile = (/** @type {object} */ patch) => setProfile((p) => (p ? { ...p, ...patch } : p));
   // MEH-4013: the photo card's rows live in its message (kept across close).
   const setPhotos = (/** @type {number} */ index, /** @type {any[]} */ rows, /** @type {number} */ addedNow) =>
@@ -238,6 +253,10 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
             </Bubble>
             <OwnerAssistantCard message={m} profile={profile} onDone={(kind) => markDone(i, kind)} onProfile={patchProfile}
               onPhotos={(rows, addedNow) => setPhotos(i, rows, addedNow)} />
+            {m.change && <OwnerAssistantChangeCard change={m.change} onDone={(result) => settleChange(i, result, m.changeGen)} />}
+            {m.changeLine && (
+              <p className="text-xs text-fg-muted" data-testid="owner-assistant-change-line">{m.changeLine}</p>
+            )}
             {m.done && (
               <p className="text-xs text-fg-muted" data-testid="owner-assistant-saved">{t(`done.${m.done}`)}</p>
             )}
@@ -278,7 +297,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
             aria-label={t("input_label")}
             placeholder={t("input_placeholder")}
             value={input}
-            maxLength={INPUT_MAX}
+            maxLength={CHAT_INPUT_MAX}
             disabled={sending}
             autoComplete="off"
             onChange={(e) => setInput(e.target.value)}
