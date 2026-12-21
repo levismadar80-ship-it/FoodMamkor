@@ -19,8 +19,9 @@
 //           into the `PR screenshots` status (scripts/ci/pr-screenshots-verdict.py).
 //           Exit 0 with no files when the diff has no UI file (same test as
 //           pr-evidence-guard.sh is_ui_file) and no `Screenshot pages:` line.
-// Does NOT: compare against a baseline (the VRT specs do that), log in, or
-//           open anything but BASE_URL.
+// Does NOT: compare against a baseline (the VRT specs do that), or open
+//           anything but BASE_URL. It logs in only as a seeded demo account,
+//           for a page behind login, when DEMO_*_PASSWORD is set (MEH-4767).
 //
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -99,7 +100,7 @@ if (process.env.PR_SCREENSHOTS_DRY_RUN) {
 // FRONTEND_DIR: the PR checkout whose build is captured; this script itself
 // may come from another checkout (the workflow's own revision).
 const require = createRequire(path.join(process.env.FRONTEND_DIR || path.join(root, "frontend"), "package.json"));
-const { chromium, webkit } = require("@playwright/test");
+const { chromium, webkit, request } = require("@playwright/test");
 
 // The measured half of the screenshot-review skill (MEH-3816 follow-up): screenChecks
 // from the PR head's frontend/e2e/_screen-checks.mjs (overflow, cut-off bars,
@@ -131,6 +132,45 @@ const slug = (p) =>
         .replace(/\//g, "__");
 
 const manifest = [];
+
+// MEH-4767: a page behind login is shot signed in, as the seeded demo account
+// of its role, the way frontend/e2e/global-setup.ts provisions the E2E suite.
+// One API login per role (/auth/login is 5/minute per IP), reused by both
+// browsers through its storage state; the JWT goes in localStorage["token"],
+// where lib/auth-context.js reads it. No password set (a fork, a local run)
+// → the page is shot signed out and the verdict fails on the login redirect,
+// as before. The password is read from env only, never written or logged.
+const ROLE_OF = [
+  [/^\/(he\/|en\/)?producer\/dashboard(\/|$)/, { name: "owner", email: "demo-owner@example.com", env: "DEMO_OWNER_PASSWORD" }],
+  [/^\/(he\/|en\/)?admin(\/|$)/, { name: "admin", email: "demo-admin@example.com", env: "DEMO_ADMIN_PASSWORD" }],
+  [/^\/(he\/|en\/)?(settings|my-orders|my-group-buys|messages|favorites|cart)(\/|$)/, { name: "consumer", email: "demo-consumer@example.com", env: "DEMO_CONSUMER_PASSWORD" }],
+];
+const roleOf = (route) => (ROLE_OF.find(([re]) => re.test(route)) || [null, null])[1];
+const sessions = new Map();
+async function sessionFor(role) {
+  if (!role || !process.env[role.env]) return null;
+  if (sessions.has(role.name)) return sessions.get(role.name);
+  const ctx = await request.newContext({ baseURL: BASE });
+  let state = null;
+  try {
+    const res = await ctx.post("/api/auth/login", { data: { email: role.email, password: process.env[role.env] } });
+    const body = res.ok() ? await res.json() : {};
+    if (body.access_token) {
+      state = await ctx.storageState();
+      state.origins = [{ origin: new URL(BASE).origin, localStorage: [
+        { name: "token", value: body.access_token },
+        { name: "cookieConsent", value: "essential" },
+      ] }];
+      console.log(`pr-screenshots: signed in as the demo ${role.name}`);
+    } else {
+      console.log(`pr-screenshots: demo ${role.name} login answered ${res.status()}, shooting signed out`);
+    }
+  } finally {
+    await ctx.dispose();
+  }
+  sessions.set(role.name, state);
+  return state;
+}
 
 async function shootState(page, name, used, st, i) {
   let status = null;
@@ -182,10 +222,30 @@ async function shoot(browserType, name, contextOptions) {
     browser = await chromium.launch();
     name += "-chromium";
   }
-  const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
+  // One context per role (signed out = null), so a signed-in token never
+  // reaches a public page's shot.
+  const groups = new Map();
+  const groupOf = (route) => {
+    const role = roleOf(route);
+    const key = role ? role.name : "";
+    if (!groups.has(key)) groups.set(key, { role, states: [], pages: [] });
+    return groups.get(key);
+  };
+  for (const st of states) groupOf(st.route).states.push(st);
+  for (const p of pages) groupOf(p).pages.push(p);
+  for (const g of groups.values()) {
+    const storageState = await sessionFor(g.role);
+    const context = await browser.newContext({ locale: "he-IL", ...contextOptions, ...(storageState ? { storageState } : {}) });
+    await shootGroup(context, name, used, g);
+    await context.close();
+  }
+  await browser.close();
+}
+
+async function shootGroup(context, name, used, g) {
   const page = await context.newPage();
-  for (const [i, st] of states.entries()) await shootState(page, name, used, st, i);
-  for (const p of pages) {
+  for (const st of g.states) await shootState(page, name, used, st, states.indexOf(st));
+  for (const p of g.pages) {
     // The HTTP status and the route the page ended on go in the manifest, so
     // a 404, a login redirect or a failed load cannot pass for the page
     // (review on #6820): the verdict accepts only a 2xx on the asked route.
@@ -222,7 +282,6 @@ async function shoot(browserType, name, contextOptions) {
     });
     console.log(`pr-screenshots: ${p} ${name} status=${status} final=${finalRoute}`);
   }
-  await browser.close();
 }
 
 await shoot(webkit, "phone-390", {
