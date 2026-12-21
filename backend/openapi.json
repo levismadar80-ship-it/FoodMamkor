@@ -3086,6 +3086,18 @@
             },
             "title": "Files",
             "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "const": "wolt",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           }
         },
         "required": [
@@ -4369,6 +4381,34 @@
           }
         },
         "title": "BuyerRefIn",
+        "type": "object"
+      },
+      "CartReminderOut": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "CartReminderOut",
+        "type": "object"
+      },
+      "CartReminderUnsubscribeIn": {
+        "properties": {
+          "token": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "CartReminderUnsubscribeIn",
         "type": "object"
       },
       "CatalogConnectionOut": {
@@ -12054,6 +12094,20 @@
               }
             ],
             "title": "Description"
+          },
+          "diet": {
+            "items": {
+              "enum": [
+                "vegan",
+                "vegetarian",
+                "gluten_free",
+                "lactose_free",
+                "no_added_sugar"
+              ],
+              "type": "string"
+            },
+            "title": "Diet",
+            "type": "array"
           },
           "name": {
             "title": "Name",
@@ -22526,6 +22580,17 @@
             ],
             "title": "Extra Hours"
           },
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
           "favorites_count": {
             "default": 0,
             "title": "Favorites Count",
@@ -22635,6 +22700,17 @@
               }
             ],
             "title": "In Season"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
           },
           "is_recommended": {
             "default": false,
@@ -22876,6 +22952,17 @@
             "default": false,
             "title": "Rescued Recently",
             "type": "boolean"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "default": false,
@@ -33224,6 +33311,23 @@
           "slugs"
         ],
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SavedCartIn": {
+        "properties": {
+          "picks": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "maxProperties": 30,
+            "title": "Picks",
+            "type": "object"
+          }
+        },
+        "required": [
+          "picks"
+        ],
+        "title": "SavedCartIn",
         "type": "object"
       },
       "SavedEventOut": {
@@ -45376,6 +45480,141 @@
         "summary": "Submit Business Suggestion",
         "tags": [
           "business-suggestions"
+        ]
+      }
+    },
+    "/cart-reminders/unsubscribe": {
+      "post": {
+        "description": "The email page's POST. The token is the authorization; idempotent.",
+        "operationId": "unsubscribe_cart_reminders_cart_reminders_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartReminderUnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Unsubscribe Cart Reminders Cart Reminders Unsubscribe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe Cart Reminders",
+        "tags": [
+          "saved-carts"
+        ]
+      }
+    },
+    "/cart-reminders/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL lands on the email link's page,\nwhich POSTs on its own. Always our own page; the token is only quoted.",
+        "operationId": "one_click_landing_cart_reminders_cart_reminders_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Landing Cart Reminders",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "post": {
+        "description": "RFC 8058: only a POST changes anything; a scanner's GET does not.",
+        "operationId": "one_click_unsubscribe_cart_reminders_cart_reminders_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response One Click Unsubscribe Cart Reminders Cart Reminders Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Unsubscribe Cart Reminders",
+        "tags": [
+          "saved-carts"
         ]
       }
     },
@@ -59529,6 +59768,107 @@
         ]
       }
     },
+    "/users/me/cart-reminder": {
+      "delete": {
+        "operationId": "delete_cart_reminder_users_me_cart_reminder_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Cart Reminder",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "get": {
+        "operationId": "get_cart_reminder_users_me_cart_reminder_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Cart Reminder",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "put": {
+        "description": "She ticked the box. Idempotent while on; the consent's time is kept.",
+        "operationId": "put_cart_reminder_users_me_cart_reminder_put",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "settings",
+              "enum": [
+                "order_sheet",
+                "settings"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Cart Reminder",
+        "tags": [
+          "saved-carts"
+        ]
+      }
+    },
     "/users/me/email-status": {
       "get": {
         "description": "The owner dashboard's «our emails bounce» banner reads this (Refs\nMEH-4259, Sapir's choice 09/12/2026). Derived from email_events each\ntime, so it clears on the next delivered email.",
@@ -59924,6 +60264,98 @@
         "summary": "Get Saved",
         "tags": [
           "saved"
+        ]
+      }
+    },
+    "/users/me/saved-carts/{producer_id}": {
+      "delete": {
+        "description": "The order was sent or the cart emptied. Idempotent.",
+        "operationId": "delete_saved_cart_users_me_saved_carts__producer_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Saved Cart",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "put": {
+        "description": "Her cart at this business, replacing what was there; an empty cart\ndeletes it. 404 unless the business is live and takes orders here (a\ndraft's id is not confirmed), 409 at the cap. Kept only with her\nconsent (services/cart_reminder.save).",
+        "operationId": "put_saved_cart_users_me_saved_carts__producer_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedCartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Saved Cart",
+        "tags": [
+          "saved-carts"
         ]
       }
     },
