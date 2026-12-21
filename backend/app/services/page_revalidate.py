@@ -15,7 +15,8 @@ Related:  frontend/app/revalidate.json/route.js (the receiver);
           app/services/indexnow.py (the per-route ping this does NOT copy:
           a global listener cannot miss a write path).
 History:  MEH-4637 (creation, cut Vercel ISR writes: a 60 s timer became an
-          hour plus a refresh on change).
+          hour plus a refresh on change); 22/12/2026 a missing secret in
+          production is an ops alert at boot, not a silent no-op.
 """
 
 from __future__ import annotations
@@ -30,6 +31,8 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.services.ops_alert import report_ops_alert
+from app.services.outbound_guard import is_production
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +179,25 @@ def send_now() -> bool:
         level = logging.ERROR if resp.status_code in _CONFIG_ERRORS else logging.WARNING
         logger.log(level, "page_revalidate: site answered %s", resp.status_code)
         return False
+    return True
+
+
+def report_missing_secret() -> bool:
+    """In production, say out loud that no refresh will ever be sent.
+
+    Without the secret every save is a silent no-op, and an owner's change
+    reaches the public page up to an hour late. Production ran like that from
+    the MEH-4637 release until 21/12/2026 with nothing in Sentry; only a wrong
+    secret was reported. Returns True when it reported.
+    """
+    if _secret() or not is_production():
+        return False
+    logger.error("page_revalidate: REVALIDATE_SECRET is not set in production")
+    report_ops_alert(
+        "missing-config",
+        "REVALIDATE_SECRET",
+        "REVALIDATE_SECRET is not set: business pages show a change up to an hour late",
+    )
     return True
 
 
