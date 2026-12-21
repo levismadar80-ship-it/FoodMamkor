@@ -1318,14 +1318,21 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     product_order_repeat_job.register_order_repeats(followup_scheduler)
     # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
     # an admin approved; with none approved the run is a no-op.
-    from app.services import document_expiry_email, holiday_campaigns_job
+    # MEH-4406: licence and kashrut expiry email, 09:00 Israel daily.
+    # Refs MEH-4069: one reminder email about a cart left at a business,
+    # hourly 09-20 Israel, only to buyers who asked for it.
+    # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
+    # (One import for the four, to stay under ruff's 50-statement cap.)
+    from app.services import (
+        cart_reminder_job,
+        cloudinary_usage_alert,
+        document_expiry_email,
+        holiday_campaigns_job,
+    )
 
     holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
-    # MEH-4406: licence and kashrut expiry email, 09:00 Israel daily.
     document_expiry_email.register_document_expiry(followup_scheduler)
-    # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
-    from app.services import cloudinary_usage_alert
-
+    cart_reminder_job.register_cart_reminders(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
     # MEH-4399: weekly delete of sample-page request photos past 60 days.
     from app.services import request_photo_purge

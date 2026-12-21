@@ -787,6 +787,8 @@
       "ai_visibility_over_limit_day": "The test would pass the daily limit of {models}. Try again in a few hours, or test fewer businesses or ask fewer times.",
       "ai_visibility_over_limit_month": "The test would pass the monthly limit of {models}, which resets at the start of the month. Test fewer businesses or ask fewer times.",
       "ai_visibility_over_limit_mixed": "The test would pass the daily limit of {day_models} and the monthly limit of {month_models}, which resets at the start of the month. Test fewer businesses or ask fewer times.",
+      "saved_cart_business_closed": "This business does not take orders on the site",
+      "saved_carts_cap": "You can keep a cart at up to {max} businesses. To keep another, empty one of the others.",
       "shipping_not_offered": "This business does not send orders by post or courier",
       "shipping_product_not_shipped": "The order has a product this business does not send by post or courier. You can remove it or choose pickup"
     }
@@ -1545,7 +1547,10 @@
         "save_address_for_later": "Save this address in this browser for next time",
         "use_saved_address": "Use saved address: {place}",
         "remove_saved_address": "Delete the saved address",
-        "remove_saved_address_failed": "The address is still saved. Try deleting it again."
+        "remove_saved_address_failed": "The address is still saved. Try deleting it again.",
+        "cart_reminder_label": "Email me when I don't finish an order",
+        "cart_reminder_hint": "Your consent covers every business on the site: one email about a cart you didn't send, a few hours after you stop choosing, and no more than one email a week. You can turn it off in your account settings or from the link in the email.",
+        "cart_reminder_error": "Your choice wasn't saved. Please try again."
       },
       "testimonials": {
         "heading": "What customers wrote to us",
@@ -5264,6 +5269,12 @@
     "success_body": "This address will no longer receive orders from the business. Orders still reach the business itself.",
     "error_title": "This link isn't valid"
   },
+  "cart_reminder_unsubscribe": {
+    "meta_title": "Stop order reminders",
+    "success_title": "Reminders turned off",
+    "success_body": "We won't email you again about an order you didn't finish. You can turn reminders back on in your account settings.",
+    "error_title": "We couldn't stop the reminders"
+  },
   "weekly_summary_unsubscribe": {
     "meta_title": "Stop the weekly summary",
     "loading": "Updating…",
@@ -6027,7 +6038,7 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off."
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
@@ -6056,7 +6067,7 @@
           },
           "notifications": {
             "label": "Notifications and communication:",
-            "value": "Essential account messages, registration confirmations, admin alerts, and the newsletter (only if you opted in)."
+            "value": "Essential account messages, registration confirmations, admin alerts, the newsletter (only if you opted in), and a reminder about an order you didn't send (only if you asked for one)."
           },
           "compliance": {
             "label": "Legal compliance:",
@@ -6133,7 +6144,7 @@
         "storage_7": "The location or city you chose, to show businesses near you.",
         "storage_8": "An invitation link to manage a business, until you finish joining.",
         "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
-        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed, and the rest is not sent. You can delete all of it in your browser settings."
+        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The rest is not sent. You can delete what is on your device in your browser settings."
       },
       "retention": {
         "title": "7. Data retention and security",
@@ -9132,7 +9143,13 @@
       "field_phone_label": "Phone",
       "field_phone_hint": "For WhatsApp updates from businesses you follow",
       "field_phone_error": "Invalid phone number",
-      "field_phone_placeholder": "050-1234567"
+      "field_phone_placeholder": "050-1234567",
+      "cart_reminder": {
+        "heading": "Reminder about an order you didn't send",
+        "body": "If you chose items at a business and didn't send the order, we'll send you one email a few hours later, with a link that brings the cart back. No more than one such email a week.",
+        "needs_verified": "To get the reminder, first verify your email address with the link we sent when you signed up.",
+        "error": "We couldn't save your choice. Please try again."
+      }
     },
     "products": {
       "section_heading": "Products",

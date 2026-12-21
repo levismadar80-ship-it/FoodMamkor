@@ -311,6 +311,7 @@ export const ROUTE_NAMESPACES = {
   "settings": ["auth", "common", "forms", "settings"],
   "staff-invite": ["staff_invite"],
   "stories/[slug]": ["badges", "common", "cuisine", "filter_axes", "google_profile", "group_buys", "kashrut", "map", "opening_hours", "rescue", "settings", "stories", "trust", "whats_this"],
+  "unsubscribe/cart-reminders": ["cart_reminder_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/order-copies": ["order_copies_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
   "unsubscribe/owner": ["owner_email_unsubscribe", "weekly_summary_unsubscribe"],

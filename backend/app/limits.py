@@ -206,6 +206,7 @@ OWNED_TABLE_CAPS = {
 }
 
 OWNED_TABLE_EXEMPT = {
+    "saved_carts": "one row per buyer per business (unique user_id, producer_id); a buyer holds at most MAX_SAVED_CARTS_PER_USER (services/cart_reminder.py, 409 past it), and the write is rate-limited (Refs MEH-4069)",
     "delivery_areas": "written as the delivery_areas list on ProducerUpdate and as zone cities (services/delivery_zones.py), both capped by MAX_DELIVERY_CITIES",
     "producer_categories": "written only from category_ids, capped at MAX_PRODUCER_CATEGORIES (5, MEH-2925) by _cap_categories_validator",
     "rescue_typical_items": "one row per business (PUT replaces it)",

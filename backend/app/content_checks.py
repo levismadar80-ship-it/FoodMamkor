@@ -313,6 +313,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d("ai_text", "items", "«בדרך כלל: …» on the public bag page", LIST_CHECK),
         d("not_content", "allergens", PRODUCT_FIXED),
     ),
+    # Refs MEH-4069: the buyer's own cart, kept for the reminder email.
+    "PUT /users/me/saved-carts/{producer_id}": (
+        d(
+            "not_content",
+            "picks",
+            "product line keys and counts; the email names only the business's own products",
+        ),
+    ),
     "PUT /producers/me/dismissed-hints": (
         d(
             "not_content",

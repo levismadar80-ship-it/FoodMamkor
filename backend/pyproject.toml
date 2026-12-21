@@ -270,6 +270,11 @@ files = [
     "app/routers/producer_me_order_destinations.py",  # MEH-4432
     "app/services/email_link_token.py",  # MEH-4429
     "app/routers/order_destination_unsubscribe.py",  # MEH-4429
+    "app/models/saved_carts.py",  # Refs MEH-4069
+    "app/services/cart_reminder.py",  # Refs MEH-4069
+    "app/services/cart_reminder_job.py",  # Refs MEH-4069
+    "app/schemas/saved_carts.py",  # Refs MEH-4069
+    "app/routers/saved_carts.py",  # Refs MEH-4069
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
     "app/services/oauth_refusals.py",  # MEH-2109 refused assistants → digest
