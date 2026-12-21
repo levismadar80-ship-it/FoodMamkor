@@ -14,20 +14,26 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 vi.mock("next-intl", async () => {
+  // The real ICU formatter over the real he.json, so plural strings
+  // («עוד הצטרפות אחת» / «עוד # הצטרפויות») render as users see them.
+  const actual = await vi.importActual("next-intl");
   const he = (await import("../messages/he.json")).default;
-  const lookup = (p) => p.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
   const make = (ns) => {
-    const fn = (key, vals) => {
-      let s = lookup(ns ? `${ns}.${key}` : key) ?? `${ns}.${key}`;
-      if (typeof s === "string" && vals) for (const [k, v] of Object.entries(vals)) s = s.split(`{${k}}`).join(String(v));
-      return s;
-    };
-    fn.rich = fn;
-    fn.raw = fn;
+    const t = actual.createTranslator({
+      locale: "he",
+      messages: he,
+      namespace: ns,
+      onError: () => {},
+      getMessageFallback: ({ namespace, key }) => `${namespace}.${key}`,
+    });
+    const fn = (key, vals) => t(key, vals);
+    fn.rich = (key, vals) => t.rich(key, vals);
+    fn.raw = (key) => t.raw(key);
     return fn;
   };
   return { useTranslations: make, useLocale: () => "he", useFormatter: () => ({ dateTime: () => "" }) };
 });
+
 vi.mock("@/i18n/navigation", () => ({
   // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
   useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
@@ -92,7 +98,7 @@ describe("business page — the small card", () => {
     expect(card.getAttribute("href")).toBe("/group-buys/gb-1");
     expect(card.querySelectorAll("a, button")).toHaveLength(0);
     expect(card.textContent).toContain("חיסכון של 22% במחיר קבוצתי");
-    expect(card.textContent).toContain("עוד 2 הצטרפויות עד המחיר הקבוצתי");
+    expect(card.textContent).toContain("עוד שתי הצטרפויות עד המחיר הקבוצתי");
     expect(card.textContent).not.toContain("-22%");
   });
 
