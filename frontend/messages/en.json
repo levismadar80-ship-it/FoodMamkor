@@ -494,6 +494,8 @@
       "connected": "Signed in",
       "guest_name": "Guest",
       "guest_sub": "Not signed in yet",
+      "add_business": "Add a business",
+      "join_status": "Application status",
       "biz_cta": "Have a business?"
     }
   },
