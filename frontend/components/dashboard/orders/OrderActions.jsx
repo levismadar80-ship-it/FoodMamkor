@@ -11,7 +11,7 @@
  *           הגיע» shows only after the slot ended, because the server refuses
  *           it before then.
  * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4389 («שליחת מחיר»
- *           on a custom request)
+ *           on a custom request); MEH-4770 (undo a mistaken «לא הגיע»)
  */
 
 import { useState } from "react";
@@ -74,6 +74,9 @@ export function buttonsFor(order, now) {
         ...(noShow ? [{ key: "no_show", dialog: "no_show" }] : []),
         { key: "cancel", dialog: "cancel" },
       ];
+    case "no_show":
+      // MEH-4770: marked by mistake. One tap, no dialog: it can be marked again.
+      return [{ key: "undo_no_show", action: "undo-no-show" }];
     default:
       return [];
   }
