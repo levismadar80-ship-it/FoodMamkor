@@ -19089,6 +19089,29 @@
             "title": "Images",
             "type": "array"
           },
+          "import_consented_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Consented At"
+          },
+          "import_source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Source Url"
+          },
           "in_season": {
             "anyOf": [
               {
@@ -26165,6 +26188,30 @@
             "default": true,
             "title": "Has Physical Location",
             "type": "boolean"
+          },
+          "import_consented_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Consented At"
+          },
+          "import_source_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Source Url"
           },
           "instagram": {
             "anyOf": [

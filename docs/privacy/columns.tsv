@@ -564,6 +564,8 @@ producers.delivery_cities	business	a business page
 producers.delivery_days_max	business	a business page
 producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
+producers.import_consented_at	business	when the owner confirmed the imported content is hers (MEH-3457), admin-only record
+producers.import_source_url	business	the business website the owner imported from at signup (MEH-3457), admin-only record
 producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
 producers.sells_at_markets	business	a business page (MEH-4423: sells at a market stand)
 producers.delivery_fee	business	a business page

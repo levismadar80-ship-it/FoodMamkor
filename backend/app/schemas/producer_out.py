@@ -770,6 +770,10 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # no binding declaration was made (admin-created / imported producers).
     declared_at: datetime | None = None
     declaration_version: str | None = None
+    # MEH-3457: the signup import's ownership record, admin-only like the
+    # declaration pair above (services/import_consent.py stamps it).
+    import_consented_at: datetime | None = None
+    import_source_url: str | None = None
     # MEH-1011: producer request-changes trail — admin-only (never on the
     # public ProducerDetailOut/ListOut). `requested_changes` = the admin's
     # free-text completion feedback; `changes_requested_at` = tz-aware stamp.

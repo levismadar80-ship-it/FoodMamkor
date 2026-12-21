@@ -20,7 +20,7 @@ import ConfirmUpgradedStep from "./steps/ConfirmUpgradedStep";
 import ConfirmInboxStep from "./steps/ConfirmInboxStep";
 import ImportOpener from "./steps/ImportOpener";
 import ImportEntry from "./steps/ImportEntry";
-import { formFromScan, savePendingImport } from "@/lib/signup-import";
+import { formFromScan, importConsentFields, savePendingImport } from "@/lib/signup-import";
 import {
   STEP,
   fulfilmentBooleans,
@@ -124,6 +124,8 @@ function RegisterProducerPageBody({ routeKind }) {
   // once a read was applied.
   const [showOpener, setShowOpener] = useState(false);
   const [imported, setImported] = useState(false);
+  /** @type {import("react").MutableRefObject<{ consentedAt: string, sourceUrl: string | null } | null>} */
+  const importConsent = useRef(null);
   // MEH-3656: the MEH-994 pre-flight screen («לפני שמתחילים») is gone. It
   // was a whole screen of things to prepare before the first field — the
   // first of the six screens Sapir named as too much (MEH-3653). Its organizer
@@ -519,6 +521,7 @@ function RegisterProducerPageBody({ routeKind }) {
     const { scan, rows, consentedAt } = result;
     if (scan) setAndSave((prev) => formFromScan(prev, scan));
     savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt });
+    importConsent.current = { consentedAt, sourceUrl: scan?.url ?? null };
     trackEvent("producer_register_import", { kind: scan ? "link" : "menu", products: rows.length });
     setImported(true);
     closeOpener();
@@ -797,6 +800,8 @@ function RegisterProducerPageBody({ routeKind }) {
       // MEH-4423: the «דוכן בשוק» rows, only with the box ticked (the server
       // drops stands sent without it, and an unticked box posts none).
       if (body.sells_at_markets) body.market_stands = marketStandsForPayload(form.market_stands);
+      // MEH-3457: the ownership box, when she imported (also with no products).
+      Object.assign(body, importConsentFields(importConsent.current ?? undefined));
       // Sent only when non-empty: a physical-only registration posts no empty
       // array (the card's own acceptance criterion) and the server default is
       // `[]` regardless. The router folds a non-empty list into delivery_areas

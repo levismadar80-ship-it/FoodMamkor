@@ -35,6 +35,7 @@ from app.auth import (
 )
 from app.config import settings
 from app.services.social_consent import consent_columns
+from app.services.import_consent import import_consent_columns  # MEH-3457
 from app.services.auth_emails import (
     send_duplicate_attempt_email as _send_duplicate_attempt_email,
     send_verify_email as _send_verify_email,
@@ -364,6 +365,9 @@ def _upgrade_rows(
         **farmer_stamp,  # MEH-2923: grower declaration, its own record
         # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
         **consent_columns(data.social_consent, "register"),
+        **import_consent_columns(  # MEH-3457
+            data.import_consented_at, data.import_source_url, utc_now()
+        ),
         # MEH-2100: registration creates a DRAFT, not a queue entry. The
         # business is invisible to the admin review queue until the owner
         # presses "שליחה לבדיקה" (POST /producers/me/submit-for-review),
@@ -616,6 +620,9 @@ def _new_account_rows(
             **farmer_stamp,  # MEH-2923: grower declaration, its own record
             # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
             **consent_columns(data.social_consent, "register"),
+            **import_consent_columns(  # MEH-3457
+                data.import_consented_at, data.import_source_url, utc_now()
+            ),
             # MEH-2100: see the upgrade branch above — same value, same reason.
             # These two branches are the only Producer writers on this route
             # and both had to move; a fix to one alone would have left the

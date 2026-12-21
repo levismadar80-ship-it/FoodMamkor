@@ -69,6 +69,22 @@ export function readPendingImport(now = Date.now()) {
   }
 }
 
+/**
+ * MEH-3457: the ownership record the signup request carries, when she
+ * imported (Sapir 21/12: kept on the business, not only in this browser).
+ * The page passes what it holds from the opener; after a reload, the record
+ * saved with the product rows stands in.
+ * @param {{ consentedAt?: string, sourceUrl?: string | null } | null} [consent]
+ * @returns {{ import_consented_at?: string, import_source_url?: string }}
+ */
+export function importConsentFields(consent = readPendingImport()) {
+  if (!consent?.consentedAt) return {};
+  /** @type {{ import_consented_at: string, import_source_url?: string }} */
+  const fields = { import_consented_at: consent.consentedAt };
+  if (consent.sourceUrl) fields.import_source_url = consent.sourceUrl;
+  return fields;
+}
+
 export function clearPendingImport() {
   try {
     localStorage.removeItem(PENDING_KEY);

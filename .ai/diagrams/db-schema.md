@@ -115,6 +115,8 @@ erDiagram
         string declaration_version "nullable — MEH-759, VARCHAR(10); declaration text version (e.g. 2026-06-v1)"
         timestamp farmer_declared_at "nullable — MEH-2923, TIMESTAMPTZ; grower declaration, separate from declared_at"
         string farmer_declaration_version "nullable — MEH-2923, VARCHAR(10); grower wording version (constants.FARMER_DECLARATION_VERSION)"
+        timestamp import_consented_at "nullable — MEH-3457, TIMESTAMPTZ; signup import ownership box ticked"
+        string import_source_url "nullable — MEH-3457, VARCHAR(500); the site the owner imported from"
         timestamp verified_at "nullable — MEH-762, tz-aware; admin tier-1 document-check timestamp (public at date granularity)"
         string verification_doc_type "nullable — MEH-762, VARCHAR(20); license|exemption|cosmetics (S12 badge source)"
         date license_expires_at "nullable — MEH-2072, DATE not TIMESTAMP (a licence is valid through a calendar day; compared against israel_today()); admin-only (ProducerAdminOut), never owner-writable; NULL = not captured yet, NEVER no-expiry; feeds GET /admin/license-expiry-reminders (30d window), no enforcement"
