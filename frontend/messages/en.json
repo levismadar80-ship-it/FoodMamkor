@@ -5782,6 +5782,45 @@
       "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
       "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
+    },
+    "compare": {
+      "eyebrow": "Already on Instagram?",
+      "heading": "An Instagram page or a WhatsApp group, next to a page on Mehamakor",
+      "col_social": "Instagram or WhatsApp",
+      "col_page": "A page on Mehamakor",
+      "rows": {
+        "seen": {
+          "topic": "Who finds you",
+          "social": "People who already follow you or are in the group",
+          "page": "Also people looking for food near them, on the map and in site search"
+        },
+        "prices": {
+          "topic": "Products and prices",
+          "social": "In posts and stories that disappear after a day",
+          "page": "A product list with prices, always in one place"
+        },
+        "hours": {
+          "topic": "Hours and address",
+          "social": "Customers ask you in a message",
+          "page": "Hours, address and delivery areas are on the page"
+        },
+        "orders": {
+          "topic": "Orders",
+          "social": "In private messages, one after another",
+          "page": "If you like, an order form with pickup and delivery times, and every order in your dashboard"
+        },
+        "reviews": {
+          "topic": "Reviews",
+          "social": "Comments scattered between posts",
+          "page": "Customer reviews, together on your page"
+        },
+        "open": {
+          "topic": "Who can see it",
+          "social": "They need to follow you or join the group",
+          "page": "Anyone can open the page, no app and no sign-up"
+        }
+      },
+      "note": "You don't have to choose: the button on your page goes straight to your WhatsApp."
     }
   },
   "about_business": {
