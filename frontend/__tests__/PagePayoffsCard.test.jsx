@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import PagePayoffsCard from "@/components/producer/PagePayoffsCard";
 
 // MEH-4617 — hidden with nothing missing; one row per known item with its own
@@ -18,15 +18,15 @@ vi.mock("@/i18n/navigation", () => ({
 
 describe("PagePayoffsCard", () => {
   it("renders nothing when the page is missing nothing (or the payload is junk)", () => {
-    expect(render(<PagePayoffsCard payoffs={[]} />).container.firstChild).toBeNull();
-    expect(render(<PagePayoffsCard payoffs="nope" />).container.firstChild).toBeNull();
-    expect(render(<PagePayoffsCard />).container.firstChild).toBeNull();
+    expect(render(<PagePayoffsCard payoffs={[]} />).container).toBeEmptyDOMElement();
+    expect(render(<PagePayoffsCard payoffs="nope" />).container).toBeEmptyDOMElement();
+    expect(render(<PagePayoffsCard />).container).toBeEmptyDOMElement();
   });
 
   it("one item, no numbers: the item and its link, no rate, no footnote", () => {
     render(<PagePayoffsCard payoffs={[{ key: "owner_photo", with_per_100: null, without_per_100: null }]} />);
     const row = screen.getByTestId("insights-page-payoff-owner_photo");
-    expect(row.querySelector("a")?.getAttribute("href")).toBe("/producer/dashboard/edit#owner-story");
+    expect(within(row).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/edit#owner-story");
     expect(screen.queryByTestId("insights-page-payoff-owner_photo-rate")).toBeNull();
     expect(screen.queryByText(/footnote/)).toBeNull();
   });

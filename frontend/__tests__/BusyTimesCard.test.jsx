@@ -14,10 +14,10 @@ const days = (views, contacts = [0, 0, 0, 0, 0, 0, 0]) =>
 
 describe("BusyTimesCard", () => {
   it("renders nothing on null, junk, or fewer than seven days", () => {
-    expect(render(<BusyTimesCard busy={null} />).container.firstChild).toBeNull();
-    expect(render(<BusyTimesCard busy="x" />).container.firstChild).toBeNull();
+    expect(render(<BusyTimesCard busy={null} />).container).toBeEmptyDOMElement();
+    expect(render(<BusyTimesCard busy="x" />).container).toBeEmptyDOMElement();
     const short = { days: days([1, 2]), top_weekday: 1, top_from_hour: 8, top_to_hour: 11 };
-    expect(render(<BusyTimesCard busy={short} />).container.firstChild).toBeNull();
+    expect(render(<BusyTimesCard busy={short} />).container).toBeEmptyDOMElement();
   });
 
   it("seven days, the top line with the hours, no contacts row when none", () => {
