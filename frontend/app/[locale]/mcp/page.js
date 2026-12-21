@@ -156,6 +156,9 @@ const SECTIONS = [
             cursor: tr.rich("install.cursor", { ui: ltrLabel }),
             vscode: tr.rich("install.vscode", { ui: ltrLabel }),
             note: tr("install.note"),
+            claude: tr.rich("install.claude", { ui: ltrLabel }),
+            chatgpt: tr.rich("install.chatgpt", { ui: ltrLabel }),
+            chatNote: tr("install.chat_note"),
             newWindow,
           }}
         />

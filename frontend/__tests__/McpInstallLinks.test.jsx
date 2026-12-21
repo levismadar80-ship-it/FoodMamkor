@@ -12,11 +12,17 @@
  * scheme, a config that wraps the name (Cursor wants the server object only),
  * a missing `type` (VS Code needs it) or a raw custom scheme on the page goes red.
  */
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import InstallLinks, { SERVER_NAME, cursorInstallHref, vscodeInstallHref } from "@/components/mcp/InstallLinks";
+import InstallLinks, {
+  SERVER_NAME,
+  cursorInstallHref,
+  vscodeInstallHref,
+  CLAUDE_CONNECTORS_URL,
+  CHATGPT_CONNECTORS_URL,
+} from "@/components/mcp/InstallLinks";
 
 const URL_ = "https://mehamakor.co.il/api/mcp";
 
@@ -49,8 +55,13 @@ describe("InstallLinks", () => {
     cursor: copy.cursor.replaceAll(/<\/?ui>/g, ""),
     vscode: copy.vscode.replaceAll(/<\/?ui>/g, ""),
     note: copy.note,
+    claude: copy.claude.replaceAll(/<\/?ui>/g, ""),
+    chatgpt: copy.chatgpt.replaceAll(/<\/?ui>/g, ""),
+    chatNote: copy.chat_note,
     newWindow: he.a11y.new_window,
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it("renders one link per editor, pointing at the given server", () => {
     render(<InstallLinks url={URL_} labels={labels(he.mcp_docs.install)} />);
@@ -73,8 +84,34 @@ describe("InstallLinks", () => {
     ["he", he.mcp_docs.install],
     ["en", en.mcp_docs.install],
   ])("%s has every label, and names each editor", (_locale, copy) => {
-    expect(Object.keys(copy).toSorted()).toEqual(["cursor", "note", "title", "vscode"]);
+    expect(Object.keys(copy).toSorted()).toEqual(["chat_note", "chatgpt", "claude", "cursor", "note", "title", "vscode"]);
+    expect(copy.claude).toContain("<ui>Claude</ui>");
+    expect(copy.chatgpt).toContain("<ui>ChatGPT</ui>");
     expect(copy.cursor).toContain("<ui>Cursor</ui>");
     expect(copy.vscode).toContain("<ui>VS Code</ui>");
+  });
+
+  // MEH-3200 (Sapir 21/12): Claude and ChatGPT publish no install link, so
+  // their buttons copy the address and open the connectors screen.
+  it.each([
+    ["mcp-open-claude", CLAUDE_CONNECTORS_URL, "פתיחה ב-Claude"],
+    ["mcp-open-chatgpt", CHATGPT_CONNECTORS_URL, "פתיחה ב-ChatGPT"],
+  ])("%s opens the connectors screen in a new tab and copies the address", (testId, href, name) => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { ...globalThis.navigator, clipboard: { writeText } });
+    render(<InstallLinks url={URL_} labels={labels(he.mcp_docs.install)} />);
+    const link = screen.getByTestId(testId);
+    expect(link).toHaveAttribute("href", href);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAccessibleName(`${name}, ${he.a11y.new_window}`);
+    fireEvent.click(link);
+    expect(writeText).toHaveBeenCalledWith(URL_);
+    expect(screen.getByTestId("mcp-install")).toHaveTextContent(he.mcp_docs.install.chat_note);
+  });
+
+  it("still opens the screen when the copy is refused", () => {
+    vi.stubGlobal("navigator", { ...globalThis.navigator, clipboard: { writeText: () => Promise.reject(new Error("denied")) } });
+    render(<InstallLinks url={URL_} labels={labels(he.mcp_docs.install)} />);
+    expect(() => fireEvent.click(screen.getByTestId("mcp-open-claude"))).not.toThrow();
   });
 });

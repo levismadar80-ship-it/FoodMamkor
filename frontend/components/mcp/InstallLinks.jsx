@@ -21,7 +21,13 @@
  *             in the docs' HTTPS redirect `https://vscode.dev/redirect?url=…`
  *             (a page can't tell whether VS Code is installed; the redirect
  *             page says what to do when it isn't).
- *           Claude and ChatGPT publish no such link; they keep the pasted URL.
+ *           Claude and ChatGPT publish no such link (checked 21/12/2026:
+ *           claude.com/docs/connectors/custom/add-unlisted, OpenAI's
+ *           «developer mode» guide): a server is added only on their own
+ *           connectors screen, by pasting its address. So their buttons copy
+ *           the address and open that screen (Sapir 21/12, «להוסיף»):
+ *           - Claude: https://claude.ai/customize/connectors («Add custom connector»)
+ *           - ChatGPT: https://chatgpt.com/plugins («Add custom MCP server»)
  * Does NOT: hold the address (app/[locale]/mcp/page.js passes it) or the words
  *           (the page passes them, from `mcp_docs.install`).
  * Related:  app/[locale]/mcp/page.js (the one caller), components/mcp/ServerUrl.jsx,
@@ -52,10 +58,29 @@ export function vscodeInstallHref(name, url) {
   return `https://vscode.dev/redirect?url=${encodeURIComponent(link)}`;
 }
 
+/** The connectors screens a pasted address goes into (see the header). */
+export const CLAUDE_CONNECTORS_URL = "https://claude.ai/customize/connectors";
+export const CHATGPT_CONNECTORS_URL = "https://chatgpt.com/plugins";
+
+/**
+ * Copy the address on the way out. The link still opens its screen when the
+ * copy is refused (no clipboard permission, an old browser): the address is
+ * on the page right above, so a failed copy never blocks the click.
+ * @param {string} url
+ */
+export function copyOnOpen(url) {
+  try {
+    const p = globalThis.navigator?.clipboard?.writeText(url);
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch {
+    // ignore: see above
+  }
+}
+
 /**
  * @param {{
  *   url: string,
- *   labels: { title: import("react").ReactNode, cursor: import("react").ReactNode, vscode: import("react").ReactNode, note: import("react").ReactNode, newWindow: string },
+ *   labels: { title: import("react").ReactNode, cursor: import("react").ReactNode, vscode: import("react").ReactNode, note: import("react").ReactNode, claude: import("react").ReactNode, chatgpt: import("react").ReactNode, chatNote: import("react").ReactNode, newWindow: string },
  *   className?: string,
  * }} props
  */
@@ -81,6 +106,18 @@ export default function InstallLinks({ url, labels, className = "" }) {
         </ExternalLink>
       </div>
       <p className="mt-2 text-sm text-fg-muted">{labels.note}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {[
+          { href: CLAUDE_CONNECTORS_URL, label: labels.claude, testId: "mcp-open-claude" },
+          { href: CHATGPT_CONNECTORS_URL, label: labels.chatgpt, testId: "mcp-open-chatgpt" },
+        ].map((b) => (
+          <ExternalLink key={b.testId} href={b.href} newTab className={look} data-testid={b.testId} onClick={() => copyOnOpen(url)}>
+            {b.label}
+            <span className="sr-only">, {labels.newWindow}</span>
+          </ExternalLink>
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-fg-muted">{labels.chatNote}</p>
     </div>
   );
 }
