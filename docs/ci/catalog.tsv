@@ -1,5 +1,5 @@
 file	layer	checks	on_red	blocks_merge	state
-pr-checks.yml	שער מיזוג	כל הבדיקות של הקוד ב-PR: build, pytest, vitest, ruff, mypy, knip, tsc, guards של הריפו, pip-audit. מסוכמות ב-«CI gate».	ה-thread שפתח את ה-PR	כן (CI gate, ב-staging וב-main)	active
+pr-checks.yml	שער מיזוג	כל הבדיקות של הקוד ב-PR: build, pytest, vitest, ruff, mypy, knip, tsc, guards של הריפו, pip-audit, npm audit. מסוכמות ב-«CI gate».	ה-thread שפתח את ה-PR	כן (CI gate, ב-staging וב-main)	active
 deploy.yml	שער מיזוג	ב-PR: בדיקת חוזה ה-API ומוכנות הפריסה, מסוכמת ב-«Deploy gate». אחרי מיזוג: פריסה מחדש של ה-backend ב-Railway.	ה-thread שפתח את ה-PR; אחרי מיזוג, קפטן המיזוג	כן (Deploy gate, ב-staging וב-main)	active
 staging-health.yml	שער מיזוג	האם staging אדום לפי ריצת ה-E2E האחרונה שבאמת רצה (כלל 41). מפרסם status על כל PR.	קפטן המיזוג	כן (Staging health, ב-staging)	active
 e2e.yml	בדיקה ב-PR	כל בדיקות Playwright בדפדפן: ב-PR עם תווית run-e2e או שינוי בקוד, בכל push ל-staging, ובלילה (Chromium + WebKit). ב-PR גם תקציב Lighthouse על הבנייה של ה-PR, אזהרה בלבד.	ה-thread שפתח את ה-PR; ריצת לילה אדומה, ה-thread של בדיקות לא יציבות	לא ישירות: «E2E gate» לא ב-ruleset, נאכף ע״י כללים 39–41 וע״י Staging health	active
