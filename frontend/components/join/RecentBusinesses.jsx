@@ -25,6 +25,8 @@ import { producerPath } from "@/lib/producer-path";
  */
 
 export const RECENT_MAX = 6;
+// Fewer than 3 logos under a plural «בתי עסק» heading reads as an empty shop (cold read 21/12).
+export const RECENT_MIN = 3;
 // Read more than shown: some newest businesses have no logo yet.
 const FETCH_LIMIT = 24;
 const LOGO_PX = 112;
@@ -58,8 +60,8 @@ async function fetchRecent() {
 
 export default async function RecentBusinesses() {
   const recent = await fetchRecent();
-  // 0 businesses (or the API is down): no heading over an empty row.
-  if (recent.length === 0) return null;
+  // Under 3 businesses (or the API is down): no heading over a near-empty row.
+  if (recent.length < RECENT_MIN) return null;
   const t = await getTranslations("join");
   return (
     <section className="mb-14 sm:mb-20 text-center" data-testid="join-recent" aria-labelledby="join-recent-heading">

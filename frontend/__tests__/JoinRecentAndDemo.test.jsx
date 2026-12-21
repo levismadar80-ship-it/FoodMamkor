@@ -59,15 +59,21 @@ describe("MEH-4619 · pickRecent", () => {
 
 describe("MEH-4619 · RecentBusinesses on /join", () => {
   it("asks the public list for the newest businesses", async () => {
-    fetchMock.mockResolvedValue(ok([row(1)]));
+    fetchMock.mockResolvedValue(ok([row(1), row(2), row(3)]));
     render(await RecentBusinesses());
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/producers\?sort=newest&limit=\d+$/);
   });
-  it("1 business: one link to its live page", async () => {
+  it("1 or 2 businesses: no strip, a plural heading over one logo reads empty", async () => {
     fetchMock.mockResolvedValue(ok([row(7)]));
+    expect(await RecentBusinesses()).toBeNull();
+    fetchMock.mockResolvedValue(ok([row(7), row(8)]));
+    expect(await RecentBusinesses()).toBeNull();
+  });
+  it("3 businesses: one link each to its live page", async () => {
+    fetchMock.mockResolvedValue(ok([row(7), row(8), row(9)]));
     render(await RecentBusinesses());
     const items = screen.getAllByTestId("join-recent-item");
-    expect(items).toHaveLength(1);
+    expect(items).toHaveLength(3);
     expect(items[0].getAttribute("href")).toBe("/biz-7");
     expect(items[0].textContent).toContain("עסק 7");
   });
