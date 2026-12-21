@@ -49,7 +49,7 @@
 | 25 | `producer_locations` | Physical presence points of a producer — branch / pickup / market_stand (a business can have many; e.g. 10 pickup points). Multi-location model (epic MEH-1388) | `ProducerLocation` |
 | 26 | `producer_offers` | ONE owner-declared, typed, expiring offer per business — free delivery / gift / first-order / pickup discount, with an optional non-monetary threshold. At most one row ACTIVE at a time (unique partial index); superseded rows persist as history (MEH-1823) | `ProducerOffer` |
 | 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). Nothing sends until an admin approves; the hourly job sends only to rows with a proven `consent_version`, prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
-| 28 | `agent_usage_daily` | Refs MEH-2109 (07/12/2026): how often AI assistants call the MCP servers. One count per Israel day × server × assistant family (`kind='client'`, one per POST) or tool (`kind='tool'`). Counts only; bounded by fixed names; read by the admin analytics card «סוכני AI באתר» | `AgentUsageDaily` |
+| 28 | `agent_usage_daily` | Refs MEH-2109 (07/12/2026): how often AI assistants call the MCP servers. One count per Israel day × server × assistant family (`kind='client'`, one per POST) or tool (`kind='tool'`); since 12/12 also `kind='connect'` (each `initialize`, by family) and `kind='call'` (each `tools/call`, as `family:tool`). Counts only; bounded by fixed names; the admin analytics card «סוכני AI באתר» reads only `call` and `connect` | `AgentUsageDaily` |
 | 29 | `holiday_hours_reminders` | MEH-4568: the pre-holiday hours reminder. One row per business (the business id is the key); `season` is the holiday season last asked about, written when the email is claimed and sent, and when the owner answers on the signed link; `opted_out_at` stops future reminders | `HolidayHoursReminder` |
 | 30 | `producer_agent_daily` | MEH-4610: how often AI assistants showed a business in the MCP search results (`kind='shown'`) or opened its card with `get_business` (`kind='opened'`). One count per business × Israel day × kind × assistant family; scripts, inspectors and readiness scanners not counted. Counts only; standard `created_at` / `updated_at`; rows go with the business (CASCADE); read by the owner's insights card «עוזרי AI הציגו אתכם» | `ProducerAgentDaily` |
 | 31 | `producer_search_terms_monthly` | MEH-4613: the site searches whose results showed a business (`shown`, reported by the browser), and how many visitors then opened it from that list (`clicked`) or contacted it (`contacted`). One row per business × Israel month × term; a term with a digit, «@» or «/» is never stored, a click never creates a term, bots and the owner's own visits are not counted. Standard `created_at` / `updated_at`; rows go with the business (CASCADE); read by the owner's insights card «מה חיפשו כשמצאו אתכם», a term searched fewer than 5 times shown without numbers | `ProducerSearchTermMonthly` |
@@ -287,6 +287,15 @@ in `backend/init_db.sql` is for cold-start Railway deploys only.
 > `pk_<table>`, `fk_<table>_<columns>_<referred table>`, `uq_<table>_<columns>`. Error logs now
 > say e.g. `uq_users_email`, not `users_email_key`. CHECK constraints keep their hand-written names.
 
+> **Instants are aware UTC in code (MEH-4443 C3, code step, 15/12/2026; no migration).** Every
+> naive `timestamp` column is declared `UtcDateTime` (`backend/app/models/utc_datetime.py`): it
+> stores the same naive UTC text as before and reads back a timezone-aware UTC value.
+> `utc_now()` (`app/utils/clock.py`) is aware. Every app connection sets `timezone=UTC`
+> (`app/database.py`). The API now writes these fields with an offset
+> (`2026-12-15T17:30:00Z`), not as a bare `2026-12-15T17:30:00`. Where this file says a column
+> is "naive UTC", that is the column type, still true until the C3 migration turns the
+> columns into `timestamptz` a release later.
+
 ### Core
 
 ```sql
@@ -444,6 +453,7 @@ products       (id, producer_id FK, name, description,
                 contains_alcohol Boolean NOT NULL DEFAULT FALSE, -- MEH-3218
                 available_weekdays SmallInteger NULL,            -- MEH-3618: the days the product is made, bitmask Sun=1 … Sat=64; NULL = every day; CHECK 1..127 (products_available_weekdays_check). Migration d6a8b0c2e4f5
                 daily_limit SmallInteger NULL,                   -- daily stock (27/11/2026): how many units can be ordered for one pickup day, summed over the product's variants; NULL = no limit; CHECK 1..999 (products_daily_limit_check). Migration c6e2a4f8b1d9
+                ships Boolean NOT NULL DEFAULT false,            -- MEH-4293: can go in a «משלוח לכל הארץ» parcel. Migration e5c1a7f3b9d4
                 lead_days SmallInteger NULL,                     -- MEH-3932: how many days ahead it must be ordered — the pickup's Israel day is at least today + lead_days; NULL = no product rule; CHECK 1..30 (products_lead_days_check; 1..7 until MEH-4012). Migrations e3b7d1f5a9c2, f4b8d2a6c1e9
                 allergens Text[] NULL,                           -- MEH-2662: owner-declared codes from app/allergens.py (15-item closed list since MEH-3439: EU 14 + fava_beans «פול», canonical order, unknown → 422); NULL = not filled, never "none"      -- MEH-1934: 6th dietary axis ("דל פחמימות"). Partial index idx_products_dietary on (producer_id) WHERE any flag TRUE — predicate extended with is_vegetarian in MEH-1438 and with both MEH-1934 flags in revision a2f7d4c8e153 (a product marked only low-carb would otherwise fall outside the index)
                 may_contain Text[] NULL,                         -- MEH-3439: «עלול להכיל» (cross-contact), same closed list; a code in allergens is dropped from it («מכיל» wins, drop_contained); NULL = not filled. Migration f1a7c3e9b2d5
@@ -988,8 +998,8 @@ search_queries (
 -- kind × name. Counts only, no per-request or per-person column. Written by
 -- services/agent_usage.py (batched flush), read by the admin analytics card.
 agent_usage_daily (
-  day date, server varchar(40), kind varchar(10),   -- kind: client|tool
-  name varchar(60),                                  -- client family from a fixed list, or a registered tool name
+  day date, server varchar(40), kind varchar(10),   -- kind: client|tool|connect|call (connect/call since 12/12)
+  name varchar(60),                                  -- family from a fixed list, a registered tool name, or 'family:tool' (call)
   calls integer NOT NULL DEFAULT 0,
   PRIMARY KEY (day, server, kind, name)
 )
@@ -1111,7 +1121,7 @@ producer_order_settings (producer_id uuid PK FK→producers CASCADE,
                         created_at, updated_at)                       -- MEH-3218
 product_orders         (id uuid PK, producer_id uuid FK→producers CASCADE,
                         user_id uuid FK→users SET NULL nullable,
-                        customer_name, customer_phone, fulfilment pickup|delivery,
+                        customer_name, customer_phone, fulfilment pickup|delivery|shipping (MEH-4293),
                         delivery_address, slot_start, slot_end, note,
                         estimated_total_agorot int, final_total_agorot int nullable,
                         delivery_fee_agorot int default 0, status, payment_status,
@@ -1173,7 +1183,7 @@ product_variants       (id uuid PK, product_id uuid FK→products CASCADE,
                         INDEX (product_id))                           -- MEH-3617
 product_order_repeats  (id uuid PK, producer_id uuid FK→producers CASCADE,
                         user_id uuid FK→users SET NULL nullable, customer_name, customer_phone,
-                        fulfilment pickup|delivery, delivery_city, delivery_address, note,
+                        fulfilment pickup|delivery (a parcel never repeats, MEH-4293), delivery_city, delivery_address, note,
                         items jsonb [{product_id, variant_id, qty}], last_slot_start,
                         skipped_in_row smallint default 0, state active|stopped,
                         stopped_by customer|business|system nullable, stopped_at, created_at;
@@ -2791,7 +2801,7 @@ GET    /admin/pages/{slug}                     admin
 PUT    /admin/pages/{slug}                     admin
 
 # Analytics + settings + dashboard
-GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20. Refs MEH-2109 (07/12): + agent_usage {days, requests, active_days, clients:[{name,count}], tools:[{name,count}]}, from `agent_usage_daily`, last 30 Israel days
+GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20. Refs MEH-2109 (07/12): + agent_usage, from `agent_usage_daily`, last 30 Israel days. Since 12/12: {days, since (first counted day when inside the window, else null), questions, connections, active_days, assistants:[{name,count}], tools:[{name,count}], left_out:{ours, other}} — questions = tool calls by AI assistants (Claude, ChatGPT, Perplexity, Gemini, Cursor, Copilot); ours = any call to the admin server (the uptime monitor and our journey are not counted at all, MEH-4593) Refs MEH-2109 (20/12): + site_orders {days, total, businesses, handed, open, not_done, via_ai} — orders with source "site" created in the last 30 days, to any business but a seeded test one (a business paused since still counts), by current status (handed; pending/confirmed/change_proposed/ready; declined/cancelled/expired/no_show), via_ai = via_app set
 GET    /admin/analytics/liquidity              admin — MEH-4553: per live business {id, name, slug, city, has_owner, views, views_prev, contacts, contacts_prev} (last 7 days vs the 7 before; contacts = WhatsApp + other channels; same counting as producer_insights), fewest contacts first; + totals {businesses, views, contacts, contacts_prev, no_contacts, no_owner}
 GET    /admin/settings                         admin
 PUT    /admin/settings                         admin
@@ -3993,3 +4003,5 @@ environment: [DEPLOYMENT.md](./DEPLOYMENT.md) §1.
 >
 > **MEH-4463 upgrades (2026-12-15):** no migration. `ProducerOwnerOut` and the dismiss answer gain `customer_questions_asked: list[str]`: every question asked of a business like this one, answered or not, minus the dismissed ones, same order (`kosher`, `allergens`, `prices`, `delivery_fee`, `payment`, `ingredients`, `storage`; the two filter questions now come first). `producers.kashrut_none_declared_at` (MEH-4476) now answers `kosher`. `ProducerOwnerOut` exposes `dismissed_hints`.
 > **MEH-4476 (2026-12-08) — «בלי תעודת כשרות»:** `PUT /producers/me/kashrut-none` `{declared: StrictBool}` → `{no_kashrut_certificate}` (owner only, 30/hour). Writes `producers.kashrut_none_declared_at` (first date kept), not while a certificate is current. Cleared by a certificate approval (`kashrut_grant.apply_badge`), a new kashrut request, an owner detach, and a draft merge onto a certified page. Never a tag on the page. Public outputs carry only the derived `no_kashrut_certificate`; MCP `search_businesses` takes `no_kashrut_certificate` and returns `kashrut_certificate` yes / no / unknown, and `kosher_certificates` now lists current certificates only.
+
+> **MEH-4293 stage 0 (14/12/2026) — «משלוח לכל הארץ», a parcel by post or courier:** migration `e5c1a7f3b9d4`, expand-only. `producer_order_settings` gains `shipping_enabled` (bool, default false), `shipping_fee_agorot` (nullable, >= 0, 0 = free), `shipping_free_above_agorot` (nullable, > 0) and `shipping_transit_days` (nullable, 1..14); `products` gains `ships` (bool, default false); the `product_orders.fulfilment` CHECK gains `shipping` (windows stay pickup · delivery, `WINDOW_FULFILMENTS`). `PUT /producers/me/order-settings` takes the four as optional fields (omitted = keep; `shipping_enabled` without a fee → 422 «כדי לשלוח לכל הארץ צריך לכתוב כמה עולה המשלוח. משלוח חינם הוא 0.»); `PUT /producers/me/products/{id}/ordering` and `PATCH /producers/me/products/ordering` take `ships` (forced false on a product with alcohol). `GET /producers/{id}/order-menu` carries `shipping` (`{fee_agorot, free_above_agorot, transit_days}`, or null when the business does not ship), each product's `ships`, and dispatch-day slots with `fulfilment=shipping`: Sunday to Thursday, 08:00–20:00 Israel, under the business's lead time, horizon, closed dates, vacation and Shabbat rules, no alcohol (`services/product_order_shipping.py`). The buyer picks a day, not an hour. `POST /product-orders` and `/product-orders/quote` with `fulfilment=shipping` need a city and address (422), refuse weekly repeat (422 «משלוח לכל הארץ אי אפשר להזמין כל שבוע»), refuse a product not marked `ships` or with alcohol (409 «יש בהזמנה מוצר שבית העסק לא שולח בדואר או בשליח…») and a business that does not ship (409; a create whose slot list has no shipping day answers the slot-gone 409 first); the fee is `shipping_fee_agorot`, 0 from `shipping_free_above_agorot`, stored in `delivery_fee_agorot`. A parcel is never `time_coordinated`, has no «לא הגיעו» (409 `order_no_show_shipping`), its answer-by is the end of the dispatch day, it does not share the per-hour pickup cap, skips «מוכנה» (confirmed → handed, as a delivery) and gets no «מחר» reminder; messages say «משלוח לכל הארץ» and «(יום יציאת החבילה)». No courier API: the business sends it her own way. Test: `tests/test_meh4293_shipping.py`.

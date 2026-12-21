@@ -109,12 +109,12 @@ describe("ShareSiteActions", () => {
   });
 });
 
-describe("/recommend carries «ספרו עלינו»", () => {
+describe("/recommend carries «שתפו את מהמקור»", () => {
   it("under the form: heading, intro, full layout", () => {
     render(<RecommendClient />);
     const section = screen.getByTestId("recommend-share");
     expect(section.id).toBe("share");
-    expect(section).toHaveTextContent("ספרו עלינו");
+    expect(section).toHaveTextContent("שתפו את מהמקור");
     expect(section.querySelector('[data-testid="share-copy"]')).not.toBeNull();
     expect(screen.getByTestId("recommend-form")).toBeInTheDocument();
     noWhatsApp(section);
@@ -161,9 +161,9 @@ describe("/share", () => {
 });
 
 describe("Footer", () => {
-  it("the «ספרו עלינו» link points at /recommend#share", () => {
+  it("the «שתפו את מהמקור» link points at /recommend#share", () => {
     render(<Footer />);
-    const link = [...document.querySelectorAll("a")].find((a) => a.textContent === "ספרו עלינו");
+    const link = [...document.querySelectorAll("a")].find((a) => a.textContent === "שתפו את מהמקור");
     expect(link?.getAttribute("href")).toBe("/recommend#share");
   });
 
@@ -173,7 +173,7 @@ describe("Footer", () => {
     fireEvent.change(document.getElementById("footer-newsletter-email"), { target: { value: "a@example.com" } });
     fireEvent.submit(document.getElementById("footer-newsletter-email").closest("form"));
     const box = await screen.findByTestId("newsletter-share");
-    expect(box).toHaveTextContent("ספרו עלינו");
+    expect(box).toHaveTextContent("שתפו את מהמקור");
     expect(box.querySelector('[data-testid="share-native"]')).toHaveTextContent(SHARE);
     expect(box.querySelector('[data-testid="share-copy"]')).toBeNull();
     noWhatsApp(box);

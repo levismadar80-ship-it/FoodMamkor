@@ -9,7 +9,7 @@ Purpose:  A capture is evidence only when it is checked (review on #6820,
           asked route (a 404, a login redirect or a failed load does not
           count), no dynamic page left without a real URL, and no two shots in
           one file. .github/workflows/pr-screenshots.yml posts the verdict as
-          the commit status `PR screenshots` (not a queue condition yet).
+          the commit status `PR screenshots` (a queue condition since MEH-3816 follow-up).
 Input:    argv[1] = the capture folder. A folder with no pages.txt means the
           diff had no UI file (the capture script exits without writing).
 Output:   one line, `success|<description>` or `failure|<description>`.
