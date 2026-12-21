@@ -3836,7 +3836,7 @@
       "empty": "No group buys",
       "until": "until {date}",
       "change_status": "Change status:",
-      "joined": "{count, plural, one {# participant} other {# participants}} of {min} needed",
+      "joined": "{count, plural, one {# participant} other {# participants}}{min, plural, =0 {} other { of # needed}}",
       "view_page": "View page →"
     },
     "billing": {

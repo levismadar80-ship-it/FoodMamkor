@@ -27,6 +27,7 @@ import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -61,7 +62,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
     <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-posts">
       {/* Design sweep 21/12: the front-page heading size (32px) sat beside
           the 18px headings of every other panel on this admin screen. */}
-      <h2 className="font-semibold text-lg mb-2 text-primary">{tPublic("heading")}</h2>
+      <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{tPublic("heading")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
 
       {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}

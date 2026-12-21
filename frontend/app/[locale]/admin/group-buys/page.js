@@ -144,8 +144,9 @@ export default function AdminGroupBuysPage() {
                   <span className="text-fg-muted">|</span>
                   <span className="text-fg-muted">
                     {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
-                        minimum of 0 made the percent meaningless. */}
-                    {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants })}
+                        minimum of 0 made the percent meaningless; with no minimum the
+                        «of N needed» part is left out. */}
+                    {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants || 0 })}
                   </span>
                   <span className="text-fg-muted">|</span>
                   <span className="text-fg-muted text-xs">
