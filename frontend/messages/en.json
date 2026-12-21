@@ -5797,12 +5797,12 @@
         "prices": {
           "topic": "Where customers see what you sell and for how much",
           "social": "In posts and stories that disappear after a day",
-          "page": "A product list with prices, always in one place"
+          "page": "What you offer, with prices, always in one place"
         },
         "hours": {
           "topic": "When you're open and where",
           "social": "Customers ask you in a message",
-          "page": "Hours, address and delivery areas are on the page"
+          "page": "Hours, area and delivery areas are on the page"
         },
         "orders": {
           "topic": "How customers order",
