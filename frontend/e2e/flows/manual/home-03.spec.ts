@@ -749,17 +749,19 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const options = dropdown.getByRole("option");
     await expect(options).toHaveCount(3, FIRST_PAINT);
     await expect(heroSearch(page)).not.toHaveAttribute("aria-activedescendant");
-    const first = await options.nth(0).getAttribute("id");
-    const second = await options.nth(1).getAttribute("id");
-    expect(first).toBeTruthy();
-    expect(second).toBeTruthy();
-    expect(second).not.toBe(first);
+    const expectActive = async (index: number) => {
+      const option = options.nth(index);
+      await expect(option).toHaveAttribute("aria-selected", "true");
+      await expect(option).toHaveAttribute("id", /.+/);
+      const id = await option.getAttribute("id");
+      await expect(heroSearch(page)).toHaveAttribute("aria-activedescendant", id!);
+    };
     await heroSearch(page).press("ArrowDown");
-    await expect(heroSearch(page)).toHaveAttribute("aria-activedescendant", first!);
+    await expectActive(0);
     await heroSearch(page).press("ArrowDown");
-    await expect(heroSearch(page)).toHaveAttribute("aria-activedescendant", second!);
+    await expectActive(1);
     await heroSearch(page).press("ArrowUp");
-    await expect(heroSearch(page)).toHaveAttribute("aria-activedescendant", first!);
+    await expectActive(0);
     await heroSearch(page).press("Enter");
     await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
   });

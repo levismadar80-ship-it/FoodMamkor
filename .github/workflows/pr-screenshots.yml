@@ -338,8 +338,13 @@ jobs:
             desc="visual reviewer execution failed"
             if [ -f "$RUNNER_TEMP/claude-execution-output.json" ]; then
               reason=$(jq -rs '
-                [.. | objects | select(.type == "result" and .is_error == true) | (.result, .status, .status_code, .error) | select(. != null) | tostring] | join(" ") |
-                if test("rate.limit|usage.limit|spend(ing)?.limit|quota|too many requests|429"; "i") then "usage limit"
+                [.[] | arrays | .[] | objects |
+                  select((.type == "result" and .is_error == true) or
+                         (.type == "assistant" and (.error or .isApiErrorMessage)) or
+                         (.type == "system" and .subtype == "api_retry")) |
+                  (.result, .errors, .status, .status_code, .error, .api_error_status, .error_status, .message) |
+                  select(. != null) | tostring] | join(" ") |
+                if test("rate.limit|usage.limit|spend(ing)?.limit|quota|too many requests|429|hit your limit|out of extra usage"; "i") then "usage limit"
                 elif test("authentication|unauthorized|invalid.*token|login|401"; "i") then "authentication"
                 elif test("model.*(unavailable|not found|not exist|access|invalid)"; "i") then "model unavailable"
                 elif test("overloaded|temporarily unavailable"; "i") then "service unavailable"
