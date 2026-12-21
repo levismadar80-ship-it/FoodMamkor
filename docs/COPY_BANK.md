@@ -955,21 +955,21 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 
 English twins land in `en.json` in the same PR (parity guard, MEH-978/840).
 
-## Section 10 — /share "ספרו עלינו" (MEH-1160)
+## Section 10 — /share "שתפו את מהמקור" (MEH-1160)
 
 > **Source:** MEH-1160 in-ticket Hebrew copy draft (dispatched 13/07/2026), shipped as drafted — no rewording needed. Share only, zero donation/payment copy (MEH-1159 track is separate). All keys under `share_page.*` + `seo.share.*` (he + en twins, MEH-978/840). Voice per ADR-024: functional UI = gender-neutral plural; intro narrative = brand-we.
 
 | Field | Value |
 |---|---|
-| **H1** | `ספרו עלינו` |
+| **H1** | `שתפו את מהמקור` |
 | **Intro** | `מהמקור גדל מפה לאוזן. כל שיתוף עוזר לעוד קוראת לגלות בתי עסק שנבדקו אישית — ולעוד בעלת עסק למצוא את הבית שלה.` |
 | **WhatsApp** | `שתפו בוואטסאפ` |
 | **Copy** | `העתיקו קישור` · Toast: `הקישור הועתק` |
 | **Native** | `עוד דרכים לשתף` |
 | **Email** | `שתפו במייל` · Subject: `מכירים את מהמקור?` |
 | **Prefilled message (WA + email body)** | `הכירו את מהמקור, בתי עסק מקומיים לאוכל, כל אחד נבדק לפני שעלה. שווה הצצה: {url}` (MEH-4321, Sapir 05/12; was «כולם עברו היכרות אישית») — `{url}` = site root (`SITE_URL`). _MEH-1170: dropped "מגזין" (forbidden in UI surfaces) + "נבדקו אישית" over-claim → "עברו היכרות אישית" (ADR-022 / MEH-758 locked language)._ |
-| **Footer link** | `ספרו עלינו` (`share_page.footer_link`) |
-| **seo.share.title** | `ספרו עלינו` (MEH-2853: the brand comes from the layout template — was `ספרו עלינו — מהמקור`) |
+| **Footer link** | `שתפו את מהמקור` (`share_page.footer_link`) |
+| **seo.share.title** | `שתפו את מהמקור` (MEH-4124, was `ספרו עלינו`; MEH-2853: the brand comes from the layout template — was `ספרו עלינו — מהמקור`) |
 | **seo.share.description** | `עזרו לעוד אנשים לגלות בתי עסק מקומיים שנבדקו אישית — שתפו את מהמקור.` |
 | **Status** | ✅ MEH-1160 |
 
@@ -1268,7 +1268,7 @@ Each link shows only while its hub has at least one public item (`lib/use-hub-na
 |---|---|---|---|---|
 | 1 | `nav.footer.group_buys` (new) | — | `קבוצות רכישה` (en `Group buys`) | ✅ MEH-2858 PR |
 | 2 | `nav.footer.rescue` (new) | — | `סלי הפתעה` (en `Surprise bags`) | ✅ MEH-2858 PR |
-| 3 | `nav.footer.group_about_heading` (new, scope add 09/11) | — | `עלינו` (en `About us`) — third footer group: אודות · למה מקומי? · ספרו עלינו | ✅ MEH-2858 PR 2 |
+| 3 | `nav.footer.group_about_heading` (new, scope add 09/11) | — | `עלינו` (en `About us`) — third footer group: אודות · למה מקומי? · שתפו את מהמקור | ✅ MEH-2858 PR 2 |
 | 4 | `nav.footer.nav_discover` (removed) | `גלו עסקים` (en `Discover businesses`) → `/` | — (the brand-column logo links home) | ✅ MEH-2858 PR 2 |
 
 ### MEH-2837 PR 2 — «וואטסאפ» in Hebrew everywhere (approved by Sapir verbatim 08/11)
