@@ -36,7 +36,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-29 workflows · 27 פעילים · 2 כבויים ב-GitHub · 11 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
+30 workflows · 28 פעילים · 2 כבויים ב-GitHub · 12 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -47,6 +47,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `pr-checks.yml` | PR Checks | כל הבדיקות של הקוד ב-PR: build, pytest, vitest, ruff, mypy, knip, tsc, guards של הריפו, pip-audit, npm audit. מסוכמות ב-«CI gate». | ידני<br>PR → staging/main (opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited) | 21 | רק ריצת קוד | כן (CI gate, ב-staging וב-main) | ה-thread שפתח את ה-PR | פעיל |
 | `pr-screenshots.yml` | PR screenshots | ב-PR מוכן לבדיקה: מצלם את העמודים שהשתנו (טלפון 390 WebKit, מחשב 1280 Chromium) מהבנייה של ה-PR מול staging, מעלה ומקשר בתגובה, ומפרסם את הסטטוס «PR screenshots» (כללים 23, 38). גם השלמה ל-PR פתוח (התווית merge-queue או הרצה ידנית עם pr). | PR → staging (opened, synchronize, reopened, ready_for_review, labeled)<br>ידני | 1 | כן | לא עדיין (יהיה תנאי תור אחרי פיילוט) | ה-thread שפתח את ה-PR | פעיל |
 | `staging-health.yml` | Staging health | האם staging אדום לפי ריצת ה-E2E האחרונה שבאמת רצה (כלל 41). מפרסם status על כל PR. | PR → staging (opened, synchronize, reopened, labeled, unlabeled)<br>אחרי workflow אחר → staging (completed) אחרי E2E Tests | 1 | כן | כן (Staging health, ב-staging) | קפטן המיזוג | פעיל |
+| `workflow-lint.yml` | Workflow lint | ב-PR שמשנה workflow או action מקומי: actionlint ו-zizmor על הקבצים שהשתנו, ונכשל רק על ממצא שה-PR מוסיף (scripts/ci/workflow-lint.sh). תנאי בתור של Mergify רק כשה-PR נוגע ב-.github/workflows או .github/actions. | PR → staging/main רק כשקבצים מסוימים השתנו | 1 | כן | כן (תנאי תור ב-Mergify, רק ל-PR שנוגע ב-workflows) | ה-thread שפתח את ה-PR | פעיל |
 
 ### בדיקה ב-PR
 
