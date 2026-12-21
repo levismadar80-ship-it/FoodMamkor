@@ -42,7 +42,7 @@ export default async function JoinLiveDemo() {
       <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("demo.eyebrow")}</p>
       <SectionHeading className="text-center mb-3">{t("demo.heading")}</SectionHeading>
       <p className="text-text/85 leading-relaxed text-center max-w-xl mx-auto mb-6">{t("demo.body")}</p>
-      <div className="mx-auto w-48">
+      <div className="mx-auto w-full max-w-48">
         <SearchProductCard card={card} demo demoAddedText={t("demo.added")} />
       </div>
     </section>
