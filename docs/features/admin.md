@@ -67,7 +67,7 @@
 * `tests/test_admin_producer_delete_cascade.py` — **השומר** של מחיקת בית עסק (MEH-4224): תמונות בית העסק נשארות ב-Cloudinary, רק תמונת הבעלים נמחקת; `frontend/__tests__/AdminProducerDelete.test.jsx` — הדיאלוג (`frontend/app/[locale]/admin/producers/DeleteProducerDialog.jsx`): הכפתור נעול עד שמוקלד שם בית העסק.
 * `frontend/__tests__/CopyScreensFresh.test.js` — **השומר** של «טקסטים באתר»: הרשימה השמורה שווה לבנייה טרייה מהקוד; `frontend/__tests__/AdminCopyScreen.test.jsx` — המסך (0 / 1 / רבים × סגור / פתוח, סינון לפי מסך).
 * `tests/test_meh4310_leads_sync.py` — **השומר** של סנכרון הלידים: סוד חסר / קצר / שגוי, אין מייל ושם בעלים, מצבי קישור השיוך, מספר שאילתות קבוע.
-* `tests/test_meh3306_admin_audit_log.py` — **השומר** של יומן הפעולות; `frontend/__tests__/AdminAuditLogPage.test.jsx` — המסך (0 / 1 / עמוד מלא + דפדוף).
+* `tests/test_meh3306_admin_audit_log.py` — **השומר** של יומן הפעולות; `frontend/__tests__/AdminAuditLogPage.test.jsx` — המסך (0 / 1 / עמוד מלא + דפדוף). `tests/test_meh3816_admin_business_names.py` — שם בית העסק ביומן ובבקשות הקטגוריה (MEH-3816).
 * `tests/test_meh3375_block_impact.py` — **השומר** של אישור החסימה: הספירה שווה למה שהחסימה מבטלת; `frontend/__tests__/BlockUserConfirm.test.jsx` — החלון (בלי עסק / 0 / 1 / רבים / קריאה שנכשלה).
 * `tests/test_admin_product_image.py` — **השומר** של תמונת המוצר מהאדמין (403 לכל מי שאינה אדמין, אותן בדיקות קובץ, יומן); `frontend/__tests__/AdminProductImage.test.jsx` — הכפתור (0 / 1 / רבים × עם תמונה / בלי).
 * `tests/test_admin_product_organize.py` — **השומר** של קבוצות וסדר מהאדמין: 401/403 לכל מי שאינה אדמין, מוצר של עסק אחר → 404, סדר שכולל טיוטות; `tests/test_admin_product_import.py` — קבוצה בייבוא ותקרת 20 הקבוצות.
