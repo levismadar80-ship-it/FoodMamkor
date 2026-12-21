@@ -110,7 +110,7 @@ class TestInputOffsetIsNormalised:
             pickup_end=(start_utc + timedelta(hours=2))
             .replace(tzinfo=timezone.utc)
             .isoformat(),
-            cancel_until=(start_utc - timedelta(minutes=30)).isoformat() + "Z",
+            cancel_until=(start_utc - timedelta(minutes=30)).isoformat(),
         )
         resp = client.post(
             "/rescue/offers", json=body, headers=auth_header(shop["owner"])
