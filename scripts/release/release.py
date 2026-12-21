@@ -31,6 +31,7 @@ import json
 import re
 import subprocess
 import sys
+from pathlib import Path
 import tempfile
 
 REPO = "levismadar80-ship-it/FoodMamkor"
@@ -46,7 +47,7 @@ MARK = "<!-- release.py -->"
 
 
 def sh(*args: str, check: bool = True) -> str:
-    r = subprocess.run(args, capture_output=True, text=True)
+    r = subprocess.run(args, capture_output=True, encoding="utf-8")
     if check and r.returncode != 0:
         sys.exit(f"error: {' '.join(args[:3])}…: {r.stderr.strip()[:400]}")
     return r.stdout.strip()
@@ -97,7 +98,7 @@ def group_notes(subjects: list[str]) -> str:
     return "\n\n".join(parts) or "_No PRs since the last release._"
 
 
-def production_target() -> str:
+def production_target(main: str) -> str:
     """Production's current deployments, from GitHub's deployment records."""
     lines = []
     main_sha = sh("git", "rev-parse", "origin/main")
@@ -115,13 +116,12 @@ def production_target() -> str:
                 break
         else:
             lines.append(f"| {who} | not found in GitHub deployments | read it from {who} |")
-    main = sh("git", "rev-parse", "--short=12", "origin/main")
     return (f"`main` is at `{main}` (the commit to return to).\n\n"
             "| Service | Commit | Deployment |\n|---|---|---|\n" + "\n".join(lines))
 
 
 def whats_new_has(version: str) -> bool:
-    src = open("frontend/lib/whats-new.js", encoding="utf8").read()
+    src = sh("git", "show", "origin/staging:frontend/lib/whats-new.js")
     return f'version: "{version.lstrip("v")}"' in src
 
 
@@ -130,10 +130,23 @@ def open_release_pr() -> dict | None:
     return prs[0] if prs else None
 
 
+def check_notes(pr: dict, sha: str) -> None:
+    body = pr.get("body") or ""
+    if not re.fullmatch(r"[0-9a-f]{40}", sha) or not body.startswith(MARK) or (
+        f"Promotes staging (`{sha}`) to main." not in body
+    ):
+        sys.exit("error: release notes do not match staging; run prepare --dry-run and review the PR body")
+
+
 def prepare(minor: bool, dry: bool) -> None:
     sh("git", "fetch", "-q", "origin", "main", "staging", "--tags")
     existing = open_release_pr()
-    if existing:
+    staging = sh("git", "rev-parse", "origin/staging")
+    main_sha = sh("git", "rev-parse", "origin/main")
+    if existing and not dry:
+        check_notes(existing, staging)
+        if f"`main` is at `{main_sha}`" not in existing["body"]:
+            sys.exit("error: rollback target changed; regenerate and review release notes")
         print(f"already open: #{existing['number']} {existing['html_url']}")
         return
     last = newest_tag()
@@ -143,14 +156,14 @@ def prepare(minor: bool, dry: bool) -> None:
         print("nothing to release: staging has no commits that main lacks")
         return
     notes = group_notes(subjects)
-    target = production_target()
+    target = production_target(main_sha)
     wn = "yes" if whats_new_has(version) else (
         f"**missing**: add `{{ version: \"{version[1:]}\", … }}` to frontend/lib/whats-new.js "
         "(`items: 0` if nothing reaches businesses); whats-new-release-guard.sh blocks the PR without it")
     body = f"""{MARK}
 ## Release {version}
 
-Promotes staging (`{sh('git', 'rev-parse', '--short=9', 'origin/staging')}`) to main. Previous release: {last}.
+Promotes staging (`{staging}`) to main. Previous release: {last}.
 Merging this PR is Sapir's step («go merge»); after it, run `python scripts/release/release.py finish <PR number>`.
 
 «מה חדש» entry for {version[1:]}: {wn}
@@ -172,10 +185,11 @@ docs/RELEASE_CHECKLIST.md, sections א׳–ו׳, each line with its evidence.
     if dry:
         print(f"title: Release {version} to production\n\n{body}")
         return
-    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
-        f.write(body)
-    pr = gh(f"repos/{REPO}/pulls", "-f", "base=main", "-f", "head=staging",
-            "-f", f"title=Release {version} to production", "-F", f"body=@{f.name}", "-F", "draft=true")
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "notes.md"
+        path.write_text(body, encoding="utf-8")
+        pr = gh(f"repos/{REPO}/pulls", "-f", "base=main", "-f", "head=staging",
+                "-f", f"title=Release {version} to production", "-F", f"body=@{path}", "-F", "draft=true")
     print(f"opened #{pr['number']} {pr['html_url']}")
 
 
@@ -203,16 +217,27 @@ def finish(pr_number: int) -> None:
     sha = rel.get("merge_commit_sha") or ""
     if not re.fullmatch(r"[a-f0-9]{40}", sha) or sha != sh("git", "rev-parse", "origin/main"):
         sys.exit("error: the selected release is not the current commit on main")
+    check_notes(rel, head.get("sha") or "")
+    published = False
     if sh("git", "tag", "--list", version):
         if sh("git", "rev-parse", f"refs/tags/{version}^{{commit}}") != sha:
             sys.exit("error: the release tag already points to a different commit")
-        print(f"already done: tag {version}")
-    else:
+        # A tag can exist without release notes. A failed lookup must not create a release.
+        result = gh("graphql", "-f", 'query=query($tag:String!){repository(owner:"levismadar80-ship-it",'
+                    'name:"FoodMamkor"){release(tagName:$tag){isDraft}}}', "-f", f"tag={version}")
+        existing = result["data"]["repository"]["release"]
+        if existing is not None:
+            if existing["isDraft"]:
+                sys.exit("error: release exists as a draft; review it before continuing")
+            published = True
+            print(f"already done: release {version}")
+    if not published:
         notes = rel["body"].replace(MARK, "").strip()
-        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
-            f.write(notes + f"\n\nRelease PR: #{rel['number']}\n")
-        r = gh(f"repos/{REPO}/releases", "-f", f"tag_name={version}", "-f", f"target_commitish={sha}",
-               "-f", f"name={version}", "-F", f"body=@{f.name}")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "notes.md"
+            path.write_text(notes + f"\n\nRelease PR: #{rel['number']}\n", encoding="utf-8")
+            r = gh(f"repos/{REPO}/releases", "-f", f"tag_name={version}", "-f", f"target_commitish={sha}",
+                   "-f", f"name={version}", "-F", f"body=@{path}")
         print(f"published {r['html_url']}")
     back = gh(f"repos/{REPO}/pulls?state=open&base=staging&head=levismadar80-ship-it:main") or []
     ahead = sh("git", "rev-list", "--count", "origin/staging..origin/main")
@@ -240,4 +265,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     main()
