@@ -570,6 +570,7 @@ export function HomeProducersGrid({
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
+              data-chip-gate="visibleCategories"
               chips={categoryChips}
               activeKeys={categoryRow.activeKeys}
               onChipClick={(key) => {
