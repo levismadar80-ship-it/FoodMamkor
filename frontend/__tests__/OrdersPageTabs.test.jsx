@@ -9,7 +9,7 @@
  * REUSES: __tests__/OrderSettingsSetupSteps.test.jsx (page mocks and reads).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -176,7 +176,7 @@ describe("MEH-4375 — the orders page tabs", () => {
     await renderPage();
     const ring = screen.getByTestId("orders-ring-row");
     expect(panel("settings").contains(ring)).toBe(true);
-    expect(panel("settings").querySelector('[data-testid="orders-push-row"]')).not.toBeNull();
+    expect(within(panel("settings")).getByTestId("orders-push-row")).toBeInTheDocument();
     expect(panel("orders").contains(ring)).toBe(false);
   });
 

@@ -25,6 +25,8 @@ const ratio = (a, b) => {
 
 function trackColor(on) {
   const { container } = render(<SwitchTrack on={on} />);
+  // The track is a decorative span with no role or text to query it by.
+  // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
   const track = container.querySelector("[data-switch-track]");
   const bg = [...track.classList].find((c) => c.startsWith("bg-"));
   const hex = COLORS[bg.slice(3)];
