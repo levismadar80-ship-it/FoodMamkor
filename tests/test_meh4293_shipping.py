@@ -1,0 +1,387 @@
+"""MEH-4293 stage 0: «משלוח לכל הארץ» — an order sent by post or courier.
+
+A business turns it on with a fee (0 = free) and marks the products that can
+travel. The menu then offers dispatch days (Sunday to Thursday, no hour), the
+quote and the order route charge her fee (none at or above her threshold),
+and a product she did not mark cannot go in such an order.
+"""
+
+import re
+from datetime import datetime
+from pathlib import Path
+
+from app.models.product_orders import (
+    PRODUCT_ORDER_FULFILMENTS,
+    WINDOW_FULFILMENTS,
+    ProducerOrderSettings,
+    ProductOrder,
+    ProductOrderNotification,
+)
+from app.services import product_order_shipping as shipping
+from app.services.order_places import NO_PLACE, SlotLoad
+from app.services.product_order_handover import answer_by
+from app.services.product_order_slots import israel_weekday
+from app.utils.clock import ISRAEL_TZ
+from tests.conftest import auth_header
+from tests.test_meh3218_product_orders import _owner, valid_settings_payload
+from tests import test_meh3263_order_route as route
+from tests.test_meh3263_order_route import (
+    Shop,
+    code_for,
+    stored_order,
+    valid_order_payload,
+)
+
+flag_on = route.flag_on
+sent = route.sent
+
+REVISION = (
+    Path(__file__).resolve().parents[1]
+    / "backend"
+    / "alembic"
+    / "versions"
+    / "20261214_0900_e5c1a7f3b9d4_meh4293_nationwide_shipping.py"
+)
+FEE = 3500  # 35 ₪
+FREE_ABOVE = 20000  # 200 ₪
+
+
+def _shipping_shop(db, *, fee=FEE, free_above=FREE_ABOVE, enabled=True, **settings):
+    shop = Shop(
+        db,
+        shipping_enabled=enabled,
+        shipping_fee_agorot=fee,
+        shipping_free_above_agorot=free_above,
+        shipping_transit_days=3,
+        **settings,
+    )
+    shop.bread.ships = True  # a hard loaf, say; the cheese and wine are not marked
+    db.commit()
+    return shop
+
+
+def _menu(client, shop):
+    return client.get(f"/producers/{shop.id}/order-menu").json()
+
+
+def _dispatch_days(client, shop):
+    return [s for s in _menu(client, shop)["slots"] if s["fulfilment"] == "shipping"]
+
+
+def _ship(client, shop, sent, items=None, **over):
+    day = _dispatch_days(client, shop)[1]["start"]
+    body = valid_order_payload(
+        shop,
+        day,
+        code_for(client, shop, sent),
+        **{
+            "fulfilment": "shipping",
+            "delivery_city": "אילת",
+            "delivery_address": "הדקל 4",
+            **over,
+        },
+    )
+    if items is not None:
+        body["items"] = items
+    return client.post("/product-orders", json=body)
+
+
+# --- the menu --------------------------------------------------------------------
+
+
+def test_no_dispatch_day_while_shipping_is_off(client, db, flag_on):
+    shop = _shipping_shop(db, enabled=False)
+    menu = _menu(client, shop)
+    assert menu["shipping"] is None
+    assert not [s for s in menu["slots"] if s["fulfilment"] == "shipping"]
+
+
+def test_no_dispatch_day_while_the_fee_is_not_set(client, db, flag_on):
+    shop = _shipping_shop(db, fee=None)
+    assert _menu(client, shop)["shipping"] is None
+    assert _dispatch_days(client, shop) == []
+
+
+def test_dispatch_days_are_sunday_to_thursday_with_no_hour(client, db, flag_on):
+    shop = _shipping_shop(db)
+    days = _dispatch_days(client, shop)
+    assert days, "a business that ships offers dispatch days"
+    for slot in days:
+        start = datetime.fromisoformat(slot["start"]).astimezone(ISRAEL_TZ)
+        assert israel_weekday(start.date()) in shipping.DISPATCH_WEEKDAYS
+        assert slot["alcohol_ok"] is False
+        assert (slot["location_id"], slot["zone_name"]) == (None, None)
+    menu = _menu(client, shop)
+    assert menu["shipping"] == {
+        "fee_agorot": FEE,
+        "free_above_agorot": FREE_ABOVE,
+        "transit_days": 3,
+    }
+    ships = {p["name"]: p["ships"] for p in menu["products"]}
+    assert ships["חלה"] is True and ships["גבינה"] is False
+
+
+def test_the_pickup_and_delivery_slots_do_not_change(client, db, flag_on):
+    off = _shipping_shop(db, enabled=False)
+    before = [s for s in _menu(client, off)["slots"] if s["fulfilment"] != "shipping"]
+    row = db.query(ProducerOrderSettings).filter_by(producer_id=off.producer.id).one()
+    row.shipping_enabled = True
+    db.commit()
+    after = [s for s in _menu(client, off)["slots"] if s["fulfilment"] != "shipping"]
+    assert before == after
+
+
+# --- the order and the quote -------------------------------------------------------
+
+
+def test_a_shipping_order_charges_the_fee_and_keeps_the_address(
+    client, db, flag_on, sent
+):
+    shop = _shipping_shop(db)
+    res = _ship(client, shop, sent)
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["fulfilment"] == "shipping"
+    assert body["delivery_fee_agorot"] == FEE
+    assert body["delivery_city"] == "אילת"
+    assert body["time_coordinated"] is False
+    order = db.query(ProductOrder).one()
+    assert order.delivery_address == "הדקל 4"
+    assert order.pickup_location_id is None and order.delivery_zone_name is None
+
+
+def test_shipping_is_free_at_the_threshold(client, db, flag_on, sent):
+    shop = _shipping_shop(db, free_above=5600)  # 2 × 28 ₪ = exactly the threshold
+    res = _ship(client, shop, sent)
+    assert res.status_code == 201, res.text
+    assert res.json()["delivery_fee_agorot"] == 0
+
+
+def test_a_product_not_marked_to_ship_is_refused(client, db, flag_on, sent):
+    shop = _shipping_shop(db)
+    res = _ship(
+        client,
+        shop,
+        sent,
+        items=[
+            {"product_id": str(shop.bread.id), "qty": 1},
+            {"product_id": str(shop.cheese.id), "qty": 1},
+        ],
+    )
+    assert res.status_code == 409
+    assert shipping.NOT_SHIPPABLE_DETAIL in res.text
+    assert db.query(ProductOrder).count() == 0
+
+
+def test_a_shipping_order_needs_an_address(client, db, flag_on, sent):
+    shop = _shipping_shop(db)
+    res = _ship(client, shop, sent, delivery_address=None)
+    assert res.status_code == 422
+    assert "למשלוח צריך למלא עיר וכתובת" in res.text
+
+
+def test_a_shipping_order_cannot_repeat_weekly(client, db, flag_on, sent):
+    shop = _shipping_shop(db)
+    res = _ship(client, shop, sent, repeat_weekly=True)
+    assert res.status_code == 422
+    assert "משלוח לכל הארץ אי אפשר להזמין כל שבוע" in res.text
+
+
+def test_shipping_is_refused_when_the_business_does_not_ship(client, db, flag_on, sent):
+    shop = _shipping_shop(db)
+    day = _dispatch_days(client, shop)[1]["start"]
+    row = db.query(ProducerOrderSettings).filter_by(producer_id=shop.producer.id).one()
+    row.shipping_enabled = False
+    db.commit()
+    body = valid_order_payload(
+        shop,
+        day,
+        code_for(client, shop, sent),
+        fulfilment="shipping",
+        delivery_city="אילת",
+        delivery_address="הדקל 4",
+    )
+    assert client.post("/product-orders", json=body).status_code == 409
+
+
+def test_the_quote_carries_the_shipping_fee(client, db, flag_on):
+    shop = _shipping_shop(db)
+    body = {
+        "producer_id": shop.id,
+        "items": [{"product_id": str(shop.bread.id), "qty": 2}],
+        "fulfilment": "shipping",
+    }
+    res = client.post("/product-orders/quote", json=body)
+    assert res.status_code == 200, res.text
+    assert res.json()["delivery_fee_agorot"] == FEE
+    assert res.json()["total_agorot"] == 5600 + FEE
+    body["items"] = [{"product_id": str(shop.cheese.id), "qty": 1}]
+    refused = client.post("/product-orders/quote", json=body)
+    assert refused.status_code == 409
+    assert shipping.NOT_SHIPPABLE_DETAIL in refused.text
+
+
+def test_a_confirmed_parcel_owes_no_day_before_reminder_and_cannot_be_ready(
+    client, db, flag_on, sent
+):
+    shop = _shipping_shop(db, lead_time_hours=48)  # far enough for a reminder
+    created = _ship(client, shop, sent).json()
+    act = f"/producers/me/product-orders/{created['id']}"
+    assert (
+        client.post(f"{act}/confirm", json={}, headers=shop.headers).status_code == 200
+    )
+    kinds = {n.kind for n in db.query(ProductOrderNotification).all()}
+    assert "confirmed" in kinds and "day_before" not in kinds
+    assert client.post(f"{act}/ready", json={}, headers=shop.headers).status_code == 409
+    assert (
+        client.post(f"{act}/handed", json={}, headers=shop.headers).status_code == 200
+    )
+
+
+def test_a_parcel_cannot_be_marked_no_show(client, db, flag_on, sent, monkeypatch):
+    shop = _shipping_shop(db)
+    created = _ship(client, shop, sent).json()
+    act = f"/producers/me/product-orders/{created['id']}"
+    assert (
+        client.post(f"{act}/confirm", json={}, headers=shop.headers).status_code == 200
+    )
+    order = db.get(ProductOrder, created["id"])
+    # Long after the dispatch day: only the kind of order can refuse it.
+    from app.services import product_order_actions
+
+    monkeypatch.setattr(
+        product_order_actions, "utc_now", lambda: order.slot_end.replace(year=2099)
+    )
+    res = client.post(f"{act}/no-show", json={}, headers=shop.headers)
+    assert res.status_code == 409
+    assert "order_no_show_shipping" in res.text
+
+
+def test_a_parcel_is_answered_by_the_end_of_its_dispatch_day(client, db, flag_on, sent):
+    shop = _shipping_shop(db)
+    created = _ship(client, shop, sent).json()
+    order = db.get(ProductOrder, created["id"])
+    assert order.time_coordinated is False
+    assert answer_by(order) == order.slot_end
+    order.fulfilment = "pickup"  # control: an hour order is answered by its start
+    assert answer_by(order) == order.slot_start
+    db.rollback()
+
+
+def test_parcels_and_pickups_at_one_hour_do_not_share_the_cap():
+    start = datetime(2027, 1, 3, 6, 0)
+    load = SlotLoad(
+        [(start, "pickup", None, None, 3), (start, "shipping", None, None, 2)]
+    )
+    assert load.taken(start, "pickup", NO_PLACE) == 3
+    assert load.taken(start, "shipping", NO_PLACE) == 2
+
+
+# --- the owner's settings and products --------------------------------------------
+
+
+def test_shipping_on_without_a_fee_is_refused(client, db, flag_on):
+    owner, _ = _owner(db)
+    res = client.put(
+        "/producers/me/order-settings",
+        json=valid_settings_payload() | {"shipping_enabled": True},
+        headers=auth_header(owner),
+    )
+    assert res.status_code == 422
+    assert "כדי לשלוח לכל הארץ צריך לכתוב כמה עולה המשלוח" in res.text
+
+
+def test_the_owner_saves_shipping_and_an_older_form_keeps_it(client, db, flag_on):
+    owner, _ = _owner(db)
+    terms = {
+        "shipping_enabled": True,
+        "shipping_fee_agorot": 0,
+        "shipping_free_above_agorot": None,
+        "shipping_transit_days": 4,
+    }
+    saved = client.put(
+        "/producers/me/order-settings",
+        json=valid_settings_payload() | terms,
+        headers=auth_header(owner),
+    )
+    assert saved.status_code == 200, saved.text
+    assert {k: saved.json()[k] for k in terms} == terms
+    older = client.put(
+        "/producers/me/order-settings",
+        json=valid_settings_payload(),
+        headers=auth_header(owner),
+    )
+    assert {k: older.json()[k] for k in terms} == terms
+
+
+def test_the_owner_marks_a_product_to_ship(client, db, flag_on):
+    shop = Shop(db)
+    res = client.put(
+        f"/producers/me/products/{shop.cheese.id}/ordering",
+        json={
+            "is_orderable": True,
+            "in_stock": True,
+            "contains_alcohol": False,
+            "ships": True,
+        },
+        headers=shop.headers,
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["ships"] is True
+    bulk = client.patch(
+        "/producers/me/products/ordering",
+        json={"product_ids": [str(shop.cheese.id)], "ships": False},
+        headers=shop.headers,
+    )
+    assert bulk.status_code == 200, bulk.text
+    db.refresh(shop.cheese)
+    assert shop.cheese.ships is False
+
+
+def test_a_product_with_alcohol_never_ships(client, db, flag_on):
+    shop = _shipping_shop(db, alcohol_licensed=True)
+    res = client.put(
+        f"/producers/me/products/{shop.wine.id}/ordering",
+        json={
+            "is_orderable": True,
+            "in_stock": True,
+            "contains_alcohol": True,
+            "ships": True,
+        },
+        headers=shop.headers,
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["ships"] is False
+    bulk = client.patch(
+        "/producers/me/products/ordering",
+        json={"product_ids": [str(shop.wine.id)], "ships": True},
+        headers=shop.headers,
+    )
+    assert bulk.status_code == 200, bulk.text
+    db.refresh(shop.wine)
+    assert shop.wine.ships is False
+    menu_wine = next(
+        p for p in _menu(client, shop)["products"] if p["id"] == str(shop.wine.id)
+    )
+    assert menu_wine["ships"] is False
+
+
+# --- the schema ---------------------------------------------------------------------
+
+
+def test_the_revision_lists_the_model_fulfilments():
+    source = REVISION.read_text(encoding="utf-8")
+    literal = re.search(r'_FULFILMENTS = "(.*?)"', source)
+    assert literal is not None
+    assert (
+        tuple(re.findall(r"'([a-z]+)'", literal.group(1))) == PRODUCT_ORDER_FULFILMENTS
+    )
+    # Windows have no shipping: their CHECK is the older pair.
+    assert WINDOW_FULFILMENTS == ("pickup", "delivery")
+    assert "shipping" not in WINDOW_FULFILMENTS
+
+
+def test_a_shipping_order_row_is_accepted_by_the_database(db):
+    shop = Shop(db)
+    stored_order(db, shop, fulfilment="shipping", status="confirmed")
+    assert db.query(ProductOrder).filter_by(fulfilment="shipping").count() == 1

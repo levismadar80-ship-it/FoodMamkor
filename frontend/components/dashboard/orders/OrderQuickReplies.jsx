@@ -34,7 +34,8 @@ export { replyName };
 /** The text key of a reply: «ready» has its own words for a delivery (MEH-4233).
  * @param {string} key @param {string | null | undefined} fulfilment */
 function replyTextKey(key, fulfilment) {
-  return key === "ready" && fulfilment === "delivery" ? "ready_delivery" : key;
+  // MEH-4293: a parcel is on its way too, never «לאיסוף».
+  return key === "ready" && (fulfilment === "delivery" || fulfilment === "shipping") ? "ready_delivery" : key;
 }
 
 /**

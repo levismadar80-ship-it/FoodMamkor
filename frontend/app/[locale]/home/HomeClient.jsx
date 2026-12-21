@@ -151,7 +151,7 @@ export default function HomeClient({
         producersTotal={producersTotal}
         visibleCount={visibleCount}
         filters={filters}
-        chips={chips}
+        data-chip-gate="none: HomeProducersGrid applies visibleAxisChips before rendering" chips={chips}
         categories={categories}
         onRemoveChip={handleRemoveChip}
         onToggleChip={handleToggleChip}

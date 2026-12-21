@@ -255,7 +255,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const renderStatus = () => (
     <ChipScrollRow
       variant="toggle"
-      chips={dropZeroChips({
+      data-chip-gate="dropZeroChips" chips={dropZeroChips({
         chips: [
           { key: "open", label: t("status_open") },
           { key: "funded", label: t("status_funded") },
@@ -357,7 +357,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           open={filtersOpen}
           onClose={dismissFilters}
           chipState={statusKeys}
-          chips={NO_BUSINESS_FACETS}
+          data-chip-gate="none: the group status is gated separately and there are no business facets" chips={NO_BUSINESS_FACETS}
           resultCount={null}
           onToggleChip={setStatusFilter}
           onClearAll={() => setStatusFilter("open")}

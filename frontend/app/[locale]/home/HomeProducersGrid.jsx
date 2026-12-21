@@ -345,6 +345,12 @@ export function HomeProducersGrid({
   const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed && !resultsEndPassed;
   const allFilters = deliveryPanel === "all";
   const advanced = deliveryPanel === "advanced";
+  function chipsForPanel() {
+    if (advanced) return generalChips.filter(chip => chip.key !== "pickup_points" && chip.key !== "has_delivery");
+    if (allFilters) return [...deliveryChips, ...generalChips];
+    return deliveryPanel ? deliveryChips : generalChips;
+  }
+  const panelChips = chipsForPanel();
   const dayOptions = filterSheetOpen && deliveryPanel && !advanced && (
     <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
       onSelectDay={onSelectDay} onClearDays={onClearDays} combined
@@ -489,7 +495,7 @@ export function HomeProducersGrid({
           <FilterSheet
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
-            chips={advanced ? generalChips.filter(chip => chip.key !== "pickup_points" && chip.key !== "has_delivery") : allFilters ? [...deliveryChips, ...generalChips] : deliveryPanel ? deliveryChips : generalChips}
+            data-chip-gate="visibleAxisChips" chips={panelChips}
             title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
             clearLabel={deliveryPanel === true ? t("home.producers.delivery_filter_clear") : undefined}
             chipState={chips}
@@ -530,7 +536,7 @@ export function HomeProducersGrid({
                 accessibleLabel={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
                 testId="home-active-filter-days" />
             )}
-            <DiscoveryAppliedFilters chips={tagChips} onRemove={onRemoveChip}
+            <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={tagChips} onRemove={onRemoveChip}
               pillTestId={(key) => `home-active-filter-${key}`} />
             {(tagChips.length > 0 || daysActive.length > 0) && (
               <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
@@ -555,7 +561,7 @@ export function HomeProducersGrid({
       {showCategoryFallback ? (
         <div data-testid="home-category-row" className="-mx-4 min-w-0">
           <p className="sr-only">{t("producers.filters.category_label")}</p>
-          <ChipScrollRow variant="category" chips={categoryChips}
+          <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
             activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
         </div>
       ) : tiles.length > 0 && (
@@ -572,7 +578,7 @@ export function HomeProducersGrid({
             inert={!showCompactCategories}
             className="absolute inset-x-0 top-0 bg-background py-1">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
-            <ChipScrollRow variant="category" chips={categoryChips}
+            <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
               activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
           </div>
         </div>

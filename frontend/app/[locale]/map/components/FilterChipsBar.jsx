@@ -138,6 +138,7 @@ function FilterChipsBarLayout({
   const categoryRow = (className, trailing = null) => (
     <ChipScrollRow
       variant="category"
+      data-chip-gate="visibleCategoryChips"
       chips={categoryChipsWithIcons}
       // MEH-1465: multi-select — pass the selected keys as a Set (ChipScrollRow
       // renders a Direction A ring per selected chip; "כל" ghosts when ≥1 active).
@@ -158,7 +159,7 @@ function FilterChipsBarLayout({
         className={`${inRow ? "" : "mb-2 "}flex flex-wrap items-center gap-1.5`}
         aria-live="polite"
       >
-        <DiscoveryAppliedFilters chips={activeTags} onRemove={onToggleChipClick}
+        <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={activeTags} onRemove={onToggleChipClick}
           pillTestId={() => "map-active-filter-tag"} />
         {activeTags.length > 0 && <Pressable
           type="button"
@@ -212,7 +213,7 @@ function FilterChipsBarLayout({
       open={sheetOpen}
       onClose={closeSheet}
       chipState={chipState}
-      chips={visibleToggleChips}
+      data-chip-gate="visibleToggleChips" chips={visibleToggleChips}
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
       onClearAll={() => clearSheetFilters()}
@@ -241,7 +242,7 @@ function FilterChipsBarLayout({
           the attribute rows' name). */}
       <div role="group" aria-label={t("map.chip_scroll.attribute_aria")} className="flex shrink-0 gap-2">
         <PromotedServiceChips
-          chips={serviceRailChips}
+          data-chip-gate="visibleToggleChips" chips={serviceRailChips}
           chipState={chipState}
           onToggle={onToggleChipClick}
           testIdPrefix="map-service-chip"
@@ -294,7 +295,7 @@ function FilterChipsBarLayout({
               moves down onto this line with them — it is passed as children rather
               than rebuilt inside ServiceChipRow so the `relative` anchor below stays
               the element FilterSheet's md+ panel positions against. */}
-          <ServiceChipRow chipState={chipState} onToggleChip={onToggleChipClick} chips={visibleToggleChips}>
+          <ServiceChipRow chipState={chipState} onToggleChip={onToggleChipClick} data-chip-gate="visibleToggleChips" chips={visibleToggleChips}>
             {/* Anchor wrapper — FilterSheet's lg+ panel positions off this
                 wrapper (sticky is positioned, so it anchors like `relative`).
                 MEH-2598: it LEADS the row now (inline-start, the RIGHT in RTL), as
