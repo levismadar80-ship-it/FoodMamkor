@@ -75,6 +75,7 @@ export function readSavedCart(producerId, now = Date.now()) {
 
 /**
  * Save the picks for this business; an empty cart removes the entry.
+ * Return whether the browser accepted the storage change.
  * @param {string} producerId
  * @param {Record<string, number>} picks
  * @param {number} [now]
@@ -87,8 +88,11 @@ export function saveCart(producerId, picks, now = Date.now()) {
   } catch {
     // Storage full or blocked (private mode): the cart still works for this
     // visit, as it did before it was saved.
+    return false;
+  } finally {
+    notifyClientStore();
   }
-  notifyClientStore();
+  return true;
 }
 
 /** @param {string} producerId */
@@ -97,9 +101,11 @@ export function clearSavedCart(producerId) {
   try {
     localStorage.removeItem(savedCartKey(producerId));
   } catch {
-    // Nothing to clear.
+    return false;
+  } finally {
+    notifyClientStore();
   }
-  notifyClientStore();
+  return true;
 }
 
 /**
