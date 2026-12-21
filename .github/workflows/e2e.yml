@@ -70,9 +70,9 @@ on:
 
 permissions:
   contents: read
-  # MEH-1074 (W0.1): write is needed to upsert the pass/fail QA report
-  # comment on the PR. Scope is comment-only — contents stays read.
-  pull-requests: write
+  # MEH-4765: read at the workflow level; only e2e-report, which upserts the
+  # pass/fail QA report comment (MEH-1074), gets pull-requests: write.
+  pull-requests: read
 
 # MEH-2779: three buckets.
 #   PR code push / reopen / `run-e2e` label → e2e-<branch>-code, cancels the
@@ -938,6 +938,10 @@ jobs:
     if: >-
       always() && needs.e2e.result != 'skipped' &&
       needs.e2e.result != 'cancelled'
+    # MEH-4765: the one job that writes to the PR (the QA report comment).
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
