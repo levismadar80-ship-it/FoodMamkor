@@ -14,12 +14,13 @@ import { hydrated } from "./_hydrated";
  * Related:  components/join/PresenceCheck.jsx · components/join/PresenceResult.jsx.
  * History:  MEH-4407 (creation); v2 13/12: ten questions, a verdict line per
  *           part, the /join draft card's request link, the share page
- *           and its preview image. 21/12: the photos question (eleven).
+ *           and its preview image. 21/12: the photos question, and with
+ *           #6988 the mentions question (twelve, train 19).
  */
 
-const QUESTION_COUNT = 11;
-const GAP_COUNT_ALL = 10;
-const STRENGTH_COUNT_ALL = 10;
+const QUESTION_COUNT = 12;
+const GAP_COUNT_ALL = 11;
+const STRENGTH_COUNT_ALL = 11;
 const PARTS = ["found", "order", "trust"];
 
 /** Answer every question with its first ("best") or last ("worst") option, `override` by question id. */
