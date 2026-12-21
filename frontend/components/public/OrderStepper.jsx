@@ -40,26 +40,38 @@ const ROUND =
 export default function OrderStepper({ product, qty, onChange }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
-  const moved = useRef(false);
-  // «הוספה» and the − n + group replace each other, so the button that was
-  // pressed is gone. Put focus on its counterpart, or a keyboard or screen
-  // reader user lands on <body> (fresh review of #4837).
+  // The qty a press asked for, when that press hides the pressed button.
+  const moved = useRef(/** @type {number | null} */ (null));
+  // Daily stock: the most she can pick on any offered day; null = no limit.
+  const left = typeof product.left === "number" ? product.left : null;
+  /** @param {number} n */
+  const plusOff = (n) => n >= MAX_QTY_PER_ITEM || (left !== null && n >= left);
+  // «הוספה» and the − n + group replace each other, and «+» turns off at the
+  // cap, so the button that was pressed is gone or dead. Put focus on its
+  // counterpart, or a keyboard or screen reader user lands on <body> (fresh
+  // review of #4837; #7100 review: at 99 focus moves to «−»). Only when qty
+  // became what the press asked for: a refused add (cart full) leaves qty as
+  // it was, and a later change from elsewhere must not steal focus.
   useEffect(() => {
-    if (!moved.current) return;
-    moved.current = false;
+    const want = moved.current;
+    moved.current = null;
+    if (want === null || want !== qty) return;
+    // Focus went somewhere else meanwhile (another control on the page): leave it.
+    const active = document.activeElement;
+    if (active && active !== document.body && !root.current?.contains(active)) return;
     const target =
-      qty > 0 ? "[data-testid=order-plus]" : "[data-testid=order-add]";
+      qty === 0 ? "[data-testid=order-add]" : plusOff(qty) ? "[data-testid=order-minus]" : "[data-testid=order-plus]";
     /** @type {HTMLElement | null | undefined} */ (
       root.current?.querySelector(target)
     )?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on qty only; plusOff reads this render's props
   }, [qty]);
   /** @param {number} next */
   const set = (next) => {
-    moved.current = (qty === 0) !== (next === 0);
+    const hides = (qty === 0) !== (next === 0) || (!plusOff(qty) && plusOff(next));
+    moved.current = hides ? next : null;
     onChange(product.id, next);
   };
-  // Daily stock: the most she can pick on any offered day; null = no limit.
-  const left = typeof product.left === "number" ? product.left : null;
   // Sold out with nothing picked: the words alone. With some already in the
   // cart (it sold out since), the stepper stays so «−» can take them out.
   if (!product.in_stock || (left === 0 && qty === 0)) {
@@ -135,7 +147,7 @@ export default function OrderStepper({ product, qty, onChange }) {
           className={ROUND}
           label={t("add_one", { name: product.name })}
           onClick={() => set(qty + 1)}
-          disabled={atCap || (left !== null && qty >= left)}
+          disabled={plusOff(qty)}
           data-testid="order-plus"
         >
           <Plus size={16} weight="bold" aria-hidden="true" />
