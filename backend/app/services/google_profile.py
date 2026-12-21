@@ -40,6 +40,10 @@ _TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 # the owner picks her own profile, she does not need the number to choose.
 _SEARCH_FIELD_MASK = "places.id,places.displayName,places.formattedAddress"
 _DETAILS_URL = "https://places.googleapis.com/v1/places/{place_id}"
+# Google's answer for a place ID it does not know: 404 NOT_FOUND for an
+# obsolete ID (the place closed or moved), 400 INVALID_ARGUMENT for a
+# malformed one (developers.google.com/maps/documentation/places/web-service/place-id).
+_GONE_STATUSES = frozenset({400, 404})
 _DETAILS_FIELD_MASK = (
     "id,displayName,nationalPhoneNumber,internationalPhoneNumber,"
     "websiteUri,regularOpeningHours.weekdayDescriptions"
@@ -131,8 +135,18 @@ def search_candidates(query: str) -> list[dict[str, Any]] | None:
 def fetch_details(place_id: str) -> PlaceDetails | None:
     """Live details for one place. None = no key, unknown place or a Google
     error. NEVER cached."""
+    details, _gone = fetch_details_or_gone(place_id)
+    return details
+
+
+def fetch_details_or_gone(place_id: str) -> tuple[PlaceDetails | None, bool]:
+    """Like fetch_details, and also says whether Google no longer knows the
+    place: (None, True) when Google answers 400 or 404 for the ID (the place
+    closed or moved and got a new ID, or the ID was never valid), so a linked
+    profile that is gone is not reported as «Google is down». (None, False)
+    is no key or a Google outage. NEVER cached."""
     if not available():
-        return None
+        return None, False
     try:
         resp = httpx.get(
             _DETAILS_URL.format(place_id=place_id),
@@ -141,18 +155,22 @@ def fetch_details(place_id: str) -> PlaceDetails | None:
         )
         if resp.status_code != 200:
             log.info("[google_profile] Details %s — fail-quiet", resp.status_code)
-            return None
+            return None, resp.status_code in _GONE_STATUSES
         data = resp.json()
     except Exception as exc:  # noqa: BLE001 — fail-quiet on any network/JSON error
         log.warning("[google_profile] Details failed: %s", exc)
-        return None
+        return None, False
     hours = (data.get("regularOpeningHours") or {}).get("weekdayDescriptions") or []
-    return PlaceDetails(
-        place_id=place_id,
-        name=(data.get("displayName") or {}).get("text"),
-        phone=data.get("nationalPhoneNumber") or data.get("internationalPhoneNumber"),
-        website=data.get("websiteUri"),
-        hours=[str(h) for h in hours],
+    return (
+        PlaceDetails(
+            place_id=place_id,
+            name=(data.get("displayName") or {}).get("text"),
+            phone=data.get("nationalPhoneNumber")
+            or data.get("internationalPhoneNumber"),
+            website=data.get("websiteUri"),
+            hours=[str(h) for h in hours],
+        ),
+        False,
     )
 
 

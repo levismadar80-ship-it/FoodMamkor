@@ -359,6 +359,17 @@ def test_check_failure_is_unavailable(client, db, google):
     assert client.get(f"{BASE}/check", headers=auth_header(user)).status_code == 503
 
 
+def test_check_of_a_place_google_no_longer_knows_says_so(client, db, google):
+    """Google answers 404 for an obsolete place ID: the owner is told the
+    profile is gone (404, its own words), not that Google is down (503)."""
+    user, producer = _owner(db)
+    producer.google_place_id = "ChIJ_place_that_moved"
+    db.commit()
+    r = client.get(f"{BASE}/check", headers=auth_header(user))
+    assert r.status_code == 404
+    assert r.json()["detail"] == router_mod.GONE
+
+
 def test_check_stores_nothing_from_google(client, db, google):
     google["places"][PLACE] = _place(
         name="שם אחר בגוגל", phone="03-555-0000", website="https://x.example"

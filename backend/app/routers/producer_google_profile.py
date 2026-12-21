@@ -50,6 +50,7 @@ NOT_HERS = (
     "בחרו את הפרופיל של העסק, או עדכנו קודם את השם או הטלפון בעמוד העסק."
 )
 NOT_LINKED = "עוד לא חיברתם פרופיל בגוגל."
+GONE = "הפרופיל בגוגל שחובר לעמוד כבר לא קיים בגוגל. אפשר לחבר אותו מחדש."
 TAKEN = (
     "הפרופיל הזה בגוגל כבר מחובר לבית עסק אחר במהמקור. אם הוא שלכם, כתבו לנו ונבדוק."
 )
@@ -176,9 +177,13 @@ def check_google_profile(
     website, hours = producer.website, producer.opening_hours
     page_paths = _page_paths(producer)
     db.close()  # MEH-2886: no pooled connection held across the Google call
-    details = gp.fetch_details(place_id)  # type: ignore[arg-type]
+    details, gone = gp.fetch_details_or_gone(place_id)  # type: ignore[arg-type]
     if details is None:
-        raise HTTPException(status_code=503, detail=UNAVAILABLE)
+        # A linked place Google no longer knows is a 404 with its own words,
+        # not «Google is down» (staging red 21/12: the demo seed's place ID).
+        raise HTTPException(
+            status_code=404 if gone else 503, detail=GONE if gone else UNAVAILABLE
+        )
     verdicts = gp.compare(
         details,
         name=name,  # type: ignore[arg-type]
