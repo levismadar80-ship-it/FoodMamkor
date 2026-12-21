@@ -75,7 +75,7 @@ _JOINERS = {"\u200d", "\ufe0f", "\ufe0e"}
 UNCUT_FIELDS = frozenset({"link", "url_path", "payload", "cant_payload", "code"})
 
 
-def _cut(text: str, limit: int) -> str:
+def _cut_whole(text: str, limit: int) -> str:
     """`text` cut to at most `limit` characters, «…» marking the cut. The cut
     steps back over a combining mark, a zero-width joiner or a variation
     selector, so a letter with its niqqud or an emoji stays whole."""
@@ -95,7 +95,7 @@ def flatten_wa_param(text: str, max_len: int = WA_PARAM_MAX_LEN) -> str:
     """One line, no tabs, no space runs, at most `max_len` characters: a value
     Meta accepts as a template parameter. The one owner (MEH-4443)."""
     flat = re.sub(r"\s+", " ", text).strip()
-    return _cut(flat, max_len)
+    return _cut_whole(flat, max_len)
 
 
 class WhatsAppTemplate(BaseModel):
@@ -170,7 +170,9 @@ class WhatsAppTemplate(BaseModel):
             value = getattr(self, longest)
             if len(value) <= len(_ELLIPSIS):
                 break
-            setattr(self, longest, _cut(value, max(len(value) - over, len(_ELLIPSIS))))
+            setattr(
+                self, longest, _cut_whole(value, max(len(value) - over, len(_ELLIPSIS)))
+            )
         return self
 
     def to_components(self) -> list[dict[str, object]]:
