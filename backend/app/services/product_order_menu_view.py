@@ -14,7 +14,7 @@ History:  moved out of routers/product_order_offer.py for the MCP order tools
           (04/12/2026, refs MEH-2109).
 """
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -36,6 +36,7 @@ from app.services.product_order_menu import (
     pickup_needs_place,
 )
 from app.utils.money import agorot_from_shekels as _agorot
+from app.models.utc_datetime import as_utc
 
 
 def menu_product(
@@ -84,8 +85,8 @@ def menu_products(
 
 def _slot_out(slot: Any) -> dict[str, Any]:
     return {
-        "start": slot.start.replace(tzinfo=UTC),
-        "end": slot.end.replace(tzinfo=UTC),
+        "start": as_utc(slot.start),
+        "end": as_utc(slot.end),
         "fulfilment": slot.fulfilment,
         "alcohol_ok": slot.alcohol_ok,
         "location_id": slot.location_id,

@@ -35,6 +35,7 @@ from typing import Any
 
 from app.config import settings
 from app.services.ops_alert import report_ops_alert
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -133,8 +134,7 @@ def overdue_slugs(
         raw = _read(db, OK_KEY.format(slug=slug))
         try:
             last = datetime.fromisoformat(raw) if raw else booted_at
-            if last.tzinfo is None:
-                last = last.replace(tzinfo=UTC)
+            last = as_utc(last)
         except ValueError:
             last = booted_at  # unreadable row: measure from boot, never crash
         if now - max(last, booted_at) > max_age(config):
