@@ -94,6 +94,9 @@ export default function OrderCustomersCard() {
                   {c.total_agorot > 0 && (
                     <span className="text-fg-muted" data-testid="orders-customers-total">{t("total", { total: shekelsText(c.total_agorot) })}</span>
                   )}
+                  {c.no_show_count > 0 && (
+                    <span className="text-warning-700" data-testid="orders-customers-no-shows">{t("no_shows", { count: c.no_show_count })}</span>
+                  )}
                   {c.order_count >= REPEAT_FROM && (
                     <span className="rounded-full bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
                       {t("repeat")}

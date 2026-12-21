@@ -17,7 +17,7 @@ import {
   ListCustomerMessagesProducersMeProductOrdersCustomerMessagesGetResponse,
 } from "@/lib/generated/api.zod";
 
-/** @typedef {{ name: string, phone: string, order_count: number, total_agorot?: number, last_order_at: string, note?: string | null }} Customer */
+/** @typedef {{ name: string, phone: string, order_count: number, total_agorot?: number, last_order_at: string, note?: string | null, no_show_count?: number }} Customer */
 
 /** @returns {Promise<Customer[]>} */
 export async function loadCustomers() {

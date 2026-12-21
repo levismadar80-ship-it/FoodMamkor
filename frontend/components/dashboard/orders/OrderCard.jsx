@@ -228,6 +228,10 @@ function OrderMeta({ order }) {
     order.customer_orders >= REPEAT_FROM && (
       <span key="repeat-customer" data-testid="order-repeat-customer">{t("customers.repeat_count", { count: order.customer_orders })}</span>
     ),
+    // Sapir 16/12 (Square, Calendly): her earlier «לא הגיעו» with this business.
+    order.customer_no_shows > 0 && (
+      <span key="no-shows" className="font-semibold text-warning-700" data-testid="order-customer-no-shows">{t("customers.no_show_count", { count: order.customer_no_shows })}</span>
+    ),
     // MEH-4200: the business added it itself; the site sends it nothing.
     order.source === "owner" && <span key="manual" data-testid="order-manual-badge">{t("manual_badge")}</span>,
     // MEH-2109: sent from an AI assistant (the customer MCP), named by the app.

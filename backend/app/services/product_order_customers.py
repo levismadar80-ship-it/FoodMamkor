@@ -5,7 +5,9 @@ Purpose:  «הלקוחות שלכם» — who ordered from a business through th
           orders, what they came to, and when the last one was. The business
           downloads it as CSV. Also how many orders one phone has placed, for
           the «לקוח חוזר» tag on each order card (customer_order_counts),
-          and in the business's new-order email (orders_so_far).
+          and in the business's new-order email (orders_so_far). Also how
+          many of them the business marked «לא הגיעו»
+          (customer_no_show_counts), seen by this business only.
 Touches:  DB read only (product_orders, producer_customer_notes).
 Does NOT: count an order the business never took — declined, expired, or
           cancelled (CUSTOMER_EXCLUDED_STATUSES). Does NOT join users: a guest
@@ -47,6 +49,10 @@ class CustomerRow(TypedDict):
     total_agorot: int
     last_order_at: datetime
     note: str | None
+    # Pickup reminder extras (Sapir 16/12): her orders with this business
+    # the business marked «לא הגיעו». This business's orders only: another
+    # business's marks never show here.
+    no_show_count: int
 
 
 def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
@@ -76,6 +82,7 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
             func.count(ProductOrder.id),
             last,
             func.sum(paid_for),
+            func.count(ProductOrder.id).filter(ProductOrder.status == "no_show"),
         )
         .filter(*_customer_orders_filter(producer_id))
         .group_by(ProductOrder.customer_phone)
@@ -102,8 +109,9 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
             "total_agorot": int(total or 0),
             "last_order_at": as_utc(when),
             "note": notes.get(phone),
+            "no_show_count": int(no_shows or 0),
         }
-        for phone, name, count, when, total in rows
+        for phone, name, count, when, total, no_shows in rows
     ]
 
 
@@ -166,3 +174,26 @@ def orders_so_far(db: Session, order: ProductOrder) -> int:
         .scalar()
     )
     return int(count or 0)
+
+
+def customer_no_show_counts(
+    db: Session, producer_id: UUID, phones: Iterable[str]
+) -> dict[str, int]:
+    """How many of each phone's orders with the business were marked «לא
+    הגיעו», for the order card. Counted as the customers list counts them
+    (no_show_count), so the card and the list agree; a phone with none is
+    left out. One query for a whole page of orders."""
+    wanted = {phone for phone in phones if phone}
+    if not wanted:
+        return {}
+    rows = (
+        db.query(ProductOrder.customer_phone, func.count(ProductOrder.id))
+        .filter(
+            *_customer_orders_filter(producer_id),
+            ProductOrder.customer_phone.in_(wanted),
+            ProductOrder.status == "no_show",
+        )
+        .group_by(ProductOrder.customer_phone)
+        .all()
+    )
+    return {str(phone): int(count) for phone, count in rows}
