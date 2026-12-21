@@ -209,7 +209,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // The quote together with the request it answers: a total is shown, and
   // «שליחת הבקשה» enabled, only when it answers what is on the form now — a
   // pickup total must never stand in for a delivery (fresh review of #4837).
-  const [answer, setAnswer] = useState(/** @type {{ body: string, quote: any } | null} */ (null));
+  const [answer, setAnswer] = useState(/** @type {{ request: QuoteRequest, quote: any } | null} */ (null));
   const [error, setError] = useState(/** @type {string | null} */ (null));
   // Kept apart from `error`: a quote that arrives after a failed send must
   // not wipe the send's message. MEH-4231: `code` tells a city the business
@@ -277,8 +277,12 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // MEH-3746: the owner's preview asks no quote — the quote route refuses a
   // business whose ordering is off — and cannot send.
   // MEH-4200: inside it, the owner adding an order quotes and sends.
-  useQuote(needsCity || inert ? null : body, setAnswer, setQuoteError, onStale, manual);
-  const quote = answer && answer.body === body ? answer.quote : null;
+  const quoteBodyForRequest = needsCity || inert ? null : body;
+  const request = useMemo(() => quoteBodyForRequest === null ? null : { body: quoteBodyForRequest, manual }, [quoteBodyForRequest, manual]);
+  useQuote(request, setAnswer, setQuoteError, onStale);
+  // A → B → A asks for a fresh quote, even when both A bodies are identical.
+  const quote = answer?.request === request ? answer.quote : null;
+  const confirmationKey = inert ? null : afterSendKey(menu, quote, manual);
   // Only a city refusal is dropped when the form moved on: another refusal
   // (a product sold out since the page loaded) still explains the change.
   const quoteError = quoteErrorAt && (quoteErrorAt.code !== "city_not_served" || quoteErrorAt.body === body) ? quoteErrorAt : null;
@@ -445,9 +449,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {!inert && (afterSendKey(menu, quote, manual) === "auto_after_send"
-          ? <AutoConfirmNote title={t("auto_title")} body={t("auto_after_send")} />
-          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(afterSendKey(menu, quote, manual))}</p>)}
+        {confirmationKey && (confirmationKey === "auto_after_send"
+          ? <AutoConfirmNote title={t("auto_title")} body={t(confirmationKey)} />
+          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
         <div className="flex gap-3">
           <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
@@ -461,18 +465,21 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   );
 }
 
+/** @typedef {{ body: string, manual: boolean }} QuoteRequest */
+
 /**
  * The quote for `body` (null: nothing to ask yet, e.g. a delivery with no
  * city). A 409 may mean a pick sold out since the page loaded, so the menu is
  * read again; the picks then drop it and the body changes.
  */
-function useQuote(body, setAnswer, setError, onStale, manual) {
+function useQuote(request, setAnswer, setError, onStale) {
   useEffect(() => {
-    if (!body) return undefined;
+    if (!request) return undefined;
+    const { body, manual } = request;
     let live = true;
     const timer = setTimeout(() => {
       quoteOrder(JSON.parse(body), manual)
-        .then((quote) => { if (live) { setAnswer({ body, quote }); setError(null); } })
+        .then((quote) => { if (live) { setAnswer({ request, quote }); setError(null); } })
         .catch((err) => {
           if (!live) return;
           const detail = err?.response?.data?.detail;
@@ -481,15 +488,17 @@ function useQuote(body, setAnswer, setError, onStale, manual) {
         });
     }, QUOTE_DELAY_MS);
     return () => { live = false; clearTimeout(timer); };
-  }, [body, setAnswer, setError, onStale, manual]);
+  }, [request, setAnswer, setError, onStale]);
 }
 
 /** Who confirms the order, said before the buyer sends. A business that
  * confirms by itself (menu.auto_confirm) still confirms a weighed order by
- * hand, as the create path does (product_order_create._may_auto_confirm). */
+ * hand, as the create path does (product_order_create._may_auto_confirm).
+ * Until the current request is priced, neither message is known to apply. */
 function afterSendKey(menu, quote, manual) {
   if (manual) return "manual_after_send";
-  return menu.auto_confirm && !quote?.has_estimate ? "auto_after_send" : "after_send";
+  if (!menu.auto_confirm || quote?.has_estimate === true) return "after_send";
+  return quote?.has_estimate === false ? "auto_after_send" : null;
 }
 
 /** «שליחת הבקשה · 56 ₪» once the server priced what is on the form (MEH-3658).
