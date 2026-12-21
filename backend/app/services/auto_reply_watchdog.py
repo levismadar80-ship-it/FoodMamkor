@@ -37,6 +37,7 @@ from app.services.whatsapp_templates import (
     WhatsAppTemplate,
 )
 from app.utils.clock import utc_now
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +67,7 @@ def is_within_business_hours(now: datetime | None = None) -> bool:
     if now is None:
         now = datetime.now(tz)
     elif now.tzinfo is None:
-        now = now.replace(tzinfo=ZoneInfo("UTC")).astimezone(tz)
+        now = as_utc(now).astimezone(tz)
     else:
         now = now.astimezone(tz)
 

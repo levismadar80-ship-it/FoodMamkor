@@ -47,6 +47,7 @@ from app.services.product_order_slots import (
     israel_weekday,
 )
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
+from app.models.utc_datetime import as_utc
 
 ORDER_DATE_DETAIL = "תאריך לא זמין — אפשר לבחור מהיום ועד 60 יום קדימה"
 
@@ -63,7 +64,7 @@ def validate_order_date(order_date: date | None) -> None:
 
 
 def _slot_day(slot: Slot) -> date:
-    return slot.start.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
+    return as_utc(slot.start).astimezone(ISRAEL_TZ).date()
 
 
 def _site_order_rows(db: Session) -> list[tuple[ProducerOrderSettings, Producer]]:
