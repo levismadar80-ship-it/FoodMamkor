@@ -12273,8 +12273,8 @@
     "shared": {
       "points_heading": "What your page gives you",
       "faq_heading": "Questions before you join",
-      "more_link": "Everything about joining",
-      "by_type_heading": "By type of business"
+      "more_link": "More about joining",
+      "by_type_heading": "Other types of business have their own page"
     },
     "cakes": {
       "nav_label": "Cakes and desserts",
@@ -12316,7 +12316,7 @@
       "p1_body": "Each area has a minimum order, a fee and a delivery day, and customers check on your page whether you reach them.",
       "p2_title": "A box every week",
       "p2_body": "Customers order from your page, and anyone who wants a box every week sets up a repeating order.",
-      "p3_title": "A shared order for the neighbourhood",
+      "p3_title": "A shared order for the village",
       "p3_body": "Several customers from one town order together; you set a minimum and a date. The order goes ahead only if the minimum is reached.",
       "q1_q": "Can I invite people to the farm?",
       "q1_a": "Yes. You can post workshops, events and experiences on the farm, with sign-up on the site.",
@@ -12334,8 +12334,8 @@
       "p2_body": "Whoever takes eggs and cheese every week sets up a standing order, and it repeats without a message.",
       "p3_title": "Delivery days by area",
       "p3_body": "Each area has a delivery day, a minimum and a fee, and customers see on your page whether you reach them.",
-      "q1_q": "How do customers know the products are supervised?",
-      "q1_a": "Once we've checked your business licence, your page gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
+      "q1_q": "How do customers know the business is licensed?",
+      "q1_a": "You send us your business licence and we check it. After the check your page gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
       "q2_q": "What if the eggs run out this week?",
       "q2_a": "Mark the product as sold out, and your page shows a «Tell me when it's back» button.",
       "list_heading": "Dairies and egg farms already on Mehamakor"
@@ -12350,8 +12350,8 @@
       "p2_body": "List the shops that stock your products, so customers know where to buy.",
       "p3_title": "A shared order before the holidays",
       "p3_body": "Before Rosh Hashanah or Passover several customers order together; you set a minimum and a date.",
-      "q1_q": "Can I import my product list?",
-      "q1_a": "Yes. Import products from a spreadsheet, or photograph a price list and let us read it.",
+      "q1_q": "Can I add many products at once?",
+      "q1_a": "Yes. Upload products from a spreadsheet, or photograph your price list and we'll read it for you.",
       "q2_q": "Can I take payment in advance?",
       "q2_a": "Yes. You can ask for payment in advance or a deposit, paid straight to you.",
       "list_heading": "Pantry businesses already on Mehamakor"
