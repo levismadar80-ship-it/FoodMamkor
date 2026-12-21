@@ -5829,7 +5829,7 @@
         },
         "prices": {
           "topic": "Where customers see what you sell and for how much",
-          "social": "In posts, and in stories that disappear after a day",
+          "social": "In posts and stories",
           "page": "Everything you offer, with prices, in one place"
         },
         "hours": {
@@ -5849,11 +5849,11 @@
         },
         "open": {
           "topic": "Who can see it",
-          "social": "A group has to be joined, and on Instagram people usually follow you first",
+          "social": "A WhatsApp group shows its posts only after you join",
           "page": "Anyone can open the page, no app and no sign-up"
         }
       },
-      "note": "You don't have to choose. Put the page's link in your Instagram bio, and the contact button on the page opens a chat with you on WhatsApp, by phone or on another channel you pick."
+      "note": "You don't have to choose: put the page link in your Instagram bio."
     }
   },
   "about_business": {
