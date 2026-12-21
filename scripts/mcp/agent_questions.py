@@ -221,9 +221,11 @@ _MISSING = object()
 
 def _at(result: dict[str, Any], path: str) -> Any:
     value: Any = result
-    for part in path.split("."):
+    for depth, part in enumerate(path.split(".")):
         if not isinstance(value, dict) or part not in value:
-            return _MISSING
+            # 19/12: a read tool leaves a nested null out of its answer, so
+            # only a missing top-level field means «not returned yet».
+            return _MISSING if depth == 0 else None
         value = value[part]
     return value
 
@@ -265,7 +267,9 @@ SYSTEM = (
 )
 
 
-def ask(client: anthropic.Anthropic, base: str, question: str) -> tuple[set[str], str]:
+def ask(
+    client: anthropic.Anthropic, base: str, question: str
+) -> tuple[set[str], str, int]:
     with client.beta.messages.stream(
         model=MODEL,
         max_tokens=64000,
@@ -278,13 +282,16 @@ def ask(client: anthropic.Anthropic, base: str, question: str) -> tuple[set[str]
         messages=[{"role": "user", "content": question}],
     ) as stream:
         message = stream.get_final_message()
+    # 19/12 (Topaz): the tokens each question costs, to compare before/after a
+    # change to the tools (mcp-builder's eval: right answer, and at what cost).
+    used = message.usage.input_tokens + message.usage.output_tokens
     if message.stop_reason == "refusal":
-        return set(), "(refused)"
+        return set(), "(refused)", used
     text = "".join(b.text for b in message.content if b.type == "text")
     match = re.search(r"ANSWER:\s*(.*)\s*$", text.strip())
     if not match or match.group(1).strip().lower() == "none":
-        return set(), text
-    return {s.strip() for s in match.group(1).split(",") if s.strip()}, text
+        return set(), text, used
+    return {s.strip() for s in match.group(1).split(",") if s.strip()}, text, used
 
 
 def main() -> int:
@@ -297,6 +304,7 @@ def main() -> int:
     print(f"{len(table)} businesses read from {args.base}\n")
     client = anthropic.Anthropic(http_client=anthropic.DefaultHttpxClient())
     perfect = True
+    tokens = 0
     for number, q in enumerate(QUESTIONS, start=1):
         if args.only and number != args.only:
             continue
@@ -308,12 +316,13 @@ def main() -> int:
             )
             continue
         truth = {slug for slug, value in known.items() if value}
-        answer, text = ask(client, args.base, question)
+        answer, text, used = ask(client, args.base, question)
+        tokens += used
         missed, extra = truth - answer, answer - truth
         ok = not missed and not extra
         perfect &= ok
         print(
-            f"{number}. {key}: {'OK' if ok else 'WRONG'}  truth={len(truth)} answer={len(answer)}"
+            f"{number}. {key}: {'OK' if ok else 'WRONG'}  truth={len(truth)} answer={len(answer)} tokens={used}"
         )
         if missed:
             print(f"   missed: {', '.join(sorted(missed))}")
@@ -322,6 +331,7 @@ def main() -> int:
         if not ok:
             print("   agent said: " + text.strip().replace("\n", " ")[:600])
         print()
+    print(f"tokens in all: {tokens}")
     return 0 if perfect else 1
 
 

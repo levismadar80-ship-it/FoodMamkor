@@ -170,6 +170,6 @@ describe("RecommendClient prefill from the query", () => {
 
   it("the subtitle is copy row 8, word for word", () => {
     render(<RecommendClient />);
-    expect(screen.getByText("ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שפועלים כדין.")).toBeInTheDocument();
+    expect(screen.getByText("ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שעברו אצלנו בדיקה.")).toBeInTheDocument();
   });
 });
