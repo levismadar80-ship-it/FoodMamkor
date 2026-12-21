@@ -6876,6 +6876,16 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_48": {
+            "i0": "You can ask customers to pay in advance or leave a deposit, and the money goes straight to you.",
+            "i1": "You can add staff to your account, so they manage orders with you.",
+            "i2": "You can list on your page which other shops sell your products.",
+            "i3": "Customers can set up a standing order that reaches you every week for approval.",
+            "i4": "When a product sells out, customers tap \"Let me know when it is back\" and get an email when it returns.",
+            "i5": "Every week we email you your page's numbers.",
+            "i6": "Select several orders and confirm them, or mark them ready for pickup, in one tap («Select several orders» in the orders tab).",
+            "i7": "Product ran out? «Sold out» in «What to prepare» removes it from all of that day's orders and updates the total."
+          },
           "v1_5_47": {
             "i0": "A dish can now have add-ons to choose from (bread, sauces, «no onion»), each with its own price, and customers pick them when they order on the site.",
             "i1": "When you decline an order because something ran out, you can mark right then which dishes and add-ons are sold out, and they are not offered to the next customers.",
