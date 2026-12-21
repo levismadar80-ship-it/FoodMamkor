@@ -22,6 +22,7 @@ function Harness({ start, refuse = false }) {
   return (
     <>
       <OrderStepper product={product} qty={qty} onChange={(_, n) => { if (!refuse) setQty(n); }} />
+      {/* eslint-disable-next-line design-system/no-html-button -- a plain focusable control outside the stepper is the fixture */}
       <button type="button" data-testid="elsewhere" onClick={() => setQty(1)}>x</button>
     </>
   );
