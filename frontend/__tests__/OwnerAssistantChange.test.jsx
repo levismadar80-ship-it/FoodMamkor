@@ -40,7 +40,7 @@ const ask = async (data) => {
   renderIt();
   fireEvent.click(screen.getByTestId("owner-assistant-open"));
   fireEvent.change(screen.getByTestId("owner-assistant-input"), { target: { value: "תשני את התיאור" } });
-  fireEvent.submit(screen.getByTestId("owner-assistant-input").closest("form"));
+  fireEvent.submit(screen.getByTestId("owner-assistant-input").form);
   await screen.findByText(data.reply);
 };
 
@@ -80,7 +80,7 @@ describe("a change the assistant prepared", () => {
     fireEvent.click(screen.getByTestId("owner-assistant-new-chat"));
     api.post.mockResolvedValueOnce({ data: { reply: "שינוי חדש", change: CHANGE } });
     fireEvent.change(screen.getByTestId("owner-assistant-input"), { target: { value: "עוד שינוי" } });
-    fireEvent.submit(screen.getByTestId("owner-assistant-input").closest("form"));
+    fireEvent.submit(screen.getByTestId("owner-assistant-input").form);
     await screen.findByText("שינוי חדש");
     release({ data: { ok: true, reply: "השינוי נשמר." } });
     await new Promise((r) => setTimeout(r, 0));
