@@ -31,7 +31,7 @@ import { expect, test } from "./_cloudinary-stub";
 import { layoutSettled } from "./_layout-settled";
 import { watchPageErrors, type FeedProducer } from "./_producer-fixture";
 import he from "../../messages/he.json";
-import { heFmt } from "../../__tests__/helpers/he-format";
+import { IntlMessageFormat } from "intl-messageformat";
 
 const SYNTHETIC = 12;
 const MOBILE_ROWS = 6;
@@ -67,7 +67,7 @@ async function serveLongList(page: Page, producer: FeedProducer): Promise<void> 
 }
 
 const showAll = (n: number) =>
-  heFmt(he.producer.detail.sections.products.show_all, { count: n });
+  String(new IntlMessageFormat(he.producer.detail.sections.products.show_all, "he").format({ count: n }));
 
 let producer: FeedProducer;
 
