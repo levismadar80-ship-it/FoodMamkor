@@ -7,7 +7,7 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal, Self
 from uuid import UUID
@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_va
 from app.allergens import normalize_allergens
 from app.limits import MAX_TAG_LIST
 from app.services.sanitization import sanitize_text
+from app.models.utc_datetime import as_utc
 from app.schemas.schemas import (
     SanitizedLabelField,
     SanitizedTitleField,
@@ -210,7 +211,7 @@ class GroupBuyCreate(BaseModel):
     @field_validator("pickup_starts_at", "pickup_ends_at")
     @classmethod
     def _pickup_to_naive_utc(cls, v: datetime | None) -> datetime | None:
-        return _naive_utc(v)
+        return _utc_or_none(v)
 
     @model_validator(mode="after")
     def _price_tiers_in_order(self) -> Self:
@@ -309,25 +310,21 @@ class GroupBuyCreate(BaseModel):
         # DB storage and comparisons stay in one (naive-UTC) world.
         # MEH-4443 C3: the one world is now aware UTC (utc_now() is aware and
         # the column reads back aware), so a naive value is taken as UTC.
-        if v.tzinfo is None:
-            return v.replace(tzinfo=timezone.utc)
-        return v.astimezone(timezone.utc)
+        return as_utc(v)
 
 
 # MEH-3597: a pickup window longer than this is not a window.
 PICKUP_WINDOW_MAX = timedelta(days=7)
 
 
-def _naive_utc(v: datetime | None) -> datetime | None:
+def _utc_or_none(v: datetime | None) -> datetime | None:
     """Aware UTC, the one world of `deadline` (MEH-1454; aware since MEH-4443 C3)."""
-    if v is not None and v.tzinfo is None:
-        return v.replace(tzinfo=timezone.utc)
-    if v is not None:
-        try:
-            v = v.astimezone(timezone.utc)
-        except OverflowError as exc:  # year 9999 + an offset: 422, not 500
-            raise ValueError("התאריך מחוץ לטווח") from exc
-    return v
+    if v is None:
+        return None
+    try:
+        return as_utc(v)
+    except OverflowError as exc:  # year 9999 + an offset: 422, not 500
+        raise ValueError("התאריך מחוץ לטווח") from exc
 
 
 PICKUP_BEFORE_DEADLINE = "האיסוף צריך להתחיל אחרי המועד האחרון להצטרפות"
@@ -399,7 +396,7 @@ class GroupBuySettingsUpdate(BaseModel):
     @field_validator("pickup_starts_at", "pickup_ends_at")
     @classmethod
     def _pickup_to_naive_utc(cls, v: datetime | None) -> datetime | None:
-        return _naive_utc(v)
+        return _utc_or_none(v)
 
     @model_validator(mode="after")
     def _pickup_window_whole(self) -> Self:

@@ -20,7 +20,7 @@ History:  MEH-2618 (creation). Plan: claude.ai/artifact/2W4LNWVVxUDBSu8gMQQWsW.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, timedelta
+from datetime import timedelta
 from typing import Any, Literal
 from uuid import UUID
 
@@ -37,6 +37,7 @@ from app.models import DeliveryWaitlistEntry, Producer, User
 from app.services.email import send_email
 from app.services.producer_listing import is_business
 from app.utils.clock import utc_now
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,7 @@ HOST_CONFIRM_ADDRESS_CAP = 3
 def _encode(entry_id: UUID, scope: str, ttl: timedelta | None = None) -> str:
     payload: dict[str, Any] = {"sub": str(entry_id), "scope": scope}
     if ttl is not None:
-        payload["exp"] = int((utc_now() + ttl).replace(tzinfo=UTC).timestamp())
+        payload["exp"] = int(as_utc(utc_now() + ttl).timestamp())
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _key())
 
 
@@ -134,7 +135,7 @@ def _decode(token: str, scope: str) -> tuple[UUID | None, str]:
         # bool is an int subclass: `exp: true` is garbage, not "expired".
         if isinstance(exp, bool) or not isinstance(exp, int | float):
             return None, "invalid"
-        if exp < utc_now().replace(tzinfo=UTC).timestamp():
+        if exp < as_utc(utc_now()).timestamp():
             return entry_id, "expired"
     return entry_id, "ok"
 
