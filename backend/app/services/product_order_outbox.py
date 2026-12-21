@@ -64,6 +64,7 @@ from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_menu import seller_id_number
+from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
@@ -608,8 +609,22 @@ def sold_out_line(db: Session, order: ProductOrder) -> str:
     return f"\n\nליום {_day(order.slot_start)} כבר אזל: {listed}. לקוחות לא יוכלו להזמין אותם לאותו יום."
 
 
+def repeat_tag(orders: int) -> str:
+    """« (לקוח חוזר · שתי הזמנות)» after the customer's name in the new-order
+    email, in the order card's words (he.json orders.card.repeat_count), or
+    nothing on a first order. Email only: the WhatsApp template is fixed."""
+    if orders < 2:
+        return ""
+    count = "שתי הזמנות" if orders == 2 else f"{orders} הזמנות"
+    return f" (לקוח חוזר · {count})"
+
+
 def _business_text(
-    kind: str, order: ProductOrder, now: datetime, place: str | None = None
+    kind: str,
+    order: ProductOrder,
+    now: datetime,
+    place: str | None = None,
+    repeat: int = 0,
 ) -> tuple[wt.WhatsAppTemplate, str, str]:
     count = sum(int(line.qty) for line in order.items)
     link = business_link()
@@ -659,7 +674,7 @@ def _business_text(
         note = _no_links(str(order.note or ""))  # security review: no button
         body = (
             f"{opening}\n"
-            f"לקוח: {customer}\n"
+            f"לקוח: {customer}{repeat_tag(repeat)}\n"
             # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
             # order screen shows it, so the business can call or WhatsApp
             # her; a reply to the email reaches no one (noreply sender).
@@ -1138,7 +1153,16 @@ def _compose(
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
         place = business_pickup_place(order) if row.kind == "new_order" else None
-        template, subject, body = _business_text(str(row.kind), order, now, place)
+        # Refs MEH-3962 (21/12): a returning customer is named in the email,
+        # counted as the order card counts her (product_order_customers).
+        repeat = (
+            orders_so_far(db, order)
+            if row.kind == "new_order" and row.channel == "email"
+            else 0
+        )
+        template, subject, body = _business_text(
+            str(row.kind), order, now, place, repeat
+        )
         if row.channel == "email":
             address = owner.email if owner is not None else None
             if row.kind == "new_order":
