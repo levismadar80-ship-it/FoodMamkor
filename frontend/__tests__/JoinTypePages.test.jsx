@@ -34,7 +34,7 @@ vi.mock("next/navigation", () => ({ notFound: () => notFound() }));
 
 import { CATEGORY_TAXONOMY } from "@/lib/category-taxonomy";
 import { JOIN_TYPES, JOIN_TYPE_FAQ, JOIN_TYPE_POINTS, joinTypeQuery } from "@/lib/join-types";
-import JoinTypePage, { generateStaticParams } from "@/app/[locale]/join/for/[type]/page";
+import JoinTypePage, { generateMetadata, generateStaticParams } from "@/app/[locale]/join/for/[type]/page";
 
 const SITE_CATEGORIES = [
   { id: 11, slug: "cakes-desserts" },
@@ -118,6 +118,16 @@ describe("/join/for/<type> page", () => {
     await renderType("cakes");
     expect(screen.getAllByTestId("join-type-hero")).toHaveLength(2);
     expect(screen.queryByTestId("join-type-businesses")).toBeNull();
+  });
+
+  it("keeps a type with under three businesses out of search, but not when the read fails", async () => {
+    const meta = async (type) => generateMetadata({ params: Promise.resolve({ locale: "he", type }) });
+    fetchMock.mockResolvedValue(ok([biz(1), biz(2)]));
+    expect((await meta("bakery")).robots).toEqual({ index: false, follow: true });
+    fetchMock.mockResolvedValue(ok([biz(1), biz(2), biz(3)]));
+    expect((await meta("bakery")).robots).toBeUndefined();
+    fetchMock.mockRejectedValue(new Error("down"));
+    expect((await meta("bakery")).robots).toBeUndefined();
   });
 
   it("is a 404 for a type that does not exist", async () => {

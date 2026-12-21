@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { ArrowRight, CheckCircle } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
-import { BusinessStrip, fetchStrip } from "@/components/join/RecentBusinesses";
+import { BusinessStrip, RECENT_MIN, fetchStripOrNull } from "@/components/join/RecentBusinesses";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
@@ -44,17 +44,27 @@ export async function generateMetadata({ params }) {
   const entry = joinTypeBySlug(type);
   if (!entry) return {};
   const t = await getTranslations({ locale, namespace: `seo.join_types.${entry.key}` });
-  return landingMetadata({ title: t("title"), description: t("description"), path: joinTypePath(entry.slug), locale });
+  const meta = landingMetadata({ title: t("title"), description: t("description"), path: joinTypePath(entry.slug), locale });
+  // A type with fewer than RECENT_MIN listed businesses stays out of search
+  // results until it has some to show. Only a known count decides: a failed
+  // read keeps the page indexable (one API blip must not drop it, MEH-1754).
+  const listed = await typeBusinessesOrNull(entry);
+  return listed !== null && listed.length < RECENT_MIN ? { ...meta, robots: { index: false, follow: true } } : meta;
+}
+
+/** The type's listed businesses; null when the read failed. */
+async function typeBusinessesOrNull(entry) {
+  try {
+    const query = joinTypeQuery(entry, await fetchLandingCategories());
+    return query ? await fetchStripOrNull(query) : [];
+  } catch {
+    return null;
+  }
 }
 
 /** The type's listed businesses for the logo row; [] when anything fails. */
 async function typeBusinesses(entry) {
-  try {
-    const query = joinTypeQuery(entry, await fetchLandingCategories());
-    return query ? await fetchStrip(query) : [];
-  } catch {
-    return [];
-  }
+  return (await typeBusinessesOrNull(entry)) ?? [];
 }
 
 const CTA_CLASS =

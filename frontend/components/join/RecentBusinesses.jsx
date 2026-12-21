@@ -26,7 +26,7 @@ import { producerPath } from "@/lib/producer-path";
 
 export const RECENT_MAX = 6;
 // Fewer than 3 logos under a plural «בתי עסק» heading reads as an empty shop (cold read 21/12).
-const RECENT_MIN = 3;
+export const RECENT_MIN = 3;
 // Read more than shown: some newest businesses have no logo yet.
 const FETCH_LIMIT = 24;
 const LOGO_PX = 112;
@@ -51,14 +51,19 @@ export function pickRecent(rows) {
  * @param {string} query  e.g. "sort=newest" or "category=3&category=7"
  */
 export async function fetchStrip(query) {
+  return (await fetchStripOrNull(query)) ?? [];
+}
+
+/** The same read, null when it failed, so a caller can tell «none» from «unknown». */
+export async function fetchStripOrNull(query) {
   try {
     const res = await serverFetch(`${API_URL}/producers?${query}&limit=${FETCH_LIMIT}`, {
       next: { revalidate: REVALIDATE_SECONDS },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     return pickRecent(await res.json());
   } catch {
-    return [];
+    return null;
   }
 }
 
