@@ -16,8 +16,10 @@ import SectionHeading from "@/components/ui/SectionHeading";
  * History:  MEH-4619 (creation, 21/12/2026).
  */
 
-// A sample loaf: a fixed price with no unit, so «הוספה לעגלה» shows (can_add).
-const SAMPLE_PRICE = 32;
+// A sample bottle: a fixed price with no unit, so «הוספה לעגלה» shows (can_add).
+// The photo is the site's own (about page), so the card is not a grey box.
+const SAMPLE_PRICE = 85;
+const SAMPLE_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214483/about/olive-oil.jpg";
 const SAMPLE_ID = "join-demo";
 
 export default async function JoinLiveDemo() {
@@ -25,7 +27,7 @@ export default async function JoinLiveDemo() {
   const card = {
     id: SAMPLE_ID,
     name: t("demo.product_name"),
-    image_url: null,
+    image_url: SAMPLE_IMAGE,
     producer_id: SAMPLE_ID,
     producer_slug: null,
     producer_name: t("features.sample_label"),
