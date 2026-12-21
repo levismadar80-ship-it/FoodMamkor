@@ -153,8 +153,11 @@ describe("MapPickupPointPanel", () => {
     // picked card (MapProducerCard, mocked here; MapProducerCard.test.jsx).
     expect(row.contains(screen.getByTestId("map-pickup-nav"))).toBe(true);
     expect(row.contains(screen.getByTestId("actions-stub"))).toBe(true);
-    // The icon-only nav links keep a name for a screen reader.
-    const labels = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")].map((a) => a.getAttribute("aria-label"));
-    expect(labels).toEqual(["פתיחה ב-Waze", "פתיחה במפות Google"]);
+    // Sapir 21/12: a word under each icon (Google Maps / Apple Maps style).
+    // The word is the link's name; the longer «פתיחה ב-…» is its tooltip.
+    const links = [...screen.getByTestId("map-pickup-nav").querySelectorAll("a")];
+    expect(links.map((a) => a.textContent)).toEqual(["Waze", "מפות Google"]);
+    expect(links.map((a) => a.getAttribute("title"))).toEqual(["פתיחה ב-Waze", "פתיחה במפות Google"]);
+    expect(links.every((a) => !a.hasAttribute("aria-label"))).toBe(true);
   });
 });

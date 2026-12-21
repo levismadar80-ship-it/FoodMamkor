@@ -125,7 +125,9 @@ describe("MapPickedCardExtras", () => {
     show({ ...base, phone: "050-1234567", primary_contact_method: "whatsapp" });
     const a = screen.getByTestId("map-picked-contact-whatsapp");
     expect(a.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972501234567\?text=/);
-    expect(a.getAttribute("aria-label")).toBe("שליחת הודעה בוואטסאפ לפרי טבע");
+    // Sapir 21/12: the word under the icon is its name; the long text is the tooltip.
+    expect(a.textContent).toBe("וואטסאפ");
+    expect(a.getAttribute("title")).toBe("שליחת הודעה בוואטסאפ לפרי טבע");
     fireEvent.click(a);
     expect(track).toHaveBeenCalledWith("p1", "whatsapp");
     expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
@@ -136,7 +138,8 @@ describe("MapPickedCardExtras", () => {
     show({ ...base, phone: "03-5551234", primary_contact_method: "phone" });
     const call = screen.getByTestId("map-picked-contact-phone");
     expect(call.getAttribute("href")).toBe("tel:035551234");
-    expect(call.getAttribute("aria-label")).toBe("חיוג לפרי טבע");
+    expect(call.textContent).toBe("התקשרו");
+    expect(call.getAttribute("title")).toBe("חיוג לפרי טבע");
   });
 
   it("no number, or a website/instagram channel: no contact button", () => {

@@ -34,7 +34,7 @@ import { useTranslations } from "next-intl";
 
 import { GoogleMapsGlyph, WazeGlyph } from "@/components/NavAppGlyphs";
 import ExternalLink from "@/components/ui/ExternalLink";
-import { ACTION_ICON_BUTTON } from "@/components/ui/overlay-icon-button";
+import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL } from "@/components/ui/overlay-icon-button";
 import PickupSchedule from "@/components/PickupSchedule";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { pickupNoteText } from "@/lib/pickup-note-link";
@@ -94,18 +94,22 @@ export default function MapPickupPointPanel({ producer, location, actions = null
           place-card style: Waze, Google Maps, WhatsApp / call and the heart
           as same-size round icons. Sapir 21/12 («למה צריך את הכפתור של לדף
           בית העסק»): no page button, the card above already opens the page
-          (its chevron, MEH-1243). The icons spread over the whole row so it
-          does not read as half empty; the nav span is `contents` so its two
-          links spread with the rest. */}
+          (its chevron, MEH-1243). Sapir 21/12 («תחקור איך זה נראה באתרים
+          אחרים»): a short word under each icon in equal columns, as Google
+          Maps, Apple Maps and Airbnb do; the nav span is `contents` so its
+          two links share the row with the rest. The link's name is its word;
+          the longer «פתיחה ב-Waze» stays as the tooltip. */}
       {(navLinks || actions) && (
-      <div className="flex items-center justify-around gap-1.5 px-3 pb-3" data-testid="map-picked-actions">
+      <div className="flex items-start gap-1 px-2 pb-3" data-testid="map-picked-actions">
         {navLinks && (
           <span className="contents" data-testid="map-pickup-nav">
-            <ExternalLink href={navLinks.waze} newTab aria-label={tMini("open_in_waze_aria")} title={tMini("open_in_waze_aria")} className={ACTION_ICON_BUTTON}>
-              <WazeGlyph />
+            <ExternalLink href={navLinks.waze} newTab title={tMini("open_in_waze_aria")} className={ACTION_TILE}>
+              <span className={ACTION_TILE_FACE}><WazeGlyph /></span>
+              <span className={ACTION_TILE_LABEL}>{tMini("open_in_waze")}</span>
             </ExternalLink>
-            <ExternalLink href={navLinks.google} newTab aria-label={tMini("open_in_google_aria")} title={tMini("open_in_google_aria")} className={ACTION_ICON_BUTTON}>
-              <GoogleMapsGlyph />
+            <ExternalLink href={navLinks.google} newTab title={tMini("open_in_google_aria")} className={ACTION_TILE}>
+              <span className={ACTION_TILE_FACE}><GoogleMapsGlyph /></span>
+              <span className={ACTION_TILE_LABEL}>{tMini("open_in_google")}</span>
             </ExternalLink>
           </span>
         )}

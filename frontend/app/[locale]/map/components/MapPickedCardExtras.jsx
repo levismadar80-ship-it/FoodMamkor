@@ -42,7 +42,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { humanTime } from "@/lib/time-format";
 import { useAuth } from "@/lib/auth-context";
 import { waGreeting } from "@/lib/wa-greeting";
-import { ACTION_ICON_BUTTON, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
+import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 
 const DEAL_TAG =
   "inline-flex w-fit max-w-full items-center gap-1 rounded-full bg-primary/10 border border-primary/30 text-primary px-2 py-0.5 text-2xs font-semibold";
@@ -135,14 +135,17 @@ export default function MapPickedCardExtras({ producer, location = null }) {
 }
 
 /**
- * The WhatsApp / call button and the heart, as round icons for the card's one
- * action row (MapPickupPointPanel renders them after Waze / Google Maps).
+ * The WhatsApp / call button and the heart, as icon + word columns for the
+ * card's one action row (MapPickupPointPanel renders them after Waze / Google
+ * Maps). The link's name is its word («וואטסאפ», «התקשרו»); the longer
+ * «שליחת הודעה בוואטסאפ ל…» stays as its tooltip.
  * Returns a fragment: the row owns the layout.
  * @param {{ producer: any }} props
  */
 export function MapPickedCardActions({ producer }) {
   const t = useTranslations();
   const tc = useTranslations("map.producer_card");
+  const tw = useTranslations("producer.detail.contact_card.aria");
   const { user } = useAuth();
   if (!producer) return null;
   const contact = pickedCardContact(producer);
@@ -155,20 +158,22 @@ export function MapPickedCardActions({ producer }) {
           href={href}
           newTab={contact === "whatsapp"}
           onClick={() => trackPrimaryCtaClick(producer.id, contact)}
-          aria-label={tc(`contact_${contact}_aria`, { name: producer.name || "" })}
           title={tc(`contact_${contact}_aria`, { name: producer.name || "" })}
           data-testid={`map-picked-contact-${contact}`}
-          className={ACTION_ICON_BUTTON}
+          className={ACTION_TILE}
         >
-          {contact === "whatsapp" ? (
-            <WhatsappLogo size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" />
-          ) : (
-            <Phone size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" />
-          )}
+          <span className={ACTION_TILE_FACE}>
+            {contact === "whatsapp" ? (
+              <WhatsappLogo size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" />
+            ) : (
+              <Phone size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" />
+            )}
+          </span>
+          <span className={ACTION_TILE_LABEL}>{tw(contact)}</span>
         </ExternalLink>
       )}
       {!isOwner && (
-        <span data-testid="map-picked-heart" className="shrink-0">
+        <span data-testid="map-picked-heart" className="contents">
           <FavoriteButton producerId={producer.id} producerName={producer.name || ""} variant="action" />
         </span>
       )}
