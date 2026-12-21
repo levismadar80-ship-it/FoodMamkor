@@ -175,7 +175,33 @@ def run_for_model(
                 if k not in ("confirm_token", "next_step")
             },
         }
-    return _fit(payload), is_error, change
+    return _fit(_without_customer_text(payload)), is_error, change
+
+
+# Privacy (PR 6979 review, 21/12): the dashboard chat has no connect-and-consent
+# step like the AI connector (ai_connect section), so what a customer typed
+# about herself never reaches the model from here: her name, her order note
+# and the note on each line. The owner reads them on the order card
+# (dashboard_url); the connector, behind its consent screen, still returns
+# them. Owner-written notes (owner_note, a proposal's note) stay.
+_CUSTOMER_KEYS = frozenset({"customer_name", "customer_note"})
+_HIDDEN = "Not shown in this chat. The owner sees it on the order card."
+
+
+def _without_customer_text(value: Any, key: str | None = None) -> Any:
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        for k, v in value.items():
+            if k in _CUSTOMER_KEYS and v:
+                out[k] = _HIDDEN
+            elif k == "note" and key == "items" and v:
+                out[k] = _HIDDEN
+            else:
+                out[k] = _without_customer_text(v, k)
+        return out
+    if isinstance(value, list):
+        return [_without_customer_text(v, key) for v in value]
+    return value
 
 
 def _fit(payload: dict[str, Any]) -> str:

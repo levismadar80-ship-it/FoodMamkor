@@ -128,7 +128,11 @@ def test_a_confirm_the_model_sends_itself_is_dropped(db, monkeypatch):
             [
                 _use(
                     "update_business_profile",
-                    {"short_description": NEW_SHORT, "confirm": True, "confirm_token": "1.x"},
+                    {
+                        "short_description": NEW_SHORT,
+                        "confirm": True,
+                        "confirm_token": "1.x",
+                    },
                 )
             ],
             [_text("הנה השינוי")],
@@ -244,7 +248,9 @@ def test_an_oversized_arguments_body_is_refused_before_any_tool_runs(db):
     OwnerConfirmRequest(tool="update_business_profile", arguments=ok, confirm_token="t")
     big = {"description": "א" * ARGUMENTS_MAX_BYTES}
     with pytest.raises(ValidationError):
-        OwnerConfirmRequest(tool="update_business_profile", arguments=big, confirm_token="t")
+        OwnerConfirmRequest(
+            tool="update_business_profile", arguments=big, confirm_token="t"
+        )
 
 
 def test_a_long_result_is_shrunk_to_valid_json_and_says_so():
@@ -277,7 +283,9 @@ def test_a_crashed_tool_gets_its_own_line_not_the_stale_one(db, monkeypatch):
     )
     change = _ask(db, user, "תשני את התיאור הקצר").change
     monkeypatch.setattr(
-        tools, "_call_tool", lambda *_a, **_k: ({"error": "boom", "crashed": True}, True)
+        tools,
+        "_call_tool",
+        lambda *_a, **_k: ({"error": "boom", "crashed": True}, True),
     )
     out = _confirm(db, user, change)
     assert out.ok is False
@@ -295,7 +303,46 @@ def test_a_tool_answer_that_is_not_applied_is_not_reported_as_saved(db, monkeypa
         ],
     )
     change = _ask(db, user, "תשני את התיאור הקצר").change
-    monkeypatch.setattr(tools, "_call_tool", lambda *_a, **_k: ({"preview": True}, False))
+    monkeypatch.setattr(
+        tools, "_call_tool", lambda *_a, **_k: ({"preview": True}, False)
+    )
     out = _confirm(db, user, change)
     assert out.ok is False
     assert out.reply == chat_owner.LINES["he"]["change_stale"]
+
+
+def test_customer_name_and_notes_never_reach_the_model(db, monkeypatch):
+    """PR 6979 privacy review: no consent screen in the dashboard chat, so the
+    order tools' customer text stays out of what the model reads."""
+    from _test_meh3263_order_route__common import Shop, stored_order
+    from app.routers import product_orders as orders_module
+
+    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    shop = Shop(db)
+    order = stored_order(db, shop, note="אלרגיה לבוטנים, לבן שלי")
+    calls = _scripted(
+        monkeypatch,
+        [[_use("get_order", {"order_id": str(order.id)})], [_text("יש הזמנה")]],
+    )
+    _ask(db, shop.owner, "מה בהזמנה?")
+    content = _tool_results(calls[1])[0]["content"]
+    assert str(order.id) in content  # the tool ran and answered
+    assert "דנה לוי" not in content
+    assert "אלרגיה לבוטנים" not in content
+    assert tools._HIDDEN in content
+
+
+def test_a_line_note_is_hidden_but_an_owner_note_is_kept():
+    out = tools._without_customer_text(
+        {
+            "items": [{"name": "חלה", "note": "בלי שומשום, לאמא"}],
+            "owner_note": "אישרתי בטלפון",
+            "proposal": {"note": "אפשר בשעה 10"},
+            "customer_name": None,
+        }
+    )
+    assert out["items"][0]["note"] == tools._HIDDEN
+    assert out["items"][0]["name"] == "חלה"
+    assert out["owner_note"] == "אישרתי בטלפון"
+    assert out["proposal"]["note"] == "אפשר בשעה 10"
+    assert out["customer_name"] is None
