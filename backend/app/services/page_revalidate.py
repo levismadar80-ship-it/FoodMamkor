@@ -192,7 +192,8 @@ def report_missing_secret() -> bool:
     """
     if _secret() or not is_production():
         return False
-    logger.error("page_revalidate: REVALIDATE_SECRET is not set in production")
+    # A warning, not an error: the SDK turns an error log into a second issue.
+    logger.warning("page_revalidate: REVALIDATE_SECRET is not set in production")
     report_ops_alert(
         "missing-config",
         "REVALIDATE_SECRET",
