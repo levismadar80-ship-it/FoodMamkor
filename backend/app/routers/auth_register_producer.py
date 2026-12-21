@@ -34,7 +34,6 @@ from app.auth import (
     hash_password,
 )
 from app.config import settings
-from app.services.social_consent import consent_columns
 from app.services.auth_emails import (
     send_duplicate_attempt_email as _send_duplicate_attempt_email,
     send_verify_email as _send_verify_email,
@@ -64,23 +63,18 @@ from app.services.oauth_verifiers import (
     verify_apple_token as _verify_apple_token,
     verify_google_token as _verify_google_token,
 )
-from app.constants import DECLARATION_VERSION, TERMS_VERSION
+from app.constants import TERMS_VERSION
 from app.services.license_validation import ensure_license_for_categories
-from app.services.producer_queries import (
-    create_primary_branch_location,
-    persist_registration_delivery_areas,
-    create_market_stand_locations,
-    market_stand_centroids,
-)
+from app.services.producer_queries import market_stand_centroids
+from app.services.producer_signup import create_registered_producer
 from app.services.password_policy import validate_password
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
 from app.services.outreach_lead_registration import mark_lead_registered  # MEH-3026
 from app.database import get_db
-from app.models import Category, Producer, ProducerCategory, User
+from app.models import User
 from app.services.farmer_declaration import farmer_declaration_stamp
 from app.rate_limit import email_from_body, limiter
 from app.schemas.schemas import (
-    DeliveryAreaCreate,
     ProducerOAuthSignupRequest,
     ProducerOAuthSignupResponse,
     ProducerRegister,
@@ -337,107 +331,13 @@ def _upgrade_rows(
     if user.producer_id or user.is_producer:
         raise HTTPException(status_code=409, detail="כבר יש עסק רשום בחשבון זה")
 
-    producer = Producer(
-        name=data.producer_name,
-        description=data.description,
-        short_description=data.short_description,
-        city=data.city,
-        address=data.address,
-        lat=data.lat,
-        lng=data.lng,
-        phone=data.phone,
-        instagram=data.instagram,
-        website=data.website,
-        external_order_form=data.external_order_form,  # MEH-2938
-        primary_contact_method=method,
-        contact_email=data.contact_email,
-        producer_license_number=data.producer_license_number,
-        # MEH-1471: self-reported attribution captured at the final
-        # registration step. Schema-validated (allowed-key set / bleach);
-        # persisted verbatim. NULL when the field is absent (upgrade path).
-        referral_source=data.referral_source,
-        referral_source_other=data.referral_source_other,
-        # MEH-759 (ADR-022 gate 2): stamp the binding declaration. Guard
-        # above guarantees declaration_accepted is True here.
-        declared_at=datetime.now(timezone.utc),
-        declaration_version=DECLARATION_VERSION,
-        **farmer_stamp,  # MEH-2923: grower declaration, its own record
-        # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
-        **consent_columns(data.social_consent, "register"),
-        # MEH-2100: registration creates a DRAFT, not a queue entry. The
-        # business is invisible to the admin review queue until the owner
-        # presses "שליחה לבדיקה" (POST /producers/me/submit-for-review),
-        # which is also where the 3-business-day SLA starts.
-        #
-        # This is the UPGRADE branch, and it is the one every OAuth signup
-        # lands on, so it is one of the creation sites that had to move
-        # together — the others are the new-email branch below and
-        # producer_queries.create_producer_with_relations (POST /producers,
-        # deleted by MEH-4139; admin create in admin.py starts approved/draft).
-        # Any site left writing a queue status would be a hole straight
-        # past the submit gate.
-        #
-        # The queue status this branch used to write, `pending_whatsapp`,
-        # was kept alive through the Expand phase (ADR-007) and then
-        # removed in MEH-2124 — the Contract phase — once it was confirmed
-        # that no row had ever held it.
-        status="draft",
-        # MEH-1838 chunk A: delivery shape, previously never captured at
-        # registration — every producer landed on the column defaults
-        # (physical-only) regardless of what the business actually is.
-        # delivery_cities is deliberately NOT written here — Phase 0 found
-        # MEH-903 A already retired that flat column (admin.py:427-429,
-        # :486-489 pop it out on both create and update); producer_listing.py
-        # :258's delivery-city match reads delivery_areas rows exclusively.
-        # The city list is instead folded into the delivery_areas write
-        # below, the same live mechanism admin.py/producer_me.py's own
-        # _apply_delivery_cities use for a flat city list.
-        # MEH-2460: organizer vs business (ADR-036); the schema already
-        # normalised an organizer's location/license fields.
-        kind=data.kind,
-        has_physical_location=data.has_physical_location,
-        offers_delivery=data.offers_delivery,
-        by_arrangement=data.by_arrangement,  # MEH-2447
-        delivery_nationwide=data.delivery_nationwide,
-        sells_at_markets=data.sells_at_markets,  # MEH-4423
-    )
-    db.add(producer)
-    db.flush()
-    # MEH-1297: payload order = stored order; position advances only on a
-    # valid category so it stays contiguous when an invalid id is skipped.
-    _pos = 0
-    for cid in data.category_ids:
-        cat = db.query(Category).filter(Category.id == cid).first()
-        if cat:
-            db.add(
-                ProducerCategory(
-                    producer_id=producer.id, category_id=cid, position=_pos
-                )
-            )
-            _pos += 1
-    # MEH-1921: the areas and the `offers_delivery` declaration are written
-    # by one owner — this loop used to omit the flag, so a business that
-    # registered WITH delivery areas was excluded from the משלוח chip by
-    # the MEH-1848 conjunct. Same call in the new-email branch below.
-    # MEH-1838 chunk A: data.delivery_cities (the new flat city-list field)
-    # is folded in here as bare DeliveryAreaCreate(city=...) rows — same
-    # shape _apply_delivery_cities (admin.py/producer_me.py) builds for the
-    # identical input, so a nationwide vs. city-list registration is
-    # visible to the same delivery_areas.any() match producer_listing.py
-    # uses for every other producer.
-    delivery_areas = list(data.delivery_areas) + [
-        DeliveryAreaCreate(city=c) for c in data.delivery_cities if c and c.strip()
-    ]
-    persist_registration_delivery_areas(db, producer, delivery_areas)
-    # MEH-1939 (MEH-1938 chunk 1): dual-write the primary branch location.
-    # This is the UPGRADE branch, and it is the one every OAuth signup
-    # lands on — `/auth/register/producer/oauth` creates a consumer and a
-    # token only, never a Producer (its docstring, :865-871), so the
-    # Google/Apple journey finishes here as an already-authenticated user.
-    # Both branches of this route therefore need the call; covering only
-    # the new-email one below would leave OAuth signups with no location.
-    create_primary_branch_location(db, producer)
-    create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
+    # MEH-3531 step 5: the business row, its categories, delivery areas and
+    # locations come from one builder for both branches of this route (this
+    # UPGRADE branch, which every OAuth signup lands on, and the new-email
+    # branch below). Each used to carry its own copy, and every fix had to
+    # land twice (MEH-1921, MEH-1939, MEH-2100). It writes status="draft":
+    # the business reaches the admin queue only from «שליחה לבדיקה».
+    producer = create_registered_producer(db, data, method, farmer_stamp)
     # Link producer to existing user, upgrade role + flag.
     user.producer_id = producer.id
     user.role = "producer"  # type: ignore[assignment]
@@ -589,78 +489,8 @@ def _new_account_rows(
         # ONLY fire here, so the collision branches stay side-effect-symmetric
         # (no orphan producer row, no spurious "new producer signed up" admin
         # notification).
-        producer = Producer(
-            name=data.producer_name,
-            description=data.description,
-            short_description=data.short_description,
-            city=data.city,
-            address=data.address,
-            lat=data.lat,
-            lng=data.lng,
-            phone=data.phone,
-            instagram=data.instagram,
-            website=data.website,
-            external_order_form=data.external_order_form,  # MEH-2938
-            primary_contact_method=method,
-            contact_email=data.contact_email,
-            producer_license_number=data.producer_license_number,
-            # MEH-1471: self-reported attribution captured at the final
-            # registration step. Schema-validated (allowed-key set / bleach);
-            # persisted verbatim. NULL when the field is absent (upgrade path).
-            referral_source=data.referral_source,
-            referral_source_other=data.referral_source_other,
-            # MEH-759 (ADR-022 gate 2): stamp the binding declaration. Guard
-            # above guarantees declaration_accepted is True here.
-            declared_at=datetime.now(timezone.utc),
-            declaration_version=DECLARATION_VERSION,
-            **farmer_stamp,  # MEH-2923: grower declaration, its own record
-            # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
-            **consent_columns(data.social_consent, "register"),
-            # MEH-2100: see the upgrade branch above — same value, same reason.
-            # These two branches are the only Producer writers on this route
-            # and both had to move; a fix to one alone would have left the
-            # other registration path bypassing the submit gate entirely.
-            status="draft",
-            # MEH-1838 chunk A: see the upgrade branch above — same fields,
-            # same reason (delivery_cities NOT written — see the note there).
-            # MEH-2460: organizer vs business (ADR-036); the schema already
-            # normalised an organizer's location/license fields.
-            kind=data.kind,
-            has_physical_location=data.has_physical_location,
-            offers_delivery=data.offers_delivery,
-            by_arrangement=data.by_arrangement,  # MEH-2447
-            delivery_nationwide=data.delivery_nationwide,
-            sells_at_markets=data.sells_at_markets,  # MEH-4423
-        )
-        db.add(producer)
-        db.flush()
-        # MEH-1297: payload order = stored order; position advances only on a
-        # valid category so it stays contiguous when an invalid id is skipped.
-        _pos = 0
-        for cid in data.category_ids:
-            cat = db.query(Category).filter(Category.id == cid).first()
-            if cat:
-                db.add(
-                    ProducerCategory(
-                        producer_id=producer.id, category_id=cid, position=_pos
-                    )
-                )
-                _pos += 1
-        # MEH-1921: see the upgrade branch above — same call, same reason. The
-        # two branches are the only Producer writers on this route and each
-        # built its own rows, so fixing one would have left the other broken.
-        # MEH-1838 chunk A: see the upgrade branch above — same city-list fold.
-        delivery_areas = list(data.delivery_areas) + [
-            DeliveryAreaCreate(city=c) for c in data.delivery_cities if c and c.strip()
-        ]
-        persist_registration_delivery_areas(db, producer, delivery_areas)
-
-        # MEH-1939 (MEH-1938 chunk 1): dual-write the primary branch location.
-        # This is the NEW-EMAIL branch (password signup). Its twin is the
-        # upgrade branch above; the two are the only Producer writers on this
-        # route, and both need it.
-        create_primary_branch_location(db, producer)
-        create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
+        # MEH-3531 step 5: the same builder as the upgrade branch above.
+        producer = create_registered_producer(db, data, method, farmer_stamp)
 
         verify_token = secrets.token_urlsafe(32)
         verify_expires = utc_now() + timedelta(hours=24)

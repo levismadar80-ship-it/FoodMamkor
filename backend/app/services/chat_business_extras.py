@@ -22,7 +22,7 @@ History:  MEH-3510 (creation; reviews the page shows, no names); MEH-3584
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import object_session
@@ -36,6 +36,7 @@ from app.services.group_buy_pricing import (
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
 from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
 from app.utils.phone import split_number  # MEH-4465
+from app.models.utc_datetime import as_utc
 
 # frontend/lib/delivery-days.js DELIVERY_DAYS (Sunday = 0).
 DAYS_HE = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
@@ -166,7 +167,7 @@ def _israel_date(at: Any) -> str | None:
     """A stored deadline (naive UTC) as the Israel date the page shows."""
     if at is None:
         return None
-    aware: datetime = at if at.tzinfo else at.replace(tzinfo=UTC)
+    aware: datetime = as_utc(at)
     return aware.astimezone(ISRAEL_TZ).date().isoformat()
 
 
