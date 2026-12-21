@@ -5,7 +5,7 @@
  * the grid and moved the mini-map below it up and back (≈ 0.4 CLS, phone).
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 
@@ -66,7 +66,7 @@ describe("HomeProducersGrid refetch (MEH-3821)", () => {
     const { rerender } = render(<HomeProducersGrid {...props()} />);
     const grid = screen.getByTestId("home-producers-grid");
     const first = screen.getAllByTestId("card")[0];
-    expect(first.parentElement).toBe(grid);
+    expect(within(grid).getAllByTestId("card")[0]).toBe(first);
     expect(grid.className).not.toContain("auto-rows-fr");
     const expanded = [...rows, { id: "c", name: "גימל" }, { id: "d", name: "דלת" }];
     rerender(<HomeProducersGrid {...props({ producers: expanded, visibleProducers: expanded })} />);
