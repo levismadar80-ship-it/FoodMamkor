@@ -49,6 +49,8 @@ function returningVisitor(ids: string[]): Stored {
       // The session ended (api.js removes `token`, keeps this): the case
       // that moved the home page.
       fav_strip_hint: "1",
+      // MEH-4697: the «להזמין שוב» shelf had cards last visit.
+      order_again_hint: "1",
       // She contacted the first business (its page reads these after the load).
       [`wa_clicked_${ids[0]}`]: "1",
       [`contacted_${ids[0]}`]: "phone",

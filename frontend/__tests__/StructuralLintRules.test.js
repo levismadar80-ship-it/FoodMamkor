@@ -401,6 +401,8 @@ describe("wired through the repo's eslint.config.mjs", () => {
     const file = path.resolve(__dirname, "..", rel);
     expect(readFileSync(file, "utf8")).toMatch(/data-chip-gate="/);
     const results = await eslint.lintFiles([file]);
+    expect(results).toHaveLength(1);
+    expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
     expect(structural(results).filter((m) => m.ruleId === "structural/chip-row-gate")).toEqual([]);
   });
 

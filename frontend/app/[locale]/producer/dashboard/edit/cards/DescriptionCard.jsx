@@ -295,7 +295,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
         <Pressable
           type="button"
           onClick={() => setAssistOpen(true)}
-          className="inline-flex items-center gap-2 text-primary font-medium text-sm self-start hover:text-primary-dark transition"
+          className="min-h-touch inline-flex items-center gap-2 text-primary font-medium text-sm self-start hover:text-primary-dark transition"
         >
           <Sparkle size={16} weight="fill" aria-hidden="true" />
           {t("assist_cta")}

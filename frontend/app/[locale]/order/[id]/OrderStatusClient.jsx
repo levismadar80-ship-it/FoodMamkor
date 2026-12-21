@@ -53,6 +53,7 @@ const LINE_THUMB_PX = 40;  // MEH-4518: the product photo beside each line
 // MEH-4332: how long the change dialog waits for the menu before it lets go.
 const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
+import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
@@ -60,6 +61,8 @@ import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
+// MEH-2526: «קבלת עדכונים» under the business row (one stable function).
+const renderUpdates = (/** @type {{ id: string, name: string, slug?: string | null }} */ producer) => <OrderBusinessUpdates producer={producer} />;
 import PageTitle from "@/components/ui/PageTitle";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 
@@ -345,7 +348,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} testId="order-prepay" />
       )}
       {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
-      <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_navigation_address : null} />
+      <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_navigation_address : null} updates={renderUpdates} />
       {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
       {order.seller_id_number && (
         <div className="text-xs text-fg-muted">

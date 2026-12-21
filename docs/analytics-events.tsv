@@ -26,6 +26,8 @@ order_date_filter	the order-date filter was used on the business list
 own_page_requested	a business owner asked for a sample page of their own business (the /join funnel)
 owner_assistant_ask	a business owner asked the dashboard assistant a question
 owner_assistant_card	the dashboard assistant answered with something to apply (fields, products, photos or an action)
+owner_assistant_change	the dashboard assistant prepared a change to the business that waits for the owner to confirm (with the tool)
+owner_assistant_change_answer	a business owner confirmed or dropped a change the dashboard assistant prepared (applied: whether it was saved)
 owner_assistant_open	the dashboard assistant was opened
 owner_assistant_photo	a business owner sent photos to the dashboard assistant
 owner_assistant_saved	a business owner saved what the dashboard assistant suggested

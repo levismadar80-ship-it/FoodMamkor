@@ -27,6 +27,7 @@ import { BUSINESS_GUIDES, GUIDE_GROUPS, indexGuideGroups, dashboardGuideRows, gu
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 import { rootClientMessages, routeScopedMessages } from "@/lib/client-messages";
+import { heFmt } from "./helpers/he-format";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
@@ -116,7 +117,7 @@ it("renders every string from the messages the dashboard actually ships", () => 
   );
   expect(missing).toEqual([]);
   expect(screen.getByTestId("owner-guide-asking_for_reviews").textContent).toContain(
-    he.dashboard.producer.guides.minutes.replace("{minutes}", "2"),
+    heFmt(he.dashboard.producer.guides.minutes, { minutes: "2" }),
   );
 });
 

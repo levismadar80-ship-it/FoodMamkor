@@ -195,7 +195,8 @@ function RiskBadge({ score, reasoning }) {
   const display = typeof score === "number" ? `${label} (${score})` : label;
   return (
     <span
-      className={`text-xs px-2 py-1 rounded-full ${cls}`}
+      // MEH-3816: one line — a wrapped «אין מידע» split the pill into two clipped blobs.
+      className={`inline-block whitespace-nowrap text-xs px-2 py-1 rounded-full ${cls}`}
       title={reasoning || t("producers.table.risk.no_reasoning")}
     >
       {display}

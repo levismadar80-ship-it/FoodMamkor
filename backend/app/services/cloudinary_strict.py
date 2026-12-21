@@ -19,6 +19,7 @@ import json
 import logging
 from pathlib import Path
 
+from app.cloudinary_utils import configure_cloudinary
 from app.config import settings
 
 log = logging.getLogger(__name__)
@@ -47,13 +48,7 @@ def _configure() -> bool:
         and settings.cloudinary_api_secret
     ):
         return False
-    import cloudinary
-
-    cloudinary.config(
-        cloud_name=settings.cloudinary_cloud_name,
-        api_key=settings.cloudinary_api_key,
-        api_secret=settings.cloudinary_api_secret,
-    )
+    configure_cloudinary()
     return True
 
 

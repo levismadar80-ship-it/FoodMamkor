@@ -30,6 +30,8 @@ import logging
 from app.services.analytics import israel_day_of, unique_views_count
 from app.services.search_terms import search_terms_summary  # MEH-4613
 from app.services.agent_gaps import agent_gaps  # MEH-4616
+from app.services.page_payoffs import page_payoffs  # MEH-4617
+from app.services.busy_times import busy_times  # MEH-4621
 from app.services.ai_visibility_runner import latest_summary  # AI-visibility test
 from app.services.producer_insights import (
     agent_appearances,
@@ -76,6 +78,13 @@ def producer_analytics(
         the business, and how many of those went on to open and contact it
       - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the
         business that its card leaves empty (agent_gaps.GAP_KEYS order)
+      - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100}] what
+        the page is missing (gallery, product photos, owner photo) and the
+        site-wide WhatsApp taps per 100 views with and without it, numbers
+        null unless the sample is large and the difference clear
+      - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday
+        first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,
+        Israel time; null under 50 views
       - ai_visibility (AI-visibility test): the newest finished test of how
         Gemini and Claude answer customer questions about the business, or
         None (ai_visibility_runner.latest_summary)
@@ -320,6 +329,8 @@ def producer_analytics(
         "agent_appearances": agent_appearances(db, pid),  # MEH-4610
         "search_terms": search_terms_summary(db, pid),  # MEH-4613
         "agent_gaps": agent_gaps(db, pid),  # MEH-4616
+        "page_payoffs": page_payoffs(db, pid),  # MEH-4617
+        "busy_times": busy_times(db, pid),  # MEH-4621
         # AI-visibility test: None for every business that was not tested.
         "ai_visibility": latest_summary(db, pid),
         "follower_count": int(follower_count),

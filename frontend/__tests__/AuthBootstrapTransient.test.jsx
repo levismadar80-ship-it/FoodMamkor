@@ -8,6 +8,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
+import { ORDER_AGAIN_HINT_KEY } from "../lib/order-again-hint.js";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
@@ -191,9 +192,19 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
 
   it("flag true → logout(): flag cleared, token removed", async () => {
     await bootUnreachable();
-    fireEvent.click(screen.getByText("logout"));
-    expect(screen.getByTestId("state").textContent).toBe("null|false");
-    expect(localStorage.getItem("token")).toBeNull();
+    localStorage.setItem(ORDER_AGAIN_HINT_KEY, "1");
+    const removeItem = vi.spyOn(Storage.prototype, "removeItem");
+    try {
+      fireEvent.click(screen.getByText("logout"));
+      expect(screen.getByTestId("state").textContent).toBe("null|false");
+      expect(localStorage.getItem("token")).toBeNull();
+      const removedLocalHint = removeItem.mock.calls.some(
+        ([key], i) => key === ORDER_AGAIN_HINT_KEY && removeItem.mock.contexts[i] === localStorage,
+      );
+      expect(removedLocalHint).toBe(true);
+    } finally {
+      removeItem.mockRestore();
+    }
   });
 
   it("flag true → auth:expired event: flag cleared", async () => {
