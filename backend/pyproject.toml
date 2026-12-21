@@ -3,8 +3,8 @@ name = "foodmamkor-backend"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi==0.168.0",
-    "uvicorn[standard]==0.56.0",
+    "fastapi==0.168.1",
+    "uvicorn[standard]==0.57.0",
     # Held at 2.0: SQLAlchemy 2.1 resolves postgresql:// to psycopg v3, and this
     # backend ships psycopg2 only (Dependabot #3956 broke conftest import).
     "sqlalchemy==2.0.59",
@@ -35,7 +35,7 @@ dependencies = [
     # MEH-2109: MCP tool arguments are checked against each inputSchema
     # (services/mcp_protocol.py). MIT, Rust core, already in the lock via
     # schemathesis.
-    "jsonschema-rs==0.66.0",
+    "jsonschema-rs==0.66.1",
     # MEH-2109 (04/12/2026): the official MCP SDK, MIT. Speaks the protocol
     # for our three MCP servers; only services/mcp_sdk.py imports it.
     # Dependabot proposes each release (docs/MCP.md «How it stays current»).
