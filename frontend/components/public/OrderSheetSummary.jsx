@@ -11,7 +11,8 @@
  *           SendHint is given the same facts).
  * Related:  components/public/OrderSheet.jsx, lib/order-sheet.js (orderByDeadline)
  * History:  MEH-4004 (creation: the breakdown, the order-by line, the after-send
- *           line, the grey-button hint)
+ *           line, the grey-button hint); Baymard 20/12 a pickup shows its total
+ *           line too, not only on the button
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -20,17 +21,20 @@ import { orderByDeadline } from "@/lib/order-sheet";
 import { dayLabel, hhmm, israelDay, shekelsText } from "@/lib/product-orders";
 
 /**
- * For a delivery: «מוצרים / משלוח / סה״כ». A pickup's total is on the button.
+ * For a delivery: «מוצרים / משלוח / סה״כ». For a pickup: «סה״כ» alone, since
+ * products and total are the same sum (Baymard: the order total is said in the
+ * summary, not only on the send button).
  * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean } | null, delivery: boolean }} props
  */
 export function OrderTotals({ quote, delivery }) {
   const t = useTranslations("producer.detail.order_sheet");
-  if (!quote || !delivery) return null;
+  if (!quote) return null;
   const upTo = quote.has_estimate;
   return (
     // The live region wraps the list: a role on the <dl> itself would drop its term/value pairing.
     <div role="status" className="mt-4">
     <dl className="space-y-1 text-sm" data-testid="order-sheet-totals">
+      {delivery && <>
       <div className="flex justify-between gap-3 text-fg-muted">
         <dt>{t("subtotal_label")}</dt>
         <dd data-testid="order-sheet-subtotal">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot) })}</dd>
@@ -41,6 +45,7 @@ export function OrderTotals({ quote, delivery }) {
           {quote.delivery_fee_agorot > 0 ? t("amount", { amount: shekelsText(quote.delivery_fee_agorot) }) : t("delivery_free")}
         </dd>
       </div>
+      </>}
       <div className="flex justify-between gap-3 font-medium text-text">
         <dt>{t("total_label")}</dt>
         <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>

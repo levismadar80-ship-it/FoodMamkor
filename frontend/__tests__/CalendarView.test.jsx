@@ -14,7 +14,13 @@ vi.mock("next-intl", () => ({
   useLocale: () => mockLocale,
 }));
 
+vi.mock("@/lib/format-date", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, formatEventDate: vi.fn(actual.formatEventDate) };
+});
+
 import CalendarView from "@/components/CalendarView";
+import { formatEventDate } from "@/lib/format-date";
 
 const LONG = { weekday: "long", day: "numeric", month: "long" };
 const MONTH_YEAR = { month: "long", year: "numeric" };
@@ -39,6 +45,16 @@ afterEach(() => {
 });
 
 describe("CalendarView i18n (MEH-785)", () => {
+  it("formats calendar cells as civil days and keeps the month and first-day label aligned", () => {
+    vi.setSystemTime(new Date("2027-01-01T12:00:00"));
+    mockLocale = "en";
+    vi.mocked(formatEventDate).mockClear();
+    render(<CalendarView items={[]} renderItem={renderItem} />);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("January 2027");
+    expect(screen.getByRole("button", { name: "Friday, January 1" })).toHaveTextContent("1");
+    expect(formatEventDate).toHaveBeenCalledWith("2027-01-01", "en", LONG);
+  });
+
   it("he locale: month label is byte-identical to the legacy he-IL output", () => {
     render(<CalendarView items={[]} renderItem={renderItem} />);
     const expected = new Date(2026, 5, 1).toLocaleDateString("he-IL", MONTH_YEAR);

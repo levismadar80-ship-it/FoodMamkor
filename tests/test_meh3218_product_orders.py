@@ -234,7 +234,9 @@ def test_revision_check_literals_match_the_model_tuples():
     # tests/test_meh3474_pack_unit.py pins the newest revision to the tuple.
     assert quoted(units.group(1)) == PRODUCT_PRICE_UNITS[:3]
     for values, needle in (
-        (PRODUCT_ORDER_FULFILMENTS, "fulfilment IN ("),
+        # MEH-4293 added «shipping» in e5c1a7f3b9d4: this revision's literal
+        # is the original pair; tests/test_meh4293_shipping.py pins the newest.
+        (PRODUCT_ORDER_FULFILMENTS[:2], "fulfilment IN ("),
         (PRODUCT_ORDER_PAYMENT_STATUSES, "payment_status IN ("),
         (PRODUCT_ORDER_ACTORS, "actor IN ("),
     ):
@@ -379,6 +381,11 @@ def test_a_business_that_never_saved_has_ordering_off(client, db, flag_on):
         "alcohol_licensed": False,
         "business_id_number": None,
         "slot_alerts_waiting": 0,  # MEH-3216 follow-up
+        # MEH-4293: nationwide shipping is off until she turns it on.
+        "shipping_enabled": False,
+        "shipping_fee_agorot": None,
+        "shipping_free_above_agorot": None,
+        "shipping_transit_days": None,
     }
 
 

@@ -11,7 +11,7 @@ History:  MEH-3171 (creation, 14/11/2026, from the repo health scan MEH-3143).
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from conftest import make_producer
 
@@ -20,7 +20,7 @@ from app.models.models import PhoneOtpToken
 from app.services.retention_purge import OTP_RETENTION_AFTER_EXPIRY, run_purge
 
 ANCHOR = date(2026, 9, 6)
-NOW = datetime(2026, 9, 6, 10, 0)  # naive UTC, like expires_at
+NOW = datetime(2026, 9, 6, 10, 0, tzinfo=UTC)  # UTC instant, like expires_at
 
 
 def _otp(db, pid, expires_at, *, used=False):

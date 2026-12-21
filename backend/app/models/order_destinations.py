@@ -28,7 +28,6 @@ import uuid
 from sqlalchemy import (
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Index,
     SmallInteger,
@@ -37,6 +36,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.models.product_orders import OutboxRowColumns, _check_in
 from app.utils.clock import utc_now
@@ -121,22 +121,22 @@ class ProducerOrderDestination(Base):
         nullable=True,
         index=True,
     )
-    verified_at = Column(DateTime, nullable=True)
+    verified_at = Column(UtcDateTime, nullable=True)
     # MEH-4424: the pending proof that the person on the destination agreed
     # (a WhatsApp code they send us, or an email token confirmed by POST).
     # A hash only, never the code; cleared once verified.
     verify_hash = Column(String(64), nullable=True)
-    verify_expires_at = Column(DateTime, nullable=True)
+    verify_expires_at = Column(UtcDateTime, nullable=True)
     failures = Column(SmallInteger, nullable=False, default=0, server_default=text("0"))
-    paused_at = Column(DateTime, nullable=True)
+    paused_at = Column(UtcDateTime, nullable=True)
     # Why it was paused: an opt-out is the person's choice and the owner can
     # not lift it; a failure pause the owner can (ADR-045 §3).
     pause_reason = Column(String(20), nullable=True)
-    removed_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    removed_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     # MEH-4460 base rule (train 10).
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         default=utc_now,
         onupdate=utc_now,
         nullable=False,
@@ -188,7 +188,7 @@ class ProductOrderDestinationDelivery(OutboxRowColumns, Base):
     kind = Column(String(20), nullable=False)
     # MEH-4460 base rule (train 10); created_at comes from OutboxRowColumns.
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         default=utc_now,
         onupdate=utc_now,
         nullable=False,

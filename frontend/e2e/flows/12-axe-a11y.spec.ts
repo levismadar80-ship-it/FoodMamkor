@@ -12,15 +12,13 @@ import path from "node:path";
 
 const GATE_IMPACTS = ["critical", "serious"] as const;
 
-// Rule IDs reported but NOT gated. `color-contrast` stays ignored while the
-// known deferred pairs still trip it on gated routes — the BottomNav inactive
-// labels + the dairy map-card (MEH-919 #1/#3, token/palette-traced) and the
-// producers image-missing placeholder (MEH-815 #5). Remove "color-contrast"
-// once those land.
-// `link-in-text-block` was REMOVED from this set (MEH-921 ratchet): #1327 gave
-// every flagged inline prose link a persistent underline, and the 2026-06-23
-// post-merge axe pass confirmed it is 0 on all gated routes.
-const GATE_IGNORE_RULES = new Set(["color-contrast"]);
+// Rule IDs reported but NOT gated. Empty since 20/12/2026 (Sapir, IS 5568 /
+// WCAG AA 4.5:1): `color-contrast` is gated again. The pairs it waited on are
+// fixed (BottomNav inactive label #4b4841 = 4.55, MEH-919; the dairy card and
+// the image-missing placeholder, MEH-815). `link-in-text-block` left this set
+// earlier (MEH-921: #1327 underlined every inline prose link).
+// Keep the set, so a future exception has one place and one review.
+const GATE_IGNORE_RULES = new Set<string>();
 
 type AxeResults = Awaited<ReturnType<AxeBuilder["analyze"]>>;
 
@@ -31,12 +29,10 @@ async function analyze(page: Page): Promise<AxeResults> {
     // 16px link with nothing within its 24px circle passes, and two tiny
     // targets side by side fail.
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    // Leaflet markers render as role=button divIcons with no accessible name
-    // (aria-command-name, serious), on / and /map. Deferred to a MapComponent
-    // sub-MEH (wire each business name into the marker aria-label); excluded
-    // from the scan so the net stays green and still catches every OTHER map
-    // a11y issue. Audit: docs/audits/2026-06-13-a11y.md (Vector 1 — map markers).
-    .exclude(".leaflet-marker-icon")
+    // Map markers are scanned (20/12/2026): each business pin carries
+    // role="button" + aria-label with the business name (MEH-765,
+    // MapComponent.jsx), the mini maps set `title`, and a cluster's visible
+    // count names it. The `.exclude(".leaflet-marker-icon")` of MEH-230 is gone.
     .analyze();
 }
 
