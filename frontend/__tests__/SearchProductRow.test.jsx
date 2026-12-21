@@ -1,7 +1,7 @@
 // Product results on the search page (14/12/2026): the row above the
-// businesses on /producers?q=, and «הוספה לעגלה» into the business's saved cart.
+// businesses on /producers?q=, and «הוספה» then a − n + counter on the business's saved cart.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import SearchProductRow from "@/components/SearchProductRow";
 import { MAX_LINES, MAX_QTY_PER_ITEM } from "@/lib/order-cart";
+import { saveCart, clearSavedCart } from "@/lib/order-cart-saved";
 
 vi.mock("@/i18n/navigation", async () => {
   const { default: NextLink } = await import("next/link");
@@ -91,52 +92,62 @@ describe("SearchProductRow", () => {
     expect(linkNamed("גבינת עיזים בשמן").getAttribute("href")).toBe(`/producer/${DAIRY}`);
   });
 
-  it("«הוספה לעגלה» adds one to that business's saved cart, then a second tap adds another", async () => {
+  it("«הוספה» adds one to that business's saved cart, then the counter changes it in place, no pop-up", async () => {
     renderRow([card()]);
-    const add = await screen.findByRole("button", { name: "הוספה לעגלה, גבינת עיזים רכה" });
+    const add = await screen.findByTestId("order-add");
     fireEvent.click(add);
-    const saved = storedCart(FARM);
-    expect(saved.picks).toEqual({ [card().id]: 1 });
-    expect(add.textContent).toContain("בעגלה: 1");
-    // The visible words start the name (WCAG 2.5.3, axe label-content-name-mismatch).
-    expect(add.textContent).toBe("בעגלה: 1, הוספת עוד גבינת עיזים רכה");
-    expect(showToast.success).toHaveBeenCalledWith("נוסף לעגלה של חוות הגדי", {
-      action: { label: he.cart.title, href: "/cart" },
-    });
-    fireEvent.click(add);
+    expect(storedCart(FARM).picks).toEqual({ [card().id]: 1 });
+    expect(screen.getByTestId("order-qty").textContent).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "עוד אחד: גבינת עיזים רכה" }));
     expect(storedCart(FARM).picks).toEqual({ [card().id]: 2 });
-    expect(add.textContent).toContain("בעגלה: 2");
+    expect(screen.getByTestId("order-qty").textContent).toBe("2");
+    fireEvent.click(screen.getByRole("button", { name: "אחד פחות: גבינת עיזים רכה" }));
+    fireEvent.click(screen.getByRole("button", { name: "הסרה: גבינת עיזים רכה" }));
+    expect(storedCart(FARM)?.picks ?? {}).toEqual({}); // the last one out clears the saved cart
+    expect(screen.getByTestId("order-add")).toBeTruthy();
+    expect(showToast.success).not.toHaveBeenCalled();
+    expect(showToast.info).not.toHaveBeenCalled();
   });
 
-  it("keeps what was already in the business's cart", async () => {
-    localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify({ picks: { other: 3 }, at: Date.now() }));
+  it("shows what is already in the cart, and keeps the business's other lines", async () => {
+    localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify({ picks: { other: 3, [card().id]: 2 }, at: Date.now() }));
     renderRow([card()]);
-    fireEvent.click(await screen.findByTestId("search-product-add"));
-    expect(storedCart(FARM).picks).toEqual({ other: 3, [card().id]: 1 });
+    expect((await screen.findByTestId("order-qty")).textContent).toBe("2");
+    fireEvent.click(screen.getByTestId("order-plus"));
+    expect(storedCart(FARM).picks).toEqual({ other: 3, [card().id]: 3 });
   });
 
-  it("a full cart is left as it was, and the toast names the business", async () => {
+  it("follows the cart when it changes elsewhere (the cart page, another tab, Back)", async () => {
+    renderRow([card()]);
+    await screen.findByTestId("order-add");
+    act(() => saveCart(FARM, { [card().id]: 4 }));
+    expect(screen.getByTestId("order-qty").textContent).toBe("4");
+    act(() => clearSavedCart(FARM));
+    expect(screen.getByTestId("order-add")).toBeTruthy();
+  });
+
+  it("a full cart is left as it was, and the message names the business", async () => {
     const full = { picks: { [card().id]: MAX_QTY_PER_ITEM }, at: Date.now() };
     localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify(full));
     renderRow([card()]);
-    fireEvent.click(await screen.findByTestId("search-product-add"));
+    fireEvent.click(await screen.findByTestId("order-plus"));
     expect(storedCart(FARM).picks).toEqual(full.picks);
     expect(showToast.info).toHaveBeenCalledWith("העגלה של חוות הגדי כבר מלאה. אפשר לעדכן אותה בעמוד העסק.", {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
-    expect(screen.getByTestId("search-product-add").textContent).toContain(T.add);
+    expect(screen.getByTestId("order-qty").textContent).toBe(String(MAX_QTY_PER_ITEM));
   });
 
   it("a cart with no free line refuses a new product, and says so", async () => {
     const picks = Object.fromEntries(Array.from({ length: MAX_LINES }, (_, i) => [`line-${i}`, 1]));
     localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify({ picks, at: Date.now() }));
     renderRow([card()]);
-    fireEvent.click(await screen.findByTestId("search-product-add"));
+    fireEvent.click(await screen.findByTestId("order-add"));
     expect(storedCart(FARM).picks).toEqual(picks);
-    expect(showToast.success).not.toHaveBeenCalled();
     expect(showToast.info).toHaveBeenCalledWith("העגלה של חוות הגדי כבר מלאה. אפשר לעדכן אותה בעמוד העסק.", {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
+    expect(screen.getByTestId("order-add")).toBeTruthy();
   });
 
   it("a product that needs a choice has no add button, only the link to the business", async () => {

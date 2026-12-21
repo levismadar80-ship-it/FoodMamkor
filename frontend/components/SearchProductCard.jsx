@@ -3,45 +3,35 @@
 /**
  * Module:   SearchProductCard
  * Purpose:  One product card as a shopper meets it in search results: photo,
- *           name, business and city, price, and «הוספה לסל» when nothing
- *           needs choosing. The same card is the live demo on /join
+ *           name, business and city, price, and «הוספה» (then − n +) when
+ *           nothing needs choosing. The same card is the live demo on /join
  *           (`demo`), so a business owner taps the real thing, not a picture.
- * Touches:  the browser's saved cart of one business (addToSavedCart in
+ * Touches:  the browser's saved cart of one business (readSavedCart / saveCart in
  *           lib/order-cart-saved.js), never in `demo` mode.
  * Does NOT: fetch anything (the caller passes the card), or send an order:
  *           the cart lives on the business page (lib/use-order-cart.js).
  * Related:  components/SearchProductRow.jsx (the search row) ·
- *           components/join/JoinDemoProduct.jsx (the /join demo)
+ *           components/join/JoinLiveDemo.jsx (the /join demo)
  * History:  14/12/2026 (creation inside SearchProductRow) · MEH-4619 (own
  *           module + `demo`, 21/12/2026, the /join live card from the
- *           QuickFood review).
+ *           QuickFood review) · 21/12/2026 the business page's − n +
+ *           counter instead of a button and a pop-up (Sapir, decision card).
  */
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ShoppingBagOpen } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
-import Button from "@/components/ui/Button";
+import OrderStepper from "@/components/public/OrderStepper";
 import ProductPrice from "@/components/ProductPrice";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { producerPath } from "@/lib/producer-path";
-import { addToSavedCart, readSavedCart } from "@/lib/order-cart-saved";
+import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
+import { setQty } from "@/lib/order-cart";
 import { showToast } from "@/lib/toast";
+import { useStoredValue } from "@/lib/use-client-store";
 
 const THUMB_PX = 160;
-
-/**
- * One more of `key` in the cart `producerId` keeps in this browser.
- * @param {string} producerId
- * @param {string} key
- * @returns {boolean} false when the cart is full (lib/order-cart.js
- *   MAX_LINES, MAX_QTY_PER_ITEM) and stayed as it was
- */
-function addOne(producerId, key) {
-  const had = readSavedCart(producerId)?.[key] ?? 0;
-  return (addToSavedCart(producerId, key)[key] ?? 0) > had;
-}
 
 /** The card's body: photo, name, business, price. */
 function CardBody({ card }) {
@@ -63,32 +53,40 @@ function CardBody({ card }) {
 }
 
 /**
- * @param {{ card: any, demo?: boolean, demoAddedText?: string }} props
- *   `demo`: no link and no cart; «הוספה לסל» only changes the button and
- *   shows `demoAddedText`.
+ * @param {{ card: any, demo?: boolean }} props
+ *   `demo`: no link and no cart; the counter moves on screen only.
  */
-export default function SearchProductCard({ card, demo = false, demoAddedText = "" }) {
+export default function SearchProductCard({ card, demo = false }) {
   const t = useTranslations("producers.product_results");
-  const tCart = useTranslations("cart");
-  const [added, setAdded] = useState(0);
+  const producerId = String(card.producer_id);
+  const key = String(card.id);
+  const [demoQty, setDemoQty] = useState(0);
   const href = producerPath({ slug: card.producer_slug, id: card.producer_id }) || "/producers";
-  const onAdd = () => {
+  // The count this browser's cart holds, followed live: a change on /cart, in
+  // another tab or on the business page shows here too, also after Back to a
+  // kept-alive search page. 0 on the server and while hydrating.
+  const readQty = useCallback(() => readSavedCart(producerId)?.[key] ?? 0, [producerId, key]);
+  const savedQty = useStoredValue(readQty, 0);
+  const qty = demo ? demoQty : savedQty;
+  // Sapir 21/12 (decision card, Baymard grocery research): «הוספה», then
+  // − n + in place, the same control as the business page (OrderStepper); no
+  // pop-up, except when the cart is full and the tap changed nothing.
+  /** @param {string} _id @param {number} next */
+  const onChange = (_id, next) => {
     if (demo) {
       // MEH-4619: the demo writes nothing, so no cart of a real business fills up.
-      setAdded((n) => n + 1);
-      showToast.success(demoAddedText);
+      setDemoQty(Math.max(0, next));
       return;
     }
-    if (!addOne(String(card.producer_id), String(card.id))) {
+    const current = readSavedCart(producerId) ?? {};
+    const updated = setQty(current, { id: key, qty: next });
+    if (updated === current) {
       showToast.info(t("cart_full", { business: card.producer_name }), {
         action: { label: t("to_cart"), href },
       });
       return;
     }
-    setAdded((n) => n + 1);
-    showToast.success(t("added", { business: card.producer_name }), {
-      action: { label: tCart("title"), href: "/cart" },
-    });
+    saveCart(producerId, updated); // notifies the store, so qty follows
   };
   return (
     <article className="flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card">
@@ -102,19 +100,8 @@ export default function SearchProductCard({ card, demo = false, demoAddedText = 
         </Link>
       )}
       {card.can_add && (
-        <div className="px-3 pb-3">
-          <Button
-            variant={added ? "secondary" : "primary"}
-            size="sm"
-            className="w-full"
-            onClick={onAdd}
-            leadingIcon={added ? <Check size={16} weight="bold" aria-hidden="true" /> : <ShoppingBagOpen size={16} aria-hidden="true" />}
-            data-testid="search-product-add"
-          >
-            {/* The visible words start the button's name (WCAG 2.5.3); the product goes after them, for a screen reader only. */}
-            {added ? t("in_cart", { count: added }) : t("add")}
-            <span className="sr-only">{added ? t("add_more_sr", { product: card.name }) : t("add_sr", { product: card.name })}</span>
-          </Button>
+        <div className="flex justify-center px-3 pb-3" data-testid="search-product-add">
+          <OrderStepper product={{ id: key, name: card.name, in_stock: true }} qty={qty} onChange={onChange} />
         </div>
       )}
     </article>

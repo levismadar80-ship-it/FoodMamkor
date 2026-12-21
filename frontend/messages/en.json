@@ -1417,6 +1417,7 @@
         "add": "Add",
         "add_one": "One more: {name}",
         "remove_one": "One less: {name}",
+        "remove_last": "Remove: {name}",
         "sold_out": "Sold out for now",
         "estimate": "About {price} ₪ · the final price is set on weighing",
         "estimate_range": "Up to {price} ₪ · the final price is set when the business confirms",
@@ -5145,11 +5146,6 @@
     "product_results": {
       "heading": "Products that match your search",
       "business_in_city": "{business} · {city}",
-      "add": "Add to cart",
-      "add_sr": ", {product}",
-      "add_more_sr": ", add another {product}",
-      "in_cart": "In cart: {count}",
-      "added": "Added to {business}'s cart",
       "to_cart": "Go to the business page",
       "cart_full": "Your cart at {business} is full. You can change it on the business page."
     }
@@ -5790,7 +5786,6 @@
       "eyebrow": "What customers see",
       "heading": "A sample product card. Go ahead and tap it",
       "body": "This is how a product from your page shows up in search on the site. If you turn on orders on the site, customers can add it to the cart and send you an order.",
-      "added": "Just a sample, nothing was sent",
       "product_name": "Extra virgin olive oil",
       "product_city": "Pardes Hanna"
     }

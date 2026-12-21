@@ -13,11 +13,12 @@
  *           row), components/public/OrderBar.jsx (the sum)
  * History:  MEH-3216 stage 5b (creation; placement A, Sapir 14/11); daily
  *           stock (27/11: «+» stops at what is left, «נשארו N» at 3 or less,
- *           «אזל לימים הקרובים» when no offered day has any left)
+ *           «אזל לימים הקרובים» when no offered day has any left); a bin in
+ *           place of «−» at 1 (21/12, MEH-4619)
  */
 
 import { useEffect, useRef } from "react";
-import { Minus, Plus } from "@phosphor-icons/react";
+import { Minus, Plus, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -99,13 +100,20 @@ export default function OrderStepper({ product, qty, onChange }) {
       >
         {/* «−» first: in RTL it lands on the right and «+» on the left, as in
           placement A (Sapir 14/11). */}
+        {/* At 1 the «−» takes the line out, so it shows a bin and says so:
+          removing the last one is a choice, not a slip (the pattern of large
+          grocery apps; Sapir 21/12 industry check). */}
         <IconButton
           className={ROUND}
-          label={t("remove_one", { name: product.name })}
+          label={qty === 1 ? t("remove_last", { name: product.name }) : t("remove_one", { name: product.name })}
           onClick={() => set(qty - 1)}
           data-testid="order-minus"
         >
-          <Minus size={16} weight="bold" aria-hidden="true" />
+          {qty === 1 ? (
+            <Trash size={16} weight="bold" aria-hidden="true" />
+          ) : (
+            <Minus size={16} weight="bold" aria-hidden="true" />
+          )}
         </IconButton>
         <span
           className="min-w-[1.5rem] text-center font-medium"
