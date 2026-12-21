@@ -167,8 +167,7 @@ def mailed_recently(producer: Any, now: datetime | None = None) -> bool:
         stamp = getattr(producer, column, None)
         if stamp is None:
             continue
-        if stamp.tzinfo is None:
-            stamp = stamp.replace(tzinfo=timezone.utc)
+        stamp = as_utc(stamp)
         if now - stamp < DAILY_GAP:
             return True
     return False

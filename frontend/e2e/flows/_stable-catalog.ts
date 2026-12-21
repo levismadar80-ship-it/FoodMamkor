@@ -14,7 +14,7 @@
  *           other runs whose register-and-approve specs create a public
  *           business and delete it in `finally`. producer-detail took such a
  *           business from the catalog, and by the time the page asked for it
- *           the API answered 404 («לא מצאנו את בית העסק הזה — עדיין»), so the
+ *           the API answered 404 («לא מצאנו את בית העסק הזה. נסו לחפש אותו שוב.»), so the
  *           root count stayed 0 for 20 s (run 45903855450, job 140196376930).
  *           MEH-4084: also the PR backend's order-taking business
  *           (backend/scripts/seed_order_journey_demo.py), which belongs to

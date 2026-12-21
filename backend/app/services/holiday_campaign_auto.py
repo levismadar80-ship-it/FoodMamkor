@@ -142,11 +142,7 @@ def ensure_auto_campaigns(db: Session, now: datetime | None = None) -> int:
     """Approve the campaign of every holiday whose email is due within the
     next day and has no row yet. Returns how many were written."""
     at = now or utc_now()
-    today = (
-        israel_today()
-        if now is None
-        else at.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ).date()
-    )
+    today = israel_today() if now is None else as_utc(at).astimezone(ISRAEL_TZ).date()
     written = 0
     for holiday in HOLIDAYS:
         day = next_day(holiday.key, today)
