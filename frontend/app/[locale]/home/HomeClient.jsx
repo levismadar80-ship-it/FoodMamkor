@@ -19,6 +19,9 @@ import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
 import { useHomePage } from "@/lib/use-home-page";
 import { usePublishHomeLocation } from "@/lib/home-location-publisher";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
+import { useHomeOrders } from "@/lib/use-home-orders"; // MEH-4697
+import { useHydrated } from "@/lib/use-client-store";
+import { HomeActiveOrderBar, HomeOrderAgainShelf } from "@/app/[locale]/home/HomeOrderAgain";
 
 import RescueHomeModule from "@/components/rescue/RescueHomeModule";
 // MEH-538 + MEH-604 + MEH-2850 C: the mini-map's SSR-disabled dynamic import
@@ -106,6 +109,8 @@ export default function HomeClient({
   });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();
+  const homeOrders = useHomeOrders();
+  const hydrated = useHydrated();
 
   // MEH-879's banner single-slot (Friday strip > location banner) ended with
   // MEH-3080 (11/12): the location banner is gone, so the Friday strip no
@@ -125,6 +130,13 @@ export default function HomeClient({
           (HomeLocationChip, Sapir 13/12 option א), and carried up to the
           header with the search (lib/home-location-store). */}
       <HomeHero location={location} />
+
+      {/* ADR-046 #4 MEH-4697 «להזמין שוב»: a buyer who ordered before mostly
+          came to order again (Baymard: a reorder shelf buried under the page
+          slowed testers down; Instacart keeps it on the home page). Only for
+          a signed-in buyer with a finished order; otherwise nothing, and no
+          held space (Sapir 16/12, above the categories). */}
+      <HomeOrderAgainShelf items={homeOrders.again} reserve={homeOrders.reserve} hydrated={hydrated} />
 
       {/* ADR-046 #4 personal rows: a returning visitor continues where they
           stopped (Amazon «Keep shopping for», Etsy «Jump back in»). Both rows
@@ -241,6 +253,10 @@ export default function HomeClient({
 
       {/* Not a section: floating back-to-top for the long scroll (MEH-1309),
           above the chat button. */}
+      {/* Not a section: the «הזמנה פעילה» bar, fixed at the bottom of the
+          screen while an order is running (MEH-4697). */}
+      <HomeActiveOrderBar orders={homeOrders.active} />
+
       <BackToTop />
     </div>
   );
