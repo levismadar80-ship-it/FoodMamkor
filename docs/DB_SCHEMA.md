@@ -443,6 +443,10 @@
 | `message` | `TEXT` | NOT NULL |  |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 
+**CHECK**
+
+- `ck_contact_messages_message_len`: `char_length(message) <= 5100`
+
 ### `delivery_areas`
 
 | column | type | null | default | key | privacy |
@@ -1443,7 +1447,9 @@
 **CHECK**
 
 - `ck_producer_reviews_ai_moderation_status`: `ai_moderation_status IN ('APPROVED', 'FLAGGED')`
+- `ck_producer_reviews_body_len`: `char_length(body) <= 500`
 - `ck_producer_reviews_reply_ai_moderation_status`: `reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')`
+- `ck_producer_reviews_reply_len`: `char_length(reply) <= 1000`
 - `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order')`
 
 **UNIQUE**
@@ -1775,6 +1781,7 @@
 
 **CHECK**
 
+- `ck_product_order_events_note_len`: `char_length(note) <= 500`
 - `product_order_events_actor_check`: `actor IN ('customer', 'business', 'admin', 'system')`
 - `product_order_events_to_status_check`: `to_status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`
 
@@ -1999,6 +2006,8 @@
 
 **CHECK**
 
+- `ck_product_orders_note_len`: `char_length(note) <= 500`
+- `ck_product_orders_proposal_note_len`: `char_length(proposal_note) <= 500`
 - `product_orders_amounts_check`: `estimated_total_agorot >= 0 AND delivery_fee_agorot >= 0 AND (final_total_agorot IS NULL OR final_total_agorot >= 0)`
 - `product_orders_channel_check`: `channel IN ('qr', 'wa', 'ig', 'fb')`
 - `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
@@ -2222,6 +2231,7 @@
 
 - `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
 - `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'event', 'group_buy')`
+- `ck_reports_reason_len`: `char_length(reason) <= 500`
 
 **Indexes**
 
@@ -2337,6 +2347,7 @@
 
 **CHECK**
 
+- `ck_rescue_reviews_comment_len`: `char_length(comment) <= 500`
 - `rescue_reviews_rating_check`: `rating >= 1 AND rating <= 5`
 
 **UNIQUE**
