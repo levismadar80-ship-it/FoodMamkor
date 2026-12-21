@@ -80,6 +80,9 @@ function ManualOrderForm({ producer }) {
     ungroupedId: "",
   });
   const openProduct = openId == null ? null : all.find((p) => String(p.id) === openId) ?? null;
+  // Until the menu read ends, nothing: the list would land above «פריט שלא
+  // בתפריט» and push it down (measured on the preview, 21/12).
+  if (orderCart.pending) return null;
 
   return (
     <>
