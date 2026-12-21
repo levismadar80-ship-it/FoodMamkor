@@ -35,12 +35,13 @@ import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import SHARED from "@/lib/server-constants.json"; // MEH-4443
 
-// Mirrors backend POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
-// (limits.py). The server enforces both; these only drive the counter and the
-// full-list note.
-const POST_MAX_CHARS = 300;
-const MAX_LIVE_POSTS = 10;
+// The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
+// (limits.py), generated into server-constants.json (MEH-4443): the server
+// enforces both; here they drive the counter and the full-list note.
+const POST_MAX_CHARS = SHARED.post_max_chars;
+const MAX_LIVE_POSTS = SHARED.max_live_posts;
 // Mirrors POST_DURATION_DAYS: a closed list, so the form is three buttons and
 // not a date picker (Sapir 10/12: «קל לכל בית עסק»).
 const DURATIONS = /** @type {const} */ ([7, 30, 90]);

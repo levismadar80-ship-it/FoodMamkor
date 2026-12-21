@@ -32,13 +32,12 @@ import OwnerAssistantChangeCard from "@/components/owner-assistant/OwnerAssistan
 import OwnerAssistantText from "@/components/owner-assistant/OwnerAssistantText";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import { trackEvent } from "@/lib/analytics";
+import { CHAT_INPUT_MAX } from "@/lib/business-chat"; // MEH-4443
 import { MAX_PHOTOS, photoReply, sendOwnerPhotos } from "@/lib/owner-photos";
 import {
   OwnerChatChatOwnerPostResponse as OwnerChatOut,
   GetMyProducerProducersMeGetResponse as OwnerProfile,
 } from "@/lib/generated/api.zod";
-
-const INPUT_MAX = 500;
 
 /** Questions to tap, by screen. The overview is where a new owner starts. */
 const PROMPTS_BY_SECTION = /** @type {Record<string, string[]>} */ ({
@@ -298,7 +297,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
             aria-label={t("input_label")}
             placeholder={t("input_placeholder")}
             value={input}
-            maxLength={INPUT_MAX}
+            maxLength={CHAT_INPUT_MAX}
             disabled={sending}
             autoComplete="off"
             onChange={(e) => setInput(e.target.value)}
