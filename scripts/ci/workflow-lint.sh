@@ -2,9 +2,7 @@
 # workflow-lint.sh — actionlint + zizmor on the workflow files a PR changes,
 # failing only on what the PR adds (MEH-4467, Sapir 21/12/2026).
 #
-# WHY: from 21/12 a workflow change is an ordinary PR that an agent pushes
-# (security.md «Workflow changes»). The gate moved from write time (a deny that
-# only a person or Claude in Chrome could get past) to these two checks:
+# WHY: Add an independent check without removing existing controls:
 #   - actionlint  : syntax, expressions, shellcheck inside run: blocks.
 #   - zizmor      : security audits (template injection, excessive
 #                   permissions, dangerous triggers, credential persistence).
@@ -32,16 +30,21 @@ BASE="${1:-origin/staging}"
 ZIZMOR="zizmor==1.33.1"
 ACTIONLINT="actionlint-py==1.7.12.25"
 
-mapfile -t files < <(git diff --name-only --diff-filter=AMR "$BASE"...HEAD -- \
+changed="$(git diff --name-only --diff-filter=AMR "$BASE"...HEAD -- \
   '.github/workflows/*.yml' '.github/workflows/*.yaml' \
-  '.github/actions/**/action.yml' '.github/actions/**/action.yaml')
+  '.github/actions/**/action.yml' '.github/actions/**/action.yaml')" || {
+  echo "::error::Could not compare workflow files with $BASE"
+  exit 2
+}
 
-if [ "${#files[@]}" -eq 0 ]; then
+if [ -z "$changed" ]; then
   echo "workflow-lint: no workflow file changed against $BASE"
   exit 0
 fi
 
-tmp="$(mktemp -d)"
+mapfile -t files <<< "$changed"
+
+tmp="$(mktemp -d)" || exit 2
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/base" "$tmp/head"
 
@@ -49,10 +52,10 @@ mkdir -p "$tmp/base" "$tmp/head"
 base_files=()
 for f in "${files[@]}"; do
   mkdir -p "$tmp/head/$(dirname "$f")"
-  cp "$f" "$tmp/head/$f"
+  cp "$f" "$tmp/head/$f" || exit 2
   if git cat-file -e "$BASE:$f" 2>/dev/null; then
     mkdir -p "$tmp/base/$(dirname "$f")"
-    git show "$BASE:$f" > "$tmp/base/$f"
+    git show "$BASE:$f" > "$tmp/base/$f" || exit 2
     base_files+=("$f")
   fi
 done
@@ -95,7 +98,7 @@ for tool in actionlint zizmor; do
     else
       echo "::warning file=$file::$tool $rule ($sev): $grew new finding(s) in this PR"
     fi
-  done < <(awk -F'|' 'FNR==NR{b[$0]++; next} {h[$0]++} END{for(k in h) if(h[k]>b[k]) print k "|" h[k]-b[k]}' \
+  done < <(awk -F'|' 'FILENAME==ARGV[1]{b[$0]++; next} {h[$0]++} END{for(k in h) if(h[k]>b[k]) print k "|" h[k]-b[k]}' \
              "$tmp/$tool.base" "$tmp/$tool.head")
   echo "workflow-lint: $tool head=$(wc -l < "$tmp/$tool.head") base=$(wc -l < "$tmp/$tool.base") findings on ${#files[@]} changed file(s)"
 done

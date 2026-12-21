@@ -7,7 +7,7 @@
 #
 #         1. frontend/eslint.config.mjs reaches an ASK decision instead of a
 #            block in protect-lint-config.sh  (unblocks MEH-1767)
-#         2. (retired 21/12/2026, MEH-4467: workflow edits are ordinary PRs)
+#         2. .github/workflows/** is denied for Edit + Write + MultiEdit
 #         3. five documentation hosts are allowlisted for WebFetch
 #
 # WHY A GUARD AND NOT A DOC: CC cannot make these edits — .claude/settings.json
@@ -152,10 +152,35 @@ check_eslint_blocked() {
   fi
 }
 
-# --- check 2: RETIRED 21/12/2026 (MEH-4467, Sapir) -------------------------
-# .github/workflows/** is no longer denied to agents. Workflow changes are
-# ordinary PRs; the gate is `Workflow lint` (actionlint + zizmor) at merge time.
-# See security.md «Workflow changes».
+# --- check 2: .github/workflows/** denied for all three write tools --------
+check_workflow_deny() {
+  if ! command -v jq >/dev/null 2>&1; then
+    report "jq not available — cannot verify item 2 (deny entries)."
+    return
+  fi
+  if [ ! -r "$SETTINGS" ]; then
+    report "$SETTINGS: not readable — cannot verify item 2."
+    return
+  fi
+
+  local missing=()
+  local tool
+  for tool in Edit Write MultiEdit; do
+    if ! jq -e --arg e "$tool(.github/workflows/**)" \
+         '.permissions.deny | index($e)' "$SETTINGS" >/dev/null 2>&1; then
+      missing+=("$tool(.github/workflows/**)")
+    fi
+  done
+
+  if [ "${#missing[@]}" -gt 0 ]; then
+    report "$SETTINGS: missing ${#missing[@]} deny entr(y/ies) for .github/workflows/** — item 2 not applied." \
+      "${missing[@]}" \
+      "All three are required — write-deny-parity-guard reds on Edit() without its Write()/MultiEdit() siblings." \
+      "NOTE: this check is TEXTUAL. It proves the strings are present, not that the" \
+      "permission layer honours them, and it cannot see the credential-scope change" \
+      "(Sapir, manually in GitHub) which is the actual primary control."
+  fi
+}
 
 # --- check 3: documentation hosts allowlisted, list still closed -----------
 check_webfetch_allowlist() {
@@ -326,6 +351,7 @@ echo
 
 # Invariant first, then the two items still awaiting a manual paste.
 check_eslint_blocked
+check_workflow_deny
 check_webfetch_allowlist
 
 echo

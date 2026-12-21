@@ -56,32 +56,23 @@ Full threat model, header list, CORS config, and 3-step audit protocol:
   it) is not pursued: no agent here needs a narrower boundary than L1 + L2
   already give every agent (Sapir 01/12/2026, MEH-3742). A concrete need
   opens a new card. See [docs/agent-permissions-investigation.md](../../docs/agent-permissions-investigation.md).
-- **`permissions.deny` is tool × path, never "this file is locked".** A deny
-  blocks only the tools it names; the shell and the API reach the same paths.
-  And project threads load no repo settings at all (below), so a deny there is
-  not a gate. Put a gate at merge time, where it holds for every route.
-- **Workflow changes are ordinary PRs (Sapir 21/12/2026, MEH-4467; replaces
-  MEH-2486's Chrome hand-off).** Re-measured 21/12: a cloud thread's
-  `git push` of a commit that changes `.github/workflows/**` works. (The
-  proxy still refused a `git/refs` API write and a remote branch delete with
-  403 that day, so push with git, not through the API.) So a
-  thread edits the workflow file, pushes it and opens the PR like any other
-  change. The gate is at merge time, as on large repos:
-  `Workflow lint` (`.github/workflows/workflow-lint.yml`,
-  `scripts/ci/workflow-lint.sh`: actionlint, and zizmor's security audits)
-  runs on every PR that touches `.github/workflows/**` or `.github/actions/**`
-  and fails on any finding the PR adds; Mergify requires it for those PRs;
-  the rule-5a reviewer reads the workflow diff; staging → main stays Sapir's.
-  `CODEOWNERS` requests Sapir's review on `.github/`, but it cannot be
-  *required*: the agents push as her account, and GitHub does not let an
-  author approve her own PR. A required human review needs agents on their
-  own GitHub identity (a GitHub App or a machine user) first.
-  No new patch docs for workflow files. `docs/ci/patch-register.tsv` stays as
-  the record of the older ones; a `pending` row whose target is a workflow is
-  applied as an ordinary PR by its thread, and the row moves to `applied` in
-  that PR (`patch-register-guard.sh`). `.claude/settings.json`,
-  `.claude/hooks/**` and the lint config still change only on Sapir's word
-  (workflow rule 32).
+- **`permissions.deny` is tool × path, never "this file is locked".**
+  `Edit(.github/workflows/**)` blocks only `Edit` / `Write` / `MultiEdit`; the
+  API can reach the same paths, and that gap is a decision (MEH-1915: the gate
+  moves to merge time, CODEOWNERS). **As of 28/10/2026 (MEH-2486)** the sandbox
+  proxy refuses Contents-API writes to `.github/workflows/**` and branch
+  creation via `git/refs` (403); the GitHub MCP write tools were not
+  re-measured. So a workflow change = CC prepares and
+  verifies the patch (`git apply --check`, YAML incl. any embedded filter
+  block), a human or Claude in Chrome commits
+  it, CC verifies the PR diff byte-for-byte (#3740). Every patch doc gets a
+  row in `docs/ci/patch-register.tsv`, moved to `applied` in the PR that
+  applies it (`patch-register-guard.sh`, MEH-3520). A patch doc is a record,
+  not a hand-off: the session that writes one applies it in the same session
+  (Claude in Chrome, sha256 against the prepared file) unless the target is a
+  hook, `settings.json` or the lint config, which wait for Sapir's word. A row
+  left `pending` fails the guard after 14 days. Never write `.github/**`
+  from the shell to get around the deny. Re-measure before relying on this.
 
 ---
 
