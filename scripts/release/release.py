@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Release staging to main in one command (MEH-4467 item 4, Sapir 21/12/2026).
+
+Two steps, each safe to run twice:
+
+  python scripts/release/release.py prepare [--minor] [--dry-run]
+      Works out the next version from the newest v* tag, groups the PRs merged
+      to staging since main into release notes, names the rollback target
+      (production's current commit and its Vercel / Railway deployments, read
+      from GitHub's deployment records), and opens the staging -> main PR as a
+      draft with all of it. An open release PR → prints it and stops.
+      Nothing merges: main only on Sapir's «go merge» (RELEASE_CHECKLIST.md).
+
+  python scripts/release/release.py finish
+      After she merged the release PR: tags the merge commit, publishes the
+      GitHub Release with the same notes and the rollback target, and opens the
+      main -> staging back-merge PR. Done parts print «already done».
+
+Rollback stays one step: the release notes carry the previous production
+deployment ids, and docs/release/ROLLBACK.md says how to promote them.
+Why a script: every release so far was done by hand (#7038 listed bare PR
+numbers, the tag and the back-merge were separate steps, and the rollback
+records in docs/release/anchors/ stopped at v1.5.9).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
+
+REPO = "levismadar80-ship-it/FoodMamkor"
+GROUPS = [  # (title, conventional-commit prefixes)
+    ("Features", ("feat",)),
+    ("Fixes", ("fix",)),
+    ("Copy and design", ("copy", "a11y", "design", "style")),
+    ("Speed", ("perf",)),
+    ("Data and migrations", ("db", "migration")),
+    ("CI, tests and docs", ("ci", "test", "docs", "build", "chore", "refactor")),
+]
+MARK = "<!-- release.py -->"
+
+
+def sh(*args: str, check: bool = True) -> str:
+    r = subprocess.run(args, capture_output=True, text=True)
+    if check and r.returncode != 0:
+        sys.exit(f"error: {' '.join(args[:3])}…: {r.stderr.strip()[:400]}")
+    return r.stdout.strip()
+
+
+def gh(path: str, *extra: str) -> object:
+    out = sh("gh", "api", path, *extra)
+    return json.loads(out) if out else None
+
+
+def bump(tag: str, minor: bool) -> str:
+    m = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", tag)
+    if not m:
+        sys.exit(f"error: newest tag {tag!r} is not vX.Y.Z")
+    a, b, c = map(int, m.groups())
+    return f"v{a}.{b + 1}.0" if minor else f"v{a}.{b}.{c + 1}"
+
+
+def newest_tag() -> str:
+    tags = sh("git", "tag", "--list", "v*", "--sort=-v:refname").splitlines()
+    tags = [t for t in tags if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
+    if not tags:
+        sys.exit("error: no vX.Y.Z tag")
+    return tags[0]
+
+
+def group_notes(subjects: list[str]) -> str:
+    """One line per merged PR, grouped by its conventional-commit prefix."""
+    buckets: dict[str, list[str]] = {g: [] for g, _ in GROUPS}
+    other: list[str] = []
+    for s in subjects:
+        if re.match(r"(chore: back-merge|Merge branch|auto: update CHANGELOG)", s):
+            continue
+        m = re.match(r"(\w+)(\([^)]*\))?!?:\s*(.+)", s)
+        kind = m.group(1).lower() if m else ""
+        for title, prefixes in GROUPS:
+            if kind in prefixes:
+                buckets[title].append(s)
+                break
+        else:
+            other.append(s)
+    parts = []
+    for title, _ in GROUPS:
+        if buckets[title]:
+            parts.append(f"### {title}\n" + "\n".join(f"- {s}" for s in buckets[title]))
+    if other:
+        parts.append("### Other\n" + "\n".join(f"- {s}" for s in other))
+    return "\n\n".join(parts) or "_No PRs since the last release._"
+
+
+def production_target() -> str:
+    """Production's current deployments, from GitHub's deployment records."""
+    lines = []
+    main_sha = sh("git", "rev-parse", "origin/main")
+    for env, who in (("Production", "Vercel"), ("believable-tenderness / production", "Railway")):
+        deps = gh(f"repos/{REPO}/deployments?environment={env.replace(' ', '%20').replace('/', '%2F')}&per_page=5") or []
+        for d in deps:
+            # Any success, not only the newest status: a replaced deployment
+            # reads `inactive`, and Railway may post a failure after its own
+            # retry went live (21/12: the v1.5.48 record ends in `failure`).
+            st = [x for x in (gh(f"repos/{REPO}/deployments/{d['id']}/statuses?per_page=10") or []) if x["state"] == "success"]
+            if st:
+                url = st[0].get("environment_url") or st[0].get("target_url") or ""
+                note = "" if d["sha"] == main_sha else " ⚠️ not main's commit in GitHub's record; check the live one in " + who
+                lines.append(f"| {who} | `{d['sha'][:12]}` | {url or '(no url)'}{note} |")
+                break
+        else:
+            lines.append(f"| {who} | not found in GitHub deployments | read it from {who} |")
+    main = sh("git", "rev-parse", "--short=12", "origin/main")
+    return (f"`main` is at `{main}` (the commit to return to).\n\n"
+            "| Service | Commit | Deployment |\n|---|---|---|\n" + "\n".join(lines))
+
+
+def whats_new_has(version: str) -> bool:
+    src = open("frontend/lib/whats-new.js", encoding="utf8").read()
+    return f'version: "{version.lstrip("v")}"' in src
+
+
+def open_release_pr() -> dict | None:
+    prs = gh(f"repos/{REPO}/pulls?state=open&base=main&head=levismadar80-ship-it:staging") or []
+    return prs[0] if prs else None
+
+
+def prepare(minor: bool, dry: bool) -> None:
+    sh("git", "fetch", "-q", "origin", "main", "staging", "--tags")
+    existing = open_release_pr()
+    if existing:
+        print(f"already open: #{existing['number']} {existing['html_url']}")
+        return
+    last = newest_tag()
+    version = bump(last, minor)
+    subjects = sh("git", "log", "--first-parent", "--format=%s", "origin/main..origin/staging").splitlines()
+    if not subjects:
+        print("nothing to release: staging has no commits that main lacks")
+        return
+    notes = group_notes(subjects)
+    target = production_target()
+    wn = "yes" if whats_new_has(version) else (
+        f"**missing**: add `{{ version: \"{version[1:]}\", … }}` to frontend/lib/whats-new.js "
+        "(`items: 0` if nothing reaches businesses); whats-new-release-guard.sh blocks the PR without it")
+    body = f"""{MARK}
+## Release {version}
+
+Promotes staging (`{sh('git', 'rev-parse', '--short=9', 'origin/staging')}`) to main. Previous release: {last}.
+Merging this PR is Sapir's step («go merge»); after it, run `python scripts/release/release.py finish`.
+
+«מה חדש» entry for {version[1:]}: {wn}
+
+## What's in it ({len(subjects)} commits)
+
+{notes}
+
+## Rollback target (production before this release)
+
+{target}
+
+How: docs/release/ROLLBACK.md (Vercel: promote that deployment; Railway: redeploy that deployment).
+
+## Checklist
+
+docs/RELEASE_CHECKLIST.md, sections א׳–ו׳, each line with its evidence.
+"""
+    if dry:
+        print(f"title: Release {version} to production\n\n{body}")
+        return
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
+        f.write(body)
+    pr = gh(f"repos/{REPO}/pulls", "-f", "base=main", "-f", "head=staging",
+            "-f", f"title=Release {version} to production", "-F", f"body=@{f.name}", "-F", "draft=true")
+    print(f"opened #{pr['number']} {pr['html_url']}")
+
+
+def finish() -> None:
+    sh("git", "fetch", "-q", "origin", "main", "staging", "--tags")
+    prs = gh(f"repos/{REPO}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=10") or []
+    rel = next((p for p in prs if p.get("merged_at") and (p.get("body") or "").startswith(MARK)), None)
+    if not rel:
+        sys.exit("error: no merged release PR opened by release.py; run `prepare` and have it merged first")
+    version = re.search(r"Release (v\d+\.\d+\.\d+)", rel["title"]).group(1)
+    sha = rel["merge_commit_sha"]
+    if sh("git", "tag", "--list", version):
+        print(f"already done: tag {version}")
+    else:
+        notes = rel["body"].replace(MARK, "").strip()
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
+            f.write(notes + f"\n\nRelease PR: #{rel['number']}\n")
+        r = gh(f"repos/{REPO}/releases", "-f", f"tag_name={version}", "-f", f"target_commitish={sha}",
+               "-f", f"name={version}", "-F", f"body=@{f.name}")
+        print(f"published {r['html_url']}")
+    back = gh(f"repos/{REPO}/pulls?state=open&base=staging&head=levismadar80-ship-it:main") or []
+    ahead = sh("git", "rev-list", "--count", "origin/staging..origin/main")
+    if back:
+        print(f"already open: back-merge #{back[0]['number']}")
+    elif ahead == "0":
+        print("already done: staging has everything main has")
+    else:
+        pr = gh(f"repos/{REPO}/pulls", "-f", "base=staging", "-f", "head=main",
+                "-f", f"title=chore: back-merge main after {version}",
+                "-f", f"body=Brings the {version} merge commit back to staging (release.py finish).")
+        print(f"opened back-merge #{pr['number']} {pr['html_url']}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare")
+    p.add_argument("--minor", action="store_true", help="bump X.Y+1.0 instead of the patch number")
+    p.add_argument("--dry-run", action="store_true", help="print the PR, open nothing")
+    sub.add_parser("finish")
+    a = ap.parse_args()
+    prepare(a.minor, a.dry_run) if a.cmd == "prepare" else finish()
+
+
+if __name__ == "__main__":
+    main()
