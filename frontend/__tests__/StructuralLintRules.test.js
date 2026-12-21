@@ -326,7 +326,12 @@ describe("additive structural coverage for existing source guards", () => {
 });
 
 describe("wired through the repo's eslint.config.mjs", () => {
-  const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
+  const eslint = new ESLint({
+    cwd: path.resolve(__dirname, ".."),
+    // These probes assert only structural rules. Keep the real repo config and
+    // parser, without running unrelated rules on full-size component fixtures.
+    ruleFilter: ({ ruleId }) => ruleId.startsWith("structural/"),
+  });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
 
   // The first lint through the repo config loads every plugin (~5 s on a cold
@@ -393,6 +398,8 @@ describe("wired through the repo's eslint.config.mjs", () => {
     const file = path.resolve(__dirname, "..", rel);
     expect(readFileSync(file, "utf8")).toMatch(/data-chip-gate="/);
     const results = await eslint.lintFiles([file]);
+    expect(results).toHaveLength(1);
+    expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
     expect(structural(results).filter((m) => m.ruleId === "structural/chip-row-gate")).toEqual([]);
   });
 
