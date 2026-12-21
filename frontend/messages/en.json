@@ -976,9 +976,9 @@
   "seo": {
     "presence_check": {
       "title": "Free online presence check for food businesses",
-      "description": "11 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add for free.",
+      "description": "12 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add for free.",
       "og_title": "How easy is your business to find?",
-      "og_description": "11 questions, one minute, no signup. A score, and what's missing for customers to order from you."
+      "og_description": "12 questions, one minute, no signup. A score, and what's missing for customers to order from you."
     },
     "home": {
       "description": "Mehamakor is where you find food from local businesses near you, all in one place."
@@ -12126,7 +12126,7 @@
     "eyebrow": "A free check for food businesses",
     "h1": "How easy is it for customers to find you and order from you?",
     "why": "Today customers also ask ChatGPT and Google where to buy food. What's written about you online decides whether they'll recommend you.",
-    "lead": "11 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
+    "lead": "12 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
     "start": "Start the check",
     "progress": "Question {current} of {total}",
     "back": "Previous question",

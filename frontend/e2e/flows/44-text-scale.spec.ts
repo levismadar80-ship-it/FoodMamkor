@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { forwardReal } from "./_forward-real";
+// @ts-expect-error -- brand-profiles.js has no types (see lib/)
 import { FOOTER_PROFILES } from "../../lib/brand-profiles";
 
 /**
@@ -210,7 +211,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
         // design system's 44px touch size without changing text zoom.
         // eslint-disable-next-line playwright/no-conditional-in-test -- fixed route and viewport inputs, not a product branch
         if (path === "/" && p.width === 375) {
-          const profileSelector = FOOTER_PROFILES.map(({ url }) =>
+          const profileSelector = FOOTER_PROFILES.map(({ url }: { url: string }) =>
             `footer[data-site-footer] a[href=${JSON.stringify(url)}]`,
           ).join(", ");
           const profiles = page.locator(profileSelector);
