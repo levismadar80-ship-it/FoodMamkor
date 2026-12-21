@@ -6,8 +6,9 @@
  * Purpose:  MEH-4622 (Sapir 11/12) — what helps decide from the picked card
  *           itself, without opening the business page: whether the shop is
  *           open now, the offers running right now (an open group buy, an
- *           upcoming event, the business's own offer), a WhatsApp or call
- *           button, and the heart that saves the business.
+ *           upcoming event, the business's own offer), a button for the
+ *           business's own main contact channel, and the heart that saves
+ *           the business.
  * Does NOT: render the business card (MapProducerCard.jsx, central, untouched:
  *           its rating row already shows ★ X.X (N) from 3 reviews), the
  *           surprise bag (MapRescueRow.jsx has its own row), or the nav links
@@ -18,13 +19,15 @@
  *           the heart are MapPickedCardActions, rendered inside the panel's
  *           one action row next to Waze / Google Maps, all one round style.
  * States:   each part renders on its own data and nothing at all without it:
- *           no readable hours → no status; no offer → no tags; contact method
- *           not WhatsApp / phone, or no number → no contact button. The heart
+ *           no readable hours → no status; no offer → no tags; a chosen
+ *           channel with no link → no contact button (never WhatsApp in its
+ *           place, Sapir 21/12). The heart
  *           is always there (a guest tap opens the login prompt, like the
  *           business page), except for the business's own owner.
  * Amends:   MEH-1243 kept contact off the map ("contact happens on the
- *           profile"). Sapir's 11/12 decision brings ONE contact button here,
- *           and only for the two channels a phone opens directly.
+ *           profile"). Sapir's 11/12 decision brings ONE contact button here;
+ *           Sapir 21/12 widened it from WhatsApp / phone to whichever channel
+ *           the business chose as its main one (the business page's words).
  * Related:  lib/store-open-status.js; lib/contact-method.js (the one href
  *           owner); components/FavoriteButton.jsx; components/OfferBadge.jsx.
  */
@@ -162,11 +165,12 @@ export default function MapPickedCardExtras({ producer, location = null }) {
 }
 
 /**
- * The WhatsApp / call button and the heart, as icon + word columns for the
- * card's one action row. The link's name is its word («וואטסאפ», «התקשרו»);
- * the longer «שליחת הודעה בוואטסאפ ל…» stays as its tooltip.
+ * The main-channel contact button and the heart, as icon + word columns for
+ * the card's one action row. The link's name is its word («וואטסאפ», «אתר»,
+ * «טופס הזמנות»…); for WhatsApp and a call the longer «שליחת הודעה בוואטסאפ ל…»
+ * stays as its tooltip.
  * `part` (Sapir 21/12, contact first and the heart last, Waze / Google Maps
- * between them): "contact" = only the WhatsApp / call link, "save" = only the
+ * between them): "contact" = only the contact link, "save" = only the
  * heart, "all" = both. Returns a fragment: the row owns the layout.
  * @param {{ producer: any, part?: "contact" | "save" | "all" }} props
  */

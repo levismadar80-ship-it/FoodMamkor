@@ -15,8 +15,8 @@
  * Does NOT: render the business card (MapProducerCard.jsx, central, untouched)
  *           or decide when it is shown (MobileSheetSelectedCard.jsx). Does not
  *           compute the days or the next date (components/PickupSchedule.jsx),
- *           or build a nav URL (lib/nav-links.js). The WhatsApp / call button
- *           comes in as `lead` and the heart as `actions` (MapPickedCardActions
+ *           or build a nav URL (lib/nav-links.js). The main-channel contact
+ *           button comes in as `lead` and the heart as `actions` (MapPickedCardActions
  *           in MapPickedCardExtras.jsx, MEH-4622).
  * States:   no tapped location (picked from the list) → the business's first
  *           non-secondary point, else its first point; no usable point → only
@@ -64,7 +64,7 @@ export function panelPoint(producer, location) {
 
 /**
  * @param {{ producer: any, location: any, lead?: import("react").ReactNode, actions?: import("react").ReactNode }} props
- * `lead`: the WhatsApp / call button, first in the row (Sapir 21/12: most
+ * `lead`: the business's main-channel contact button, first in the row (Sapir 21/12: most
  * businesses work by order or delivery, so contact comes before the way there).
  * `actions`: the heart, last in the row, after the nav icons.
  */
@@ -92,7 +92,7 @@ export default function MapPickupPointPanel({ producer, location, lead = null, a
         </div>
       )}
       {/* Sapir 20/12 («יותר מידי כפתורים»): ONE row of actions, Google Maps
-          place-card style: Waze, Google Maps, WhatsApp / call and the heart
+          place-card style: contact, Waze, Google Maps and the heart
           as same-size round icons. Sapir 21/12 («למה צריך את הכפתור של לדף
           בית העסק»): no page button, the card above already opens the page
           (its chevron, MEH-1243). Sapir 21/12 («תחקור איך זה נראה באתרים
