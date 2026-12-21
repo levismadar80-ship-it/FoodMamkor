@@ -454,6 +454,10 @@ producer_order_settings.custom_lead_days	business	a business's order settings
 producer_order_settings.custom_requests	business	a business's order settings
 producer_order_settings.enabled	business	a business's order settings
 producer_order_settings.lead_time_hours	business	a business's order settings
+producer_order_settings.shipping_enabled	business	a business's order settings
+producer_order_settings.shipping_fee_agorot	business	a business's order settings
+producer_order_settings.shipping_free_above_agorot	business	a business's order settings
+producer_order_settings.shipping_transit_days	business	a business's order settings
 producer_order_settings.min_order_agorot	business	a business's order settings
 producer_order_settings.producer_id	business	a business's order settings
 producer_order_settings.shabbat_observant	business	a business's order settings
@@ -783,6 +787,7 @@ products.allergens	business	a product a business lists
 products.available_weekdays	business	a product a business lists
 products.daily_limit	business	a product a business lists
 products.lead_days	business	a product a business lists
+products.ships	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists
 products.gluten_detail	business	a product a business lists

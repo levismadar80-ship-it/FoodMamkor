@@ -12504,6 +12504,11 @@
             "title": "Restock Waiting",
             "type": "integer"
           },
+          "ships": {
+            "default": false,
+            "title": "Ships",
+            "type": "boolean"
+          },
           "variants": {
             "default": [],
             "items": {
@@ -12823,7 +12828,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -13838,6 +13844,16 @@
             "title": "Products",
             "type": "array"
           },
+          "shipping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderMenuShippingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "slots": {
             "items": {
               "$ref": "#/components/schemas/OrderMenuSlotOut"
@@ -14023,6 +14039,11 @@
             ],
             "title": "Serve Hours"
           },
+          "ships": {
+            "default": false,
+            "title": "Ships",
+            "type": "boolean"
+          },
           "variants": {
             "default": [],
             "items": {
@@ -14046,6 +14067,42 @@
         "title": "OrderMenuProductOut",
         "type": "object"
       },
+      "OrderMenuShippingOut": {
+        "description": "MEH-4293 stage 0: the business's «משלוח לכל הארץ» terms. Present only\nwhile it is offered (on, with a fee).",
+        "properties": {
+          "fee_agorot": {
+            "title": "Fee Agorot",
+            "type": "integer"
+          },
+          "free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Above Agorot"
+          },
+          "transit_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transit Days"
+          }
+        },
+        "required": [
+          "fee_agorot"
+        ],
+        "title": "OrderMenuShippingOut",
+        "type": "object"
+      },
       "OrderMenuSlotOut": {
         "properties": {
           "alcohol_ok": {
@@ -14060,7 +14117,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -14272,7 +14330,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -16009,7 +16068,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -16492,7 +16552,8 @@
           "fulfilment": {
             "enum": [
               "pickup",
-              "delivery"
+              "delivery",
+              "shipping"
             ],
             "title": "Fulfilment",
             "type": "string"
@@ -24096,6 +24157,50 @@
             "title": "Shabbat Observant",
             "type": "boolean"
           },
+          "shipping_enabled": {
+            "default": false,
+            "title": "Shipping Enabled",
+            "type": "boolean"
+          },
+          "shipping_fee_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Fee Agorot"
+          },
+          "shipping_free_above_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Free Above Agorot"
+          },
+          "shipping_transit_days": {
+            "anyOf": [
+              {
+                "maximum": 14.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Transit Days"
+          },
           "slot_minutes": {
             "title": "Slot Minutes",
             "type": "integer"
@@ -24202,6 +24307,44 @@
           "shabbat_observant": {
             "title": "Shabbat Observant",
             "type": "boolean"
+          },
+          "shipping_enabled": {
+            "default": false,
+            "title": "Shipping Enabled",
+            "type": "boolean"
+          },
+          "shipping_fee_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Fee Agorot"
+          },
+          "shipping_free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Free Above Agorot"
+          },
+          "shipping_transit_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Transit Days"
           },
           "slot_alerts_waiting": {
             "default": 0,
@@ -28458,6 +28601,17 @@
             ],
             "title": "Price Unit"
           },
+          "ships": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ships"
+          },
           "variant_limits": {
             "anyOf": [
               {
@@ -28540,6 +28694,11 @@
             ],
             "title": "Price Unit",
             "type": "string"
+          },
+          "ships": {
+            "default": false,
+            "title": "Ships",
+            "type": "boolean"
           },
           "variants": {
             "default": [],
@@ -29362,6 +29521,17 @@
             "minItems": 1,
             "title": "Product Ids",
             "type": "array"
+          },
+          "ships": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ships"
           }
         },
         "required": [

@@ -59,6 +59,7 @@ from app.services import email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_clock import active_deadline
+from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -199,8 +200,12 @@ def _compose_copy(
 ) -> owner_lane._Message | str:
     producer = db.query(Producer).filter(Producer.id == order.producer_id).one()
     _owner, _buyer, test = owner_lane.order_people(db, producer, order)
-    template, subject, body = owner_lane._business_text(str(row.kind), order, now)
-    if destination.channel == "email":
+    email = destination.channel == "email"
+    repeat = orders_so_far(db, order) if email and row.kind == "new_order" else 0
+    template, subject, body = owner_lane._business_text(
+        str(row.kind), order, now, repeat=repeat
+    )
+    if email:
         if row.kind == "new_order":
             body += owner_lane.sold_out_line(db, order)
         subject = owner_lane.BUSINESS_SUBJECT.format(
