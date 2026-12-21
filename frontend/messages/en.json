@@ -1688,7 +1688,9 @@
       "done_as_usual": "Updated. Your page will show «Regular hours on the holiday» on these days.",
       "done_closed": "Updated. Your page will show «Not accepting orders» on these days.",
       "done_stop": "Updated.",
-      "already_set": "The holiday days are already set on your page. You can change them under «Other hours»."
+      "already_set": "The holiday days are already set on your page. You can change them under «Other hours».",
+      "dead_body": "You can update your holiday hours from your dashboard.",
+      "edit_hours": "Update holiday hours"
     },
     "posts": {
       "page_title": "Updates and offers",
@@ -2617,7 +2619,7 @@
       },
       "new": {
         "title": "Add new business",
-        "subtitle": "The business will be saved immediately as approved (status=approved) and appear on the site.",
+        "subtitle": "The business will be saved immediately as approved and appear on the site.",
         "import": {
           "banner": "Details were filled from {source} and will be saved as a draft. Check every field before «Create».",
           "source_google_maps": "Google Maps",
@@ -2767,7 +2769,8 @@
           "price_range_placeholder": "from ₪65/kg",
           "established_year": "Founding year",
           "established_year_placeholder": "1940",
-          "opening_hours_label": "Opening hours (format: \"Sun-Thu 09:00-18:00, Fri 09:00-14:00\")",
+          "opening_hours_label": "Opening hours",
+          "opening_hours_format": "Write it in English, in this format:",
           "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "Accepting orders",
           "avail_vacation": "On break",
@@ -3510,7 +3513,7 @@
       "section_open": "Businesses with open reports",
       "auto_flag_badge": "3+ reports",
       "no_reports": "No open reports",
-      "report_count": "{count} reports",
+      "report_count": "{count, plural, one {# report} other {# reports}}",
       "actions": {
         "suspend": "Suspend business",
         "ignore": "Ignore",
@@ -3677,7 +3680,7 @@
         "save": "Save",
         "delete": "Delete",
         "confirm_delete": "Delete ''{name}'' — {count} associated businesses",
-        "producer_count": "{count} businesses",
+        "producer_count": "{count, plural, one {# business} other {# businesses}}",
         "deleting": "Deleting…",
         "delete_error": "Failed to delete the category. Please try again.",
         "save_error": "Failed to save the category. Please try again.",
@@ -3833,6 +3836,7 @@
       "empty": "No group buys",
       "until": "until {date}",
       "change_status": "Change status:",
+      "joined": "{count, plural, one {# participant} other {# participants}} of {min} needed",
       "view_page": "View page →"
     },
     "billing": {

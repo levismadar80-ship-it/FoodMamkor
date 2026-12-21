@@ -467,7 +467,6 @@ duplicate	3	שאלות נפוצות לבתי עסק
 duplicate	3	שגיאה בשליחה
 duplicate	3	שומרת…
 duplicate	3	שמרו אתכם במועדפים
-duplicate	3	שעות פתיחה
 duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת
 duplicate	3	תוכן
@@ -512,6 +511,7 @@ duplicate	4	צמחוני
 duplicate	4	רכיבים
 duplicate	4	שאלות נפוצות
 duplicate	4	שליחה
+duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
 duplicate	5	אודות

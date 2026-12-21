@@ -39,7 +39,6 @@ import ExperienceForm from "@/components/ExperienceForm";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SectionHeading from "@/components/ui/SectionHeading";
 
 /** @typedef {null | { kind: "new" | "edit" | "copy", ex?: Record<string, any> }} OpenState */
 
@@ -105,7 +104,9 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
 
   return (
     <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-experiences">
-      <SectionHeading>{t("title")}</SectionHeading>
+      {/* Design sweep 21/12: the front-page heading size (32px) sat beside
+          the 18px headings of every other panel on this admin screen. */}
+      <h2 className="font-semibold text-lg mb-2 text-primary">{t("title")}</h2>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}
       {error && !data && (

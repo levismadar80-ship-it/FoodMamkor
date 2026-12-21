@@ -1688,7 +1688,9 @@
       "done_as_usual": "עודכן. בעמוד יופיע «שעות רגילות בחג» בימים האלה.",
       "done_closed": "עודכן. בעמוד יופיע «לא מקבלים הזמנות» בימים האלה.",
       "done_stop": "בסדר, לא נשלח לכם יותר תזכורות לפני חג.",
-      "already_set": "ימי החג כבר מעודכנים בעמוד. אפשר לשנות אותם ב«שעות אחרות»."
+      "already_set": "ימי החג כבר מעודכנים בעמוד. אפשר לשנות אותם ב«שעות אחרות».",
+      "dead_body": "אפשר לעדכן את שעות החג מלוח הבקרה.",
+      "edit_hours": "עדכון שעות החג"
     },
     "posts": {
       "page_title": "עדכונים והטבות",
@@ -2617,7 +2619,7 @@
       },
       "new": {
         "title": "הוסיפו בית עסק חדש",
-        "subtitle": "העסק יישמר מיד כמאושר (status=approved) ויופיע באתר.",
+        "subtitle": "העסק יישמר מיד כמאושר ויופיע באתר.",
         "import": {
           "banner": "הפרטים מולאו מ{source} ונשמרים כטיוטה. כדאי לעבור על כל שדה לפני «צור עסק».",
           "source_google_maps": "גוגל מפות",
@@ -2767,7 +2769,8 @@
           "price_range_placeholder": "מ-₪65/ק״ג",
           "established_year": "שנת הקמה",
           "established_year_placeholder": "1940",
-          "opening_hours_label": "שעות פתיחה (פורמט: \"Sun-Thu 09:00-18:00, Fri 09:00-14:00\")",
+          "opening_hours_label": "שעות פתיחה",
+          "opening_hours_format": "כותבים באנגלית, בפורמט הזה:",
           "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "פתוח להזמנות",
           "avail_vacation": "בהפסקה",
@@ -3510,7 +3513,7 @@
       "section_open": "בתי עסק עם דיווחים פתוחים",
       "auto_flag_badge": "3+ דיווחים",
       "no_reports": "אין דיווחים פתוחים",
-      "report_count": "{count} דיווחים",
+      "report_count": "{count, plural, one {דיווח אחד} other {# דיווחים}}",
       "actions": {
         "suspend": "השהה עסק",
         "ignore": "התעלם",
@@ -3677,7 +3680,7 @@
         "save": "שמרו",
         "delete": "מחקו",
         "confirm_delete": "מחיקת ''{name}'' — {count} בתי עסק משויכים",
-        "producer_count": "{count} בתי עסק",
+        "producer_count": "{count, plural, one {בית עסק אחד} other {# בתי עסק}}",
         "deleting": "מוחקים…",
         "delete_error": "מחיקת הקטגוריה נכשלה. נסו שוב.",
         "save_error": "שמירת הקטגוריה נכשלה. נסו שוב.",
@@ -3833,7 +3836,8 @@
       "empty": "אין קבוצות רכישה",
       "until": "עד {date}",
       "change_status": "שנה סטטוס:",
-      "view_page": "צפי בדף ←"
+      "joined": "{count, plural, one {משתתף אחד} other {# משתתפים}} מתוך {min} הנדרשים",
+      "view_page": "לצפייה בדף ←"
     },
     "billing": {
       "title": "חיוב",

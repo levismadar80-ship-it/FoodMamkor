@@ -1266,6 +1266,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           onChange={(e) => update("opening_hours", e.target.value)}
           placeholder={t("producers.form.fields.opening_hours_placeholder")}
           dir="ltr"
+          // Design sweep 21/12: the format example sat inside the Hebrew label,
+          // where bidi scrambled it. It is a data format the parser reads
+          // (lib/hours-serialize.js), so it stays English, isolated LTR.
+          helperText={
+            <>
+              {t("producers.form.fields.opening_hours_format")}{" "}
+              <bdi dir="ltr">{t("producers.form.fields.opening_hours_placeholder")}</bdi>
+            </>
+          }
         />
       </Section>
 
