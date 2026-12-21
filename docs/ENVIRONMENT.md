@@ -255,6 +255,7 @@
 | `R2_SECRET_ACCESS_KEY` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `RAILWAY_ENVIRONMENT` | `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py`, `backend/scripts/seed_demo_producers.py` +2 |
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
+| `RUNNER_TEMP` | `scripts/ci/visual-review.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
 | `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |

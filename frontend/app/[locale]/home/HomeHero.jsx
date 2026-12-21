@@ -260,7 +260,7 @@ export function HomeHero({ location = null } = {}) {
               as="h1"
               immediate
               fade={false}
-              y={40}
+              y={0}
               duration={0.64}
               ease={EASE_QUART}
               className="font-headline-display font-bold leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"

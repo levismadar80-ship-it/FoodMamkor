@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
 import Button from "@/components/ui/Button";
+import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -39,11 +40,11 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           ? <MagnifyingGlass size={24} weight="bold" className="text-primary" aria-hidden="true" />
           : <Plant size={24} weight="fill" className="text-primary" aria-hidden="true" />}
       </div>
-      <h2 className="font-headline-md text-xl font-bold text-text mb-2">
+      <SectionHeading size="content" className="mb-2">
         {searchQ
           ? t("empty.no_match_search", { q: searchQ })
           : orderDate ? t("empty.no_open_on_date") : t("empty.no_match_filters")}
-      </h2>
+      </SectionHeading>
       <p className="text-fg-muted text-sm mb-6">
         {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
       </p>

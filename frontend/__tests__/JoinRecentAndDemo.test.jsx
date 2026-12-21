@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 /**
  * MEH-4619 — /join shows the newest real businesses (logo → live page) and a
  * real product card she can tap. The strip reads the public list (approved,
- * never is_test: backend is_business), skips a business with no logo, shows
+ * excludes seeded test businesses via backend is_business), skips a business with no logo, shows
  * at most six and draws nothing when the API fails. The demo card writes no
  * cart and links nowhere.
  */

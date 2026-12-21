@@ -745,23 +745,21 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await heroSearch(page).fill("לחם");
     const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);
-    // The rows arrive after the 300ms debounce; `aria-activedescendant` is only
-    // set once there ARE rows, so reading it before they land returns "" — which
-    // is also what a broken highlight returns. Gate on the rows first.
-    await expect(dropdown.getByRole("option")).toHaveCount(3, FIRST_PAINT);
-    const activeText = async () => {
-      const id = await heroSearch(page).getAttribute("aria-activedescendant");
-      if (!id) return "";
-      return page.evaluate((rowId) => document.getElementById(rowId)?.textContent?.trim() ?? "", id);
-    };
-    const first = await activeText();
-    expect(first, "a row is highlighted from the start").not.toBe("");
-    await heroSearch(page).press("ArrowDown");
-    await expect.poll(activeText, { message: "ArrowDown moves the highlight" }).not.toBe(first);
-    const second = await activeText();
-    await heroSearch(page).press("ArrowUp");
-    await expect.poll(activeText, { message: "ArrowUp moves it back" }).toBe(first);
+    // A typed query keeps Enter for broad search until keyboard navigation starts.
+    const options = dropdown.getByRole("option");
+    await expect(options).toHaveCount(3, FIRST_PAINT);
+    await expect(heroSearch(page)).not.toHaveAttribute("aria-activedescendant");
+    const first = await options.nth(0).getAttribute("id");
+    const second = await options.nth(1).getAttribute("id");
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
     expect(second).not.toBe(first);
+    await heroSearch(page).press("ArrowDown");
+    await expect(heroSearch(page)).toHaveAttribute("aria-activedescendant", first!);
+    await heroSearch(page).press("ArrowDown");
+    await expect(heroSearch(page)).toHaveAttribute("aria-activedescendant", second!);
+    await heroSearch(page).press("ArrowUp");
+    await expect(heroSearch(page)).toHaveAttribute("aria-activedescendant", first!);
     await heroSearch(page).press("Enter");
     await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
   });
