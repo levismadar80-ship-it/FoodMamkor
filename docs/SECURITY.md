@@ -280,6 +280,13 @@ DB slot, and inside CORS / X-Request-ID / the security headers. The 5 MB image
 cap below is a second, narrower check inside the upload route. The WhatsApp
 webhook keeps its own smaller cap.
 
+**Request id on a 500 (MEH-1943, 17/12).** The backend's own 500 also carries
+`X-Request-ID` (`server_error_with_headers`, read from `request.state`), the
+id that `CorrelationIdMiddleware` validated or generated, never the raw
+incoming header. The site shows its first 8 characters as «קוד תקלה»; it is a
+random id with no user data, and Sentry has it as the `request_id` tag on both
+the backend and the browser event.
+
 **Browser cap 4 MB (MEH-3399).** A browser upload goes through Vercel's `/api`
 proxy, which answers any body above ~4.5 MB with its own English plain-text 413
 (`FUNCTION_PAYLOAD_TOO_LARGE`, measured on staging 18/11) before the backend can

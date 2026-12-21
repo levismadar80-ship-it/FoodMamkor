@@ -710,12 +710,13 @@ def test_installer_against_the_real_repo_settings(tmp_path: Path) -> None:
     text = json.dumps(data)
     assert "$CLAUDE_PROJECT_DIR" not in text
     assert "git rev-parse" not in text
-    assert str(REPO) in text
+    # The installer emits POSIX paths on every platform.
+    assert REPO.as_posix() in text
     deny = data["permissions"]["deny"]
     repo_rules = [d for d in deny if "/**/backend/app/main.py" in d]
     assert repo_rules, "a repo-relative deny must be re-rooted"
-    assert all(d.split("(", 1)[1].startswith(f"/{REPO.parent}/**/") for d in repo_rules)
-    assert f"Edit(/{out}/.claude/settings.json)" in deny
+    assert all(d.split("(", 1)[1].startswith(f"/{REPO.parent.as_posix()}/**/") for d in repo_rules)
+    assert f"Edit(/{out.as_posix()}/.claude/settings.json)" in deny
     assert "Write(//mnt/project-files/agent-guardrails/**)" in deny
     assert install("--out-dir", str(out), "--check").returncode == 0
 

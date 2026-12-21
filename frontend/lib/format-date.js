@@ -7,6 +7,9 @@
  * Related:  frontend/app/[locale]/events/EventsClient.jsx,
  *           frontend/app/[locale]/events/[id]/EventDetailClient.jsx,
  *           frontend/components/HomeProductCard.jsx
+ * Zones:    an instant (ISO with a time) prints in Israel time
+ *           (MARKET_TIME_ZONE), so the server (UTC) and the browser agree;
+ *           a bare YYYY-MM-DD prints as that calendar day (UTC). MEH-4124.
  * Does NOT: handle time-of-day — callers keep their own HH:MM string
  *           slice (locale-independent), and number/price formatting stays
  *           at the call site.
@@ -54,7 +57,12 @@ export function formatEventDate(iso, locale, options = DEFAULT_OPTIONS) {
     const named = ["weekday", "year", "month", "day", "dateStyle", "timeStyle"].some((k) => options[k] !== undefined);
     /** @type {Intl.DateTimeFormatOptions} */
     const opts = named ? options : { ...options, year: "numeric", month: "numeric", day: "numeric" };
-    return dateTimeFormat(LOCALE_TAG[locale] ?? MARKET.locale, day ? { ...opts, timeZone: "UTC" } : opts).format(d);
+    // MEH-4124 follow-up (20/12): an instant is read in Israel time, like
+    // formatDate. Without a zone the server (UTC) and an Israeli browser
+    // printed different days for anything written 22:00-24:00 UTC, and React
+    // threw hydration error #418 on the business page's review dates.
+    const timeZone = day ? "UTC" : (opts.timeZone ?? MARKET_TIME_ZONE); // guard-ok: display formatting, not a clock read
+    return dateTimeFormat(LOCALE_TAG[locale] ?? MARKET.locale, { ...opts, timeZone }).format(d);
   } catch {
     // A Date input must still come back as a string, per @returns.
     return String(iso);
