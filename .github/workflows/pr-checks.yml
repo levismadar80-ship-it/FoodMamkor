@@ -84,7 +84,7 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref }}
         run: |
-          if ! printf '%s' "$BRANCH" | grep -Eq '^(feature|levismadar80)/meh-[0-9]+(-[a-z0-9]+)*$|^dependabot/.*|^mergify/merge-queue/.*'; then
+          if ! grep -Eq '^(feature|levismadar80)/meh-[0-9]+(-[a-z0-9]+)*$|^dependabot/.*|^mergify/merge-queue/.*' <<<"$BRANCH"; then
             echo "::error::Branch '$BRANCH' violates the locked naming convention (workflow rule 3, MEH-1141)."
             echo "Allowed: feature/meh-{N}-{slug} | levismadar80/meh-{N}-{slug} | dependabot/*"
             exit 1
@@ -155,7 +155,7 @@ jobs:
             [ -n "$name" ] || continue
             norm="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]')"
             [ -n "$norm" ] || continue
-            if printf '%s' "$norm" | grep -Eq "$DNM_LABEL_RE"; then hit="$name"; break; fi
+            if grep -Eq "$DNM_LABEL_RE" <<<"$norm"; then hit="$name"; break; fi
           done <<< "$names"
           if [ -n "$hit" ]; then
             echo "::error::This PR carries the '$hit' label. Per ADR-016 (amendment, MEH-1155) auto-merge authority is VOID regardless of risk tier. Only Sapir may remove the label."
