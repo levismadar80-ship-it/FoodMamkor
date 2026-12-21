@@ -153,4 +153,5 @@ def test_feedback_truncated_to_550_chars(client, db, monkeypatch):
     assert resp.status_code == 200
     params = captured[0]["json"]["template"]["components"][0]["parameters"]
     assert len(params[1]["text"]) == 550
-    assert params[1]["text"] == "א" * 550
+    # MEH-4443: a cut ends in «…», so the owner sees the note was shortened.
+    assert params[1]["text"] == "א" * 549 + "…"

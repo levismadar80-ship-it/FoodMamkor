@@ -35,16 +35,67 @@ AND the copy-code URL-button component — a body-only payload 400s.
 
 History:  MEH-672 (creation, chunk 1); MEH-754 (OtpCodeV1 — OTP via
           authentication template, copy-code button); MEH-1051
-          (ProducerChangesRequestedV1 — first 2-param template).
+          (ProducerChangesRequestedV1 — first 2-param template); MEH-4443
+          (every field flattened and capped by the base class, body fit to
+          1024: flatten_wa_param, _fit_body, UNCUT_FIELDS).
 """
 
 from __future__ import annotations
 
-from typing import ClassVar
+import re
+import unicodedata
+from typing import Any, ClassVar
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from app.market import MARKET
+from app.services.whatsapp_template_bodies import META_BODIES
+
+# MEH-4443: what Meta accepts in a template send. A body parameter with a
+# newline, a tab or a run of 5+ spaces fails the whole send (132000), and the
+# body as rendered, parameters included, is capped at 1024 characters
+# (developers.facebook.com, WhatsApp «Template components»: body text up to
+# 1024 characters). `send_template` answers False on either without raising,
+# so an owner's long free text would end in a message that never left.
+# DO NOT flatten or cap a parameter in a caller only: the template class
+# does it for every field (`_flatten_fields`, `_fit_body`).
+WA_PARAM_MAX_LEN = 550
+WA_BODY_MAX_LEN = 1024
+_ELLIPSIS = "…"
+_JOINERS = {"\u200d", "\ufe0f", "\ufe0e"}
+# Fields that hold a link, a button payload or a code: cut, they stop working,
+# so they are flattened but never shortened. A button field sits after the
+# body fields in every class, so it never fills a body {{n}}.
+UNCUT_FIELDS = frozenset({"link", "url_path", "payload", "cant_payload", "code"})
+
+
+def _cut_whole(text: str, limit: int) -> str:
+    """`text` cut to at most `limit` characters, «…» marking the cut. The cut
+    steps back over a combining mark, a zero-width joiner or a variation
+    selector, so a letter with its niqqud or an emoji stays whole."""
+    if len(text) <= limit:
+        return text
+    end = max(limit - len(_ELLIPSIS), 0)
+    while end > 0 and (
+        unicodedata.combining(text[end])
+        or text[end] in _JOINERS
+        or text[end - 1] in _JOINERS
+    ):
+        end -= 1
+    return text[:end].rstrip() + _ELLIPSIS
+
+
+def flatten_wa_param(text: str, max_len: int = WA_PARAM_MAX_LEN) -> str:
+    """One line, no tabs, no space runs, at most `max_len` characters: a value
+    Meta accepts as a template parameter. The one owner (MEH-4443)."""
+    flat = re.sub(r"\s+", " ", text).strip()
+    return _cut_whole(flat, max_len)
 
 
 class WhatsAppTemplate(BaseModel):
@@ -79,6 +130,50 @@ class WhatsAppTemplate(BaseModel):
     # tests/test_meh3596_channel_policy.py fails a class that does not.
     # Policy: .claude/rules/notifications.md.
     meta_category: ClassVar[str]
+
+    # MEH-4443: the cap on one parameter. A class whose fields are always short
+    # (a code, a count) keeps the default; the body cap below still holds.
+    param_max_len: ClassVar[int] = WA_PARAM_MAX_LEN
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _flatten_fields(cls, value: Any, info: ValidationInfo) -> Any:
+        """Every text field is flattened, and capped unless it is in
+        UNCUT_FIELDS, whoever built it."""
+        if not isinstance(value, str):
+            return value
+        if info.field_name in UNCUT_FIELDS:
+            return flatten_wa_param(value, len(value))
+        return flatten_wa_param(value, cls.param_max_len)
+
+    @model_validator(mode="after")
+    def _fit_body(self) -> WhatsAppTemplate:
+        """Shorten the longest cuttable field until the body as Meta renders it
+        fits WA_BODY_MAX_LEN. A template with no registered body is left as is."""
+        body = META_BODIES.get(type(self).name)
+        if body is None:
+            return self
+        fields = list(type(self).model_fields)
+        names = [
+            n
+            for n in fields
+            if n not in UNCUT_FIELDS and isinstance(getattr(self, n), str)
+        ]
+        while names:
+            rendered = body
+            for i, n in enumerate(fields, start=1):
+                rendered = rendered.replace("{{" + str(i) + "}}", str(getattr(self, n)))
+            over = len(rendered) - WA_BODY_MAX_LEN
+            if over <= 0:
+                break
+            longest = max(names, key=lambda n: len(getattr(self, n)))
+            value = getattr(self, longest)
+            if len(value) <= len(_ELLIPSIS):
+                break
+            setattr(
+                self, longest, _cut_whole(value, max(len(value) - over, len(_ELLIPSIS)))
+            )
+        return self
 
     def to_components(self) -> list[dict[str, object]]:
         """Build the Meta `components` array from the model fields.
@@ -322,7 +417,7 @@ class AdminBusinessPendingV1(WhatsAppTemplate):
     whatsapp_template_bodies.META_BODIES[name].
 
     # DO NOT put a newline or a tab in a parameter — Meta rejects the send
-    # (132000). Callers pass `_sanitize_wa_param` output.
+    # (132000). The base class flattens every field (MEH-4443).
     # DO NOT rename — a name Meta does not know returns 132001 and
     # `send_template` returns False without raising (the email still goes).
     """
@@ -344,7 +439,7 @@ class AdminBusinessPendingV1(WhatsAppTemplate):
 # whatsapp_template_bodies.py and are linted by tests/test_whatsapp_template_lint.py.
 # Until Meta approves one, a send answers 132001 and the outbox marks the row failed.
 # DO NOT put a newline or a tab in a parameter — Meta rejects the send
-# (132000). The outbox passes `wa_param()` output.
+# (132000). The base class flattens every field (MEH-4443).
 
 
 class ProductOrderNewV1(WhatsAppTemplate):
