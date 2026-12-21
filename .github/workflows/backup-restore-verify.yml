@@ -259,3 +259,5 @@ jobs:
             exit 1
           fi
           echo "backup file deleted (or never written)"
+
+# probe: agent push of a workflow file (MEH-4467 re-measure, delete me)
