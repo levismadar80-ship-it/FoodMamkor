@@ -159,6 +159,16 @@ describe("CustomerQuestions", () => {
     expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
   });
 
+  it("the vegan question (20/12) sits under the filter topic and links to the products", () => {
+    render(<Card producer={producer(["vegan"], [], ["kosher", "allergens", "vegan"])} />);
+    expect(screen.getByText(Q.items.vegan.q)).toBeTruthy();
+    expect(screen.getByText(Q.items.vegan.hint)).toBeTruthy();
+    const topic = screen.getByTestId("customer-questions-topic-filters");
+    expect(within(topic).getByTestId("customer-question-vegan")).toBeTruthy();
+    const link = screen.getByRole("link", { name: new RegExp(Q.answer) });
+    expect(link.getAttribute("href")).toBe("/producer/dashboard/edit#profile-products");
+  });
+
   it("an unknown id from a newer server is skipped, not shown as a key", () => {
     render(<Card producer={producer(["future_q", "payment"])} />);
     // Rows only: the Google details line under the list has its own link.
