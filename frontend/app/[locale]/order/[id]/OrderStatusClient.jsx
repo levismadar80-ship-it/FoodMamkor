@@ -72,6 +72,8 @@ function WhenLine({ start, end, kind, address, where, open = false }) {
   const values = { day: dayLabel(start, locale), ...rangeEnds(start, end) };
   // MEH-4231: «· {where}», as the confirmed line carries «· {address}».
   const at = where ? ` · ${isolate(where)}` : "";
+  // MEH-4293: a parcel has a dispatch day and no hour.
+  if (kind.endsWith("_shipping")) return <p data-testid={kind.startsWith("requested_") ? "order-requested" : "order-when"}>{t(kind, { day: values.day })}{at}</p>;
   if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}{at}</p>;
   if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}</p>;
   // MEH-3960: a pending order shows the time she asked for, with no address.
@@ -124,7 +126,8 @@ function Lines({ order }) {
 function Proposal({ order, busy, onAccept, onCancel }) {
   const t = useTranslations("order_status");
   const p = order.proposal;
-  const kind = order.fulfilment === "delivery" ? "proposed_delivery" : "proposed_pickup";
+  // MEH-4293: a parcel's proposal names the dispatch day, not an hour.
+  const kind = order.fulfilment === "shipping" ? "when_shipping" : order.fulfilment === "delivery" ? "proposed_delivery" : "proposed_pickup";
   return (
     <div className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid="order-proposal">
       {/* MEH-4012: a day order's proposal carries the hour it is agreed for. */}
@@ -299,7 +302,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {order.status === "confirmed" && order.fulfilment === "pickup" && (
         <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t("confirmed_pickup_guidance")}</p>
       )}
-      {view.when && order.slot_start && order.slot_end && (
+      {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
+      {view.when && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
         <AddToCalendarButton
           testId="order-add-to-calendar"
           slot={{
@@ -314,7 +318,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
           }}
         />
       )}
-      {view.code && (
+      {/* MEH-4293: nobody meets a parcel, so its hand-over code has no use. */}
+      {view.code && order.fulfilment !== "shipping" && (
         <div className="rounded-lg border border-border bg-surface p-4 text-center" data-testid="order-code">
           <p className="text-3xl font-bold tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
           <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>

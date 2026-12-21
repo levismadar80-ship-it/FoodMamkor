@@ -462,6 +462,93 @@ const mapAttribution = {
   },
 };
 
+/*
+ * chip-row-gate (MEH-3128, as an AST rule since MEH-3531). Sapir 14/11: «למה
+ * להציג סינונים שלא מביאים לשום מקום». Every element that is handed a
+ * `chips` row says, next to the row, how a chip with no results is kept off
+ * it: `data-chip-gate="<gate>"` names one of the gates below, which the file must use;
+ * `data-chip-gate="prop"` passes on the component's own `chips` prop, gated where the
+ * parent hands it over; `data-chip-gate="none: <reason>"` is a row that is not a
+ * filter. A data- attribute because TypeScript does not check dashed
+ * attributes against a component's props and no chip component forwards it to
+ * the DOM. This replaced a registry keyed on variable names
+ * (ChipRowGateGuard.test.js), which every rename broke.
+ */
+const CHIP_GATES = new Set([
+  "dropZeroChips", // lib/chip-gate.js: counted rows
+  "visibleAxisChips", // lib/producer-filters.js: business filters (MEH-2767)
+  "visibleCategoryChips", // lib/event-category-gate.js and useMapFilters (MEH-3124)
+  "visibleCategories", // categories with a live business (MEH-2131), useCategoryChips
+  "visibleToggleChips", // useMapFilters: map toggles gated on the mount snapshot
+]);
+const chipRowGate = {
+  meta: {
+    type: "problem",
+    docs: { description: "A chip row says how a chip with no results is kept off it" },
+    schema: [],
+    messages: {
+      missing: "This element gets a chips row but no data-chip-gate=\"…\". Pass the chips through a gate ({{gates}}) and write its name, or data-chip-gate=\"none: <reason>\" for a row that is not a filter.",
+      notString: "data-chip-gate= must be a plain string.",
+      unknownGate: "\"{{value}}\" is not a chip gate. Use one of {{gates}}, \"prop\" or \"none: <reason>\".",
+      gateUnused: "data-chip-gate=\"{{value}}\" but this file never names {{value}}: the row is not gated where it says.",
+      notAProp: "data-chip-gate=\"prop\" is for passing on this component's own chips prop; this chips value is not one.",
+      noReason: "data-chip-gate=\"none: …\" needs a reason longer than 10 characters.",
+      inline: "A gated chips row must be a name, a gate call or NAME.map(…), not an inline array or expression: give the gated chips a name.",
+    },
+  },
+  create(context) {
+    const { sourceCode } = context;
+    const names = new Set();
+    const pending = [];
+    return {
+      Identifier(n) {
+        names.add(n.name);
+      },
+      JSXOpeningElement(el) {
+        const chips = el.attributes.find((a) => attrName(a) === "chips");
+        if (!chips) return;
+        const gated = el.attributes.find((a) => attrName(a) === "data-chip-gate");
+        const gates = [...CHIP_GATES].join(", ");
+        if (!gated) return context.report({ node: chips, messageId: "missing", data: { gates } });
+        if (!gated.value || gated.value.type !== "Literal" || typeof gated.value.value !== "string") {
+          return context.report({ node: gated, messageId: "notString" });
+        }
+        const value = gated.value.value.trim();
+        if (value.startsWith("none:")) {
+          if (value.slice(5).trim().length <= 10) context.report({ node: gated, messageId: "noReason" });
+          return;
+        }
+        if (value === "prop") {
+          const e = chips.value && chips.value.type === "JSXExpressionContainer" ? chips.value.expression : null;
+          const v = e && e.type === "Identifier" ? bindingOf(sourceCode, e) : null;
+          let fn = el.parent;
+          while (fn && !/Function/.test(fn.type)) fn = fn.parent;
+          // The component's own props: its first parameter, not a callback's.
+          // A function handed to a call (`.map(cb)`) is a callback, not a component.
+          const own = v && fn && fn.parent.type !== "CallExpression" && v.defs.some((d) => d.type === "Parameter" && d.node === fn && fn.params[0] && d.name.range[0] >= fn.params[0].range[0] && d.name.range[1] <= fn.params[0].range[1]);
+          if (!own) context.report({ node: gated, messageId: "notAProp" });
+          return;
+        }
+        if (!CHIP_GATES.has(value)) return context.report({ node: gated, messageId: "unknownGate", data: { value, gates } });
+        const e = chips.value && chips.value.type === "JSXExpressionContainer" ? chips.value.expression : null;
+        const plain =
+          e &&
+          (e.type === "Identifier" ||
+            (e.type === "CallExpression" &&
+              (e.callee.type === "Identifier" ||
+                (e.callee.type === "MemberExpression" && e.callee.object.type === "Identifier" && !e.callee.computed && e.callee.property.name === "map"))));
+        if (!plain) return context.report({ node: chips, messageId: "inline" });
+        pending.push({ node: gated, value });
+      },
+      "Program:exit"() {
+        for (const { node, value } of pending) {
+          if (!names.has(value)) context.report({ node, messageId: "gateUnused", data: { value } });
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "structural" },
   rules: {
@@ -473,5 +560,6 @@ export default {
     "tel-href-owner": telHrefOwner,
     "clipboard-owner": clipboardOwner,
     "map-attribution": mapAttribution,
+    "chip-row-gate": chipRowGate,
   },
 };
