@@ -89,6 +89,19 @@ class _ObservableQueuePool(QueuePool):
 # transaction (backend/scripts/reset_staging.py `wipe`).
 STATEMENT_TIMEOUT_MS = 15_000
 
+# MEH-4443: the longest a connection may sit inside an open transaction doing
+# nothing. Postgres's default is never, so a session that was never committed
+# or closed (a leaked Session, a hung job) kept its row locks and its pool
+# slot, and held back VACUUM, until the process died. GitLab documents 60 s,
+# but its code never waits on an outside call inside a transaction; ours
+# does (an authenticated request holds one from the auth lookup through an
+# AI or Cloudinary call). Every such call is now bounded: AI 60 s per httpx
+# phase x 3 tries (config.AI_HTTP_TIMEOUT_S), Cloudinary 60 s
+# (cloudinary_utils), web push 10 s, the menu reader 60 s. 10 minutes sits well above the worst bounded
+# wait and still ends a stuck one the same hour. Postgres docs: 1 hour at
+# most, 1 minute if the query load is well known.
+IDLE_IN_TRANSACTION_TIMEOUT_MS = 600_000
+
 
 def _engine_kwargs_for(database_url: str) -> dict[str, Any]:
     """MEH-770 (SEN-001): assemble ``create_engine`` kwargs.
@@ -119,6 +132,8 @@ def _engine_kwargs_for(database_url: str) -> dict[str, Any]:
                 # what makes that comparison exact.
                 "options": (
                     f"-c statement_timeout={STATEMENT_TIMEOUT_MS} -c timezone=UTC"
+                    " -c idle_in_transaction_session_timeout="
+                    f"{IDLE_IN_TRANSACTION_TIMEOUT_MS}"
                 ),
             },
             poolclass=_ObservableQueuePool,

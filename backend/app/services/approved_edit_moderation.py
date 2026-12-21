@@ -31,7 +31,7 @@ from typing import Any
 
 from fastapi import BackgroundTasks, HTTPException
 
-from app.config import ai_fast_request_kwargs, settings
+from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
 from app.services.auth_notifications import _sanitize_wa_param, _skip_test_cause
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_prompt import wrap_submission
@@ -183,7 +183,7 @@ def _get_client() -> Any:
 
         _client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(),
+            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
             # The call runs inside the owner's save, under the business's
             # advisory lock (MEH-3261): remove extra retry/backoff (MEH-4717).
             # The 10 s transport phase timeout is not a total deadline.
