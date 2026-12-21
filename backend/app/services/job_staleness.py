@@ -135,7 +135,7 @@ def overdue_slugs(
         try:
             last = datetime.fromisoformat(raw) if raw else booted_at
             last = as_utc(last)
-        except ValueError:
+        except (ValueError, OverflowError):
             last = booted_at  # unreadable row: measure from boot, never crash
         if now - max(last, booted_at) > max_age(config):
             late.append(slug)
