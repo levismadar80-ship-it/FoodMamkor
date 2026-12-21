@@ -46,6 +46,7 @@ from sqlalchemy.orm import Session
 from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.models.engagement import ProducerReview
+from app.models.utc_datetime import as_utc
 from app.models.models import Producer, User
 from app.models.product_orders import (
     ProducerOrderSettings,
@@ -63,6 +64,7 @@ from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_menu import seller_id_number
+from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
@@ -92,7 +94,13 @@ REVIEW_REQUEST_AFTER = timedelta(hours=24)
 
 _WA_PARAM_MAX_LEN = 200
 _DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
-_FULFILMENT = {"pickup": "איסוף", "delivery": "משלוח"}
+_FULFILMENT = {
+    "pickup": "איסוף",
+    "delivery": "משלוח",
+    "shipping": "משלוח לכל הארץ",  # MEH-4293 stage 0
+}
+# MEH-4293: a parcel has no hand-over hour; its slot is the day it leaves.
+SHIPPING_DAY = "(יום יציאת החבילה)"
 # MEH-4337: a pickup names where (Sapir 05/12: «למה אין כתובת?»). The
 # approved WhatsApp templates carry it in their «אופן קבלה» parameter; the
 # emails in a line of their own. As public as the business made it: the city
@@ -318,7 +326,7 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
         # business, not to us: the site sends her nothing. Only her own
         # cancel, through the link the business chose to send her, is owed.
         return
-    _owe_for_move(db, order, to_status, actor_kind, note, now or utc_now())
+    _owe_for_move(db, order, to_status, actor_kind, note, as_utc(now or utc_now()))
 
 
 def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
@@ -340,6 +348,8 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         if (
             isinstance(slot_start, datetime)
             and slot_start - now >= DAY_BEFORE_MIN_NOTICE
+            # MEH-4293: nobody comes to a parcel; there is no «מחר».
+            and not _shipping(order)
         ):
             _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
     elif to_status == "ready":
@@ -490,8 +500,14 @@ def _coordinating(order: ProductOrder) -> bool:
     return bool(order.time_coordinated) and order.handover_start is None
 
 
+def _shipping(order: ProductOrder) -> bool:
+    return str(order.fulfilment) == "shipping"
+
+
 def _hours_text(order: ProductOrder) -> str:
     """«HH:MM–HH:MM» for an email, or «השעה בתיאום» while it is open."""
+    if _shipping(order):
+        return SHIPPING_DAY
     if _coordinating(order):
         return COORDINATED_HOURS
     return f"{_hhmm(_starts(order))}–{_hhmm(_ends(order))}"
@@ -501,6 +517,8 @@ def _when_day(order: ProductOrder) -> str:
     """The day for a WhatsApp template. Its hours are fixed fields, so while
     the hour is open the day says so and the fields carry the day's span."""
     day = _day(order.slot_start)
+    if _shipping(order):
+        return f"{day} {SHIPPING_DAY}"
     return f"{day} ({COORDINATED_HOURS})" if _coordinating(order) else day
 
 
@@ -607,8 +625,22 @@ def sold_out_line(db: Session, order: ProductOrder) -> str:
     return f"\n\nליום {_day(order.slot_start)} כבר אזל: {listed}. לקוחות לא יוכלו להזמין אותם לאותו יום."
 
 
+def repeat_tag(orders: int) -> str:
+    """« (לקוח חוזר · שתי הזמנות)» after the customer's name in the new-order
+    email, in the order card's words (he.json orders.card.repeat_count), or
+    nothing on a first order. Email only: the WhatsApp template is fixed."""
+    if orders < 2:
+        return ""
+    count = "שתי הזמנות" if orders == 2 else f"{orders} הזמנות"
+    return f" (לקוח חוזר · {count})"
+
+
 def _business_text(
-    kind: str, order: ProductOrder, now: datetime, place: str | None = None
+    kind: str,
+    order: ProductOrder,
+    now: datetime,
+    place: str | None = None,
+    repeat: int = 0,
 ) -> tuple[wt.WhatsAppTemplate, str, str]:
     count = sum(int(line.qty) for line in order.items)
     link = business_link()
@@ -658,7 +690,7 @@ def _business_text(
         note = _no_links(str(order.note or ""))  # security review: no button
         body = (
             f"{opening}\n"
-            f"לקוח: {customer}\n"
+            f"לקוח: {customer}{repeat_tag(repeat)}\n"
             # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
             # order screen shows it, so the business can call or WhatsApp
             # her; a reply to the email reaches no one (noreply sender).
@@ -1137,7 +1169,16 @@ def _compose(
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
         place = business_pickup_place(order) if row.kind == "new_order" else None
-        template, subject, body = _business_text(str(row.kind), order, now, place)
+        # Refs MEH-3962 (21/12): a returning customer is named in the email,
+        # counted as the order card counts her (product_order_customers).
+        repeat = (
+            orders_so_far(db, order)
+            if row.kind == "new_order" and row.channel == "email"
+            else 0
+        )
+        template, subject, body = _business_text(
+            str(row.kind), order, now, place, repeat
+        )
         if row.channel == "email":
             address = owner.email if owner is not None else None
             if row.kind == "new_order":
@@ -1344,6 +1385,7 @@ def drain(
     failed and the batch goes on. `model` is an outbox table with
     OutboxRowColumns (product_order_notifications, or the destinations'
     deliveries)."""
+    now = as_utc(now)  # MEH-4443 C3: rows read back aware
     handled = 0
     while handled < limit:
         row = (

@@ -7,7 +7,7 @@ body or the stars of a HIDDEN review, and cleared by both admin actions: a
 re-hide (she has now seen the current text) and an unhide (it is public).
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 
@@ -78,7 +78,7 @@ def test_visible_review_edit_never_sets_marker(client, db):
 
 def test_second_edit_moves_marker_to_the_latest_edit(client, db, monkeypatch):
     author, producer, review = _review(db, hidden=True)
-    first, second = datetime(2026, 10, 27, 8, 0), datetime(2026, 10, 27, 9, 30)
+    first, second = datetime(2026, 10, 27, 8, 0, tzinfo=UTC), datetime(2026, 10, 27, 9, 30, tzinfo=UTC)
     monkeypatch.setattr(reviews_mod, "utc_now", lambda: first)
     _edit(client, author, producer, body=BODY + " א")
     assert _marker(db, review) == first
@@ -191,7 +191,7 @@ def _keep_hidden(client, db, review, seen):
 
 @pytest.mark.parametrize(
     "stamp",
-    [None, datetime(2026, 10, 27, 8, 0)],
+    [None, datetime(2026, 10, 27, 8, 0, tzinfo=UTC)],
     ids=["real-clock-microseconds", "microsecond-zero"],
 )
 def test_keep_hidden_with_the_seen_edit_clears_the_marker(
@@ -220,7 +220,7 @@ def test_keep_hidden_after_a_newer_edit_is_409_and_keeps_the_marker(
     client, db, monkeypatch
 ):
     author, producer, review = _review(db, hidden=True)
-    first, second = datetime(2026, 10, 27, 8, 0), datetime(2026, 10, 27, 9, 30)
+    first, second = datetime(2026, 10, 27, 8, 0, tzinfo=UTC), datetime(2026, 10, 27, 9, 30, tzinfo=UTC)
     monkeypatch.setattr(reviews_mod, "utc_now", lambda: first)
     _edit(client, author, producer, body=BODY + " א")
     seen = first.isoformat()  # what the admin's page showed

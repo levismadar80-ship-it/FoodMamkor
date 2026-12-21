@@ -129,21 +129,17 @@ needed — a new `NN-*.spec.ts` under `e2e/flows/` is auto-discovered by
 
 ### What the gate ignores today (`GATE_IGNORE_RULES`)
 
-axe rates `color-contrast` and `link-in-text-block` as **serious**, but these
-are the site-wide contrast/brand-palette backlog the audit classifies MODERATE
-and defers (Vector 5/6 — brand-color change out of scope). The footer's
-low-contrast links/copy trip them on every route, so the spec lists both rule
-IDs in `GATE_IGNORE_RULES`: they're still reported to the console, just not
-gated. Without this the net would be red on day one and mask genuine new
-critical/serious regressions.
+Nothing, since 20/12/2026 (Sapir: Israeli standard 5568, WCAG AA 4.5:1).
+`GATE_IGNORE_RULES` is empty, so `color-contrast` gates every route in the net.
+Before that the set held only `color-contrast`; `link-in-text-block` had left
+it with MEH-921 (#1327 underlined every inline prose link), although this page
+still listed both. The footer's newsletter placeholder went from 40% to 70%
+white on the dark green (about 5.7:1).
 
-Separately, the scan `.exclude(".leaflet-marker-icon")`s the Leaflet map
-markers: they render as `role="button"` divIcons with no accessible name
-(`aria-command-name`, serious) on `/` and `/map`. That's a real bug deferred to
-a `MapComponent`/`MapClient` sub-MEH (wire each business name into the marker
-`aria-label`) — excluding the marker layer keeps the net green while still
-catching every other map a11y issue. Remove the `.exclude()` once the sub-MEH
-ships.
+The Leaflet markers are scanned too. The `.exclude(".leaflet-marker-icon")` is
+gone: each business pin has `role="button"` and an `aria-label` with the
+business name (MEH-765, `MapComponent.jsx`), the mini maps set `title`, and a
+cluster is named by its visible count.
 
 ### Tightening the gate later
 

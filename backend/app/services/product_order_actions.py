@@ -69,6 +69,10 @@ WRONG_PICKUP_CODE_DETAIL = "הקוד לא תואם להזמנה הזאת"
 TOO_EARLY_NO_SHOW_DETAIL = api_error_detail(
     "order_no_show_too_early", "אפשר לסמן «לא הגיעו» רק אחרי שעבר מועד ההזמנה"
 )
+# MEH-4293: a parcel is not collected, so nobody can fail to come for it.
+SHIPPING_NO_SHOW_DETAIL = api_error_detail(
+    "order_no_show_shipping", "אי אפשר לסמן «לא הגיעו» בהזמנה שנשלחת בחבילה"
+)
 PROPOSED_SLOT_DETAIL = "המועד המוצע לא נמצא בחלונות הזמן של בית העסק"
 SLOT_PASSED_DETAIL = "מועד ההזמנה כבר עבר, ולכן אי אפשר לאשר אותה"
 # MEH-4390: a custom request has no price the buyer saw; the business sends
@@ -434,6 +438,10 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
     """Two of these close ordering to the buyer's phone for ninety days, so
     it can only be said once the slot has actually passed."""
     order = lock_order(db, order_id)
+    if order.fulfilment == "shipping":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=SHIPPING_NO_SHOW_DETAIL
+        )
     if utc_now() < agreed_end(order):  # MEH-4012: the agreed hour, if any
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
