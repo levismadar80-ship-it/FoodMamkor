@@ -70,7 +70,6 @@ js:writeCache 4
 py:_agorot 2
 py:_answer 2
 py:_apply_delivery_cities 2
-py:_as_utc 2
 py:_ask 2
 py:_aware 2
 py:_build_email 2
@@ -96,7 +95,6 @@ py:_link 2
 py:_mask 2
 py:_money 3
 py:_my_producer 2
-py:_naive_utc 2
 py:_name_key 2
 py:_norm 3
 py:_normalize_il_phone 2
@@ -120,7 +118,6 @@ py:_serialize 3
 py:_skip_test_cause 2
 py:_text 2
 py:_time_text 2
-py:_to_naive_utc 2
 py:_unclaim 2
 py:build_email 6
 py:buyer_cancel 2

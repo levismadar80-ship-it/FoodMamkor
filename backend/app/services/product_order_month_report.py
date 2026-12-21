@@ -19,7 +19,7 @@ History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (top_products, 10/12/2026)
           MEH-4575 (channels, 10/12/2026)
 """
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -37,6 +37,7 @@ from app.services.product_order_margin import order_margin
 from app.services.product_order_month import _utc_naive
 from app.services.product_order_payments import to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
+from app.models.utc_datetime import as_utc
 
 # Not on the calendar at all (A's rule), and a no-show is not a sale.
 NOT_COUNTED = ("declined", "cancelled", "expired", "no_show")
@@ -105,7 +106,7 @@ def _channels(orders: list[Any]) -> dict[str, int]:
 
 
 def _israel_day(when: datetime) -> date:
-    return when.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
+    return as_utc(when).astimezone(ISRAEL_TZ).date()
 
 
 def _orders(db: Session, producer_id: UUID, month: Month) -> list[Any]:

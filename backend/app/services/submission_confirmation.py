@@ -39,12 +39,13 @@ MEH-2123, not this change.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from app.config import settings
 from app.market import MARKET  # MEH-4443
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
+from app.models.utc_datetime import as_utc
 
 # MEH-2113: the address the site ALREADY promises publicly — the contact page
 # renders it (frontend/messages/he.json "item_email") and the dashboard's
@@ -82,8 +83,7 @@ def _format_date(submitted_at: datetime) -> str:
     `DateTime(timezone=True)`, but SQLite hands naive values back in tests and
     a raise here would be a fail-open promise broken over a formatting detail.
     """
-    if submitted_at.tzinfo is None:
-        submitted_at = submitted_at.replace(tzinfo=timezone.utc)
+    submitted_at = as_utc(submitted_at)
     return submitted_at.astimezone(ISRAEL_TZ).strftime("%d/%m/%Y")
 
 
