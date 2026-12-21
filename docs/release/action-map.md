@@ -387,7 +387,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 312 | PUT | `/admin/producers/{producer_id}/google-place-id` | `google_rating.put_google_place_id` | admin | `tests/test_meh2582_google_place_partial_put.py:19` | GAP | — | 7 |
 | 313 | GET | `/search` | `search.smart_search` | anonymous | `tests/test_admin_product_import.py:195` | n/a | e2e-mock `frontend/e2e/visual/badge-overflow-collision.spec.ts:88` | 1 |
 | 314 | GET | `/search/products` | `search.search_products` | anonymous | `tests/test_product_search_cards.py:60` | n/a | — | 1 |
-| 315 | POST | `/mcp` | `mcp.mcp_post` | anonymous | `tests/test_meh2109_agent_usage.py:31` | n/a | — | 4 |
+| 315 | POST | `/mcp` | `mcp.mcp_post` | anonymous | `tests/test_meh2109_agent_usage.py:35` | n/a | — | 4 |
 | 316 | GET | `/mcp` | `mcp.mcp_get` | anonymous | weak `tests/test_bulkhead_mcp_cap.py:48` (no success asserted) | n/a | — | 3 |
 | 317 | GET | `/openapi-public.json` | `public_openapi.public_openapi` | anonymous | `tests/test_meh2109_cursor_paging.py:141` | n/a | — | 1 |
 | 318 | GET | `/.well-known/oauth-protected-resource/api/mcp/owner` | `oauth.protected_resource` | anonymous | `tests/test_owner_mcp_oauth.py:117` | n/a | — | 4 |
