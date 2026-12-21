@@ -424,6 +424,7 @@
 | POST | `/producers/me/product-orders/{order_id}/propose-change` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
+| POST | `/producers/me/product-orders/{order_id}/undo-no-show` | signed in | 240 per 1 hour |
 | GET | `/producers/me/products` | business owner | — |
 | POST | `/producers/me/products` | business owner | 60 per 1 hour |
 | GET | `/producers/me/products/ordering` | business owner | 120 per 1 minute |

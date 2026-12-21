@@ -488,6 +488,22 @@ def report_no_show(
     )
 
 
+@router.post("/{order_id}/undo-no-show", response_model=BusinessOrderOut)
+@limiter.limit(_ACTION_LIMIT)
+def undo_no_show(
+    request: Request,
+    response: Response,
+    order_id: UUID,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4770: a no-show marked by mistake; the order opens again."""
+    own = _own_order_id(db, order_id, access)
+    return _done(
+        db, response, actions.business_undo_no_show(db, own, _actor(access)), access
+    )
+
+
 def _simple_move(  # noqa: PLR0913
     response: Response,
     order_id: UUID,
