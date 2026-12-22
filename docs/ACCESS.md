@@ -219,6 +219,7 @@ is a secret; these are names and where they are read.
 | Google Search Console | verification file | `frontend/public/google1657d3e5988f50c0.html` |
 | OpenStreetMap tiles | `frontend/components/MapComponent.jsx`, `MiniMap.jsx` | no key. ODbL attribution applies, and the tile server may block the domain without notice (MEH-3077) |
 | Edge → backend proxy | `backend/app/rate_limit.py`, `frontend/middleware.js` | `EDGE_PROXY_SECRET` |
+| Backend → site page refresh (MEH-4637) | `backend/app/services/page_revalidate.py`, `frontend/app/revalidate.json/route.js` | `REVALIDATE_SECRET`: the same value on Railway and Vercel, one per environment (production set 22/12/2026). To rotate: a new value in both, then a deploy of both |
 
 **‏`R2_*` and the other script variables are in the env registry (MEH-4234).**
 `docs/env-registry.toml` lists every variable with its owner service, purpose,
