@@ -43,9 +43,10 @@ const LAYOUT_WIDTHS = [390, 768, 1024, 1280] as const;
 const AXIS_PX = 4;
 // The phone's testid is the middle part of one pill (city · search · filter),
 // so its own centre is off the axis by design; the pill's box is what centres.
-// On home the cart sits beside the pill (Sapir 22/12), so the pill is measured
-// alone, not its row.
-const HOME_SEARCH = { phone: "[data-home-search-entry] [data-mobile-discovery-cluster]", desktop: '[data-testid="home-search-entry-desktop"]' } as const;
+// On home the phone row is the pill plus the cart after it (Sapir 22/12), as the
+// header row is on every other page, so the row is what centres there and the
+// pill sits half the cart's width (26px) towards the start.
+const HOME_SEARCH = { phone: "[data-home-search-entry] > div", desktop: '[data-testid="home-search-entry-desktop"]' } as const;
 
 /** How far the centre of `sel` is from the page's vertical axis, in px. */
 async function centreOffset(page: Page, sel: string): Promise<number> {
