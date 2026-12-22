@@ -12,13 +12,13 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => createElement("a", p, children) }));
 vi.mock("next/image", () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: ({ alt, src }) => <img alt={alt} src={src} />,
+  default: ({ alt, src }) => createElement("img", { alt, src }),
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/hooks/useScrollAffordance", () => ({
@@ -79,10 +79,10 @@ describe("pre-paint scripts agree with recentLayout", () => {
 
 describe("HomeRecentRow", () => {
   it("server HTML: a hidden frame with its pre-paint script", () => {
-    const html = renderToString(<HomeRecentRow items={[]} settled={false} />);
-    expect(html).toContain('data-testid="home-recent-row"');
-    expect(html).toMatch(/<nav[^>]*hidden/);
-    expect(html).toContain("<script>");
+    const view = renderToString(<HomeRecentRow items={[]} settled={false} />);
+    expect(view).toContain('data-testid="home-recent-row"');
+    expect(view).toMatch(/<nav[^>]*hidden/);
+    expect(view).toContain("<script>");
   });
 
   it("one view: one link to the business, labelled by the existing heading", () => {
@@ -103,13 +103,13 @@ describe("HomeRecentRow", () => {
 
   it("three or more stored: no row (the shelf takes them)", () => {
     store(3);
-    const { container } = render(<HomeRecentRow items={biz(3)} settled />);
-    expect(container.querySelector("nav")).toBeNull();
+    render(<HomeRecentRow items={biz(3)} settled />);
+    expect(screen.queryByTestId("home-recent-row")).toBeNull();
   });
 
   it("nothing stored: nothing", () => {
-    const { container } = render(<HomeRecentRow items={[]} settled />);
-    expect(container.querySelector("nav")).toBeNull();
+    render(<HomeRecentRow items={[]} settled />);
+    expect(screen.queryByTestId("home-recent-row")).toBeNull();
   });
 
   it("stored but still loading: the frame keeps its height", () => {
@@ -122,8 +122,8 @@ describe("HomeRecentRow", () => {
 describe("HomeRecentlyViewed shelf leaves one or two views to the row", () => {
   it("two stored: no shelf, no placeholder", () => {
     store(2);
-    const { container } = render(<HomeRecentlyViewed items={biz(2)} settled />);
-    expect(container.querySelector("section")).toBeNull();
+    render(<HomeRecentlyViewed items={biz(2)} settled />);
+    expect(screen.queryByTestId("home-recently-viewed")).toBeNull();
   });
 
   it("three stored: the shelf with three cards", () => {
