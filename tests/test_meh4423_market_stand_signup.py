@@ -401,7 +401,7 @@ def test_sells_at_markets_null_is_422(client, db, who):
             headers=auth_header(_admin(db)),
         )
     assert resp.status_code == 422, resp.text
-    assert "דוכן בשוק" in resp.text
+    assert "null is not allowed" in resp.text
 
 
 # ── admin locations (review F2) ──────────────────────────────────────────────

@@ -47,7 +47,7 @@ class AvailabilityValidationError(ValueError):
         *,
         kind: str,
         code: str | None = None,
-        params: dict[str, str] | None = None,
+        params: dict[str, object] | None = None,
     ) -> None:
         super().__init__(message)
         self.kind = kind
@@ -73,8 +73,10 @@ def validate_transition(current_state: str | None, new_state: str) -> None:
     """
     if new_state not in WRITABLE_AVAILABILITY_STATES:
         raise AvailabilityValidationError(
-            f"מצב לא תקין. חייב להיות אחד מתוך: {', '.join(WRITABLE_AVAILABILITY_STATES)}",
+            "מצב לא תקין",
             kind="value",
+            code="invalid_availability_state",
+            params={"allowed": list(WRITABLE_AVAILABILITY_STATES)},
         )
     if current_state is None:
         return

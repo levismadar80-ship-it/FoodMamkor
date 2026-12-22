@@ -36,7 +36,11 @@ from app.schemas.market_stands import (  # MEH-4423
     cap_market_stands,
     stands_follow_flag,
 )
-from app.schemas.partner_stores import LOCATION_MODE_MESSAGE
+from app.schemas.partner_stores import (
+    LOCATION_MODE_MESSAGE,
+    NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
+)
+from app.validation_messages import not_in_list
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     PhoneNumberField,
@@ -401,7 +405,7 @@ class ProducerRegister(BaseModel):
         if not v:
             return None
         if v not in REFERRAL_SOURCE_KEYS:
-            raise ValueError("referral_source לא חוקי")
+            raise not_in_list(REFERRAL_SOURCE_KEYS)
         return v
 
     # MEH-1471: bleach/XSS strip on the free-text "other" answer, same defense as
@@ -490,9 +494,7 @@ class ProducerRegister(BaseModel):
         if self.delivery_nationwide and len(self.delivery_cities) > 0:
             raise ValueError("לא ניתן לבחור גם משלוחים לכל הארץ וגם ערים ספציפיות")
         if self.delivery_nationwide and not self.offers_delivery:
-            raise ValueError(
-                '"לכל הארץ" מסומן, אבל "משלוחים" לא. סמנו "משלוחים", או בטלו את "לכל הארץ".'
-            )
+            raise ValueError(NATIONWIDE_REQUIRES_DELIVERY_MESSAGE)
         return self
 
     @field_validator("delivery_areas", "delivery_cities", mode="before")

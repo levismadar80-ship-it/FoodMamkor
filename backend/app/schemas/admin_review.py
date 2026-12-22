@@ -14,6 +14,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StrictBool, field_validator
 from app.limits import MAX_ADMIN_LIST
 from app.utils.clock import israel_today
+from app.validation_messages import BAD_LINK
 from app.schemas.schemas import (
     _min_letters_validator,
 )
@@ -39,7 +40,7 @@ class KashrutRequestCreate(BaseModel):
     @classmethod
     def _validate_cert_url(cls, v: str | None) -> str | None:
         if v is not None and not v.startswith(("https://", "http://")):
-            raise ValueError("cert_url חייב להתחיל ב-https:// או http://")
+            raise ValueError(BAD_LINK)
         return v
 
 
