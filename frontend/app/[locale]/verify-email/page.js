@@ -2,6 +2,11 @@
 import VerifyEmailClient from "./VerifyEmailClient";
 import { buildNoindexPageMetadata } from "@/lib/noindex-page-metadata";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-2878: stays per-request on purpose. Its client body reads
 // useSearchParams() inside <Suspense>; on a cached (static) route Next renders
 // that subtree only in the browser, so the cached HTML would lose the page's

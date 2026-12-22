@@ -9,6 +9,11 @@ import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 import DashboardPage from "@/components/ui/DashboardPage";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Route:    /producer/dashboard/rescue
  * Purpose:  The business's rescue-bag counter tool (chunk 5).

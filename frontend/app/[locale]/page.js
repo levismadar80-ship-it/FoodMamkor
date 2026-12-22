@@ -35,6 +35,11 @@ import { budgetHomeFeed } from "@/lib/home-feed-budget"; // MEH-3080
 import { selectFeaturedProducer } from "@/lib/featured-producer"; // MEH-4406
 import { homeClockNow } from "@/lib/home-clock-ssr"; // MEH-4406
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-4459: the home description names the categories with the most
 // businesses now, so it follows the catalog (Sapir 08/12). No answer → the
 // layout's line. MEH-4605: the home page owns its canonical and og:url; the

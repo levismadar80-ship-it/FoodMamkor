@@ -15,6 +15,11 @@ import { isJoinTypeIndexable, typeBusinessesOrNull } from "@/lib/join-type-listi
 import { JOIN_TYPE_FAQ, JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypePath } from "@/lib/join-types";
 import { JOIN_CTA } from "@/components/join/join-cta";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Module:   join/for/[type]/page
  * Purpose:  One /join page per food type (cakes, bakery, farm, dairy and

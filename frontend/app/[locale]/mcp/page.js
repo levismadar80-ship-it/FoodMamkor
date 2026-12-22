@@ -25,6 +25,9 @@ import { formatAiAssistants, assistantsWithScreen } from "@/lib/ai-assistants";
 import ServerUrl from "@/components/mcp/ServerUrl";
 import InstallLinks from "@/components/mcp/InstallLinks";
 
+// @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
+export const instant = false;
+
 const MCP_URL = `https://${MARKET.siteDomain}/api/mcp`;
 // The owner server (OAuth): a business connects its own assistant to its account.
 const MCP_OWNER_URL = `https://${MARKET.siteDomain}/api/mcp/owner`;

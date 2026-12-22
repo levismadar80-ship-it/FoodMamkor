@@ -8,6 +8,11 @@ import { MARKET } from "@/lib/site-region"; // MEH-4443
 import BackLink from "@/components/ui/BackLink";
 import CounterCardBusinessName from "@/components/producer/CounterCardBusinessName";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /** One row per step; the icon tells the step apart at a glance from the till. */
 const STEPS = [
   { key: "ask", Icon: ChatText },

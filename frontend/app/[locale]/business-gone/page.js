@@ -2,6 +2,11 @@
 import { buildEntityTitle } from "@/lib/i18n-seo";
 import ProducerGone from "../[slug]/ProducerGone";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-2576: the middleware rewrites the URL of a DELETED business here (the
 // browser keeps the old URL). It cannot be the [slug] page: that page reads
 // the business through Next's Data Cache, which only stores 200s — after the
