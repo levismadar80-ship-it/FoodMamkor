@@ -13,6 +13,7 @@ import { renderToString } from "react-dom/server";
 import { render, screen, cleanup } from "@testing-library/react";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import { THEME_KEY, THEME_CHOICES, THEME_ATTRIBUTE_VALUES } from "@/lib/theme-choice";
+import { NEAR_ME_KEY, NEAR_ME_MAX_AGE_MS } from "@/lib/home-near-me";
 import CookieBanner from "@/components/CookieBanner";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 
@@ -91,6 +92,17 @@ describe("the inline flags script", () => {
     runScript();
     expect(html.hasAttribute("data-saved-city")).toBe(true);
     expect(html.style.getPropertyValue("--saved-city")).toBe(JSON.stringify('קריית "א"'));
+  });
+
+  it("does not offer the city while home will restore «קרוב אליי»", () => {
+    localStorage.setItem("user_city", "חיפה");
+    localStorage.setItem("user_location", '{"lat":32,"lng":35}');
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
+    runScript();
+    expect(html.hasAttribute("data-saved-city")).toBe(false);
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now() - NEAR_ME_MAX_AGE_MS - 1000));
+    runScript();
+    expect(html.hasAttribute("data-saved-city")).toBe(true);
   });
 
   it("flags an answered banner (either answer) and a stored token", () => {

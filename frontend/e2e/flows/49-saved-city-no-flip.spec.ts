@@ -68,6 +68,37 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible();
   });
 
+  // The offer never flashes over a place home already has: every text the
+  // button shows, from the first frame, is recorded.
+  for (const [name, path, near, last] of [
+    ["a city in the URL", "/?city=עכו", false, "עכו"],
+    ["a remembered «קרוב אליי»", "/", true, "קרוב אליי"],
+  ] as const) {
+    test(`/: no offer over ${name}`, async ({ page }) => {
+      await saveCity(page, "חיפה");
+      await page.addInitScript((isNear) => {
+        if (isNear) {
+          window.localStorage.setItem("mehamakor_home_near_me", String(Date.now()));
+          window.localStorage.setItem("user_location", JSON.stringify({ lat: 32.8, lng: 35 }));
+        }
+        const seen = ((window as unknown as { __seen: string[] }).__seen = []) as string[];
+        const tick = () => {
+          for (const el of document.querySelectorAll<HTMLElement>('[data-testid="home-entry-location"], [data-testid="home-bar-location"]')) {
+            if (el.offsetParent) seen.push(el.innerText.trim() + (document.documentElement.hasAttribute("data-saved-city") ? " +flag" : ""));
+          }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }, near);
+      await page.goto(path);
+      const bar = page.getByTestId(/^home-(entry|bar)-location$/).filter({ visible: true });
+      await expect(bar).toHaveText(last);
+      const seen = await page.evaluate(() => [...new Set((window as unknown as { __seen: string[] }).__seen)]);
+      expect(seen).toContain(last);
+      expect(seen.filter((text) => text.includes("חיפה") || text.includes("?") || text.includes("+flag"))).toEqual([]);
+    });
+  }
+
   test("/: a long saved city is cut before its question mark, never the mark itself", async ({ page }) => {
     await saveCity(page, "מודיעין-מכבים-רעות");
     await page.goto("/");

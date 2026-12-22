@@ -8,7 +8,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
 import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
-// eslint-disable-next-line structural/saved-city-render -- home paints it below the first screen only: the Friday strip keeps the height the server drew, the bags block comes after the businesses; the chip label does not read it
+// eslint-disable-next-line structural/saved-city-render -- the Friday strip keeps the height the server drew, the bags block comes after the businesses, and the search bar offers it from the first frame through the inline script (spec 49)
 import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getUserLocation, roundCoord } from "@/lib/user-location";
