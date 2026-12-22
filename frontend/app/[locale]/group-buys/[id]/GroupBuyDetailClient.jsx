@@ -120,7 +120,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const { user, loading: authLoading } = useAuth();
   const [gb, setGb] = useState(initialGroupBuy);
   const [loading, setLoading] = useState(!initialGroupBuy);
-  // True once the browser's own read, with the visitor's sign-in, has ended.
+  // True once the browser's own read, with the visitor's sign-in, has answered.
   const [readAsVisitor, setReadAsVisitor] = useState(false);
   // A string while typing, clamped back to a number on blur.
   const [quantity, setQuantity] = useState(/** @type {number | string} */ (1));
@@ -170,16 +170,17 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
     api
       .get(`/group-buys/${id}`)
       .then(
-        (r) => setGb(r.data),
-        // A failed refresh never blanks a page the server already drew.
-        () => {
-          if (!initialGroupBuy) setGb(null);
+        (r) => {
+          setGb(r.data);
+          setReadAsVisitor(true);
+        },
+        // A failed refresh never blanks a page the server already drew; a 404
+        // means the group is gone, and the page says so.
+        (error_) => {
+          if (!initialGroupBuy || error_?.response?.status === 404) setGb(null);
         },
       )
-      .finally(() => {
-        setLoading(false);
-        setReadAsVisitor(true);
-      });
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     load();
@@ -548,7 +549,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           </div>
         )}
         {joinable && full && !joinsClosed && !gb.user_committed && !isOwner && (
-          <GroupBuyWaitlistPanel gb={gb} user={user} onChanged={load} />
+          <GroupBuyWaitlistPanel gb={gb} user={user} settling={settling} onChanged={load} />
         )}
       </div>
       <div className="mt-5 pt-5 border-t border-border">

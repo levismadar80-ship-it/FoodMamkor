@@ -16,8 +16,11 @@ import { detailToMessage } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import Pressable from "@/components/ui/Pressable";
 
-/** @param {{ gb: any, user: any, onChanged: () => Promise<void> | void }} props */
-export default function GroupBuyWaitlistPanel({ gb, user, onChanged }) {
+/**
+ * `settling`: it is not known yet whether this member already joined, so the button waits.
+ * @param {{ gb: any, user: any, settling?: boolean, onChanged: () => Promise<void> | void }} props
+ */
+export default function GroupBuyWaitlistPanel({ gb, user, settling = false, onChanged }) {
   const t = useTranslations("group_buys.detail");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -60,7 +63,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, onChanged }) {
         </>
       ) : (
         <>
-          <Button variant="outlined" size="lg" className="w-full" disabled={busy} onClick={() => act("join")} data-testid="group-buy-waitlist-join">
+          <Button variant="outlined" size="lg" className="w-full" disabled={busy || settling} onClick={() => act("join")} data-testid="group-buy-waitlist-join">
             {t("waitlist_cta")}
           </Button>
           <p className="text-xs text-fg-muted text-center">{t("waitlist_hint")}</p>

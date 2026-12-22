@@ -51,6 +51,27 @@ describe("the group buy page in the server HTML (MEH-4100)", () => {
     expect(screen.getByRole("heading", { level: 1, name: "מארז לחמים" })).toBeTruthy();
   });
 
+  it("leaves the screen when the group is gone (404)", async () => {
+    get.mockRejectedValue({ response: { status: 404 } });
+    render(page());
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "מארז לחמים" })).toBeNull());
+  });
+
+  it("a signed-in visitor's button stays closed while her own read fails", async () => {
+    auth.user = { id: "u-1", role: "customer" };
+    render(page());
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/group-buys/gb-1"));
+    await act(() => Promise.resolve());
+    expect(joinButton()).toBeDisabled();
+  });
+
+  it("the waitlist button of a full group waits for her own read too", () => {
+    auth.user = { id: "u-1", role: "customer" };
+    get.mockReturnValue(new Promise(() => {}));
+    render(<GroupBuyDetailClient id="gb-1" initialGroupBuy={{ ...GB, max_participants: 5, commits_count: 5 }} />);
+    expect(screen.getByTestId("group-buy-waitlist-join")).toBeDisabled();
+  });
+
   it("a guest can join at once", () => {
     render(page());
     expect(joinButton()).toBeEnabled();
