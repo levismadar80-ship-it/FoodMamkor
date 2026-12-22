@@ -36,10 +36,10 @@ export default function ProducersServiceRail({ desktopInSheet, hasCategories, vi
       <PromotedServiceChips data-chip-gate="prop" chips={visibleChipDefs} chipState={chips} onToggle={toggleChip}
         testIdPrefix="producers-promoted-chip" activeElsewhereClass="hidden md:inline-flex" />
       {/* The city chip keeps ChipScrollRow (roving tab stop, toolbar semantics,
-          toggle visuals). -mb-1 cancels that scroller's pb-1. With the header
+          toggle visuals). With the header
           connected its city button owns the city, so the chip would name it twice. */}
       {!desktopInSheet && <ChipScrollRow data-chip-gate="none: the chosen city as one chip that opens the city picker, not a filter value"
-        variant="toggle" chips={cityRowChips} activeKeys={activeKeys} onChipClick={onChipClick} className="shrink-0 -mb-1" />}
+        variant="toggle" chips={cityRowChips} activeKeys={activeKeys} onChipClick={onChipClick} className="shrink-0" />}
       {!orderDate && <DeliveryDayRow cityActive={cityFilter} daysActive={dayFilters} onSelectDay={onSelectDay}
         onClearDays={onClearDays} inRow panelHost={dayPanelHost} />}
       <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={onOrderDate} />

@@ -83,7 +83,7 @@ import DiscoverySort from "@/components/DiscoverySort";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import { DISCOVERY_CHIP, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 
 const FILTER_LIMIT = 100;
@@ -1223,7 +1223,7 @@ export default function ProducersClient({
           onClick={() => match.setOpen(true)}
           aria-haspopup="dialog"
           data-testid="personal-match-chip"
-          className={`shrink-0 me-2 lg:me-0 ${DISCOVERY_CHIP} ${match.profile ? "bg-primary text-background border-primary" : "bg-surface text-text border-border hover:border-primary hover:text-primary"}`}
+          className={`shrink-0 me-2 lg:me-0 ${DISCOVERY_CHIP} ${match.profile ? DISCOVERY_CHIP_SELECTED : DISCOVERY_CHIP_IDLE}`}
         >
           {t(match.profile ? "personal_match.edit" : "personal_match.entry")}
         </Pressable>
@@ -1302,7 +1302,6 @@ export default function ProducersClient({
               chips={categoryChips}
               activeKeys={activeCategoryKeys}
               onChipClick={handleCategorySelect}
-              className="max-lg:-mb-1"
             />
           </div>
         )}

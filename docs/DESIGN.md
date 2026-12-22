@@ -763,18 +763,29 @@ Corners are softly rounded, never pill-shaped on non-action rectangles.
 **Buttons (actions) are `rounded-full`** — `frontend/components/ui/Button.jsx`
 is the canonical action radius (ruling «⚖️ 03/11», MEH-1687 E). Inputs use
 `rounded.sm` (8px); cards use `rounded.lg` (16px) — `rounded.md` (12px) is the
-in-between for smaller cards and chips; modals use `rounded.xl` (20px). **No
+in-between for smaller cards; modals use `rounded.xl` (20px). **No
 `rounded-full` on non-action rectangles** (cards, inputs, containers) — beyond
 actions, full rounding is reserved for genuinely circular elements (avatars,
 icon buttons).
 
 **One radius per surface kind (MEH-3091, 13/11/2026).** A content card or
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
-row or chip is `rounded-md`; a field is `rounded-sm`; a dialog, a sheet and
+row is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
 large media are `rounded-xl`, and a bottom sheet rounds its top only
 (`rounded-t-xl`). ProducerCard and the listing cards are `rounded-xl`
 (`components/ui/cardSurface.js`, Sapir 15/12/2026). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
 banned. `CardRadiusGuard.test.js` enforces both halves.
+
+**Discovery chips (Sapir's card, 22/12/2026, MEH-3080).** «סינון», the city, the
+categories and the services, on the home page, the business list, the map,
+events and group buys, are one low pill: `rounded-full`, 38px to see and 44px to
+tap (an `::after` reaches past the border), the shape of the search field above
+them. A chip is an action, so it follows the button radius. **Selected is always
+solid `primary` with white text**, for a category, a service and «הכל» alike, the
+same green as a chosen option in the filter panel; a selected category or service
+swaps its glyph for a ✓ (WCAG 1.4.1). The category's own colour stays on the glyph
+of an unselected chip and on the map pin. One home:
+`frontend/components/ui/discovery-chip.js`.
 
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
@@ -1010,7 +1021,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   MEH-1168 P2 tab bar):** the section nav on
   `/producer/[id]`, at every width since MEH-4547 (Sapir 10/12; it was
   mobile-only until then, and the desktop sidebar now sticks below it) — a sticky, horizontally scrolling row of pills styled like the
-  `ChipScrollRow` chips (`rounded-md` · `px-4 py-2.5` · `text-sm` · border; active
+  discovery chips were until 22/12/2026 (`rounded-md` · `px-4 py-2.5` · `text-sm` · border; active
   = solid `bg-state-selected` + white, Phosphor glyph in fill weight), for about ·
   products · delivery · reviews · location
   (`Info`/`Package`/`Truck`/`ChatCircleText`/`MapPin`). A pill renders only when its
@@ -1257,58 +1268,23 @@ only 6-digit-hex colors, spacing, and type; it silently drops `cubic-bezier`,
   rule intact while giving S4 a role-named alias to bind to.
 - Semantic selected-state alias: `state-selected` (= `primary-dark` `#2E4A2E`).
   The single "selected/active" affordance across the design system — map markers
-  (selected pin border, MEH-763) and filter chips (active chip). **No new green**
+  (selected pin border, MEH-763) and the producer page's section nav. **No new green**
   — selection reuses the existing palette dark per ADR-019, same precedent as
   `action-primary-hover`. Components bind to this role name so a future tweak to
   the selected colour is one token edit, not a grep across `/map`.
 
-  > **🔓 LOCK-deviation — MEH-1181-A (Sapir 22/07): the MEH-764 `state-selected`
-  > solid-fill is amended for CATEGORY chips only.** "Direction A" — a selected
-  > category chip carries its category's colour as a *ring + faint wash*, not a
-  > solid fill, so the chip↔pin colour link (MEH-1452 glyph tint) stays legible
-  > when the chip is active. Precise selected-state per surface:
+  > **Filter chips no longer use it.** The category ring of MEH-1181-A (a
+  > selected category chip in its own colour) was replaced on 22/12/2026 by one
+  > look for every chip: «Discovery chips» above.
   >
-  > - **CATEGORY chips** (all `ChipScrollRow variant="category"` surfaces —
-  >   `/map`, `/producers`, `/events`, and future — MEH-1465), selected:
-  >   A chip with no registry colour (`chip.iconColor` absent, e.g. `/events` or
-  >   an admin category outside `lib/category-taxonomy.js`, so with no `CATEGORY_STYLES` row) falls back to
-  >   `--cat-ring` = the DEFAULT category green (`primary` `#2e6853`).
-  >   - `background: color-mix(in srgb, var(--cat-ring) 12%, #fff);`
-  >   - `border: 1.5px solid var(--cat-ring);`
-  >   - `color: var(--text)` (`#1a1a1a`) — **never** the category colour as text
-  >     (keeps the label at ≥4.5:1; the ring/glyph carry the colour, the label
-  >     stays neutral).
-  >   - `font-weight: 600;`
-  >   - `--cat-ring:` the category's registry tint = `textColor ?? color`
-  >     (`lib/category-registry.js` `CATEGORY_STYLES`; since MEH-3076 the
-  >     colour is the category's GROUP colour, `CATEGORY_GROUP_STYLES`). Every value clears WCAG
-  >     1.4.11 ≥3:1 on **both** white and cream `#F5F0E8` (MEH-1181 audit).
-  >   - **a ✓ replaces the chip's glyph, in `--cat-ring`** (MEH-2500). The tint
-  >     alone was the only selection cue, and each category has its own, so a
-  >     selected red chip next to a selected green one read as decoration, not
-  >     as a choice (WCAG 1.4.1 — colour is never the only cue; Material filter
-  >     chips do the same). The promoted service chips (`/map` משלוח · איסוף
-  >     עצמי, home מאומת · משלוח) show the same ✓ when on.
-  > - **«סינון · N» counts only what is not already on screen** (MEH-2500) —
-  >   the sheet-only attributes, i.e. the tag strip. A lit promoted chip sits
-  >   beside the button, and counting it read as a filter hidden in the sheet.
-  > - **ATTRIBUTE / toggle chips, `FilterSheet`, `CategoryTag`, and every OTHER
-  >   chip surface:** UNCHANGED — solid `state-selected`/primary fill, white
-  >   text. The deviation is scoped to category chips; nothing else moves.
-  > - **"כל" reset chip:** when nothing is selected (baseline) it is the solid
-  >   primary fill (the current active-"all" look); when ≥1 category is selected
-  >   it drops to a **ghost** — `background: #fff`, `border: 1px solid
-  >   var(--line)`, `color: var(--muted)` — so the coloured selection reads as
-  >   the active state and "כל" reads as the escape.
+  > - **«סינון · N» counts only what is not already on screen** (MEH-2500): the
+  >   sheet-only attributes, i.e. the tag strip. A lit promoted chip sits beside
+  >   the button, and counting it read as a filter hidden in the sheet.
   > - **Tag-strip rule:** a category chosen alone is shown by its chip only;
   >   the exit is the "כל" chip. Beside «נקו הכל» (two filters or more) the
   >   category is a removable tag too, since the button must not stand next to
-  >   a filter nobody named (MEH-3080, 22/12/2026).
-  >   `clearAll()` / "נקו הכל" clears **both** categories and attributes.
-  >
-  > Scope note: this is the DESIGN SoT delta only. The component wiring (radio →
-  > multi-select ring rendering) lands with the MEH-1465 multi-select chunks; a
-  > single-select ring is the interim shape until then.
+  >   a filter nobody named (MEH-3080, 22/12/2026). `clearAll()` / "נקו הכל"
+  >   clears **both** categories and attributes.
 - Spacing `5xl` (96px) / `6xl` (128px) — editorial section rhythm above `4xl`.
 - Headline fallback: every Frank Ruhl Libre stack
   (`headline-display`/`-lg`/`-md`) degrades to `"David Libre", Georgia, serif`.

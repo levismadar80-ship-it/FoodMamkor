@@ -237,13 +237,11 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   };
 
   const portalOr = (node) => (panelHost ? createPortal(node, panelHost) : node);
-  // In a row the chip matches the row's other controls (py-2.5); alone it
-  // keeps its compact pill height.
-  // MEH-3195: in a chip row the wrapper's 1px border + 42px = the 44px of the
-  // other filter chips. The border is not clickable, so each button's ::before
-  // reaches 1px over it: the tap target is the full 44px.
+  // In a row the chip matches the row's other chips (ui/discovery-chip.js); alone
+  // it keeps its compact pill height. The wrapper's 1px border + 36px = 38px to
+  // see, and each button's ::before makes it 44px to tap.
   const chipPadY = inRow
-    ? "py-2.5 min-h-[42px] relative before:absolute before:-inset-y-px before:inset-x-0 before:content-['']"
+    ? "py-1.5 min-h-9 relative before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
     : "py-1";
 
   const handleClearClick = (e) => {
