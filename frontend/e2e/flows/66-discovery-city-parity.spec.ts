@@ -2,6 +2,7 @@ import { test, expect } from "./_cloudinary-stub";
 import type { Page, TestInfo } from "@playwright/test";
 import { hydrated } from "./_hydrated";
 import { israelToday } from "../../lib/israel-date";
+import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES } from "../../lib/event-categories";
 
 /**
  * MEH-3080 (Sapir 15/12, «יש הרבה חוסר תיאום… איך אף בדיקה לא עלתה על זה»):
@@ -30,17 +31,21 @@ const NO_SHEET: Record<"phone" | "desktop", readonly string[]> = {
  * today, tomorrow or the weekend (EventsClient hasWhenChips). The backend's own
  * rows move in and out of those days: on 22/12 a staging experience did, and
  * the check that /experiences has no «סינון» went red with no code change. So
- * the browser's read of the list is answered here with one row, dated today or
- * open to arrange.
+ * the browser's read of the list is answered here with one row: dated tomorrow
+ * (still a shortcut day if Israel's midnight passes mid-test) and with a
+ * category, so the sheet draws both its groups; or open to arrange, with none.
  */
 const WHATS_ON = ["/events", "/experiences"] as const;
 type WhatsOnRoute = (typeof WHATS_ON)[number];
 async function openWithOneRow(page: Page, route: WhatsOnRoute, dated: boolean) {
+  const [y, m, d] = israelToday().split("-").map(Number);
+  const tomorrow = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  const category = (route === "/events" ? EVENT_CATEGORIES : EXPERIENCE_CATEGORIES)[0].key;
   const list = new RegExp(`/api${route}/?(?:\\?|$)`);
   await page.route(list, (r) => r.fulfill({ json: [{
     id: "00000000-0000-4000-8000-000000003080", producer_id: "00000000-0000-4000-8000-000000000001",
-    producer_name: "עסק לבדיקה", title: "שורה לבדיקת הסינון", description: "", category: null,
-    event_date: dated ? israelToday() : null, event_time: dated ? "20:00:00" : null, by_arrangement: !dated,
+    producer_name: "עסק לבדיקה", title: "שורה לבדיקת הסינון", description: "", category: dated ? category : null,
+    event_date: dated ? tomorrow : null, event_time: dated ? "20:00:00" : null, by_arrangement: !dated,
     city: "חיפה", location: null, price: 0, image_url: null, is_active: true, max_participants: null,
     registered_count: 0, spots_left: null, created_at: "2026-01-01T00:00:00Z",
   }] }));
