@@ -30,3 +30,4 @@ sync-generated-conflicts.yml	אחרי מיזוג	אחרי כל מיזוג ל-sta
 stale-pr-runs.yml	תחזוקה	מבטל בדיקות ישנות שממתינות בתור אחרי מיזוג, החלפת גרסה או מעבר לטיוטה. הפעלה ידנית מציגה דוח בלבד.	צוות הפיתוח	לא	active
 workflow-lint.yml	שער מיזוג	ב-PR שמשנה workflow או action מקומי: actionlint ו-zizmor על הקבצים שהשתנו, ונכשל רק על ממצא שה-PR מוסיף (scripts/ci/workflow-lint.sh). תנאי בתור של Mergify רק כשה-PR נוגע ב-.github/workflows או .github/actions.	ה-thread שפתח את ה-PR	כן (תנאי תור ב-Mergify, רק ל-PR שנוגע ב-workflows)	active
 cancel-closed-pr-runs.yml	תחזוקה	כש-PR נסגר או ממוזג, מבטל את הריצות שלו שעדיין ממתינות או רצות (רק אירועי pull_request של הענף שלו).	קפטן המיזוג	לא	active
+release-check.yml	אחרי מיזוג	כל שעה: שגיאות ואיטיות של הגרסה החדשה ב-production מול הגרסה התקינה האחרונה, מ-Sentry (docs/SLO.md). פותח issue כשהגרסה גרועה יותר או כשאין תשובה, וסוגר לבד. לא מחזיר גרסה אחורה.	ספיר מקבלת את ה-issue; שיחה בפרויקט מטפלת	לא	active

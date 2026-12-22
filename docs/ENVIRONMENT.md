@@ -258,6 +258,7 @@
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
 | `RUNNER_TEMP` | `scripts/ci/visual-review.py`, `scripts/ci/visual_review_api.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
+| `SENTRY_RELEASE_READ_TOKEN` | `scripts/release/release_check.py` |
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
 | `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |
 | `STAGING_URL` | `.github/scripts/staging_smoke.py` |
@@ -282,6 +283,7 @@
 | `secrets.MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |
 | `secrets.RAILWAY_STAGING_TOKEN` | `deploy.yml`, `staging-smoke.yml` |
+| `secrets.SENTRY_RELEASE_READ_TOKEN` | `release-check.yml` |
 | `secrets.SMOKESHOW_AUTH_KEY` | `pr-checks.yml` |
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |

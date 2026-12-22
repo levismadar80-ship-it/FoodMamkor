@@ -1,8 +1,8 @@
 # Release check: an hourly workflow (MEH-4448)
 
-> **Pending.** Prepared 23/12/2026. Sapir chose on a card, 23/12/2026: run the
+> **Applied 23/12/2026** (web-editor commit 7248effb5, sha256 checked). Sapir chose on a card, 23/12/2026: run the
 > check after a release by itself in GitHub, with a read-only Sentry token.
-> The file is committed on this PR's branch through the GitHub web editor.
+> The file was committed on this PR's branch through the GitHub web editor.
 
 | Target | Final file | sha256 |
 |---|---|---|
