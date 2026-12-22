@@ -32,6 +32,7 @@ import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
+import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -45,19 +46,7 @@ const STORY_IMAGE =
   "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214925/home/feature-produce.jpg";
 // 22/12 (Sapir: «אולי נחליף את התמונות לתמונות של בתי עסק»): the duo shows
 // two listed businesses' own photos instead of stock, and the caption names
-// and links them. Each src is a site-owned COPY under about/ of the
-// business's own gallery upload (its context.source says which), because the
-// business's own asset is destroyed when the owner replaces it (MEH-375) and
-// /about would show a broken image. Swapping a photo means a new copy, then
-// the src, the slug and the he/en credit names together.
-const DUO_REAR = {
-  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797957639/about/business-meshek-24.jpg",
-  slug: "meshek-24",
-};
-const DUO_FRONT = {
-  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797961164/about/business-meshek-dvir.jpg",
-  slug: "meshek-dvir-kfar-netter",
-};
+// and links them (lib/about-duo.js).
 
 // Delivered widths. On the c_fill path w_ CAN upscale, so each stays at or
 // below its source width — feature-produce 3732px · business-meshek-24 1200x781
@@ -159,8 +148,17 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
  * @param {{ updated?: string, faq?: import("react").ReactNode }} props
  *   updated: the «עודכן» month, from lib/page-dates (MEH-4459).
  *   faq: the shopper FAQ (server HubFaq, MEH-4406), shown before the close.
+ *   unlisted: slugs of duo businesses with no page now; their credit is plain
+ *   text, never a link to a 404.
  */
-export default function AboutPage({ updated, faq }) {
+export default function AboutPage({ updated, faq, unlisted = [] }) {
+  /** @param {string} slug @param {any} name */
+  const creditName = (slug, name) =>
+    unlisted.includes(slug) ? name : (
+      <Link href={`/${slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        {name}
+      </Link>
+    );
   const t = useTranslations("about.consumer");
   // MEH-534: cross-link label to the /about/process page (process namespace).
   const tProcess = useTranslations("process");
@@ -597,16 +595,8 @@ export default function AboutPage({ updated, faq }) {
             <figcaption className="mt-4 font-body-md text-sm text-fg-muted leading-snug">
               {tAbout("img.duo_caption")}{" "}
               {tAbout.rich("img.duo_credit", {
-                rear: (chunks) => (
-                  <Link href={`/${DUO_REAR.slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                    {chunks}
-                  </Link>
-                ),
-                front: (chunks) => (
-                  <Link href={`/${DUO_FRONT.slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                    {chunks}
-                  </Link>
-                ),
+                rear: (chunks) => creditName(DUO_REAR.slug, chunks),
+                front: (chunks) => creditName(DUO_FRONT.slug, chunks),
               })}
             </figcaption>
           </figure>
