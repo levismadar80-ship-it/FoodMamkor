@@ -2022,6 +2022,7 @@ frontend/app/[locale]/admin/reports/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/ChecklistSettings.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/PasskeySettings.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/settings/page.js	design-system/no-html-heading	5
+frontend/app/[locale]/categories/CategoryGroups.jsx	design-system/no-raw-color-style	1
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	1
@@ -2084,8 +2085,7 @@ frontend/components/AppleAuthButton.jsx	react-hooks/exhaustive-deps	1
 frontend/components/CalendarView.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	jsx-a11y/no-autofocus	1
-frontend/components/ChatWidget.jsx	design-system/no-raw-color-style	1
-frontend/components/ChipScrollRow.jsx	design-system/no-raw-color-style	1
+frontend/components/ChipScrollRow.jsx	design-system/no-raw-color-style	2
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
 frontend/components/EditAccordionCard.jsx	design-system/no-html-heading	1
 frontend/components/EventEntryRow.jsx	design-system/no-html-heading	1

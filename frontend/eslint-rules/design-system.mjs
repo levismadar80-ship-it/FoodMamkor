@@ -17,7 +17,10 @@
  *           zero, that guard's ALLOWED list empties and it can be retired.
  * Blind spots (known, accepted): a non-literal `type` (`type={t}`) is not a
  *           checkbox or radio to these rules; a member-expression tag
- *           (`<motion.button>`) is not a raw element.
+ *           (`<motion.button>`) is not a raw element. `no-raw-color-style`
+ *           reads only an object written inside `style={…}`: not a variable
+ *           (`style={styles}`), a spread, an SVG `fill="…"` attribute, or a
+ *           colour inside a longer value (`border`, `boxShadow`, `outline`).
  * Related:  frontend/components/CLAUDE.md «Shared components» (the owner table
  *           each message points at); eslint.config.mjs (wiring + ui/ exemption).
  * History:  MEH-3829 (creation, parent MEH-3826). MEH-3955: `no-html-time`.
@@ -177,7 +180,8 @@ const isClockField = (node) => ["input", "Input"].includes(tagName(node) || "") 
 // the dashboard holiday card tinted from data this way (`h.color + "15"`), in
 // a blue no token has. A colour in `style` must be a CSS variable
 // (`var(--…)`, `rgb(var(--…))`), `transparent`, `currentColor` or `inherit`; anything else
-// is reported, literal or expression.
+// is reported, literal or expression. `COLOR.*` is the one JS exception: it is
+// the token file itself (lib/color-tokens.js names inline `style` as its use).
 const COLOR_PROPS = new Set([
   "color", "background", "backgroundColor", "borderColor", "borderTopColor",
   "borderBottomColor", "borderInlineStartColor", "borderInlineEndColor",
@@ -185,12 +189,23 @@ const COLOR_PROPS = new Set([
 ]);
 // `rgb(var(--color-x) / 0.5)` is how the theme variables are read (theme-colors.js
 // keeps RGB triplets), so it counts as a token too.
-const SAFE_COLOR = /^(var\(--[\w-]+\)|rgb\(var\(--[\w-]+\)( ?\/ ?[\d.]+%?)?\)|transparent|currentColor|inherit|none)$/i;
+const SAFE_COLOR = /^(var\(--[\w-]+\)|rgb\(var\(--[\w-]+\)( ?\/ ?[\d.]+%?)?\)|transparent|currentColor|inherit|initial|unset|none|url\(#[\w-]+\))$/i;
+
+/** The values an expression can end up as: both sides of `? :`, `||`, `??`, the right side of `&&`. */
+function branches(v) {
+  if (v.type === "ConditionalExpression") return [...branches(v.consequent), ...branches(v.alternate)];
+  if (v.type === "LogicalExpression") return [...(v.operator === "&&" ? [] : branches(v.left)), ...branches(v.right)];
+  return [v];
+}
 
 const isSafeColor = (v) => {
-  if (v.type === "ConditionalExpression") return isSafeColor(v.consequent) && isSafeColor(v.alternate);
-  if (v.type === "Literal") return typeof v.value === "string" && SAFE_COLOR.test(v.value.trim());
-  return v.type === "TemplateLiteral" && v.expressions.length === 0 && SAFE_COLOR.test(v.quasis[0].value.cooked.trim());
+  if (v.type === "Identifier") return v.name === "undefined";
+  if (v.type === "MemberExpression") return v.object.type === "Identifier" && v.object.name === "COLOR";
+  if (v.type === "Literal") return v.value === null || (typeof v.value === "string" && SAFE_COLOR.test(v.value.trim()));
+  if (v.type !== "TemplateLiteral") return false;
+  const start = v.quasis[0].value.cooked.trim();
+  // `var(--token, ${fallback})` reads the token; the fallback is for a page without it.
+  return v.expressions.length === 0 ? SAFE_COLOR.test(start) : /^var\(--[\w-]+, ?$/.test(start);
 };
 
 const noRawColorStyle = {
@@ -206,13 +221,12 @@ const noRawColorStyle = {
     return {
       JSXAttribute(node) {
         if (!node.name || node.name.name !== "style" || !node.value || node.value.type !== "JSXExpressionContainer") return;
-        const obj = node.value.expression;
-        if (!obj || obj.type !== "ObjectExpression") return;
-        for (const p of obj.properties) {
+        const objects = branches(node.value.expression).filter((v) => v.type === "ObjectExpression");
+        for (const p of objects.flatMap((o) => o.properties)) {
           if (p.type !== "Property" || p.computed) continue;
           const key = p.key.type === "Identifier" ? p.key.name : p.key.type === "Literal" ? String(p.key.value) : null;
           if (!key || !COLOR_PROPS.has(key)) continue;
-          if (isSafeColor(p.value)) continue;
+          if (branches(p.value).every(isSafeColor)) continue;
           context.report({ node: p, messageId: "raw", data: { prop: key } });
         }
       },
