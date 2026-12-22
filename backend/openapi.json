@@ -3090,7 +3090,10 @@
           "source": {
             "anyOf": [
               {
-                "const": "wolt",
+                "enum": [
+                  "wolt",
+                  "whatsapp"
+                ],
                 "type": "string"
               },
               {
@@ -5396,6 +5399,7 @@
             "enum": [
               "confirmed",
               "day_before",
+              "day_of",
               "change_proposed",
               "closed",
               "review_request",
@@ -11752,6 +11756,95 @@
         "title": "MarketStandIn",
         "type": "object"
       },
+      "MenuDeliveryRow": {
+        "description": "MEH-4590: a «משלוח לגדרה 35» / «איסוף עצמי» row of a catalog. Not a\nproduct: the owner adds it on the delivery card. Nothing is saved here.",
+        "properties": {
+          "cities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pickup": {
+            "default": false,
+            "title": "Pickup",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MenuDeliveryRow",
+        "type": "object"
+      },
+      "MenuExisting": {
+        "description": "MEH-4590: the product of her page a read row looks like.",
+        "properties": {
+          "can_update": {
+            "title": "Can Update",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "same_name": {
+            "title": "Same Name",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "same_name",
+          "can_update"
+        ],
+        "title": "MenuExisting",
+        "type": "object"
+      },
       "MenuProductIn": {
         "properties": {
           "allergens": {
@@ -12026,6 +12119,18 @@
             ],
             "title": "Storage Info"
           },
+          "update_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Update Id"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/MenuSize-Input"
@@ -12072,6 +12177,11 @@
             },
             "title": "Skipped Duplicates",
             "type": "array"
+          },
+          "updated": {
+            "default": 0,
+            "title": "Updated",
+            "type": "integer"
           }
         },
         "required": [
@@ -12083,6 +12193,13 @@
       },
       "MenuReadOut": {
         "properties": {
+          "delivery": {
+            "items": {
+              "$ref": "#/components/schemas/MenuDeliveryRow"
+            },
+            "title": "Delivery",
+            "type": "array"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/MenuRow"
@@ -12124,6 +12241,16 @@
             },
             "title": "Diet",
             "type": "array"
+          },
+          "existing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MenuExisting"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "title": "Name",
@@ -19469,6 +19596,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
+          },
           "order_window": {
             "anyOf": [
               {
@@ -20724,6 +20862,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
+          },
           "order_window": {
             "anyOf": [
               {
@@ -21848,6 +21997,17 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
           },
           "order_window": {
             "anyOf": [
@@ -25238,6 +25398,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
+          },
           "order_window": {
             "anyOf": [
               {
@@ -27241,6 +27412,17 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
           },
           "order_window": {
             "anyOf": [
