@@ -542,6 +542,37 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
   });
 
+  // The server HTML holds the row's frame hidden. A display class that beats
+  //   `hidden` painted it for every visitor and moved the page at mount.
+  test("before the page's code runs, the row's frame shows only with one or two views", async ({ page }) => {
+    await page.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
+    await page.goto("/");
+    const row = page.getByTestId("home-recent-row");
+    await expect(row).toBeAttached();
+    await expect(row).toBeHidden();
+    await seedStorage(page, "recently_viewed", stamped([P1.id]));
+    await page.goto("/");
+    await expect(row).toBeVisible();
+  });
+
+  // MEH-3080: Back after opening a third business keeps the row.
+  test("Back from a third business keeps the row, so the list does not move", async ({ page }) => {
+    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
+    await gotoWithFeed(page);
+    const row = scope(page).getByTestId("home-recent-row");
+    const links = row.getByTestId("home-recent-row-link");
+    await expect(links).toHaveCount(2, FIRST_PAINT);
+    await layoutSettled(links.first());
+    await links.first().click();
+    await expect(page).not.toHaveURL(/\/$/);
+    // The business page records its view here; written by hand because P1 lives only in the stub.
+    await page.evaluate((v) => localStorage.setItem("recently_viewed", v), stamped([P5.id, P1.id, P2.id]));
+    await page.goBack();
+    await expect(cards(page).first()).toBeVisible(FIRST_PAINT);
+    await expect(row).toBeVisible();
+    await expect(scope(page).getByTestId("home-recently-viewed")).toHaveCount(0);
+  });
+
   // MT:T13:7 + MT:T13:10 — 160px-wide cards with 100px-tall images, in a row
   //   that scrolls horizontally.
   test("the cards are 160px wide with 100px images and the row scrolls horizontally", async ({ page }, info) => {

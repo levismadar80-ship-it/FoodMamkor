@@ -31,7 +31,8 @@ import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX }
 const useIsomorphicLayoutEffect = globalThis.window === undefined ? useEffect : useLayoutEffect;
 export const RECENT_ROW_PREPAINT_SCRIPT = recentPrepaintScript(1, COMPACT_MAX);
 // One height for the frame, loaded or not: a 44px pill (the tap size on a phone) plus 2px above and below.
-const ROW = "max-w-7xl mx-auto px-4 py-0.5 min-h-12 flex items-center gap-2 overflow-x-auto scrollbar-hide";
+// The display class yields to `hidden`: a plain `flex` beats it, and every visitor would get the frame.
+const ROW = "max-w-7xl mx-auto px-4 py-0.5 min-h-12 [&:not([hidden])]:flex items-center gap-2 overflow-x-auto scrollbar-hide";
 const PILL = "inline-flex shrink-0 items-center gap-2 h-11 max-w-[14rem] rounded-full border border-border bg-surface ps-1 pe-3";
 
 /** @param {{ biz: any }} props */
@@ -68,12 +69,14 @@ export function recentRowState({ mounted, count, items, settled }) {
 export function HomeRecentRow({ items, settled = true }) {
   const tr = useTranslations();
   const [mounted, setMounted] = useState(false);
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(/** @type {number | null} */ (null));
   useIsomorphicLayoutEffect(() => {
-    setCount(getRecentlyViewedIds().length);
+    // Once: on Back the page is shown again and this effect re-runs, but the
+    // businesses are not loaded again. A new count would drop the row and move the list.
+    setCount((known) => known ?? getRecentlyViewedIds().length);
     setMounted(true);
   }, []);
-  const { hide, loading, shown } = recentRowState({ mounted, count, items, settled });
+  const { hide, loading, shown } = recentRowState({ mounted, count: count ?? 0, items, settled });
   if (hide) return null;
   const label = tr("home.recent.heading");
   return (

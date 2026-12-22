@@ -43,9 +43,10 @@ export const RECENT_PREPAINT_SCRIPT = recentPrepaintScript(COMPACT_MAX + 1, MAX_
 export function HomeRecentlyViewed({ items, settled = true }) {
   const t = useTranslations();
   const [mounted, setMounted] = useState(false);
-  const [expected, setExpected] = useState(false);
+  const [expected, setExpected] = useState(/** @type {boolean | null} */ (null));
   useIsomorphicLayoutEffect(() => {
-    setExpected(recentLayout(getRecentlyViewedIds().length) === "shelf");
+    // Once, like HomeRecentRow: a Back must not swap the row for the shelf.
+    setExpected((known) => known ?? recentLayout(getRecentlyViewedIds().length) === "shelf");
     setMounted(true);
   }, []);
   return (
