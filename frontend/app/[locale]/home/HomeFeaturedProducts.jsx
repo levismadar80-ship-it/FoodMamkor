@@ -59,7 +59,7 @@ function ProductTile({ product, href }) {
         <span className="flex flex-1 flex-col gap-0.5 p-2">
           <span className="text-sm font-medium line-clamp-2">{product.name}</span>
           <span className="mt-auto text-sm font-semibold">
-            {/* A free-text price («מ-250 ₪») shows as on the business page. */}
+            {/* A free-text price label shows as on the business page. */}
             {variantPrice(product) || productNumericPrice(product) ? (
               <ProductPrice product={product} />
             ) : (
