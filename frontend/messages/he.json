@@ -868,7 +868,6 @@
       "cta_write": "לכתוב ל{name}"
     },
     "producers": {
-      "day_choose_city": "כדי לבדוק יום משלוח, בחרו עיר",
       "clear_days_named": "הסרת סינון ימי משלוח: {days}",
       "heading": "בתי עסק מקומיים",
       "map_link": "הצגה במפה",
@@ -890,10 +889,6 @@
       "city_chip_nearby": "עסקים באזור {city}",
       "delivery_any_destination": "עסקים שמציעים משלוח",
       "delivery_filter_clear": "ניקוי סינון משלוח",
-      "day_chip_idle": "יום משלוח",
-      "day_panel_hint": "משלוח ל{city} · אפשר לבחור כמה ימים",
-      "day_chip_clear_aria": "ניקוי סינון ימי משלוח",
-      "day_option_aria": "סינון משלוח ליום {day}",
       "days_chip_more": "{day} +{count}",
       "day_in": "ב{day}",
       "day_or": "או",
@@ -5214,11 +5209,12 @@
       "description_types": "כל בתי העסק המקומיים מתחום המזון במהמקור, מכל הארץ: {types} ועוד. מסננים לפי קטגוריה ואזור, ופונים ישירות לבית העסק."
     },
     "order_date": {
-      "title": "למתי?",
+      "title": "מתי?",
       "tomorrow": "מחר",
       "other": "תאריך אחר",
       "pick": "בחירת תאריך",
-      "clear": "ביטול התאריך"
+      "clear": "ביטול התאריך",
+      "by_arrangement": "בתיאום מראש"
     },
     "personal_match": {
       "entry": "התאמה אישית",

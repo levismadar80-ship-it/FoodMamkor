@@ -862,15 +862,10 @@ home.producers.clear_category_cta 5a671f100041
 home.producers.clear_days_named f681b655aecc
 home.producers.clear_location_filter e971a47dc16d
 home.producers.counter 9655a01dee41
-home.producers.day_chip_clear_aria 255e9270423b
-home.producers.day_chip_idle 57c11633cc3d
-home.producers.day_choose_city deed1c59087c
 home.producers.day_empty_clear_cta ead0d342ebbc
 home.producers.day_empty_suggestion fef9c6b97dda
 home.producers.day_in fbb296d68e98
-home.producers.day_option_aria 924c537a8431
 home.producers.day_or 28f6fab1a2fe
-home.producers.day_panel_hint 45e22de5d4a8
 home.producers.days_chip_more 971a9596c7fe
 home.producers.delivery_any_destination 1a4cf4ab92db
 home.producers.delivery_filter_clear 7c89d4dd7c0e

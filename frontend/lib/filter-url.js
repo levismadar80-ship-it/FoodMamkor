@@ -132,7 +132,7 @@ export function readDiscoveryScope(query, { nearby = false } = {}) {
   const city = normalizeCity(get(CITY_PARAM));
   const marker = get("city_intent");
   const intent = city ? ((marker === "nearby" || (nearby && marker !== "delivery")) && !isOn(get("has_delivery")) && !isOn(get("delivery")) ? "nearby" : "delivery") : "";
-  const orderDate = orderDateValue(get("order_date"));
+  const orderDate = orderDateValue(get("available_on") || get("order_date")); // old links say order_date;
   const canonicalDays = getAll(query, "delivery_days");
   const homeDays = getAll(query, "day");
   const rawDays = canonicalDays.length ? canonicalDays : homeDays.length ? homeDays : getAll(query, "delivery_day").slice(0, 1);
@@ -147,21 +147,21 @@ export function discoveryApiScope({ city, intent, days, orderDate, text, categor
   return {
     ...(city ? (intent === "nearby" ? { near_city: city } : { delivery_city: city }) : {}),
     ...(city && intent === "delivery" && days?.length && !orderDate ? { delivery_days: days } : {}),
-    ...(orderDate ? { order_date: orderDate } : {}),
+    ...(orderDate ? { available_on: orderDate } : {}),
     ...(text ? { q: text } : {}),
     ...(categoryIds?.length ? { category: categoryIds } : {}),
   };
 }
 
 export function writeDiscoveryScope(params, scope, { map = false } = {}) {
-  for (const key of ["city", "city_intent", "day", "delivery_day", "delivery_days", "order_date", "q", "category"]) params.delete(key);
+  for (const key of ["city", "city_intent", "day", "delivery_day", "delivery_days", "available_on", "order_date", "q", "category"]) params.delete(key);
   if (scope.city) params.set("city", scope.city);
   if (!map && scope.intent === "nearby" && scope.city) params.set("city_intent", "nearby");
   if (map && scope.intent === "delivery" && scope.city && scope.explicitDelivery !== false) params.set("city_intent", "delivery");
   if (scope.intent === "delivery" && scope.city && !scope.orderDate) {
     for (const day of scope.days ?? []) params.append("delivery_days", day);
   }
-  if (scope.orderDate) params.set("order_date", scope.orderDate);
+  if (scope.orderDate) params.set("available_on", scope.orderDate);
   if (scope.text) params.set("q", scope.text);
   for (const id of scope.categoryIds ?? []) params.append("category", id);
   return params;

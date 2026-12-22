@@ -223,12 +223,10 @@ describe("chip deep-link carries delivery context (MEH-1826)", () => {
     expect(pushedParams().href).toBe("/producers?has_delivery=1");
   });
 
-  // The precondition mirror: a day cannot travel alone. Home only hydrates a
-  // day beside a city, so this drives the state through the same public entry
-  // point a user would (handleDaySelected) with no city set.
+  // The precondition mirror: a day cannot travel alone.
   it("day without a city is never carried", () => {
+    window.history.replaceState(null, "", `/?day=${encodeURIComponent("שישי")}`);
     const { result } = renderHook(() => useHomePage());
-    act(() => result.current.handleDaySelected("שישי"));
     localeRouter.push.mockClear();
 
     act(() => result.current.navigateToChip("has_delivery"));

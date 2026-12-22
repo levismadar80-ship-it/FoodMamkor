@@ -58,6 +58,8 @@ export const ProducerListSchema = z.object({
   // the sessionStorage GPS fix (ProducerCard.jsx:179) — this preserves the
   // server value for any future distance-aware consumer.
   distance_km: z.number().nullable().optional(),
+  // MEH-4074: set only on a list asked for one date (lib/date-match.js).
+  date_match: z.enum(["day", "arrangement"]).nullable().optional().catch(null),
   phone: z.string().nullable().optional(),
   city: z.string().nullable().optional(),
   // MEH-766 ch5: is_verified dropped from the backend contract (ADR-022) —

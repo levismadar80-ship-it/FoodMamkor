@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import { useHomePage } from "@/lib/use-home-page";
 import { trackEvent } from "@/lib/analytics";
+import { israelToday } from "@/lib/israel-date";
 
 /**
  * MEH-2537 — the home filter row is ONE row: «סינון» first, then the two
@@ -19,6 +20,7 @@ import { trackEvent } from "@/lib/analytics";
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (key, values) =>
     values && values.count !== undefined ? `${key}#${values.count}` : key,
 }));
@@ -90,16 +92,7 @@ const props = (overrides = {}) => ({
 
 const row = () => screen.getByTestId("home-filter-row");
 
-// 15/12: delivery days moved from the generic «סינון» into the delivery panel
-// behind the place pill (HomeDiscoverySeam, the preview's last word on it).
-function openDeliveryPanel(p) {
-  const view = render(<HomeProducersGrid {...p} filterSheetOpen={false} />);
-  fireEvent.click(screen.getByTestId("home-location-city"));
-  view.rerender(<HomeProducersGrid {...p} filterSheetOpen />);
-  return view;
-}
-
-describe("the compact row keeps dates inside the delivery panel", () => {
+describe("the compact row holds no date control", () => {
   it("the row holds the place pill and «סינון» only; the day chip is not in the row", () => {
     render(<HomeProducersGrid {...props()} />);
     expect(row()).toContainElement(screen.getByTestId("home-filters-button"));
@@ -108,61 +101,41 @@ describe("the compact row keeps dates inside the delivery panel", () => {
     expect(within(row()).getAllByRole("button")).toHaveLength(2);
   });
 
-  it("opens the day panel OUTSIDE the row (an in-row panel is clipped by the scroll rail)", () => {
-    openDeliveryPanel(props({ cityActive: "חיפה" }));
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-    const panel = screen.getByTestId("delivery-day-panel");
-    expect(row().contains(panel)).toBe(false);
-    // and it sits after the row, not above it
-    expect(row().compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const today = israelToday();
+  it("«מתי?» leads the «סינון» panel, and its pick goes to onWhen (MEH-4074)", () => {
+    const p = props({ onWhen: vi.fn(), filterSheetOpen: true });
+    render(<HomeProducersGrid {...p} />);
+    const dates = within(screen.getByRole("dialog")).getByTestId("order-date");
+    expect(row().contains(dates)).toBe(false);
+    fireEvent.click(within(dates).getByText("today"));
+    expect(p.onWhen).toHaveBeenCalledExactlyOnceWith(today);
   });
 
-  it("a tap inside the moved panel picks the day and keeps the panel open", () => {
-    const p = props({ cityActive: "חיפה" });
-    openDeliveryPanel(p);
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-    const pill = screen.getByTestId("delivery-day-pill-שישי");
-    fireEvent.mouseDown(pill);
-    fireEvent.click(pill);
-    expect(p.onSelectDay).toHaveBeenCalledWith("שישי");
-    expect(screen.queryByTestId("delivery-day-panel")).not.toBeNull();
+  it("no date: no tag; a date: one tag, and its ✕ clears only the date", () => {
+    const p = props({ onWhen: vi.fn() });
+    const { rerender } = render(<HomeProducersGrid {...p} />);
+    expect(screen.queryByTestId("home-active-filter-when")).toBeNull();
+    rerender(<HomeProducersGrid {...p} filters={{ ...p.filters, available_on: today }} />);
+    fireEvent.click(screen.getByTestId("home-active-filter-when"));
+    expect(p.onWhen).toHaveBeenCalledExactlyOnceWith("");
+    expect(p.onClearChips).not.toHaveBeenCalled();
   });
 
-  it("uses the large touch target in the sheet after mount", () => {
-    // The day chip appears once a place is set; before that the panel asks for the city.
-    openDeliveryPanel(props({ cityActive: "חיפה" }));
-    const day = screen.getByTestId("delivery-day-chip");
-    expect(day).toHaveClass("min-h-touch");
-    expect(screen.getByRole("dialog")).toContainElement(day);
-  });
-
-  it("many days: the value chip and its ✕ stay in the row; the panel still opens below it", () => {
-    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שני", "רביעי", "שישי"] }));
-    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-chip"));
-    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-clear"));
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-    expect(row().contains(screen.getByTestId("delivery-day-panel"))).toBe(false);
-  });
-
-  it("one day, closed: the value chip and its ✕ sit in the row, no panel", () => {
-    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שישי"] }));
-    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-clear"));
-    expect(screen.getByTestId("delivery-day-chip").textContent).toContain("שישי");
-    expect(screen.queryByTestId("delivery-day-panel")).toBeNull();
-  });
-
-  it("one day, open: the panel opens below the row with that day pressed", () => {
-    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שישי"] }));
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-    expect(row().contains(screen.getByTestId("delivery-day-panel"))).toBe(false);
-    expect(screen.getByTestId("delivery-day-pill-שישי").getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("a tap outside both the chip and the panel still closes it", () => {
-    openDeliveryPanel(props({ cityActive: "חיפה" }));
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-    fireEvent.mouseDown(document.body);
-    expect(screen.queryByTestId("delivery-day-panel")).toBeNull();
+  // The matrix of the second group: 0 / 1 / many by-arrangement businesses.
+  it.each([
+    ["none", [], null],
+    ["one", [11], 11],
+    ["many", [8, 9, 10, 11], 8],
+    ["all", producers.map((_, i) => i), 0],
+  ])("«בתיאום מראש» heads the second group once (%s)", (_name, late, at) => {
+    const list = producers.map((x, i) => ({ ...x, date_match: late.includes(i) ? "arrangement" : "day" }));
+    render(<HomeProducersGrid {...props({ producers: list, visibleProducers: list, filters: { category: [], delivery_city: "", delivery_days: [], available_on: today } })} />);
+    const headings = screen.queryAllByTestId("arrangement-heading");
+    expect(headings).toHaveLength(at === null ? 0 : 1);
+    if (at !== null) {
+      const cells = [...screen.getByTestId("home-producers-grid").children].filter((el) => el.dataset.testid !== "home-trust-band");
+      expect(cells.indexOf(headings[0])).toBe(at);
+    }
   });
 });
 

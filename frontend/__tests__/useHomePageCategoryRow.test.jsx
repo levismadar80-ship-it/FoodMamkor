@@ -3,7 +3,7 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { useHomePage } from "@/lib/use-home-page";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { israelToday } from "@/lib/israel-date";
 
 // MEH-3080 (Sapir 07/12) — home's sticky category row filters the grid in
 // place. A tap hands a LIST of ids (a chip is a department of several
@@ -106,7 +106,8 @@ describe("MEH-3080 — the category row filters home in place", () => {
     expect(result.current.filters.category).toEqual(["4", "5"]);
   });
 
-  it("a city and its day survive a category tap", async () => {
+  it("a city and a date survive a category tap", async () => {
+    const date = israelToday();
     rows = [producerRow(1)];
     const { result } = renderHook(() => useHomePage());
     await waitFor(() => expect(producerCalls().length).toBeGreaterThan(0));
@@ -114,7 +115,7 @@ describe("MEH-3080 — the category row filters home in place", () => {
       result.current.handleCitySelected("חיפה");
     });
     await act(async () => {
-      result.current.handleDaySelected(DELIVERY_DAYS[2]);
+      result.current.handleWhen(date);
     });
     await act(async () => {
       result.current.handleCategorySelect(["3"]);
@@ -122,7 +123,7 @@ describe("MEH-3080 — the category row filters home in place", () => {
     await waitFor(() => expect(lastProducerParams()?.category).toEqual(["3"]));
     const params = lastProducerParams();
     expect(params.delivery_city).toBe("חיפה");
-    expect(params.delivery_days).toEqual([DELIVERY_DAYS[2]]);
+    expect(params.available_on).toBe(date);
   });
 
   it("a city choice keeps the category (it used to be dropped from the fetch)", async () => {

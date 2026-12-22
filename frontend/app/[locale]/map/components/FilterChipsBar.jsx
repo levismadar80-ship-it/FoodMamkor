@@ -53,7 +53,7 @@ function RegisteredMobileBar(allProps) {
     scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
     open: props.sheetOpen,
     onOpen: openSheet,
-    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)),
+    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),
   });
   const { closeSheet, sheetOpen } = props;
   // FilterSheet is portaled on phone; don't leave it open on a resize to the
@@ -103,6 +103,9 @@ function FilterChipsBarLayout({
   // gone and the phone layout stays (the desktop shell starts at lg).
   tabletCity = null,
   scopeDetails = null,
+  // «מתי?» (MEH-4074): the panel's first topic.
+  whenFilter = null,
+  whenOn = false,
   // The phone shell's sort, first in the sheet as on /producers.
   sortControl = null,
   matchingListLink = null,
@@ -163,7 +166,7 @@ function FilterChipsBarLayout({
   const activeTags = singleRow
     ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
     : [...deskSheetServices, ...activeFilterTags];
-  const sheetCount = activeFilterTags.length + deskSheetServices.length;
+  const sheetCount = activeFilterTags.length + deskSheetServices.length + Number(whenOn);
   const tagStrip = (inRow) =>
     activeTags.length > 0 && (
       <div
@@ -238,6 +241,7 @@ function FilterChipsBarLayout({
       railKeys={SERVICE_CHIP_KEYS}
       areaPickerOutside={!singleRow}
       leading={typeof sortControl === "function" ? sortControl(closeSheet) : sortControl}
+      whenExtra={whenFilter}
       beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home
       // and /producers, so the anchored panel opens from that edge.

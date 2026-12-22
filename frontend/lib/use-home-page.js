@@ -10,7 +10,8 @@ import { useTranslations } from "next-intl";
 import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
 // eslint-disable-next-line structural/saved-city-render -- home paints it below the first screen only: the Friday strip keeps the height the server drew, the bags block comes after the businesses; the chip label does not read it
 import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { israelToday } from "@/lib/israel-date";
+import { readOrderDate } from "@/lib/order-date";
 import { getUserLocation, roundCoord } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { showToast } from "@/lib/toast";
@@ -83,25 +84,6 @@ const GEO_RADIUS_KM = 15;
 const GEO_RADIUS_KM_RETRY = 30;
 
 /**
- * MEH-2036 — coerce an untrusted list of day values into the canonical set.
- * Drops anything outside the DELIVERY_DAYS whitelist, de-duplicates, and caps
- * at the vocabulary size, so a hand-edited `?day=a&day=a&day=…` can neither
- * 422 the API nor build an unbounded query string.
- *
- * Deliberately NOT sorted: insertion order is what the URL round-trips, and
- * the one place week-order matters (the chip label) sorts at render time
- * (ActiveFilterChip.jsx). Sorting here would make the URL churn on every
- * toggle for no user-visible gain.
- * # REUSES: backend _normalize_delivery_days (producer_listing.py) — same
- * whitelist, same dedupe, same cap; the two must not drift.
- */
-function normalizeDays(values) {
-  return (values || [])
-    .filter((d, i, a) => DELIVERY_DAYS.includes(d) && a.indexOf(d) === i)
-    .slice(0, DELIVERY_DAYS.length);
-}
-
-/**
  * The filters and chips a home URL carries, and the feed params they ask for
  * (shared or bookmarked URLs). One reader for the mount effect below and for
  * the catalog seed (MEH-4088), so the two cannot disagree on what counts as a
@@ -140,13 +122,18 @@ function keptTotal(response, rows) {
   return Math.max(rows.length, total - (sent - rows.length));
 }
 
-/** @param {{ delivery_city: string, delivery_days?: string[], cityIntent?: string }} filters */
+/** «מתי?» (MEH-4074). @param {{ available_on?: string }} filters */
+const whenParams = (filters) => (filters.available_on ? { available_on: filters.available_on } : {});
+
+/** @param {{ delivery_city: string, delivery_days?: string[], cityIntent?: string, available_on?: string }} filters */
 function homeLocationParams(filters) {
-  if (!filters.delivery_city) return {};
-  if (filters.cityIntent === "nearby") return { near_city: filters.delivery_city };
+  const when = whenParams(filters);
+  if (!filters.delivery_city) return when;
+  if (filters.cityIntent === "nearby") return { near_city: filters.delivery_city, ...when };
   return {
     delivery_city: filters.delivery_city,
-    ...(filters.delivery_days?.length ? { delivery_days: filters.delivery_days } : {}),
+    ...(filters.delivery_days?.length && !filters.available_on ? { delivery_days: filters.delivery_days } : {}),
+    ...when,
   };
 }
 
@@ -166,6 +153,7 @@ function readHomeUrl(search) {
     cityIntent: readDiscoveryScope(p).intent || "delivery",
     // Shared reader accepts both canonical delivery_days and home's day.
     delivery_days: readDiscoveryScope(p).days,
+    available_on: readOrderDate(readDiscoveryScope(p).orderDate, israelToday()),
   };
   const initParams = {};
   Object.assign(initParams, categoryParams(initFilters));
@@ -274,7 +262,7 @@ export function useHomePage({
   // MEH-2036: now `delivery_days`, an ARRAY (multi-select OR). Every invariant
   // above is unchanged — the set still cannot exist without a city and still
   // falls with it; only its cardinality widened.
-  const [filters, setFilters] = useState({ category: [], delivery_city: "", has_delivery: false, delivery_days: [], cityIntent: "delivery" });
+  const [filters, setFilters] = useState({ category: [], delivery_city: "", has_delivery: false, delivery_days: [], cityIntent: "delivery", available_on: "" });
   // MEH-23 — persist visibleCount + scrollY across navigations so the
   // "Load more" expansion isn't lost when a user opens a producer and
   // returns via the back button. Read on mount only; subsequent changes
@@ -566,6 +554,7 @@ export function useHomePage({
     // MEH-2036: append (not set) so the set round-trips as repeated ?day= keys
     // — the same shape the hydration above reads with getAll.
     if (f.delivery_city) (f.delivery_days || []).forEach((d) => p.append("day", d));
+    if (f.available_on) p.set("available_on", f.available_on);
     // MEH-1259: organic param no longer written — chip + filter removed.
     // MEH-1083: diet keys were missing from the serializer — param names
     // match the chip keys (delivery stays the legacy short name, declared once
@@ -741,6 +730,7 @@ export function useHomePage({
       // end-to-end against ProducersClient's hydration, not assumed.
       (filters.delivery_days || []).forEach((d) => params.append("delivery_days", d));
     }
+    if (filters.available_on) params.set("available_on", filters.available_on);
     localeRouter.push(`/producers?${params.toString()}`);
   };
 
@@ -776,7 +766,7 @@ export function useHomePage({
     setGeoLoading(true);
     setProducersLoading(true);
     const chipParams = buildChipParams(chipsState);
-    const catParam = categoryParams(filtersState);
+    const catParam = { ...categoryParams(filtersState), ...whenParams(filtersState) };
     const fetchAtRadius = (radius) =>
 {
       const params = { lat, lng, radius_km: radius, ...catParam, ...chipParams };
@@ -922,43 +912,8 @@ export function useHomePage({
     if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // MEH-1645: set / toggle-off the delivery-day refinement. Selecting the
-  // active day again clears it.
-  //
-  // MEH-1771: the day row is now ALWAYS rendered (ghost state without a
-  // city), so this is reachable with no city set. A day still requires a
-  // city — filtering by day alone returns meaningless results — so instead
-  // of the old silent `return`, ask for the missing precondition: open the
-  // LocationModal. Same modal handleDeliveryCta opens, and its onSelectCity
-  // IS handleCitySelected, so the pick flows through the one existing path;
-  // no new city-application path is introduced here.
-  const handleDaySelected = (day) => {
-    if (!filters.delivery_city) {
-      setLocationModalOpen(true);
-      return;
-    }
-    setGeoEmptyNotice(false);
-    // MEH-2036: SET-TOGGLE. Tapping an inactive day adds it; tapping an active
-    // one removes ONLY that day and leaves the rest of the selection standing.
-    // Order is append-on-add, so the URL is stable under re-toggling.
-    const current = filters.delivery_days || [];
-    const next = current.includes(day)
-      ? current.filter((d) => d !== day)
-      : normalizeDays([...current, day]);
-    const newFilters = { ...filters, delivery_days: next, cityIntent: "delivery" };
-    setFilters(newFilters);
-    updateURL(newFilters);
-    trackEvent("delivery_days_filter", { count: next.length });
-    loadProducers({
-      ...categoryParams(newFilters), // MEH-3080
-      ...homeLocationParams(newFilters),
-      ...buildChipParams(chips),
-    });
-  };
-
-  // MEH-2036: drop the WHOLE day set at once. handleDaySelected toggles a
-  // single day, which was enough to mean "clear" when the axis held at most
-  // one — with a set it is not, so the empty-state "הסירי את סינון היום" CTA
+  // MEH-2036: drop the WHOLE day set at once (days reach home only from an
+  // older link since «מתי?», MEH-4074), so the empty-state "הסירי את סינון היום" CTA
   // needs its own handler rather than N toggles (which would also fight React
   // state batching). The city is deliberately untouched: the day is the
   // narrowest filter and the point of the CTA is to relax ONLY it.
@@ -968,11 +923,6 @@ export function useHomePage({
     setFilters(newFilters);
     updateURL(newFilters);
     trackEvent("delivery_days_filter", { count: 0 });
-    // The city is passed unconditionally, matching handleDaySelected above:
-    // both are only reachable with a non-empty city (a day cannot be active
-    // without one), so the guard the two handlers used to disagree about
-    // could never fire differently. One form, so a reader is not left
-    // wondering which sibling is right.
     loadProducers({
       ...categoryParams(newFilters), // MEH-3080
       ...homeLocationParams(newFilters),
@@ -1008,7 +958,7 @@ export function useHomePage({
     setFilters(newFilters);
     updateURL(newFilters);
     const params = buildChipParams(chips);
-    Object.assign(params, categoryParams(newFilters));
+    Object.assign(params, categoryParams(newFilters), homeLocationParams(newFilters));
     loadProducers(params);
   };
 
@@ -1082,7 +1032,7 @@ export function useHomePage({
     // not landed in this render yet. allowExpansion:false: this is an attribute
     // change, not a near-me press (see loadProducersGeo).
     if (geoFilter) {
-      loadProducersGeo(geoFilter.lat, geoFilter.lng, next, { allowExpansion: false });
+      loadProducersGeo(geoFilter.lat, geoFilter.lng, next, { allowExpansion: false, filtersState: activeFilters });
       return;
     }
     loadProducers(params);
@@ -1121,14 +1071,23 @@ export function useHomePage({
   // useMapFilters.js:234, both of which reset their toggles and nothing else.
   /** @param {boolean | "other" | "advanced"} [resetDays] */
   const handleClearChips = (resetDays = false) => {
-    const nextFilters = resetDays === true || resetDays === "advanced" ? { ...filters, delivery_days: [] } : filters;
-    if (nextFilters !== filters) setFilters(nextFilters);
+    // «מתי?» is in the panel, so every «ניקוי הכל» clears it (MEH-4074).
+    const nextFilters = { ...filters, available_on: "", ...(resetDays === true || resetDays === "advanced" ? { delivery_days: [] } : {}) };
+    setFilters(nextFilters);
     const nextChips = resetDays === "advanced"
       ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery, pickup_points: chips.pickup_points }
       : resetDays === "other"
       ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery }
       : CHIPS_DEFAULT;
     applyChips(nextChips, nextFilters);
+  };
+
+  // «מתי?»: one date or "" (MEH-4074); an old link's weekdays give way to it.
+  const handleWhen = (/** @type {string} */ date) => {
+    const nextFilters = { ...filters, available_on: date, delivery_days: [] };
+    setFilters(nextFilters);
+    trackEvent("order_date_filter", { set: Boolean(date) });
+    applyChips(chips, nextFilters);
   };
 
   const handleClearDelivery = () => {
@@ -1275,7 +1234,6 @@ export function useHomePage({
     handleNearMe,
     handleSurprise,
     handleDeliveryCta,
-    handleDaySelected,
     handleClearDays,
     handleCitySelected,
     handleClearLocation,
@@ -1293,6 +1251,7 @@ export function useHomePage({
     handleFulfillmentChange,
     handleClearChips,
     handleClearDelivery,
+    handleWhen,
     closeFilterSheet,
     toggleFilterSheet,
     handleClearCategory,

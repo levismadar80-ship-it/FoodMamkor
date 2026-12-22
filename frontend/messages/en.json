@@ -868,7 +868,6 @@
       "cta_write": "Message {name}"
     },
     "producers": {
-      "day_choose_city": "Choose a city to check delivery days",
       "clear_days_named": "Remove delivery day filter: {days}",
       "heading": "Local businesses",
       "map_link": "View on map",
@@ -890,10 +889,6 @@
       "city_chip_nearby": "Businesses in {city}",
       "delivery_any_destination": "Businesses that offer delivery",
       "delivery_filter_clear": "Clear delivery filter",
-      "day_chip_idle": "Delivery day",
-      "day_panel_hint": "Delivery to {city} · pick as many days as you like",
-      "day_chip_clear_aria": "Clear delivery-day filter",
-      "day_option_aria": "Filter deliveries on {day}",
       "days_chip_more": "{day} +{count}",
       "day_in": "on {day}",
       "day_or": "or",
@@ -5221,7 +5216,8 @@
       "tomorrow": "Tomorrow",
       "other": "Another date",
       "pick": "Pick a date",
-      "clear": "Clear the date"
+      "clear": "Clear the date",
+      "by_arrangement": "By arrangement"
     },
     "personal_match": {
       "entry": "Personal match",

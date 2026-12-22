@@ -2,14 +2,13 @@
 "use client";
 /**
  * Module:   OrderDateRow
- * Purpose:  «למתי?» on the businesses list (MEH-4074): «היום · מחר · תאריך אחר»,
+ * Purpose:  «מתי?» on home, the businesses list and the map (MEH-4074): «היום · מחר · תאריך אחר»,
  *           and a date field after «תאריך אחר». A chosen date keeps only the
- *           businesses with an open order slot that day.
+ *           businesses a customer can receive from that day, and lists the
+ *           ones that stated no day last.
  * Does NOT: filter anything itself — it hands `YYYY-MM-DD` (or "" to clear) to
- *           `onChange`, and ProducersClient sends it as `?order_date=`. Not the
- *           weekday delivery chip (DeliveryDayRow.jsx); the page shows one of
- *           the two at a time.
- * Related:  lib/order-date.js (the dates), backend/app/services/order_date_filter.py
+ *           `onChange`, and the page sends it as `?available_on=`.
+ * Related:  lib/order-date.js (the dates), backend/app/services/available_on.py
  * History:  MEH-4074 (creation)
  */
 
@@ -25,11 +24,11 @@ import { israelToday } from "@/lib/israel-date";
 import { ORDER_DATE_MAX_DAYS, addDays, readOrderDate } from "@/lib/order-date";
 
 /**
- * The date a page opened with `?order_date=` asks for, or "" (lib/order-date.js).
+ * The date a page opened with `?available_on=` (or an old `?order_date=` link) asks for, or "" (lib/order-date.js).
  * @param {{ get: (key: string) => string | null }} searchParams
  */
 export function initOrderDate(searchParams) {
-  return readOrderDate(searchParams.get("order_date"), israelToday());
+  return readOrderDate(searchParams.get("available_on") || searchParams.get("order_date"), israelToday());
 }
 
 /**
@@ -42,6 +41,12 @@ export default function OrderDateRow({ value, onChange, showTitle = true }) {
   const tomorrow = addDays(today, 1);
   const [otherOpen, setOtherOpen] = useState(false);
   const [asked, setAsked] = useState(0);
+  // Cleared from outside the row (the applied tag, «ניקוי הכל»): close the field too.
+  const [seenValue, setSeenValue] = useState(value);
+  if (value !== seenValue) {
+    setSeenValue(value);
+    if (!value) setOtherOpen(false);
+  }
   const row = useRef(/** @type {HTMLDivElement | null} */ (null));
   // After her tap on «תאריך אחר» the field takes focus, which also scrolls it
   // into view: at 390 the row scrolls sideways and the field opened off screen.

@@ -76,7 +76,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow became a dropdown chip and now imports these.
+  // Glyphs of the filter row (MEH-2186).
   // This mock is enumerated by hand (a Proxy dereferences the JSX runtime at
   // import time), so a glyph the component imports and this list omits kills
   // the whole file at import with 'No "X" export is defined' — the same trap
@@ -212,7 +212,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     expect(screen.getByTestId("row-chip-city")).toBeTruthy();
   });
 
-  it("reuses the location controls and does not require a delivery day", () => {
+  it("the panel holds «מתי?» first and the city, and asks no weekday", () => {
     render(<ProducersClient {...props(items(3))} />);
     openSheet();
     const location = within(screen.getByTestId("producers-location-filters"));
@@ -222,13 +222,10 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     fireEvent.keyDown(city, { key: "Enter" });
     expect(new URLSearchParams(window.location.search).get("city")).toBe("חיפה");
     expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
-    expect(location.getByTestId("delivery-day-chip")).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(location.getByTestId("delivery-day-chip"));
-    fireEvent.click(location.getByTestId("delivery-day-pill-שישי"));
-    expect(new URLSearchParams(window.location.search).getAll("delivery_days")).toEqual(["שישי"]);
+    const dates = within(screen.getByRole("dialog")).getByTestId("order-date");
+    expect(dates.compareDocumentPosition(screen.getByTestId("chip-kosher")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(location.getByRole("button", { name: "search.city_search.clear_aria" }));
     expect(new URLSearchParams(window.location.search).has("city")).toBe(false);
-    expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
   });
 
   it("offers every gated-open attribute inside the sheet", () => {
@@ -382,23 +379,16 @@ describe("MEH-4088 — the map link loads /map on intent, not on render", () => 
 });
 
 describe("MEH-2569 — one filter row on /producers", () => {
-  it("puts the trigger, the city chip and the day chip in ONE row, trigger first", () => {
+  it("puts the trigger and the city chip in ONE row, trigger first; the date is in the panel", () => {
     render(<ProducersClient {...props(items(3))} />);
     const row = screen.getByTestId("producers-filter-row");
     const trigger = TRIGGER();
     const city = screen.getByTestId("row-chip-city");
-    const day = screen.getByTestId("delivery-day-chip");
-    for (const el of [trigger, city, day]) expect(row.contains(el)).toBe(true);
+    for (const el of [trigger, city]) expect(row.contains(el)).toBe(true);
     const follows = (a, b) =>
       !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(trigger, city)).toBe(true);
-    expect(follows(city, day)).toBe(true);
-  });
-
-  it("mounts the day-panel host OUTSIDE the rail, so the rail cannot clip the panel", () => {
-    render(<ProducersClient {...props(items(3))} />);
-    const host = screen.getByTestId("producers-day-panel-host");
-    expect(screen.getByTestId("producers-filter-row").contains(host)).toBe(false);
+    expect(screen.queryByTestId("order-date")).toBeNull();
   });
 
   it("the row is a sideways rail that does not rubber-band (MEH-2574)", () => {
@@ -515,7 +505,6 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     render(<ProducersClient {...props(items(3))} />);
     const bar = screen.getByTestId("producers-filter-bar");
     expect(bar.contains(screen.getByTestId("producers-filter-row"))).toBe(true);
-    expect(bar.contains(screen.getByTestId("producers-day-panel-host"))).toBe(true);
     const cls = bar.className.split(/\s+/);
     expect(cls).toEqual(expect.arrayContaining(["md:max-lg:sticky", "md:max-lg:top-[var(--chrome-top,82px)]", "bg-background"]));
     // Plain flow at lg+: no unprefixed sticky.

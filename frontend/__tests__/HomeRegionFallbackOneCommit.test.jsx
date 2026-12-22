@@ -17,7 +17,7 @@ vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p })
   useRouter: () => ({ push: localeRouterPush, replace: vi.fn() }),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-// MEH-2186: DeliveryDayRow now imports Phosphor glyphs. Enumerated by hand,
+// Phosphor glyphs, enumerated by hand,
 // not a Proxy — a Proxy's getter runs during import and dereferences the JSX
 // runtime before vitest has initialised it (same reason as the equivalent mock
 // in ProducersClientDayAxis.test.jsx).
