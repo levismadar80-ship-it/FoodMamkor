@@ -247,10 +247,10 @@ describe("MEH-2014 — the nearest option is a trigger", () => {
     mockGeolocation((_ok, fail) => fail({ code: 1 }));
     await renderMap();
     const closeSheet = vi.fn();
-    const { container } = render(bar.sortControl(closeSheet));
+    render(bar.sortControl(closeSheet));
 
     await act(async () => {
-      fireEvent.click(container.querySelector('[role="radio"][data-value="nearest"]'));
+      fireEvent.click(screen.getAllByRole("radio").find((option) => option.dataset.value === "nearest"));
     });
 
     expect(toast.info).toHaveBeenCalledWith(T.geo_denied);

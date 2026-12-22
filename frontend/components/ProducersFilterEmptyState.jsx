@@ -17,10 +17,10 @@ import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{ onClear: () => void, onPickCategory?: (id: string | number) => void,
- *   searchQ?: string, orderDate?: string, filters?: Array<{key: string, label: string, onRemove: () => void}>,
+ *   searchQ?: string, orderDate?: string, filters?: Array<{key: string, label: string}>, onRemoveFilter?: (key: string) => void,
  *   categories?: Array<{id: string | number, name?: string|null, slug?: string|null}> }} props
  */
-export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "", filters = [] }) {
+export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "", filters = [], onRemoveFilter }) {
   const t = useTranslations("producers");
   const withChipCopy = useChipCopy();
   // MEH-2827 PR 4: a search that found nothing is the moment someone knows a
@@ -63,8 +63,8 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           empty list never said what emptied it (Baymard, applied filters). */}
       {filters.length > 0 && (
         <div className="flex flex-wrap justify-center gap-x-2 mb-4" data-testid="producers-empty-filters">
-          {filters.map(withChipCopy).map(({ key, label, onRemove }) => (
-            <AppliedFilterPill key={key} label={label} onRemove={onRemove} testId={`producers-empty-filter-${key}`} />
+          {filters.map(withChipCopy).map(({ key, label }) => (
+            <AppliedFilterPill key={key} label={label} onRemove={() => onRemoveFilter?.(key)} testId={`producers-empty-filter-${key}`} />
           ))}
         </div>
       )}
