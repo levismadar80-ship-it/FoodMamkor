@@ -1,6 +1,7 @@
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, renderHook, act, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import { useHomePage } from "@/lib/use-home-page";
 import { trackEvent } from "@/lib/analytics";
@@ -189,6 +190,13 @@ describe("MEH-2537 — chip taps are measured", () => {
 });
 
 describe("MEH-3080 — no choice twice: the entry row's dialog owns delivery and pickup", () => {
+  // The desktop VRT shot caught «עיר ומשלוח» turning into «בחרו עיר» on hydration.
+  it("the server's first frame already holds the shared entry row", () => {
+    const html = renderToString(<HomeProducersGrid {...props()} />);
+    expect(html).toContain('data-testid="home-bar-location"');
+    expect(html).not.toContain('data-testid="home-location-control"');
+  });
+
   it("with the shared entry row, «סינון» does not repeat «איסוף עצמי» or «משלוח»", () => {
     // Production always mounts the header, which connects the "/" chrome and
     // makes the page use the shared entry row (DiscoveryEntryRow → LocationModal).

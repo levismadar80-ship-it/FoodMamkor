@@ -322,6 +322,7 @@ export function HomeProducersGrid({
     onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
     onOpen: () => openFilterPanel("advanced"),
     count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length,
+    connectedOnServer: true, // as on /producers: the first frame already has «בחרו עיר», nothing swaps on hydration
   });
   // Mobile chrome already owns the filters. Do not count its hidden backup row when
   // deciding if the photo tiles have actually cleared the visible header.
