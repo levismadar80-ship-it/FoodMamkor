@@ -23,6 +23,7 @@
  * History:  MEH-3829 (creation, parent MEH-3826). MEH-3955: `no-html-time`.
  *           Date pickers unified (15/12): `no-html-date`.
  *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
+ *           MEH-4480: `dashboard-page-template`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -219,6 +220,32 @@ const noRawColorStyle = {
   },
 };
 
+// MEH-4480: a dashboard page builds its shell from ui/DashboardPage (one of
+// four templates), not from PageHeader plus a hand-picked width. Codemod:
+// scripts/codemods/dashboard-page.mjs. Only page files under
+// app/[locale]/producer/dashboard/ are checked; a component may still use
+// PageHeader (DashboardPage itself does).
+const DASHBOARD_PAGE = /app\/\[locale\]\/producer\/dashboard\/(?:.*\/)?page\.jsx?$/;
+const dashboardPageTemplate = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      template:
+        "A dashboard page builds its shell from ui/DashboardPage (template list | form | settings | day | overview), not from PageHeader and its own width. Run scripts/codemods/dashboard-page.mjs <template> <file>.",
+    },
+  },
+  create(context) {
+    const file = (context.filename ?? context.getFilename()).replace(/\\/g, "/");
+    if (!DASHBOARD_PAGE.test(file)) return {};
+    return {
+      ImportDeclaration(node) {
+        if (node.source.value === "@/components/ui/PageHeader") context.report({ node, messageId: "template" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -234,6 +261,7 @@ const plugin = {
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
     "no-raw-color-style": noRawColorStyle,
+    "dashboard-page-template": dashboardPageTemplate,
   },
 };
 

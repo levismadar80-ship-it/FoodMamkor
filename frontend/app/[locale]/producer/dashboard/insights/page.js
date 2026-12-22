@@ -49,7 +49,7 @@ import ItemInterestCard from "@/components/producer/ItemInterestCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
@@ -126,11 +126,10 @@ export default function ProducerDashboardInsightsPage() {
   const isApproved = profile?.status === "approved";
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-12">
+    <DashboardPage template="overview" title={t("nav.insights")}>
       {/* MEH-2429: every other dashboard page has an h1; this one had none, so
           a screen reader landed on a page with no heading. The visible text is
           the existing nav label — no new copy. */}
-      <PageHeader title={t("nav.insights")} />
       {/* MEH-1101: pre-publish zero-state — all-zero KPIs read as failure
           without the context that data starts flowing after approval
           (Site Kit hasZeroData pattern). KPI cards still render below. */}
@@ -158,7 +157,7 @@ export default function ProducerDashboardInsightsPage() {
           Approved only — the email never goes to a business that is not
           live. The card hides itself while the email is off site-wide. */}
       {isApproved && <WeeklySummaryToggle />}
-    </div>
+    </DashboardPage>
   );
 }
 
