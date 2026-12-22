@@ -57,7 +57,7 @@ FRAGMENT_MIN_CHARS = 12  # shorter typing on a messaging site is a contact searc
 SAFE_HOSTS = re.compile(
     r"(^|\.)(mehamakor\.co\.il|mehamakor\.online|localhost|127\.0\.0\.1|vercel\.app"
     r"|linear\.app|github\.com|docs\.google\.com|drive\.google\.com|cloudinary\.com"
-    r"|railway\.app|claude\.ai|dash\.cloudflare\.com)$"
+    r"|railway\.app|claude\.ai|dash\.cloudflare\.com|script\.google\.com)$."
 )
 
 # ---------------------------------------------------------------------------
