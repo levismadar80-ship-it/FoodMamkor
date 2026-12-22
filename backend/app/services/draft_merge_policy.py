@@ -299,12 +299,15 @@ REPLACE_TABLES = frozenset(
 # (one queued row per business); the merged page is queued on its own approval.
 # producer_order_feeds (MEH-3962): her private calendar link is a secret made
 # for her old row; she makes a new one on the merged page (one row per business).
+# order_handover_links (MEH-4232): a one-day link to one list of the old row's
+# orders; she makes a new one on the merged page.
 # business_push_subscriptions (MEH-4650): a browser that took new-order pushes
 # for the old row turns the switch on again on the merged page.
 LEFT_TABLES = frozenset(
     {
         "phone_otp_tokens",
         "producer_order_feeds",
+        "order_handover_links",
         "retired_slugs",
         "share_links",
         "oauth_grants",

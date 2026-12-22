@@ -92,6 +92,7 @@ from app.routers import (
     product_order_notes,
     product_order_month_report,
     product_order_feed,
+    order_handover,  # MEH-4232
     product_order_payments,
     producer_staff,
     product_order_buyer,
@@ -273,6 +274,8 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_order_month_report.router)
     # MEH-3962: the owner's private calendar link and its feed.
     app.include_router(product_order_feed.router)
+    # MEH-4232: the link to one list of orders, for a pickup host or a driver.
+    app.include_router(order_handover.router)
     # MEH-3526: order staff — invite, accept, remove, leave.
     app.include_router(producer_staff.owner_router)
     app.include_router(producer_staff.invite_router)

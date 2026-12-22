@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-96 tables, 1183 columns.
+97 tables, 1192 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -58,6 +58,7 @@
 | `kashrut_badge_requests` | 9 | producers, users |
 | `newsletter_subscribers` | 5 | — |
 | `oauth_grants` | 21 | producers, users |
+| `order_handover_links` | 9 | producers |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 9 | producers |
@@ -991,6 +992,33 @@
 - `ix_oauth_grants_producer_id` (producer_id)
 - `ix_oauth_grants_user_id` (user_id)
 - `ix_oauth_grants_user_id_audience` (user_id, audience)
+
+### `order_handover_links`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | not-personal |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `day` | `DATE` | NOT NULL |  |  | business |
+| `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | business |
+| `place_label` | `VARCHAR(255)` | NOT NULL |  |  | business |
+| `token_hash` | `CHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
+| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `order_handover_links_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
+
+**UNIQUE**
+
+- `uq_order_handover_links_list`: (producer_id, day, fulfilment, place_label)
+- `uq_order_handover_links_token_hash`: (token_hash)
+
+**Indexes**
+
+- `ix_order_handover_links_expires_at` (expires_at)
 
 ### `outbound_messages`
 

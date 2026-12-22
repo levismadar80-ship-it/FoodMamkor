@@ -1227,6 +1227,12 @@ A business can let up to 5 people handle its orders, and nothing else.
 - **Who can make it.** The owner only (`require_producer`); order staff get 403. The raw token is in the POST answer once and never again.
 - **Where it could leak.** The answer is `private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redacts `/calendar/orders/<token>` from backend Sentry events and access-log URLs. On the dashboard the link is drawn with `data-clarity-mask`, and Sentry replay masks all text. `robots.txt` allows only `/api/calendar/orders/`, because Google Calendar obeys robots.txt when it fetches a subscribed URL. Guessing is bounded by 60/min against 256 bits.
 
+### The link to one list of orders, for a pickup host or a driver (MEH-4232)
+- **The link is the credential.** `/order/handover#t=<token>`: the token rides after `#`, so it reaches no server log; the page sends it in a POST body and keeps it in memory only. `one_time_secret.new_token` (256 bits), stored as sha256 in `order_handover_links.token_hash`. One live link per business, day, fulfilment and place: a new one replaces the hash, «הפסקת הקישור» deletes the row, an owner detach deletes all of them (`forget_links`), and it expires 24 hours after the last handover on the list.
+- **What it shows.** Confirmed and ready orders of that one list, read live. Host: first name, pickup code, items, sum to collect. Driver: name, phone, address, items, sum. Never the buyer's notes, the business's notes, a host's buyers' phones or surnames, or the pickup code to a driver: the fields are fixed in `schemas/order_handover.py` and `tests/test_meh4232_handover_link.py` asserts the exact set.
+- **Who can make it.** The owner only (`require_producer`); order staff get 403.
+- **Accepted risk.** Whoever the owner forwards it to can read the list until it expires, as with a printed sheet. No login is asked of a driver: the short life, the single list and the stop button bound it. The WhatsApp text asks not to pass it on.
+
 ## 17b-0. The owner links her own Google profile (MEH-3641)
 
 An owner can set `producers.google_place_id` herself (`PUT /producers/me/google-profile`), and that id is what switches on the public Google-rating line. The risk is borrowing a stranger's rating.

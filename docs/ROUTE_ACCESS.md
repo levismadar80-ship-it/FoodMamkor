@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-542 routes. admin: 173 · verified business owner: 11 · business owner: 106 · signed in: 109 · anyone (sign-in optional): 20 · anyone: 123
+546 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 109 · anyone (sign-in optional): 20 · anyone: 124
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -390,6 +390,9 @@
 | DELETE | `/producers/me/orders-calendar` | business owner | 10 per 1 hour |
 | GET | `/producers/me/orders-calendar` | business owner | 60 per 1 minute |
 | POST | `/producers/me/orders-calendar` | business owner | 10 per 1 hour |
+| DELETE | `/producers/me/orders/handover-link` | business owner | 120 per 1 hour |
+| GET | `/producers/me/orders/handover-link` | business owner | 60 per 1 minute |
+| POST | `/producers/me/orders/handover-link` | business owner | 120 per 1 hour |
 | GET | `/producers/me/orders/prep` | signed in | 120 per 1 minute |
 | POST | `/producers/me/page-fill/read` | business owner | 20 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/posts` | business owner | 120 per 1 minute |
@@ -492,6 +495,7 @@
 | GET | `/producers/{slug}/recipes/{recipe_id}` | anyone | 120 per 1 minute |
 | POST | `/product-orders` | anyone (sign-in optional) | 20 per 1 hour |
 | POST | `/product-orders/custom` | anyone (sign-in optional) | 20 per 1 hour |
+| POST | `/product-orders/handover-list` | anyone | 60 per 1 minute |
 | POST | `/product-orders/phone-code` | anyone | 5 per 1 hour |
 | POST | `/product-orders/quote` | anyone | 60 per 1 minute |
 | POST | `/product-orders/status` | anyone (sign-in optional) | 60 per 1 minute |

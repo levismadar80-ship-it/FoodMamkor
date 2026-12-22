@@ -57,6 +57,7 @@ POST /producers/{producer_id}/view	anonymous page-view count, no personal data
 POST /producers/{producer_id}/whatsapp-click	anonymous click count
 POST /product-orders	guest checkout: orders without an account, phone confirmed by code
 POST /product-orders/custom	guest checkout for a made-to-order request
+POST /product-orders/handover-list	one day's list for a pickup host or a driver (MEH-4232); the link's own token, in the body, is the credential; the owner makes and stops it, it expires 24 h after the last handover; 60/min per IP
 POST /product-orders/phone-code	sends a WhatsApp code to the typed phone; only for a business taking orders now; 5/hour per IP, per-phone hourly cap, site-wide daily cap
 POST /product-orders/quote	price preview for the order form; stores nothing
 POST /product-orders/status	the order's own token is the credential

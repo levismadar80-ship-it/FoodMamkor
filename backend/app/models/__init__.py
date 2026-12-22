@@ -1,5 +1,6 @@
 from app.models.catalog import ProductOptionGroup, ProductOptionLink  # MEH-4572
 from app.models.product_order_feeds import ProducerOrderFeed  # noqa: F401  MEH-3962: a business's private calendar link
+from app.models.order_handover_links import OrderHandoverLink  # noqa: F401  MEH-4232: the link to one list of orders
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert  # noqa: F401  MEH-3216 follow-up: «לעדכן אותי אם יתפנה»
 from app.models.models import (
     AdminSetting,
