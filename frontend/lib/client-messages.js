@@ -409,8 +409,9 @@ export const CORE_SUBTREES = {
     "detail.back_label",
     "detail.header.review_count",
     "detail.header.status",
-    "detail.order_cart.estimate",
-    "detail.order_cart.estimate_range",
+    // OrderStepper on a product card (/join, search results): 0.5 KB gzipped,
+    // against 8 KB for the whole of `producer` on those two routes.
+    "detail.order_cart",
     "detail.order_sheet.close",
     "detail.sections.group_buys",
   ],
