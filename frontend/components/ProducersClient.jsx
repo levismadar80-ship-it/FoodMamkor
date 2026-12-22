@@ -1017,17 +1017,19 @@ export default function ProducersClient({
 
   const activeRefinements = activeChipDefs.length + [categoryFilter.length, cityFilter, dayFilters.length, orderDate, searchQ].filter(Boolean).length;
   const showReset = activeRefinements > 1;
-  const categoryPill = activeCategoryLabels.length > 0 && { key: "category", label: activeCategoryLabels.join(" · "), onRemove: () => handleCategorySelect("all") };
+  const categoryPill = activeCategoryLabels.length > 0 && { key: "category", label: activeCategoryLabels.join(" · ") };
   // Everything that narrows the list, by name: what an empty list offers to take off.
   // The searched words join them only beside another filter; alone, the row above holds them.
   const clearSearch = () => { setSearchQ(""); syncUrl(chips, cityFilter, "", categoryFilter); fetchFiltered(chips, cityFilter, "", categoryFilter); };
+  const removeFilter = (key) => ({ search: clearSearch, city: () => handleChipClick("city"), category: () => handleCategorySelect("all"),
+    days: handleClearDays, date: () => handleOrderDate("") }[key] ?? (() => toggleChip(key)))();
   const appliedFilters = [
-    searchQ && activeRefinements > 1 && { key: "search", label: searchQ, onRemove: clearSearch },
-    cityFilter && { key: "city", label: cityFilter, onRemove: () => handleChipClick("city") },
+    searchQ && activeRefinements > 1 && { key: "search", label: searchQ },
+    cityFilter && { key: "city", label: cityFilter },
     categoryPill,
-    dayFilters.length > 0 && { key: "days", label: dayFilters.join(" · "), onRemove: handleClearDays },
-    orderDate && { key: "date", label: orderDate.split("-").slice(1).reverse().join("."), onRemove: () => handleOrderDate("") },
-    ...activeChipDefs.map((chip) => ({ ...chip, onRemove: () => toggleChip(chip.key) })),
+    dayFilters.length > 0 && { key: "days", label: dayFilters.join(" · ") },
+    orderDate && { key: "date", label: orderDate.split("-").slice(1).reverse().join(".") },
+    ...activeChipDefs,
   ].filter(Boolean);
   // An empty list names its filters itself, so the row above it does not repeat them.
   const emptyNamesFilters = showFilterEmpty && appliedFilters.length > 0;
@@ -1135,7 +1137,7 @@ export default function ProducersClient({
               )}
               {/* Never «clear all» with nothing named beside it (Sapir 22/12): the
                   chosen category may be scrolled out of its row on a phone. */}
-              {showReset && categoryPill && <AppliedFilterPill testId="producers-active-category" label={categoryPill.label} onRemove={categoryPill.onRemove} />}
+              {showReset && categoryPill && <AppliedFilterPill testId="producers-active-category" label={categoryPill.label} onRemove={() => removeFilter("category")} />}
               {showReset && (
                 <Pressable
                   type="button"
@@ -1342,6 +1344,7 @@ export default function ProducersClient({
           categories={categories}
           orderDate={orderDate}
           filters={appliedFilters}
+          onRemoveFilter={removeFilter}
         />
       ) : showPageOverflow ? (
         <PageOverflowState />
