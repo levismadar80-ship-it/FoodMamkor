@@ -24,7 +24,8 @@ part (noted in the row) — read the guard's header. Full rules: `docs/DESIGN.md
 A raw `<button>`, `<select>`, `<textarea>`, checkbox, radio, `<h1>`–`<h3>` or `<a>`
 outside `ui/` is an ESLint warning (`design-system/no-html-*`, local plugin
 `eslint-rules/design-system.mjs`, MEH-3829), and so is a field named only by its
-placeholder or read-only / always-disabled. With the jsx-a11y recommended set,
+placeholder or read-only / always-disabled, and a colour in `style` that is not a CSS
+variable or `COLOR.*` (`no-raw-color-style`, MEH-4474). With the jsx-a11y recommended set,
 their totals are gated by `npm run lint:ratchet`: they may only go down.
 `ref=` on a component of this repo whose module never calls `forwardRef` is
 `react-runtime/ref-needs-forward-ref` (`eslint-rules/react-runtime.mjs`, MEH-4133),

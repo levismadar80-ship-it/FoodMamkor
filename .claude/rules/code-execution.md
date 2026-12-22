@@ -61,6 +61,8 @@ The same ratchet (`scripts/checks/eslint-ratchet.mjs`, GATED list) also holds
 the design-system rules (MEH-3829): a raw `<button>`, `<select>`, `<textarea>`,
 checkbox, radio, `<h1>`–`<h3>` or `<a>` outside `components/ui/`
 (`design-system/no-html-*`, local plugin `frontend/eslint-rules/design-system.mjs`),
+a colour in the `style` prop that is not a CSS variable or `COLOR.*`
+(`design-system/no-raw-color-style`, MEH-4474),
 a field named only by its placeholder, a read-only or always-disabled field,
 and the whole `jsx-a11y` recommended set. Their totals may only go down.
 It also holds `react-runtime/ref-needs-forward-ref` (MEH-4133, local plugin
