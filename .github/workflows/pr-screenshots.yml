@@ -18,7 +18,7 @@
 #
 # Visual review (MEH-3816 follow-up): PR #6413 merged a broken map card whose phone
 # shot only its author had looked at. After the capture, a Claude that did
-# not write the code (claude-code-action, Sonnet) reads every shot with the
+# not write the code (Sonnet, over the API) reads every shot with the
 # brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
 # screen in the shots at all. Its open findings fail the status
 # `Visual review`. A finding that is the design is answered with a
@@ -228,14 +228,40 @@ jobs:
       - name: Write the visual review brief
         id: vr_brief
         if: steps.shots.outcome == 'success' && steps.pr.outputs.mode == 'pr'
+        env:
+          API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
         run: |
           set -euo pipefail
-          python3 -I scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$OUT_DIR/visual-review.json" \
+          if [ -n "$API_KEY" ]; then echo "api=true" >> "$GITHUB_OUTPUT"; out=-; else out="$OUT_DIR/visual-review.json"; fi
+          python3 -I scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$out" \
             > "$OUT_DIR/visual-review-brief.md"
+
+      # MEH-3816 (Sapir 22/12): one API request with the CI key, which has its own
+      # monthly cap in the Console. The subscription token below shares one
+      # person's usage limit, and once that ran out no UI PR could merge. It
+      # stays as the reviewer only while the secret is not set.
+      - name: Install the API reviewer (this step does not hold the key)
+        id: vr_install
+        if: steps.vr_brief.outputs.api == 'true'
+        continue-on-error: true  # the reviewer step is then skipped = a red `Visual review`
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/vr"
+          "$RUNNER_TEMP/vr/bin/pip" install -q --only-binary :all: anthropic==2.20.0 pillow==13.0.0
+
+      - name: Visual review over the API (a fresh Claude reads the screenshots)
+        id: visual_reviewer_api
+        if: steps.vr_install.outcome == 'success'
+        continue-on-error: true  # no answer file = a red `Visual review`, posted below
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
+        run: |
+          "$RUNNER_TEMP/vr/bin/python" -I scripts/ci/visual_review_api.py \
+            "$OUT_DIR" "$OUT_DIR/visual-review-brief.md" "$OUT_DIR/visual-review.json"
 
       - name: Visual review (a fresh Claude reads the screenshots)
         id: visual_reviewer
-        if: steps.vr_brief.outcome == 'success'
+        if: steps.vr_brief.outcome == 'success' && steps.vr_brief.outputs.api != 'true'
         continue-on-error: true  # no answer file = a red `Visual review`, posted below
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -324,7 +350,7 @@ jobs:
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
           UI: ${{ steps.pages.outputs.ui }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
-          REVIEW_OUTCOME: ${{ steps.visual_reviewer.outcome }}
+          REVIEW_OUTCOME: ${{ steps.vr_brief.outputs.api == 'true' && steps.visual_reviewer_api.outcome || steps.visual_reviewer.outcome }}
         run: |
           set -euo pipefail
           comment=""
@@ -345,9 +371,11 @@ jobs:
                   (.result, .errors, .status, .status_code, .error, .api_error_status, .error_status, .message) |
                   select(. != null) | tostring] | join(" ") |
                 if test("rate.limit|usage.limit|spend(ing)?.limit|quota|too many requests|429|hit your limit|out of extra usage"; "i") then "usage limit"
+                elif test("credit balance"; "i") then "no API credit left"
                 elif test("authentication|unauthorized|invalid.*token|login|401"; "i") then "authentication"
                 elif test("model.*(unavailable|not found|not exist|access|invalid)"; "i") then "model unavailable"
-                elif test("overloaded|temporarily unavailable"; "i") then "service unavailable"
+                elif test("overloaded|temporarily unavailable|service unavailable"; "i") then "service unavailable"
+                elif test("stopped early"; "i") then "no full answer"
                 else empty end' "$RUNNER_TEMP/claude-execution-output.json" 2>/dev/null) || reason=""
               if [ -n "$reason" ]; then desc="$desc ($reason)"; fi
             fi

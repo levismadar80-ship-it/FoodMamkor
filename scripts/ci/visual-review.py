@@ -10,16 +10,18 @@ Purpose:  PR #6413 (15/12/2026) merged a map card whose phone screenshot
           PR screenshots workflow captured, with one question: what looks
           wrong here. Its open findings fail the commit status
           `Visual review`, which .mergify.yml requires before the queue.
-Usage:    brief   <capture dir> <pr body file> <out json path>
-              prints the reviewer's brief (markdown) on stdout.
+Usage:    brief   <capture dir> <pr body file> <out json path | ->
+              prints the reviewer's brief (markdown) on stdout. «-» is the
+              API reviewer (visual_review_api.py): the shots are in the
+              request and the answer is its reply, so no file and no tools.
           verdict <capture dir> <reviewer json>
               an open finding fails, unless the reader marked it older than
               the PR and said why (is_old).
               prints `success|<desc>` or `failure|<desc>` on line 1, then the
               PR comment (markdown). Exit 0 either way: the status carries it.
           --self-test
-Does NOT: run the model (the workflow runs anthropics/claude-code-action with
-          the brief), approve anything on its own, or read screenshots that
+Does NOT: run the model (visual_review_api.py does, or
+          anthropics/claude-code-action while no API key is set), approve anything on its own, or read screenshots that
           are not in the capture dir. A missing or unreadable answer is a
           failure, never a pass; when the action logged why it stopped, that
           error (sanitised) is the status text (reviewer_error, 21/12).
@@ -141,13 +143,20 @@ def answers(body):
 
 def brief(folder, body, out_path):
     shots = [s for s in load_manifest(folder) if s.get("file")]
+    inline = out_path == "-"
+    how = (["these screens before they reach the site. The images come before this text,",
+            "each tall shot cut into parts from top to bottom that overlap a little: a",
+            "row cut at the edge of a part is not a finding. Look at every part."]
+           if inline else
+           ["these screens before they reach the site. Read every image below with",
+            "the Read tool, at full size, one by one."])
     lines = [
         "# Visual review of a pull request",
         "",
         "You did not write this change. Your job is to find what looks wrong on",
-        "these screens before they reach the site. Read every image below with",
-        "the Read tool, at full size, one by one. Be concrete: name the shot and",
-        "the place on the screen. Do not praise, do not summarise the PR.",
+        *how,
+        "Be concrete: name the shot and the place on the screen. Do not praise, do",
+        "not summarise the PR.",
         "",
         "## The screenshots",
         "",
@@ -184,6 +193,7 @@ def brief(folder, body, out_path):
     lines += [f"- {a[:500]}" for a in found] or ["- (none)"]
     lines += ["",
               "## Your answer", "",
+              "Answer with this JSON and nothing else:" if inline else
               f"Write ONE file, `{out_path}`, and nothing else, with this JSON:", "",
               "```json",
               '{"findings": [{"shot": "<file name>", "kind": "bug" | "not-captured",',
@@ -280,7 +290,7 @@ def verdict(folder, answer_path):
         if s.get("state") and s.get("error"):
             findings.append({"shot": s.get("file"), "kind": "not-captured",
                              "text": f"המצב `{s['state']}` לא צולם: {s['error']}"})
-    unread = shots - set(data.get("read") or [])
+    unread = shots - {os.path.basename(str(r)) for r in (data.get("read") or [])}
     if shots and unread:
         findings.append({"shot": ", ".join(sorted(unread)), "kind": "not-read",
                          "text": "הקורא לא דיווח שפתח את הצילומים האלה"})
@@ -343,6 +353,7 @@ def self_test():
     case("no UI diff", "success", [], None, pages=False)
     case("clean answer", "success", shot, {"findings": [], "read": ["map-phone-390.jpg"], "summary": "תקין"})
     case("clean answer but shot not read fails", "failure", shot, {"findings": [], "read": []})
+    case("a shot named by its full path is read", "success", shot, {"findings": [], "read": ["/x/map-phone-390.jpg"]})
     case("non-dict finding counts as open", "failure", shot, {"findings": ["x"], "read": ["map-phone-390.jpg"]})
     case("failed state click fails", "failure", shot + [dict(shot[0], file="s.jpg", state="click #pin", error="timeout")],
          {"findings": [], "read": ["map-phone-390.jpg", "s.jpg"]})
@@ -431,6 +442,10 @@ def self_test():
         if need not in b:
             print(f"  [XX] brief lacks {need!r}")
             status = 1
+    b = brief("/x", "Summary", "-")
+    if "Read tool" in b or "Write ONE file" in b or "cut into parts" not in b:
+        print("  [XX] the API brief asks for tools or a file")
+        status = 1
     if answers("- **Visual review answer:** intended") != ["intended"]:
         print("  [XX] answer line not read")
         status = 1

@@ -62,7 +62,8 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 
 | Secret | Used for | Rotated |
 |---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | `Visual review` on screen PRs (`pr-screenshots.yml`) and the CI adversarial reviewer (`claude-review.yml`, off until MEH-569). Runs on Smadar's Claude account (Sapir, 2026-12-22), so each run uses that account's quota: when it is used up, `Visual review` fails with "usage limit" and the merge queue holds every screen PR | 2026-12-22 |
+| `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`, off until MEH-569), and `Visual review` only while `ANTHROPIC_API_KEY_CI` is not set. Runs on Smadar's Claude account (Sapir, 2026-12-22) and uses that account's quota | 2026-12-22 |
+| `ANTHROPIC_API_KEY_CI` | The visual reviewer in `pr-screenshots.yml` (`scripts/ci/visual_review_api.py`), one Claude API request per run. A key of the Console workspace `ci-visual-review` in the levismadar80 org (§5c), with its own monthly cap so it cannot use up the site's credit. Created by Sapir | 2026-12-22 |
 | `RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN` | `deploy.yml` redeploys | 2026-10-24 |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | E2E against protected staging; `deploy.yml` "Probe staging" API contract probe (MEH-2404) | — |
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |
@@ -196,7 +197,7 @@ an empty credit stops requests; it never bills.
 
 | Claude account | Console org | Credit on 16/12 | Card | Used for |
 |---|---|---|---|---|
-| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site-2`, set as `ANTHROPIC_API_KEY` in Railway production by Sapir on 16/12 (deploy defc1d2c, `/api/health` 200). The unused first key `mehamakor-site` was deleted by Sapir on 16/12. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month |
+| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site-2`, set as `ANTHROPIC_API_KEY` in Railway production by Sapir on 16/12 (deploy defc1d2c, `/api/health` 200). The unused first key `mehamakor-site` was deleted by Sapir on 16/12. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month. Planned 22/12, waits for Sapir: workspace `ci-visual-review` with a monthly cap, for `ANTHROPIC_API_KEY_CI` (the CI visual reviewer), so CI cannot spend the site's credit |
 | topaz000s | Mehamakor | $100, expires 2027-01-16 | none | Key `topaz-api-key`: $200.90 in December, **what runs on it is not yet identified**. Not the site |
 | sint12345 | not read yet | unknown | unknown | unknown |
 
