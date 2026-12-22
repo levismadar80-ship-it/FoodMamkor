@@ -42,9 +42,9 @@ export const groupBuySearchFields = (row) => [row.title, row.product_name, row.p
 /** @param {any} row */
 export const rescueSearchFields = (row) => [row.item_name, row.typical_items, row.producer?.name, row.producer?.location_city, row.producer?.city];
 /** @param {any} row */
-export const eventSearchFields = (row) => [row.title, row.category, row.producer_name, row.city, row.location, row.description];
+const eventSearchFields = (row) => [row.title, row.category, row.producer_name, row.city, row.location, row.description];
 /** @param {any} row */
-export const experienceSearchFields = (row) => [row.title, row.category, row.host?.producer_name, row.host?.name, row.city, row.description];
+const experienceSearchFields = (row) => [row.title, row.category, row.host?.producer_name, row.host?.name, row.city, row.description];
 
 /**
  * Keys are paths without the locale; the words live in search.offer_scope.
