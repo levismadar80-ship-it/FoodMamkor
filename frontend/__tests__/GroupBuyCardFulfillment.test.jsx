@@ -10,6 +10,8 @@ import { render, screen } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 
+// The list ends with «פתחו קבוצת רכישה» (HostAddCta), which reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
   useTranslations: (ns) => (key, vals) => (vals ? `${ns}.${key}:${JSON.stringify(vals)}` : `${ns}.${key}`),
