@@ -40,7 +40,7 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [params[k]] : []),
   }),
 }));
-vi.mock("next-intl", () => ({
+vi.mock("next-intl", () => ({ useLocale: () => "he",
   useTranslations: (s) => (k) => (s ? `${s}.${k}` : k),
 }));
 vi.mock("next/link", () => ({

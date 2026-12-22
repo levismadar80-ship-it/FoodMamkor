@@ -16,7 +16,7 @@ import { render, act, screen } from "@testing-library/react";
 // Stubbed here; the notice's own contract lives in EnSearchNotice.test.jsx and
 // its mount on /producers is pinned in ProducersClientSearch.test.jsx.
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
-vi.mock("next-intl", () => ({
+vi.mock("next-intl", () => ({ useLocale: () => "he",
   useTranslations: () => (key, vars) => {
     const flat = {
       "breadcrumb.home": "בית",

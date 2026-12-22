@@ -281,7 +281,7 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
       await flush();
       expect(producerCalls()[0].available_on).toBe("2026-12-20");
       expect(screen.getByText("producers.empty.no_open_on_date")).toBeInTheDocument();
-      expect(screen.getByTestId("producers-empty-filter-date")).toHaveTextContent("20.12");
+      expect(screen.getByTestId("producers-empty-filter-date")).toHaveTextContent("opening_hours.today");
       fireEvent.click(screen.getByTestId("producers-empty-filter-date"));
       await flush();
       expect(producerCalls().at(-1)).not.toHaveProperty("available_on");

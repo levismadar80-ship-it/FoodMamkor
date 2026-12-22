@@ -50,7 +50,7 @@ vi.mock("next/navigation", () => ({
     },
   }),
 }));
-vi.mock("next-intl", () => ({
+vi.mock("next-intl", () => ({ useLocale: () => "he",
   useTranslations: (s) => Object.assign((k) => (s ? `${s}.${k}` : k), { has: () => false }),
 }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
