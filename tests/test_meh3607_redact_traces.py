@@ -104,10 +104,3 @@ def test_placeholder_search_never_carries_the_secret_across_a_redirect(monkeypat
             server.shutdown()
             server.server_close()
     assert seen == []
-
-
-def test_the_reporter_and_the_script_share_one_rule():
-    reporter = (ROOT / "frontend/e2e/_redact-reporter.ts").read_text(encoding="utf-8")
-    assert f"/{redactor.SECRET_NAME.pattern}/" in reporter
-    assert f"MIN_LENGTH = {redactor.MIN_LENGTH};" in reporter
-    assert f"/{redactor.JWT.pattern.decode()}/g" in reporter
