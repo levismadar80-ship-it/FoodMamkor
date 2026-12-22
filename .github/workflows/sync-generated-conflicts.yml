@@ -82,6 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.find.outputs.any == '1'
         with:
+          persist-credentials: true  # merge-staging.sh fetches staging and the PR branches
           ref: staging
           fetch-depth: 0
           # Read-only GITHUB_TOKEN (contents: read) so merge-staging.sh can fetch;
