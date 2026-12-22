@@ -8726,7 +8726,7 @@
             },
             "day_of": {
               "title": "On pickup day",
-              "when": "A second reminder, only to a customer who has not answered the first"
+              "when": "For a pickup from 10:00 on: a second reminder, only to a customer who has not answered the first"
             },
             "ready": {
               "title": "The order is ready",

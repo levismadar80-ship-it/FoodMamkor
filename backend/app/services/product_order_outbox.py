@@ -89,6 +89,8 @@ DAY_BEFORE_MIN_NOTICE = timedelta(hours=26)
 DAY_OF_LEAD = timedelta(hours=3)
 DAY_OF_EARLIEST = time(8)
 DAY_OF_MIN_NOTICE = timedelta(hours=2)
+# A send held back by retries or a stopped worker is dropped this close to it.
+DAY_OF_LAST_CALL = timedelta(hours=1)
 MAX_ATTEMPTS = 5
 RETRY_BASE = timedelta(minutes=5)
 # A message more than this late (downtime, the flag turned on over a backlog)
@@ -329,7 +331,8 @@ def _day_of_at(order: ProductOrder) -> datetime | None:
 
 def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
     """She was asked on an earlier day, tapped neither button, and the pickup
-    is later today (a send held over Shabbat may come due after it)."""
+    is later today, with time left to act on it (a send held over Shabbat or by
+    retries may come due too late)."""
     start, today = as_utc(_starts(order)), now.astimezone(ISRAEL_TZ).date()
     asked = order.arrival_asked_at
     return (
@@ -339,7 +342,7 @@ def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
         and order.arrival_confirmed_at is None
         and order.arrival_cant_at is None
         and start.astimezone(ISRAEL_TZ).date() == today
-        and start > now
+        and start - now >= DAY_OF_LAST_CALL
     )
 
 

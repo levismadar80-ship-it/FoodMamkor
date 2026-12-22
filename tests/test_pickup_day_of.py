@@ -126,9 +126,10 @@ def test_nobody_else_gets_it(db, monkeypatch, over):
     assert wire.wa == []
 
 
-def test_not_after_the_window_opened(db, monkeypatch):
+@pytest.mark.parametrize("now", [(13, 1), (14, 1)])
+def test_a_late_send_is_dropped(db, monkeypatch, now):
     wire = Wire(monkeypatch)
-    assert _dispatch(db, _order(db), _at(14, 1))[:2] == ("skipped", "not_relevant")
+    assert _dispatch(db, _order(db), _at(*now))[:2] == ("skipped", "not_relevant")
     assert wire.wa == []
 
 
