@@ -286,6 +286,14 @@ status = "active"
 set_in = []
 purpose = "Injected by the Actions runner; distinguishes read-only dispatch from scheduled stale PR maintenance."
 
+[vars.GITHUB_EVENT_PATH]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; the event file staging_health.py reads the merge-queue draft's PR from."
+
 [vars.GITHUB_REF]
 owner = "platform"
 integration = "github"
