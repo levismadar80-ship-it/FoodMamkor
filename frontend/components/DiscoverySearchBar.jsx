@@ -23,24 +23,33 @@ import Pressable from "@/components/ui/Pressable";
  * doubled to 72px and pushed the filter 4px off a 375px screen. The city
  * part leaves 104px for the other two: the filter (44) and an icon-only
  * search (60).
+ *
+ * MEH-4778: words that have no room are left out whole, never cut to «ח…».
+ * The search part measures itself (a container query): under 4.8rem (the
+ * longest word, «בקבוצות», plus the magnifier) it shows the magnifier alone and
+ * the words stay in its aria-label. That is a 320px screen, large text, or a
+ * long city name. The rem follows the text size. A long city name itself takes
+ * a second line.
  */
 const COMPACT_SEARCH_CLASS =
-  "min-w-0 items-center justify-between gap-[8px] min-h-11 rounded-full " +
-  "ps-[16px] pe-[12px] focus-ring text-text";
+  "min-w-0 items-center justify-between gap-[6px] min-h-11 rounded-full " +
+  "ps-[12px] pe-[10px] focus-ring text-text [container:search-pill/inline-size]";
+const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4.8rem)]:hidden";
+const ICON_ALONE = "[@container_search-pill_(max-width:4.8rem)]:mx-auto";
 
 /**
  * @param {{
  *   className?: string, showLocation?: boolean, locationTestId: string,
  *   locationLabel?: string | null, locationAriaName: string, onLocation: () => void,
  *   searchTestId: string, searchLabel: string, searchAriaLabel?: string,
- *   searchContext?: string, onSearch: (target: HTMLElement) => void,
+ *   searchContext?: string, searchLabelWraps?: boolean, onSearch: (target: HTMLElement) => void,
  *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
  *   searchDisabled?: boolean,
  * }} props
  */
 export default function DiscoverySearchBar({
   className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
-  searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
+  searchTestId, searchLabel, searchAriaLabel, searchContext, searchLabelWraps = false, onSearch,
   toolbar, reserveFilter = false, filterTestId, searchDisabled = false,
 }) {
   const t = useTranslations();
@@ -57,7 +66,7 @@ export default function DiscoverySearchBar({
           onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onLocation(); }}
           className="focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
-          <span className="min-w-0 truncate">{place}</span>
+          <span className="min-w-0 text-start leading-tight line-clamp-2">{place}</span>
         </Pressable>
       )}
       <Pressable
@@ -70,21 +79,22 @@ export default function DiscoverySearchBar({
         // a tap then would do nothing, so it stays disabled until hydration.
         disabled={searchDisabled}
       >
-        <SearchPillContent label={searchLabel} quiet context={searchContext} />
+        <SearchPillContent label={searchLabel} quiet context={searchContext} wraps={searchLabelWraps} />
       </Pressable>
       <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId} />
     </div>
   );
 }
 
-/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string }} props */
-export function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "" }) {
+/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string, wraps?: boolean }} props */
+export function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "", wraps = false }) {
   if (quiet) return <>
-    <span className="min-w-0 text-start leading-tight">
-      <span className="block truncate text-base font-medium">{label}</span>
+    <span className={`min-w-0 text-start leading-tight ${WORDS_IF_ROOM}`}>
+      {/* «חיפוש בקבוצות» takes two lines; a typed query stays on one. */}
+      <span className={wraps ? "text-sm leading-tight font-medium line-clamp-2" : "block truncate text-base font-medium"}>{label}</span>
       {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
     </span>
-    <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
+    <MagnifyingGlass size={20} className={`shrink-0 text-primary ${ICON_ALONE}`} aria-hidden="true" />
   </>;
   const icon = (
     <span

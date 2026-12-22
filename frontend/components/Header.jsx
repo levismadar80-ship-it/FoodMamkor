@@ -209,6 +209,7 @@ export default function Header() {
   // name, which always contains what it shows (WCAG 2.5.3, review 15/12).
   // A scoped page (group buys, bags) keeps its scope in a short form that fits
   // the 375px pill: «חיפוש בקבוצות רכישה» was cut to «חיפוש בקבוצות ר…» (15/12).
+  // It takes two lines (MEH-4778: on one line it was cut as well).
   const shortScopeLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey.replace("_label", "_short")}`) : null;
   const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : shortScopeLabel ?? searchLabel ?? t("nav.search_label"));
   // The desktop field has room for the full words, so it never takes the
@@ -596,6 +597,7 @@ export default function Header() {
                 searchLabel={visibleSearchLabel ?? t("nav.search_label")}
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope}
+                searchLabelWraps={Boolean(shortScopeLabel)}
                 onSearch={(target) => openSearch(target)}
                 toolbar={mobileToolbar} reserveFilter={reserveFilter} />
             )}

@@ -139,7 +139,7 @@ export default function ProducerRecipesPage() {
             >
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0">
-                  <h2 className="font-semibold text-text truncate">
+                  <h2 className="font-semibold text-text break-words">
                     {r.title}
                   </h2>
                   {r.description && (
