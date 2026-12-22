@@ -76,6 +76,7 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
   // link): drop it, the screen starts where its own logic says. After a tick,
   // so Next has put its own state on the entry first and keeps it.
   useEffect(() => {
+    page.current = window.location.pathname;
     const timer = setTimeout(() => {
       const url = new URL(window.location.href);
       const value = url.searchParams.get(key);
@@ -113,7 +114,14 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
   useEffect(() => {
     const onPop = () => {
       const list = entries.current;
-      if (!list.length) return;
+      if (!list.length) {
+        // After a reload in the middle, the steps made before it are still in
+        // the history but not on the screen: step over them, so the press
+        // is not spent on an address nothing on the screen follows.
+        const leftover = window.location.pathname === page.current && new URL(window.location.href).searchParams.has(key);
+        if (leftover) window.history.back();
+        return;
+      }
       if (ownPops.current > 0) {
         ownPops.current -= 1;
         if (ownPops.current === 0 && waiting.current !== null) {
@@ -125,6 +133,9 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
       }
       if (window.location.pathname !== page.current) return;
       const value = new URL(window.location.href).searchParams.get(key) ?? list[0];
+      // The same step's entry: a dialog over it was closed by this press
+      // (lib/use-back-closes.js), or a #section link was undone.
+      if (list[at.current] === value) return;
       if (list[at.current - 1] === value) at.current -= 1;
       else if (list[at.current + 1] === value) at.current += 1;
       if (isLockedRef.current(stepRef.current)) {

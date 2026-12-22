@@ -112,6 +112,10 @@ export default function PresenceCheck() {
     answeredStep.current = null;
   }, [step]);
 
+  // The phone's Back after «restart» returns to the result: the one that was
+  // there, not a score for the answers restart has just cleared.
+  const [finished, setFinished] = useState(/** @type {Record<string, string>} */ ({}));
+
   /** @param {string} questionId @param {string} answerId */
   const answer = (questionId, answerId) => {
     // A second tap before the re-render would answer the same step twice
@@ -122,6 +126,7 @@ export default function PresenceCheck() {
     setAnswers(next);
     const nextStep = step + 1;
     if (nextStep === QUESTIONS.length) {
+      setFinished(next);
       const { score, band } = scorePresence(next);
       trackEvent("presence_check_completed", { score, band });
     }
@@ -143,6 +148,6 @@ export default function PresenceCheck() {
   };
 
   if (step === INTRO) return <Intro onStart={() => goTo(0)} />;
-  if (step >= QUESTIONS.length) return <PresenceResult answers={answers} onRestart={restart} />;
+  if (step >= QUESTIONS.length) return <PresenceResult answers={finished} onRestart={restart} />;
   return <Question key={step} index={step} answers={answers} onAnswer={answer} onBack={() => goTo(step - 1)} />;
 }

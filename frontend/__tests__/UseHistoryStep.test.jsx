@@ -164,4 +164,32 @@ describe("useHistoryStep: the phone's Back walks the steps", () => {
     expect(query()).toBe("3");
     await phoneBack("2");
   });
+
+  it("loaded again on a later step: one Back goes past the steps made before the reload", async () => {
+    window.history.replaceState(null, "", "/he/join");
+    window.history.pushState(null, "", "/he/register/producer");
+    const { unmount } = render(<Wizard />);
+    for (let i = 0; i < 3; i += 1) fireEvent.click(screen.getByText("next"));
+    unmount();
+    render(<Wizard />);
+    await waitFor(() => expect(query()).toBeNull());
+    window.history.back();
+    // The page's first entry has no key; the entries between are stepped over.
+    await waitFor(() => expect(query()).toBeNull());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(window.location.pathname + window.location.search).toBe("/he/register/producer");
+    expect(shown()).toBe("1");
+  });
+
+  it("a pop that stays on the same step (a dialog closed by Back) leaves the step and its error alone", async () => {
+    window.history.replaceState(null, "", "/he/register/producer");
+    const onPop = vi.fn();
+    render(<Wizard onPop={onPop} />);
+    fireEvent.click(screen.getByText("next"));
+    window.history.pushState(null, "", window.location.href);
+    window.history.back();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(shown()).toBe("2");
+    expect(onPop).not.toHaveBeenCalled();
+  });
 });
