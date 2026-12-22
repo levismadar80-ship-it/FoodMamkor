@@ -147,19 +147,19 @@ function favHeart(page: Page) {
 
 /**
  * MEH-4711: the detail heart, once a tap on it can save. The heart is server
- * HTML, so a tap before React owns it does nothing, and a tap before the
- * session is known opens the sign-in modal; both sent no POST (WebKit, run
- * 51142917784, 22/12). The page reads the favourites only for a known
- * session, so that read marks the second moment.
+ * HTML, so a tap before React owns it does nothing, and a tap before the page
+ * knows who is signed in opens the sign-in modal; both sent no POST (WebKit,
+ * run 51142917784, 22/12). The account button carrying her name is drawn from
+ * the same `user` the heart reads (on a phone it is in the page and hidden by
+ * CSS, so this waits for it to exist, not to show). The favourites request is not that signal:
+ * auth-context sends it before `user` is set.
  */
-async function heartCanSave(heart: Locator, store: FavStore) {
+async function heartCanSave(page: Page, heart: Locator) {
   await hydrated(heart, "the business page's heart");
-  await expect
-    .poll(() => store.calls.some((c) => c.method === "GET"), {
-      message: "the page never read the signed-in visitor's favourites",
-      timeout: 15_000,
-    })
-    .toBe(true);
+  await expect(
+    page.locator('button[aria-label="תפריט — יעל"]').first(),
+    "the page never learned who is signed in",
+  ).toBeAttached();
 }
 
 type FavCall = { method: string; id: string | null };
@@ -318,7 +318,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
-    await heartCanSave(heart, store);
+    await heartCanSave(page, heart);
 
     // Wait for the ROUND-TRIP, not the paint. FavoriteButton.jsx:113-117 flips
     // local state and the shared cache BEFORE the request and reverts on
@@ -374,7 +374,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
-    await heartCanSave(heart, store);
+    await heartCanSave(page, heart);
 
     await Promise.all([
       page.waitForResponse(

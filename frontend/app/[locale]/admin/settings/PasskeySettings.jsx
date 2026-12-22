@@ -100,9 +100,12 @@ function PasskeyRow({ row, onRemove, busy }) {
  * them down (0.53 layout shift, staging 18/12). The words are the card's own;
  * the bars take the place of the empty line, the name field, the password
  * field with its hint, and the button: an account with no passkey yet.
+ * An account that has one gets a taller card and a site with passkeys off a
+ * shorter one, so there the cards below still move, by the difference only.
  */
 function PasskeyCardLoading() {
   const t = useTranslations("admin.passkeys");
+  const tCommon = useTranslations("admin.common");
   return (
     <section
       className="bg-surface border border-border rounded-md p-5 space-y-4"
@@ -111,6 +114,7 @@ function PasskeyCardLoading() {
     >
       <h2 className="font-semibold">{t("title")}</h2>
       <p className="text-sm text-fg-muted">{t("subtitle")}</p>
+      <p className="sr-only">{tCommon("loading")}</p>
       <SkeletonBlock className="block h-5 w-40 rounded-md" />
       <div className="grid gap-3 sm:max-w-md">
         <SkeletonBlock className="block h-[72px] rounded-md" />
