@@ -62,7 +62,7 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 
 | Secret | Used for | Rotated |
 |---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`) | 2026-10-26 |
+| `CLAUDE_CODE_OAUTH_TOKEN` | `Visual review` on screen PRs (`pr-screenshots.yml`) and the CI adversarial reviewer (`claude-review.yml`, off until MEH-569). Runs on Smadar's Claude account (Sapir, 2026-12-22), so each run uses that account's quota: when it is used up, `Visual review` fails with "usage limit" and the merge queue holds every screen PR | 2026-12-22 |
 | `RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN` | `deploy.yml` redeploys | 2026-10-24 |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | E2E against protected staging; `deploy.yml` "Probe staging" API contract probe (MEH-2404) | — |
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |
@@ -298,7 +298,7 @@ When an item is renewed, change its date here in a docs-only PR.
 | Domain `mehamakor.com` | 2027-05-05 (Galcomm panel, 20/11/2026) | Sapir (Galcomm account) | Not in this register until 20/11/2026 (MEH-3492). Nameservers are Vercel's; it was a lame delegation with no zone in our team, a takeover gap, until it was added to project `food-mamkor` as a 308 redirect to `mehamakor.co.il` (apex + `www`). Auto-renew not configured. Transfer lock is on |
 | Domain `mehamakor.online` | 2027-04-08 (RDAP, registrar Galcomm / Communigal) | Sapir (Galcomm account) | **Renew once**, before 2027-04-08, then turn auto-renew off so it lapses about April 2028 (decided 20/11/2026, MEH-3490). It only 308-redirects to `mehamakor.co.il`; its email DNS is locked (SPF `-all`, null MX, DMARC `p=reject`). Transfer lock is on (Galcomm panel, 20/11/2026); auto-renew is not configured |
 | Classic token `git-bash` (§3) | 2027-05-02 | Sapir | GitHub → Settings → Developer settings → Tokens → Regenerate |
-| `CLAUDE_CODE_OAUTH_TOKEN` (§4, rotated 2026-10-26) | unknown | Sapir | `claude setup-token`, then replace the Actions secret |
+| `CLAUDE_CODE_OAUTH_TOKEN` (§4, Smadar's Claude account, replaced 2026-12-22) | 2027-12-22 (a `setup-token` token lasts one year; the exact day was not read) | Sapir | `claude setup-token`, then replace the Actions secret |
 | `frontend/public/.well-known/security.txt` `Expires` (MEH-3303) | 2027-10-31 | Claude | Set a new `Expires` less than a year ahead (RFC 9116); the test in `SecurityTxt.test.js` fails once it lapses |
 | עוסק פטור yearly ceiling (admin billing screen, pricing calculator; MEH-3739) | 2027-01-01 | Claude | Each January, once the Tax Authority's VAT amounts table shows the new year, update the amount and the year in `backend/app/pricing.py` (`EXEMPT_DEALER_CEILING_*`) and `frontend/lib/pricing-calculator.js` (`EXEMPT_DEALER_CEILING_*`) together (`PricingCeilingSync.test.js` fails when they differ), then move this date a year on. Until then the copy names the year it is for |
 | `WHATSAPP_ACCESS_TOKEN` (Railway, production + staging; MEH-4132) | unknown — a System User token does not expire; a user token lasts 60 days. Staging's expired on 01/12/2026 | Sapir (Meta Business Settings → System users) | Generate a new token, replace it in Railway. `/api/health/whatsapp` (uptime, every 30 min) answers `token_invalid` the hour it dies |
