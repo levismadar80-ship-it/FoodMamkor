@@ -253,6 +253,17 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
+def _listing_cache_off():
+    """MEH-3625: a kept GET /producers page would outlive the test's rows
+    (_clean_tables truncates in raw SQL). A test of the cache turns it on."""
+    from app.services import listing_cache
+
+    listing_cache.set_enabled(False)
+    yield
+    listing_cache.set_enabled(False)
+
+
+@pytest.fixture(autouse=True)
 def _mcp_fields_documented(monkeypatch):
     """08/12 (MEH-2109): every field an MCP tool returns, in any test, has a
     line in services/mcp_output_docs.py. An assistant read a field by its name

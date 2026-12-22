@@ -25,7 +25,8 @@ import structlog
 from sqlalchemy import and_, case, cast, ColumnElement, false, func, or_, select
 from sqlalchemy import String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONPATH
-from sqlalchemy.orm import joinedload, Query, selectinload, Session
+from sqlalchemy.orm import joinedload, lazyload, load_only
+from sqlalchemy.orm import Query, selectinload, Session
 
 from app.models import (
     Category,
@@ -297,6 +298,31 @@ def diet_axis_condition(key: str) -> ColumnElement[bool]:
     return cond
 
 
+def _card_products() -> Any:
+    """MEH-3625: a list card's products: the columns attach_badge_fields reads.
+
+    Product.option_links, .variants and .source_producer are lazy="selectin"
+    for the business page. A card shows none of them, yet each list request ran
+    their IN queries over every product of every business on the page. Anything
+    left out here still loads on first use, so a new reader gets a right (slow)
+    answer; tests/test_meh3625_producers_list_peak.py holds the query count.
+    """
+    return selectinload(Producer.products).options(
+        load_only(
+            Product.name,
+            Product.is_gluten_free,
+            Product.is_vegan,
+            Product.is_vegetarian,
+            Product.is_lactose_free,
+            Product.is_no_added_sugar,
+            Product.is_low_carb,
+        ),
+        lazyload(Product.option_links),
+        lazyload(Product.variants),
+        lazyload(Product.source_producer),
+    )
+
+
 def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 added near_city
     db: Session,
     *,
@@ -362,7 +388,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
             .options(
                 joinedload(Producer.categories),
                 # MEH-18 — batch-load the two collections the badge system counts.
-                selectinload(Producer.products),
+                _card_products(),
                 selectinload(Producer.delivery_areas),
                 # MEH-1402 — serialize locations[] on ProducerListOut w/o N+1.
                 selectinload(Producer.locations),
@@ -486,7 +512,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
         db.query(*select_entities)
         .options(
             joinedload(Producer.categories),
-            selectinload(Producer.products),
+            _card_products(),
             selectinload(Producer.delivery_areas),
             # MEH-1402 — locations[] on ProducerListOut (LIST/DETAIL shape parity).
             selectinload(Producer.locations),

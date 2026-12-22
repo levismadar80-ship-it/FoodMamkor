@@ -31,6 +31,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.services import listing_cache  # MEH-3625
 from app.services.ops_alert import report_ops_alert
 from app.services.outbound_guard import is_production
 
@@ -152,6 +153,7 @@ _sender = _Sender()
 
 def request_refresh() -> None:
     """Schedule one refresh call; no-op without a secret (local, tests)."""
+    listing_cache.clear()  # MEH-3625: our own copy first, secret or not
     if not _secret():
         return
     _sender.request()
@@ -210,3 +212,5 @@ def install() -> None:
         event.listen(Session, "after_rollback", _after_rollback)
         event.listen(Session, "after_bulk_update", _after_bulk)
         event.listen(Session, "after_bulk_delete", _after_bulk)
+    # MEH-3625: the kept list pages are safe only once a save drops them.
+    listing_cache.set_enabled(True)
