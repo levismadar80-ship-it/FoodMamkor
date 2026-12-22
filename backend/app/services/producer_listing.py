@@ -1334,8 +1334,7 @@ def _finalize_results(
     MEH-1829 the non-geo `sort=distance` path, which has the same two-entity
     shape. Unlike geo mode the distance there CAN be NULL (a coordinate-less
     producer is sorted last, not filtered out), hence the None guard on the
-    round(). (This parameter was `geo_search` before MEH-1829 — renamed
-    because the branch is about the row shape, not about geo mode.)
+    round().
     """
     if limit == 0:  # MEH-4239: a caller that asks only for the total
         return []
