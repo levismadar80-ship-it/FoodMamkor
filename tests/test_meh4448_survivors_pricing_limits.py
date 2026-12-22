@@ -14,7 +14,6 @@ from app import pricing
 from app.limits import cap_list
 from app.pricing import (
     booking_fee_agorot,
-    current_price_list,
     subscriber_bag_fee_agorot,
     subscriber_booking_fee_agorot,
 )
@@ -22,7 +21,7 @@ from app.pricing import (
 # A price list that is NOT the current one: every rate differs, so a function
 # that ignores the list it was given (`price_list and current_price_list()`)
 # answers with the current rates and the test sees it.
-_CUR = current_price_list()
+_CUR = pricing.PRICE_LISTS[1]
 _OTHER = replace(
     _CUR,
     version=_CUR.version + 1000,

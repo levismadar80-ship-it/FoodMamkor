@@ -13,13 +13,13 @@ import pytest
 
 from app import pricing
 from app.models.billing import BillableEvent
-from app.pricing import PRICE_LISTS, current_price_list
+from app.pricing import PRICE_LISTS
 from app.services import billing_summary
 from app.services.billing_summary import Month
 from app.utils.clock import ISRAEL_TZ
 from conftest import make_producer
 
-THRESHOLD = current_price_list().threshold_paid_bookings_agorot
+THRESHOLD = PRICE_LISTS[1].threshold_paid_bookings_agorot
 NOV = Month(2026, 11)
 
 
@@ -175,7 +175,7 @@ def test_the_subscriber_fee_uses_the_list_each_row_was_recorded_under(db, monkey
     # argument). With None the fee comes from pricing's own current list; here
     # the rows carry another list (MEH-3180), so the two give different fees.
     # Its far date keeps it out of price_list_on() for the month itself.
-    cur = current_price_list()
+    cur = PRICE_LISTS[1]
     other = replace(
         cur,
         version=cur.version + 1000,
