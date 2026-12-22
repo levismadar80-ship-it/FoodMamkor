@@ -18,8 +18,8 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
-import OfferScopedSearch from "@/components/OfferScopedSearch";
-import { groupBuySearchFields, offersMatching } from "@/lib/offer-search";
+import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
+import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import FilterSheet from "@/components/FilterSheet";
 import FilterSheetSection from "@/components/FilterSheetSection";
@@ -242,18 +242,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // paint (staging, iPhone, 25/11).
   const savedCity = useUserCityInRender();
   const [statusFilter, setStatusFilter] = useState("open");
-  const [searchQuery, setSearchQuery] = useState("");
-  const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
-    route: "/group-buys",
-    searchLabel: tSearch("groups_label"),
-    scopedSearch: ({ close, searchSite }) => <OfferScopedSearch initialQuery={searchQuery}
-      label={tSearch("groups_label")} placeholder={tSearch("groups_placeholder")}
-      searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
-    scopeLabel: city || undefined,
-    locationLabel: city || null, onLocation: () => setLocationOpen(true),
-    filterLabel: tFilters("button"),
-    count: Number(statusFilter !== "open"),
-  });
+  const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch("/group-buys");
   const statusKeys = useMemo(() => ({ [statusFilter]: true }), [statusFilter]);
   // MEH-3128: rows per status tab for this city — a tab with 0 is not drawn.
   // null = unknown (loading or failed) → every tab, as before.
@@ -317,7 +306,15 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const loading = list.data === undefined && (!list.error || list.isValidating);
   const load = () => list.mutate();
   // After `items`: the scoped search filters the rows this read returned.
-  const searchResults = useMemo(() => offersMatching(items, searchQuery, groupBuySearchFields), [items, searchQuery]);
+  const searchResults = useMemo(() => searchRows(items), [items, searchRows]);
+  const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
+    route: "/group-buys",
+    ...searchPanelFor(loading || error || items.length > 0),
+    scopeLabel: city || undefined,
+    locationLabel: city || null, onLocation: () => setLocationOpen(true),
+    filterLabel: tFilters("button"),
+    count: Number(statusFilter !== "open"),
+  });
 
   return (
     <div>
@@ -415,9 +412,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             <HubAlertHint kind="group_buys" className="-mt-6 pb-12" />
           </div>
         ) : searchResults.length === 0 ? (
-          <div className="py-8 text-sm text-fg-muted" role="status" data-testid="group-buys-search-empty">
-            {tSearch("no_match", { query: searchQuery })}
-          </div>
+          <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {searchResults.map((gb) => (

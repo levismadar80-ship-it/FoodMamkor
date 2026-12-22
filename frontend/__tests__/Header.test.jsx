@@ -360,10 +360,15 @@ describe("Header", () => {
     // Sapir 15/12: a phone-only label change shortened the desktop field to
     // «חיפוש». Each width owns its label: the phone pill is short, the
     // desktop field keeps the full words.
-    it.each(["/producers", "/map", "/events"])("desktop search keeps the full words on %s; the phone pill stays short", (path) => {
+    it.each([
+      ["/producers", "חיפוש בתי עסק וערים"],
+      ["/map", "חיפוש בתי עסק וערים"],
+      // Sapir 22/12: a page with its own search says what it searches.
+      ["/events", "search.offer_scope.events_label"],
+    ])("desktop search keeps the full words on %s; the phone pill stays short", (path, words) => {
       pathnameRef.current = path;
       render(<Header />);
-      expect(screen.getByTestId("header-search")).toHaveTextContent("חיפוש בתי עסק וערים");
+      expect(screen.getByTestId("header-search")).toHaveTextContent(words);
       expect(screen.getByTestId("header-search-mobile")).toHaveTextContent(/^חיפוש$/);
     });
 

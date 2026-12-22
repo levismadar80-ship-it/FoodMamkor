@@ -437,6 +437,7 @@ export const CORE_SUBTREES = {
     // few labels available without shipping the whole home catalog to map.
     "producers.day_choose_city", "producers.day_chip_idle", "producers.days_chip_more",
     "producers.day_chip_clear_aria", "producers.day_panel_hint", "producers.day_option_aria",
+    "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
   join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],

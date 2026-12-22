@@ -122,7 +122,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         </Pressable>}
         {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
-        {!businessMode && <EnSearchNotice className="mt-3 px-2 text-fg-muted" />}
+        {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mt-3 px-2 text-fg-muted" />}
       </div>
     </div>,
     document.body
