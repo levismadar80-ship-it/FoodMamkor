@@ -1,7 +1,7 @@
 """producers.order_lead_days: how many days ahead customers order
 
 Revision ID: a7c3e9d1f5b8
-Revises: e842bbe84449
+Revises: d4b7e1c93a58
 Create Date: 2026-12-22 12:00:00.000000+00:00
 
 MEH-4145 (Sapir approved the task and its decisions, 22/12/2026):
@@ -21,7 +21,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "a7c3e9d1f5b8"
-down_revision: Union[str, None] = "e842bbe84449"
+down_revision: Union[str, None] = "d4b7e1c93a58"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
