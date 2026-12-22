@@ -101,4 +101,4 @@ def test_the_agent_tool_takes_it_too(db):
     _shop(db, "חינם", (HAIFA, {"delivery_fee": 0}))
     _shop(db, "בתשלום", (HAIFA, {"delivery_fee": 40}))
     found = mcp_search(db, {"free_delivery": True, "city": HAIFA})
-    assert [row["name"] for row in found["businesses"]] == ["חינם"]
+    assert [row["name"] for row in found["results"]] == ["חינם"]
