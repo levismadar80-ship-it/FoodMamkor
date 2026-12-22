@@ -390,7 +390,8 @@ describe("BottomNav", () => {
     const nav = screen.getByTestId("bottom-nav");
     const indicator = nav.querySelector("[data-bottom-nav-indicator]");
     expect(nav.querySelectorAll("[data-bottom-nav-indicator]")).toHaveLength(1);
-    expect(indicator).toHaveClass("motion-safe:transition-[inset-inline-start]");
+    expect(indicator).toHaveClass("motion-safe:transition-transform");
+    expect(indicator.style.insetInlineStart).toBe("");
     expect(indicator).toHaveAttribute("data-selected-index", "1");
     expect(icon.getAttribute("class")).not.toMatch(/animate|scale|transform/);
     pathnameRef.current = "/";

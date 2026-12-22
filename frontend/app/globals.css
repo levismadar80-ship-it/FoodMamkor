@@ -1647,13 +1647,25 @@ body:has([aria-modal="true"]:not(
   outline-color: #fff;
 }
 
-/* Home's mobile brand lives on the photo. Reserve no flow space for the sticky
-   header in either state; the inner bar keeps its measured height and overlays
-   the page when needed. No background/height transition on the sticky element. */
+/* Home's mobile brand lives on the photo. The sticky header keeps its flow
+   height on every route, so #main-content starts at the same y on / and on
+   every other page: a client navigation to or from home never moves it (it
+   moved 61px when the route committed, a layout shift Chrome counts once the
+   commit lands 500 ms after the tap; e2e/flows/74-home-nav-no-shift.spec.ts).
+   Home pulls its first block up under the transparent band instead, so the
+   photo still starts at the top of the screen and the page is as tall as
+   before. The inner bar keeps its own background and overlays the page when
+   needed. No background/height transition on the sticky element. */
 @media (width < 768px) {
   [data-home-search-header] {
-    height: 0;
-    overflow: visible;
+    background: transparent;
+  }
+  /* The first drawn child: the page puts <script> tags first, and a page
+     kept alive for Back sits in main hidden by display none. Needs :has()
+     and :nth-child(of S): Safari 15.4, Chrome 111, Firefox 121. */
+  body:has([data-home-search-header]) #main-content
+    > :nth-child(1 of :not(script, template, style, [hidden], [style*="display: none"])) {
+    margin-top: calc(-1 * var(--chrome-top));
   }
   [data-home-search-header] > [data-chrome-track] {
     background: theme("colors.background");

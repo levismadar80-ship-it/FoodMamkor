@@ -133,6 +133,18 @@ pattern, so it covers one state of a page (for example home with `?city=`) and n
 removes its row, and a new shift gets a fix, not a row. The guard's own
 self-test is `flows/00-load-guard-selftest.spec.ts`.
 
+### Client navigation does not move the page — `flows/74-home-nav-no-shift.spec.ts` (MEH-3080)
+
+The load guard reads shifts during a page load; a shift when a client
+navigation commits is outside it. Spec 74 (phone, Chromium) checks that
+`#main-content` starts at the same y on home and every discovery page, then
+taps from one to another with the next route's payload held 900 ms (so the
+commit lands past Chrome's 500 ms input window) and requires every frame to
+keep `#main-content` in place, no layout shift from it or the bottom bar, the
+home photo at y0, and the bar's highlight under the current tab (RTL and
+`/en`). The rule for code: anything in the layout (header, bottom bar) keeps
+its flow height on every route, and an animated move uses `transform`.
+
 ### Empty held space — `flows/72-no-empty-hold.spec.ts` (MEH-3847)
 
 A `min-height` reserve (the usual cure for layout shift) must end where its
