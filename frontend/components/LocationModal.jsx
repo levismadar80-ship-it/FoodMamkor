@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { canLocate, locateCity } from "@/lib/locate-city";
+import { useMediaQuery } from "@/lib/use-client-store";
 import { readUserCity, useUserCity } from "@/lib/use-user-city";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -24,6 +25,12 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // with a path forward (pick a city) instead of a browser dead-end dialog.
   const [geoError, setGeoError] = useState("");
   const { setCity: saveCity } = useUserCity();
+  // MEH-3080 (Sapir 22/12): below this width the page's own row shows «משלוח»
+  // and «איסוף עצמי» right behind the dialog, so asking again here is a
+  // duplicate. From it up the dialog is the only place that asks.
+  const rowAsks = useMediaQuery(`(max-width: ${fulfillmentFrom - 1}px)`) === true;
+  const howControl = rowAsks ? null : fulfillmentControl;
+  const typedKnown = useRef(true);
   const homeGeoRequest = useRef(/** @type {AbortController | null} */ (null));
   const overlayRef = useRef(null);
   // MEH-2039: the trap needs the PANEL, not the overlay — the overlay is
@@ -113,19 +120,15 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
 
   if (!open) return null;
 
-  // MEH-3080 (Sapir 22/12): below this width the page's own row shows «משלוח»
-  // and «איסוף עצמי» right behind the dialog, so asking again here is a
-  // duplicate. From it up the dialog is the only place that asks.
-  const howControl = window.matchMedia?.(`(max-width: ${fulfillmentFrom - 1}px)`)?.matches ? null : fulfillmentControl;
-
-  const handleCityPick = (city) => {
+  const handleCityPick = (city, known = true) => {
     homeGeoRequest.current?.abort();
     onSelectCity(city);
     // MEH-3080: this dialog is where a visitor says where she is, so it
     // remembers the answer itself. While each page had to do it, events, group
     // buys and rescue did not, and asked again. A page that already saved is
-    // skipped: a second write would send a second profile update.
-    if (readUserCity() !== city) saveCity(city);
+    // skipped: a second write would send a second profile update. Typed text
+    // that is no city filters the page as before and is not remembered.
+    if (known && readUserCity() !== city) saveCity(city);
     onClose();
   };
 
@@ -137,7 +140,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // tick, so the searchValue state is not yet updated.
   const handleSearchSubmit = (submitted) => {
     const city = (typeof submitted === "string" ? submitted : searchValue ?? currentCity).trim();
-    if (city) handleCityPick(city);
+    if (city) handleCityPick(city, typedKnown.current);
   };
 
   // MEH-1192: inline failure instead of a native alert / silent "מיקום נוכחי"
@@ -276,7 +279,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           label={t("search_label")}
           value={searchValue ?? currentCity}
           inlineSuggestions={Boolean(howControl)}
-          onChange={(v) => {
+          onChange={(v, meta) => {
+            typedKnown.current = meta?.known ?? true;
             setSearchValue(v);
             if (geoError) setGeoError("");
           }}

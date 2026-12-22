@@ -15,6 +15,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
 import LocationModal from "@/components/LocationModal";
+import RescueList from "@/components/rescue/RescueList";
 import DeliveryChecker from "@/components/DeliveryChecker";
 import PersonalMatchSheet from "@/components/PersonalMatchSheet";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
@@ -55,10 +56,30 @@ describe("the location dialog remembers the city itself", () => {
     expect(saves).toHaveBeenCalledTimes(1);
   });
 
+  it.each([["זזזז", null], ["חיפה", "חיפה"]])("typed «%s» and Enter: the page gets it, saved city is %s", async (typed, saved) => {
+    const onSelectCity = vi.fn();
+    show(<LocationModal open onClose={() => {}} onSelectCity={onSelectCity} />);
+    await type(typed);
+    await enter();
+    expect(onSelectCity).toHaveBeenCalledWith(typed);
+    expect(readUserCity()).toBe(saved);
+  });
+
   it("closing without a pick saves nothing", () => {
     show(<LocationModal open onClose={() => {}} onSelectCity={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: he.modals.location.skip }));
     expect(readUserCity()).toBeNull();
+  });
+});
+
+describe("rescue offers the saved city", () => {
+  it("in its city field, never filled in", async () => {
+    renderHook(() => useUserCity()).result.current.setCity("חיפה");
+    show(<RescueList />);
+    const input = document.getElementById("rescue-city");
+    expect(input).toHaveValue("");
+    await act(async () => { fireEvent.focus(input); });
+    expect(document.body.textContent).toContain("חיפה");
   });
 });
 
