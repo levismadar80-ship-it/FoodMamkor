@@ -681,6 +681,9 @@ export const SITE_CLAIMS = {
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
+  "about.img.duo_credit": { sha: "c8516b3ecda1", noClaim: "a photo credit; it says nothing about the site" },
+  "about.img.duo_front_alt": { sha: "e4fe69886198", noClaim: "describes a photo" },
+  "about.img.duo_rear_alt": { sha: "0dcadc48d135", noClaim: "describes a photo" },
   "home.hero.search_area_label": { sha: "cd547ee1df4d", noClaim: "the name of the search landmark" },
   "home.hero.subtitle": {
     sha: "bbb44b0edaf9",
