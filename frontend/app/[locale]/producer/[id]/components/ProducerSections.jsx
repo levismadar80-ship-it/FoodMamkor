@@ -160,8 +160,8 @@ function ProductDietPills({ product, t }) {
 }
 
 /**
- * The middle of the main column. MEH-2592 reorders the sections so everything
- * about this business comes first: about → owner → products → recipes →
+ * The middle of the main column. MEH-2592 set the order; since 22/12 (Sapir)
+ * the products lead: updates → products → about → owner → recipes →
  * events + experiences → group buys (ProducerActivities) → reviews →
  * delivery → «שעות» (MEH-2803) → location (city + MiniMap) → fine print (disclaimer, report, last-updated). The similar /
  * nearby rows moved out to <OtherBusinesses>, which ProducerDetail renders
@@ -441,30 +441,6 @@ export default function ProducerSections({
 
   return (
     <>
-      {/* Description — MEH-788: scroll-reveal. */}
-      {producer.description && (
-        // MEH-1306: stable id (deep-link target of the edit tab's view-link)
-        // + scroll-mt clearing the sticky header/tab bar (the #reviews idiom).
-        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
-          <div className="flex items-center gap-2 mb-3">
-            <SectionHeading size="content">{t("producer.detail.sections.about")}</SectionHeading>
-            <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
-          </div>
-          <p className="text-text/85 leading-relaxed whitespace-pre-line">
-            {producer.description}
-          </p>
-          {/* MEH-2592: «מאחורי העסק» lives inside «אודות» — who the business
-              is and who is behind it, read as one story. */}
-          <OwnerCard producer={producer} nested />
-        </FadeInSection>
-      )}
-
-      {/* MEH-2592: with a description the owner card is nested inside
-          «אודות» above; without one there is no «אודות» to sit in, so it keeps
-          its own section here, in the same place. Self-gates: null only when
-          there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
-      {!producer.description && <OwnerCard producer={producer} />}
-
       {/* MEH-4569: «עדכונים מבית העסק» — the newest update above the products,
           older ones folded. Self-gates: nothing when there are none. */}
       <ProducerPosts posts={producer.posts} />
@@ -794,6 +770,32 @@ export default function ProducerSections({
           )}
         </section>
       )}
+
+      {/* Description — MEH-788: scroll-reveal. Sapir 22/12: «אודות» comes
+          after «מוצרים», as on Wolt / Etsy shop pages; a business with no
+          products still opens with it. */}
+      {producer.description && (
+        // MEH-1306: stable id (deep-link target of the edit tab's view-link)
+        // + scroll-mt clearing the sticky header/tab bar (the #reviews idiom).
+        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
+          <div className="flex items-center gap-2 mb-3">
+            <SectionHeading size="content">{t("producer.detail.sections.about")}</SectionHeading>
+            <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
+          </div>
+          <p className="text-text/85 leading-relaxed whitespace-pre-line">
+            {producer.description}
+          </p>
+          {/* MEH-2592: «מאחורי העסק» lives inside «אודות» — who the business
+              is and who is behind it, read as one story. */}
+          <OwnerCard producer={producer} nested />
+        </FadeInSection>
+      )}
+
+      {/* MEH-2592: with a description the owner card is nested inside
+          «אודות» above; without one there is no «אודות» to sit in, so it keeps
+          its own section here, in the same place. Self-gates: null only when
+          there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
+      {!producer.description && <OwnerCard producer={producer} />}
 
       {/* MEH-4389: a business with no product list can still take custom
           requests (a cake made to order): the row then stands on its own here. */}
