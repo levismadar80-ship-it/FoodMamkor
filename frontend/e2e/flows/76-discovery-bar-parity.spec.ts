@@ -50,6 +50,9 @@ const LAYOUT_WIDTHS = [390, 768, 1024, 1280] as const;
 const AXIS_PX = 4;
 // The search is the middle part of one pill (city · search · filter) at every
 // width, so its own centre is off the axis by design; the pill's box centres.
+// On home the phone row is the pill plus the cart after it (Sapir 22/12), as the
+// header row is on every other page, so the row is what centres there and the
+// pill sits half the cart's width (26px) towards the start.
 const HOME_SEARCH = { phone: "[data-home-search-entry] > div", desktop: "[data-home-search-entry-desktop] [data-mobile-discovery-cluster]" } as const;
 
 /** How far the centre of `sel` is from the page's vertical axis, in px. */

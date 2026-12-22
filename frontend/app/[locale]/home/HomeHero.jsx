@@ -3,6 +3,7 @@
 
 import { useEffect, useRef } from "react";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
+import HeaderCartLink from "@/components/HeaderCartLink";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
@@ -292,14 +293,22 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       // Expedia), a floating card; the page band behind it appears only once
       // it has docked (globals.css «home search band», scroll-driven).
       className="sticky top-0 z-header -mt-7 mb-1 w-full border-b border-transparent px-4 py-2 md:hidden">
-      <div className="mx-auto max-w-md">
+      {/* Sapir 22/12: the cart sits at the row's end, after the bar, as the
+          header has it on every other page; on home the header row is hidden
+          on a phone, so without it here the cart could not be reached. Its
+          own surface keeps it readable over the photo before the bar docks. */}
+      <div className="mx-auto flex max-w-md items-center gap-2">
         <DiscoverySearchBar
           {...bar}
           locationTestId="home-entry-location"
           searchTestId="home-search-entry"
           searchLabel={t("nav.search_label")}
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
-          filterTestId="home-hero-filter-button" />
+          filterTestId="home-hero-filter-button"
+          className={`${bar.className} min-w-0 flex-1`} />
+        <span className="shrink-0 rounded-full bg-surface shadow-sm ring-1 ring-border">
+          <HeaderCartLink />
+        </span>
       </div>
     </div>
     {/* From md up: the SAME bar, city · search · filter (Sapir 22/12). The
