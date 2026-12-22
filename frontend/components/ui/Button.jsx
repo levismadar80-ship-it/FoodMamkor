@@ -41,6 +41,9 @@ const VARIANT_CLASSES = {
     "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-text border border-transparent",
   text:
     "bg-transparent text-primary hover:text-primary-dark active:text-primary-dark border border-transparent",
+  // 22/12/2026: a filled cream pill on a brand-green band (home «היכרות»).
+  onDark:
+    "bg-background hover:bg-background/90 active:bg-background/80 text-primary border border-transparent",
   // MEH-1687 phase 6: destructive actions (delete, reject, block). ADR-038 tokens.
   danger:
     "bg-danger-600 hover:bg-danger-700 active:bg-danger-700 text-white border border-transparent",
