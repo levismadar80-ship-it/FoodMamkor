@@ -1201,3 +1201,8 @@ order_handover_links.token_hash	not-personal	sha256 of the list link's token; th
 order_handover_links.expires_at	business	when the link stops working
 order_handover_links.created_at	business	when the business made the link
 order_handover_links.updated_at	business	when the business last replaced the link
+producer_item_clicks_daily.producer_id	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.day	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.kind	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.item	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.clicks	cookies	a product or photo opened on a business page, counted per business and day
