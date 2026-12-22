@@ -2350,15 +2350,6 @@
       "radius_too_small": "הזיזו את המפה לפני החיפוש",
       "radius_too_large": "האזור גדול מדי — הקטינו את מרחק החיפוש"
     },
-    "city_picker": {
-      "heading": "לאן לשלוח?",
-      "subheading": "בחרו עיר כדי לסנן לפי משלוח",
-      "other": {
-        "label": "עיר אחרת",
-        "placeholder": "הקלידו שם עיר…"
-      },
-      "skip": "דלגו"
-    },
     "popup": {
       "whatsapp_greeting": "היי! הגעתי דרך מהמקור — {name}"
     },

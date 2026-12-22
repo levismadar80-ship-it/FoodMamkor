@@ -2350,15 +2350,6 @@
       "radius_too_small": "Move the map before searching",
       "radius_too_large": "Area too large — zoom in to search"
     },
-    "city_picker": {
-      "heading": "Where to deliver?",
-      "subheading": "Choose a city to filter by delivery",
-      "other": {
-        "label": "Other city",
-        "placeholder": "Type city name…"
-      },
-      "skip": "Skip"
-    },
     "popup": {
       "whatsapp_greeting": "Hi! I found you on Mehamakor — {name}"
     },
