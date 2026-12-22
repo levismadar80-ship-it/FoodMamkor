@@ -65,7 +65,8 @@ import Pressable from "@/components/ui/Pressable";
  * Related:  lib/business-features.js (registry + flag); components/join/
  *           FeatureTip.jsx; app/[locale]/join/tools/page.js (the only mount
  *           since MEH-4024; /join shows components/join/JoinBenefits.jsx).
- * History:  MEH-2799 (creation); MEH-4024 (moved to /join/tools, headingAs).
+ * History:  MEH-2799 (creation); MEH-4024 (moved to /join/tools, headingAs);
+ *           MEH-4619 (lead slot, 22/12).
  *
  * ONE ELEMENT PER CONTROL (frontend.md, MEH-2776): the six cards are one list
  * that reflows with responsive classes — a shelf on phone, a column on
@@ -382,10 +383,13 @@ function guideLabel(tg, id) {
 }
 
 /**
- * @param {{ headingAs?: "h1" | "h2" }} props — "h1" on /join/tools, where the
- *   list is the page (MEH-4024); "h2" anywhere it is one section of a page.
+ * @param {{ headingAs?: "h1" | "h2", lead?: import("react").ReactNode }} props —
+ *   headingAs: "h1" on /join/tools, where the list is the page (MEH-4024);
+ *   "h2" anywhere it is one section of a page. lead: shown under the heading,
+ *   above the count line, whose «לחצו על כרטיס» means the group cards right
+ *   under it (the free tools on /join/tools, MEH-4619).
  */
-export default function JoinFeatures({ headingAs = "h2" } = {}) {
+export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
   const t = useTranslations("business_features");
   const tj = useTranslations("join.features");
   const tw = useTranslations("whats_this");
@@ -535,6 +539,7 @@ export default function JoinFeatures({ headingAs = "h2" } = {}) {
         <SectionHeading as={headingAs} className="mb-3 text-center">
           {tj("heading")}
         </SectionHeading>
+        {lead}
         <p data-testid="join-features-count" className="mb-10 text-center text-text/85">
           {t("total_line", { count })}
         </p>

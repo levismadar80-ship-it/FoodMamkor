@@ -17,6 +17,33 @@ Permanent architectural decisions recorded once, never re-litigated.
 - **Format:** Status / Date / Deciders / Source / Context / Decision /
   Consequences / Alternatives. ≤30 lines.
 
+## When a decision changes
+
+A new decision that changes what Mehamakor is, promises or charges is done only
+when every place says it. In this order:
+
+1. **Decision.** Write the ADR; mark the old one `Superseded by`.
+2. **Old wording.** Add each replaced sentence to
+   [`scripts/checks/retired-wording.tsv`](../../scripts/checks/retired-wording.tsv)
+   and run `bash scripts/checks/retired-wording-guard.sh`: its red list is the
+   to-do list. A paraphrase is not caught, so the PR's cold read also gets the
+   question «does any sentence contradict this decision?».
+3. **Code first, then text.** A number lives in a constant; the sentence follows
+   (`frontend/__tests__/TextFactsMatchCode.test.js`).
+4. **Outside the repo.** Walk [MAP.md §2](../MAP.md) from top to bottom, and write
+   the month in «Last checked» for the outside places.
+5. **Drive.** Fix the documents in use; an old document gets a first line that
+   says it is old and links the current one, and moves to the archive folder.
+6. **Pasted copies.** The project settings hold a pasted copy of
+   [PROJECT_INSTRUCTIONS.md](../PROJECT_INSTRUCTIONS.md): paste it again.
+7. **Promises already made.** A message or terms a business already got under the
+   old wording are not changed by an edit: decide if the promise stands or a
+   notice goes out.
+
+The weekly repo health scan asks to walk the outside places again on this date:
+
+Re-check: 03/2027
+
 ## Index
 
 | # | Title | Status | Date | Source |

@@ -2,6 +2,8 @@
 // §10 "Meet a Producer" selector — extracted from use-home-page.js for unit
 // testability (MEH-542). Reuses the existing is_recommended flag (no schema).
 
+import { haversineKm } from "./distance";
+import { cityMatchKey } from "./order-delivery-days";
 import { producerPath } from "./producer-path";
 import { israelToday } from "./israel-date";
 
@@ -50,6 +52,62 @@ function newestPick(candidates) {
   })[0];
 }
 
+const PICKUP_KINDS = new Set(["pickup", "market_stand"]);
+
+/** @param {any} source */
+const deliversEverywhere = (source) => source.delivery_nationwide && !source.delivery_excluded_cities?.length;
+
+/** Two spellings of one city are one city. @param {any} a @param {any} b */
+const isSameTown = (a, b) => Boolean(a && b) && cityMatchKey(a) === cityMatchKey(b);
+
+/**
+ * How a buyer gets the food, for the band's one line (22/12/2026, Sapir's
+ * decision card). Facts only: a business that set neither gets null.
+ * The pickup city is read off the pickup rows, never off the business's own
+ * city: on 22/12 a third of the businesses with pickup hand over elsewhere.
+ * The visitor's city wins, then the business's own, then the first listed.
+ * @param {any} source a /producers row
+ * @param {string|null} city the visitor's city, when known
+ * @returns {{ delivery: "nationwide"|"some"|null, pickupCity: string|null, morePickup: boolean }}
+ */
+function reachOf(source, city) {
+  const cities = [
+    ...new Set(
+      (source.locations ?? [])
+        .filter((/** @type {any} */ l) => PICKUP_KINDS.has(l?.kind) && l.city)
+        .map((/** @type {any} */ l) => l.city),
+    ),
+  ];
+  const reach = deliversEverywhere(source) ? "nationwide" : "some";
+  return {
+    delivery: source.delivers ? reach : null,
+    pickupCity:
+      cities.find((c) => isSameTown(c, city)) ?? cities.find((c) => isSameTown(c, source.city)) ?? cities[0] ?? null,
+    morePickup: cities.length > 1,
+  };
+}
+
+/**
+ * Can a visitor whose city or position is known get this business's food?
+ * City: the rows come from `delivery_city` OR pickup in the city, so
+ * «delivers» here means to her city; a shop there that hands over nowhere near
+ * does not count. Position: a pickup point within the radius, or delivery to
+ * the whole country (coordinates cannot tell which delivery area she is in).
+ * @param {any} row a /producers row
+ * @param {{ city?: string|null, geo?: {lat: number, lng: number}|null, radiusKm?: number }} place
+ */
+export function reachesPlace(row, { city = null, geo = null, radiusKm = 0 }) {
+  const pickups = (row.locations ?? []).filter((/** @type {any} */ l) => PICKUP_KINDS.has(l?.kind));
+  if (geo) {
+    if (row.delivers && deliversEverywhere(row)) return true;
+    return pickups.some(
+      (/** @type {any} */ l) =>
+        l.lat != null && l.lng != null && haversineKm(geo.lat, geo.lng, l.lat, l.lng) <= radiusKm,
+    );
+  }
+  return Boolean(row.delivers || pickups.some((/** @type {any} */ l) => isSameTown(l.city, city)));
+}
+
 /**
  * Newest recommended producer with a usable short_description, mapped to the
  * §10 editorial shape; null ⇒ section self-hides (HomeStaticBlocks.jsx:199).
@@ -67,9 +125,10 @@ function newestPick(candidates) {
  * businesses with a short description and a photo.
  * @param {Array<object>} producers loaded /producers list
  * @param {Date} [now] clock, for tests
+ * @param {string|null} [city] the visitor's city, for the pickup line
  * @returns {?object} editorial object, or null when nothing is featurable
  */
-export function selectFeaturedProducer(producers, now = undefined) {
+export function selectFeaturedProducer(producers, now = undefined, city = null) {
   const eligible = (producers || []).filter((producer) => (producer.short_description || "").trim());
   const recommended = eligible.filter((producer) => producer.is_recommended);
   const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, now ?? new Date());
@@ -90,5 +149,6 @@ export function selectFeaturedProducer(producers, now = undefined) {
     // producer page owns the long description.
     // slug → pretty URL, else the UUID fallback (producerPath, MEH-3707).
     href: producerPath(source),
+    handover: reachOf(source, city),
   };
 }

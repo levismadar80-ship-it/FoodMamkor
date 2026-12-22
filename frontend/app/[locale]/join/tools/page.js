@@ -2,6 +2,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import JoinFeatures from "@/components/join/JoinFeatures";
+import JoinFreeTools from "@/components/join/JoinFreeTools";
 import JoinCompare from "@/components/join/JoinCompare";
 import JoinLiveDemo from "@/components/join/JoinLiveDemo";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
@@ -26,6 +27,8 @@ export const instant = false;
  * History:  MEH-4024 (creation, 2026-11-29). MEH-4619 22/12: the full
  *           Instagram/WhatsApp comparison and the sample product card moved
  *           here from /join, which keeps 3 comparison rows (Sapir «לקצר ולאחד»).
+ *           Same day: the two no-signup tools (presence check, price
+ *           calculator) as a block at the top, under the h1 (JoinFreeTools).
  */
 
 export async function generateMetadata({ params }) {
@@ -40,7 +43,7 @@ export default async function JoinToolsPage({ params }) {
   const tPricing = await getTranslations({ locale, namespace: "pricing.page" });
   return (
     <div className="min-h-svh bg-background text-text pt-8 sm:pt-12">
-      <JoinFeatures headingAs="h1" />
+      <JoinFeatures headingAs="h1" lead={<JoinFreeTools />} />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12">
         <JoinCompare />
         <JoinLiveDemo />

@@ -2,9 +2,8 @@
  * Israeli cities + major neighborhood list for search autocomplete.
  *
  * Used by the shared CitySearch component (see components/CitySearch.jsx).
- * Real consumer list (10 wirings, verified MEH-201, 14 May 2026; /neighbor + HomeProductForm removed MEH-133):
+ * Real consumer list (9 wirings, verified MEH-201, 14 May 2026; /neighbor + HomeProductForm removed MEH-133):
  *   - /map MapClient (desktop + mobile filters)
- *   - /map CityPickerModal
  *   - /group-buys filter
  *   - /experiences filter + /producer/dashboard/experiences/new form
  *   - /events filter + /producer/dashboard/events/new form

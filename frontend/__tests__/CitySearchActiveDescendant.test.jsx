@@ -155,6 +155,20 @@ describe("MEH-2195 — absent when nothing is highlighted (controls)", () => {
   });
 });
 
+describe("Escape in a city field inside a dialog", () => {
+  it("the first Escape closes the list and stays in the field; the second reaches the dialog", () => {
+    const onWindowKey = vi.fn();
+    window.addEventListener("keydown", onWindowKey);
+    const { input } = open();
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(options()).toHaveLength(0);
+    expect(onWindowKey).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(onWindowKey).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", onWindowKey);
+  });
+});
+
 describe("MEH-2195 — zero visual change (assertion, not a claim)", () => {
   it("option class strings and text are unchanged, and the only added attribute is id", () => {
     const { input } = open();

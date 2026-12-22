@@ -120,6 +120,14 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.how.q": { sha: "c1b265dd9443", noClaim: "a question; its answer carries the claims" },
+  "about.img.duo_credit": {
+    sha: "b04682686c67",
+    claims: [
+      { says: "the two duo photos are Meshek 24's and Meshek Dvir's, each linked to its page", check: "vitest:__tests__/AboutDuoBusinessPhotos.test.jsx::the duo shows business uploads, each credited with a link to its page" },
+    ],
+  },
+  "about.img.duo_front_alt": { sha: "e897d6288aee", noClaim: "an image alt: describes the photo, says nothing about what the site does" },
+  "about.img.duo_rear_alt": { sha: "b4f0594ee7be", noClaim: "an image alt: describes the photo, says nothing about what the site does" },
   "shopper_faq.items.my_area.q": { sha: "7fb4bad1cdf0", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.pay.q": { sha: "3d3dc5b057e9", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.pickup.q": { sha: "5bb0024ff734", noClaim: "a question; its answer carries the claims" },
@@ -133,6 +141,16 @@ export const SITE_CLAIMS = {
     claims: [
       { says: "«מה בעונה עכשיו» is a page of its own", check: () => he.season_page.heading === "מה בעונה עכשיו" && existsSync(path.join(FRONTEND, "app/[locale]/producers/season/page.js")) },
       { says: "the page lists the businesses in season", check: "vitest:__tests__/SeasonHubPage.test.jsx::draws one card per business in season, and says how many are left out" },
+    ],
+  },
+
+  // /join, the hero's second link (MEH-4590, Sapir 22/12)
+  "join.import_link": {
+    sha: "5aab8ff53ebe",
+    claims: [
+      { says: "the link opens the signup screen of ways in", check: "vitest:__tests__/RegisterProducerClient-02.test.jsx::?import=1 opens «כבר יש לכם אתר או תפריט?» with its four ways" },
+      { says: "a Wolt store is one of those ways, read from the owner's screenshots", check: "vitest:__tests__/SignupImportOpener.test.jsx::reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on" },
+      { says: "a website and a menu are the other two", check: "vitest:__tests__/SignupImportOpener.test.jsx::is the fourth way, after the menu and before the draft request" },
     ],
   },
 
@@ -329,7 +347,7 @@ export const SITE_CLAIMS = {
   "business_features.groups.page.lead": {
     sha: "8340c8b419ae",
     claims: [
-      { says: "the page reads as an article: about, owner, products, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders about → owner → products → reviews → delivery → location → fine print" },
+      { says: "the page reads as an article: products, about, owner, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
       { says: "we help build it: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
     ],
   },
@@ -689,6 +707,40 @@ export const SITE_CLAIMS = {
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
+  "home.hero.search_area_label": { sha: "cd547ee1df4d", noClaim: "the name of the search landmark" },
+  "home.hero.subtitle": {
+    sha: "bbb44b0edaf9",
+    claims: [
+      // «עוגות וקינוחים» is a category added in the admin (id 1523), so no code
+      // lists it; the names that follow are the built-in categories.
+      {
+        says: "fruit, vegetables and oils are kinds of food the site sorts by",
+        check: () => {
+          const src = readFileSync(path.join(REPO, "backend/app/services/category_slug.py"), "utf8");
+          return ["פירות", "ירקות", "שמנים"].every((name) => src.includes(`"${name}":`));
+        },
+      },
+    ],
+  },
+  // the free tools on /join/tools (PR 7180). «בלי הרשמה» states an absence, as
+  // in presence_check.lead: neither page asks for an account.
+  "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens starts with the two tools", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
+  "join.free_tools.check_text": {
+    sha: "5a98454084c6",
+    claims: [
+      { says: "twelve questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "a score at the end", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
+    ],
+  },
+  "join.free_tools.check_link": { sha: "b51081341f63", noClaim: "a link label" },
+  "join.free_tools.calc_title": { sha: "24e7f1bed7a2", noClaim: "a question about the reader's own product" },
+  "join.free_tools.calc_text": {
+    sha: "3d449994fc53",
+    claims: [{ says: "ingredients, packaging, work time and profit give a unit price", check: "vitest:__tests__/PricingCalculator.test.jsx::the guide's jam jar: 9 + 4 + 15 min at 60/h = 28, +10% fixed +15% profit = 35" }],
+  },
+  "join.free_tools.calc_link": { sha: "ec6eb5d0eb0b", noClaim: "a link label" },
   "presence_check.q.details.title": { sha: "8765b861e9bb", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.q.replies.title": { sha: "5340b71e674b", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.q.details.a.yes": { sha: "859ed8d7293d", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
@@ -780,7 +832,7 @@ export const SITE_CLAIMS = {
     sha: "5b43db856e05",
     claims: [
       { says: "the business page has its story and photos, and a button to reach it", check: () => hasFeature("gallery_story", "primary_cta") },
-      { says: "the page shows who is behind it and where it is", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders about → owner → products → reviews → delivery → location → fine print" },
+      { says: "the page shows who is behind it and where it is", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
     ],
   },
   "about.consumer.verification.body_1": {
@@ -884,6 +936,24 @@ export const SITE_CLAIMS = {
       { says: "the page is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "in the launch period the tools are free", check: () => currentPriceList().phase === "launch" },
       { says: "billing stays off in the code", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
+  "home.featured.delivery_some": {
+    sha: "d9c244d71238",
+    claims: [
+      { says: "the business delivers, but not everywhere", check: "vitest:__tests__/featuredProducer.test.js::says nationwide only when no city is excluded" },
+    ],
+  },
+  "home.featured.pickup_city": {
+    sha: "f9c4416f918d",
+    claims: [
+      { says: "the city is one of a pickup point, not the business's own address", check: "vitest:__tests__/featuredProducer.test.js::reads the pickup city off the pickup rows, not the business's own city" },
+    ],
+  },
+  "home.featured.pickup_city_more": {
+    sha: "150a746f652c",
+    claims: [
+      { says: "there is more than one pickup point, and the visitor's city is named first", check: "vitest:__tests__/featuredProducer.test.js::prefers the visitor's city, then the business's own" },
     ],
   },
   "home.trust.lead": {
