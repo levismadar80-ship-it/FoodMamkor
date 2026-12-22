@@ -25,11 +25,13 @@ function redact(targets: string[]): void {
   if (!targets.length) return;
   try {
     execFileSync("python3", [SCRIPT, ...targets], { stdio: ["ignore", "inherit", "inherit"] });
-  } catch {
+  } catch (error) {
     // The script deletes what it cannot clean. If it never started (no
     // python3) or died, the rest is still raw, so none of it may stay.
     for (const target of targets) fs.rmSync(target, { recursive: true, force: true });
-    console.error("[redact] some test output could not be cleaned and was removed (MEH-3607).");
+    // The code only (ENOENT: no python3): the message holds the paths it was given.
+    const why = (error as NodeJS.ErrnoException).code ?? "the script failed";
+    console.error(`[redact] some test output could not be cleaned and was removed: ${why} (MEH-3607).`);
   }
 }
 
