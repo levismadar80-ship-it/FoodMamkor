@@ -58,6 +58,16 @@ function fill() {
 describe("OwnBusinessRequestClient", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("asks for the two required fields first: name, then WhatsApp", () => {
+    // Sapir 22/12: the WhatsApp number sat last, under eight optional
+    // fields, and was easy to miss. Required fields come first.
+    render(<OwnBusinessRequestClient />);
+    const ids = [...screen.getByTestId("own-request-form").querySelectorAll("input, textarea")]
+      .map((el) => el.id)
+      .filter(Boolean);
+    expect(ids.slice(0, 2)).toEqual(["own-name", "own-phone"]);
+  });
+
   it("posts own_business with the links and shows the success text", async () => {
     render(<OwnBusinessRequestClient />);
     fill();
