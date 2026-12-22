@@ -37,18 +37,16 @@ shared set a «golden path» (Spotify engineering blog, 2020).
 
 - **Look here first.** Before a recurring step, find its row. A row exists →
   run the script. Do not re-derive its commands from memory.
-- **Open the PR with a body that already passes.** Write the body to a file,
-  run `scripts/pr/check-body.sh` (or `scripts/prepush.sh --body`) until it
-  passes, then open the PR as a draft with that body (rule 46). Each body edit
-  on a ready PR re-runs CI.
+- **Open the PR with a body that already passes.** Write the body to a file, run
+  `scripts/pr/check-body.sh` (or `scripts/prepush.sh --body`) until it passes, then open
+  the PR as a draft with that body (rule 46). Each body edit on a ready PR re-runs CI.
 - **Read CI once per round, with the script.** At the time CI is expected to
   finish, run `scripts/ci/pr-ci-summary.sh` once. Do not read raw job logs
   unless the script printed no error lines for a failed check. Threads do not
   subscribe to PR activity (bot comments cost tokens); they schedule one check.
-- **The third time, write the script.** A step a thread did by hand for the
-  third time (in this thread or one it knows of) becomes a script in the same
-  PR or the next, with a row in this table. One-off work stays in the
-  scratchpad (rule 42).
+- **The third time, write the script.** A step a thread did by hand for the third time
+  (in this thread or one it knows of) becomes a script in the same PR or the next, with
+  a row in this table. One-off work stays in the scratchpad (rule 42).
 - **A script is safe to run twice.** It checks the state before it acts and
   says «already done» instead of failing or acting again. It prints a short
   summary, not raw output, and its header says what it does and why.
