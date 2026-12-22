@@ -1,4 +1,5 @@
 // @ts-check
+/** Purpose: Whether a phone rail hides: on a scroll down yes, on a scroll up it is back. */
 "use client";
 
 import { useState } from "react";

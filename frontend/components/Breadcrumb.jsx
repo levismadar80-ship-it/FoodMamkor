@@ -1,4 +1,5 @@
 // @ts-check
+/** Purpose: The breadcrumb trail «בית › אירועים» on a computer, one owner for every page type (rules below). */
 "use client";
 
 import { CaretLeft } from "@phosphor-icons/react";

@@ -1,4 +1,5 @@
 // @ts-check
+/** Purpose: The phone search bar, city · search · filter in one pill, the same on every discovery page. */
 "use client";
 
 import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";

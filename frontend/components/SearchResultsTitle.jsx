@@ -1,4 +1,5 @@
 // @ts-check
+/** Purpose: The /producers heading for a text search; says so first when the list is a guess by meaning. */
 "use client";
 import { useTranslations } from "next-intl";
 import PageTitle from "@/components/ui/PageTitle";
