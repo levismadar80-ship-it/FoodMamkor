@@ -128,9 +128,8 @@ export const DEFAULT_CATEGORY_STYLE = {
  * MEH-3076: the glyph map is keyed by `slug` (MEH-2139, the stable identity
  * serialized in `CategoryOut`). The objection MEH-2163 recorded here — that a
  * frontend name→slug table would be an unpinned third copy of the backend
- * map — is answered by lib/category-taxonomy.js plus
- * __tests__/CategoryTaxonomyGuard.test.js, which holds that list equal to
- * backend NAME_TO_SLUG. No consumer indexes the map directly, so none moved.
+ * map — is answered by lib/category-taxonomy.js, which is generated from the
+ * backend's CATEGORY_GROUPS (MEH-3531). No consumer indexes the map directly, so none moved.
  *
  * @param {string|{slug?: string|null}|null|undefined} category a slug or a DB row
  * @returns {string} the registry key, or "" when there is nothing to key on.
