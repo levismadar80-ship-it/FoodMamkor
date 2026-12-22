@@ -1,6 +1,4 @@
 // @ts-check
-import { MARKET } from "./site-region";
-
 /**
  * Module:   business-host
  * Purpose:  business.<site domain> is a short address for business owners, not
@@ -12,6 +10,8 @@ import { MARKET } from "./site-region";
  *           the main domain; two hosts would mean two sign-ins.
  * Related:  middleware.js (the only caller).
  */
+import { MARKET } from "./site-region";
+
 const BUSINESS_HOST = `business.${MARKET.siteDomain}`;
 const MAIN_ORIGIN = `https://${MARKET.siteDomain}`;
 

@@ -1,4 +1,13 @@
 // @ts-check
+/**
+ * Module:   OwnerLoginLink
+ * Purpose:  The way in for an owner who already has a page, in the /join hero:
+ *           the business. address lands there (lib/business-host.js), and
+ *           the hero offered only a new sign-up. Returns to the dashboard.
+ * Does NOT: decide who is an owner; the dashboard does that.
+ * Related:  HostAddCta.jsx (same label key, same link helper),
+ *           BusinessCtaLink.jsx (same keep-the-box rule once auth resolves).
+ */
 "use client";
 
 import { useLocale } from "next-intl";
@@ -6,15 +15,6 @@ import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
 
-/**
- * Module:   OwnerLoginLink
- * Purpose:  The way in for an owner who already has a page, in the /join hero:
- *           business.mehamakor.co.il lands there (lib/business-host.js), and
- *           the hero offered only a new sign-up. Returns to the dashboard.
- * Does NOT: decide who is an owner; the dashboard does that.
- * Related:  HostAddCta.jsx (same label key, same link helper),
- *           BusinessCtaLink.jsx (same keep-the-box rule once auth resolves).
- */
 /**
  * @param {{ children: import("react").ReactNode }} props The label, from the
  *   server page: its namespace (events) is not shipped to the browser on /join.
