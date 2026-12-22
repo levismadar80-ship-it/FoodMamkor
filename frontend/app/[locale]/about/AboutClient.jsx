@@ -145,7 +145,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
 }
 
 /**
- * @param {{ updated?: string, faq?: import("react").ReactNode }} props
+ * @param {{ updated?: string, faq?: import("react").ReactNode, unlisted?: string[] }} props
  *   updated: the «עודכן» month, from lib/page-dates (MEH-4459).
  *   faq: the shopper FAQ (server HubFaq, MEH-4406), shown before the close.
  *   unlisted: slugs of duo businesses with no page now; their credit is plain
