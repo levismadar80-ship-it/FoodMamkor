@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-96 tables, 1184 columns.
+97 tables, 1193 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -58,6 +58,7 @@
 | `kashrut_badge_requests` | 9 | producers, users |
 | `newsletter_subscribers` | 5 | — |
 | `oauth_grants` | 21 | producers, users |
+| `order_handover_links` | 9 | producers |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 9 | producers |
@@ -455,6 +456,10 @@
 | `email` | `VARCHAR(200)` | NOT NULL |  |  | ugc |
 | `message` | `TEXT` | NOT NULL |  |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+
+**CHECK**
+
+- `ck_contact_messages_message_len`: `char_length(message) <= 5100`
 
 ### `delivery_areas`
 
@@ -992,6 +997,33 @@
 - `ix_oauth_grants_user_id` (user_id)
 - `ix_oauth_grants_user_id_audience` (user_id, audience)
 
+### `order_handover_links`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | not-personal |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `day` | `DATE` | NOT NULL |  |  | business |
+| `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | business |
+| `place_label` | `VARCHAR(255)` | NOT NULL |  |  | business |
+| `token_hash` | `CHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
+| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `order_handover_links_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
+
+**UNIQUE**
+
+- `uq_order_handover_links_list`: (producer_id, day, fulfilment, place_label)
+- `uq_order_handover_links_token_hash`: (token_hash)
+
+**Indexes**
+
+- `ix_order_handover_links_expires_at` (expires_at)
+
 ### `outbound_messages`
 
 | column | type | null | default | key | privacy |
@@ -1456,7 +1488,9 @@
 **CHECK**
 
 - `ck_producer_reviews_ai_moderation_status`: `ai_moderation_status IN ('APPROVED', 'FLAGGED')`
+- `ck_producer_reviews_body_len`: `char_length(body) <= 500`
 - `ck_producer_reviews_reply_ai_moderation_status`: `reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')`
+- `ck_producer_reviews_reply_len`: `char_length(reply) <= 1000`
 - `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order')`
 
 **UNIQUE**
@@ -1790,6 +1824,7 @@
 
 **CHECK**
 
+- `ck_product_order_events_note_len`: `char_length(note) <= 500`
 - `product_order_events_actor_check`: `actor IN ('customer', 'business', 'admin', 'system')`
 - `product_order_events_to_status_check`: `to_status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`
 
@@ -2014,6 +2049,8 @@
 
 **CHECK**
 
+- `ck_product_orders_note_len`: `char_length(note) <= 500`
+- `ck_product_orders_proposal_note_len`: `char_length(proposal_note) <= 500`
 - `product_orders_amounts_check`: `estimated_total_agorot >= 0 AND delivery_fee_agorot >= 0 AND (final_total_agorot IS NULL OR final_total_agorot >= 0)`
 - `product_orders_channel_check`: `channel IN ('qr', 'wa', 'ig', 'fb')`
 - `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
@@ -2237,6 +2274,7 @@
 
 - `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
 - `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'event', 'group_buy')`
+- `ck_reports_reason_len`: `char_length(reason) <= 500`
 
 **Indexes**
 
@@ -2352,6 +2390,7 @@
 
 **CHECK**
 
+- `ck_rescue_reviews_comment_len`: `char_length(comment) <= 500`
 - `rescue_reviews_rating_check`: `rating >= 1 AND rating <= 5`
 
 **UNIQUE**
