@@ -143,12 +143,10 @@ export default async function WhyLocalPage({ params }) {
                     })
                   : t(s.body)}
               </p>
-              {/* MEH-2597: one photo mid-article, after the second reason.
-                  22/12 (MEH-1130): a listed business's own photo (Farmerim's
-                  vegetable crate, site-owned copy under site/) instead of stock. */}
+              {/* MEH-2597: one photo mid-article, after the second reason. */}
               {i === PHOTO_AFTER_SECTION && (
                 <EditorialPhoto
-                  src="https://res.cloudinary.com/dfzpscjks/image/upload/v1797959330/site/business-farmerim-crate.jpg"
+                  src="https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg"
                   testId="why-local-photo"
                   className="mt-8"
                 />
