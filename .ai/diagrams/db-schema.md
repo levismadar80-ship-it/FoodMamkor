@@ -77,7 +77,7 @@ erDiagram
         string description
         string city
         string address "nullable — MEH-829, VARCHAR(255); collected at register"
-        float lat "LEGACY(2026-10-15, MEH-1938): mirror of the primary producer_locations row, no reader since 5a, drop in 5b"
+        float lat "LEGACY (MEH-4083): mirror of the primary producer_locations row, no reader since 5a, drop in 5b"
         float lng
         string status "pending|approved|rejected"
         string kind "MEH-2459 — producer|organizer; NOT NULL default producer; CHECK producer_kind_values (ADR-036)"
