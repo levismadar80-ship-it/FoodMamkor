@@ -56,7 +56,7 @@ describe("the numbers in the filter panel", () => {
     (_name, counts) => {
       sheet(counts);
       expect(option("vegan")).toHaveTextContent(/^מתאים לטבעונים$/);
-      expect(document.querySelector("[data-testid='chip-vegan'] .numeric")).toBeNull();
+      expect(option("vegan")?.innerHTML).not.toContain("numeric");
     },
   );
 });

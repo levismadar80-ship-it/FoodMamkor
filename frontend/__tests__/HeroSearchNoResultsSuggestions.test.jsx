@@ -72,7 +72,7 @@ describe("a home search that finds nothing", () => {
     expect(within(group).getAllByRole("option")).toHaveLength(3);
     const categories = screen.getByRole("group", { name: he.search.hero.section_categories });
     expect(within(categories).getAllByRole("option")).toHaveLength(2);
-    for (const row of within(categories).getAllByRole("option")) expect(row.querySelector("svg")).toBeTruthy();
+    for (const row of within(categories).getAllByRole("option")) expect(row.innerHTML).toContain("<svg");
     fireEvent.mouseDown(within(group).getByText("משק 2"));
     expect(push).toHaveBeenCalledWith("/farm2");
   });
