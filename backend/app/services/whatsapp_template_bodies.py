@@ -143,7 +143,7 @@ _HE: dict[str, str] = {
     # approved before this file existed (their text was never in the repo).
     "producer_welcome_v1": "שלום {{1}}\n\nברוכה הבאה למהמקור 💚\nהפרופיל שלך נוצר בהצלחה ונמצא כרגע בבדיקה.\nנעדכן אותך ברגע שיאושר.\n\nmehamakor.co.il",  # guard-ok: Meta-approved copy
     "producer_approved_v1": "שלום {{1}},\n\nהליך האימות של החשבון שלך במהמקור הושלם. \nהחשבון מאומת ופעיל.",
-    "producer_welcome_v2": "שלום {{1}}\nברוכה הבאה למהמקור 💚\nהחשבון נפתח. כדי שהעמוד יעלה, נשאר להשלים כמה פרטים בלוח הבקרה וללחוץ «שליחה לבדיקה». אחרי השליחה נחזור אלייך תוך עד 3 ימי עסקים.\nmehamakor.co.il/producer/dashboard",  # guard-ok: Meta-approved copy
+    "producer_welcome_v2": "שלום {{1}}\nברוכה הבאה למהמקור 💚\nהחשבון נפתח. כדי שהעמוד יעלה, נשאר להשלים כמה פרטים בלוח הבקרה וללחוץ «שליחה לבדיקה». אחרי השליחה נחזור אלייך תוך עד 3 ימי עסקים.\nmehamakor.co.il/producer/dashboard",  # guard-ok: Meta-approved copy · retired-ok: Meta holds this text until a new template is approved
     "producer_changes_requested_v1": 'שלום\nהבקשה לרישום "{{1}}" במהמקור נבדקה. כדי שנוכל לאשר ולפרסם את בית העסק, נשאר להשלים:\n\n{{2}}\n\nתוכלי להשלים בלוח הבקרה: mehamakor.co.il/producer/dashboard\nאחרי ההשלמה נמשיך באישור ונעדכן אותך.',  # guard-ok: Meta-approved copy
     "producer_otp_v1": "\u200f*{{1}}*\u200f הוא קוד האימות שלך. מטעמי אבטחה, אין לשתף את הקוד הזה.",
     "kashrut_expiry_reminder": "שלום {{1}}, תעודת הכשרות של {{2}} במהמקור בתוקף עד {{3}}. אחרי חידוש אצל הגוף המנפיק אפשר להעלות תעודה מעודכנת מהדשבורד, וה-badge יישאר רציף.",

@@ -92,7 +92,7 @@ const SUGGESTED_PROMPT_IDS = [
 // v2 rewrite (feature/chatbot-plain-hebrew-v2): plain everyday Hebrew,
 // active voice on approval ("הצוות שלנו בודק ומאשר" not "מאושר"),
 // explicit about WHAT is being approved ("העסק שלך" / "המוצר שלך"),
-// and specific timeframes ("עד 3 ימי עסקים" per MEH-1347 / "תוך שעות ספורות")
+// and specific timeframes (an approval deadline, per MEH-1347 / "תוך שעות ספורות")
 // instead of vague "תוך זמן קצר". No tech jargon like "מודרציה" /
 // "פרופיל" — we say "העסק שלך" because that's what the user thinks
 // they're registering. That copy now lives verbatim at chat.answers.*.

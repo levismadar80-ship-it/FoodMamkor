@@ -35,7 +35,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 
 def build() -> dict[str, object]:
-    from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
+    from app import allergens, auth, constants, cuisine_styles, limits, pricing, site_pages
     from app.models import (
         producer_posts,
         product_order_notes,
@@ -43,7 +43,7 @@ def build() -> dict[str, object]:
         product_orders,
         rescue,
     )
-    from app.routers import events, google_rating
+    from app.routers import alerts, events, google_rating
     from app.schemas import (
         catalog,
         cities_match,
@@ -63,12 +63,14 @@ def build() -> dict[str, object]:
     from app.services import (
         category_slug,
         delivery_validation,
+        draft_preview,
         password_policy,
         product_order_create,
         product_order_custom,
         product_order_outbox,
         product_order_paid,
         request_photos,
+        rescue_no_show,
         review_photos,
         one_time_secret,
         share_links,
@@ -183,6 +185,14 @@ def build() -> dict[str, object]:
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
         "max_staff": limits.MAX_STAFF,
+        # Numbers the site's texts promise (MEH-4780): TextFactsMatchCode.test.js
+        # fails when one of these moves and a sentence still says the old one.
+        "no_show_block_at": rescue_no_show.NO_SHOW_BLOCK_AT,
+        "no_show_window_days": rescue_no_show.NO_SHOW_WINDOW_DAYS,
+        "review_link_days": auth.REVIEW_INVITE_TTL_DAYS,
+        "claim_link_days": auth.PRODUCER_CLAIM_TTL_DAYS,
+        "draft_preview_link_days": draft_preview.DRAFT_PREVIEW_TTL_DAYS,
+        "new_rescue_alert_every_days": alerts._TYPE_CAP_WINDOWS["new_rescue"].days,
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
         # MEH-4572: a business's add-on groups.

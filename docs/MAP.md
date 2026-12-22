@@ -38,7 +38,10 @@ and a content inventory of every place a text appears
 ## 2. Every place that says what Mehamakor is
 
 When the definition changes, walk this table from top to bottom. Kept by hand:
-a new place that describes the site adds its row in the same PR.
+a new place that describes the site adds its row in the same PR. The full order
+of steps: [decisions/README.md](./decisions/README.md) «When a decision changes».
+A replaced sentence is blocked everywhere in the repo by
+`retired-wording-guard.sh`.
 
 | Who reads it | Where | Held in | Kept true by |
 |---|---|---|---|
@@ -69,7 +72,19 @@ a new place that describes the site adds its row in the same PR.
 | Businesses | draft page «what is Mehamakor» | `draft_preview.about` | — |
 | Businesses | outreach messages, call script | `.agents/skills/mehamakor-daily-outreach/references/messages.md`, [`outreach/call-script.md`](./outreach/call-script.md) | `outreach-wording-guard.sh` (skill only), `fee-promise-guard.sh`; banned phrases only |
 | Agents that write for us | internal context | [`CONTEXT.md`](./CONTEXT.md) §1, [`BRAND.md`](./BRAND.md) §1, [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), `.agents/product-marketing-context.md`, `.impeccable.md`, `README.md`, [`DESIGN.md`](./DESIGN.md) | `doc-freshness-guard.sh` (review date of the first three) |
-| Followers | Instagram, Facebook and other profile bios | the profile itself (accounts: [`ACCESS.md`](./ACCESS.md) §5b) | — |
+
+No test sees these. «Last checked» is the month a person or a thread last read
+the place against the definition.
+
+| Who reads it | Where outside the repo | Last checked |
+|---|---|---|
+| Followers | Instagram, Facebook and other profile bios (accounts: [`ACCESS.md`](./ACCESS.md) §5b) | not since the 12/2026 change |
+| Searchers | Google Business profile, if one is open | not since the 12/2026 change |
+| Businesses | WhatsApp templates held by Meta (copy: `backend/app/services/whatsapp_template_bodies.py`) | 12/2026; `producer_welcome_v2` still says the old approval time |
+| Followers | saved captions and planned posts in the social tools | not since the 12/2026 change |
+| AI tools | registries and directories that copied our description | not since the 12/2026 change |
+| Claude in the project | the pasted copy of [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md) in the project settings | 12/2026; old copy, to be pasted again |
+| Sapir and whoever she shares with | documents in her Google Drive | 12/2026 |
 
 ## 3. What lives outside the repo
 
