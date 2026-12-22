@@ -7939,14 +7939,13 @@
         "zone_cutoff_hint": "Optional. Without a day and time, the business's order hours apply.",
         "zones_label_nationwide": "Is delivery different in some area?",
         "zones_hint_nationwide": "For example, free delivery over ₪250 from Pardes Hanna to Zichron Yaakov. In the cities you pick here, the area's terms replace the nationwide ones.",
-        "catalog_title": "Delivery and pickup from your catalog",
+        "catalog_title": "What we found in your catalog",
         "catalog_intro": "These are the delivery details we found in your screenshots. Press \"Add the delivery areas\" and the cities and prices fill in below. They go on your page only after you check them and save.",
         "catalog_unknown": "We couldn't recognise the city. Add it yourself below.",
         "catalog_known": "This delivery is already set in your delivery areas, and we won't change it.",
         "catalog_pickup": "For pickup, tick the box below that customers can come to you.",
         "catalog_add": "Add the delivery areas",
-        "catalog_added": "The areas were added. Check them below and save.",
-        "catalog_dismiss": "Close"
+        "catalog_added": "The areas were added. Check them below and save."
       },
       "order_window": {
         "heading": "When you take orders",
@@ -9402,7 +9401,6 @@
         "delivery_rows": "{count, plural, one {One item in the catalog is about delivery or pickup, so it won't be added as a product:} other {# items in the catalog are about delivery or pickup, so they won't be added as products:}}",
         "publish_updates": "{count, plural, one {Update one product} other {Update # products}}",
         "publish_both": "{count, plural, one {Save one product to your page} other {Save # products to your page}}",
-        "close": "Close",
         "done_created": "{count, plural, one {One product was added to your page.} other {# products were added to your page.}}",
         "done_updated": "{count, plural, one {One product was updated.} other {# products were updated.}}",
         "done_none": "We found no products in the screenshots, only delivery or pickup details.",

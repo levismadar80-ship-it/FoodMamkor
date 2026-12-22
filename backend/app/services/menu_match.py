@@ -42,7 +42,7 @@ def _known_city(text: str) -> str | None:
     return city if city and city_key(city) in _CITY_KEYS else None
 
 
-def _cities(name: str) -> list[str]:
+def _delivery_cities(name: str) -> list[str]:
     found: list[str] = []
     for part in _SPLIT.split(_DELIVERY.sub("", name)):
         words = part.strip(" -–:").split()
@@ -79,7 +79,7 @@ def split_delivery(rows: list[MenuRow]) -> tuple[list[MenuRow], list[MenuDeliver
                 name=row.name,
                 fee=row.price_min,
                 pickup=pickup,
-                cities=[] if pickup else _cities(row.name),
+                cities=[] if pickup else _delivery_cities(row.name),
             )
         )
     return products, delivery
@@ -116,7 +116,7 @@ def _close(a: str, b: str) -> bool:
     return True
 
 
-def _existing(row: MenuRow, product: Any, same: bool) -> MenuExisting:
+def _existing_product(row: MenuRow, product: Any, same: bool) -> MenuExisting:
     return MenuExisting(
         id=product.id,
         name=product.name,
@@ -142,7 +142,7 @@ def mark_existing(db: Session, producer_id: object, rows: list[MenuRow]) -> None
     for row in rows:
         same = by_key.get(_name_key(row.name))
         if same is not None:
-            row.existing = _existing(row, same, True)
+            row.existing = _existing_product(row, same, True)
             continue
         # A product the menu also lists under its exact name is that row's.
         near = next(
@@ -156,4 +156,4 @@ def mark_existing(db: Session, producer_id: object, rows: list[MenuRow]) -> None
             None,
         )
         if near is not None:
-            row.existing = _existing(row, near, False)
+            row.existing = _existing_product(row, near, False)

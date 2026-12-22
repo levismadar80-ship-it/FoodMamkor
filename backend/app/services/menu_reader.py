@@ -282,7 +282,7 @@ _PACK = re.compile(
 )
 
 
-def _unit(raw: object, name: str, sizes: list[MenuSize]) -> Any:
+def _row_unit(raw: object, name: str, sizes: list[MenuSize]) -> Any:
     """The price unit. A product with sizes keeps «unit»: each size already
     names its pack."""
     unit = raw if raw in _UNITS else "unit"
@@ -344,7 +344,7 @@ def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
         elif price_max is not None and price_max <= price_min:
             price_max = None
             uncertain.add("price")
-        unit = _unit(item.get("unit"), name, sizes)
+        unit = _row_unit(item.get("unit"), name, sizes)
         diet = list(dict.fromkeys(d for d in item.get("diet") or [] if d in _DIET))
         rows.append(
             MenuRow(

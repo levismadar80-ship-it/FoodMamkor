@@ -72,6 +72,7 @@ function publishLabel(t, added, updated) {
 export default function MenuReview({ rows, read, productCount, publishing, error, onRow, onRemove, onPublish, onClose }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
+  const tCommon = useTranslations("common");
   const added = count(rows, "add");
   const updated = count(rows, "update");
   const overCap = productCount + added > MAX_PRODUCTS;
@@ -93,7 +94,7 @@ export default function MenuReview({ rows, read, productCount, publishing, error
           </Button>
         )}
         <Button type="button" variant={nothing ? "outlined" : "ghost"} onClick={onClose}>
-          {nothing ? t("close") : tp("cancel_edit_cta")}
+          {nothing ? tCommon("date_field.cancel") : tp("cancel_edit_cta")}
         </Button>
       </div>
     </section>

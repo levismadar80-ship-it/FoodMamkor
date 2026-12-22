@@ -27,6 +27,7 @@ import { suggestZoneName } from "./DeliveryZonesEditor";
  */
 export default function DeliveryFromCatalog({ rows, form, set }) {
   const t = useTranslations("dashboard.producer.delivery");
+  const tCommon = useTranslations("common");
   const [state, setState] = useState(/** @type {"open" | "added" | "closed"} */ ("open"));
   if (state === "closed") return null;
   if (state === "added") {
@@ -57,7 +58,7 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
             {t("catalog_add")}
           </Button>
         )}
-        <Button type="button" variant="ghost" size="sm" onClick={() => setState("closed")}>{t("catalog_dismiss")}</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setState("closed")}>{tCommon("date_field.cancel")}</Button>
       </div>
     </section>
   );

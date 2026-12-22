@@ -347,7 +347,7 @@ function EditPageInner() {
     [group, enterGroup]
   );
 
-  // MEH-4590: delivery rows a catalog import read («משלוח לגדרה 35 ₪») wait in
+  // MEH-4590: delivery rows a catalog import read («משלוח לגדרה 35») wait in
   // the delivery card, which fills its form from them; the owner saves there.
   const [catalogDelivery, setCatalogDelivery] = useState(null);
   const takeCatalogDelivery = useCallback(

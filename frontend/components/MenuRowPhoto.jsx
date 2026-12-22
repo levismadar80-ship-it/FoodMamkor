@@ -11,37 +11,17 @@
  * Does NOT: crop anything from the screenshot, or require a photo: a row
  *           without one becomes a product without a photo.
  * Related:  components/MenuReviewRow.jsx · components/dashboard/
- *           PackagingStampField.jsx (the same upload in the product form).
+ *           PackagingStampField.jsx (uploadPhoto, the product form's own upload).
  * History:  MEH-4590 (creation).
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import api from "@/lib/api";
-import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
-import { prepareUpload } from "@/lib/prepare-upload";
-import { detailToMessage } from "@/lib/errors";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-
-/**
- * The uploaded photo's URL. Throws `{ key }` (a `settings.products.errors`
- * key) for a file the server would refuse, before it is sent.
- * @param {File} picked @returns {Promise<string>}
- */
-async function uploadPhoto(picked) {
-  const file = await prepareUpload(picked);
-  if (!ALLOWED_TYPES.includes(file.type)) throw { key: "upload_type" };
-  if (file.size > MAX_UPLOAD_BYTES) throw { key: "upload_size" };
-  const body = new FormData();
-  body.append("file", file);
-  const res = await api.post("/upload/image", body);
-  return res.data.url;
-}
+import { uploadPhoto, uploadPhotoError } from "@/components/dashboard/PackagingStampField";
 
 /**
  * @param {{ name: string, url: string, uploading: boolean,
@@ -61,8 +41,7 @@ export default function MenuRowPhoto({ name, url, uploading, onChange }) {
     try {
       onChange({ image_url: await uploadPhoto(picked), uploading: false });
     } catch (err) {
-      const { key, response } = /** @type {any} */ (err) ?? {};
-      setError((!key && detailToMessage(response?.data?.detail)) || t(`errors.${key ?? "upload_failed_fallback"}`));
+      setError(uploadPhotoError(err, (k) => t(`errors.${k}`)));
       onChange({ uploading: false });
     }
   };

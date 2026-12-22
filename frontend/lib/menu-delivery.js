@@ -2,7 +2,7 @@
 /**
  * Module:   menu-delivery
  * Purpose:  The delivery and pickup rows a catalog lists among its products
- *           (MEH-4590: «משלוח לגדרה 35 ₪»), on their way to the owner's
+ *           (MEH-4590: «משלוח לגדרה 35»), on their way to the owner's
  *           delivery card: one row per name across reads, what each row means
  *           for the card as it stands, and the draft the card can add.
  * Does NOT: save or change a zone the owner already has — a town that sits in
