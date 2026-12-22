@@ -16,3 +16,4 @@ founder-surname	ספיר לוי|Sapir Levi	ספיר שנפ	Sapir 22/12/2026	ספ
 approval-deadline	עד (3|שלושה) ימי עסקים	«בדרך כלל תוך 3 ימי עסקים» (nothing in the code enforces a deadline)	Sapir 22/12/2026, MEH-4779	נאשר את העמוד עד 3 ימי עסקים	זמן מענה|משלוח|החזר|זיכוי
 every-business-checked	כל בית עסק נבדק|every business is checked	«אנחנו מאשרות כל בית עסק»; «מאומת» only where documents were checked	Sapir 22/12/2026, ADR-022	כל בית עסק נבדק ידנית	-
 verified-review	ביקורת מאומתת|ביקורות מאומתות|verified reviews?	«ביקורת» (nobody verifies the purchase)	Sapir 22/12/2026, MEH-4779	12 ביקורות מאומתות	-
+home-hero-places	מהחווה, מהמאפייה|מזמינים ישירות מהמקור, במשלוח	עוגות, פירות, ירקות, שמנים ועוד, ישר מבתי העסק	Sapir 22/12/2026, MEH-4780	ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים	-

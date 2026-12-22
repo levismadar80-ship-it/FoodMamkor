@@ -795,7 +795,7 @@
   "home": {
     "hero": {
       "title": "Real Food, Straight From the Source",
-      "subtitle": "From the farm, the bakery and the kitchens near you.",
+      "subtitle": "Cakes, fruit, vegetables, oils and more, straight from the businesses",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
       "greeting": {
         "shana_tova": "Shana tova",
@@ -805,7 +805,7 @@
         "tu_bishvat": "Happy Tu BiShvat"
       },
       "main_label": "Home — discover local businesses",
-      "search_area_label": "Search businesses",
+      "search_area_label": "Search",
       "surprise_me": "Surprise me",
       "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
