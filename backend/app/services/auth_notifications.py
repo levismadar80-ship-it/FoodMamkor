@@ -25,7 +25,6 @@ business-suggestion ping is visitor-caused and takes no flag.
 """
 
 import logging
-import re
 from typing import TypeVar
 from uuid import UUID
 
@@ -38,6 +37,7 @@ from app.services.whatsapp_templates import (
     ProducerApprovedV1,
     ProducerChangesRequestedV1,
     ProducerWelcomeV2,
+    flatten_wa_param,
 )
 from app.utils.pii import mask_phone
 from app.utils.phone import whatsapp_destination
@@ -173,14 +173,10 @@ _WA_PARAM_MAX_LEN = 550
 def _sanitize_wa_param(text: str) -> str:
     """Flatten free text into a Meta-safe single-line template parameter.
 
-    Strip \\r, turn \\n and \\t into single spaces, collapse space runs,
-    trim, truncate to _WA_PARAM_MAX_LEN. Precedent:
-    experience_notifications.py notify_host_changes_requested (email-side
-    flattening of the same admin free-text feedback).
+    MEH-4443: the one owner is `whatsapp_templates.flatten_wa_param`, which
+    every template class also applies to its own fields.
     """
-    flat = text.replace("\r", "").replace("\n", " ").replace("\t", " ")
-    flat = re.sub(r" {2,}", " ", flat).strip()
-    return flat[:_WA_PARAM_MAX_LEN]
+    return flatten_wa_param(text, _WA_PARAM_MAX_LEN)
 
 
 def notify_producer_changes_requested(
