@@ -1128,6 +1128,11 @@ jobs:
           PARTIAL=""
           for N in $(seq 1 "$SHARD_TOTAL"); do
             DIR="all-blob-reports/blob-report-$N"
+            # download-artifact drops the per-artifact directory when the
+            # pattern matches one artifact, so a one-shard run (a PR with few
+            # selected specs) has its zip at the root (#7208: 33 passed, read
+            # as "no report").
+            if [ "$SHARD_TOTAL" = 1 ] && [ ! -d "$DIR" ]; then DIR="all-blob-reports"; fi
             ZIPS=$(find "$DIR" -name '*.zip' 2>/dev/null | wc -l)
             if [ "$ZIPS" -eq 0 ]; then
               echo "::error::Shard $N/$SHARD_TOTAL left no blob report — it timed out, was cancelled, or died before its report step."
