@@ -21,12 +21,14 @@ History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
 import asyncio
 import logging
 import re
+from typing import Literal
 
 from fastapi import (
     APIRouter,
     BackgroundTasks,
     Depends,
     File,
+    Form,
     HTTPException,
     Request,
     UploadFile,
@@ -129,6 +131,8 @@ async def read_uploads(files: list[UploadFile], too_big: str) -> list[tuple[str,
 async def read_my_menu(
     request: Request,  # required by slowapi
     files: list[UploadFile] = File(...),
+    # MEH-4590: a closed list, never a URL — the screenshots are the only input.
+    source: Literal["wolt"] | None = Form(None),
     user: User = Depends(require_producer),
 ) -> MenuReadOut:
     payload = await read_uploads(files, _TOO_BIG)
@@ -136,12 +140,13 @@ async def read_my_menu(
         raise HTTPException(status_code=429, detail=_DAILY)
     # The SDK is sync and a read takes seconds: off the event loop, as
     # upload.py does for Cloudinary (MEH-2551).
-    rows = await asyncio.to_thread(read_menu, payload)
+    rows = await asyncio.to_thread(read_menu, payload, source)
     if rows is None:
         raise HTTPException(status_code=503, detail=_UNAVAILABLE)
     logger.info(
-        "menu read: producer=%s files=%s rows=%s",
+        "menu read: producer=%s source=%s files=%s rows=%s",
         user.producer_id,
+        source or "menu",
         len(payload),
         len(rows),
     )

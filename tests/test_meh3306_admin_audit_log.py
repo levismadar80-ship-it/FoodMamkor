@@ -388,9 +388,12 @@ def test_the_log_is_readable_by_admins_only_newest_first(client, db):
         "action",
         "target_type",
         "target_id",
+        "target_name",
         "details",
         "created_at",
     }, "the IP is stored for an investigation, not shown in the list"
+    # MEH-3816: a user target has no business name.
+    assert items[0]["target_name"] is None
 
     one = client.get("/admin/audit-log?limit=1", headers=auth_header(admin)).json()[
         "items"

@@ -83,6 +83,16 @@ def list_category_requests(
     _: User = Depends(require_admin),
 ) -> dict[str, Any] | list[dict[str, Any]]:
     rows = db.query(CategoryRequest).order_by(CategoryRequest.created_at.desc()).all()
+    # MEH-3816: the business's name next to its id, one query for the list.
+    producer_ids = {r.producer_id for r in rows if r.producer_id}
+    names: dict[Any, str] = {}
+    if producer_ids:
+        found = (
+            db.query(Producer.id, Producer.name)
+            .filter(Producer.id.in_(producer_ids))
+            .all()
+        )
+        names = {pid: name for pid, name in found}
     # Group by normalised requested_name (case-insensitive, trimmed).
     grouped: dict[str, dict[str, Any]] = {}
     for r in rows:
@@ -101,6 +111,7 @@ def list_category_requests(
             {
                 "id": str(r.id),
                 "producer_id": str(r.producer_id) if r.producer_id else None,
+                "producer_name": names.get(r.producer_id),
                 "status": r.status,
                 "admin_notes": r.admin_notes,
                 "created_at": r.created_at.isoformat(),

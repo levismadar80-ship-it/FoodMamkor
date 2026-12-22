@@ -15,6 +15,7 @@ e2e-gate	applied	.github/workflows/e2e.yml	  e2e-gate:	-	the ruleset half was de
 e2e-gate-strict-skip	applied	.github/workflows/e2e.yml	check_ran "Playwright E2E (Vercel preview)"	-	-
 e2e-local-backend	applied	.github/workflows/e2e.yml	scripts/e2e/start-local-backend.sh	-	-
 e2e-one-backend-queue	dead	-	-	-	-
+e2e-queue-only	pending	.github/workflows/e2e.yml	Sapir 21/12/2026 (MEH-4440 follow-up)	2026-12-21	Sapir 21/12: full E2E on a PR only in the merge queue or with run-e2e; apply docs/ci/e2e-queue-only.diff; final file /mnt/project-files/ci/e2e-queue-only.e2e.yml sha256 6b00acbf…d838; Chrome keeper applies
 e2e-release-coverage	applied	.github/workflows/e2e.yml	branches: [staging, main]	-	applied 20/11 via the web editor
 e2e-skip-green	applied	.github/workflows/e2e.yml	needs.e2e.result == 'skipped' && needs.filter.result == 'success'	-	applied 20/11, adapted to the current if:
 e2e-stability	applied	.github/workflows/e2e.yml	cron: "30 1 * * *"	-	-
@@ -63,6 +64,7 @@ placeholder-search-cron	applied	.github/workflows/placeholder-search-cron.yml	sc
 places-health-probe	applied	.github/workflows/uptime.yml	PLACES_URL	-	applied 20/11; every tick, not hourly
 post-deploy-trim	applied	.github/workflows/post-deploy-checks.yml	17 3 * * 0	-	-
 pr-checks-cancelled-not-failure	applied	.github/workflows/pr-checks.yml	is_cancelled() {	-	-
+pr-checks-one-lane	pending	.github/workflows/pr-checks.yml	Sapir 21/12/2026: ONE lane per PR	2026-12-21	Same patch (docs/ci/e2e-queue-only.patch.md): label, body and ready runs wait in the code lane instead of holding a runner; final file /mnt/project-files/ci/e2e-queue-only.pr-checks.yml sha256 e77f4256…2c66; Chrome keeper applies
 repo-guards	applied	.github/workflows/pr-checks.yml	scripts/checks/run-all.sh	-	-
 settings-hooks-cleanup	applied	.claude/settings.json	scripts/hooks/stop-build-and-test.sh	-	hunk 2 was a deletion, so it has no marker
 staging-co-il	applied	.claude/hooks/check-webfetch-allowlist.sh	staging.mehamakor.co.il|*.mehamakor.co.il	-	-
@@ -120,6 +122,7 @@ ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:
 golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
 meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
 meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)
+advisor-security-guidance	decision	.claude/settings.json	"advisorModel"	2026-12-16	MEH-4695: advisor + security-guidance plugin; settings.json is Sapir's (rule 32)
 postgres-mirror	applied	.github/workflows/pr-checks.yml	mirror.gcr.io/library/postgres	2026-12-16	MEH-4440 staging red: Docker Hub 429; applied 16/12 by the Chrome keeper (9aeb1bb5, 9186de33, 583dfc43), sha256 of all three files checked
 codeql-advanced	applied	.github/workflows/codeql.yml	languages: ${{ matrix.language }}	2026-12-16	committed by the Chrome keeper, 2fed1bab0 (sha256 checked); Default setup turned off 16/12
 e2e-smart-select	pending	.github/workflows/e2e.yml	scripts/ci/e2e-select-specs.mjs --base	2026-12-15	MEH-4467, Sapir 15/12 «smart tests only»; apply after the 16/12 release
@@ -128,6 +131,13 @@ recurring-checks	applied	.github/workflows/recurring-checks.yml	name: Recurring 
 webkit-core-container	applied	.github/workflows/e2e.yml	mcr.microsoft.com/playwright:v	2026-12-18	MEH-4716, apt mirror stall timed out WebKit core; Chrome keeper applies
 backend-filter-readers	pending	.github/workflows/pr-checks.yml	docs/DB_SCHEMA.md	2026-12-18	MEH-4467: pytest skipped when package.json or privacy ledgers change, and full tests on every merge-queue batch (off switch BATCH_FULL_TESTS=off); apply docs/ci/backend-filter-readers.diff
 backend-filter-inputs	pending	.github/workflows/pr-checks.yml	# test_privacy_recipients.py:73 (npm deps vs docs/privacy/code-markers.tsv)	2026-12-18	MEH-3694; delta that applies AFTER backend-filter-readers: docs/ci/backend-filter-frontend-readers.diff (extra filter lines + no-DB pytest leg); final file /mnt/project-files/ci/pr-checks-after-readers.yml sha256 0a496c16…f451; Chrome keeper applies
+tsc-ratchet-gate	applied	.github/workflows/pr-checks.yml	name: Frontend tsc strict (ratchet)	2026-12-20	MEH-581, Sapir 20/12 item 4: tsc e2e job blocking via ratchet (96 frozen errors); six in-place edits listed in docs/ci/tsc-ratchet-gate.patch.md; Chrome keeper applies
+deploy-staging-pr-cancelled-gate	applied	.github/workflows/deploy.yml	Superseded staging PR runs must not consume a runner to report a failure.	2026-12-20	Web-editor commit fd9251dd on this PR branch; hosted validation and staging merge pending
+npm-audit-gate	applied	.github/workflows/pr-checks.yml	name: Frontend dependency audit (npm audit)	2026-12-20	Sapir 20/12 item 3: npm audit high blocks like pip-audit; apply docs/ci/npm-audit-gate.diff; final file /mnt/project-files/ci/pr-checks-npm-audit.yml sha256 0017c222…690a; Chrome keeper applies
 lighthouse-pr-budget	applied	.github/workflows/e2e.yml	name: Lighthouse budget (warn-only, this PR's build)	2026-12-20	Sapir 20/12 item 5 (card: measure the PR's own build): apply docs/ci/lighthouse-pr-budget.diff; final file /mnt/project-files/ci/e2e-lighthouse-pr.yml sha256 97b8ec07…aff2bd; Chrome keeper applies
 mergify-runner-wait	applied	.github/workflows/pr-checks.yml	Batch lane: no completed reusable verdict	2026-12-20	web-editor commit b52286f1; exact bytes verified; staging-only
+send-gate-banned-phrases	applied	.claude/hooks/agent_guardrails.py	def load_banned_phrases()	2026-12-20	web-editor commit aef2f363 by the Chrome keeper; sha256 28db0e7b…993b verified byte for byte
 visual-review	applied	.github/workflows/pr-screenshots.yml	Visual review (a fresh Claude reads the screenshots)	2026-12-20	MEH-3816 follow-up; apply docs/ci/visual-review.diff on the PR branch before it merges (.mergify.yml already requires the status); Chrome keeper; sha256 410635f0…d6e7
+pr-screenshots-login	applied	.github/workflows/pr-screenshots.yml	DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}	2026-12-21	MEH-3816: shots of pages behind login ended on /login (#7046 run 50758293850); apply docs/ci/pr-screenshots-login.diff; web-editor commit da02b7b7; sha256 5fa1867b…e58d verified
+visual-review-git-root	applied	.github/workflows/pr-screenshots.yml	Check out the PR head at the workspace root (for the visual reviewer)	2026-12-21	MEH-3816 fix: claude-code-action needs a git root (#7041 run 50756676345); apply docs/ci/visual-review-git-root.diff; web-editor commit 623c26fa; sha256 e6201ba0…1648 verified
+page-weight-gate	applied	.github/workflows/e2e.yml	name: Page weight vs staging	2026-12-21	MEH-4088, Sapir 21/12 approved; apply docs/ci/page-weight-gate.diff; final file /mnt/project-files/ci/e2e-page-weight-gate.yml sha256 14965acb…a34aa5; web-editor commit b30cad137; exact bytes verified

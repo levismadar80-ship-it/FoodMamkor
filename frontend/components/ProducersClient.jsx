@@ -4,10 +4,10 @@
 import { useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { MagnifyingGlass, Plant, Leaf, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
+import { MagnifyingGlass, Leaf, Faders, MapPin } from "@phosphor-icons/react";
 import { producersToMapQuery } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
-import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
+import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
@@ -48,7 +48,7 @@ import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
-import { useUserCity } from "@/lib/use-user-city";
+import { readUserCity, useUserCity } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
@@ -197,9 +197,7 @@ export default function ProducersClient({
   // every toggle — that would tear down and re-arm FilterSheet's [open, onClose]
   // keydown effect mid-interaction and yank focus back to the first row.
   const closeSheet = useCallback(() => setSheetOpen(false), []);
-  // MEH-1503: read the saved city too (not just the setter) — the "בעיר שלי"
-  // chip consults it (post-MEH-1485 it's seeded from the profile on login).
-  const { city: savedUserCity, setCity: setUserCity } = useUserCity();
+  const { setCity: setUserCity } = useUserCity();
   const mountFetched = useRef(false);
 
   // Infinite scroll state (unfiltered mode only)
@@ -692,13 +690,13 @@ export default function ProducersClient({
         setDayFilters([]);
         syncUrl(chips, null, searchQ, categoryFilter);
         fetchFiltered(chips, null, searchQ, categoryFilter);
-      } else if (savedUserCity) {
+      } else if (readUserCity()) {
         // MEH-1503: a saved city (localStorage user_city — seeded from the
         // profile on login by MEH-1485) filters instantly, no modal. Reuse
         // handleCitySelected so the apply path is identical to a modal pick
         // (setCityFilter + setUserCity → MEH-1485 write-back + syncUrl +
         // fetchFiltered + trackEvent).
-        handleCitySelected(savedUserCity);
+        handleCitySelected(readUserCity());
       } else {
         setLocationModalOpen(true);
       }
@@ -821,6 +819,7 @@ export default function ProducersClient({
     setCityFilter(null);
     dayFilterRef.current = [];
     setDayFilters([]);
+    setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
     setCategoryFilter(next);
     // A new view, like any category selection (MEH-1084) → push, so Back
@@ -981,7 +980,7 @@ export default function ProducersClient({
           {...intent(mapHref)}
           href={mapHref}
           data-testid="producers-map-link"
-          className="tap-area shrink-0 text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="shrink-0 text-primary hover:underline flex min-h-touch items-center gap-1 rounded-sm md:min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <MapPin size={14} className="text-current" aria-hidden="true" />
           {t("title.map_link")}
@@ -1309,7 +1308,7 @@ export default function ProducersClient({
           onClear={clearAll}
           onPickCategory={pickEscapeCategory}
           searchQ={searchQ}
-          categories={categories}
+          categories={escapeCategories(categories, { searchQ, cityFilter, orderDate, dayFilters, chips, categoryFilter })}
           orderDate={orderDate}
         />
       ) : showPageOverflow ? (
@@ -1323,7 +1322,7 @@ export default function ProducersClient({
         // and jumped down (CLS 0.15, slow phone). Padding, not a spacer block:
         // this box's top never moves, while a spacer would itself be pushed
         // down by every page, and an empty block that moves counts as a shift.
-        <div className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined} data-testid="producers-list">
+        <div className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
             {shownItems.map((p, i) => (
               <div key={p.id} className="relative">
@@ -1381,75 +1380,18 @@ export default function ProducersClient({
   );
 }
 
-export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "" }) {
-  const t = useTranslations("producers");
-  // MEH-2827 PR 4: a search that found nothing is the moment someone knows a
-  // business we don't — the footer link was the only way to /recommend.
-  const tRoot = useTranslations(); // nav.footer.recommend + category_names (MEH-3076)
-  // MEH-2634: ALL live categories, deliberately NOT the `visibleCategories` /
-  // `categoryChips` subset the filter row uses. That subset is data-gated on
-  // what the CURRENT result set loaded (`loadedCategoryIds`), and this state
-  // renders precisely when the result set is EMPTY — so the gated list is
-  // empty too and the escape hatch would offer nothing at all. Measured: 0
-  // chips rendered before this was changed. The gate is right for a chip row
-  // that filters the results in place; it is wrong for a way out of them.
-  const escapeChips = categories;
-  return (
-    <div className="text-center py-16" data-testid="producers-filter-empty">
-      <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4"
-        aria-hidden="true"
-      >
-        {searchQ
-          ? <MagnifyingGlass size={24} weight="bold" className="text-primary" aria-hidden="true" />
-          : <Plant size={24} weight="fill" className="text-primary" aria-hidden="true" />}
-      </div>
-      <h2 className="font-headline-md text-xl font-bold text-text mb-2">
-        {searchQ
-          ? t("empty.no_match_search", { q: searchQ })
-          : orderDate ? t("empty.no_open_on_date") : t("empty.no_match_filters")}
-      </h2>
-      <p className="text-fg-muted text-sm mb-6">
-        {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
-      </p>
-      {searchQ && onPickCategory && escapeChips.length > 0 && (
-        <div className="flex flex-wrap justify-center gap-2 mb-6">
-          {escapeChips.map((c) => (
-            <Pressable
-              key={c.id}
-              type="button"
-              onClick={() => onPickCategory(c.id)}
-              data-testid="producers-empty-category"
-              className="bg-surface border border-border text-text rounded-full px-4 py-1.5 text-sm hover:border-primary hover:text-primary transition"
-            >
-              {categoryLabel(tRoot, c)}
-            </Pressable>
-          ))}
-        </div>
-      )}
-      <Button
-        type="button"
-        onClick={onClear}
-        data-testid="producers-empty-clear"
-        variant="primary" size="lg"
-      >
-        {t("empty.clear_all_show_all")}
-      </Button>
-      {searchQ && (
-        <div className="mt-4">
-          <Link
-            href={`/recommend?name=${encodeURIComponent(searchQ)}`}
-            data-testid="recommend-link-search"
-            className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            {tRoot("nav.footer.recommend")}
-            <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-          </Link>
-        </div>
-      )}
-    </div>
-  );
+/**
+ * The categories the empty state offers as a way out. When the category
+ * filter is the only filter on, a chip for that same category would lead back
+ * to this same empty page, so it is left out (review 20/12).
+ */
+function escapeCategories(categories, { searchQ, cityFilter, orderDate, dayFilters, chips, categoryFilter }) {
+  const onlyCategory = !searchQ && !cityFilter && !orderDate && dayFilters.length === 0 && !Object.values(chips).some(Boolean);
+  if (!onlyCategory) return categories;
+  return categories.filter((cat) => !categoryFilter.includes(String(cat.id)));
 }
+
+export { FilterEmptyState };
 
 function CatalogEmptyState() {
   const t = useTranslations("producers.catalog_empty");

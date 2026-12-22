@@ -8,6 +8,7 @@ from threading import BoundedSemaphore, Event, Lock
 import anyio.to_thread
 import pytest
 
+from _pool_engines import engine_kinds, pool_engine
 from app.utils.db_worker import (
     run_db_worker,
     run_db_worker_anyio,
@@ -223,12 +224,15 @@ def test_anyio_checkout_waiters_leave_default_lane_for_a_db_holder():
     anyio.run(scenario)
 
 
-def test_owner_invite_checkout_does_not_starve_a_connection_holder(monkeypatch):
+@engine_kinds
+def test_owner_invite_checkout_does_not_starve_a_connection_holder(
+    monkeypatch, engine_kind
+):
     """New first checkouts must not queue the accepted request behind them."""
     from inspect import unwrap
     from types import SimpleNamespace
 
-    from sqlalchemy import create_engine, text
+    from sqlalchemy import text
     from sqlalchemy.exc import TimeoutError as PoolTimeout
     from sqlalchemy.orm import Session
     from sqlalchemy.pool import QueuePool
@@ -242,13 +246,12 @@ def test_owner_invite_checkout_does_not_starve_a_connection_holder(monkeypatch):
         loop = asyncio.get_running_loop()
         n = 3
         loop.set_default_executor(ThreadPoolExecutor(max_workers=n))
-        engine = create_engine(
-            "sqlite://",
+        engine = pool_engine(
+            engine_kind,
             poolclass=QueuePool,
             pool_size=1,
             max_overflow=0,
             pool_timeout=0.75,
-            connect_args={"check_same_thread": False},
         )
         waiting = asyncio.Event()
         permit_password = asyncio.Event()
@@ -319,15 +322,18 @@ def _synthetic_invite_checkout_probe(loop, waiting, n, text):
     return checks
 
 
-def test_authenticated_session_holder_does_not_wait_for_anyio_checkout_lane():
+@engine_kinds
+def test_authenticated_session_holder_does_not_wait_for_anyio_checkout_lane(
+    engine_kind,
+):
     """The authentication dependency already used this same request Session."""
-    from sqlalchemy import create_engine, text
+    from sqlalchemy import text
     from sqlalchemy.orm import Session
 
     async def scenario():
         limiter = anyio.to_thread.current_default_thread_limiter()
         limiter.total_tokens = 1
-        engine = create_engine("sqlite://", connect_args={"check_same_thread": False})
+        engine = pool_engine(engine_kind)
         try:
             with Session(engine) as session:
                 # Put the first SQL on the default worker thread so the SQLite

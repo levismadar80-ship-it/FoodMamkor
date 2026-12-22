@@ -17,7 +17,8 @@ import { geocodeCity } from "@/lib/places";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { isRatingSortEnabled, mapRatingGateSource } from "@/lib/rating-gate";
 import { showToast } from "@/lib/toast";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- the map is client-only, so no server-drawn frame changes
+import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import {
   useUserLocationOrigin,
   setUserLocation,
@@ -112,7 +113,8 @@ export default function MapPage({ initialChipGate = null }) {
 
   // Shell-level state lifted out of useFirstVisitHints to break
   // the cycle described in commit 11a:
-  const userCityCtx = useUserCity();
+  const userCity = useUserCityInRender();
+  const { setCity: setUserCity } = useUserCity();
   const [showCityPicker, setShowCityPicker] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -333,8 +335,8 @@ export default function MapPage({ initialChipGate = null }) {
     pendingCounts: initialChipGate,
     categories: feed.categories,
     loadProducers: feed.loadProducers,
-    userCity: userCityCtx.city,
-    setUserCity: userCityCtx.setCity,
+    userCity,
+    setUserCity,
     setShowCityPicker,
   });
   const sync = useMapSync({
@@ -427,7 +429,7 @@ export default function MapPage({ initialChipGate = null }) {
   // Was MapClient.jsx:171-180 — handleMapCitySelected
   const handleMapCitySelected = useCallback(
     (city) => {
-      userCityCtx.setCity(city);
+      setUserCity(city);
       filters.setCityFilter(city);
       // MEH-2602: same city semantics as the city search (useMapFilters
       // buildParams) — near_city, or delivery_city when the משלוח chip is on.
@@ -436,7 +438,7 @@ export default function MapPage({ initialChipGate = null }) {
       // failure must leave the city filter working exactly as it did before.
       applyCityOrigin(city);
     },
-    [userCityCtx, filters, feed, applyCityOrigin]
+    [setUserCity, filters, feed, applyCityOrigin]
   );
 
   // MEH-2639: the city SEARCH box. `handleCityFilter` keeps doing exactly what
@@ -982,7 +984,7 @@ export default function MapPage({ initialChipGate = null }) {
 
   // MEH-826: "near you · {region}" subhead — prefer the user's city, fall back
   // to the active city filter. Empty → subhead hidden (no dangling separator).
-  const mapRegion = userCityCtx.city || filters.cityFilter;
+  const mapRegion = userCity || filters.cityFilter;
 
   return (
     <>
@@ -995,17 +997,17 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="p-4 pb-2 flex items-center justify-between shrink-0">
             <h1 className="font-headline-md text-xl font-bold text-text">{t("map.client.title")}</h1>
             <div className="flex gap-1">
-              <IconButton type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} label={t("map.client.aria.split_50_50")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} label={t("map.client.aria.split_50_50")} className={`grid size-8 place-items-center rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <Rows size={18} weight="bold" />
               </IconButton>
-              <IconButton type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} label={t("map.client.aria.split_25_75")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} label={t("map.client.aria.split_25_75")} className={`grid size-8 place-items-center rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <MapPinLine size={18} weight="bold" />
               </IconButton>
             </div>
           </div>
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
-              <CitySearch id="map-city-search-desktop" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+              <CitySearch id="map-city-search-desktop" label={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.placeholder")} />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
@@ -1134,7 +1136,7 @@ export default function MapPage({ initialChipGate = null }) {
               reflows to full width. goToMyLocation wiring + empty-near-me
               fallback live on the pill via handleGoToMyLocation. */}
           <div className="mb-2">
-            <CitySearch id="map-city-search-mobile" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+            <CitySearch id="map-city-search-mobile" label={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.placeholder")} />
           </div>
           {/* MEH-2014: the mobile half of the clear affordance. The sort
               <select> sits in the sheet's count row (MEH-4547), and the NearMePill writes a location here,

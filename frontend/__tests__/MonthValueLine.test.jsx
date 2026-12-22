@@ -32,13 +32,13 @@ describe("MonthValueLine", () => {
   it("1 booking with a value", async () => {
     api.get.mockResolvedValueOnce({ data: summary(1, 8600) });
     mount();
-    expect((await line()).textContent).toBe("החודש הגיעה דרך האתר הזמנה אחת, בשווי 86₪");
+    expect((await line()).textContent).toBe("החודש הגיעה דרך האתר הזמנה אחת, בשווי 86\u00A0₪");
   });
 
   it("many bookings with a value", async () => {
     api.get.mockResolvedValueOnce({ data: summary(12, 345050) });
     mount();
-    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר 12 הזמנות, בשווי 3,450.5₪");
+    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר 12 הזמנות, בשווי 3,450.5\u00A0₪");
   });
 
   it("free sign-ups only (value 0) drop the «בשווי» part", async () => {
@@ -57,13 +57,13 @@ describe("MonthValueLine", () => {
   it("product orders only: counted with their value", async () => {
     api.get.mockResolvedValueOnce({ data: { ...summary(0, 0), product_orders: 4, product_orders_value_agorot: 21600 } });
     mount();
-    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר 4 הזמנות, בשווי 216₪");
+    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר 4 הזמנות, בשווי 216\u00A0₪");
   });
 
   it("product orders and ledger bookings add up", async () => {
     api.get.mockResolvedValueOnce({ data: { ...summary(1, 8600), product_orders: 1, product_orders_value_agorot: 4200 } });
     mount();
-    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר 2 הזמנות, בשווי 128₪");
+    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר שתי הזמנות, בשווי 128\u00A0₪");
   });
 
   it("1 product order with no value: singular, no «בשווי»", async () => {

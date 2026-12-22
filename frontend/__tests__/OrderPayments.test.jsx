@@ -75,19 +75,19 @@ describe("the payment log", () => {
 
   it("one deposit shows what was paid and the balance by the pickup day", () => {
     wrap(<OrderPayments order={order({ payments: [pay(1, 10000)], paid_agorot: 10000 })} onChanged={vi.fn()} />);
-    expect(screen.getByTestId("order-payments-progress").textContent).toContain("שולמו 100 ₪ מתוך 320 ₪");
+    expect(screen.getByTestId("order-payments-progress").textContent).toContain("שולמו 100\u00A0₪ מתוך 320\u00A0₪");
     const left = screen.getByTestId("order-payments-left").textContent;
-    expect(left).toContain("יתרה לתשלום: 220 ₪, עד");
+    expect(left).toContain("יתרה לתשלום: 220\u00A0₪, עד");
     expect(left).toContain("11.12");
-    expect(screen.getByTestId("order-payment-row").textContent).toBe("100 ₪ · ביט · 8.12");
+    expect(screen.getByTestId("order-payment-row").textContent).toBe("100\u00A0₪ · ביט · 8.12");
   });
 
   it("many payments each get a row; a past pickup day drops «עד»", () => {
     const payments = [pay(1, 5000), pay(2, 6000, "cash", "2026-12-09")];
     wrap(<OrderPayments order={order({ slot_start: "2026-12-01T07:00:00Z", payments, paid_agorot: 11000 })} onChanged={vi.fn()} />);
     const rows = screen.getAllByTestId("order-payment-row");
-    expect(rows.map((r) => r.textContent)).toEqual(["50 ₪ · ביט · 8.12", "60 ₪ · מזומן · 9.12"]);
-    expect(screen.getByTestId("order-payments-left").textContent).toBe("יתרה לתשלום: 210 ₪");
+    expect(rows.map((r) => r.textContent)).toEqual(["50\u00A0₪ · ביט · 8.12", "60\u00A0₪ · מזומן · 9.12"]);
+    expect(screen.getByTestId("order-payments-left").textContent).toBe("יתרה לתשלום: 210\u00A0₪");
   });
 
   it("a paid order has no add button and no balance", () => {

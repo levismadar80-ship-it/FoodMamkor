@@ -27,6 +27,22 @@ import { isRingOn, setRingOn } from "@/lib/order-ring";
 import OrdersPage from "@/app/[locale]/producer/dashboard/orders/page";
 
 const order = (id = 1, status = "pending") => ({ id, status });
+// MEH-3816 (#27): a full settings row, so the page reaches its tabs (the
+// owner's switch is in «הגדרות»). A partial one failed the schema, which
+// left the page on its header; the switch above the tabs hid that.
+const SETTINGS = {
+  producer_id: "11111111-1111-4111-8111-111111111111",
+  alcohol_licensed: false,
+  enabled: true,
+  business_id_number: "512345678",
+  auto_confirm: false,
+  auto_confirm_slot_cap: null,
+  shabbat_observant: false,
+  min_order_agorot: null,
+  slot_minutes: 60,
+  lead_time_hours: 24,
+  cancel_cutoff_hours: 24,
+};
 
 /** @param {{ orders: any[] | null, onFresh: (o: any[]) => void }} props */
 function Probe({ orders, onFresh }) {
@@ -151,7 +167,7 @@ describe("the toggle on the orders page", () => {
     vi.useRealTimers();
     loadOrders.mockResolvedValue([]);
     apiMock.get.mockImplementation((url) => {
-      if (url === "/producers/me/order-settings") return Promise.resolve({ data: { enabled: true, business_id_number: "512345678" } });
+      if (url === "/producers/me/order-settings") return Promise.resolve({ data: SETTINGS });
       if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows: [] } });
       if (url === "/producers/me/products/ordering") return Promise.resolve({ data: { products: [] } });
       return Promise.resolve({ data: [] });
@@ -159,6 +175,8 @@ describe("the toggle on the orders page", () => {
     render(
       React.createElement(NextIntlClientProvider, { locale: "he", messages: he, timeZone: "Asia/Jerusalem", onError: () => {} }, React.createElement(OrdersPage)),
     );
+    // MEH-3816 (#27): the owner's switch is in «הגדרות».
+    fireEvent.click(await screen.findByTestId("orders-section-tab-settings"));
     const toggle = await screen.findByRole("switch", { name: he.dashboard.producer.orders.ring_toggle });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(toggle);
@@ -190,7 +208,9 @@ describe("audio the browser has not unlocked yet", () => {
     render(
       React.createElement(NextIntlClientProvider, { locale: "he", messages: he, timeZone: "Asia/Jerusalem", onError: () => {} }, React.createElement(OrdersPage)),
     );
-    await screen.findByRole("switch", { name: he.dashboard.producer.orders.ring_toggle });
+    // The page is up (its switch sits in the closed «הגדרות» tab, MEH-3816);
+    // no tab click here, since a click is itself a gesture that unlocks audio.
+    await screen.findByTestId("orders-ring-toggle");
     fireEvent.pointerDown(window);
     await Promise.resolve();
     expect(audioState).toBe("suspended");

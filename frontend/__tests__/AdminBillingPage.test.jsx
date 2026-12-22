@@ -119,7 +119,7 @@ describe("AdminBillingPage (MEH-3182)", () => {
     );
     // The rule is a full sentence with the goal and the amount spelled out.
     expect(screen.getByTestId("admin-billing-threshold").textContent).toBe(
-      "מתחילים לגבות כש-10 בתי עסק מקבלים דרך האתר הזמנות בתשלום של 1,000₪ ומעלה בחודש, חודשיים ברצף.",
+      "מתחילים לגבות כש-10 בתי עסק מקבלים דרך האתר הזמנות בתשלום של 1,000\u00A0₪ ומעלה בחודש, חודשיים ברצף.",
     );
     expect(screen.getByTestId("admin-billing-two-months").textContent).toBe(
       "כרגע: 0 מתוך 10 בתי עסק",
@@ -140,7 +140,7 @@ describe("AdminBillingPage (MEH-3182)", () => {
     show();
     await screen.findByTestId("admin-billing");
     expect(screen.getByTestId("admin-billing-threshold").textContent).toBe(
-      "מתחילים לגבות כש-7 בתי עסק מקבלים דרך האתר הזמנות בתשלום של 1,500₪ ומעלה בחודש, 3 חודשים ברצף.",
+      "מתחילים לגבות כש-7 בתי עסק מקבלים דרך האתר הזמנות בתשלום של 1,500\u00A0₪ ומעלה בחודש, 3 חודשים ברצף.",
     );
     expect(screen.getByTestId("admin-billing-two-months").textContent).toBe(
       "כרגע: 0 מתוך 7 בתי עסק",
@@ -179,7 +179,7 @@ describe("AdminBillingPage (MEH-3182)", () => {
     expect(screen.queryByTestId("admin-billing-row")).toBeNull();
     expect(screen.getByTestId("admin-billing-over").textContent).toBe("0");
     expect(screen.getByTestId("admin-billing-would-pay").textContent).toBe(
-      "0₪",
+      "0\u00A0₪",
     );
   });
 
@@ -188,7 +188,7 @@ describe("AdminBillingPage (MEH-3182)", () => {
     show();
     const item = await screen.findByTestId("admin-billing-row");
     expect(item.textContent).toBe(
-      "דבש הגלילהזמנה אחת דרך האתר, בסך 300₪עוד לא הגיע ל-1,000₪ החודש, ולכן לא היה משלם.",
+      "דבש הגלילהזמנה אחת דרך האתר, בסך 300\u00A0₪עוד לא הגיע ל-1,000\u00A0₪ החודש, ולכן לא היה משלם.",
     );
   });
 
@@ -203,13 +203,13 @@ describe("AdminBillingPage (MEH-3182)", () => {
     show();
     const items = await screen.findAllByTestId("admin-billing-row");
     expect(items.map((item) => item.textContent)).toEqual([
-      "מאפייה14 הזמנות דרך האתר, בסך 1,200₪הגיע ל-1,000₪ החודש. זה החודש השני ברצף.היה משלם לאתר החודש: 60₪",
-      "גבינותשתי הזמנות דרך האתר, בסך 1,200₪הגיע ל-1,000₪ החודש. זה החודש הראשון ברצף.היה משלם לאתר החודש: 60₪",
-      "דבשהזמנה אחת דרך האתר, בסך 300₪עוד לא הגיע ל-1,000₪ החודש, ולכן לא היה משלם.",
+      "מאפייה14 הזמנות דרך האתר, בסך 1,200\u00A0₪הגיע ל-1,000\u00A0₪ החודש. זה החודש השני ברצף.היה משלם לאתר החודש: 60\u00A0₪",
+      "גבינותשתי הזמנות דרך האתר, בסך 1,200\u00A0₪הגיע ל-1,000\u00A0₪ החודש. זה החודש הראשון ברצף.היה משלם לאתר החודש: 60\u00A0₪",
+      "דבשהזמנה אחת דרך האתר, בסך 300\u00A0₪עוד לא הגיע ל-1,000\u00A0₪ החודש, ולכן לא היה משלם.",
     ]);
     expect(screen.getByTestId("admin-billing-over").textContent).toBe("2");
     expect(screen.getByTestId("admin-billing-would-pay").textContent).toBe(
-      "120₪",
+      "120\u00A0₪",
     );
     expect(screen.getByTestId("admin-billing-two-months").textContent).toBe(
       "כרגע: 1 מתוך 10 בתי עסק",
@@ -244,10 +244,10 @@ describe("AdminBillingPage (MEH-3182)", () => {
     // MEH-3189: a month with bookings also carries the CSV button; read the text only.
     const button = he.admin.billing.csv.button;
     expect(lines.map((line) => line.textContent.replace(button, ""))).toEqual([
-      "אוקטובר 20263 בתי עסק היו משלמים, בסך הכול 175₪",
-      "ספטמבר 2026שני בתי עסק היו משלמים, בסך הכול 90₪",
-      "אוגוסט 2026בית עסק אחד היה משלם, בסך הכול 60₪",
-      "יולי 2026אף בית עסק לא הגיע ל-1,000₪",
+      "אוקטובר 20263 בתי עסק היו משלמים, בסך הכול 175\u00A0₪",
+      "ספטמבר 2026שני בתי עסק היו משלמים, בסך הכול 90\u00A0₪",
+      "אוגוסט 2026בית עסק אחד היה משלם, בסך הכול 60\u00A0₪",
+      "יולי 2026אף בית עסק לא הגיע ל-1,000\u00A0₪",
       "יוני 2026לא היו הזמנות דרך האתר",
     ]);
     // MEH-3189: a month that had bookings can be exported; June (none) cannot.

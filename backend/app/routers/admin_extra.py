@@ -29,6 +29,7 @@ from app.database import get_db
 from app.models import (
     Category,
     Favorite,
+    Producer,
     ProducerCategory,
     StaticPage,
     User,
@@ -181,6 +182,20 @@ def block_impact(
     return read_block_impact(db, user_id)
 
 
+def _producer_names(db: Session, ids: list[Any]) -> dict[str, str]:
+    """MEH-3816: {producer id as text: name} for the ids that are UUIDs."""
+    valid: set[UUID] = set()
+    for raw in ids:
+        try:
+            valid.add(UUID(str(raw)))
+        except ValueError:
+            continue
+    if not valid:
+        return {}
+    found = db.query(Producer.id, Producer.name).filter(Producer.id.in_(valid)).all()
+    return {str(pid): name for pid, name in found}
+
+
 @router.get("/audit-log", response_model=None)
 def list_audit_log(
     limit: int = Query(50, ge=1, le=200),
@@ -213,6 +228,11 @@ def list_audit_log(
     if actor_ids:
         rows_found = db.query(User.id, User.email).filter(User.id.in_(actor_ids)).all()
         emails = {row_id: email for row_id, email in rows_found}
+    # MEH-3816: a row on a business shows its name, not only its id. One
+    # query for the page; None when the business is gone or the id is not one.
+    names = _producer_names(
+        db, [r.target_id for r in rows if r.target_type == "producer"]
+    )
     return {
         "items": [
             {
@@ -222,6 +242,9 @@ def list_audit_log(
                 "action": r.action,
                 "target_type": r.target_type,
                 "target_id": r.target_id,
+                "target_name": names.get(str(r.target_id))
+                if r.target_type == "producer"
+                else None,
                 "details": r.details,
                 "created_at": r.created_at.isoformat(),
             }

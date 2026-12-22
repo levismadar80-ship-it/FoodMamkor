@@ -28,6 +28,7 @@ import PillChoice from "@/components/ui/PillChoice";
 import Button from "@/components/ui/Button";
 import OrderSheetFullSlot from "@/components/public/OrderSheetFullSlot";
 import { dayLabel, dayTile, israelDay, rangeEnds } from "@/lib/product-orders";
+import useIsraelToday from "@/lib/use-israel-today";
 
 // A week of days in view; more behind «ימים נוספים».
 const DAYS_SHOWN = 7;
@@ -80,6 +81,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
   const t = useTranslations("producer.detail.order_sheet");
   const tDay = useTranslations("opening_hours"); // the same «היום» / «מחר» (messages-hygiene)
   const locale = useLocale();
+  const today = useIsraelToday();
   // MEH-3216 follow-up: full times stay in the row, marked «מלא»; a day whose
   // every time is full is marked on the day row too (a day-only business, 15/12).
   const days = slotDays(withFull(slots, full));
@@ -119,7 +121,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
   const name = (/** @type {Slot} */ slot) => dayLabel(slot.start, locale);
   // MEH-4600: «היום» / «מחר» / «ג׳» above «16.12»; the full day is the tile's name.
   const tile = (/** @type {Slot} */ slot) => {
-    const { weekday, date, rel } = dayTile(slot.start, { locale });
+    const { weekday, date, rel } = dayTile(slot.start, { locale, today });
     return { top: rel ? tDay(rel) : weekday, label: date, ariaLabel: name(slot) };
   };
   const one = days.length === 1 && !dayOnly;

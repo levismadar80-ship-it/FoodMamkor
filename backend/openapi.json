@@ -3109,6 +3109,18 @@
             },
             "title": "Files",
             "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "const": "wolt",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           }
         },
         "required": [
@@ -3388,6 +3400,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_show_count": {
+            "default": 0,
+            "title": "No Show Count",
+            "type": "integer"
+          },
           "note": {
             "anyOf": [
               {
@@ -3499,6 +3516,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_no_shows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer No Shows"
           },
           "customer_orders": {
             "anyOf": [
@@ -4392,6 +4420,34 @@
           }
         },
         "title": "BuyerRefIn",
+        "type": "object"
+      },
+      "CartReminderOut": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "CartReminderOut",
+        "type": "object"
+      },
+      "CartReminderUnsubscribeIn": {
+        "properties": {
+          "token": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "CartReminderUnsubscribeIn",
         "type": "object"
       },
       "CatalogConnectionOut": {
@@ -12078,6 +12134,20 @@
             ],
             "title": "Description"
           },
+          "diet": {
+            "items": {
+              "enum": [
+                "vegan",
+                "vegetarian",
+                "gluten_free",
+                "lactose_free",
+                "no_added_sugar"
+              ],
+              "type": "string"
+            },
+            "title": "Diet",
+            "type": "array"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -15508,6 +15578,32 @@
         "title": "OwnedMergeRequest",
         "type": "object"
       },
+      "OwnerChange": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "confirm_token": {
+            "maxLength": 200,
+            "title": "Confirm Token",
+            "type": "string"
+          },
+          "tool": {
+            "maxLength": 64,
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "arguments",
+          "confirm_token"
+        ],
+        "title": "OwnerChange",
+        "type": "object"
+      },
       "OwnerChatRequest": {
         "properties": {
           "locale": {
@@ -15565,6 +15661,16 @@
             ],
             "title": "Action"
           },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "draft": {
             "anyOf": [
               {
@@ -15609,6 +15715,59 @@
           "reply"
         ],
         "title": "OwnerChatResponse",
+        "type": "object"
+      },
+      "OwnerConfirmRequest": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "confirm_token": {
+            "maxLength": 200,
+            "title": "Confirm Token",
+            "type": "string"
+          },
+          "locale": {
+            "default": "he",
+            "enum": [
+              "he",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "tool": {
+            "maxLength": 64,
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "arguments",
+          "confirm_token"
+        ],
+        "title": "OwnerConfirmRequest",
+        "type": "object"
+      },
+      "OwnerConfirmResponse": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reply": {
+            "title": "Reply",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "reply"
+        ],
+        "title": "OwnerConfirmResponse",
         "type": "object"
       },
       "OwnerDetachIn": {
@@ -16195,6 +16354,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_no_shows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer No Shows"
           },
           "customer_orders": {
             "anyOf": [
@@ -22460,6 +22630,17 @@
             ],
             "title": "Extra Hours"
           },
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
           "favorites_count": {
             "default": 0,
             "title": "Favorites Count",
@@ -22569,6 +22750,17 @@
               }
             ],
             "title": "In Season"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
           },
           "is_recommended": {
             "default": false,
@@ -22810,6 +23002,17 @@
             "default": false,
             "title": "Rescued Recently",
             "type": "boolean"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "default": false,
@@ -33158,6 +33361,23 @@
           "slugs"
         ],
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SavedCartIn": {
+        "properties": {
+          "picks": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "maxProperties": 30,
+            "title": "Picks",
+            "type": "object"
+          }
+        },
+        "required": [
+          "picks"
+        ],
+        "title": "SavedCartIn",
         "type": "object"
       },
       "SavedEventOut": {
@@ -45455,6 +45675,141 @@
         ]
       }
     },
+    "/cart-reminders/unsubscribe": {
+      "post": {
+        "description": "The email page's POST. The token is the authorization; idempotent.",
+        "operationId": "unsubscribe_cart_reminders_cart_reminders_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartReminderUnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Unsubscribe Cart Reminders Cart Reminders Unsubscribe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe Cart Reminders",
+        "tags": [
+          "saved-carts"
+        ]
+      }
+    },
+    "/cart-reminders/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL lands on the email link's page,\nwhich POSTs on its own. Always our own page; the token is only quoted.",
+        "operationId": "one_click_landing_cart_reminders_cart_reminders_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Landing Cart Reminders",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "post": {
+        "description": "RFC 8058: only a POST changes anything; a scanner's GET does not.",
+        "operationId": "one_click_unsubscribe_cart_reminders_cart_reminders_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response One Click Unsubscribe Cart Reminders Cart Reminders Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Unsubscribe Cart Reminders",
+        "tags": [
+          "saved-carts"
+        ]
+      }
+    },
     "/categories": {
       "get": {
         "operationId": "list_categories_categories_get",
@@ -45610,6 +45965,53 @@
           }
         ],
         "summary": "Owner Chat",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/chat/owner/confirm": {
+      "post": {
+        "description": "Her button under a change the assistant prepared (MEH-2109): the tool\nruns again with confirm=true and the preview's token, and re-checks it all\n(the same rules as the dashboard's own routes).",
+        "operationId": "owner_chat_confirm_chat_owner_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerConfirmResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Owner Chat Confirm",
         "tags": [
           "chat"
         ]
@@ -50522,7 +50924,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100}] what\n    the page is missing (gallery, product photos, owner photo) and the\n    site-wide WhatsApp taps per 100 views with and without it, numbers\n    null unless the sample is large and the difference clear\n  - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday\n    first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,\n    Israel time; null under 50 views\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {
@@ -54245,6 +54647,55 @@
           }
         ],
         "summary": "Stop Order Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/undo-no-show": {
+      "post": {
+        "description": "MEH-4770: a no-show marked by mistake; the order opens again.",
+        "operationId": "undo_no_show_producers_me_product_orders__order_id__undo_no_show_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Undo No Show",
         "tags": [
           "product-orders"
         ]
@@ -59640,6 +60091,107 @@
         ]
       }
     },
+    "/users/me/cart-reminder": {
+      "delete": {
+        "operationId": "delete_cart_reminder_users_me_cart_reminder_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Cart Reminder",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "get": {
+        "operationId": "get_cart_reminder_users_me_cart_reminder_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Cart Reminder",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "put": {
+        "description": "She ticked the box. Idempotent while on; the consent's time is kept.",
+        "operationId": "put_cart_reminder_users_me_cart_reminder_put",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "settings",
+              "enum": [
+                "order_sheet",
+                "settings"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Cart Reminder",
+        "tags": [
+          "saved-carts"
+        ]
+      }
+    },
     "/users/me/email-status": {
       "get": {
         "description": "The owner dashboard's «our emails bounce» banner reads this (Refs\nMEH-4259, Sapir's choice 09/12/2026). Derived from email_events each\ntime, so it clears on the next delivered email.",
@@ -60035,6 +60587,98 @@
         "summary": "Get Saved",
         "tags": [
           "saved"
+        ]
+      }
+    },
+    "/users/me/saved-carts/{producer_id}": {
+      "delete": {
+        "description": "The order was sent or the cart emptied. Idempotent.",
+        "operationId": "delete_saved_cart_users_me_saved_carts__producer_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Saved Cart",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "put": {
+        "description": "Her cart at this business, replacing what was there; an empty cart\ndeletes it. 404 unless the business is live and takes orders here (a\ndraft's id is not confirmed), 409 at the cap. Kept only with her\nconsent (services/cart_reminder.save).",
+        "operationId": "put_saved_cart_users_me_saved_carts__producer_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedCartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Saved Cart",
+        "tags": [
+          "saved-carts"
         ]
       }
     },

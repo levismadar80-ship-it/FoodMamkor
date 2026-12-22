@@ -50,9 +50,9 @@ describe("AlertPrefsPanel — WhatsApp paused until the phone is verified (MEH-3
     auth.user = { id: 1, phone: "0501234567", phone_verified: false, whatsapp_ready: false };
     renderPanel();
     const box = await screen.findByTestId("whatsapp-paused");
-    expect(box.textContent).toContain("העדכונים בוואטסאפ מושהים עד שתאמתי את המספר.");
+    expect(box.textContent).toContain("העדכונים בוואטסאפ מושהים עד שתאמתו את המספר.");
     expect(box.textContent).toContain(
-      "נשלח קוד בן 6 ספרות לוואטסאפ של המספר הזה. אחרי האימות נשלח לשם עדכונים מבתי העסק ששמרת. אפשר להפסיק בכל רגע: משיבים «הסר».",
+      "נשלח קוד בן 6 ספרות לוואטסאפ של המספר הזה. אחרי האימות נשלח לשם עדכונים מבתי העסק ששמרתם. אפשר להפסיק בכל רגע: משיבים «הסר».",
     );
     fireEvent.click(screen.getByText(he.phone_verify.send_cta));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/users/me/verify-phone"));

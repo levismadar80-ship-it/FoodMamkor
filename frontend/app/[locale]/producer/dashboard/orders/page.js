@@ -28,7 +28,7 @@
  *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  *           · MEH-4375 (four tabs: הזמנות · מוצרים · הגדרות · הודעות ללקוחות;
  *           OrdersSections.jsx owns which is open)
- *           · MEH-4651 (the ring toggle under the title)
+ *           · MEH-4651 (the ring toggle; in «הגדרות» for owners since MEH-3816)
  *           · MEH-4650 (the «new order» Web Push switch under the header)
  *           · MEH-4464 (the owner's group buys and bags join «היום» /
  *           «הסתיימו»: lib/owner-tool-items.js)
@@ -226,6 +226,17 @@ export default function OrdersPage() {
     </>
   );
 
+  // MEH-4651: the sound while this page is open; MEH-4650: Web Push to this phone.
+  const alertSwitches = (
+    <>
+      <div className="flex items-center gap-3" data-testid="orders-ring-row">
+        <Switch checked={ring} onClick={toggleRing} aria-labelledby="orders-ring-label" data-testid="orders-ring-toggle" />
+        <span id="orders-ring-label" className="text-sm text-text">{t("ring_toggle")}</span>
+      </div>
+      <OrdersPushRow />
+    </>
+  );
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -253,13 +264,11 @@ export default function OrdersPage() {
         </Link>
         </div>}
       </div>
-      {/* MEH-4651: under the title, where she looks first when she leaves the tab open. */}
-      <div className="flex items-center gap-3" data-testid="orders-ring-row">
-        <Switch checked={ring} onClick={toggleRing} aria-labelledby="orders-ring-label" data-testid="orders-ring-toggle" />
-        <span id="orders-ring-label" className="text-sm text-text">{t("ring_toggle")}</span>
-      </div>
-      {/* MEH-4650: this phone hears a new order by Web Push; owner and staff. */}
-      <OrdersPushRow />
+      {/* MEH-3816 (design sweep #27): the owner's two alert switches live in
+          «הגדרות», as Shopify and Wolt Merchant keep alerts out of the order
+          list; on a phone they pushed the tabs and the list below the fold.
+          Staff have no tabs, so theirs stay here. */}
+      {staffOf && alertSwitches}
       {staffOf && (
         <div className="flex flex-wrap items-center gap-x-3">
           <p data-testid="orders-staff-note" className="text-sm text-fg-muted">{t("staff_note", { name: staffOf.name })}</p>
@@ -322,6 +331,7 @@ export default function OrdersPage() {
             {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
           </SectionPanel>
           <SectionPanel value="settings" current={tabs.section}>
+            {!staffOf && alertSwitches}
             {setupCards}
             {/* Refs MEH-3962: her orders in her own calendar app; owner only. */}
             {!staffOf && setUp && <OrderCalendarFeedCard />}

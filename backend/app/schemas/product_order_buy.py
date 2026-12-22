@@ -14,7 +14,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-4296 (BulkActionIn /
 """
 
 import re
-from datetime import UTC, datetime, time
+from datetime import datetime, time
 from typing import Any, Literal
 from uuid import UUID
 
@@ -31,6 +31,7 @@ from app.models.product_orders import (
 from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
+from app.models.utc_datetime import as_utc
 
 Fulfilment = Literal["pickup", "delivery"]
 # MEH-4293 stage 0: an order (not a window, not a custom request) may also be
@@ -51,13 +52,10 @@ _MIN_NAME_LETTERS = 2
 _MIN_NOTE_LETTERS = 3
 
 
-def _naive_utc(value: datetime) -> datetime:
-    """The repo stores naive UTC. An aware time is converted; a naive one is
-    taken as UTC (what the order menu hands out, minus the zone)."""
-    # MEH-4443 C3: the result is aware UTC (the name is kept for callers).
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=UTC)
-    return value.astimezone(UTC).replace(microsecond=0)
+def _utc_second(value: datetime) -> datetime:
+    """The UTC instant to the second; a naive time is taken as UTC (what the
+    order menu hands out, minus the zone). MEH-3531: `as_utc` is the owner."""
+    return as_utc(value).replace(microsecond=0)
 
 
 def _clean(value: str | None) -> str | None:
@@ -170,7 +168,7 @@ class OrderCreateIn(BaseModel):
     @field_validator("slot_start")
     @classmethod
     def _slot_as_stored(cls, value: datetime) -> datetime:
-        return _naive_utc(value)
+        return _utc_second(value)
 
     @field_validator("customer_name")
     @classmethod
@@ -375,6 +373,9 @@ class BusinessOrderOut(_OrderOut):
     # Refs MEH-3962: the buyer's orders with this business, this one included
     # (counted as the customers list counts them).
     customer_orders: int | None = None
+    # MEH-4769: her orders with this business marked «לא הגיעו» in the last
+    # year. The business's own view only.
+    customer_no_shows: int | None = None
     # MEH-3962: the business's payment log on this order, oldest first, and
     # its sum. None on a shape that does not load it.
     payments: list[OrderPaymentOut] | None = None
@@ -411,6 +412,8 @@ class BusinessCustomerOut(BaseModel):
     last_order_at: datetime
     # MEH-4038: the business's private note on this customer.
     note: str | None = None
+    # MEH-4769: her orders with this business marked «לא הגיעו» in the last year.
+    no_show_count: int = 0
 
 
 class BusinessCustomersOut(BaseModel):
@@ -540,7 +543,7 @@ class ProposeChangeIn(BaseModel):
     @field_validator("slot_start")
     @classmethod
     def _slot_as_stored(cls, value: datetime | None) -> datetime | None:
-        return None if value is None else _naive_utc(value)
+        return None if value is None else _utc_second(value)
 
     @field_validator("note")
     @classmethod

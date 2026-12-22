@@ -26,7 +26,7 @@ form the repo stores (`product_orders.slot_start`).
 """
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
 from typing import Any, Protocol
 from uuid import UUID
@@ -168,11 +168,6 @@ def _touches_alcohol_night(local_start: datetime, local_end: datetime) -> bool:
     )
 
 
-def _to_naive_utc(local: datetime) -> datetime:
-    # MEH-4443 C3: now aware UTC; the name stays so the callers read the same.
-    return local.astimezone(UTC)
-
-
 def _day_slots(
     day: date, window: WindowLike, rules: SlotRules, earliest: datetime
 ) -> list[Slot]:
@@ -184,7 +179,7 @@ def _day_slots(
     # step` moves the hands of the clock, which is what a window means.
     while cursor + step <= window_end:
         local_end = cursor + step
-        start_utc, end_utc = _to_naive_utc(cursor), _to_naive_utc(local_end)
+        start_utc, end_utc = as_utc(cursor), as_utc(local_end)
         usable = (
             # On the two clock-change nights a wall-clock hour is not a real
             # hour: the skipped one lasts zero minutes, the repeated one two
@@ -263,7 +258,7 @@ def _day_order_slots(
     for (fulfilment, location_id, zone_name), (starts, ends) in spans.items():
         local_start = datetime.combine(day, starts, tzinfo=ISRAEL_TZ)
         local_end = datetime.combine(day, ends, tzinfo=ISRAEL_TZ)
-        start_utc, end_utc = _to_naive_utc(local_start), _to_naive_utc(local_end)
+        start_utc, end_utc = as_utc(local_start), as_utc(local_end)
         if start_utc < earliest:
             continue
         slots.append(
@@ -299,7 +294,7 @@ def compute_slots(
     """
     now_utc = as_utc(now_utc)
     earliest = now_utc + timedelta(hours=rules.lead_time_hours)
-    today = now_utc.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
+    today = as_utc(now_utc).astimezone(ISRAEL_TZ).date()
     slots: list[Slot] = []
     for offset in range(horizon):
         day = today + timedelta(days=offset)

@@ -1,0 +1,116 @@
+// @ts-check
+"use client";
+/**
+ * Module:   SearchProductCard
+ * Purpose:  One product card as a shopper meets it in search results: photo,
+ *           name, business and city, price, and «הוספה» (then − n +) when
+ *           nothing needs choosing. The same card is the live demo on /join
+ *           (`demo`), so a business owner taps the real thing, not a picture.
+ * Touches:  the browser's saved cart of one business (readSavedCart / saveCart in
+ *           lib/order-cart-saved.js), never in `demo` mode.
+ * Does NOT: fetch anything (the caller passes the card), or send an order:
+ *           the cart lives on the business page (lib/use-order-cart.js).
+ * Related:  components/SearchProductRow.jsx (the search row) ·
+ *           components/join/JoinLiveDemo.jsx (the /join demo)
+ * History:  14/12/2026 (creation inside SearchProductRow) · MEH-4619 (own
+ *           module + `demo`, 21/12/2026, the /join live card from the
+ *           QuickFood review) · 21/12/2026 the business page's − n +
+ *           counter instead of a button and a pop-up (Sapir, decision card).
+ */
+
+import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
+
+import { Link } from "@/i18n/navigation";
+import OrderStepper from "@/components/public/OrderStepper";
+import ProductPrice from "@/components/ProductPrice";
+import ProductThumb from "@/components/ui/ProductThumb";
+import { producerPath } from "@/lib/producer-path";
+import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
+import { MAX_LINES, setQty } from "@/lib/order-cart";
+import { showToast } from "@/lib/toast";
+import { useStoredValue } from "@/lib/use-client-store";
+
+const THUMB_PX = 160;
+
+/** The card's body: photo, name, business, price. */
+function CardBody({ card }) {
+  const t = useTranslations("producers.product_results");
+  return (
+    <>
+      <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />
+      <span className="flex flex-1 flex-col gap-0.5 p-3">
+        <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">{card.name}</span>
+        <span className="text-xs text-fg-muted line-clamp-1" data-testid="search-product-business">
+          {card.producer_city ? t("business_in_city", { business: card.producer_name, city: card.producer_city }) : card.producer_name}
+        </span>
+        <span className="mt-auto pt-1 text-sm font-semibold text-text">
+          <ProductPrice product={card} />
+        </span>
+      </span>
+    </>
+  );
+}
+
+/**
+ * @param {{ card: any, demo?: boolean }} props
+ *   `demo`: no link and no cart; the counter moves on screen only.
+ */
+export default function SearchProductCard({ card, demo = false }) {
+  const t = useTranslations("producers.product_results");
+  const tError = useTranslations("error");
+  const producerId = String(card.producer_id);
+  const key = String(card.id);
+  const [demoQty, setDemoQty] = useState(0);
+  const href = producerPath({ slug: card.producer_slug, id: card.producer_id }) || "/producers";
+  // The count this browser's cart holds, followed live: a change on /cart, in
+  // another tab or on the business page shows here too, also after Back to a
+  // kept-alive search page. 0 on the server and while hydrating.
+  const readQty = useCallback(() => readSavedCart(producerId)?.[key] ?? 0, [producerId, key]);
+  const savedQty = useStoredValue(readQty, 0);
+  const qty = demo ? demoQty : savedQty;
+  // Sapir 21/12 (decision card, Baymard grocery research): «הוספה», then
+  // − n + in place, the same control as the business page (OrderStepper); no
+  // pop-up, except when the cart is full and the tap changed nothing.
+  /** @param {string} _id @param {number} next */
+  const onChange = (_id, next) => {
+    if (demo) {
+      // MEH-4619: the demo writes nothing, so no cart of a real business fills up.
+      setDemoQty(Math.max(0, next));
+      return;
+    }
+    const current = readSavedCart(producerId) ?? {};
+    const updated = setQty(current, { id: key, qty: next });
+    // «+» stops itself at the per-item cap (OrderStepper), so a refusal here
+    // is the order's line cap: say the number and the way out.
+    if (updated === current) {
+      showToast.info(t("cart_full", { business: card.producer_name, max: MAX_LINES }), {
+        action: { label: t("to_cart"), href },
+      });
+      return;
+    }
+    // notifies the store, so qty follows. Storage full or blocked (private
+    // mode): nothing was kept, so the counter stays and the shopper is told.
+    if (!saveCart(producerId, updated)) {
+      showToast.error(tError("generic"), { action: { label: t("to_cart"), href } });
+    }
+  };
+  return (
+    <article className="flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card">
+      {demo ? (
+        <div className="flex flex-1 flex-col">
+          <CardBody card={card} />
+        </div>
+      ) : (
+        <Link href={href} className="flex flex-1 flex-col focus-ring rounded-t-lg">
+          <CardBody card={card} />
+        </Link>
+      )}
+      {card.can_add && (
+        <div className="flex justify-center px-3 pb-3" data-testid="search-product-add">
+          <OrderStepper product={{ id: key, name: card.name, in_stock: true }} qty={qty} onChange={onChange} />
+        </div>
+      )}
+    </article>
+  );
+}

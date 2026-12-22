@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
 import { ShoppingCart } from "@phosphor-icons/react";
-import { formatEventDate } from "@/lib/format-date";
+import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -804,7 +804,7 @@ export default function ProducerGroupBuysPage() {
 
                 <div className="flex items-center justify-between text-xs text-fg-muted">
                   <span>
-                    {t("deadline_prefix", { date: formatEventDate(parseNaiveUtc(gb.deadline), locale, { day: "numeric", month: "numeric", year: "numeric" }) })}
+                    {t("deadline_prefix", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
                   </span>
                   <Link
                     href={`/group-buys/${gb.id}?preview=1`}

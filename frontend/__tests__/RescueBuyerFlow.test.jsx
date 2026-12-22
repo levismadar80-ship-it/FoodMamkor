@@ -15,25 +15,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 import heMessages from "../messages/he.json";
+import { heFmt } from "./helpers/he-format";
 
 function lookup(key) {
   return key.split(".").reduce((o, k) => (o == null ? o : o[k]), heMessages);
 }
 
-// Minimal ICU: only the {name} substitution and plural selection these keys use.
+// The app's own ICU formatter (plural branches may hold their own {n}).
 function format(raw, values = {}) {
   if (typeof raw !== "string") return raw;
-  let out = raw.replace(/\{(\w+), plural,([\s\S]*)\}$/, (_m, varName, body) => {
-    const n = Number(values[varName]);
-    const branches = {};
-    const re = /(one|two|other)\s*\{([^{}]*)\}/g;
-    let m;
-    while ((m = re.exec(body)) !== null) branches[m[1]] = m[2];
-    const pick = n === 1 ? branches.one : n === 2 ? branches.two : branches.other;
-    return (pick ?? branches.other ?? "").replace("#", String(n));
-  });
-  out = out.replace(/\{(\w+)\}/g, (_m, k) => (values[k] !== undefined ? String(values[k]) : `{${k}}`));
-  return out;
+  return heFmt(raw, values);
 }
 
 // MEH-3226: t.rich splits <tag>…</tag> and hands each chunk to its renderer.
@@ -401,7 +392,7 @@ describe("the row", () => {
     const worth = await screen.findAllByTestId("rescue-row-worth");
     expect(worth).toHaveLength(1);
     expect(worth[0].tagName).toBe("S");
-    expect(worth[0].textContent).toBe("45 ₪");
+    expect(worth[0].textContent).toBe("45\u00A0₪");
   });
 
   it("«עוד שעה» only when pickup opens within the hour", async () => {
@@ -478,7 +469,7 @@ describe("the business-page section — the bag card", () => {
     expect(card.tagName).toBe("A");
     expect(card.getAttribute("href")).toBe("/rescue/o1");
     expect(card.querySelector("svg.ltr\\:rotate-180")).not.toBeNull();
-    expect(screen.getByTestId("rescue-section-price").textContent).toBe("15 ₪");
+    expect(screen.getByTestId("rescue-section-price").textContent).toBe("15\u00A0₪");
   });
 
   it("nothing on the card can be pressed by itself: no reserve button, no link under it, no fold", async () => {
@@ -499,7 +490,7 @@ describe("the business-page section — the bag card", () => {
     const { unmount } = render(<RescueSection producer={PRODUCER} />);
     const worth = await screen.findByTestId("rescue-section-worth");
     expect(worth.tagName).toBe("S");
-    expect(worth.textContent).toBe("45 ₪");
+    expect(worth.textContent).toBe("45\u00A0₪");
     unmount();
 
     fetchOffers.mockResolvedValue([offer({ value_min_agorot: 1000 })]);

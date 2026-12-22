@@ -130,6 +130,7 @@ export const NON_ENTITY_ROUTES = {
   "app/[locale]/claim/[token]": "one-time claim link",
   // MEH-4407 v2. A shared presence-check score: the check itself plus a
   // preview image of the number, noindex. No backend row behind it.
+  "app/[locale]/join/for/[type]": "one page per kind of food business (lib/join-types.js), not a backend entity",
   "app/[locale]/join/check/s/[score]": "shared presence-check score (noindex), not a backend entity",
   "app/[locale]/registration/[token]": "one-time registration-management link",
   // MEH-2974. Same shape as the claim link above: a credential in the path,

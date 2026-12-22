@@ -108,6 +108,8 @@ function RegisterPageBody() {
   // feedback now lives in <PasswordInput> (MEH-306 sub-B).
   const [nameTouched, setNameTouched] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
+  // Design sweep 21/12 (finding 57): an empty submit marks every empty field.
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   // MEH-328 Chunk D: emailSent toggles the inbox-check success screen.
   // emailExpected state removed — backend no longer carries email_sent,
   // and the OWASP ack copy is unconditional ("if the email is free, …").
@@ -124,6 +126,7 @@ function RegisterPageBody() {
     // and move focus to it. Nothing is sent until every rule passes.
     setNameTouched(true);
     setEmailTouched(true);
+    setSubmitAttempted(true);
     const fail = (message, selector) => {
       setError(message);
       document.querySelector(selector)?.focus();
@@ -215,7 +218,14 @@ function RegisterPageBody() {
   // nameValid/emailValid derivation. Name and email are simple fields —
   // "you typed a non-empty name", "that parses as an address" is feedback
   // the user already has. They speak only when something is wrong.
-  const emailInvalid = emailTouched && form.email.length > 0 && !validateEmail(form.email);
+  const emailInvalid =
+    (emailTouched && form.email.length > 0 && !validateEmail(form.email)) ||
+    (submitAttempted && !validateEmail(form.email));
+  // The submit gate names the first failing rule in the form-level message;
+  // a field whose own message is that same text shows only the red mark, so
+  // the sentence is not printed twice (finding 57).
+  const nameMessage = t("auth.register.consumer.validation.name_required");
+  const emailMessage = t("auth.register.consumer.validation.email_invalid");
   // MEH-306 / MEH-2623: the breached-password check lives in <PasswordInput>
   // (live, debounced) and in the backend, which re-validates on submit and
   // answers 422 {failures}, mapped to Hebrew in handleSubmit. The client no
@@ -393,7 +403,8 @@ function RegisterPageBody() {
             onChange={set("name")}
             onBlur={() => setNameTouched(true)}
             required
-            error={nameInvalid ? t("auth.register.consumer.validation.name_required") : undefined}
+            invalid={nameInvalid}
+            error={nameInvalid && error !== nameMessage ? nameMessage : undefined}
             dir="rtl"
           />
           <Input
@@ -406,7 +417,8 @@ function RegisterPageBody() {
             onChange={set("email")}
             onBlur={() => setEmailTouched(true)}
             required
-            error={emailInvalid ? t("auth.register.consumer.validation.email_invalid") : undefined}
+            invalid={emailInvalid}
+            error={emailInvalid && error !== emailMessage ? emailMessage : undefined}
             className="text-end"
             dir="ltr"
           />

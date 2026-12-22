@@ -48,9 +48,12 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "1 בינואר 2099", formatDate: () => "1 בינואר 2099" }));
 // The checker seeds from the saved city; none saved here.
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({}),
+  useUserCityInRender: () => null,
+}));
 
 const GB = {
   id: "gb-1",
@@ -359,5 +362,13 @@ describe("group buy page: no fixed list link and no trail (MEH-2857, 13/12)", ()
     } finally {
       delete window.navigation;
     }
+  });
+});
+
+describe("the public closing date", () => {
+  it("shows the Israel day for an instant after Israel midnight", async () => {
+    fixture.gb = { deadline: "2098-12-31T23:30:00" };
+    await renderPage();
+    expect(screen.getByText(/deadline_prefix/)).toHaveTextContent("1 בינואר 2099");
   });
 });

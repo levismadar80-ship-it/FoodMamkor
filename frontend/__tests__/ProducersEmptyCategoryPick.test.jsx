@@ -142,7 +142,9 @@ vi.mock("@/lib/producer-filters", () => ({
   openNowChipVisible: () => false,
 }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: null, setCity: vi.fn(), clearCity: vi.fn() }),
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn(), clearCity: vi.fn() }),
+  useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -219,6 +221,46 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     await flush();
     expect(producerCalls().at(-1).category).toEqual(["7"]);
     expect(window.location.search).toBe("?category=7");
+  });
+
+  it("a filter with no results and no search: the category chips are offered too (Baymard 20/12)", async () => {
+    params = { category: "2" };
+    window.history.replaceState(null, "", "/producers?category=2");
+    stubApi(CATS);
+    render(<ProducersClient {...PROPS} />);
+    await flush();
+    expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
+    const chips = screen.getAllByTestId("producers-empty-category");
+    // Category 2 alone is the page she is on: its chip would lead back here.
+    expect(chips.map((c) => c.textContent)).toEqual(["דבש"]);
+    fireEvent.click(chips[0]);
+    await flush();
+    expect(producerCalls().at(-1).category).toEqual(["7"]);
+    expect(window.location.search).toBe("?category=7");
+  });
+
+  it("a date-only empty state drops its date when escaping into a category", async () => {
+    const date = "2026-12-20";
+    vi.setSystemTime(new Date("2026-12-20T10:00:00Z"));
+    try {
+      params = { order_date: date };
+      window.history.replaceState(null, "", `/producers?order_date=${date}`);
+      stubApi(CATS);
+      render(<ProducersClient {...PROPS} />);
+      await flush();
+
+      expect(producerCalls()[0].order_date).toBe(date);
+      expect(screen.getByText("producers.empty.no_open_on_date")).toBeInTheDocument();
+      fireEvent.click(screen.getAllByTestId("producers-empty-category")[1]);
+      await flush();
+
+      expect(producerCalls().at(-1)).toMatchObject({ category: ["7"] });
+      expect(producerCalls().at(-1)).not.toHaveProperty("order_date");
+      expect(window.location.search).toBe("?category=7");
+      expect(screen.getByText("producers.empty.no_match_filters")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("zero categories: no chip row, the clear-all button is still there", async () => {

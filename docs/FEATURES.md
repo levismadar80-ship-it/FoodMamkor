@@ -82,6 +82,7 @@ left in v1" vs "what's planned for v2".
 | `/unsubscribe/weekly` | Stop the weekly owner summary email (MEH-3079) |
 | `/unsubscribe/owner` | Stop one category of owner emails (tips, info reminders, review alerts, weekly summary) — notifications audit 10/12 |
 | `/order-destinations/verify` | The email address a business added confirms it wants the business's new orders; a button click, never on open (MEH-4432) |
+| `/unsubscribe/cart-reminders` | Stop the email about an order you didn't send (Refs MEH-4069) |
 | `/unsubscribe/order-copies` | Stop a business's order copies to this inbox (MEH-4429) |
 | `/freshness/confirm` | «כן, הכול נכון» landing from the monthly owner freshness email (MEH-3393) |
 | `/holiday-hours/confirm` | Landing for the pre-holiday hours email: «פתוחים כרגיל» / «סגורים בחג» / stop the reminder (MEH-4568) |
@@ -100,7 +101,7 @@ left in v1" vs "what's planned for v2".
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
 | `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
-| `/join/check` | Free presence check for business owners: 10 questions, a score, what Mehamakor fills in (MEH-4407) |
+| `/join/check` | Free presence check for business owners: 12 questions, a score, what Mehamakor fills in (MEH-4407) |
 | `/join/check/s/[score]` | The shared link of a presence-check result: the same check, with a preview image of the score (MEH-4407 v2, noindex) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
@@ -117,7 +118,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/preview` | See the page before approval |
 | `/producer/dashboard/orders/preview` | «איך זה נראה ללקוחות»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending and the WhatsApp code are off (MEH-3746) |
 | `/producer/dashboard/orders/day` | The day sheet: one order day (`?d=YYYY-MM-DD`) with what to pack, the pickups by place and the deliveries in driving order with Waze and a call button; prints on its own. Entry: «כל ההזמנות של …» under «מה להכין» (MEH-4201) |
-| `/producer/dashboard/orders/new` | «הוספת הזמנה»: the same page and order form, where the owner adds an order she took by phone, WhatsApp or at the stall; it is sent to `POST /producers/me/product-orders/manual` with no code, born confirmed, and the site sends no message about it (MEH-4200) |
+| `/producer/dashboard/orders/new` | «הוספת הזמנה»: a compact list of the products open for ordering with the same order form (MEH-3816; was the whole business page), where the owner adds an order she took by phone, WhatsApp or at the stall; it is sent to `POST /producers/me/product-orders/manual` with no code, born confirmed, and the site sends no message about it (MEH-4200) |
 | `/producer/dashboard/insights` | Views, WhatsApp clicks, searches, cities, followers |
 | `/producer/dashboard/orders` | «הזמנות» on-site orders: four lists and every action, each product's «פתוח להזמנה באתר» / «אזל כרגע» switches and «כמה אפשר להזמין ליום» (per size too; daily stock, 27/11), «מה להכין» above the lists for each pickup day of the coming week (confirmed apart from waiting, against the day's limit), «וואטסאפ ללקוח» on each card, ordering settings with one cap per slot, weekly hand-over hours (both folded once ordering is on with a window); a tab with a waiting-count. Exists only while the server has `PRODUCT_ORDERS_ENABLED` (its settings route 404 → no tab, page 404) (MEH-3316) |
 | `/producer/dashboard/whats-new` | «מה חדש» release notes for business owners |
@@ -140,6 +141,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/rescue` | Manage surprise bags: offers, reservations, pickups |
 | `/producer/dashboard/rescue/counter-card` | A5 card for the till: check the code, hand over the bag |
 | `/producer/dashboard/rescue/schedule` | Weekly surprise-bag routine per pickup point, and the days to skip |
+| `/join/for/[type]` | One /join page per food type: cakes, bakery, farm, dairy and eggs, pantry, cooked to order (MEH-4619) |
 
 ### About, trust and legal
 

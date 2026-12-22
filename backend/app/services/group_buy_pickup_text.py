@@ -7,17 +7,17 @@ Related:  frontend/lib/group-buy-pickup.js (the same window on the page)
 History:  MEH-3597 (creation)
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from app.utils.clock import ISRAEL_TZ
+from app.models.utc_datetime import as_utc
 
 # Python's weekday(): Monday = 0.
 _DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
 
 
 def _israel(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
+    value = as_utc(value)
     return value.astimezone(ISRAEL_TZ)
 
 

@@ -34,6 +34,7 @@ from app.services.email import send_email
 from app.services.ops_alert import report_ops_alert
 from app.services.page_freshness import freshness_enabled, stale_clause
 from app.utils.clock import ISRAEL_TZ
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ class StalePage:
 
 
 def _aware(dt: datetime) -> datetime:
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return as_utc(dt)
 
 
 def find_stale(db: Session, now: datetime) -> list[StalePage]:

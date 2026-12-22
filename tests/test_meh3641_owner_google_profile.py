@@ -95,6 +95,20 @@ def test_status_without_a_key_says_unavailable_and_calls_nothing(
     assert r.json()["detail"] == router_mod.UNAVAILABLE
 
 
+def test_seeded_demo_is_not_a_live_google_link(client, db, google):
+    from scripts._seed_demo_business_p01 import DEMO_PRODUCER
+
+    user, producer = _owner(db)
+    producer.google_place_id = DEMO_PRODUCER["google_place_id"]
+    db.commit()
+    status = client.get(BASE, headers=auth_header(user))
+    checked = client.get(f"{BASE}/check", headers=auth_header(user))
+    assert (status.status_code, status.json(), checked.status_code, google["calls"]) == (
+        200, {"available": True, "google_place_id": None}, 404, []
+    )
+    assert checked.json()["detail"] == router_mod.NOT_LINKED
+
+
 def test_routes_are_for_owners_only(client, db):
     consumer = make_user(db, role="consumer", email="c@example.com")
     for method, path in (
@@ -357,6 +371,72 @@ def test_check_failure_is_unavailable(client, db, google):
     producer.google_place_id = PLACE
     db.commit()
     assert client.get(f"{BASE}/check", headers=auth_header(user)).status_code == 503
+
+
+def test_check_of_a_place_google_no_longer_knows_says_so(client, db, google):
+    """Google answers 404 for an obsolete place ID: the owner is told the
+    profile is gone (404, its own words), not that Google is down (503)."""
+    user, producer = _owner(db)
+    producer.google_place_id = "ChIJ_place_that_moved"
+    db.commit()
+    r = client.get(f"{BASE}/check", headers=auth_header(user))
+    assert r.status_code == 404
+    assert r.json()["detail"] == router_mod.GONE
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        # A malformed place ID: 400 whose message names the place ID.
+        (
+            400,
+            {
+                "error": {
+                    "status": "INVALID_ARGUMENT",
+                    "message": "Not a valid Place ID: x",
+                }
+            },
+            404,
+        ),
+        # A bad or expired key is also a 400 (API_KEY_INVALID): Google is the
+        # problem, not her profile, so never tell her it is gone.
+        (
+            400,
+            {
+                "error": {
+                    "status": "INVALID_ARGUMENT",
+                    "message": "API key not valid. Please pass a valid API key.",
+                    "details": [{"reason": "API_KEY_INVALID"}],
+                }
+            },
+            503,
+        ),
+        (
+            400,
+            {
+                "error": {
+                    "status": "INVALID_ARGUMENT",
+                    "message": "Invalid field mask: places.displayName",
+                }
+            },
+            503,
+        ),
+        (403, {"error": {"status": "PERMISSION_DENIED"}}, 503),
+        (429, {"error": {"status": "RESOURCE_EXHAUSTED"}}, 503),
+    ],
+)
+def test_check_tells_a_gone_place_from_a_broken_key(
+    client, db, google, monkeypatch, status, body, expected
+):
+    monkeypatch.setattr(
+        gp.httpx, "get", lambda url, headers, timeout: _Resp(status, body)
+    )
+    user, producer = _owner(db)
+    producer.google_place_id = PLACE
+    db.commit()
+    assert (
+        client.get(f"{BASE}/check", headers=auth_header(user)).status_code == expected
+    )
 
 
 def test_check_stores_nothing_from_google(client, db, google):

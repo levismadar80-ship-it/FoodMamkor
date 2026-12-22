@@ -150,15 +150,19 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     pick pages with a `Screenshot pages: /a, /b` body line) and posts the
     status `PR screenshots` on the head (green only for a 2xx shot that ended
     on the asked page, in WebKit 390 and Chromium 1280; a dynamic page needs a
-    real URL on that line). Nobody captures by hand: the comment's artifact
+    real URL on that line; a page behind login, `/admin` or
+    `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
     line. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
-    there, and what looks wrong. Its open findings fail the status
+    there, and what looks wrong; since 21/12 it also runs the visual checks
+    of `critique`, the design principles and `polish` (items 9 to 13,
+    defects only, never taste). Its open findings fail the status
     `Visual review`; a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
-    removed and added to run it again. `PR screenshots` and `Visual review`
+    removed and added to run it again. A reviewer that never answered fails
+    the status with the action's own error text (21/12). `PR screenshots` and `Visual review`
     are both queue conditions. A body that says any evidence is still
     pending, or a UI PR whose Skills line says screenshot-review did not run,
     fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still
@@ -207,7 +211,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (`.mergify.yml`), so nothing merges without a full run. A red batch is
     split until the PR that broke it leaves the queue. `run-e2e` stays as an
     optional early run for a risky PR; `pr-evidence-guard.sh` no longer
-    requires it. When a batch is red, quote it as before — each shard's
+    requires it. Since 21/12 (Sapir) a push to a PR no longer starts the
+    suite or `E2E gate` at all: only the batch, `run-e2e`, a push to staging,
+    the nightly and a manual run do (`docs/ci/e2e-queue-only.patch.md`). When a batch is red, quote it as before — each shard's
     `N passed` / `N failed` / `N flaky`, or the `✘` lines — never
     "E2E gate: success". **A gate that aggregated a SKIPPED run is not
     evidence** (MEH-2956). Read per-JOB conclusions, not the run's (a cancelled
@@ -302,7 +308,7 @@ as-of claim here before acting on it.
 `unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
 finished earlier `pr-checks.yml` run on the same head commit and the same base
 tip. When it has a success or failure for every heavy leg this stack enforces
-(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
+(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit, npm audit), those
 jobs skip and `CI gate` reads them from that run. A run whose own `Paths
 filter` failed is not read (MEH-4545: its skipped shards made the aggregators
 report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.

@@ -13,11 +13,10 @@
  * fine at 34 businesses, but the first HTML grew by every business that joined
  * (and the API stops at 100 rows, so past 100 the list was cut anyway). Now the
  * HTML carries at most HOME_SSR_PRODUCER_BUDGET rows, plus the few facts that
- * were read off the whole list: the total, the «היכרות» business and which
+ * were read off the whole list: the total and which
  * categories have businesses. Everything else that needs the whole catalog
  * (filter chips, the mini-map) loads it in the browser when it is used.
  */
-import { selectFeaturedProducer } from "@/lib/featured-producer";
 import { catalogLengthComplete } from "@/lib/catalog-complete";
 import { ProducersFeedSchema } from "@/lib/schemas";
 
@@ -65,18 +64,19 @@ function presentCategoryIds(rows, total) {
  *   producers: object[] | null,
  *   total: number | null,
  *   whole: boolean,
- *   featured: object | null,
  *   categoryIds: string[] | null,
  * }}
  *   `producers` is what the grid gets. `whole` says it is the whole catalog,
  *   so the browser's snapshot may take it as its seed (MEH-4088); a flag, not
- *   a second copy, so the page does not carry the rows twice. `featured` and
- *   `categoryIds` are read off the whole answer, so a recommended business or
- *   a category past the budget still counts.
+ *   a second copy, so the page does not carry the rows twice. `categoryIds` is
+ *   read off the whole answer, so a category past the budget still counts.
+ *   The «היכרות» pick is not made here: it reads the clock (MEH-4406 weekly
+ *   rotation), and the page reads the clock under "use cache"
+ *   (lib/home-clock-ssr.js).
  */
 export function budgetHomeFeed(rows, total) {
   if (!Array.isArray(rows)) {
-    return { producers: null, total: null, whole: false, featured: null, categoryIds: null };
+    return { producers: null, total: null, whole: false, categoryIds: null };
   }
   const count = Number.isFinite(total) && Number(total) >= rows.length ? Number(total) : rows.length;
   const producers = rows.slice(0, HOME_SSR_PRODUCER_BUDGET);
@@ -84,7 +84,6 @@ export function budgetHomeFeed(rows, total) {
     producers,
     total: count,
     whole: producers.length === count,
-    featured: selectFeaturedProducer(rows),
     categoryIds: presentCategoryIds(rows, count),
   };
 }

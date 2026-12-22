@@ -205,7 +205,7 @@ describe("copy", () => {
     ["en", en],
   ])("%s total_line is derived, not a written number", (_lang, msgs) => {
     const line = msgs.business_features.total_line;
-    expect(line).toContain("{count}");
+    expect(line).toMatch(/\{count[,}]/);
     expect(line, "the count must come from countVisibleBusinessFeatures()").not.toMatch(/\d/);
     expect(msgs.business_features.note_line).toBeTruthy();
   });

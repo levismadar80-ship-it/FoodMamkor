@@ -820,7 +820,7 @@ integration = "http"
 secret = true
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "vercel:production+preview"]
-purpose = "Shared secret for POST /revalidate.json: the API tells the site to refresh cached business pages after a public change (MEH-4637). Same value on both sides; empty = pages refresh only on the hourly expiry. Sapir approved 13/12 («מאשרת מה שתחליט»)."
+purpose = "Shared secret for POST /revalidate.json: the API tells the site to refresh cached business pages after a public change (MEH-4637). Same value on both sides; empty = pages refresh only on the hourly expiry, and production sends an ops alert at boot. Sapir approved 13/12 («מאשרת מה שתחליט»)."
 
 [vars.RESCUE_BAGS_CITIES]
 owner = "api"
@@ -861,6 +861,14 @@ secret = true
 status = "active"
 set_in = ["railway:api:production"]
 purpose = "Signing secret of the Resend delivery webhook (MEH-3839). Production only."
+
+[vars.RUNNER_TEMP]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "GitHub Actions temporary directory used to locate the visual review execution log."
 
 [vars.SECRET_KEY]
 owner = "api"

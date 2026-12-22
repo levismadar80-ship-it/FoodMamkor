@@ -92,7 +92,7 @@
     },
     "passwordValidation": {
       "too_short": "הסיסמה חייבת להכיל לפחות {min} תווים",
-      "too_common": "הסיסמה הזו דלפה ברשת — בחרו סיסמה אחרת",
+      "too_common": "הסיסמה הזו נחשפה בדליפת מידע — בחרו סיסמה אחרת",
       "same_as_current": "הסיסמה החדשה זהה לקודמת — בחרו סיסמה שונה",
       "fallback": "הסיסמה לא עומדת בדרישות, נסו משהו ארוך וייחודי יותר"
     },
@@ -156,9 +156,9 @@
       "welcome": "טוב שחזרתם",
       "reason_favorites": "כדי לראות את המועדפים, צריך להיכנס.",
       "hero_overlay": "טרי · מקומי · מהמקור",
-      "value_save": "שמרו עסקים",
+      "value_save": "שמרו בתי עסק",
       "value_rate": "כתבו ביקורות",
-      "value_publish": "הוסיפו את העסק שלכם",
+      "value_publish": "הוסיפו את בית העסק שלכם",
       "email_label": "מייל",
       "email_invalid": "המייל לא תקין",
       "valid": "✓ תקין",
@@ -815,6 +815,8 @@
       "ai_visibility_over_limit_day": "הבדיקה תעבור את המגבלה היומית של {models}. אפשר לנסות שוב בעוד כמה שעות, או לבדוק פחות עסקים או לשאול פחות פעמים.",
       "ai_visibility_over_limit_month": "הבדיקה תעבור את המגבלה החודשית של {models}, שמתאפסת בתחילת החודש. אפשר לבדוק פחות עסקים או לשאול פחות פעמים.",
       "ai_visibility_over_limit_mixed": "הבדיקה תעבור את המגבלה היומית של {day_models} ואת המגבלה החודשית של {month_models}, שמתאפסת בתחילת החודש. אפשר לבדוק פחות עסקים או לשאול פחות פעמים.",
+      "saved_cart_business_closed": "בית העסק לא מקבל הזמנות באתר",
+      "saved_carts_cap": "אפשר לשמור סלים אצל {max} בתי עסק לכל היותר. כדי להוסיף עוד, רוקנו סל אחר.",
       "shipping_not_offered": "בית העסק לא שולח הזמנות בדואר או בשליח",
       "shipping_product_not_shipped": "יש בהזמנה מוצר שבית העסק לא שולח בדואר או בשליח. אפשר להוריד אותו מההזמנה או לבחור איסוף",
       "signup_import_not_confirmed": "כדי לייבא, צריך לסמן שהעסק והתוכן שלכם",
@@ -908,6 +910,15 @@
     "recent": {
       "heading": "צפית לאחרונה"
     },
+    "order_again": {
+      "all": "כל ההזמנות"
+    },
+    "active_order": {
+      "label": "הזמנה פעילה",
+      "details": "לפרטים",
+      "many": "{count, plural, one {הזמנה פעילה אחת} two {שתי הזמנות פעילות} other {# הזמנות פעילות}}",
+      "all": "לכל ההזמנות"
+    },
     "favorites_strip": {
       "heading": "המועדפים שלכם",
       "all": "לכל המועדפים"
@@ -997,9 +1008,9 @@
   "seo": {
     "presence_check": {
       "title": "בדיקת נוכחות חינמית לעסקי אוכל",
-      "description": "10 שאלות, דקה אחת: כמה קל ללקוחות למצוא אתכם, לסמוך עליכם ולהזמין מכם, ומה אפשר להשלים בחינם.",
+      "description": "12 שאלות, דקה אחת: כמה קל ללקוחות למצוא אתכם, לסמוך עליכם ולהזמין מכם, ומה אפשר להשלים בחינם.",
       "og_title": "כמה קל למצוא את העסק שלכם?",
-      "og_description": "10 שאלות, דקה אחת, בלי הרשמה. ציון, ומה חסר כדי שלקוחות יזמינו מכם."
+      "og_description": "12 שאלות, דקה אחת, בלי הרשמה. ציון, ומה חסר כדי שלקוחות יזמינו מכם."
     },
     "home": {
       "description": "במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד."
@@ -1192,6 +1203,32 @@
     "oauth_authorize": {
       "title": "חיבור עוזרת AI",
       "description": "אישור חיבור של Claude או ChatGPT לעמוד בית העסק או להזמנות שלכם במהמקור."
+    },
+    "join_types": {
+      "cakes": {
+        "title": "אתר הזמנות לעוגות ולקינוחים",
+        "description": "עמוד במהמקור לעוגות וקינוחים בהזמנה: מוצרים עם מחירים, הזמנות מראש עם תאריך איסוף, מקדמה, ולקוחות חדשים מהאזור."
+      },
+      "bakery": {
+        "title": "אתר הזמנות למאפייה ולבית מאפה",
+        "description": "עמוד במהמקור למאפייה: הזמנות מראש לשישי, הזמנה קבועה כל שבוע, שעות וחגים, ולקוחות מהאזור שמחפשים לחם טרי."
+      },
+      "farm": {
+        "title": "אתר הזמנות למשק, לחווה ולמגדלים",
+        "description": "עמוד במהמקור למשקים ולחוות: אזורי משלוח ונקודות איסוף, ארגז שבועי, הזמנה משותפת, ולקוחות שמחפשים תוצרת מהאזור."
+      },
+      "dairy_eggs": {
+        "title": "אתר הזמנות למחלבה ולמשק ביצים",
+        "description": "עמוד במהמקור למחלבות ולמשקי ביצים: מחיר לפי משקל או ליחידה, הזמנה קבועה כל שבוע, ימי חלוקה לפי אזור."
+      },
+      "pantry": {
+        "title": "אתר למוצרי מדף: דבש, שמן זית, תבלינים וקפה",
+        "description": "עמוד במהמקור לדבש, שמן זית, תבלינים, כבושים, שוקולד, משקאות וקפה: מחיר לכל גודל, החנויות שמוכרות אתכם, הזמנה משותפת לחגים."
+      },
+      "cooked": {
+        "title": "אתר הזמנות לאוכל מבושל ולמגשי אירוח",
+        "description": "עמוד במהמקור למי שמבשל בהזמנה: תפריט עם מחירים ואלרגנים, תאריך אחרון להזמנה, דף הכנה לכל יום ואזורי משלוח."
+      }
     }
   },
   "producer": {
@@ -1200,8 +1237,8 @@
     },
     "badge": {
       "verified_tooltip_license": "רישיון הוגש ונבדק בתאריך {date}",
-      "verified_tooltip_exemption": "אישור פטור הוגש ונבדק בתאריך {date}",
-      "verified_tooltip_cosmetics": "רישום קוסמטיקה הוגש ונבדק בתאריך {date}",
+      "verified_tooltip_exemption": "אישור פטור מרישיון הוגש ונבדק בתאריך {date}",
+      "verified_tooltip_cosmetics": "רישום תמרוקים הוגש ונבדק בתאריך {date}",
       "verified_label": "מאומת",
       "aria_verified": "בית עסק מאומת. {tooltip}",
       "aria_verified_plain": "בית עסק מאומת",
@@ -1214,14 +1251,14 @@
     },
     "detail": {
       "loading_fresh": "בטעינה…",
-      "not_found": "לא מצאנו את בית העסק הזה — עדיין",
+      "not_found": "לא מצאנו את בית העסק הזה. נסו לחפש אותו שוב.",
       "breadcrumb_home": "בית",
       "back_to_map": "חזרה למפה",
       "google_rating": {
-        "chip_count": "{count} ביקורות ב-<google></google>",
+        "chip_count": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}} ב-<google></google>",
         "card_label": "הדירוג ב-Google Maps",
         "card_title": "הדירוג ב-<google></google>",
-        "card_count": "מתוך {count} ביקורות",
+        "card_count": "מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}",
         "card_cta": "לקריאה ב-<google></google> ‹"
       },
       "aria": {
@@ -1266,13 +1303,13 @@
         "events": {
           "heading": "אירועים קרובים",
           "free": "כניסה חופשית",
-          "show_all_count": "הצגת כל {count} האירועים"
+          "show_all_count": "{count, plural, one {הצגת האירוע} two {הצגת שני האירועים} other {הצגת כל {count} האירועים}}"
         },
         "products": {
           "heading": "מוצרים",
           "allergens_note": "יש לכם רגישות למזון? שאלו את בית העסק לפני ההזמנה.",
           "signature_label": "המוצר המוביל",
-          "show_all": "הצגת כל {count} המוצרים",
+          "show_all": "{count, plural, one {הצגת המוצר} two {הצגת שני המוצרים} other {הצגת כל {count} המוצרים}}",
           "show_less": "הצגת פחות",
           "groups_all": "הכל",
           "groups_other": "עוד מוצרים",
@@ -1317,7 +1354,7 @@
         "group_buys": {
           "heading": "קבוצות רכישה פתוחות",
           "show_all": "הצגת כל קבוצות הרכישה",
-          "show_all_count": "הצגת כל {count} קבוצות הרכישה"
+          "show_all_count": "{count, plural, one {הצגת קבוצת הרכישה} two {הצגת שתי קבוצות הרכישה} other {הצגת כל {count} קבוצות הרכישה}}"
         }
       },
       "header": {
@@ -1328,7 +1365,7 @@
           "kosher": "כשר"
         },
         "gluten_facility": {
-          "shared": "מקום הייצור משותף עם גלוטן — לפי הצהרת בית העסק. אם יש צליאק, כדאי לשאול אותם ישירות.",
+          "shared": "מקום הייצור מטפל גם בגלוטן, לפי הצהרת בית העסק. אם יש צליאק, כדאי לשאול אותם ישירות לפני ההזמנה.",
           "dedicated": "אין גלוטן במקום הייצור — לפי הצהרת בית העסק."
         },
         "vacation": "בית העסק בחופשה כרגע",
@@ -1439,7 +1476,7 @@
         "photo_remove": "להסיר את התמונה",
         "photo_login": "כדי לצרף תמונה לדוגמה צריך להתחבר לאתר",
         "photo_failed": "התמונה לא עלתה. אפשר לנסות שוב.",
-        "after_send": "הבקשה נשלחת בלי מחיר. בית העסק ישלח לכם מחיר, וההזמנה נקבעת רק אם תאשרו אותו."
+        "after_send": "בשלב הזה אין מחיר. בית העסק ישלח לכם הצעת מחיר, וההזמנה נקבעת רק אחרי שתאשרו אותה."
       },
       "order_cart": {
         "open_line": "אפשר להזמין באתר",
@@ -1449,13 +1486,15 @@
         "add": "הוספה",
         "add_one": "עוד אחד: {name}",
         "remove_one": "אחד פחות: {name}",
+        "remove_last": "הסרה מהעגלה: {name}",
         "sold_out": "אזל כרגע",
-        "estimate": "בערך {price} ₪ · המחיר הסופי נקבע בשקילה",
+        "estimate": "בערך {price} ₪ · המחיר הסופי נקבע בשקילה",
         "estimate_range": "עד {price} ₪ · המחיר הסופי ייקבע כשבית העסק יאשר",
         "alcohol": "מעל גיל 18 בלבד. באיסוף תתבקשו להציג תעודה מזהה.",
-        "bar": "להזמנה · {count, plural, one {פריט אחד} two {שני פריטים} other {# פריטים}} · {total} ₪",
+        "bar": "להזמנה · {count, plural, one {פריט אחד} two {שני פריטים} other {# פריטים}} · {total} ₪",
         "sold_out_days": "אזל לימים הקרובים",
-        "left": "{count, plural, one {נשאר אחד} two {נשארו #} other {נשארו #}}"
+        "left": "{count, plural, one {נשאר אחד} two {נשארו #} other {נשארו #}}",
+        "max_each": "עד {count} מכל מוצר"
       },
       "order_sheet": {
         "free_line": {
@@ -1474,7 +1513,7 @@
         },
         "title": "ההזמנה שלכם",
         "title_at": "ההזמנה שלכם אצל {name}",
-        "line_price": "{price} ₪",
+        "line_price": "{price} ₪",
         "how": "איך לקבל את ההזמנה?",
         "pickup": "איסוף עצמי",
         "delivery": "משלוח",
@@ -1523,8 +1562,8 @@
         "age": "אני בן או בת 18 ומעלה",
         "subtotal_label": "מוצרים",
         "total_label": "סה״כ",
-        "amount": "{amount} ₪",
-        "amount_estimate": "עד {amount} ₪",
+        "amount": "{amount} ₪",
+        "amount_estimate": "עד {amount} ₪",
         "delivery_free": "חינם",
         "order_by": "כדי לקבל ב{day}, שלחו את הבקשה עד {by}.",
         "after_send": "אחרי השליחה בית העסק מאשר את ההזמנה, ונשלח לכם הודעה בוואטסאפ.",
@@ -1532,6 +1571,7 @@
         "auto_after_send": "ההזמנה מאושרת מיד עם השליחה, ונשלח לכם הודעה בוואטסאפ.",
         "payment_line": "משלמים ישירות לבית העסק ({methods}), לא באתר.",
         "cancel_line": "אפשר לבטל או לשנות עד {cutoff}.",
+        "refund_line": "אחרי שקיבלתם את ההזמנה אי אפשר להחזיר מזון טרי. אם משהו הגיע פגום או שונה ממה שהזמנתם, פנו לבית העסק.",
         "seller_not_a_party": "מהמקור לא המוכרת ולא צד לעסקה.",
         "seller_details_link": "פרטי המוכר",
         "seller_details": "המוכר: {name} · מס׳ עוסק / ת״ז {number}{city, select, none {} other { · {city}}}.",
@@ -1555,8 +1595,8 @@
         "day_only_hint": "השעה בתיאום עם בית העסק אחרי האישור.",
         "other_time_note": "אשמח לתאם שעה אחרת: ",
         "manual_send": "הוספת ההזמנה",
-        "manual_send_total": "הוספת ההזמנה · {total} ₪",
-        "manual_send_total_estimate": "הוספת ההזמנה · עד {total} ₪",
+        "manual_send_total": "הוספת ההזמנה · {total} ₪",
+        "manual_send_total_estimate": "הוספת ההזמנה · עד {total} ₪",
         "manual_after_send": "ההזמנה תיכנס לרשימה כמאושרת. לא נשלחות עליה הודעות מהאתר.",
         "seller_law_source": "מה החוק דורש מעסק שמוכר אונליין (כל זכות)",
         "shipping": "משלוח לכל הארץ",
@@ -1566,11 +1606,14 @@
         "save_address_for_later": "לשמור את הכתובת בדפדפן הזה להזמנות הבאות",
         "use_saved_address": "להשתמש בכתובת השמורה: {place}",
         "remove_saved_address": "למחוק את הכתובת השמורה",
-        "remove_saved_address_failed": "הכתובת עדיין שמורה. אפשר לנסות למחוק שוב."
+        "remove_saved_address_failed": "הכתובת עדיין שמורה. אפשר לנסות למחוק שוב.",
+        "cart_reminder_label": "לשלוח לכם מייל כשלא סיימתם הזמנה",
+        "cart_reminder_hint": "ההסכמה חלה על כל בתי העסק באתר: מייל אחד על סל שלא נשלח, כמה שעות אחרי שהפסקתם לבחור, ולא יותר ממייל אחד בשבוע. אפשר לבטל בהגדרות החשבון או בקישור שבמייל.",
+        "cart_reminder_error": "הבחירה לא נשמרה. נסו שוב."
       },
       "testimonials": {
         "heading": "מה לקוחות כתבו לנו",
-        "label": "צילומים שבית העסק בחר להציג. מהמקור לא מאמתת את מה שכתוב בהם.",
+        "label": "צילומי מסך של המלצות שבית העסק בחר להציג. מהמקור לא מאמתת את תוכנן.",
         "open": "פתיחת צילום המלצה {n} מתוך {count}"
       },
       "posts": {
@@ -1597,7 +1640,7 @@
       },
       "badges": {
         "delivery_only": "משלוחים בלבד",
-        "overflow_aria": "הצגת עוד {count} תגיות",
+        "overflow_aria": "הצגת {count, plural, one {עוד תגית אחת} two {עוד שתי תגיות} other {עוד {count} תגיות}}",
         "overflow_heading": "עוד על העסק הזה"
       },
       "bulk_unit_fallback": "יח׳",
@@ -1632,7 +1675,7 @@
         "kg": "ק״ג"
       },
       "unit_amount": {
-        "ils": "{count} ₪",
+        "ils": "{count} ₪",
         "units": "{count, plural, one {# יחידה} two {# יחידות} other {# יחידות}}",
         "liters": "{count} ליטר",
         "kg": "{count} ק״ג"
@@ -1720,7 +1763,9 @@
       "done_as_usual": "עודכן. בעמוד יופיע «שעות רגילות בחג» בימים האלה.",
       "done_closed": "עודכן. בעמוד יופיע «לא מקבלים הזמנות» בימים האלה.",
       "done_stop": "בסדר, לא נשלח לכם יותר תזכורות לפני חג.",
-      "already_set": "ימי החג כבר מעודכנים בעמוד. אפשר לשנות אותם ב«שעות אחרות»."
+      "already_set": "ימי החג כבר מעודכנים בעמוד. אפשר לשנות אותם ב«שעות אחרות».",
+      "dead_body": "אפשר לעדכן את שעות החג מלוח הבקרה.",
+      "edit_hours": "עדכון שעות החג"
     },
     "posts": {
       "page_title": "עדכונים והטבות",
@@ -1772,7 +1817,7 @@
       "servings_stepper_label": "מנות",
       "servings_less": "פחות מנות",
       "servings_more": "יותר מנות",
-      "servings_note": "הכמויות חושבו ל-{n} מנות. שורה בלי מספר נשארת כמו שנכתבה.",
+      "servings_note": "הכמויות חושבו ל{n, plural, one {מנה אחת} two {שתי מנות} other {-{n} מנות}}. שורה בלי מספר נשארת כמו שנכתבה.",
       "minutes_unit": "דק",
       "ingredients_heading": "רכיבים",
       "instructions_heading": "הוראות הכנה",
@@ -1867,23 +1912,23 @@
       "status_open": "פתוחות להצטרפות",
       "status_funded": "הגיעו ליעד",
       "status_fulfilled": "הושלמו",
-      "status_hint_open": "ההצטרפות בלי תשלום. כשהקבוצה מגיעה למינימום, המחיר הקבוצתי נפתח.",
-      "status_hint_funded": "הקבוצות האלה הגיעו למינימום, והמחיר הקבוצתי נפתח. אפשר עוד להצטרף עד שהקבוצה מתמלאת או עד המועד האחרון. מי שהצטרפו יוצרים קשר עם בית העסק לתיאום ההזמנה.",
+      "status_hint_open": "ההצטרפות בלי תשלום. כשהקבוצה מגיעה למינימום, המחיר הקבוצתי נכנס לתוקף.",
+      "status_hint_funded": "הקבוצות האלה הגיעו למינימום, והמחיר הקבוצתי בתוקף. אפשר עוד להצטרף עד שהקבוצה מתמלאת או עד המועד האחרון. מי שהצטרפו יוצרים קשר עם בית העסק לתיאום ההזמנה.",
       "status_hint_fulfilled": "ההזמנות נמסרו.",
       "empty_title": "עדיין אין קבוצות רכישה פעילות",
       "empty_subtitle": "כשבתי עסק יפתחו קבוצות — תמצאו אותן כאן"
     },
     "card": {
-      "funded_banner": "המחיר נפתח!",
+      "funded_banner": "המחיר הקבוצתי בתוקף",
       "by_producer": "מאת {name}",
       "unit_prefix": "/ {unit}",
-      "min_hint": "במחיר הקבוצתי מ‑{min} הצטרפויות",
+      "min_hint": "{min, plural, one {המחיר הקבוצתי נכנס לתוקף מהצטרפות אחת} two {המחיר הקבוצתי נכנס לתוקף משתי הצטרפויות} other {המחיר הקבוצתי נכנס לתוקף מ‑# הצטרפויות}}",
       "progress_label": "{commits} מתוך {min} הצטרפו",
       "progress_joined": "{commits} הצטרפו",
-      "days_left": "{days} ימים נותרו",
+      "days_left": "{days, plural, one {נותר יום אחד} two {נותרו יומיים} other {נותרו # ימים}}",
       "expired": "פג התוקף",
       "cta_funded_details": "פרטים",
-      "cta_join": "אני רוצה להצטרף!",
+      "cta_join": "אני רוצה להצטרף",
       "pickup_when": "איסוף: {when}"
     },
     "detail": {
@@ -1891,8 +1936,8 @@
       "not_found_title": "קבוצת הרכישה לא נמצאה",
       "back_to_list": "חזרה לקבוצות הרכישה",
       "back_to_list_arrow": "→ חזרה לקבוצות הרכישה",
-      "funded_title": "המחיר נפתח!",
-      "funded_subtitle": "הקבוצה הגיעה ליעד! לתיאום ההזמנה צרו קשר עם {name}",
+      "funded_title": "הקבוצה הגיעה ליעד",
+      "funded_subtitle": "לתיאום ההזמנה צרו קשר עם {name}",
       "cancelled": "קבוצת הרכישה בוטלה",
       "fulfilled": "קבוצת הרכישה הושלמה",
       "by_producer": "מאת {name}",
@@ -1900,7 +1945,7 @@
       "discount_hint": "חיסכון של {discount}% במחיר קבוצתי",
       "progress_label": "{commits} מתוך {min} הצטרפו",
       "progress_joined": "{commits} הצטרפו",
-      "remaining_to_open": "עוד {n} לפתיחת המחיר",
+      "remaining_to_open": "{n, plural, one {עוד הצטרפות אחת עד המחיר הקבוצתי} two {עוד שתי הצטרפויות עד המחיר הקבוצתי} other {עוד # הצטרפויות עד המחיר הקבוצתי}}",
       "deadline_prefix": "מועד אחרון: {date}",
       "fulfillment_title": "איסוף ומשלוח",
       "pickup_label": "איסוף",
@@ -1911,12 +1956,12 @@
       "how_no_commit": "לא הגענו ליעד עד המועד? אין שום התחייבות",
       "quantity_label": "כמות",
       "submitting": "מצטרפים…",
-      "submit_join": "אני רוצה להצטרף!",
+      "submit_join": "אני רוצה להצטרף",
       "submit_login": "כניסה להצטרפות",
       "login_prompt_title": "הצטרפות לקבוצת רכישה",
       "login_prompt_message": "כדי להצטרף לקבוצת רכישה צריך להיכנס לחשבון.",
-      "committed_confirm": "הצטרפת לקבוצת רכישה זו",
-      "committed_units": " ({count} יחידות)",
+      "committed_confirm": "הצטרפתם לקבוצת הרכישה",
+      "committed_units": " ({count, plural, one {יחידה אחת} two {שתי יחידות} other {# יחידות}})",
       "cancelling": "בביטול…",
       "cancel_cta": "בטלו את ההצטרפות",
       "cancel_confirm": "לבטל את ההצטרפות?",
@@ -1955,14 +2000,14 @@
       "waitlist_cta": "הצטרפות לרשימת ההמתנה",
       "waitlist_hint": "כשמתפנה מקום שולחים מייל לפי סדר ההרשמה. המקום הולך למי שמצטרפים ראשונים.",
       "joins_closed": "בית העסק עצר את ההצטרפות לקבוצה הזאת",
-      "funded_subtitle_closed": "הקבוצה הגיעה ליעד. ההצטרפות סגורה.",
+      "funded_subtitle_closed": "ההצטרפות סגורה.",
       "committed_qty_unit": " ({count} {unit})",
       "cancel_title": "ביטול",
       "cancel_body_open": "אפשר לבטל את ההצטרפות בכל רגע עד {date}.",
       "cancel_body_funded": "אפשר לבטל עד {date}. ביממה האחרונה אפשר לבטל רק אם הקבוצה נשארת ביעד, כדי שהיא לא תתבטל לכולם.",
       "pickup_place_label": "מקום איסוף",
       "cancel_until_short": "אפשר לבטל עד {date}",
-      "member_next_open": "כשהקבוצה מגיעה ליעד נשלח לכם מייל. אם זה לא קורה עד {date}, ההצטרפות מתבטלת ואין שום התחייבות.",
+      "member_next_open": "כשהקבוצה מגיעה ליעד נשלח לכם מייל. אם עד {date} לא מצטרפים מספיק, ההצטרפות מתבטלת ואין שום התחייבות.",
       "member_next_funded_pickup": "הקבוצה הגיעה ליעד. איסוף: {when}.",
       "member_my_groups": "לכל הקבוצות שלי",
       "pay_line": "לא משלמים עכשיו. את התשלום מסדרים ישירות מול בית העסק, כשמתאמים את ההזמנה.",
@@ -2326,17 +2371,16 @@
       "open_full": "פתחו מפה מלאה"
     },
     "component": {
-      "geo_invalid": "המיקום שהתקבל אינו תקין",
-      "geo_failure": "לא הצלחנו לקבל את המיקום",
-      "marker_singular": "עסק",
-      "marker_plural": "עסקים"
+      "geo_invalid": "לא הצלחנו לזהות את המיקום שלכם. נסו שוב או חפשו עיר.",
+      "geo_failure": "לא הצלחנו לאתר אתכם. בדקו שהמיקום פעיל בדפדפן ונסו שוב.",
+      "marker_singular": "בית עסק",
+      "marker_plural": "בתי עסק"
     },
     "producer_card": {
       "verified": "מאומת",
       "distance_prefix": "ל",
       "wa_message": "היי! הגעתי דרך מהמקור — {name}",
       "full_profile": "פרופיל מלא",
-      "business_page": "לדף בית העסק",
       "open_until": "פתוח עכשיו · עד {time}",
       "closing_soon": "נסגר בקרוב · ב־{time}",
       "closed_opens_today": "סגור · נפתח היום ב־{time}",
@@ -2372,7 +2416,7 @@
       "count": "{count, plural, =0 {אין בתי עסק מקומיים} one {בית עסק מקומי אחד} two {שני בתי עסק מקומיים} other {# בתי עסק מקומיים}}",
       "count_area": "{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}",
       "city_zero": "אין עדיין בתי עסק ב{city}. הנה הקרובים:",
-      "near_me_empty": "אין עדיין בתי עסק לידך. הנה הקרובים.",
+      "near_me_empty": "אין עדיין בתי עסק לידכם. הנה הקרובים:",
       "count_filtered_zero": "אין תוצאות לסינון הזה",
       "reset_filters": "נקו את הסינון"
     },
@@ -2432,8 +2476,8 @@
       "error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
       "no_data": "אין נתונים עדיין",
       "no_results": "אין נתונים עדיין",
-      "items_pending_label": "{count} פריטים לאישור",
-      "items_pending_title": "{count} פריטים ממתינים לאישור",
+      "items_pending_label": "{count, plural, one {פריט אחד לאישור} two {שני פריטים לאישור} other {{count} פריטים לאישור}}",
+      "items_pending_title": "{count, plural, one {פריט אחד ממתין לאישור} two {שני פריטים ממתינים לאישור} other {{count} פריטים ממתינים לאישור}}",
       "brand_admin": "מהמקור Admin"
     },
     "layout": {
@@ -2506,7 +2550,7 @@
       },
       "list": {
         "title": "בתי עסק",
-        "records_count": "{count} רשומות"
+        "records_count": "{count, plural, one {רשומה אחת} two {שתי רשומות} other {{count} רשומות}}"
       },
       "toolbar": {
         "search_placeholder": "חיפוש לפי שם או עיר…",
@@ -2521,8 +2565,8 @@
         "incomplete_label": "פרטים חסרים",
         "export": "ייצוא",
         "new_producer": "+ בית עסק חדש",
-        "review_due_label": "מומלצות לביקורת",
-        "review_due_title": "בתי עסק שמסומנים «מומלץ» ולא נבדקו מחדש מעל 12 חודשים, או שנבחרו לפני שהיה תאריך",
+        "review_due_label": "מומלצים לבדיקה",
+        "review_due_title": "בתי עסק שהסימון «מומלץ» שלהם יפוג בתוך 30 יום או שעדיין לא נרשם מתי ניתן. הסימון תקף 12 חודשים מהיום שניתן.",
         "freshness_stale_label": "לא נבדק יותר מ-60 יום"
       },
       "table": {
@@ -2605,13 +2649,13 @@
           "label": "תמונות",
           "thumb_alt": "תמונה {index} של {name}",
           "broken": "תמונה שבורה — לא נטענה",
-          "more_alt": "עוד {count} תמונות"
+          "more_alt": "{count, plural, one {עוד תמונה אחת} two {עוד שתי תמונות} other {עוד {count} תמונות}}"
         },
         "confirm_delete": "למחוק את \"{name}\"? פעולה זו אינה הפיכה.",
         "confirm_delete_type_name": "כדי למחוק, הקלידו את שם בית העסק",
         "delete_error": "מחיקת בית העסק נכשלה. נסו שוב.",
         "deleting": "מוחקים…",
-        "waiting_badge": "ממתין {days} ימי עסקים",
+        "waiting_badge": "ממתין {days, plural, one {יום עסקים אחד} two {שני ימי עסקים} other {{days} ימי עסקים}}",
         "waiting_tooltip_submitted": "נשלח לבדיקה: {when}",
         "waiting_tooltip_created": "נוצר: {when}",
         "waiting_tooltip_resubmitted": "נשלח שוב לבדיקה: {when}",
@@ -2649,7 +2693,7 @@
       },
       "new": {
         "title": "הוסיפו בית עסק חדש",
-        "subtitle": "העסק יישמר מיד כמאושר (status=approved) ויופיע באתר.",
+        "subtitle": "העסק יישמר מיד כמאושר ויופיע באתר.",
         "import": {
           "banner": "הפרטים מולאו מ{source} ונשמרים כטיוטה. כדאי לעבור על כל שדה לפני «צור עסק».",
           "source_google_maps": "גוגל מפות",
@@ -2754,7 +2798,7 @@
           "google_place_search_hint": "חיפוש לפי שם ועיר. בחרי מועמדת כדי למלא את ה-place_id.",
           "google_place_no_results": "לא נמצאו תוצאות בגוגל",
           "google_place_error": "החיפוש נכשל, נסי שוב",
-          "google_place_reviews": "{count} ביקורות",
+          "google_place_reviews": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}",
           "google_place_low_reviews": "פחות מ-10 ביקורות — השורה לא תוצג",
           "lat": "Latitude",
           "lng": "Longitude",
@@ -2765,8 +2809,8 @@
           "recommended_note": "נימוק הבחירה",
           "recommended_note_hint": "למה בית העסק נבחר. פנימי לחלוטין — לא מוצג לבית העסק ולא באתר. נשמר גם כשמבטלים את התגית, כדי שתישאר היסטוריה. עד 500 תווים.",
           "recommended_note_placeholder": "למשל: מאפייה שטוחנת את הקמח בעצמה, ביקור באתר 03/2026",
-          "recommended_at": "נבחר בתאריך",
-          "recommended_at_never": "נבחר לפני שהיה שעון — ביקורת נדרשת עכשיו",
+          "recommended_at": "תחילת תוקף ההמלצה:",
+          "recommended_at_never": "לא נשמר מתי ניתן הסימון. תוקף ההמלצה ייספר אוטומטית מהתאריך של העדכון היומי הבא. אין צורך לעשות דבר.",
           "license_label": "מספר רישיון ייצור",
           "license_required_suffix": " (מומלץ)",
           "license_required_hint": "ייצור מזון בקטגוריה זו דורש רישיון ייצור ממשרד הבריאות",
@@ -2776,7 +2820,7 @@
           "license_expires_at": "תוקף רישיון (מהמסמך)",
           "license_expires_at_hint": "התאריך שמופיע על מסמך הרישיון. עסקים שהרישיון שלהם פג בתוך 30 יום מופיעים ברשימת התזכורות.",
           "in_season_until": "בעונה עד",
-          "in_season_until_hint": "עד התאריך הזה, כולל, בית העסק מופיע בעמוד «מה בעונה עכשיו» ובמודול «עכשיו בעונה» בדף הבית. בלי תאריך הוא מופיע שם רק אם הוא מוכר דבש (באוגוסט ובספטמבר) או שמן זית (מנובמבר עד ינואר). המודול מוצג רק כשיש בעונה שלושה בתי עסק או יותר.",
+          "in_season_until_hint": "עד התאריך הזה, כולל, בית העסק מופיע בעמוד «מה בעונה עכשיו» ובמודול «עכשיו בעונה» בדף הבית. בלי תאריך הוא מופיע שם רק אם הוא מוכר דבש (באוגוסט ובספטמבר), שמן זית (מנובמבר עד ינואר), או פירות וירקות שעונתם עכשיו לפי המוצרים והתיאור שלו. המודול מוצג רק כשיש בעונה שלושה בתי עסק או יותר.",
           "place_onsite": "קנייה או איסוף במקום",
           "place_when": "מתי אפשר להגיע?",
           "when_onsite": "בשעות קבועות",
@@ -2796,10 +2840,11 @@
           "top_product": "מוצר עיקרי",
           "top_product_placeholder": "בשר בקר grass-fed",
           "price_range": "מחיר התחלתי",
-          "price_range_placeholder": "מ-₪65/ק״ג",
+          "price_range_placeholder": "מ-65 ₪/ק״ג",
           "established_year": "שנת הקמה",
           "established_year_placeholder": "1940",
-          "opening_hours_label": "שעות פתיחה (פורמט: \"Sun-Thu 09:00-18:00, Fri 09:00-14:00\")",
+          "opening_hours_label": "שעות פתיחה",
+          "opening_hours_format": "כותבים באנגלית, בפורמט הזה:",
           "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "פתוח להזמנות",
           "avail_vacation": "בהפסקה",
@@ -2822,11 +2867,11 @@
           "open": "פתיחת העמוד הקיים",
           "create_anyway": "זה בית עסק אחר, ליצור בכל זאת",
           "owner_prefix": "בחשבון",
-          "more": "ועוד {count} עסקים דומים ברשימת בתי העסק."
+          "more": "{count, plural, one {ועוד עסק דומה אחד} two {ועוד שני עסקים דומים} other {ועוד {count} עסקים דומים}} ברשימת בתי העסק."
         }
       },
       "toast_approved": "העסק אושר",
-      "queue_summary": "{count} ממתינים · הוותיק: {days} ימי עסקים",
+      "queue_summary": "{count, plural, one {ממתין אחד} two {שניים ממתינים} other {{count} ממתינים}} · הוותיק: {days, plural, one {יום עסקים אחד} two {שני ימי עסקים} other {{days} ימי עסקים}}",
       "toast_status_updated": "הסטטוס עודכן",
       "reject": {
         "confirm": "פעולה זו תשלח מייל לבית העסק. להמשיך?",
@@ -2974,7 +3019,7 @@
           "empty": "אין סעיפים פעילים. אפשר להוסיף בהגדרות."
         },
         "approve_confirm": {
-          "message": "נשארו {count} סעיפים לא מסומנים ברשימת הבדיקה. לאשר בכל זאת?",
+          "message": "{count, plural, one {נשאר סעיף אחד לא מסומן} two {נשארו שני סעיפים לא מסומנים} other {נשארו {count} סעיפים לא מסומנים}} ברשימת הבדיקה. לאשר בכל זאת?",
           "message_unavailable": "רשימת הבדיקה לא נטענה — לא ניתן לוודא שכל הסעיפים נבדקו.",
           "confirm": "אשרי בכל זאת",
           "cancel": "חזרה לבדיקה"
@@ -2990,7 +3035,7 @@
           "search_error": "החיפוש נכשל, נסי שוב",
           "manual_label": "השם בגוגל או place_id",
           "manual_submit": "חיפוש",
-          "reviews_count": "{count} ביקורות",
+          "reviews_count": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}",
           "too_few_reviews": "פחות מ-10 ביקורות — השורה לא תוצג",
           "saving": "שומרת…",
           "save_error": "השמירה נכשלה, נסי שוב"
@@ -3051,7 +3096,7 @@
         "import_cta": "ייבוא כטיוטות",
         "result": "נוספו {created} טיוטות · {skipped} כפולים דולגו · {invalid} שורות לא תקינות",
         "invalid_row": "שורה {n} ({name}): {reason}",
-        "approved": "{count} מוצרים אושרו ועלו לאתר",
+        "approved": "{count, plural, one {מוצר אחד אושר ועלה לאתר} two {שני מוצרים אושרו ועלו לאתר} other {{count} מוצרים אושרו ועלו לאתר}}",
         "drafts_title": "טיוטות ({count})",
         "drafts_empty": "אין טיוטות שממתינות לאישור.",
         "approve_all_cta": "אישור כל הטיוטות ({count})",
@@ -3160,7 +3205,7 @@
     "users": {
       "email_bounced_badge": "מיילים לא מגיעים",
       "title": "משתמשים",
-      "count": "{count} משתמשים",
+      "count": "{count, plural, one {משתמש אחד} two {שני משתמשים} other {{count} משתמשים}}",
       "search_placeholder": "חיפוש לפי מייל או שם…",
       "role_filter": {
         "all": "כל התפקידים",
@@ -3209,7 +3254,7 @@
         "block_business": "לחסום את {name}? בית העסק «{business}» יוסתר מהאתר.",
         "block_none": "אין בו הזמנות פתוחות.",
         "block_one": "הזמנה פתוחה אחת תבוטל, ומי שהזמינה תקבל מייל.",
-        "block_many": "{count} הזמנות פתוחות יבוטלו, וכל מי שהזמינה תקבל מייל.",
+        "block_many": "{count, plural, one {הזמנה פתוחה אחת תבוטל, ומי שהזמינה תקבל מייל.} two {שתי הזמנות פתוחות יבוטלו, וכל מי שהזמינה תקבל מייל.} other {{count} הזמנות פתוחות יבוטלו, וכל מי שהזמינה תקבל מייל.}}",
         "block_restore": "שחרור החסימה לא מחזיר את בית העסק. מחזירים אותו בכפתור «הפעל» בדף בתי העסק.",
         "block_submit": "לחסום",
         "block_impact_error": "לא הצלחנו לבדוק אם יש הזמנות פתוחות. נסי שוב."
@@ -3331,7 +3376,7 @@
         "submit": "אישור"
       },
       "free": "חינם",
-      "price_per_person": "₪{price} / אדם",
+      "price_per_person": "{price} ₪ / אדם",
       "requirements_label": "דרישות:",
       "claude_preview": "Claude Haiku pre-moderation"
     },
@@ -3484,7 +3529,7 @@
         "send_now": "שלחי עכשיו",
         "row_sent": "נשלח",
         "row_failed": "נכשל",
-        "sent_toast": "נשלחו {count} תזכורות"
+        "sent_toast": "{count, plural, one {נשלחה תזכורת אחת} two {נשלחו שתי תזכורות} other {נשלחו {count} תזכורות}}"
       },
       "revoked_toast": "התג בוטל",
       "approve_modal": {
@@ -3542,7 +3587,7 @@
       "section_open": "בתי עסק עם דיווחים פתוחים",
       "auto_flag_badge": "3+ דיווחים",
       "no_reports": "אין דיווחים פתוחים",
-      "report_count": "{count} דיווחים",
+      "report_count": "{count, plural, one {דיווח אחד} two {שני דיווחים} other {# דיווחים}}",
       "actions": {
         "suspend": "השהה עסק",
         "ignore": "התעלם",
@@ -3633,7 +3678,7 @@
         "vacation": "מצב חופשה",
         "vacation_tooltip": "הפעילי כשאינך זמינה לענות. הוואטסאפ של מהמקור ישלח תשובה אוטומטית במקום הודעת מחוץ-לשעות הרגילה, עד התאריך שתבחרו.",
         "vacation_tooltip_label": "מידע על מצב חופשה",
-        "vacation_hint": "כשמופעל — לקוחות שיכתבו לעסק יקבלו תשובה אוטומטית של חופשה, גם בשעות הפעילות הרגילות. כיבוי ידני מחזיר התנהגות רגילה.",
+        "vacation_hint": "כשמופעל — לקוחות שיכתבו לעסק יקבלו תשובה אוטומטית של חופשה, גם בשעות הפעילות הרגילות. אם הזנתם תאריך חזרה, התשובה נעצרת אחריו מעצמה. אפשר גם לכבות אותה קודם.",
         "vacation_active": "מצב חופשה מופעל",
         "vacation_return_label": "אני בחופשה עד",
         "vacation_save": "שמרי מצב חופשה",
@@ -3668,7 +3713,7 @@
         "saving": "בשמירה…",
         "submit": "שמרו הגדרות",
         "nothing_to_save_title": "אין שינויים לשמירה",
-        "unsaved_count": "{count} שינויים לא שמורים"
+        "unsaved_count": "{count, plural, one {שינוי אחד לא שמור} two {שני שינויים לא שמורים} other {{count} שינויים לא שמורים}}"
       },
       "checklist": {
         "title": "רשימת בדיקה לפני אישור",
@@ -3709,7 +3754,7 @@
         "save": "שמרו",
         "delete": "מחקו",
         "confirm_delete": "מחיקת ''{name}'' — {count} בתי עסק משויכים",
-        "producer_count": "{count} בתי עסק",
+        "producer_count": "{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}",
         "deleting": "מוחקים…",
         "delete_error": "מחיקת הקטגוריה נכשלה. נסו שוב.",
         "save_error": "שמירת הקטגוריה נכשלה. נסו שוב.",
@@ -3731,7 +3776,7 @@
     },
     "category_requests": {
       "title": "בקשות קטגוריה",
-      "subtitle": "קטגוריות שבתי עסק ביקשו להוסיף — מקובצות לפי שם. {count} קבוצות",
+      "subtitle": "קטגוריות שבתי עסק ביקשו להוסיף — מקובצות לפי שם. {count, plural, one {קבוצה אחת} two {שתי קבוצות} other {{count} קבוצות}}",
       "load_error": "שגיאה בטעינה",
       "status_updated": "הסטטוס עודכן",
       "update_error": "שגיאה בעדכון",
@@ -3865,7 +3910,8 @@
       "empty": "אין קבוצות רכישה",
       "until": "עד {date}",
       "change_status": "שנה סטטוס:",
-      "view_page": "צפי בדף ←"
+      "joined": "{count, plural, one {משתתף אחד} two {שני משתתפים} other {# משתתפים}}{min, plural, =0 {} other { מתוך # הנדרשים}}",
+      "view_page": "לצפייה בדף ←"
     },
     "billing": {
       "title": "חיוב",
@@ -3966,7 +4012,7 @@
       "top_producers_favorites": "בתי עסק עם הכי הרבה מועדפים",
       "rescue": {
         "heading": "סלי הצלה — הפיילוט",
-        "subtitle": "{days} הימים האחרונים",
+        "subtitle": "{days, plural, one {היום האחרון} two {היומיים האחרונים} other {{days} הימים האחרונים}}",
         "error": "לא הצלחנו לטעון את נתוני סלי ההצלה",
         "tiles": {
           "offers": "הצעות שפורסמו",
@@ -4194,7 +4240,7 @@
           "q": "איך בודקים אם Gemini ו-Claude מזכירים בית עסק?",
           "steps": [
             "פותחים את «הופעה ב-Gemini וב-Claude» בתפריט «עוד».",
-            "מדביקים את הכתובות של עד 10 עסקים (החלק שאחרי mehamakor.co.il/), ובוחרים כמה פעמים לשאול כל שאלה.",
+            "מדביקים את הכתובות של עד 10 עסקים (החלק שאחרי ⁦mehamakor.co.il/⁩), ובוחרים כמה פעמים לשאול כל שאלה.",
             "לוחצים «להתחיל בדיקה». היא לוקחת בערך חצי שעה, ורענון של הדף מראה איפה היא עומדת.",
             "אם אחד מהם הגיע למגבלה שלו, הבדיקה רצה רק עם השני, והודעה אומרת איזו מגבלה: היומית או החודשית.",
             "התוצאה מופיעה רק לבעלי העסק, בדף התובנות שלהם."
@@ -4232,7 +4278,7 @@
     },
     "name_change_requests": {
       "title": "בקשות לשינוי שם",
-      "subtitle": "{count} בקשות ממתינות",
+      "subtitle": "{count, plural, one {בקשה אחת ממתינה} two {שתי בקשות ממתינות} other {{count} בקשות ממתינות}}",
       "empty": "אין בקשות ממתינות",
       "current_label": "שם נוכחי",
       "requested_label": "שם מבוקש",
@@ -4289,9 +4335,9 @@
       "every_screen": "בכל המסכים",
       "more_screens": "ועוד {count}",
       "no_screen": "לא נמצא מסך שמשתמש בקבוצה הזו",
-      "count": "{count} טקסטים",
+      "count": "{count, plural, one {טקסט אחד} two {שני טקסטים} other {{count} טקסטים}}",
       "shown_of": "מוצגים {shown} מתוך {count}",
-      "more_rows": "ועוד {count} טקסטים בקבוצה. כדאי לצמצם את החיפוש.",
+      "more_rows": "{count, plural, one {ועוד טקסט אחד בקבוצה} two {ועוד שני טקסטים בקבוצה} other {ועוד {count} טקסטים בקבוצה}}. כדאי לצמצם את החיפוש.",
       "empty": "לא נמצא טקסט שמתאים לחיפוש"
     },
     "testimonials": {
@@ -4339,7 +4385,7 @@
     "ai_visibility": {
       "title": "בדיקת הופעה ב-Gemini וב-Claude",
       "intro": "שואלים את Gemini ואת Claude עד 10 שאלות שלקוחות שואלים על כל עסק, ובודקים אם העסק מוזכר בתשובה. אפשר לבדוק עד 10 עסקים בכל פעם. בדיקה לוקחת בערך חצי שעה, ורענון של הדף מראה איפה היא עומדת. התוצאה מופיעה רק לבעלי העסק, בדף התובנות שלהם.",
-      "slugs_label": "כתובות העסקים באתר (החלק שאחרי mehamakor.co.il/)",
+      "slugs_label": "כתובות העסקים באתר (החלק שאחרי ⁦mehamakor.co.il/⁩)",
       "slugs_placeholder": "dana, kfar-cheese",
       "repeats_label": "כמה פעמים לשאול כל שאלה",
       "start": "להתחיל בדיקה",
@@ -4408,7 +4454,7 @@
       "tab_experiences_short": "חוויות",
       "tab_group_buys": "קבוצות רכישה",
       "tab_rescue": "סלי הפתעה",
-      "course_meetings": "קורס · {count} מפגשים"
+      "course_meetings": "קורס · {count, plural, one {מפגש אחד} two {שני מפגשים} other {{count} מפגשים}}"
     },
     "categories": {
       "all": "הכל",
@@ -4435,7 +4481,7 @@
       "contact_producer": "יצירת קשר עם בית העסק",
       "all_events": "→ כל האירועים",
       "organized_by": "מאורגן על ידי",
-      "participants_limit": "עד {n} משתתפים",
+      "participants_limit": "עד {n, plural, one {משתתף אחד} two {שני משתתפים} other {{n} משתתפים}}",
       "free": "כניסה חופשית",
       "breadcrumb_home": "בית",
       "breadcrumb_events": "אירועים",
@@ -4488,7 +4534,7 @@
       },
       "repeat": {
         "label": "האירוע חוזר כל שבוע",
-        "until_label": "חוזר עד התאריך",
+        "until_label": "חוזר עד תאריך",
         "until_hint": "ניצור אירוע לכל שבוע, באותו יום ובאותה שעה, עד התאריך הזה.",
         "error_until_after_start": "התאריך האחרון צריך להיות אחרי תאריך האירוע.",
         "error_too_long": "אפשר לבחור עד 26 שבועות מתאריך האירוע.",
@@ -4526,17 +4572,18 @@
       "free": "כניסה חופשית",
       "sold_out": "הסדנה מלאה",
       "spots_left_few": "{n, plural, one {נשאר מקום אחרון} two {נשארו # מקומות} other {נשארו # מקומות}}",
-      "min_to_open": "נפתחת ב-{n} נרשמים לפחות",
+      "min_to_open": "{n, plural, one {נפתחת כשיש נרשם אחד} two {נפתחת בשני נרשמים לפחות} other {נפתחת ב-{n} נרשמים לפחות}}",
       "min_reached": "הסדנה יוצאת לפועל",
       "waitlist_cta": "לרשימת ההמתנה בוואטסאפ",
       "waitlist_message": "היי! אשמח להיכנס לרשימת ההמתנה של \"{title}\"",
       "spots_count": "{spots} מתוך {max}",
       "breadcrumb_home": "בית",
       "breadcrumb_experiences": "חוויות",
-      "duration_minutes": "{count} דקות",
+      "duration_minutes": "{count, plural, one {דקה אחת} two {שתי דקות} other {{count} דקות}}",
+      "duration_minutes_mcp": "{count} דקות",
       "duration_hours": "{count, plural, one {שעה} two {שעתיים} other {# שעות}}",
       "duration_hours_half": "{count, plural, one {שעה וחצי} two {שעתיים וחצי} other {# שעות וחצי}}",
-      "duration_mixed": "{hours} ו-{minutes} דקות",
+      "duration_mixed": "{hours} ו{minutes, plural, one {דקה} two {שתי דקות} other {-{minutes} דקות}}",
       "recurring": "מתקיימת באופן קבוע: {schedule}",
       "recurring_bare": "מתקיימת באופן קבוע",
       "starts_from": "החל מ-{date}",
@@ -4577,7 +4624,7 @@
       "field_price_placeholder": "150",
       "field_max_participants": "מספר משתתפים מקסימלי",
       "field_max_participants_placeholder": "10",
-      "field_min_participants": "מינימום נרשמים לפתיחה",
+      "field_min_participants": "מינימום נרשמים כדי שהחוויה תתקיים",
       "field_min_participants_placeholder": "למשל 4",
       "field_min_participants_hint": "לא חובה. בדף החוויה יופיע כמה נרשמים צריך כדי שהסדנה תיפתח",
       "field_requirements": "מה להביא / דרישות מוקדמות",
@@ -4596,14 +4643,14 @@
       "sessions_add": "הוספת מועד",
       "sessions_remove": "הסרת המועד",
       "sessions_max": "אפשר להוסיף עד 12 מועדים קדימה.",
-      "sessions_remove_confirm": "{count, plural, one {במועד הזה רשומה אדם אחד. ההסרה תבטל את ההרשמה, ויישלח מייל.} two {במועד הזה רשומים # אנשים. ההסרה תבטל את ההרשמה שלהם, והם יקבלו מייל.} other {במועד הזה רשומים # אנשים. ההסרה תבטל את ההרשמה שלהם, והם יקבלו מייל.}}",
+      "sessions_remove_confirm": "{count, plural, one {במועד הזה רשום אדם אחד. ההסרה תבטל את ההרשמה שלו, והוא יקבל מייל.} two {במועד הזה רשומים # אנשים. ההסרה תבטל את ההרשמה שלהם, והם יקבלו מייל.} other {במועד הזה רשומים # אנשים. ההסרה תבטל את ההרשמה שלהם, והם יקבלו מייל.}}",
       "cancel": "ביטול",
       "submitting": "בשליחה…",
       "cannot_publish": "לא ניתן לפרסם",
       "submit_cta": "שלחו לאישור",
       "toast_submitted": "החוויה נשלחה לאישור",
       "toast_published": "החוויה פורסמה ומופיעה באתר",
-      "error_title_short": "הכותרת קצרה מדי",
+      "error_title_short": "הכותרת קצרה מדי. הוסיפו עוד כמה מילים",
       "error_description_short": "התיאור חייב להיות לפחות 20 תווים",
       "error_date_required": "חובה לבחור תאריך",
       "error_location_type_required": "חובה לבחור סוג מיקום",
@@ -4616,7 +4663,7 @@
       "error_whole_number": "יש להזין מספר שלם",
       "error_image_upload": "העלאת התמונה נכשלה. נסו שוב.",
       "save_cta": "שמירה",
-      "is_course": "קורס עם כמה מפגשים (נרשמים פעם אחת לכולם)",
+      "is_course": "קורס עם כמה מפגשים (הרשמה אחת לכל המפגשים)",
       "course_title": "מפגשי הקורס",
       "course_hint": "הוסיפו את כל המפגשים. נרשמים פעם אחת לקורס כולו, וההרשמה נסגרת כשהמפגש הראשון מתחיל.",
       "course_add": "הוספת מפגש",
@@ -4727,13 +4774,13 @@
         "p5": "וכאן נולדה מהמקור. המטרה שלנו פשוטה: לתת לסיפורים האלה מקום. מקום אחד להכיר את מי שעומד מאחוריהם ולמצוא אוכל מקומי קרוב לבית. בלי לחפש שעות.",
         "p6": "אנחנו מזמינות אתכם להכיר אותם איתנו.",
         "caption1": "ממייסדות מהמקור. תוכניתנית במקצועה, לומדת רפואה תזונתית.",
-        "caption3": "את הקריטריונים — אנחנו כותבות מתוך מה שאנחנו בעצמנו מחפשות באוכל."
+        "caption3": "את הקריטריונים אנחנו כותבות מתוך מה שאנחנו עצמנו מחפשות באוכל."
       },
       "can_do": {
         "heading": "מה אפשר לעשות כאן",
         "items": {
           "alerts": "שומרים בית עסק במועדפים, ומקבלים עדכון כשיש אצלו מוצר, אירוע או אזור משלוח חדש.",
-          "orders": "אצל בתי עסק שמקבלים הזמנות באתר אפשר להזמין, לראות מה קורה עם ההזמנה, ולקבוע אותה הזמנה לכל שבוע.",
+          "orders": "אצל בתי עסק שמקבלים הזמנות באתר אפשר להזמין, לראות מה קורה עם ההזמנה, ולהגדיר הזמנה שחוזרת כל שבוע.",
           "restock": "מוצר אזל? לוחצים \"לעדכן אותי כשיחזור\" ומקבלים מייל.",
           "waitlist": "עוד אין משלוח לעיר שלכם? משאירים מייל, ומקבלים הודעה כשבית העסק מתחיל להגיע אליה.",
           "payment": "התשלום עובר ישירות לבית העסק. מהמקור לא גובה מכם כלום.",
@@ -4746,7 +4793,7 @@
       "benefits": {
         "heading": "למה מהמקור",
         "local": {
-          "title": "מה שלא הכרת",
+          "title": "מה שלא הכרתם",
           "body": "יש בתי עסק קטנים עם מוצרים מדהימים שרוב האנשים אף פעם לא שמעו עליהם. כאן אפשר לגלות אותם."
         },
         "trust": {
@@ -4818,7 +4865,7 @@
         "explore": "גלו בתי עסק קרובים",
         "why_local_link": "למה מקומי?"
       },
-      "messages_link": "איך עובדת התקשורת עם בתי העסק?",
+      "messages_link": "איך יוצרים קשר עם בית עסק?",
       "contact": {
         "heading": "דברו איתנו",
         "subtitle": "מכירים בית עסק שאתם אוהבים? יש לכם שאלה או רעיון? נשמח לשמוע.",
@@ -4830,7 +4877,7 @@
         "message_placeholder": "ספרו לנו על מה אתם רוצים לדבר…",
         "submit": "שליחה",
         "submit_loading": "בשליחה…",
-        "success_toast": "תודה! נחזור אליכם בקרוב",
+        "success_toast": "תודה, נחזור אליכם בקרוב",
         "email_direct": "אפשר גם ישירות במייל:"
       }
     }
@@ -4882,17 +4929,17 @@
       }
     },
     "install_prompt": {
-      "aria_label": "הוסיפו לדף הבית",
-      "title": "מהמקור על הדף הבית",
+      "aria_label": "התקנת מהמקור",
+      "title": "מהמקור במסך הבית",
       "ios_instructions": "לחצו על <share>שתף</share> ← <add>הוסף למסך הבית</add>",
-      "android_subtitle": "הוסיפו לדף הבית — חוויה כמו אפליקציה, בלי App Store",
+      "android_subtitle": "פותחים כמו אפליקציה, בלי להוריד מחנות",
       "android_cta": "הוסיפו",
       "dismiss_aria": "סגרו"
     },
     "login_prompt": {
       "default_message": "כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון",
       "close_aria": "סגרו חלונית",
-      "title": "רוצה לשמור?",
+      "title": "רוצים לשמור?",
       "login_cta": "היכנסו",
       "dismiss_cta": "אולי אחר כך"
     },
@@ -5006,8 +5053,8 @@
       "toggle_hide": "הסתירו סיסמה",
       "min_length": "לפחות {min} תווים",
       "checking": "בבדיקה…",
-      "not_breached": "לא דלפה ברשת",
-      "different_from_current": "שונה מהקודמת — נבדק בשרת",
+      "not_breached": "לא נחשפה בדליפת מידע",
+      "different_from_current": "שונה מהקודמת",
       "strength": {
         "weak": "חלשה",
         "medium": "בינונית",
@@ -5174,13 +5221,8 @@
     "product_results": {
       "heading": "מוצרים שמתאימים לחיפוש",
       "business_in_city": "{business} · {city}",
-      "add": "הוספה לעגלה",
-      "add_sr": ", {product}",
-      "add_more_sr": ", הוספת עוד {product}",
-      "in_cart": "בעגלה: {count}",
-      "added": "נוסף לעגלה של {business}",
       "to_cart": "לעמוד העסק",
-      "cart_full": "העגלה של {business} כבר מלאה. אפשר לעדכן אותה בעמוד העסק."
+      "cart_full": "אפשר להזמין עד {max} מוצרים שונים מ{business} בהזמנה אחת. כדי להוסיף מוצר חדש, הסירו מוצר אחר בעמוד העסק."
     }
   },
   "reviews": {
@@ -5224,7 +5266,7 @@
     "saved_toast": "הביקורת נשמרה",
     "invite_title": "איך היה אצל {name}?",
     "invite_title_on_page": "איך היה?",
-    "invite_hint": "כל ביקורת כאן נכתבה על ידי מי שפנה אליהם דרך מהמקור או קיבל מהם קישור לביקורת",
+    "invite_hint": "כל ביקורת כאן נכתבה על ידי מי שפנה דרך מהמקור, או קיבל קישור לביקורת.",
     "login_prompt_title": "כתיבת ביקורת",
     "login_prompt_message": "כדי לכתוב ביקורת צריך להיכנס לחשבון. ביקורות כאן נכתבות רק אחרי פנייה לבית העסק דרך מהמקור.",
     "contact_first_toast": "אפשר לכתוב ביקורת עד 90 יום אחרי הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר בעמוד, ואז תוכלו לכתוב.",
@@ -5245,7 +5287,7 @@
       "use": "שימוש בטיוטה",
       "cancel": "ביטול",
       "failed": "לא הצלחנו להציע תשובה הפעם. אפשר לכתוב אותה ידנית.",
-      "limit": "הגעתם למספר ההצעות האפשרי כרגע. אפשר לנסות שוב מאוחר יותר."
+      "limit": "הגעתם למכסת ההצעות. נסו שוב מאוחר יותר."
     },
     "photo_add": "תמונה",
     "photo_hint": "עד 3 תמונות, לא חובה",
@@ -5280,6 +5322,12 @@
     "success_title": "לא יישלחו לכאן עוד הזמנות",
     "success_body": "הכתובת הזאת לא תקבל יותר הזמנות מבית העסק. בעלי העסק ממשיכים לקבל אותן כרגיל.",
     "error_title": "הקישור אינו תקין"
+  },
+  "cart_reminder_unsubscribe": {
+    "meta_title": "הפסקת התזכורות על הזמנות",
+    "success_title": "התזכורות הופסקו",
+    "success_body": "לא נשלח לכם עוד מייל על הזמנה שלא סיימתם. אפשר להפעיל אותן שוב בהגדרות החשבון.",
+    "error_title": "לא הצלחנו להפסיק את התזכורות"
   },
   "weekly_summary_unsubscribe": {
     "meta_title": "הפסקת הסיכום השבועי",
@@ -5324,7 +5372,7 @@
     "whatsapp_hours": "זמינות ב׳–ה׳ 9:00–17:00",
     "email_label": "כתובת מייל:",
     "response_sla": "זמן מענה: עד 3 ימי עסקים",
-    "success_title": "תודה! קיבלנו את הפנייה.",
+    "success_title": "תודה, קיבלנו את הפנייה.",
     "success_message": "נחזור אליכם תוך 3 ימי עסקים",
     "success_send_another": "שליחת פנייה נוספת",
     "field_name_label": "שם מלא",
@@ -5349,7 +5397,7 @@
   },
   "recommend": {
     "title": "מכירים בית עסק שצריך להיות כאן?",
-    "subtitle": "ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שפועלים כדין.",
+    "subtitle": "ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שעברו אצלנו בדיקה.",
     "field_name_label": "שם בית העסק",
     "field_city_label": "עיר",
     "field_contact_label": "אינסטגרם, טלפון או אתר",
@@ -5362,8 +5410,8 @@
     "privacy_link": "מדיניות הפרטיות",
     "wants_update_label": "עדכנו אותי כשבית העסק עולה לאתר",
     "submit": "שליחת ההמלצה",
-    "success": "תודה! קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
-    "success_wants_update": "תודה! קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
+    "success": "תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
+    "success_wants_update": "תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
     "error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
     "error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
@@ -5381,7 +5429,7 @@
   },
   "search": {
     "hero": {
-      "submit_aria": "חפש",
+      "submit_aria": "חפשו",
       "loading": "טעינת תוצאות…",
       "no_results_for": "אין תוצאות עבור",
       "no_results_hint": "אפשר לחפש אחרת, או לעבור לכל בתי העסק ולסנן שם.",
@@ -5390,7 +5438,7 @@
       "section_categories": "קטגוריות",
       "section_cities": "ערים",
       "recent_heading": "חיפושים אחרונים",
-      "remove_recent_aria": "הסר {q} מהחיפושים האחרונים",
+      "remove_recent_aria": "הסירו את {q} מהחיפושים האחרונים",
       "corrected_showing": "מציגים תוצאות עבור <strong>{word}</strong>",
       "corrected_typed": "הקלדתם <bdi>{original}</bdi> — אולי המקלדת הייתה באנגלית.",
       "corrected_search_as_typed": "לחפש בכל זאת «<bdi>{original}</bdi>»"
@@ -5433,8 +5481,8 @@
     "breadcrumb_favorites": "מועדפים",
     "title": "המועדפים שלי",
     "empty_title": "עדיין לא שמרתם בתי עסק",
-    "empty_subtitle": "לחצו על הלב בכרטיסיית עסק כדי לשמור אותו כאן לגישה מהירה.",
-    "empty_cta": "גלו עסקים",
+    "empty_subtitle": "לחצו על הלב בכרטיס של בית עסק כדי לשמור אותו כאן לגישה מהירה.",
+    "empty_cta": "גלו בתי עסק",
     "list_alerts_hint": "לחצו על <icon></icon> בכל כרטיס כדי לקבל התראות על אירועים ומוצרים חדשים",
     "filter_all": "הכל",
     "filter_businesses": "בתי עסק",
@@ -5453,7 +5501,7 @@
       "login_prompt_message": "כדי לקבל עדכונים מבית העסק צריך להיכנס לחשבון."
     },
     "button": {
-      "saved_toast_first_time": "נשמר! כל המועדפים מחכים בעמוד המועדפים שבתפריט",
+      "saved_toast_first_time": "נשמר. את כל המועדפים אפשר למצוא בתפריט, בעמוד המועדפים",
       "saved_toast": "נשמר למועדפים",
       "removed_toast": "הוסר מהמועדפים",
       "add_aria": "הוסיפו למועדפים",
@@ -5481,14 +5529,14 @@
   },
   "share": {
     "trigger": "שתפו",
-    "modal_title": "שתפו לינק לעסק",
+    "modal_title": "שתפו קישור לבית העסק",
     "modal_title_event": "שתפו את האירוע",
     "modal_title_experience": "שיתוף החוויה",
     "modal_title_recipe": "שתפו את המתכון",
     "modal_title_organizer": "שתפו את דף המארגן",
     "modal_title_product": "שתפו את המוצר",
     "modal_title_rescue": "שתפו את הסל",
-    "copy_link": "שתפו לינק",
+    "copy_link": "שתפו קישור",
     "wa_message_with_meta": "גיליתי את {title} במהמקור, שווה להציץ",
     "wa_message_business_fallback": "בית עסק",
     "wa_meta_separator": " • ",
@@ -5740,7 +5788,7 @@
     "faq": {
       "eyebrow": "שאלות נפוצות",
       "q_cost": "כמה זה עולה?",
-      "a_cost": "ההצטרפות והעמוד חינם, וכרגע גם כל הכלים. בהמשך, עסק שמקבל דרך האתר הזמנות בתשלום של {threshold} ₪ בחודש ומעלה יבחר: מנוי של {monthly} ₪ לחודש עם עמלה נמוכה יותר, עמלה קטנה על כל הזמנה, או רק העמוד בחינם. נודיע {noticeDays} יום מראש.",
+      "a_cost": "ההצטרפות והעמוד חינם, וכרגע גם כל הכלים. בהמשך, עסק שמקבל דרך האתר הזמנות בתשלום של {threshold} ₪ בחודש ומעלה יבחר: מנוי של {monthly} ₪ לחודש עם עמלה נמוכה יותר, עמלה קטנה על כל הזמנה, או רק העמוד בחינם. נודיע {noticeDays} יום מראש.",
       "all_link": "לכל השאלות",
       "heading": "מה שבתי עסק שואלים",
       "q_google": "במה זה שונה מגוגל ומאינסטגרם?",
@@ -5772,7 +5820,7 @@
       "eyebrow": "מה מקבלים",
       "heading": "ממלאים פרטים פעם אחת. העמוד עובד בשבילכם.",
       "shelf_aria": "סוגי הכלים",
-      "more": "כל {n} הכלים",
+      "more": "{n, plural, one {הכלי} two {שני הכלים} other {כל {n} הכלים}}",
       "panel_hint": "לחיצה מציגה למטה את הכלים מהקבוצה הזאת",
       "pause": "עצירת הסרטון",
       "play": "הפעלת הסרטון",
@@ -5807,6 +5855,55 @@
       "direct_text": "כפתור בעמוד פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם.",
       "one_place_title": "הכול במקום אחד",
       "one_place_text": "הזמנות, אזורי משלוח וביקורות, הכול בלוח בקרה אחד. בתקופת ההשקה הכול חינם."
+    },
+    "recent": {
+      "heading": "בתי עסק שהצטרפו לאחרונה"
+    },
+    "demo": {
+      "eyebrow": "ככה זה נראה ללקוחות",
+      "heading": "כרטיס מוצר לדוגמה. אפשר ללחוץ עליו",
+      "body": "מוצר מהעמוד שלכם מופיע בחיפוש באתר בצורה הזאת. אם תפעילו הזמנות באתר, לקוחות יוכלו להוסיף אותו לעגלה ולשלוח לכם הזמנה.",
+      "product_name": "שמן זית כתית מעולה",
+      "product_city": "פרדס חנה"
+    },
+    "compare": {
+      "eyebrow": "כבר יש לכם אינסטגרם או קבוצת וואטסאפ?",
+      "heading": "מה עמוד במהמקור מוסיף לאינסטגרם ולוואטסאפ",
+      "col_social": "אינסטגרם או וואטסאפ",
+      "col_page": "עמוד במהמקור",
+      "rows": {
+        "seen": {
+          "topic": "מי מוצא אתכם",
+          "social": "מי שכבר עוקב אחריכם או נמצא בקבוצה",
+          "page": "גם מי שמחפש אוכל באזור שלו, במפה ובחיפוש באתר"
+        },
+        "prices": {
+          "topic": "איפה רואים מה יש ובכמה",
+          "social": "בפוסטים ובסטוריז",
+          "page": "כל מה שאתם מציעים, עם מחירים, במקום אחד"
+        },
+        "hours": {
+          "topic": "מתי פתוח ואיפה",
+          "social": "שואלים אתכם בהודעה",
+          "page": "שעות, מיקום ואזורי משלוח מופיעים בעמוד"
+        },
+        "orders": {
+          "topic": "איך מזמינים מכם",
+          "social": "בהודעות פרטיות, אחת אחרי השנייה",
+          "page": "אם תרצו, טופס הזמנה עם זמני איסוף ומשלוח, וכל ההזמנות בלוח הבקרה"
+        },
+        "reviews": {
+          "topic": "מה לקוחות אומרים",
+          "social": "תגובות שמתפזרות בין הפוסטים",
+          "page": "ביקורות של לקוחות, מרוכזות בעמוד"
+        },
+        "open": {
+          "topic": "מי יכול לראות",
+          "social": "בקבוצת וואטסאפ רואים רק אחרי שמצטרפים",
+          "page": "כל אחד פותח את העמוד, בלי אפליקציה ובלי הרשמה"
+        }
+      },
+      "note": "לא צריך לבחור: את הקישור לעמוד שמים בביו באינסטגרם."
     }
   },
   "about_business": {
@@ -5826,7 +5923,7 @@
     "faq": {
       "cost": {
         "q": "כמה זה עולה — ומה יקרה כשתתחילו לגבות?",
-        "a": "העמוד שלכם חינם. עמלה תחול רק על הזמנות בתשלום דרך האתר, ורק בחודש שבו הן מגיעות ל-{threshold} ₪. לפני שמתחילים לגבות נודיע לכם {noticeDays} יום מראש, בכתב, ותוכלו להישאר רק עם העמוד. כל הסכומים נמצאים בעמוד המחירון."
+        "a": "העמוד שלכם חינם. עמלה תחול רק על הזמנות בתשלום דרך האתר, ורק בחודש שבו הן מגיעות ל-{threshold} ₪. לפני שמתחילים לגבות נודיע לכם {noticeDays} יום מראש, בכתב, ותוכלו להישאר רק עם העמוד. כל הסכומים נמצאים בעמוד המחירון."
       },
       "revenue_model": {
         "q": "אם הכול חינם — איך מהמקור מרוויחה?",
@@ -6001,7 +6098,7 @@
           },
           "orders": {
             "label": "הזמנות וסלי הפתעה:",
-            "value": "שם, טלפון, ואם בחרתם משלוח גם כתובת ועיר, הערות להזמנה ולמנות ופרטי ההזמנה. בית העסק מקבל את השם, הטלפון והכתובת כדי לטפל בהזמנה. גם אנשי צוות שבית העסק הזמין לטפל בהזמנות רואים את הפרטים האלה. בית העסק יכול גם לבקש שכל הזמנה חדשה תישלח בוואטסאפ או במייל לכתובות נוספות שבחר, למשל לעובד או לסניף, כדי שיטפלו בהזמנה. ההודעה כוללת את פרטי ההזמנה, השם, הטלפון, הכתובת וההערות. היא נשלחת רק אחרי שמי שמקבל אותה אישר זאת, ומי שמקבל יכול לבקש בכל עת להפסיק לקבל אותן. אנו שומרים את הכתובות האלה ורישום של ההזמנות שנשלחו אליהן, כדי לדעת מי קיבל כל הזמנה. הודעות שכבר נשלחו נשארות אצל מי שקיבל אותן, ומהמקור לא יכולה למחוק אותן משם. בית העסק רשאי להשתמש בפרטים האלה רק כדי לטפל בהזמנה, ולא לשלוח פרסום בלי הסכמתכם. בשמירת סל הפתעה בית העסק רואה רק את קוד האיסוף. גם בקבוצת רכישה בית העסק רואה רק את קוד האיסוף. בית העסק יכול לרשום לעצמו הערה פנימית על הזמנה או על הלקוחה, למשל אלרגיה. ההערה הזאת לא מוצגת ללקוחה. עם מחיקת החשבון נמחקים מההזמנות השם, הטלפון, הכתובת וההערה, וגם ההערות הפנימיות של בית העסק על הלקוחה."
+            "value": "שם, טלפון, ואם בחרתם משלוח גם כתובת ועיר, הערות להזמנה ולמנות ופרטי ההזמנה. בית העסק מקבל את השם, הטלפון והכתובת כדי לטפל בהזמנה. גם אנשי צוות שבית העסק הזמין לטפל בהזמנות רואים את הפרטים האלה. בית העסק יכול גם לבקש שכל הזמנה חדשה תישלח בוואטסאפ או במייל לכתובות נוספות שבחר, למשל לעובד או לסניף, כדי שיטפלו בהזמנה. ההודעה כוללת את פרטי ההזמנה, השם, הטלפון, הכתובת וההערות. היא נשלחת רק אחרי שמי שמקבל אותה אישר זאת, ומי שמקבל יכול לבקש בכל עת להפסיק לקבל אותן. אנו שומרים את הכתובות האלה ורישום של ההזמנות שנשלחו אליהן, כדי לדעת מי קיבל כל הזמנה. הודעות שכבר נשלחו נשארות אצל מי שקיבל אותן, ומהמקור לא יכולה למחוק אותן משם. בית העסק רשאי להשתמש בפרטים האלה רק כדי לטפל בהזמנה, ולא לשלוח פרסום בלי הסכמתכם. בשמירת סל הפתעה בית העסק רואה רק את קוד האיסוף. גם בקבוצת רכישה בית העסק רואה רק את קוד האיסוף. בית העסק יכול לרשום לעצמו הערה פנימית על הזמנה או על הלקוחה, למשל אלרגיה. ההערה הזאת לא מוצגת ללקוחה. בית העסק והצוות שלו רואים גם כמה מההזמנות שלכם אצלו בשנה האחרונה סומנו «הלקוח לא הגיע». סימונים של בתי עסק אחרים לא מוצגים להם. עם מחיקת החשבון נמחקים מההזמנות השם, הטלפון, הכתובת וההערה, וגם ההערות הפנימיות של בית העסק על הלקוחה. אם נכנסתם לחשבון וביקשתם תזכורת על הזמנה שלא נשלחה, הסל שבחרתם אצל בית עסק נשמר גם אצלנו, עד שתשלחו את ההזמנה, תרוקנו את הסל או תבטלו את התזכורת, ולכל היותר 14 יום אחרי השינוי האחרון בסל. אנו שומרים גם מתי ביקשתם את התזכורת ומתי ביטלתם אותה."
           },
           "ai_connect": {
             "label": "חיבור עוזר AI לחשבון:",
@@ -6030,7 +6127,7 @@
           },
           "notifications": {
             "label": "התראות ותקשורת:",
-            "value": "הודעות חיוניות לגבי החשבון, אישור הרשמות, התראות אדמין, וניוזלטר (רק אחרי הרשמה אליו)."
+            "value": "הודעות חיוניות לגבי החשבון, אישור הרשמות, התראות אדמין, ניוזלטר (רק אחרי הרשמה אליו), ותזכורת על הזמנה שלא נשלחה (רק אם ביקשתם)."
           },
           "compliance": {
             "label": "ציות לחוק:",
@@ -6107,7 +6204,7 @@
         "storage_7": "המיקום או העיר שבחרתם, כדי להציג בתי עסק קרובים.",
         "storage_8": "קישור הזמנה לניהול בית עסק, עד שתסיימו להצטרף.",
         "storage_9": "כתובת למשלוח, אם בחרתם לשמור אותה להזמנות הבאות. היא נמחקת כשמתנתקים מהחשבון.",
-        "storage_outro": "המידע הזה נשמר אצלכם במכשיר. החיבור לחשבון, המיקום וקישור ההזמנה נשלחים אלינו כשצריך אותם, והשאר לא נשלח. אפשר למחוק את הכול בהגדרות הדפדפן."
+        "storage_outro": "המידע הזה נשמר אצלכם במכשיר. החיבור לחשבון, המיקום וקישור ההזמנה נשלחים אלינו כשצריך אותם. אם נכנסתם לחשבון וביקשתם תזכורת על הזמנה שלא נשלחה, גם הסל של ההזמנה נשלח אלינו, והוא נמחק אצלנו כשמבטלים את התזכורת. השאר לא נשלח. אפשר למחוק את מה שבמכשיר בהגדרות הדפדפן."
       },
       "retention": {
         "title": "7. שמירת מידע ואבטחה",
@@ -6206,7 +6303,7 @@
         "dispute": "אחת לחודש, לפני החיוב, יישלח לבית העסק סיכום של ההזמנות שנספרו. בית העסק רשאי להודיע, בתוך {disputeDays} יום מקבלת הסיכום, על הזמנה שלא התקיימה. הזמנה כזו לא תחויב עד שתיבדק, ואם לא התקיימה היא תוסר מהחיוב.",
         "early": "בית עסק שנרשם לאתר לפני תום תקופת ההשקה יקבל מנוי עמלה מופחתת בלי דמי מנוי, במשך {earlyMonths} החודשים הראשונים שבהם הוא מחויב, בלי צורך לבחור מסלול. בתקופה זו ישלם את העמלה המופחתת שמשלמים מנויים, כפי שהיא מפורסמת בעמוד המחירון (כיום {subPercent}% מהזמנה בתשלום). {noticeDays} יום לפני תום התקופה תישלח לבית העסק הודעה בכתב, ובית העסק יבחר מסלול. תקופת ההשקה נמשכת עד שהאתר יתחיל לגבות תשלום מבתי עסק. מועד הסיום שלה יפורסם בעמוד המחירון {priceChangeDays} יום מראש.",
         "change": "על אף האמור בסעיף «שינויים בתנאים», שינוי במחירון יפורסם בעמוד המחירון ויימסר בכתב לבתי העסק, וייכנס לתוקף רק {priceChangeDays} יום לאחר ההודעה. מנוי שנתי ימשיך במחיר שבו נרכש עד מועד החידוש.",
-        "threshold": "בית עסק מחויב בעמלה רק על חודש קלנדרי שבו סך ההזמנות בתשלום שנרשמו בכלים של האתר הגיע ל-{threshold} ₪. הרשמה בחינם אינה נספרת.",
+        "threshold": "בית עסק מחויב בעמלה רק על חודש קלנדרי שבו סך ההזמנות בתשלום שנרשמו בכלים של האתר הגיע ל-{threshold} ₪. הרשמה בחינם אינה נספרת.",
         "nochoice": "מסלול הוא האופן שבו עסק ממשיך באתר אחרי שהחיוב מתחיל. יש שלושה מסלולים: מנוי, חודשי או שנתי, עם דמי מנוי ועמלה נמוכה יותר על הזמנות; עמלה על הזמנות, בלי מנוי; או רק העמוד, בחינם. המחירים של כל מסלול מפורסמים בעמוד המחירון. בסעיף «מחירים ותשלום לבתי עסק», «יום» הוא יום קלנדרי, וכל הודעה בכתב לעסק נשלחת במייל לכתובת של החשבון שלו באתר, ונחשבת כאילו התקבלה ביום השליחה. העסק אחראי לכך שהכתובת בחשבון תהיה מעודכנת. תקופת ההודעה היא {noticeDays} הימים שאחרי היום שבו נשלחה לעסק הודעה שעליו לבחור מסלול, והמסלול שנבחר חל מתום התקופה. בית עסק שלא בחר מסלול עד אז יישאר עם העמוד בלבד, ולא יוכל לפתוח באתר קבוצת רכישה חדשה או הרשמה חדשה בתשלום לאירוע, לסדנה או לחוויה, אבל ימשיך לקבל בקשות הזמנה מהעמוד. בהרשמות ובקבוצות רכישה שנפתחו קודם לכן אפשר יהיה להמשיך להירשם ולהצטרף, הזמנות שכבר נרשמו יתקיימו כרגיל, והקשר הישיר עם הלקוחות יימשך.",
         "trial": "בית עסק שנרשם לאתר לאחר תום תקופת ההשקה לא יחויב בעמלה ב-{trialDays} הימים הראשונים שלו באתר, ואינו נדרש למסור אמצעי תשלום בתקופה זו.",
         "cancel": "מנוי ניתן לביטול בכל עת. מנוי חודשי יישאר בתוקף עד תום החודש ששולם. בביטול מנוי שנתי יוחזר החלק היחסי של החודשים המלאים שנותרו.",
@@ -6248,7 +6345,7 @@
       "gindi_farm": {
         "eyebrow": "עונת המסיק",
         "title": "חמישה זנים, בית בד אחד",
-        "preview": "במשק גינדי שבמושב אומץ מגדלים זיתים, מוסקים אותם במשק ומפיקים מהם שמן בבית הבד של המשק. השנה הוא מגיע מחמישה זנים.",
+        "preview": "במשק גינדי שבמושב אומץ מגדלים זיתים, מוסקים אותם במשק ומפיקים מהם שמן בבית הבד של המשק. השנה השמן מגיע מחמישה זנים.",
         "cover_alt": "משק גינדי במושב אומץ",
         "producer_name": "משק גינדי",
         "body": {
@@ -6290,17 +6387,17 @@
         "profit": "רווח, מע״מ וסליקה"
       },
       "summaries": {
-        "materials": "{ingredients}₪ · {units} יח׳",
-        "labour": "{minutes} דק׳ · {rate}₪ לשעה",
-        "packaging": "{packaging}₪ ליח׳",
-        "packaging_event": "{packaging}₪ ליח׳ + {delivery}₪ משלוח",
+        "materials": "{ingredients} ₪ · {units} יח׳",
+        "labour": "{minutes} דק׳ · {rate} ₪ לשעה",
+        "packaging": "{packaging} ₪ ליח׳",
+        "packaging_event": "{packaging} ₪ ליח׳ + {delivery} ₪ משלוח",
         "waste": "פחת {pct}%",
         "fee": "סליקה {pct}%",
-        "packaging_pack": "מארז של {pack} · {packaging}₪ למארז",
-        "packaging_pack_event": "מארז של {pack} · {packaging}₪ למארז + {delivery}₪ משלוח",
-        "materials_kg": "{ingredients}₪ · {units} ק״ג",
-        "packaging_kg": "{packaging}₪ לק״ג",
-        "packaging_kg_event": "{packaging}₪ לק״ג + {delivery}₪ משלוח"
+        "packaging_pack": "מארז של {pack} · {packaging} ₪ למארז",
+        "packaging_pack_event": "מארז של {pack} · {packaging} ₪ למארז + {delivery} ₪ משלוח",
+        "materials_kg": "{ingredients} ₪ · {units} ק״ג",
+        "packaging_kg": "{packaging} ₪ לק״ג",
+        "packaging_kg_event": "{packaging} ₪ לק״ג + {delivery} ₪ משלוח"
       },
       "fields": {
         "ingredients": {
@@ -6358,7 +6455,7 @@
         "exempt_short": "פטור",
         "licensed_short": "כולל מע״מ",
         "source": "מה זה עוסק פטור ומה התקרה השנה (כל זכות)",
-        "helper": "עוסק מורשה מוסיף {rate}% מע״מ למחיר ללקוח ומעביר אותם לרשות המסים. עוסק פטור לא גובה מע״מ (עד מחזור של {ceiling}₪ בשנה, נכון ל-{ceilingYear})."
+        "helper": "עוסק מורשה מוסיף {rate}% מע״מ למחיר ללקוח ומעביר אותם לרשות המסים. עוסק פטור לא גובה מע״מ (עד מחזור של {ceiling} ₪ בשנה, נכון ל-{ceilingYear})."
       },
       "result_label": "מחיר מומלץ ליחידה",
       "total_label": "סה״כ ל{qty, plural, one {יחידה אחת} two {שתי יחידות} other {-# יחידות}}",
@@ -6466,7 +6563,7 @@
       }
     },
     "article": {
-      "eyebrow": "מדריך לבעלי עסקים · קריאה כ-{minutes} דקות",
+      "eyebrow": "מדריך לבעלי עסקים · {minutes, plural, one {קריאה של כדקה} two {קריאה של כשתי דקות} other {קריאה כ-{minutes} דקות}}",
       "team_name": "צוות {brand}",
       "back": "חזרה למדריכים",
       "dashboard_link": "פתחו בלוח הבקרה: {place}",
@@ -6598,7 +6695,7 @@
           "i5": "עדכנו את המחיר כשחומרי הגלם מתייקרים, ופעם בשנה לפני העונה החזקה שלכם."
         },
         "s1": "דוגמה: צנצנת ריבה",
-        "s2": "צנצנת ריבה: חומרי גלם 9 ₪, צנצנת ומדבקה 4 ₪, ו-15 דקות עבודה לפי 60 ₪ לשעה, שהן 15 ₪. ביחד 28 ₪. עם 25% להוצאות קבועות ולרווח, המחיר הוא 35 ₪.",
+        "s2": "צנצנת ריבה: חומרי גלם 9 ₪, צנצנת ומדבקה 4 ₪, ו-15 דקות עבודה לפי 60 ₪ לשעה, שהן 15 ₪. ביחד 28 ₪. עם 25% להוצאות קבועות ולרווח, המחיר הוא 35 ₪.",
         "s3": "יצא לכם מחיר גבוה מאחרים?",
         "s4": "אל תורידו אותו מיד. ספרו בעמוד מה עושה את המוצר שלכם שונה: מאיפה חומרי הגלם, איך מכינים וכמה זמן זה לוקח. במארז, כתבו מה יש בתוכו וכמה מכל דבר. ועדכון מחיר עובר בקלות כשמודיעים עליו ללקוחות הקבועים מראש."
       }
@@ -6861,8 +6958,8 @@
         "none": "עוד אין הזמנות דרך האתר החודש",
         "one": "החודש הגיעה דרך האתר הזמנה אחת",
         "one_value": "החודש הגיעה דרך האתר הזמנה אחת, בשווי {value}",
-        "many": "החודש הגיעו דרך האתר {count} הזמנות",
-        "many_value": "החודש הגיעו דרך האתר {count} הזמנות, בשווי {value}"
+        "many": "החודש {count, plural, one {הגיעה דרך האתר הזמנה אחת} two {הגיעו דרך האתר שתי הזמנות} other {הגיעו דרך האתר {count} הזמנות}}",
+        "many_value": "{count, plural, one {החודש הגיעה דרך האתר הזמנה אחת} two {החודש הגיעו דרך האתר שתי הזמנות} other {החודש הגיעו דרך האתר {count} הזמנות}}, בשווי {value}"
       },
       "loading_data": "טעינת נתונים…",
       "loading_analytics": "טעינת סטטיסטיקות…",
@@ -6913,6 +7010,18 @@
         "latest_label": "חדש",
         "empty": "עוד אין עדכונים. כשמשהו ישתנה, הוא יופיע כאן.",
         "releases": {
+          "v1_5_49": {
+            "i0": "אפשר לבקש מלקוחות תשלום מראש או מקדמה, והכסף עובר ישירות אליכם.",
+            "i1": "אפשר לצרף עובדים לחשבון, כדי שינהלו איתכם את ההזמנות.",
+            "i2": "אפשר לכתוב בעמוד באילו חנויות עוד מוכרים את המוצרים שלכם.",
+            "i3": "לקוחות יכולים לקבוע הזמנה קבועה, שמגיעה אליכם כל שבוע לאישור.",
+            "i4": "על מוצר שאזל, לקוחות לוחצים \"לעדכן אותי כשיחזור\" ומקבלים מייל כשהוא חוזר.",
+            "i5": "כל שבוע נשלח אליכם מייל עם הנתונים של העמוד.",
+            "i6": "אפשר לבחור כמה הזמנות בלשונית ההזמנות ולאשר את כולן, או לסמן שהן מוכנות לאיסוף, בלחיצה אחת.",
+            "i7": "נגמר לכם מוצר? לוחצים «נגמר» במסך «מה להכין», והמוצר יוצא מכל ההזמנות של אותו יום. הסכום של כל הזמנה מתעדכן.",
+            "i8": "אפשר לשלוח הזמנות לכל הארץ בדואר או בשליח: קובעים מחיר משלוח, ומסמנים אילו מוצרים אפשר לשלוח (בהגדרות ההזמנות).",
+            "i9": "יש לכם חנות בוולט? אפשר להעלות צילומי מסך שלה, ואנחנו נמלא את המוצרים בעמוד."
+          },
           "v1_5_47": {
             "i0": "מנה יכולה לקבל תוספות לבחירה (לחם, רטבים, «בלי בצל»), עם מחיר לכל תוספת, והלקוחות בוחרים אותן כשהם מזמינים באתר.",
             "i1": "כשדוחים הזמנה כי אזל המלאי, אפשר לסמן באותו רגע אילו מנות ותוספות אזלו, והן לא יוצעו ללקוחות הבאים.",
@@ -7268,7 +7377,7 @@
           "rating": "דירוג",
           "views": "צפיות",
           "window_7d": "7 הימים האחרונים",
-          "rating_sub": "{count} ביקורות"
+          "rating_sub": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}"
         },
         "hero": {
           "views_week_label": "צפיות השבוע",
@@ -7298,7 +7407,7 @@
           "followers_zero_prefix": "עדיין אף אחת — ",
           "followers_zero_share": "שתפו את העמוד",
           "rating_label": "דירוג ממוצע",
-          "rating_sub_template": "מתוך {count} ביקורות"
+          "rating_sub_template": "מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}"
         },
         "views_chart_title": "צפיות ב-30 הימים האחרונים",
         "views_chart_tooltip": "גרף יומי של צפיות בעמוד. כל נקודה = יום בודד. אפשר להשוות לימי השיווק באינסטגרם או בקבוצות.",
@@ -7311,7 +7420,7 @@
         "coverage_requests": {
           "title": "ביקוש מאזורים חדשים",
           "row_one": "פנייה אחת למשלוח ל{city}",
-          "row_many": "{count} פניות למשלוח ל{city}",
+          "row_many": "{count, plural, one {פנייה אחת} two {שתי פניות} other {{count} פניות}} למשלוח ל{city}",
           "empty": "עוד אין בקשות. כשמישהו ישאל על עיר שלא ברשימה, זה יופיע כאן.",
           "scope": "נספרות לחיצות על «לשאול בוואטסאפ» ב-30 הימים האחרונים. שיחות שהמשיכו בוואטסאפ לא נספרות."
         },
@@ -7327,11 +7436,11 @@
             "action": "לבדיקת הפרטים"
           },
           "search_few_clicks": {
-            "text": "חיפשו «{term}» והופעתם {shown} פעמים, אבל כמעט אף אחד לא נכנס. תמונה ראשית ברורה ושורה שמסבירה מה אתם מוכרים עוזרות להיכנס.",
+            "text": "חיפשו «{term}» והופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}}, אבל כמעט אף אחד לא נכנס. תמונה ראשית ברורה ושורה שמסבירה מה אתם מוכרים עוזרות להיכנס.",
             "action": "לעריכת העמוד"
           },
           "ai_not_opened": {
-            "text": "עוזרי AI הציגו אתכם {shown} פעמים ולא ביקשו את הפרטים המלאים. תיאור מלא, עם המוצרים והשעות, עוזר להם להמליץ עליכם.",
+            "text": "עוזרי AI הציגו אתכם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} ולא ביקשו את הפרטים המלאים. תיאור מלא, עם המוצרים והשעות, עוזר להם להמליץ עליכם.",
             "action": "להשלמת התיאור"
           },
           "share_link": {
@@ -7406,6 +7515,36 @@
             "missing": "התיאור קצר מאוד."
           }
         },
+        "page_payoffs": {
+          "title": "מה עוד אפשר להוסיף לעמוד",
+          "intro": "דברים שעוזרים לאנשים שמגיעים לעמוד להחליט לפנות אליכם.",
+          "rate": "באתר, עמודים עם זה מקבלים בממוצע {with, number} פניות בוואטסאפ על כל 100 כניסות, ועמודים בלי זה {without, number}.",
+          "footnote": "המספרים הם ממוצע של העסקים באתר שהיו להם 30 כניסות ומעלה ב-30 הימים האחרונים, לפי איך שהעמודים שלהם נראים היום.",
+          "gallery": {
+            "label": "גלריה של 3 תמונות לפחות",
+            "missing": "יש בעמוד פחות מ-3 תמונות.",
+            "action": "להוספת תמונות"
+          },
+          "product_photos": {
+            "label": "תמונה לכל מוצר",
+            "missing": "לחלק מהמוצרים אין תמונה.",
+            "action": "לתמונות המוצרים"
+          },
+          "owner_photo": {
+            "label": "תמונה שלכם",
+            "missing": "אין בעמוד תמונה של מי שעומד מאחורי העסק.",
+            "action": "להוספת תמונה"
+          }
+        },
+        "busy_times": {
+          "title": "מתי מחפשים אתכם",
+          "intro": "ב-4 השבועות האחרונים, לפי שעון ישראל.",
+          "top": "הכי הרבה נכנסו לעמוד ב{day}, ובשעות {from}–{to}. זה זמן טוב לענות מהר ולפרסם.",
+          "chart_label": "כניסות לעמוד לפי יום בשבוע",
+          "contacts_short": "{count, plural, =0 {–} one {פנייה} two {שתי פניות} other {# פניות}}",
+          "contacts_note": "מתחת לכל יום: פניות בוואטסאפ ובדרכים אחרות.",
+          "day_sr": "{day}: {views, plural, one {כניסה אחת} two {שתי כניסות} other {# כניסות}}, {contacts, plural, =0 {בלי פניות} one {פנייה אחת} two {שתי פניות} other {# פניות}}"
+        },
         "ai_visibility": {
           "title": "האם הבינה המלאכותית ממליצה עליכם?",
           "result": "שאלנו {total, plural, one {שאלה אחת} two {שתי שאלות} other {# שאלות}} שלקוחות שואלים, {models, select, gemini {ב-Gemini} claude {ב-Claude} other {ב-Gemini וב-Claude}}, והופעתם בתשובות ל-{hit} מהן.",
@@ -7433,7 +7572,7 @@
           "tooltip": "החיפושים באתר שהציגו אתכם, ומה קרה אחריהם: כמה נכנסו לעמוד שלכם וכמה פנו אליכם. חיפוש שנעשה פחות מחמש פעמים מופיע בלי מספרים, כדי לא לחשוף מי חיפש. חיפושים בגוגל לא מגיעים אלינו.",
           "this_month": "החודש",
           "last_month": "בחודש שעבר",
-          "funnel": "הופעתם {shown} פעמים · נכנסו לעמוד {clicked} · פנו אליכם {contacted}",
+          "funnel": "הופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} · נכנסו לעמוד {clicked} · פנו אליכם {contacted}",
           "rare": "פחות מ-5 חיפושים",
           "empty": "עוד אין חיפושים באתר שהציגו אתכם החודש. כשמישהו יחפש ויגיע אליכם, זה יופיע כאן."
         }
@@ -7474,6 +7613,10 @@
             "q": "יש בזה גלוטן או אגוזים?",
             "hint": "יש מוצרים שלא כתוב בהם אם יש אלרגנים"
           },
+          "vegan": {
+            "q": "יש משהו טבעוני או צמחוני?",
+            "hint": "עוד לא כתוב בעמוד אילו מוצרים טבעוניים או צמחוניים"
+          },
           "ingredients": {
             "q": "ממה זה עשוי?",
             "hint": "יש מוצרים בלי רשימת רכיבים"
@@ -7486,7 +7629,7 @@
         "progress": "כבר יש תשובה בעמוד: {done} מתוך {total, plural, one {שאלה אחת} two {שתי שאלות} other {# שאלות}}",
         "topic_count": "עניתם על {done} מתוך {total}",
         "topics": {
-          "filters": "כשרות ואלרגנים",
+          "filters": "כשרות, אלרגנים, טבעוני וצמחוני",
           "price": "מחיר, משלוח ותשלום",
           "product": "על המוצרים"
         },
@@ -7494,13 +7637,20 @@
         "why": {
           "kosher": "כשכתוב בעמוד אם יש לכם תעודת כשרות, העסק מופיע בסינון הכשרות המתאים באתר.",
           "allergens": "מי שרגישים לגלוטן או לאגוזים רואים מה מתאים להם. מוצר שכתוב בו שאין בו גלוטן מופיע בסינון «ללא גלוטן».",
+          "vegan": "כשמסמנים מוצר כטבעוני או כצמחוני, הוא מופיע בסינון המתאים באתר, ומי שמחפשים בסינון הזה מוצאים אתכם.",
           "prices": "לקוחות רואים כמה זה עולה לפני שהם פונים אליכם.",
           "delivery_fee": "לקוחות רואים כמה עולה משלוח לפני שהם מזמינים.",
           "payment": "לקוחות יודעים מראש איך משלמים, בלי לשאול.",
           "ingredients": "מי שנזהרים ממשהו רואים ממה המוצר עשוי, בלי לשאול.",
           "storage": "לקוחות יודעים איך לשמור את המוצר ועד מתי הוא טוב."
         },
-        "answered_aria": "כבר יש תשובה בעמוד:"
+        "answered_aria": "כבר יש תשובה בעמוד:",
+        "google": {
+          "not_linked": "עוד לא חיברתם את הפרופיל בגוגל לעמוד שלכם. אחרי החיבור נבדוק כאן פעם ביום שהשם, הטלפון והאתר בגוגל זהים לעמוד.",
+          "connect": "לחבר את הפרופיל בגוגל",
+          "all_same": "השם, הטלפון והאתר בגוגל זהים לעמוד שלכם.",
+          "open_check": "להשוואה המלאה"
+        }
       },
       "completeness": {
         "red_headline": "עוד כמה פרטים חשובים ואתם באוויר",
@@ -7715,7 +7865,7 @@
         "subtitle": "המחיר ההתחלתי של העסק — מופיע בכרטיס העסק שלכם.",
         "scope_helper": "המחיר ההתחלתי מופיע בעמוד שלכם לצד המוצר המוביל. את המוצר המוביל בוחרים ברשימת המוצרים, בכוכב שבשורת המוצר.",
         "field_price_range": "מחיר התחלתי",
-        "price_range_placeholder": "למשל: מ-₪30",
+        "price_range_placeholder": "למשל: מ-30 ₪",
         "price_hint": "מחיר \"החל מ-\" קצר — לא רשימת מחירים.",
         "save_cta": "שמירה",
         "saving": "בשמירה…",
@@ -7795,7 +7945,7 @@
         "bulk_hint": "מסמנים ערים ברשימה, בוחרים יום ולוחצים על «החלה».",
         "bulk_city_aria": "סימון {city}",
         "bulk_apply": "החלה על הערים המסומנות",
-        "area_fee_inherits": "לפי העלות הכללית: {fee} ₪",
+        "area_fee_inherits": "לפי העלות הכללית: {fee} ₪",
         "area_fee_inherits_free": "לפי ההגדרה הכללית: משלוח חינם",
         "default_block_title_nationwide": "תנאי המשלוח לכל הארץ",
         "default_block_hint_nationwide": "העלות הזו חלה על כל המשלוחים שלכם, חוץ מאזורים בתנאים אחרים שמוגדרים למטה.",
@@ -7817,7 +7967,7 @@
         "zone_empty": "אין עדיין אזורים. אפשר להשאיר כך ולהגדיר כל עיר לחוד.",
         "zone_empty_nationwide": "אין עדיין. אם המשלוח זהה בכל הארץ, אפשר להשאיר כך.",
         "fill_title": "ספרו לנו לאן אתם שולחים",
-        "fill_intro": "למשל: «משלוח לכל הארץ 29 ₪, חינם מעל 500, ומפרדס חנה עד זכרון יעקב חינם מעל 250». נכין מזה טיוטה של הגדרות המשלוח, ושום דבר לא נשמר בלי האישור שלכם.",
+        "fill_intro": "למשל: «משלוח לכל הארץ 29 ₪, חינם מעל 500, ומפרדס חנה עד זכרון יעקב חינם מעל 250». נכין מזה טיוטה של הגדרות המשלוח, ושום דבר לא נשמר בלי האישור שלכם.",
         "zone_name_placeholder_nationwide": "פרדס חנה עד זכרון",
         "zone_name_suggest_two": "{a} ו{b}",
         "zone_name_suggest_more": "{a} ועוד {n}",
@@ -7839,7 +7989,7 @@
         "time_to": "עד",
         "zone_cutoff_hint": "לא חובה. אם לא תבחרו יום ושעה, יחולו שעות קבלת ההזמנות של העסק.",
         "zones_label_nationwide": "יש אזור שבו המשלוח שונה?",
-        "zones_hint_nationwide": "למשל משלוח חינם מעל 250 ₪ מפרדס חנה עד זכרון יעקב. בערים שתבחרו כאן, התנאים של האזור במקום התנאים של כל הארץ."
+        "zones_hint_nationwide": "למשל משלוח חינם מעל 250 ₪ מפרדס חנה עד זכרון יעקב. בערים שתבחרו כאן, התנאים של האזור במקום התנאים של כל הארץ."
       },
       "order_window": {
         "heading": "מתי מקבלים הזמנות",
@@ -8141,7 +8291,7 @@
           "up": "<num>+{percent, number}%</num> לעומת {span}",
           "down": "<num>−{percent, number}%</num> לעומת {span}",
           "same": "ללא שינוי לעומת {span}",
-          "previous_count": "ב־{span}: {count, number}",
+          "previous_count": "ב-{span}: {count, number}",
           "span_last_7d": "7 הימים הקודמים",
           "span_last_30d": "30 הימים הקודמים"
         }
@@ -8212,7 +8362,7 @@
           "custom_requests": "לקבל בקשות אישיות, כמו עוגה לאירוע או מגש לפי בקשה",
           "state_enabled_on": "פעיל: לקוחות יכולים להזמין מהעמוד שלכם",
           "state_enabled_off": "כבוי: לקוחות לא יכולים להזמין",
-          "state_auto_on": "פעיל: עד {count} הזמנות לכל מועד מאושרות לבד, והשאר מחכות לאישור שלכם",
+          "state_auto_on": "פעיל: {count, plural, one {הזמנה אחת לכל מועד מאושרת לבד} two {עד שתי הזמנות לכל מועד מאושרות לבד} other {עד {count} הזמנות לכל מועד מאושרות לבד}}, והשאר מחכות לאישור שלכם",
           "state_auto_on_any": "פעיל: כל הזמנה מאושרת לבד",
           "state_auto_off": "כבוי: אתם מאשרים כל הזמנה בעצמכם",
           "state_custom_on": "פעיל: כשההזמנות באתר פתוחות, לקוחות יכולים לשלוח בקשה אישית",
@@ -8285,10 +8435,10 @@
           "line": "{qty} × {name}",
           "estimate": "מחיר משוער, נקבע אחרי שקילה",
           "estimate_range": "מחיר משוער, הסופי ייקבע כשתאשרו",
-          "total": "לתשלום: {total} ₪",
-          "delivery_fee": "כולל משלוח {fee} ₪",
-          "margin_left": "נשאר לכם אחרי העלות: {left} ₪",
-          "margin_loss": "העלות גבוהה מסכום ההזמנה ב-{loss} ₪",
+          "total": "לתשלום: {total} ₪",
+          "delivery_fee": "כולל משלוח {fee} ₪",
+          "margin_left": "נשאר לכם אחרי העלות: {left} ₪",
+          "margin_loss": "העלות גבוהה מסכום ההזמנה ב-{loss} ₪",
           "address": "כתובת למשלוח: {address}",
           "note": "הערה מהלקוח: {note}",
           "age": "יש בהזמנה אלכוהול · לבקש תעודה מזהה במסירה",
@@ -8327,7 +8477,7 @@
           "back": "חזרה",
           "final_price": "מחיר סופי אחרי שקילה",
           "final_price_range": "מחיר סופי",
-          "final_price_help": "עד {max} ₪ על המוצרים, הסכום שהוצג ללקוח. לסכום גבוה יותר שולחים הצעת שינוי.",
+          "final_price_help": "עד {max} ₪ על המוצרים, הסכום שהוצג ללקוח. לסכום גבוה יותר שולחים הצעת שינוי.",
           "handover_time": "שעת מסירה",
           "decline_title": "למה לדחות את ההזמנה?",
           "reason_stock": "אזל המלאי",
@@ -8351,6 +8501,7 @@
           "no_show_lead": "ההזמנה תיסגר. לקוח שלא הגיע פעמיים בתוך 90 יום לא יוכל להזמין באתר מאותו מספר טלפון.",
           "no_show_lead_manual": "ההזמנה תיסגר.",
           "no_show_confirm": "כן, לא הגיע",
+          "undo_no_show": "לבטל את הסימון «לא הגיע»",
           "failed": "הפעולה לא הצליחה. נסו שוב.",
           "price": "שליחת מחיר",
           "price_title": "שליחת מחיר ללקוח",
@@ -8418,7 +8569,7 @@
           "not_marked": "המוצר {name} עדיין פתוח להזמנה באתר. בעל העסק יכול לסמן אותו «אזל כרגע» ברשימת המוצרים.",
           "tell_title": "{count, plural, one {הזמנה שכבר אושרה השתנתה. כדאי לעדכן את הלקוח בוואטסאפ:} two {שתי הזמנות שכבר אושרו השתנו. כדאי לעדכן את הלקוחות בוואטסאפ:} other {הזמנות שכבר אושרו השתנו. כדאי לעדכן את הלקוחות בוואטסאפ:}}",
           "tell_link": "וואטסאפ ל{name}",
-          "tell_text": "שלום {name}, מצטערים, המלאי של {product} נגמר, ולכן הסרנו את המוצר מההזמנה שלכם ל{day}. הסכום החדש לתשלום: {total} ₪. אם תרצו משהו אחר במקומו, כתבו לנו."
+          "tell_text": "שלום {name}, מצטערים, המלאי של {product} נגמר, ולכן הסרנו את המוצר מההזמנה שלכם ל{day}. הסכום החדש לתשלום: {total} ₪. אם תרצו משהו אחר במקומו, כתבו לנו."
         },
         "day": {
           "title": "ההזמנות של {day}",
@@ -8461,7 +8612,8 @@
           "row": "{name} · {count, plural, one {הזמנה אחת} two {שתי הזמנות} other {# הזמנות}} · אחרונה ב-{date}",
           "repeat": "לקוח חוזר",
           "repeat_count": "לקוח חוזר · {count, plural, one {הזמנה אחת} two {שתי הזמנות} other {# הזמנות}}",
-          "total": "סכום ההזמנות: {total} ₪",
+          "no_show_count": "{count, plural, one {לא הגיע אליכם פעם אחת בשנה האחרונה} two {לא הגיע אליכם פעמיים בשנה האחרונה} other {לא הגיע אליכם # פעמים בשנה האחרונה}}",
+          "total": "סכום ההזמנות: {total} ₪",
           "empty": "כשיגיעו הזמנות, תראו כאן מי הזמין ומי חזר.",
           "download": "הורדה לקובץ (CSV)",
           "note": "כאן מופיעים רק לקוחות שהזמינו מכם דרך האתר. השתמשו בפרטים רק כדי לטפל בהזמנות שלהם.",
@@ -8495,17 +8647,17 @@
           "previous": "החודש הקודם",
           "next": "החודש הבא",
           "orders": "הזמנות: {count}",
-          "total": "סכום ההזמנות: {total} ₪",
-          "received": "התקבל בפועל: {total} ₪",
-          "cost": "העלות שלכם: {total} ₪",
-          "left": "נשאר לכם אחרי העלות: {total} ₪",
+          "total": "סכום ההזמנות: {total} ₪",
+          "received": "התקבל בפועל: {total} ₪",
+          "cost": "העלות שלכם: {total} ₪",
+          "left": "נשאר לכם אחרי העלות: {total} ₪",
           "without_cost": "{count, plural, one {הזמנה אחת בלי עלות לא נכללה בחישוב} two {שתי הזמנות בלי עלות לא נכללו בחישוב} other {# הזמנות בלי עלות לא נכללו בחישוב}}. אפשר להוסיף עלות בעריכת המוצר.",
           "download": "הורדת קובץ לרואה החשבון (CSV)",
           "download_note": "בקובץ: כל תשלום שרשמתם בחודש הזה, עם תאריך, לקוח ואמצעי תשלום. הקובץ לא מחליף קבלה או חשבונית.",
           "empty": "אין הזמנות בחודש הזה.",
           "top_title": "מה נמכר הכי הרבה",
           "top_variant": "{name} ({variant})",
-          "top_figures": "כמות {qty} · {total} ₪",
+          "top_figures": "כמות {qty} · {total} ₪",
           "channels_title": "מאיפה הגיעו ההזמנות מהאתר",
           "channel_count": "{label}: {count}",
           "channel_qr": "QR בעסק",
@@ -8682,20 +8834,20 @@
           "unpaid": "לא שולם",
           "remind": "תזכורת תשלום בוואטסאפ",
           "filter": "לא שולמו ({count})",
-          "reminder_text": "שלום {name}, תודה על ההזמנה. התשלום על סך {total} ₪ עוד לא הגיע אלינו. אפשר להעביר אותו בדרך שסיכמנו. תודה!",
+          "reminder_text": "שלום {name}, תודה על ההזמנה. התשלום על סך {total} ₪ עוד לא הגיע אלינו. אפשר להעביר אותו בדרך שסיכמנו. תודה!",
           "reminder_text_no_total": "שלום {name}, תודה על ההזמנה. התשלום עליה עוד לא הגיע אלינו. אפשר להעביר אותו בדרך שסיכמנו. תודה!",
-          "reminder_text_link": "שלום {name}, תודה על ההזמנה. התשלום על סך {total} ₪ עוד לא הגיע אלינו. אפשר לשלם בקישור:\n{link}\nתודה!"
+          "reminder_text_link": "שלום {name}, תודה על ההזמנה. התשלום על סך {total} ₪ עוד לא הגיע אלינו. אפשר לשלם בקישור:\n{link}\nתודה!"
         },
         "payments": {
           "add": "הוספת תשלום",
-          "progress": "שולמו {paid} ₪ מתוך {total} ₪",
-          "left": "יתרה לתשלום: {left} ₪",
-          "left_until": "יתרה לתשלום: {left} ₪, עד {day}",
+          "progress": "שולמו {paid} ₪ מתוך {total} ₪",
+          "left": "יתרה לתשלום: {left} ₪",
+          "left_until": "יתרה לתשלום: {left} ₪, עד {day}",
           "amount": "סכום (₪)",
           "method": "איך שילמו?",
           "date": "תאריך התשלום",
           "save": "שמירת התשלום",
-          "row": "{amount} ₪ · {method} · {date}",
+          "row": "{amount} ₪ · {method} · {date}",
           "delete": "מחיקת התשלום",
           "amount_invalid": "צריך סכום גדול מאפס"
         },
@@ -8719,7 +8871,7 @@
           "next": "לתקופה הבאה",
           "stat_total": "סכום ההזמנות",
           "stat_to_collect": "עוד לא שולם",
-          "day_total": "{count, plural, one {הזמנה אחת} two {שתי הזמנות} other {# הזמנות}} · {total} ₪",
+          "day_total": "{count, plural, one {הזמנה אחת} two {שתי הזמנות} other {# הזמנות}} · {total} ₪",
           "empty_day": "אין הזמנות ביום הזה.",
           "empty_week": "אין הזמנות בשבוע הזה.",
           "empty_month": "אין הזמנות בחודש הזה."
@@ -8802,7 +8954,7 @@
           "getting_paid": "איך מקבלים תשלום",
           "self_check": "איפה אתם מופיעים"
         },
-        "minutes": "קריאה כ-{minutes} דקות",
+        "minutes": "{minutes, plural, one {קריאה של כדקה} two {קריאה של כשתי דקות} other {קריאה כ-{minutes} דקות}}",
         "groups": {
           "your_page": "העמוד שלכם",
           "new_customers": "לקוחות חדשים",
@@ -8945,8 +9097,8 @@
       "phone_required_prompt": "כדי לקבל עדכונים בוואטסאפ נצטרך את מספר הטלפון שלכם",
       "phone_save_cta": "שמירה והפעלה",
       "phone_helper": "יש להזין מספר טלפון ישראלי תקין כדי להפעיל",
-      "push_denied_toast": "הרשאת התראות נדחתה",
-      "push_blocked": "התראות דחיפה חסומות בדפדפן",
+      "push_denied_toast": "לא אישרתם התראות. אפשר לאשר אותן בהגדרות הדפדפן.",
+      "push_blocked": "ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות הדפדפן.",
       "push_enable": "קבלו עדכונים גם כשהאתר סגור",
       "push_active": "התראות דחיפה פעילות",
       "channel_required": "כדי לקבל עדכונים, צריך לבחור לפחות דרך אחת: וואטסאפ או התראות בדפדפן.",
@@ -8955,8 +9107,8 @@
       "save_success_toast": "הגדרות עודכנו",
       "save_error_toast": "שגיאה בשמירה, נסו שוב",
       "phone_placeholder": "050-1234567",
-      "whatsapp_paused": "העדכונים בוואטסאפ מושהים עד שתאמתי את המספר.",
-      "whatsapp_verify_description": "נשלח קוד בן 6 ספרות לוואטסאפ של המספר הזה. אחרי האימות נשלח לשם עדכונים מבתי העסק ששמרת. אפשר להפסיק בכל רגע: משיבים «הסר»."
+      "whatsapp_paused": "העדכונים בוואטסאפ מושהים עד שתאמתו את המספר.",
+      "whatsapp_verify_description": "נשלח קוד בן 6 ספרות לוואטסאפ של המספר הזה. אחרי האימות נשלח לשם עדכונים מבתי העסק ששמרתם. אפשר להפסיק בכל רגע: משיבים «הסר»."
     },
     "layout": {
       "skip_to_main": "דילוג לתוכן"
@@ -8979,7 +9131,7 @@
       "field_city_label": "עיר",
       "field_price_label": "מחיר (₪)",
       "field_price_hint": "0 = חינם",
-      "field_max_participants_label": "מספר מקומות מקסימלי",
+      "field_max_participants_label": "מקסימום משתתפים",
       "field_max_participants_hint": "ריק = ללא הגבלה",
       "image_label": "תמונת האירוע",
       "image_why": "אירוע עם תמונה בולט יותר ברשימות ובדף הבית",
@@ -8999,7 +9151,7 @@
       "error_price_negative": "המחיר לא יכול להיות שלילי",
       "error_max_participants_min": "מספר המשתתפים חייב להיות 1 לפחות",
       "pending_success_title": "האירוע נוצר בהצלחה",
-      "pending_success_hint": "האירוע יוצג לציבור לאחר אישור העסק",
+      "pending_success_hint": "האירוע יוצג באתר אחרי שצוות מהמקור יאשר אותו",
       "pending_success_dashboard": "חזרה לניהול העסק",
       "crumb_dashboard": "ניהול העסק",
       "subtitle": "יום פתוח, דוכן בשוק, קטיף או השקה — מה שקורה פעם אחת",
@@ -9010,7 +9162,7 @@
       "field_location_simple_placeholder": "בחווה שלנו / כתובת מלאה",
       "field_max_participants_label_full": "מקסימום משתתפים",
       "save": "שמירה",
-      "saving": "שומרת…",
+      "saving": "שומרים…",
       "field_category_placeholder": "בחרו קטגוריה",
       "error_city_required": "חובה לבחור עיר",
       "error_category_required": "חובה לבחור קטגוריה"
@@ -9054,7 +9206,13 @@
       "field_phone_label": "טלפון",
       "field_phone_hint": "לעדכונים בוואטסאפ מבתי עסק ששמרתם במועדפים",
       "field_phone_error": "מספר טלפון לא תקין",
-      "field_phone_placeholder": "050-1234567"
+      "field_phone_placeholder": "050-1234567",
+      "cart_reminder": {
+        "heading": "תזכורת על הזמנה שלא נשלחה",
+        "body": "אם בחרתם מוצרים אצל בית עסק ולא שלחתם את ההזמנה, נשלח לכם מייל אחד כמה שעות אחר כך, עם קישור שמחזיר את הסל. לא יותר ממייל אחד כזה בשבוע.",
+        "needs_verified": "כדי לקבל את התזכורת צריך קודם לאמת את כתובת המייל, בקישור שנשלח אליכם כשנרשמתם.",
+        "error": "לא הצלחנו לשמור את הבחירה. נסו שוב."
+      }
     },
     "products": {
       "section_heading": "מוצרים",
@@ -9067,8 +9225,8 @@
         "name_required": "שם המוצר הוא שדה חובה",
         "cost_invalid": "כתבו סכום בשקלים, למשל 12.50",
         "price_required": "כשממלאים «עד», צריך למלא גם «מ-»",
-        "price_min_too_low": "המחיר חייב להיות לפחות 1 ₪",
-        "price_too_high": "המחיר לא יכול לעבור 10,000 ₪",
+        "price_min_too_low": "המחיר חייב להיות לפחות 1 ₪",
+        "price_too_high": "המחיר לא יכול לעבור 10,000 ₪",
         "price_max_below_min": "המחיר ב«עד» צריך להיות גבוה מהמחיר ב«מ-»",
         "save_failed": "שגיאה בשמירת המוצר",
         "delete_failed": "שגיאה במחיקת המוצר",
@@ -9083,7 +9241,7 @@
         "cta": "+ הוסיפו מוצר ראשון",
         "sample_label": "דוגמה — כך ייראה מוצר שלכם",
         "sample_name": "לחם מחמצת כוסמין",
-        "sample_price": "₪32 לכיכר"
+        "sample_price": "32 ₪ לכיכר"
       },
       "edit_heading": "עריכת מוצר",
       "edit_legacy_price_note": "המחיר הקיים: {range}. כדי לעדכן אותו, כתבו מחיר במספרים.",
@@ -9168,7 +9326,7 @@
         "image_replace": "החליפו תמונה",
         "image_uploading": "בהעלאה…",
         "price_unit_label": "לפי מה המחיר?",
-        "price_unit_hint": "מופיע ליד המחיר בעמוד שלכם, למשל: 40 ₪ לק״ג"
+        "price_unit_hint": "מופיע ליד המחיר בעמוד שלכם, למשל: 40 ₪ לק״ג"
       },
       "save_edit_cta": "שמרו שינויים",
       "save_edit_saving": "בשמירה…",
@@ -9260,7 +9418,17 @@
         "publish": "{count, plural, one {פרסום מוצר אחד} two {פרסום שני מוצרים} other {פרסום # מוצרים}}",
         "failed": "לא הצלחנו לקרוא את התפריט. נסו צילום ישר וחד יותר, או הוסיפו מוצרים ידנית.",
         "cap": "אפשר עד 100 מוצרים בעמוד. בחרו אילו מהם לפרסם.",
-        "sections_hint": "הכותרות מהתפריט יישמרו כקבוצות."
+        "sections_hint": "הכותרות מהתפריט יישמרו כקבוצות.",
+        "merged": "{count, plural, one {מוצר אחד הופיע כמה פעמים, והוספנו אותו פעם אחת.} two {שני מוצרים הופיעו כמה פעמים, והוספנו כל אחד מהם פעם אחת.} other {# מוצרים הופיעו כמה פעמים, והוספנו כל אחד מהם פעם אחת.}}",
+        "partial": "חלק מהקבצים לא נקראו. אפשר לפרסם את מה שמצאנו ואחר כך להעלות שוב את כל הקבצים. מוצר שכבר פורסם לא ייכנס פעמיים.",
+        "capped": "קראנו רק את 20 הקבצים הראשונים. את שאר הקבצים אפשר להעלות אחרי הפרסום.",
+        "diet_found": "סימוני תזונה שכתובים בתפריט. סמנו את מה שנכון למוצר.",
+        "wolt_button": "ייבוא מוולט",
+        "wolt_title": "יש לכם חנות בוולט?",
+        "wolt_how": "פתחו את החנות שלכם באפליקציה של וולט, גללו מההתחלה ועד הסוף וצלמו את המסך. לא נורא אם הצילומים חופפים. אפשר לבחור עד 20 צילומי מסך בבת אחת.",
+        "wolt_pick": "בחירת צילומי מסך",
+        "wolt_photos": "את התמונות לא מעתיקים מצילום המסך. אם התמונות שלכם, אפשר להעלות את הקבצים המקוריים לכל מוצר אחרי הפרסום.",
+        "wolt_prices": "אלה המחירים כפי שהם בוולט. אפשר להשאיר אותם או לשנות כל מחיר לפני הפרסום."
       },
       "catalog_sync": {
         "button": "ייבוא מגיליון",
@@ -9418,7 +9586,7 @@
         "same_city": {
           "labelled": "כבר יש ''{label}'' ב{city}.",
           "unlabelled": "כבר יש {kind} ב{city}.",
-          "many": "כבר יש {count} מיקומים ב{city}.",
+          "many": "כבר יש {count, plural, one {מיקום אחד} two {שני מיקומים} other {{count} מיקומים}} ב{city}.",
           "generic": "כבר יש מיקום ביישוב הזה.",
           "action": "כדי שהלקוחות יבדילו ביניהם, תנו למיקום הזה שם — לפחות שלוש אותיות."
         },
@@ -9564,12 +9732,12 @@
         "vegetables": {
           "label": "ירקות",
           "doc": "מאומת: אישור פטור מהרשות המקומית.",
-          "declare": "מוצהר: הצהרה שזו תוצרת שגידלה בעצמה."
+          "declare": "מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו."
         },
         "fruits": {
           "label": "פירות",
           "doc": "מאומת: אישור פטור מהרשות המקומית.",
-          "declare": "מוצהר: הצהרה שזו תוצרת שגידלה בעצמה."
+          "declare": "מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו."
         },
         "oils": {
           "label": "שמן זית ושמנים",
@@ -9681,7 +9849,7 @@
     "source_collectivecrop": "CollectiveCrop — Fresh-Picked vs Supermarket Produce"
   },
   "chat": {
-    "opening": "היי אני כאן לעזור! אפשר לשאול אותי איך נרשמים או איך מוצאים בתי עסק. מה תרצו לדעת?",
+    "opening": "היי, אני כאן לעזור. אפשר לשאול אותי איך נרשמים או איך מוצאים בתי עסק. מה תרצו לדעת?",
     "prompts": {
       "register": "איך נרשמים כבית עסק?",
       "find_nearby": "איך מוצאים עסקים קרובים אליי?",
@@ -9708,7 +9876,7 @@
     "input_placeholder": "הקלידו שאלה…",
     "send_label": "שלחו שאלה",
     "business": {
-      "page_title": "שאלו את עוזרת ה-AI על {name}",
+      "page_title": "שאלו את עוזרת ה‑AI על {name}",
       "page_other": "כתבו שאלה משלכם…",
       "ask_business": "לשאול את {name} ישירות",
       "ask_business_aria": "לשאול את {name} ישירות — נפתח בחלון חדש",
@@ -9761,7 +9929,7 @@
     "heading": "מה בעונה עכשיו",
     "intro": "דבש, שמן זית חדש ותוצרת אחרת של החודש, מתכונים מהעונה, ומתי כל חג.",
     "businesses_heading": "מה אפשר לקנות עכשיו",
-    "businesses_note": "את חלק מבתי העסק כאן סימן הצוות שלנו כי יש להם עכשיו תוצרת של העונה. האחרים מוכרים משהו שהעונה שלו עכשיו: דבש באוגוסט ובספטמבר, שמן זית מנובמבר עד ינואר.",
+    "businesses_note": "את חלק מבתי העסק כאן סימן הצוות שלנו, כי יש להם עכשיו תוצרת של העונה. האחרים מוכרים משהו שעונתו עכשיו: דבש באוגוסט ובספטמבר, שמן זית מנובמבר עד ינואר, או פירות וירקות שבעונה, לפי מה שבית העסק כתב בעמוד שלו.",
     "businesses_empty": "כרגע אין בתי עסק עם תוצרת של העונה.",
     "holidays_heading": "החגים הקרובים",
     "owners_text": "לקוחות מחפשים מוצרים לחג כמה שבועות לפניו. במדריך שלנו כתוב מה להכין לכל חג ומתי להתחיל.",
@@ -9841,7 +10009,7 @@
       },
       "no_added_sugar": {
         "meta_description": "בתי עסק מקומיים שסימנו מוצרים ללא סוכר מוסף בקטלוג — מתוקים, לחמים וממרחים. הסימון לפי הצהרת בית העסק.",
-        "intro": "מתוקים בלי סוכר לבן, לחמים על מחמצת בלי המתקה, וממרחים שהפרי עושה בהם את העבודה. כל בית עסק כאן סימן לפחות מוצר אחד בקטלוג כ״ללא סוכר מוסף״, בשביל מי שפשוט רוצה פחות סוכר בבית.",
+        "intro": "מתוקים, לחמים וממרחים שבתי העסק סימנו כ״ללא סוכר מוסף״. כל בית עסק כאן סימן לפחות מוצר אחד בקטלוג כך, בשביל מי שרוצה פחות סוכר בבית.",
         "faq": [
           {
             "question": "מה נחשב «ללא סוכר מוסף»?",
@@ -9958,7 +10126,7 @@
       "title": "טוב שנשאר",
       "title_city": "טוב שנשאר ב{city}",
       "all": "לכל הסלים",
-      "all_count": "לכל {count} הסלים ←",
+      "all_count": "{count, plural, one {לסל ←} two {לשני הסלים ←} other {לכל {count} הסלים ←}}",
       "lead": "סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי."
     },
     "list": {
@@ -9992,7 +10160,7 @@
     "row": {
       "left": "{count, plural, one {נשאר סל אחד} two {נשארו שני סלים} other {נשארו # סלים}}",
       "pickup": "איסוף {from}–{until}",
-      "price": "{price} ₪",
+      "price": "{price} ₪",
       "km": "ק״מ",
       "walk": "בערך {minutes} דק׳ הליכה",
       "pickup_label": "איסוף",
@@ -10029,7 +10197,7 @@
       "title": "שמרנו לכם סל",
       "paid_confirmed": "בית העסק אישר שהתשלום התקבל",
       "say_at_counter": "אומרים את הקוד באיסוף",
-      "pay": "לשלם באיסוף: {price} ₪",
+      "pay": "לשלם באיסוף: {price} ₪",
       "terms": "ביטול חינם עד {cancel_until} · אחרי שני סלים שלא נאספו, אי אפשר לשריין סלים חדשים",
       "step_reserved": "שוריין",
       "step_collect": "לאיסוף",
@@ -10040,9 +10208,9 @@
       "cancel_ask_body": "הסל יחזור לרשימה ומישהו אחר יוכל לשריין אותו.",
       "cancel_yes": "כן, לבטל",
       "cancel_no": "לא, להשאיר",
-      "pay_ahead": "לתשלום מראש: {price} ₪",
-      "paid_ahead": "שולם מראש: {price} ₪",
-      "pay_deposit": "מחיר הסל: {price} ₪ · את היתרה משלמים באיסוף"
+      "pay_ahead": "לתשלום מראש: {price} ₪",
+      "paid_ahead": "שולם מראש: {price} ₪",
+      "pay_deposit": "מחיר הסל: {price} ₪ · את היתרה משלמים באיסוף"
     },
     "review": {
       "title": "איך היה הסל?",
@@ -10060,16 +10228,16 @@
       "problem": "משהו לא היה בסדר? כתבו לנו ונטפל בזה.",
       "submit": "לשלוח",
       "failed": "לא הצלחנו לשלוח את הדירוג. נסו שוב.",
-      "thanks": "תודה! הדירוג נשמר."
+      "thanks": "תודה, הדירוג נשמר."
     },
     "login_prompt_title": "שריון סל",
     "login_prompt_message": "כדי לשריין סל צריך להיכנס לחשבון.",
     "errors": {
-      "unverified": "יש לאמת את כתובת המייל תחילה.",
+      "unverified": "אשרו את כתובת המייל שלכם, ואז נסו לשריין שוב.",
       "blocked": "שני סלים לא נאספו, ולכן אי אפשר לשריין סלים חדשים כרגע. <contact>כתבו לנו</contact>",
       "sold_out": "הסל הזה נגמר. יש עוד סלים באזור.",
       "max_two": "אפשר לשריין עד שני סלים.",
-      "sign_in": "צריך להתחבר כדי לשריין סל.",
+      "sign_in": "כדי לשריין סל צריך להיכנס לחשבון.",
       "gone": "סלי ההפתעה לא פעילים כרגע.",
       "generic": "משהו נתקע. נסו שוב.",
       "cancel_too_late": "מועד הביטול החינמי כבר עבר, אז השריון נשאר בתוקף."
@@ -10110,8 +10278,8 @@
       "orders_title": "ההזמנות של היום",
       "orders_empty": "אין עדיין הזמנות להיום.",
       "publish_title": "לפרסם סלים",
-      "publish_today": "{n, plural, one {לפרסם להיום · סל אחד · {price} ₪ לסל} two {לפרסם להיום · # סלים · {price} ₪ לסל} other {לפרסם להיום · # סלים · {price} ₪ לסל}}",
-      "publish_tomorrow": "{n, plural, one {לפרסם למחר · סל אחד · {price} ₪ לסל} two {לפרסם למחר · # סלים · {price} ₪ לסל} other {לפרסם למחר · # סלים · {price} ₪ לסל}}",
+      "publish_today": "{n, plural, one {לפרסם להיום · סל אחד · {price} ₪ לסל} two {לפרסם להיום · # סלים · {price} ₪ לסל} other {לפרסם להיום · # סלים · {price} ₪ לסל}}",
+      "publish_tomorrow": "{n, plural, one {לפרסם למחר · סל אחד · {price} ₪ לסל} two {לפרסם למחר · # סלים · {price} ₪ לסל} other {לפרסם למחר · # סלים · {price} ₪ לסל}}",
       "published": "הסלים פורסמו.",
       "no_location": "צריך נקודת איסוף עם כתובת מדויקת.",
       "field": {
@@ -10149,13 +10317,13 @@
         "reason_none": "בלי סיבה",
         "price_from_product": "המחיר הרגיל מהעמוד שלכם יופיע מחוק ליד המחיר.",
         "price_free_typed": "המחיר הרגיל שתכתבו למטה יופיע מחוק ליד המחיר, אם הוא גבוה ממנו.",
-        "personal_text_note": "עוגה עם שם או ברכה אישית: הסירו או כסו את הכיתוב לפני הצילום והמסירה.",
+        "personal_text_note": "עוגה עם שם או ברכה אישית: הסירו או כסו את הכיתוב לפני הצילום והמסירה, כדי שלא ייחשפו פרטים אישיים.",
         "regular_price": "המחיר הרגיל (₪, לא חובה)",
         "regular_price_helper": "המחיר שבו הפריט נמכר בדרך כלל, או המחיר בהזמנה שבוטלה. הוא יופיע עם קו חוצה ליד המחיר.",
         "qty": "כמה יחידות",
         "price": "מחיר ליחידה (₪)",
-        "publish_today": "{n, plural, one {לפרסם להיום · יחידה אחת · {price} ₪} two {לפרסם להיום · שתי יחידות · {price} ₪ ליחידה} other {לפרסם להיום · # יחידות · {price} ₪ ליחידה}}",
-        "publish_tomorrow": "{n, plural, one {לפרסם למחר · יחידה אחת · {price} ₪} two {לפרסם למחר · שתי יחידות · {price} ₪ ליחידה} other {לפרסם למחר · # יחידות · {price} ₪ ליחידה}}",
+        "publish_today": "{n, plural, one {לפרסם להיום · יחידה אחת · {price} ₪} two {לפרסם להיום · שתי יחידות · {price} ₪ ליחידה} other {לפרסם להיום · # יחידות · {price} ₪ ליחידה}}",
+        "publish_tomorrow": "{n, plural, one {לפרסם למחר · יחידה אחת · {price} ₪} two {לפרסם למחר · שתי יחידות · {price} ₪ ליחידה} other {לפרסם למחר · # יחידות · {price} ₪ ליחידה}}",
         "published": "הפריט פורסם."
       },
       "items_title": "מה בדרך כלל בסל",
@@ -10188,7 +10356,7 @@
       "cancel_offer_title": "לבטל את הסל של היום?",
       "cancel_offer_none": "אף אחד עוד לא שריין.",
       "cancel_offer_one": "יש שריון אחד פעיל. נשלח לו מייל שהסל בוטל.",
-      "cancel_offer_many": "יש {n} שריונים פעילים. נשלח לכולם מייל שהסל בוטל.",
+      "cancel_offer_many": "{n, plural, one {יש שריון פעיל אחד. נשלח לו} two {יש שני שריונים פעילים. נשלח לשניהם} other {יש {n} שריונים פעילים. נשלח לכולם}} מייל שהסל בוטל.",
       "cancel_offer_yes": "כן, לבטל",
       "cancel_offer_no": "לא",
       "not_in_pilot": "סלי הפתעה עדיין לא פתוחים ב{city}. כשהם ייפתחו שם, אפשר יהיה לפרסם מכאן.",
@@ -10220,15 +10388,15 @@
       "footer": "התשלום בקופה, במחיר שמופיע בהזמנה. שאלות — כותבים לנו."
     },
     "offer_page": {
-      "regular_price": "מחיר רגיל {min} ₪",
+      "regular_price": "מחיר רגיל {min} ₪",
       "item_title": "על הפריט",
       "item_bar_cta": "לשריין את הפריט",
       "own_item": "זה פריט של בית העסק שלכם, ולכן אי אפשר לשריין אותו מכאן.",
       "own_bag": "זה סל של בית העסק שלכם, ולכן אי אפשר לשריין אותו מכאן.",
       "own_bag_link": "לניהול הסלים",
       "eyebrow": "סל הפתעה",
-      "worth_range": "שווי משוער {min}–{max} ₪",
-      "worth_one": "שווי משוער {min} ₪",
+      "worth_range": "שווי משוער {min}–{max} ₪",
+      "worth_one": "שווי משוער {min} ₪",
       "pickup_title": "איסוף היום",
       "address_title": "איפה אוספים",
       "pickup_note": "הוראות איסוף: {note}",
@@ -10240,11 +10408,11 @@
       "how_2": "מגיעים בשעות האיסוף ואומרים את הקוד שתקבלו.",
       "how_3": "משלמים לבית העסק ולוקחים את הסל.",
       "how_3_item": "משלמים לבית העסק ולוקחים את הפריט.",
-      "how_3_prepay_item": "לוקחים את הפריט. אם עוד לא שילמתם בקישור, משלמים לבית העסק.",
+      "how_3_prepay_item": "לוקחים את הפריט. עוד לא שילמתם מראש? משלמים לבית העסק.",
       "how_3_deposit_item": "משלמים לבית העסק את היתרה ולוקחים את הפריט.",
-      "how_1_prepay": "משריינים כאן, ומשלמים מראש בקישור של בית העסק.",
-      "how_1_deposit": "משריינים כאן, ומשלמים מקדמה בקישור של בית העסק.",
-      "how_3_prepay": "לוקחים את הסל. אם עוד לא שילמתם בקישור, משלמים לבית העסק.",
+      "how_1_prepay": "משריינים כאן, ומשלמים מראש דרך קישור התשלום של בית העסק.",
+      "how_1_deposit": "משריינים כאן, ומשלמים מקדמה דרך קישור התשלום של בית העסק.",
+      "how_3_prepay": "לוקחים את הסל. עוד לא שילמתם מראש? משלמים לבית העסק.",
       "how_3_deposit": "משלמים לבית העסק את היתרה ולוקחים את הסל.",
       "cancel_title": "ביטול",
       "cancel_body": "אפשר לבטל בחינם עד {time}. אחרי זה השריון נשאר בתוקף.",
@@ -10258,7 +10426,7 @@
       "not_found_title": "הסל הזה לא נמצא",
       "not_found_body": "אולי הוא היה של יום אחר. סלים חדשים מתפרסמים כל יום.",
       "loading": "טוענים את הסל…",
-      "bar_note": "{price} ₪ · איסוף עד {until}",
+      "bar_note": "{price} ₪ · איסוף עד {until}",
       "bar_cta": "לשריין את הסל",
       "calendar_title": "איסוף סל הפתעה: {business_name}",
       "pickup_title_tomorrow": "איסוף מחר",
@@ -10310,8 +10478,8 @@
       "upcoming_title": "הימים הקרובים",
       "upcoming_help": "לוחצים על יום כדי לדלג עליו או להחזיר אותו.",
       "day_skipped": "מדלגים",
-      "strip_on": "בלוח של מחר: {qty} סלים ב-{price}, {from}–{to}",
-      "strip_on_at": "{place}, בלוח של מחר: {qty} סלים ב-{price}, {from}–{to}",
+      "strip_on": "בלוח של מחר: {qty, plural, one {סל אחד} two {שני סלים} other {{qty} סלים}} ב-{price}, {from}–{to}",
+      "strip_on_at": "{place}, בלוח של מחר: {qty, plural, one {סל אחד} two {שני סלים} other {{qty} סלים}} ב-{price}, {from}–{to}",
       "strip_skipped": "מחר מדלגים, אין סל",
       "strip_skipped_at": "{place}: מחר מדלגים, אין סל",
       "skip_tomorrow": "לדלג על מחר",
@@ -10327,7 +10495,7 @@
       "know_skip": "ביום בלי עודפים מדלגים בלחיצה אחת: «לדלג על מחר» בלשונית הסלים, או יום ברשימת הימים הקרובים כאן. אם כבר שריינו, נשאל קודם.",
       "copy_all": "להעתיק את הלוח הזה לשאר הנקודות",
       "copy_save_first": "יש כאן שינויים שלא נשמרו. שומרים את הלוח, ואז מעתיקים.",
-      "copy_ask": "זה יחליף את הלוח שכבר קבעתם ב: {places}.",
+      "copy_ask": "ההעתקה תחליף את הלוח שכבר קבעתם ב: {places}.",
       "copy_yes": "להעתיק ולהחליף",
       "copy_no": "לא להעתיק",
       "copied": "{n, plural, one {הלוח הועתק לנקודה אחת.} two {הלוח הועתק לשתי נקודות.} other {הלוח הועתק ל-# נקודות.}} אפשר לשנות כל נקודה בנפרד.",
@@ -10353,7 +10521,7 @@
       "line_code_at": "הקוד לאיסוף הסל ב{business}: {code}",
       "line_code": "הקוד לאיסוף הסל: {code}",
       "line_say": "אומרים את הקוד באיסוף ומקבלים את הסל",
-      "line_say_pay": "אומרים את הקוד באיסוף ומשלמים {price} ₪"
+      "line_say_pay": "אומרים את הקוד באיסוף ומשלמים {price} ₪"
     }
   },
   "holidays": {
@@ -10486,6 +10654,14 @@
       "label": "בעונה",
       "tooltip": "עכשיו העונה של שמן זית. כדאי לשאול את בית העסק מה יש כרגע."
     },
+    "in_season_fruit": {
+      "label": "בעונה",
+      "tooltip": "חלק מהפירות כאן בעונה עכשיו. כדאי לשאול את בית העסק מה יש כרגע."
+    },
+    "in_season_veg": {
+      "label": "בעונה",
+      "tooltip": "חלק מהירקות כאן בעונה עכשיו. כדאי לשאול את בית העסק מה יש כרגע."
+    },
     "in_season_honey": {
       "label": "בעונה",
       "tooltip": "עכשיו העונה של דבש. כדאי לשאול את בית העסק מה יש כרגע."
@@ -10591,7 +10767,7 @@
       "session_option": "{date}, {time}",
       "session_full": "{date}, {time} · מלא",
       "session_required": "בחרו מועד.",
-      "interest_submit": "שליחה",
+      "interest_submit": "שליחת הפרטים",
       "party_size_optional": "כמה תהיו? (לא חובה)",
       "interest_privacy": "הפרטים עוברים לבית העסק רק לצורך תיאום המועד, ונמחקים 180 יום אחרי שהשארתם אותם.",
       "interest_success": "קיבלנו. הפרטים עברו אל {name} לתיאום מועד.",
@@ -11022,7 +11198,7 @@
         "label": "סרטון בדף העסק: מדביקים קישור מיוטיוב, מאינסטגרם או מפייסבוק"
       }
     },
-    "total_line": "{count} כלים, כולם חינם בתקופת ההשקה. לחצו על כרטיס לכל הכלים שלו.",
+    "total_line": "{count, plural, one {כלי אחד, חינם} two {שני כלים, שניהם חינם} other {{count} כלים, כולם חינם}} בתקופת ההשקה. לחצו על כרטיס לכל הכלים שלו.",
     "note_line": "את רוב הכלים לא צריך להפעיל. ממלאים את הפרטים, והם עובדים לבד."
   },
   "owner_invite": {
@@ -11065,7 +11241,7 @@
     "link_full": "למחירון המלא",
     "preview": {
       "launch": "העמוד בחינם. יש גם כלים נוספים, כמו הזמנות דרך האתר. מפעילים אותם רק אם רוצים, ואם פעם יהיה עליהם תשלום, נודיע {noticeDays} יום מראש ובכתב.",
-      "billing": "העמוד חינם, בלי הגבלת זמן. משלמים רק על הזמנות שמגיעות דרך האתר, וגם זה רק בחודש שבו הן מגיעות ל-{threshold} ₪."
+      "billing": "העמוד חינם, בלי הגבלת זמן. משלמים רק על הזמנות שמגיעות דרך האתר, וגם זה רק בחודש שבו הן מגיעות ל-{threshold} ₪."
     },
     "link_short": "למחירון",
     "link_footer": "מחירון",
@@ -11081,18 +11257,18 @@
       "free_item_found": "הופעה במפה ובחיפוש",
       "free_item_verified": "אימות הרישיון והתג שלו",
       "results_title": "אחרי ההשקה: אם בוחרים בהזמנות דרך האתר",
-      "results_lead": "בית עסק שההזמנות בתשלום שלו דרך האתר מגיעות ל-{threshold} ₪ בחודש בוחר איך להמשיך:",
+      "results_lead": "בית עסק שההזמנות בתשלום שלו דרך האתר מגיעות ל-{threshold} ₪ בחודש בוחר איך להמשיך:",
       "sub_title": "מנוי עמלה מופחתת",
-      "sub_price": "{monthly} ₪ לחודש",
-      "sub_note": "או {yearly} ₪ לשנה. סכום קבוע, גם בחודש בלי הזמנות.",
-      "sub_fee": "ועמלה מופחתת על הזמנות: {subPercent}% במקום {percent}%, ו-{subBagFee} ₪ לסל הפתעה במקום {bagFee} ₪.",
+      "sub_price": "{monthly} ₪ לחודש",
+      "sub_note": "או {yearly} ₪ לשנה. סכום קבוע, גם בחודש בלי הזמנות.",
+      "sub_fee": "ועמלה מופחתת על הזמנות: {subPercent}% במקום {percent}%, ו-{subBagFee} ₪ לסל הפתעה במקום {bagFee} ₪.",
       "sub_fee_no_rescue": "ועמלה מופחתת על הזמנות: {subPercent}% במקום {percent}%.",
       "fee_title": "בלי מנוי",
       "fee_price": "עמלה על הזמנה",
       "fee_item_booking": "{percent}% מהרשמה בתשלום לאירוע, לחוויה או לסדנה",
       "fee_item_group": "{percent}% מהזמנה בקבוצת רכישה שנסגרה",
       "fee_item_order": "{percent}% מהזמנת מוצרים שנמסרה ללקוח, בלי דמי המשלוח",
-      "fee_item_bag": "{bagFee} ₪ לסל הפתעה שנאסף",
+      "fee_item_bag": "{bagFee} ₪ לסל הפתעה שנאסף",
       "fee_item_free": "הרשמה בחינם: בלי עמלה",
       "counted_title": "מה נספר כהזמנה",
       "counted_body": "הרשמה שלא בוטלה, הזמנה בקבוצת רכישה שנסגרה, הזמנת מוצרים שנמסרה וסל הפתעה שנאסף. ביטול, או לקוח שלא הגיע, לא נספרים. הרשמה בחינם לא נספרת. פנייה בוואטסאפ, בטלפון או במייל לא נספרת ולא עולה כסף.",
@@ -11100,8 +11276,8 @@
       "notice_title": "לפני החיוב הראשון",
       "notice_body": "נודיע {noticeDays} יום מראש, בכתב. מי שלא בוחר מסלול נשאר עם העמוד, בחינם: אי אפשר לפתוח הרשמה בתשלום או קבוצת רכישה חדשה, והזמנות שכבר נרשמו מתקיימות כרגיל.",
       "early_title": "למי שמצטרף בתקופת ההשקה",
-      "early_body": "מנוי עמלה מופחתת במתנה ב-{earlyMonths} החודשים הראשונים של החיוב, בלי לבחור ובלי לשלם {monthly} ₪: עמלה של {subPercent}% ו-{subBagFee} ₪ לסל הפתעה. {noticeDays} יום לפני הסוף נודיע, ותבחרו איך להמשיך.",
-      "early_body_no_rescue": "מנוי עמלה מופחתת במתנה ב-{earlyMonths} החודשים הראשונים של החיוב, בלי לבחור ובלי לשלם {monthly} ₪: עמלה של {subPercent}%. {noticeDays} יום לפני הסוף נודיע, ותבחרו איך להמשיך.",
+      "early_body": "מנוי עמלה מופחתת במתנה ב-{earlyMonths} החודשים הראשונים של החיוב, בלי לבחור ובלי לשלם {monthly} ₪: עמלה של {subPercent}% ו-{subBagFee} ₪ לסל הפתעה. {noticeDays} יום לפני הסוף נודיע, ותבחרו איך להמשיך.",
+      "early_body_no_rescue": "מנוי עמלה מופחתת במתנה ב-{earlyMonths} החודשים הראשונים של החיוב, בלי לבחור ובלי לשלם {monthly} ₪: עמלה של {subPercent}%. {noticeDays} יום לפני הסוף נודיע, ותבחרו איך להמשיך.",
       "dispute_title": "אם נספרה הזמנה שלא התקיימה",
       "dispute_body": "לפני כל חיוב נשלח סיכום של ההזמנות. יש {disputeDays} יום מקבלת הסיכום לכתוב לנו, ולא נחייב על ההזמנה עד שנבדוק.",
       "change_title": "אם המחירון משתנה",
@@ -11123,17 +11299,17 @@
       "back_link": "חזרה לעמוד ההצטרפות",
       "or": "או",
       "sub_fit": "מתאים לבית עסק עם הרבה הזמנות בתשלום.",
-      "sub_example": "המנוי משתלם בכל חודש שבו העמלות בלי מנוי היו מגיעות ל-{breakEvenFees} ₪ או יותר.",
+      "sub_example": "המנוי משתלם בכל חודש שבו העמלות בלי מנוי היו מגיעות ל-{breakEvenFees} ₪ או יותר.",
       "fee_fit": "מתאים לבית עסק בתחילת הדרך או עם מעט הזמנות.",
-      "fee_note": "בחודש שבו סך ההזמנות בתשלום דרך האתר מגיע ל-{threshold} ₪, משלמים עמלה על ההזמנות של אותו חודש. בחודש אחר לא משלמים.",
-      "fee_example": "לדוגמה: על הזמנה של {examplePrice} ₪, העמלה היא {exampleFee} ₪ ונשארים לכם {exampleKeep} ₪.",
+      "fee_note": "בחודש שבו סך ההזמנות בתשלום דרך האתר מגיע ל-{threshold} ₪, משלמים עמלה על ההזמנות של אותו חודש. בחודש אחר לא משלמים.",
+      "fee_example": "לדוגמה: על הזמנה של {examplePrice} ₪, העמלה היא {exampleFee} ₪ ונשארים לכם {exampleKeep} ₪.",
       "tools_link": "לרשימת הכלים המלאה",
       "as_of": "המחירון נכון ל-{asOf}",
       "steps_label": "איך זה עובד",
       "step2_title": "הזמנות דרך האתר: רק אם רוצים",
       "step2_body": "אפשר לקבל הזמנות והרשמות בתשלום דרך האתר, או להסתפק בעמוד. זו בחירה שלכם.",
       "step3_title": "עמלה, רק אחרי הודעה בכתב",
-      "step3_body": "עמלה תחול רק על הזמנות בתשלום דרך האתר, ורק בחודש שבו הן מגיעות ל-{threshold} ₪. נודיע {noticeDays} יום מראש, ותבחרו: מנוי, עמלה על הזמנה, או רק העמוד, בחינם.",
+      "step3_body": "עמלה תחול רק על הזמנות בתשלום דרך האתר, ורק בחודש שבו הן מגיעות ל-{threshold} ₪. נודיע {noticeDays} יום מראש, ותבחרו: מנוי, עמלה על הזמנה, או רק העמוד, בחינם.",
       "stay_title": "רק העמוד",
       "stay_price": "חינם",
       "stay_body": "העמוד נשאר באתר, בחינם. אי אפשר לפתוח הרשמה בתשלום או קבוצת רכישה חדשה, הזמנות שכבר נרשמו מתקיימות כרגיל, והלקוחות ממשיכים לפנות אליכם ישירות.",
@@ -11165,7 +11341,7 @@
     "customer_3_after": "לפני השליחה הלקוח מאמת את הטלפון בקוד, כך שתמיד יש לכם מספר אמיתי לחזור אליו. בטופס מופיע שם העסק שלכם, וכתוב שמהמקור לא צד לעסקה.",
     "owner_title": "מה אתם מקבלים",
     "owner_wa_label": "כשהזמנה מחכה לאישור: הודעה בוואטסאפ, וגם מייל",
-    "owner_wa": "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\nשם הלקוח: דנה לוי\nמספר פריטים: 3\nסכום לתשלום: 92 ₪\nאופן קבלה: איסוף עצמי\nמועד: יום ראשון, בין השעות 08:00 ל-09:00\nכדי לאשר או לדחות את ההזמנה, היכנסו ללוח הבקרה באתר: mehamakor.co.il/…\nתודה, צוות מהמקור",
+    "owner_wa": "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\nשם הלקוח: דנה לוי\nמספר פריטים: 3\nסכום לתשלום: 92 ₪\nאופן קבלה: איסוף עצמי\nמועד: יום ראשון, בין השעות 08:00 ל-09:00\nכדי לאשר או לדחות את ההזמנה, היכנסו ללוח הבקרה באתר: mehamakor.co.il/…\nתודה, צוות מהמקור",
     "owner_wa_after": "ההודעה תמיד חתומה «צוות מהמקור», והיא אף פעם לא מבקשת סיסמה. לוחצים על הקישור ונכנסים לאתר כרגיל.",
     "owner_nav": "נכנסים לאתר ולוחצים «הזמנות»",
     "owner_nav_alt": "השורה העליונה בלוח הבקרה של בית העסק, עם הלשונית «הזמנות»",
@@ -11200,7 +11376,7 @@
         "body": "לקוח שיש לו חשבון באתר מקבל מייל שמזמין אותו לכתוב ביקורת. לקוח בלי חשבון רואה בעמוד ההזמנה שלו «{write_review}»."
       }
     },
-    "after_wa": "שלום, ההזמנה שלכם מבית העסק מאפיית רוח השדה אושרה.\nאופן קבלה: איסוף עצמי\nמועד: יום ראשון, בין השעות 08:00 ל-09:00\nסכום לתשלום: 92 ₪. התשלום נעשה ישירות מול בית העסק, לא דרך האתר.",
+    "after_wa": "שלום, ההזמנה שלכם מבית העסק מאפיית רוח השדה אושרה.\nאופן קבלה: איסוף עצמי\nמועד: יום ראשון, בין השעות 08:00 ל-09:00\nסכום לתשלום: 92 ₪. התשלום נעשה ישירות מול בית העסק, לא דרך האתר.",
     "setup_title": "להתחיל: 5 צעדים",
     "setup_lead": "נכנסים לאתר ולוחצים «הזמנות» בשורה למעלה. שם מחכה לכם רשימה של מה שחסר, וכל צעד שגמרתם מקבל סימן וי.",
     "see": "מה תראו:",
@@ -11321,7 +11497,7 @@
     "answer_too_many_q": "ואם מצטרפים יותר ממה שאפשר לספק?",
     "answer_too_many_a": "קובעים מקסימום משתתפים או כמות מקסימלית. כשהיא נגמרת, מי שרוצים נכנסים לרשימת המתנה.",
     "customer_1": "רואה את הקבוצה בעמוד שלכם וברשימת קבוצות הרכישה",
-    "customer_2": "בוחר כמות ולוחץ «אני רוצה להצטרף!»",
+    "customer_2": "בוחר כמות ולוחץ «אני רוצה להצטרף»",
     "customer_2_body": "צריך חשבון חינמי באתר. עד שהקבוצה מגיעה ליעד הוא לא משלם כלום.",
     "customer_3": "כשהקבוצה מגיעה ליעד, הוא מקבל מייל ופונה אליכם לתאם את ההזמנה",
     "customer_3_body": "בדף הקבוצה יש לו קוד איסוף של 4 ספרות.",
@@ -11421,7 +11597,7 @@
     "ready": "ההזמנה מוכנה לאיסוף",
     "code": "את הקוד אומרים לבית העסק באיסוף",
     "code_delivery": "את הקוד אומרים למי שמביא את ההזמנה",
-    "to_pay": "לתשלום לבית העסק: {total} ₪",
+    "to_pay": "לתשלום לבית העסק: {total} ₪",
     "to_pay_estimate": "לתשלום לבית העסק: עד {total} ₪. המחיר הסופי ייקבע כשבית העסק יאשר.",
     "declined": "בית העסק לא יכול למלא את ההזמנה הזאת.",
     "cancelled": "ההזמנה מ{business_name} בוטלה.",
@@ -11582,7 +11758,7 @@
     "items_more": "{name} ועוד {count}",
     "empty": "עוד לא הזמנתם דרך מהמקור.",
     "empty_cta": "לבתי העסק",
-    "load_error": "לא הצלחנו לטעון את ההזמנות.",
+    "load_error": "לא הצלחנו לטעון את ההזמנות. רעננו את הדף ונסו שוב.",
     "status": {
       "pending": "מחכה לאישור",
       "change_proposed": "בית העסק הציע שינוי",
@@ -11612,7 +11788,7 @@
       "save": "שמירת המספר",
       "save_error": "לא הצלחנו לשמור את המספר. נסו שוב."
     },
-    "partial_error": "חלק מהרשימה לא נטען.",
+    "partial_error": "חלק מההזמנות לא נטענו. רעננו את הדף כדי לנסות שוב.",
     "group_buy_status": {
       "open": "פתוחה להצטרפות",
       "funded": "הגיעה ליעד",
@@ -11695,6 +11871,7 @@
       "add_products": "איך מוסיפים מוצרים?",
       "q_kosher": "לקוחות שואלים «זה כשר?». איך עונים על זה בעמוד?",
       "q_allergens": "לקוחות שואלים «יש בזה גלוטן או אגוזים?». איך עונים על זה בעמוד?",
+      "q_vegan": "לקוחות שואלים «יש משהו טבעוני או צמחוני?». איך עונים על זה בעמוד?",
       "q_prices": "לקוחות שואלים «כמה זה עולה?». אפשר עזרה לכתוב את זה בעמוד?",
       "q_delivery_fee": "לקוחות שואלים «כמה עולה משלוח?». אפשר עזרה לכתוב את זה בעמוד?",
       "q_payment": "לקוחות שואלים «איך משלמים?». אפשר עזרה לכתוב את זה בעמוד?",
@@ -11714,6 +11891,36 @@
       "share": "שיתוף העמוד",
       "followers": "עוקבים",
       "whats_new": "מה חדש"
+    },
+    "change": {
+      "apply": "אישור השינוי",
+      "dropped": "השינוי לא נשמר. העמוד נשאר כמו שהיה.",
+      "tools": {
+        "update_page_details": "עדכון תשלום ומשלוח בעמוד",
+        "set_availability": "עדכון זמינות העסק להזמנות",
+        "update_product": "עדכון מוצר",
+        "create_product": "הוספת מוצר חדש",
+        "update_business_profile": "עדכון פרטי העסק ופרטי הקשר",
+        "delete_product": "מחיקת מוצר",
+        "update_opening_hours": "עדכון שעות הפתיחה",
+        "create_event": "הוספת אירוע חדש",
+        "update_event": "עדכון אירוע",
+        "create_workshop": "הוספת סדנה חדשה",
+        "update_workshop": "עדכון סדנה",
+        "create_group_buy": "פתיחת קבוצת רכישה",
+        "set_group_buy_status": "ביטול קבוצת רכישה או סימונה כהושלמה",
+        "create_rescue_bag": "הוספת סל הפתעה חדש",
+        "cancel_rescue_bag": "ביטול סל הפתעה וההזמנות שבו",
+        "create_recipe": "הוספת מתכון חדש",
+        "update_recipe": "עדכון מתכון",
+        "delete_recipe": "מחיקת מתכון",
+        "reply_to_review": "תשובה לביקורת",
+        "update_order_settings": "עדכון הגדרות קבלת הזמנות",
+        "confirm_order": "אישור הזמנה של לקוח",
+        "decline_order": "דחיית הזמנה של לקוח",
+        "propose_order_change": "שליחת הצעת שינוי ללקוח",
+        "other": "שינוי בפרטי העמוד"
+      }
     },
     "done": {
       "fields": "הפרטים נשמרו בעמוד.",
@@ -11827,7 +12034,9 @@
       "title": "חיבור בלחיצה אחת",
       "cursor": "הוספה ל-<ui>Cursor</ui>",
       "vscode": "הוספה ל-<ui>VS Code</ui>",
-      "note": "העורך נפתח עם הכתובת של השרת, ומבקש לאשר לפני שהוא מוסיף אותו."
+      "note": "העורך נפתח עם הכתובת של השרת, ומבקש לאשר לפני שהוא מוסיף אותו.",
+      "open": "פתיחה ב-<ui>{name}</ui>",
+      "chat_note": "הכתובת מועתקת. במסך שנפתח לוחצים הוספה ומדביקים אותה."
     },
     "sections": {
       "about": {
@@ -11932,12 +12141,13 @@
     "label": "מראה",
     "light": "בהיר",
     "dark": "כהה",
-    "system": "אוטומטי"
+    "system": "לפי המכשיר"
   },
   "presence_check": {
     "eyebrow": "בדיקה חינמית לעסקי אוכל",
     "h1": "כמה קל ללקוחות למצוא אתכם ולהזמין מכם?",
-    "lead": "10 שאלות קצרות, בערך דקה. בלי הרשמה ובלי מייל. בסוף תקבלו ציון ותראו מה אפשר לשפר.",
+    "why": "היום לקוחות שואלים גם את ChatGPT ואת גוגל איפה לקנות אוכל. מה שכתוב עליכם ברשת קובע אם ימליצו עליכם.",
+    "lead": "12 שאלות קצרות, בערך דקה. בלי הרשמה ובלי מייל. בסוף תקבלו ציון ותראו מה אפשר לשפר.",
     "start": "להתחיל את הבדיקה",
     "progress": "שאלה {current} מתוך {total}",
     "back": "לשאלה הקודמת",
@@ -12018,6 +12228,15 @@
           "no": "לא"
         }
       },
+      "photos": {
+        "title": "בכרטיס של העסק במפות גוגל יש תמונות של מה שאתם מוכרים?",
+        "a": {
+          "many": "כן, הרבה",
+          "few": "כמה",
+          "none": "אין",
+          "no_profile": "אין לנו כרטיס במפות"
+        }
+      },
       "reviews": {
         "title": "לקוחות משאירים לכם ביקורות ברשת?",
         "a": {
@@ -12034,6 +12253,14 @@
           "never": "כמעט אף פעם",
           "none_yet": "עדיין אין לנו ביקורות"
         }
+      },
+      "mentions": {
+        "title": "כותבים עליכם במקומות אחרים, כמו כתבות, בלוגים או קבוצות אוכל?",
+        "a": {
+          "several": "כן, כמה פעמים",
+          "once_twice": "פעם או פעמיים",
+          "none": "לא שידוע לנו"
+        }
       }
     },
     "result": {
@@ -12042,7 +12269,7 @@
       "band": {
         "strong": "הנוכחות שלכם חזקה. נשארו כמה פרטים קטנים.",
         "partial": "יש בסיס טוב, אבל לקוחות עדיין מפספסים אתכם.",
-        "weak": "חסרים כמה דברים חשובים, ולקוחות שמחפשים עסק כמו שלכם עלולים לא למצוא אתכם."
+        "weak": "חסרים כמה דברים חשובים, ולקוחות עלולים לפספס אתכם."
       },
       "gaps_count": "{count, plural, =0 {לא מצאנו מה לשפר} one {מצאנו דבר אחד שכדאי לשפר} two {מצאנו שני דברים שכדאי לשפר} other {מצאנו # דברים שכדאי לשפר}}",
       "part": {
@@ -12079,8 +12306,10 @@
         "products": "לקוחות לא רואים מה אתם מוכרים ובכמה",
         "ordering": "אין דרך מסודרת להזמין מכם מראש",
         "hours": "לקוחות לא יודעים מתי ואיך מקבלים את ההזמנה",
+        "photos": "בלי תמונות קשה לדעת מה אתם מוכרים, ולקוחות עוברים לעסק אחר",
         "reviews": "אין מספיק ביקורות שיעזרו ללקוחות חדשים להחליט",
-        "replies": "ביקורות בלי תשובה נראות כאילו אף אחד לא מקשיב"
+        "replies": "ביקורות בלי תשובה נראות כאילו אף אחד לא מקשיב",
+        "mentions": "כשאין מספיק אזכורים שלכם מחוץ לאתר, הבינה המלאכותית פחות בטוחה להמליץ עליכם"
       },
       "fill": {
         "maps": "מיקום במפה של מהמקור, וכלי בלוח הבקרה שמחבר את העמוד לפרופיל שלכם בגוגל ובודק אותו",
@@ -12090,8 +12319,10 @@
         "products": "רשימת מוצרים עם מחירים ותמונות. אפשר להעלות צילום של התפריט ולקבל רשימה מוכנה לבדיקה ולפרסום",
         "orders": "לקוחות מזמינים בעמוד, אתם בוחרים אישור ידני או אוטומטי, והתשלום ישירות אליכם",
         "hours": "שעות פתיחה, ימי איסוף ואזורי משלוח, ובדיקה שמראה ללקוח אם אתם מגיעים אליו",
+        "photos": "תמונות של העסק בראש העמוד שלכם במהמקור, ותמונה לכל מוצר",
         "reviews": "ביקורות בעמוד, וקישור לבקשת ביקורת שאתם שולחים ללקוחות",
-        "replies": "אתם עונים לכל ביקורת בעמוד שלכם במהמקור, עם הצעת תשובה מוכנה שאפשר לערוך"
+        "replies": "אתם עונים לכל ביקורת בעמוד שלכם במהמקור, עם הצעת תשובה מוכנה שאפשר לערוך",
+        "mentions": "עמוד במהמקור הוא עוד מקום שמזכיר אתכם, עם קישור קצר לשתף בקבוצות"
       },
       "strengths_heading": "מה כבר עובד לכם",
       "works": {
@@ -12102,8 +12333,10 @@
         "products": "המוצרים והמחירים כתובים ברשת",
         "ordering": "אפשר להזמין מכם באתר",
         "hours": "השעות והמשלוחים כתובים במקום אחד",
+        "photos": "יש תמונות בכרטיס שלכם בגוגל",
         "reviews": "יש לכם הרבה ביקורות",
-        "replies": "אתם עונים לביקורות"
+        "replies": "אתם עונים לביקורות",
+        "mentions": "כותבים עליכם גם במקומות אחרים"
       },
       "no_gaps": "הנוכחות שלכם מלאה. עמוד במהמקור הוא עוד מקום שבו מי שמחפש אוכל מקומי יכול למצוא אתכם.",
       "cta_heading": "כל מה שחסר מוכן אצלנו, בחינם",
@@ -12208,9 +12441,9 @@
     "qty": "כמה מנות",
     "qty_more": "עוד מנה",
     "qty_less": "מנה אחת פחות",
-    "add": "הוספה להזמנה · {price} ₪",
+    "add": "הוספה להזמנה · {price} ₪",
     "added": "{count, plural, one {נוספה להזמנה: {name}} two {נוספו 2 להזמנה: {name}} other {נוספו # להזמנה: {name}}}",
-    "cart_full": "ההזמנה מלאה. אפשר להסיר פריט ולנסות שוב.",
+    "cart_full": "אפשר להזמין עד {max} מוצרים שונים בהזמנה אחת. כדי להוסיף את המנה, הסירו מוצר אחר מההזמנה.",
     "line_full": "הגעתם לכמות המרבית של המנה הזאת בהזמנה."
   },
   "place_features": {
@@ -12241,5 +12474,109 @@
     "kept_note": "העגלות נשמרות בדפדפן הזה 7 ימים, ואחר כך נמחקות.",
     "empty_title": "אין כאן עגלות",
     "empty_body": "כשמוסיפים מוצר בעמוד של בית עסק שמקבל הזמנות באתר, העגלה נשמרת כאן."
+  },
+  "join_types": {
+    "shared": {
+      "points_heading": "מה תקבלו בעמוד",
+      "faq_heading": "שאלות לפני שמצטרפים",
+      "more_link": "עוד על ההצטרפות",
+      "by_type_heading": "עמוד לכל סוג עסק"
+    },
+    "cakes": {
+      "nav_label": "עוגות וקינוחים בהזמנה",
+      "h1": "עמוד הזמנות לעוגות ולקינוחים",
+      "intro": "מוצרים עם מחירים ותמונות, טופס הזמנה עם תאריך איסוף, והזדמנות להגיע ללקוחות מהאזור שמחפשים עוגה לאירוע.",
+      "p1_title": "הזמנה מראש, לפי הלו״ז שלכם",
+      "p1_body": "אתם קובעים כמה ימים מראש צריך להזמין ובאילו ימים ושעות אוספים. כל הזמנה מגיעה אליכם לאזור האישי באתר, ואתם מאשרים או מציעים שינוי.",
+      "p2_title": "גדלים, טעמים ואלרגנים",
+      "p2_body": "לכל עוגה כתוב מה יש בה ולמי היא לא מתאימה, ולכל גודל מחיר משלו.",
+      "p3_title": "מקדמה לפני שמתחילים",
+      "p3_body": "בהזמנה גדולה אפשר לבקש חלק מהסכום מראש, והתשלום מגיע ישירות אליכם.",
+      "q1_q": "מה עם עוגה בעיצוב אישי, שאין לה מחיר קבוע?",
+      "q1_a": "ליד כל מוצר יש כפתור «שאלו על המוצר», שפותח שיחה איתכם בערוץ שבחרתם (למשל וואטסאפ), ובשיחה הזאת סוגרים פרטים ומחיר.",
+      "q2_q": "מה קורה כשהיומן מלא?",
+      "q2_a": "אפשר לסגור את ההזמנות לתקופה ולכתוב מתי חוזרים, והעמוד ממשיך להופיע באתר.",
+      "list_heading": "בתי עסק לעוגות ולקינוחים שכבר במהמקור"
+    },
+    "bakery": {
+      "nav_label": "מאפיות",
+      "h1": "עמוד לבית מאפה",
+      "intro": "מה יש למכירה, שעות פתיחה, הזמנות מראש לשישי, והזדמנות להגיע ללקוחות מהאזור שמחפשים לחם טרי.",
+      "p1_title": "הזמנות מראש לסוף השבוע",
+      "p1_body": "לקוחות מזמינים מהעמוד ובוחרים מועד איסוף. לכל יום אתם מקבלים דף הכנה: מה לאפות ומי אוסף.",
+      "p2_title": "לקוחות קבועים, הזמנה קבועה",
+      "p2_body": "לקוח שלוקח חלה כל שישי יכול לקבוע הזמנה קבועה, והיא חוזרת כל שבוע.",
+      "p3_title": "שעות, חגים וחופשות",
+      "p3_body": "לפני חג אתם מעדכנים מתי פתוח, ולפני חופשה אתם מסמנים «סגור» וההודעה מופיעה בעמוד.",
+      "q1_q": "אפשר להציג כמה סניפים או דוכן בשוק?",
+      "q1_a": "כן. כל סניף, נקודת איסוף או דוכן מופיעים בעמוד אחד, ולכל אחד הכתובת והשעות שלו.",
+      "q2_q": "מה אם הלחם נגמר באמצע היום?",
+      "q2_a": "מסמנים שהמוצר אזל, ולקוחות יכולים לבקש עדכון כשהוא חוזר.",
+      "list_heading": "מאפיות ובתי מאפה שכבר במהמקור"
+    },
+    "farm": {
+      "nav_label": "משקים וחוות",
+      "h1": "עמוד לחווה ולמשק",
+      "intro": "מה יש למכירה, איפה ומתי אוספים, אזורי משלוח, והזדמנות להגיע ללקוחות מהאזור שמחפשים תוצרת ישר מהשדה.",
+      "p1_title": "אזורי משלוח ונקודות איסוף",
+      "p1_body": "לכל אזור מינימום הזמנה, עלות ויום משלוח, ולקוחות בודקים בעמוד אם אתם מגיעים אליהם.",
+      "p2_title": "ארגז כל שבוע",
+      "p2_body": "אתם מוכרים ארגז תוצרת שבועי, לקוחות מזמינים אותו מהעמוד, ומי שרוצה קובע הזמנה קבועה שחוזרת מעצמה.",
+      "p3_title": "הזמנה משותפת ליישוב",
+      "p3_body": "כמה לקוחות מזמינים יחד, ואתם קובעים מינימום משתתפים ותאריך. ההזמנה יוצאת לדרך רק אם מגיעים למינימום.",
+      "q1_q": "אפשר להזמין אנשים למשק?",
+      "q1_a": "כן. אפשר לפרסם סדנאות, אירועים וחוויות במשק, עם הרשמה באתר.",
+      "q2_q": "התוצרת שלנו נמכרת גם בחנויות. אפשר לציין את זה?",
+      "q2_a": "כן. בעמוד אפשר לרשום את שמות החנויות שמוכרות את המוצרים שלכם.",
+      "list_heading": "משקים וחוות שכבר במהמקור"
+    },
+    "dairy_eggs": {
+      "nav_label": "מחלבות וביצים",
+      "h1": "עמוד למחלבה ולמשק ביצים",
+      "intro": "מוצרים עם מחירים, מתי ואיפה אוספים, והזדמנות להגיע ללקוחות מהאזור שמחפשים גבינות וביצים טריות.",
+      "p1_title": "מחיר לפי משקל או ליחידה",
+      "p1_body": "גבינה לפי ק״ג, ביצים לתבנית, יוגורט לצנצנת: לכל מוצר המחיר ביחידה שמתאימה לו.",
+      "p2_title": "לקוחות שחוזרים כל שבוע",
+      "p2_body": "מי שלוקח ביצים וגבינות כל שבוע קובע הזמנה קבועה, והיא חוזרת בלי שיצטרך לשלוח הודעה.",
+      "p3_title": "ימי חלוקה לפי אזור",
+      "p3_body": "לכל אזור יום חלוקה, מינימום ועלות, ולקוחות רואים בעמוד אם אתם מגיעים אליהם.",
+      "q1_q": "איך לקוחות יודעים שהעסק נבדק?",
+      "q1_a": "אתם שולחים את רישיון העסק, ואנחנו בודקים אותו. אחרי הבדיקה העמוד מקבל תג «מאומת». אם יש תעודת כשרות ובדקנו אותה, מופיע גם תג כשרות.",
+      "q2_q": "מה אם נגמרו הביצים השבוע?",
+      "q2_a": "מסמנים שהמוצר אזל, ובעמוד מופיע כפתור «לעדכן אותי כשיחזור».",
+      "list_heading": "מחלבות ומשקי ביצים שכבר במהמקור"
+    },
+    "pantry": {
+      "nav_label": "דבש, שמן ומוצרי מדף",
+      "h1": "עמוד לדבש, לשמן זית ולמוצרי מדף",
+      "intro": "אם אתם מכינים דבש, שמן זית, תבלינים, כבושים, שוקולד, משקאות או קפה: כל המוצרים עם מחיר, והזדמנות להגיע ללקוחות שמחפשים מתנה או מוצר מקומי.",
+      "p1_title": "מחיר לכל גודל",
+      "p1_body": "צנצנת קטנה וצנצנת גדולה, בקבוק חצי ליטר ובקבוק ליטר: כל אחד מופיע עם המחיר שלו.",
+      "p2_title": "איפה עוד אפשר לקנות",
+      "p2_body": "רשמו בעמוד את החנויות שמחזיקות את המוצרים שלכם, וכך לקוחות יידעו איפה עוד אפשר למצוא אתכם.",
+      "p3_title": "הזמנה משותפת לפני החגים",
+      "p3_body": "לפני ראש השנה או פסח כמה לקוחות מזמינים יחד, ואתם קובעים מינימום משתתפים ותאריך.",
+      "q1_q": "אפשר להכניס הרבה מוצרים בבת אחת?",
+      "q1_a": "כן. אפשר להעלות מוצרים מגיליון, או לצלם את המחירון ואנחנו נקרא אותו בשבילכם.",
+      "q2_q": "אפשר לבקש מהלקוחות לשלם מראש?",
+      "q2_a": "כן. אפשר לבקש תשלום מראש או מקדמה, והכסף עובר ישירות אליכם.",
+      "list_heading": "בתי עסק למוצרי מדף שכבר במהמקור"
+    },
+    "cooked": {
+      "nav_label": "אוכל מבושל בהזמנה",
+      "h1": "עמוד לאוכל מבושל בהזמנה",
+      "intro": "תפריט עם מחירים, ימים ושעות לאיסוף, אזורי משלוח, והזדמנות להגיע ללקוחות מהאזור שמחפשים ארוחה לשישי או לאירוע.",
+      "p1_title": "תאריך אחרון להזמנה",
+      "p1_body": "אתם קובעים עד מתי מזמינים, ולקוחות רואים בעמוד מה אפשר להזמין ומתי.",
+      "p2_title": "דף הכנה לכל יום",
+      "p2_body": "מה להכין, מה לארוז ומי אוסף בכל נקודת איסוף, מסודר לפי תאריך, אצלכם באזור האישי.",
+      "p3_title": "רכיבים ואלרגנים לכל מנה",
+      "p3_body": "אתם רושמים מה יש בכל מנה, ולקוחות רואים את זה בתפריט ולא צריכים לשאול בהודעה.",
+      "q1_q": "אפשר לקבל הזמנה לאירוע?",
+      "q1_a": "כן. הכפתור «שאלו על המוצר» ליד כל מנה פותח שיחה איתכם, ובה סוגרים כמויות ותאריך.",
+      "q2_q": "מה אם התפריט משתנה כל שבוע?",
+      "q2_a": "מעדכנים את המנות באזור האישי, ואפשר גם לצלם את התפריט, ואנחנו נקרא אותו בשבילכם במקום שתקלידו.",
+      "list_heading": "בתי עסק לאוכל מבושל בהזמנה שכבר במהמקור"
+    }
   }
 }

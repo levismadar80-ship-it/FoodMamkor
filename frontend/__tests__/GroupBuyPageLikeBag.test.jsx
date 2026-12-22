@@ -50,7 +50,11 @@ vi.mock("@/lib/group-buy-pickup", async (importOriginal) => ({
 }));
 const downloadIcs = vi.fn();
 vi.mock("@/lib/event-ics", () => ({ downloadIcs: (...a) => downloadIcs(...a) }));
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({}),
+  useUserCityInRender: () => null,
+}));
 
 const GB = {
   id: "gb-1",

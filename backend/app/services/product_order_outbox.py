@@ -37,7 +37,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from types import ModuleType
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -426,9 +426,9 @@ def _owe_closed(db: Session, order: ProductOrder, now: datetime) -> None:
 
 
 def wa_param(text: str) -> str:
-    """One line, no tabs, bounded: what Meta accepts as a parameter."""
-    flat = re.sub(r"\s+", " ", text.replace("\r", "")).strip()
-    return flat[:_WA_PARAM_MAX_LEN]
+    """One line, no tabs, bounded: what Meta accepts as a parameter.
+    MEH-4443: the owner is `whatsapp_templates.flatten_wa_param`."""
+    return wt.flatten_wa_param(text, _WA_PARAM_MAX_LEN)
 
 
 def pickup_place(db: Session, order: ProductOrder) -> str | None:
@@ -469,7 +469,7 @@ def address_line_for(order: ProductOrder, place: str | None) -> str:
 
 
 def _local(at: datetime) -> datetime:
-    return at.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
+    return as_utc(at).astimezone(ISRAEL_TZ)
 
 
 def _day(at: object) -> str:

@@ -99,13 +99,14 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
 // first frame, so a gate it answered «no» never adds a row; holding a row for
 // it left an empty band of up to three rows under «גלו» on every page. Only a
 // gate the server shows or could not answer (null) keeps its row. Index =
-// such gates: 3 + n rows × 24px + gaps of 8px (5.5rem when n is 0, no hold).
+// such gates: 3 + n rows × 32px (design sweep 21/12, finding 14: each link is a
+// 32px row on desktop now, no gap between rows; was 24px rows + 8px gaps).
 const DISCOVER_RESERVE_BY_OPEN_GATES = Object.freeze([
   "",
-  "md:min-h-[7.5rem]",
-  "md:min-h-[9.5rem]",
-  "md:min-h-[11.5rem]",
-  "md:min-h-[13.5rem]",
+  "md:min-h-[8rem]",
+  "md:min-h-[10rem]",
+  "md:min-h-[12rem]",
+  "md:min-h-[14rem]",
 ]);
 
 /**
@@ -311,9 +312,10 @@ export default function Footer({ year }) {
                 "@meha_makor" text with the other three as bare icons below — two
                 styles for one job (Sapir circled it, 27/10). No visible text, so
                 the sr-only label IS the accessible name and the MEH-2308 2.5.3
-                mismatch cannot arise. 44×44 tap targets (MEH-2311); -ms-3 pulls
-                the first glyph back in line with the tagline's start edge. */}
-            <ul className="-ms-3 flex flex-wrap items-center">
+                mismatch cannot arise. 44×44 tap targets (MEH-2311). Use the pixel-sized touch token
+                so text scaling does not double icon-only links, and keep the
+                optical offset on desktop where the footer has room. */}
+            <ul className="flex flex-wrap items-center md:-ms-[12px]">
               {FOOTER_PROFILES.map(({ network, url: href }) => {
                 const Icon = SOCIAL_ICONS[network];
                 const label = `nav.footer.${network}_aria`;
@@ -322,7 +324,7 @@ export default function Footer({ year }) {
                     <ExternalLink
                       href={href}
                       newTab
-                      className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
+                      className="inline-flex size-touch items-center justify-center text-green-100 hover:text-white transition"
                     >
                       <Icon size={20} aria-hidden="true" />
                       <span className="sr-only">{t(label)}</span>
@@ -389,7 +391,7 @@ export default function Footer({ year }) {
                     id={group.id}
                     className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? reserve : ""}`}
                   >
-                    <ul className="flex flex-col gap-3 pb-4 md:gap-2 md:pb-0">
+                    <ul className="flex flex-col pb-4 md:pb-0">
                       {group.links.map((link) => (
                         <li key={link.href + link.label}>
                           {/* MEH-1103: inline fontSize → utility class (13px unchanged)
@@ -397,7 +399,7 @@ export default function Footer({ year }) {
                           <Link prefetch={false}
                             href={link.href}
                             {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
-                            className="text-sm text-green-100 hover:text-white transition"
+                            className="flex w-fit min-h-touch items-center text-sm text-green-100 hover:text-white transition md:min-h-8"
                           >
                             {link.label}
                           </Link>

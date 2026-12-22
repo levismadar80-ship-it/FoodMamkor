@@ -640,9 +640,9 @@ def _run_semantic_refresh_job() -> None:
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("group-buy-expiry-daily", cron_monitor_config(GROUP_BUY_EXPIRY_CRON))
 def _run_group_buy_expiry_job() -> None:
-    """MEH-3287: close open group buys whose deadline passed below their
-    minimum, and mail the participants; MEH-4416: freeze the final price of
-    funded groups with price tiers, and mail it. Same shape as the purge job above:
+    """MEH-3287: close open group buys whose deadline passed below their minimum, and
+    mail the participants; MEH-4416: freeze the final price of funded groups with price
+    tiers, and mail it; MEH-4406: end «בחירת העורכות» marks older than a year. Same shape:
     fresh session, own Sentry tag, exception swallowed so the scheduler thread
     never dies. A crashed run costs nothing: the next one selects the same
     rows again (the status change is the only stamp).
@@ -652,6 +652,7 @@ def _run_group_buy_expiry_job() -> None:
         expire_unfunded_group_buys,
         freeze_tier_prices,
     )
+    from app.services.editor_pick_expiry import run_editor_pick_expiry
 
     db = SessionLocal()
     try:
@@ -666,6 +667,7 @@ def _run_group_buy_expiry_job() -> None:
         capture_background_exception(exc, task="group_buy_expiry")
         log.error("[GROUP-BUY-EXPIRY] daily run crashed", exc_info=True)
     finally:
+        run_editor_pick_expiry(db)  # MEH-4406: same daily run; swallows its errors
         db.close()
 
 
@@ -1316,12 +1318,21 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     product_order_repeat_job.register_order_repeats(followup_scheduler)
     # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
     # an admin approved; with none approved the run is a no-op.
-    from app.services import holiday_campaigns_job
+    # MEH-4406: licence and kashrut expiry email, 09:00 Israel daily.
+    # Refs MEH-4069: one reminder email about a cart left at a business,
+    # hourly 09-20 Israel, only to buyers who asked for it.
+    # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
+    # (One import for the four, to stay under ruff's 50-statement cap.)
+    from app.services import (
+        cart_reminder_job,
+        cloudinary_usage_alert,
+        document_expiry_email,
+        holiday_campaigns_job,
+    )
 
     holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
-    # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
-    from app.services import cloudinary_usage_alert
-
+    document_expiry_email.register_document_expiry(followup_scheduler)
+    cart_reminder_job.register_cart_reminders(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
     # MEH-4399: weekly delete of sample-page request photos past 60 days.
     from app.services import request_photo_purge
@@ -1415,6 +1426,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     from app.services import page_revalidate
 
     page_revalidate.install()
+    page_revalidate.report_missing_secret()
 
     # MEH-1319: single-replica invariant guard. Log-only (never crashes) —
     # Railway's worker/replica count is Sapir-domain. Logged among the boot

@@ -73,7 +73,33 @@ export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "catego
  */
 export const ROUTE_NAMESPACES = {
   "(whats-on)": ["common", "cuisine", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "product_price"],
-  "/": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
+  "/": [
+    "badges",
+    "common",
+    "cuisine",
+    "events",
+    "experiences",
+    "favorites",
+    "filter_axes",
+    "filters",
+    "group_buys",
+    "holidays",
+    "home",
+    "kashrut",
+    "map",
+    "map_category_chips",
+    "opening_hours",
+    "order_again",
+    "order_status",
+    "process",
+    "product_price",
+    "recipes",
+    "recommend",
+    "rescue",
+    "reviews",
+    "stories",
+    "trust",
+  ],
   "[slug]": [
     "badges",
     "common",
@@ -144,7 +170,33 @@ export const ROUTE_NAMESPACES = {
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
   "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
-  "dev/viewport-home": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
+  "dev/viewport-home": [
+    "badges",
+    "common",
+    "cuisine",
+    "events",
+    "experiences",
+    "favorites",
+    "filter_axes",
+    "filters",
+    "group_buys",
+    "holidays",
+    "home",
+    "kashrut",
+    "map",
+    "map_category_chips",
+    "opening_hours",
+    "order_again",
+    "order_status",
+    "process",
+    "product_price",
+    "recipes",
+    "recommend",
+    "rescue",
+    "reviews",
+    "stories",
+    "trust",
+  ],
   "draft-preview/[token]": [
     "badges",
     "common",
@@ -193,6 +245,8 @@ export const ROUTE_NAMESPACES = {
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "presence_check"],
+  // MEH-4619: /join/for/<type>, one page per kind of food business.
+  "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "common", "cuisine", "favorites", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "rescue"], // MEH-4622: favorites + phone_verify for the picked card's heart
@@ -200,7 +254,7 @@ export const ROUTE_NAMESPACES = {
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
-  "order/[id]": ["common", "events", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "prepay", "product_weekdays"],
+  "order/[id]": ["common", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "rescue"],
   "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price"],
   "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [
@@ -257,6 +311,7 @@ export const ROUTE_NAMESPACES = {
   "settings": ["auth", "common", "forms", "settings"],
   "staff-invite": ["staff_invite"],
   "stories/[slug]": ["badges", "common", "cuisine", "filter_axes", "google_profile", "group_buys", "kashrut", "map", "opening_hours", "rescue", "settings", "stories", "trust", "whats_this"],
+  "unsubscribe/cart-reminders": ["cart_reminder_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/order-copies": ["order_copies_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
   "unsubscribe/owner": ["owner_email_unsubscribe", "weekly_summary_unsubscribe"],
@@ -302,7 +357,8 @@ export const ROUTE_NAMESPACES = {
   // MEH-4519: the sign-in and /join pages read all of `auth` / `join`, which
   // the root ships only in part (CORE_SUBTREES).
   "forgot-password": ["auth"],
-  "join": ["join"],
+  // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`; JoinTypeLinks reads `join_types`.
+  "join": ["join", "cart", "join_types", "price_unit", "product_variants"],
   "login": ["auth"],
   "verify-email": ["auth"],
 };

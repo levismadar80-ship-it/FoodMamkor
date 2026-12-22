@@ -111,6 +111,34 @@ describe("/cart", () => {
     expect(await screen.findByText(he.cart.empty_title)).toBeTruthy();
   });
 
+  it.each([
+    ["stepper", "setItem", "order-plus", ["2"], false],
+    ["clear", "removeItem", "cart-clear", [], true],
+    ["last line", "removeItem", "order-minus", [], true],
+  ])("reports storage failure for %s without lying about the cart", async (_case, method, button, expectedQuantities, expectEmpty) => {
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    const card = await screen.findByTestId("cart-business");
+    const control = await within(card).findByTestId(button);
+    const fault = vi.spyOn(Storage.prototype, method)
+      .mockImplementationOnce(() => { throw new DOMException("Test storage rejected", "SecurityError"); });
+    try {
+      fireEvent.click(control);
+      expect(fault).toHaveBeenCalledOnce();
+      expect(listSavedCarts()[0].picks).toEqual({ [BREAD]: 1 });
+      expect(within(card).getByRole("status")).toHaveTextContent(he.error.generic);
+      fireEvent.click(control);
+      expect(listSavedCarts().map(({ picks }) => picks)).toEqual(button === "order-plus" ? [{ [BREAD]: 2 }] : []);
+      await waitFor(() => expect(screen.queryByText(he.error.generic)).toBeNull());
+      await waitFor(() => {
+        expect(screen.queryAllByTestId("order-qty").map((quantity) => quantity.textContent)).toEqual(expectedQuantities);
+        expect(Boolean(screen.queryByText(he.cart.empty_title))).toBe(expectEmpty);
+      });
+    } finally {
+      fault.mockRestore();
+    }
+  });
+
   it("shares the daily product cap across siblings in the cart stepper", async () => {
     const small = uuidFor("small");
     const large = uuidFor("large");

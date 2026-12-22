@@ -37,6 +37,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 def build() -> dict[str, object]:
     from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
     from app.models import (
+        producer_posts,
         product_order_notes,
         product_order_payments,
         product_orders,
@@ -60,6 +61,7 @@ def build() -> dict[str, object]:
     )
     from app.schemas import schemas
     from app.services import (
+        category_slug,
         delivery_validation,
         password_policy,
         product_order_create,
@@ -80,12 +82,20 @@ def build() -> dict[str, object]:
         "farmer_declaration_categories": list(constants.FARMER_DECLARATION_CATEGORIES),
         "max_gallery_images": limits.MAX_GALLERY_IMAGES,
         "business_description_max": limits.BUSINESS_DESCRIPTION_MAX,
+        "owner_bio_max": limits.OWNER_BIO_MAX,
+        # The owner's offer headline and «עדכונים» posts (MEH-4443: the
+        # last caps the dashboard kept as its own named copies).
+        "offer_headline_max": catalog.MAX_OFFER_HEADLINE,
+        "post_max_chars": producer_posts.POST_MAX_CHARS,
+        "max_live_posts": limits.MAX_LIVE_POSTS,
         "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),
         # MEH-4478: the place features a location can declare, in display order.
         "place_features": list(constants.PLACE_FEATURES),
+        # Business categories: [slug, department group], in display order (MEH-3531).
+        "category_taxonomy": [list(p) for p in category_slug.CATEGORY_GROUPS.items()],
         # Event / experience categories: [wire value, label key], in form order.
         "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
         "experience_categories": [
@@ -251,6 +261,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "producer_license_number",
             "secondary_phone_label",
             "price_range",
+            "recommended_note",
         ),
         "ProducerAdminCreate": ("producer_license_number", "secondary_phone_label"),
     },
@@ -291,6 +302,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "ReviewCreateNested": ("body",),
     },
     "app.schemas.product_variants": {"ProductVariantIn": ("name",)},
+    "app.schemas.product_orders": {"ProducerOrderSettingsIn": ("business_id_number",)},
     "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
     "app.schemas.rescue": {
         "RescueOfferCreate": ("item_name", "item_description"),
