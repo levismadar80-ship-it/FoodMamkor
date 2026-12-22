@@ -598,8 +598,7 @@ class Producer(ProducerNotificationColumns, Base):
     )
     # Delivery scope — mutually exclusive: nationwide flag XOR city list.
     delivery_nationwide = Column(Boolean, nullable=False, default=False)
-    # MEH-903: the old city list; delivery_areas is the store. Deferred for the
-    # same reason as is_available_today above, until its drop.
+    # MEH-903: the old list (store: delivery_areas); deferred as above, until its drop.
     delivery_cities: Mapped[list[str]] = deferred(
         Column(ARRAY(Text), nullable=False, default=[])
     )
