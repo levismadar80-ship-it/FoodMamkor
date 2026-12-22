@@ -135,6 +135,7 @@ duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי — מקסימום 4MB
+duplicate	2	הקלידו שם עיר…
 duplicate	2	הקריטריונים שלנו
 duplicate	2	הרשמה למהמקור
 duplicate	2	השדה שמשנה הכל בפרופיל — איך לכתוב אותו פעם אחת, נכון, ובלי שייקרא כמו פרסומת.
@@ -417,7 +418,6 @@ duplicate	3	הצגת פחות
 duplicate	3	הצהרת נגישות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
-duplicate	3	הקלידו שם עיר…
 duplicate	3	חובה
 duplicate	3	חפשו עיר…
 duplicate	3	חקלאות
