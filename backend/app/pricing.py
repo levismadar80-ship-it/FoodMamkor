@@ -114,7 +114,9 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "terms11-monthly-summary-and-dispute",
     # §11 «early»: a launch-period joiner pays the subscriber's rates for
     # launch_joiner_months. services/billing_statement.py computes it; nothing
-    # stores who gets it or charges by it yet.
+    # stores who gets it or charges by it yet. Also promised: notice_days of
+    # notice before those months end. The last month is known only once it was
+    # charged, so the reduced rate has to go on until that notice has run out.
     "terms11-launch-joiner-reduced-rate",
     # §11 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
@@ -127,7 +129,9 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "terms11-unpaid-reminder",
     # §11 «change»: a new price list takes effect price_change_notice_days
     # after written notice to the businesses. Editing version 1 is blocked by
-    # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built.
+    # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built,
+    # and neither is showing the coming list on the price page, which §11 also
+    # promises: the page shows only the list in force.
     "terms11-price-change-notice",
     # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
     # No subscription records its purchase price.

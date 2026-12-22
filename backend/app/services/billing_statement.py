@@ -100,7 +100,9 @@ class Account:
     billed_from: date | None = None
     # The first day after the launch period. None = the launch still runs.
     launch_over_from: date | None = None
-    # Months already charged at the launch joiner's rates.
+    # Months charged at the launch joiner's rates BEFORE the month being
+    # calculated. Recalculating an old month (a dispute) needs the count as it
+    # was then, not today's.
     joiner_months_used: int = 0
     subscriptions: Sequence[Subscription] = ()
 
@@ -152,6 +154,9 @@ def _refuse_double_payment(account: Account, month: Month) -> None:
     for sub in subs:
         if account.billed_from is None or sub.starts_on < account.billed_from:
             raise ValueError("a subscription starts before the business is billed")
+    # A yearly plan cancelled on its first day covers no day (its fee was paid
+    # and cancel_yearly() refunds it), so it cannot overlap anything.
+    subs = [s for s in subs if s.end() != s.starts_on]
     for earlier, later in zip(subs, subs[1:]):
         end = earlier.end()
         if end is None or later.starts_on < end:
@@ -220,7 +225,10 @@ def monthly_statement(
 
 def monthly_end_after_cancel(starts_on: date, cancelled_on: date) -> date:
     """The `ends_before` of a monthly plan cancelled on a day: it runs to the
-    end of the period already paid for."""
+    end of the period already paid for. Cancelled before its first day, nothing
+    was paid, so it never starts."""
+    if cancelled_on < starts_on:
+        return starts_on
     periods = 1
     while add_months(starts_on, periods) <= cancelled_on:
         periods += 1
