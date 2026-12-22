@@ -130,6 +130,8 @@ def test_an_order_of_a_deleted_account_stays_closed(client, db, flag_on):
     shop = Shop(db)
     buyer = make_user(db, email="left@example.com")
     order = _marked(client, db, shop, user_id=buyer.id, pickup_code="4321")
+    # The API marked it in its own session; without this the test's copy is still «confirmed».
+    db.expire_all()
     release_buyer_orders(db, buyer.id)
     db.commit()
     assert _undo(client, shop, order).status_code == 409
