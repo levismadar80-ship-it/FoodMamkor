@@ -468,6 +468,7 @@ export const serviceTag = (shell: Locator, key: "pickup_points" | "has_delivery"
   shell.getByTestId("map-active-filter-tag").filter({ hasText: AXES[key].label });
 export async function expectServiceOn(shell: Locator, info: TestInfo, key: "pickup_points" | "has_delivery", on = true) {
   if (isDesktop(info)) {
+    await expect(shell.getByTestId("map-bar-location")).toBeVisible();
     const how = shell.getByTestId("map-bar-location").getByTestId("home-entry-fulfillment-summary");
     const words = { pickup_points: he.home.location.fulfillment_pickup, has_delivery: he.home.location.fulfillment_delivery };
     if (on) await expect(how).toHaveText(words[key]);
