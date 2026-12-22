@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 vi.mock("@/components/ui/BackLink", () => ({
-  default: ({ href, label }) => <a data-testid="back" href={href}>{label}</a>,
+  default: ({ href, label }) => <span data-testid="back" data-href={href}>{label}</span>,
 }));
 
 import DashboardPage, { TEMPLATE_WIDTH } from "@/components/ui/DashboardPage";
@@ -41,17 +41,17 @@ describe("DashboardPage (MEH-4480)", () => {
         back={{ href: "/producer/dashboard/tools", label: "חזרה לכלים" }}
         title="אירועים"
         description="שורת הסבר"
-        action={<button type="button">חדש</button>}
+        action={<span data-testid="action">חדש</span>}
         headerTestId="hdr"
       >
         <p data-testid="body">גוף</p>
       </DashboardPage>,
     );
-    expect(screen.getByTestId("back").getAttribute("href")).toBe("/producer/dashboard/tools");
+    expect(screen.getByTestId("back").getAttribute("data-href")).toBe("/producer/dashboard/tools");
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
     expect(h1s[0]).toHaveTextContent("אירועים");
-    expect(screen.getByRole("button", { name: "חדש" })).toBeTruthy();
+    expect(screen.getByTestId("action")).toHaveTextContent("חדש");
     expect(screen.getByText("שורת הסבר")).toBeTruthy();
     const header = screen.getByTestId("hdr");
     expect(header.tagName).toBe("HEADER");
