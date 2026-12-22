@@ -43,7 +43,8 @@ THE RULES
      invalid_value, which put those in `ctx`. Quoting a label is allowed there,
      because E5 checks it.
   E5 live-label — a «label» quoted by an error (he/en.json LABEL_TABLES, a
-     Hebrew ValueError, a fallback `message`) is the text of some he.json /
+     Hebrew ValueError, a fallback `message`, a `*_MESSAGE` / `*_DETAIL` /
+     `*_ERROR` constant) is the text of some he.json /
      en.json key outside those tables. A renamed label turns this red instead
      of leaving the error pointing at a button that is gone. Labels of other
      products (Google Sheets, Excel) are in EXTERNAL_LABELS.
@@ -93,6 +94,8 @@ EXTERNAL_LABELS = {
     "Anyone with the link", "Save As", "name", "price", "unit", "in stock", "sku",
 }
 LABEL = re.compile(r"«([^»{}]+)»")
+TEMPLATE_FIELD = re.compile(r"\{\w+\}")  # str.format fills it
+CONSTANT_NAME = re.compile(r"^[A-Z][A-Z0-9_]*_(MESSAGE|DETAIL|ERROR)$")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 ICU_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|[0-9]+")
 ICU_BRANCHING = {"plural", "select", "selectordinal"}
@@ -325,16 +328,39 @@ def leaks(text: str, node: ast.AST) -> list[str]:
     return found
 
 
-def validator_sentences(source: str) -> list[tuple[int, ast.AST, str]]:
-    """Every Hebrew `ValueError(...)` as (line, node, text)."""
+def error_constants(source: str) -> dict[str, ast.AST]:
+    """Module-level `*_MESSAGE` / `*_DETAIL` / `*_ERROR` constants with Hebrew in
+    them: error copy a second module imports, which no call in this file shows."""
+    return {
+        name: node
+        for name, node in _module_constants(ast.parse(source)).items()
+        if CONSTANT_NAME.search(name) and any(HEBREW.search(t) for t in _strings_in(node))
+    }
+
+
+def _strings_in(node: ast.AST) -> list[str]:
+    return [
+        n.value for n in ast.walk(node)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str)
+    ]
+
+
+def validator_sentences(
+    source: str, imported: dict[str, ast.AST] | None = None
+) -> list[tuple[int, ast.AST, str]]:
+    """Every Hebrew `ValueError(...)` as (line, node, text). `imported` holds
+    the error constants of the other modules, by name."""
     tree = ast.parse(source)
-    consts = _module_constants(tree)
+    consts = {**(imported or {}), **_module_constants(tree)}
     out = []
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Call) and node.args
                 and getattr(node.func, "id", "") == "ValueError"):
             continue
         arg = node.args[0]
+        if (isinstance(arg, ast.Call) and isinstance(arg.func, ast.Attribute)
+                and arg.func.attr == "format"):
+            arg = arg.func.value  # MSG.format(...): read MSG
         if isinstance(arg, ast.Name) and arg.id in consts:
             arg = consts[arg.id]
         text = _text(arg)
@@ -352,7 +378,8 @@ def validator_sentences(source: str) -> list[tuple[int, ast.AST, str]]:
 def validator_leaks(text: str, node: ast.AST) -> list[str]:
     """E4: E1 (b) and (c) for a validator's sentence."""
     found = []
-    words = [w for w in ASCII_WORD.findall(LINK.sub("", text)) if w not in VALIDATOR_WORDS]
+    words = [w for w in ASCII_WORD.findall(TEMPLATE_FIELD.sub("", LINK.sub("", text)))
+             if w not in VALIDATOR_WORDS]
     if words:
         found.append(f"English/internal word {words[0]!r} in a validator's sentence")
     joined = any(
@@ -411,7 +438,16 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
     he_dead, he_live = dead_labels(he_all)
     for name, dead in ((HE_JSON, he_dead), (EN_JSON, dead_labels(en_all)[0])):
         fails.extend(f"{name}:1: E5 {key} quotes «{label}», which {gone}" for key, label in dead)
-    for path in sorted((root / BACKEND).rglob("*.py")):
+    paths = sorted((root / BACKEND).rglob("*.py"))
+    imported: dict[str, ast.AST] = {}
+    for path in paths:
+        rel = path.relative_to(root).as_posix()
+        for name, node in error_constants(path.read_text()).items():
+            imported.setdefault(name, node)
+            fails.extend(f"{rel}:{node.lineno}: E5 {name} quotes «{label}», which {gone}"
+                         for text in _strings_in(node)
+                         for label in LABEL.findall(text) if label not in he_live)
+    for path in paths:
         rel = path.relative_to(root).as_posix()
         source = path.read_text()
         raw, coded = scan(source)
@@ -422,7 +458,7 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
                 continue
             for why in leaks(text, node):
                 fails.append(f"{rel}:{line}: E1 {why}")
-        for line, node, text in validator_sentences(source):
+        for line, node, text in validator_sentences(source, imported):
             if not _suppressed(source, line):
                 fails.extend(f"{rel}:{line}: E4 {why}" for why in validator_leaks(text, node))
             fails.extend(f"{rel}:{line}: E5 quotes «{label}», which {gone}"
@@ -518,6 +554,12 @@ def self_test() -> int:
     expect("geresh (צ'יפס) is not a quote", by_line.get(9) == [])
     expect("plain count interpolation passes", by_line.get(10) == [])
     expect("raw count = 11: % and .format and a function local are counted, the helper call is not", len(raw) == 11)
+    shared = error_constants('BAD_MESSAGE = "אין כזה cert_url"\nOTHER = "שלום"\n')
+    expect("an error constant is collected, another constant is not", set(shared) == {"BAD_MESSAGE"})
+    for call in ("BAD_MESSAGE", "BAD_MESSAGE.format(x=1)"):
+        seen = validator_sentences(f"from m import BAD_MESSAGE\nraise ValueError({call})\n", shared)
+        expect(f"imported {call} is followed (E4)",
+               len(seen) == 1 and any("cert_url" in w for w in validator_leaks(seen[0][2], seen[0][1])))
     expect("helper call read as (code, message, params)", coded == [(11, "x_y", "שלום", frozenset())])
     # E2 (16/12): arguments, not equality.
     plural_he = {"slot": "נשארו {count, plural, one {מקום אחד} other {# מקומות}} ל{name}"}
