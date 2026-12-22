@@ -61,6 +61,7 @@ def build() -> dict[str, object]:
     )
     from app.schemas import schemas
     from app.services import (
+        category_slug,
         delivery_validation,
         password_policy,
         product_order_create,
@@ -93,6 +94,8 @@ def build() -> dict[str, object]:
         "contact_methods": list(constants.CONTACT_METHODS),
         # MEH-4478: the place features a location can declare, in display order.
         "place_features": list(constants.PLACE_FEATURES),
+        # Business categories: [slug, department group], in display order (MEH-3531).
+        "category_taxonomy": [list(p) for p in category_slug.CATEGORY_GROUPS.items()],
         # Event / experience categories: [wire value, label key], in form order.
         "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
         "experience_categories": [

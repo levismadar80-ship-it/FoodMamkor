@@ -58,6 +58,39 @@ NAME_TO_SLUG = {
     "דגים": "fish",
 }
 
+# MEH-3531: every category the site knows, slug -> department group (the 6
+# groups of the /map and /producers chip row). The ONE list: the frontend's
+# lib/category-taxonomy.js is generated from here (scripts/shared_constants.py),
+# so a new category is one line here plus its glyph and its two names, and
+# __tests__/CategoryTaxonomyGuard.test.js names what is missing.
+# Order = NAME_TO_SLUG, then the rows created from the admin, under the English
+# slugs revision b3d5f7a9c1e2 gave them. tests/test_category_slug.py holds both.
+CATEGORY_GROUPS = {
+    "meat": "meat",
+    "dairy": "dairy",
+    "eggs": "dairy",
+    "bread": "bread",
+    "oil": "pantry",
+    "veg": "produce",
+    "fruit": "produce",
+    "ferments": "pantry",
+    "prepared": "pantry",
+    "herbs": "care",
+    "care": "care",
+    "cosmetics": "care",
+    "candles": "care",
+    "drinks": "pantry",
+    "spices": "pantry",
+    "chocolate": "pantry",
+    "honey": "pantry",
+    "fish": "meat",
+    "coffee": "pantry",
+    # MEH-3738: cooked to order (platters, salads, small catering).
+    "cooked-to-order": "pantry",
+    # MEH-3911: cakes, cookies, tarts, desserts. Baked goods: the bread group.
+    "cakes-desserts": "bread",
+}
+
 # Fixed transliteration table: 27 entries — the 22 base letters plus the 5
 # final forms (ך ם ן ף ץ), each mapped to the same latin as its base letter.
 # The count is spelled out because «22-letter table» (the Hebrew-alphabet
