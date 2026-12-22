@@ -389,3 +389,29 @@ def test_the_page_tells_a_product_order_buyer(client, db, shop, case):  # noqa: 
     db.commit()
     _product_order(db, shop, buyer, status)
     assert _can_write_first(client, shop, buyer) is expected
+
+
+def test_a_contact_click_from_another_device_is_enough(client, db, shop):  # noqa: F811
+    from app.models.models import ContactClick
+
+    caller = make_user(db, email="page5@example.com")
+    db.commit()
+    assert _can_write_first(client, shop, caller) is False
+    db.add(
+        ContactClick(producer_id=shop["producer"].id, user_id=caller.id, method="phone")
+    )
+    db.commit()
+    assert _can_write_first(client, shop, caller) is True
+
+
+def test_the_page_says_no_to_a_competitor(client, db, shop, rescue_on, monkeypatch):  # noqa: F811
+    """Guard 2b: the owner of a same-category business bought a bag."""
+    buyer, _order = _handed_order(client, db, shop, "page6@example.com")
+    assert _can_write_first(client, shop, buyer) is True
+    other = Producer(name="משק אחר", city="חיפה", status="approved")
+    db.add(other)
+    db.flush()
+    buyer.producer_id = other.id
+    db.commit()
+    monkeypatch.setattr(reviews_mod, "_shares_category", lambda *_a: True)
+    assert _can_write_first(client, shop, buyer) is False

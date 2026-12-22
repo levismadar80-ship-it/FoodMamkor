@@ -428,6 +428,16 @@ export default function ReviewsSection({
   // handed over (or who contacted from another device): this browser has no
   // contact flag, and the write would be accepted.
   const [canWriteFirst, setCanWriteFirst] = useState(false);
+  // Page 1's read has ended (with an answer or an error); until then a star
+  // tapped on the contact row waits for it (ReviewInviteCard `waiting`).
+  const [firstReadDone, setFirstReadDone] = useState(false);
+  // The answer is about one account: sign-out or a switch drops it. Signing
+  // in resolves after the read started, so null -> id keeps it.
+  const [answerFor, setAnswerFor] = useState(user?.id ?? null);
+  if ((user?.id ?? null) !== answerFor) {
+    setAnswerFor(user?.id ?? null);
+    if (answerFor !== null) setCanWriteFirst(false);
+  }
   const hasClickedWa = contactedHere || unlockedByReview || canWriteFirst;
   // MEH-1428 chunk 2: the invite token for THIS producer, if any. The effect
   // below stores `?rt=` for the login detour; this only reads.
@@ -552,6 +562,7 @@ export default function ReviewsSection({
       .finally(() => {
         inFlightRef.current = false;
         setLoading(false);
+        setFirstReadDone(true);
       });
   };
 
@@ -876,7 +887,13 @@ export default function ReviewsSection({
           producerName={producerName}
         />
       ) : user.producer_id === producerId ? null : !hasClickedWa && !inviteToken ? (
-        <ReviewInviteCard mode="contact" first={inviteFirst} producerId={producerId} producerName={producerName} />
+        <ReviewInviteCard
+          mode="contact"
+          waiting={!firstReadDone}
+          first={inviteFirst}
+          producerId={producerId}
+          producerName={producerName}
+        />
       ) : showForm ? (
           // 13/11/2026 (Sapir, option ד): no white box — the form opens IN
           // the Google row, the row's own stars are the rating picker.

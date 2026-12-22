@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
+import { showToast } from "@/lib/toast";
 import ReviewsSection from "@/components/ReviewsSection";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 // MEH-1426: mocked so the form-open re-ping is observable without a real beacon.
@@ -1242,6 +1243,8 @@ describe("ReviewsSection — the server says she may write (MEH-4242)", () => {
   beforeEach(() => {
     localStorage.removeItem("wa_clicked_p-1");
     localStorage.removeItem("contacted_p-1");
+    sessionStorage.clear();
+    showToast.info.mockClear();
     authState.user = { id: "u-1" };
   });
   const answer = (reviews, extra) =>
@@ -1283,6 +1286,42 @@ describe("ReviewsSection — the server says she may write (MEH-4242)", () => {
     );
     const form = await screen.findByTestId("reviews-form");
     expect(within(form).getByTestId("reviews-star-5")).toHaveAttribute("aria-pressed", "true");
+    expect(showToast.info).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the server says no", (settle) => settle.resolve({ data: { reviews: [], total: 0, page: 1, pages: 1 } })],
+    ["the read fails", (settle) => settle.reject(new Error("offline"))],
+  ])("a star tapped before the answer, then %s: contact first, said once", async (_name, end) => {
+    const settle = {};
+    apiMock.get.mockReturnValue(new Promise((resolve, reject) => Object.assign(settle, { resolve, reject })));
+    render(<ReviewsSection producerId="p-1" reviewCount={1} />);
+    fireEvent.click(screen.getByTestId("reviews-star-5"));
+    expect(showToast.info).not.toHaveBeenCalled();
+    await act(async () => end(settle));
+    await waitFor(() => expect(showToast.info).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId("reviews-form")).toBeNull();
+  });
+
+  it("the answer belongs to one account: another one signing in here does not inherit it", async () => {
+    answer([noReply], { can_write_first: true });
+    const { rerender } = render(<ReviewsSection producerId="p-1" reviewCount={1} />);
+    await screen.findByTestId("reviews-write-row");
+    authState.user = null;
+    rerender(<ReviewsSection producerId="p-1" reviewCount={1} />);
+    authState.user = { id: "u-2" };
+    rerender(<ReviewsSection producerId="p-1" reviewCount={1} />);
+    expect(screen.getByTestId("reviews-write-hint")).toHaveAttribute("data-mode", "contact");
+  });
+
+  it("the account that resolves after the read keeps the answer", async () => {
+    authState.user = null;
+    answer([noReply], { can_write_first: true });
+    const { rerender } = render(<ReviewsSection producerId="p-1" reviewCount={1} />);
+    await screen.findByText("טעים");
+    authState.user = { id: "u-1" };
+    rerender(<ReviewsSection producerId="p-1" reviewCount={1} />);
+    expect(screen.getByTestId("reviews-write-row")).toBeInTheDocument();
   });
 
   it("the owner never gets the form, whatever the answer", async () => {
