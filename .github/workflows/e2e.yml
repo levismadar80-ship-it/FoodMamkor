@@ -70,9 +70,9 @@ on:
 
 permissions:
   contents: read
-  # MEH-1074 (W0.1): write is needed to upsert the pass/fail QA report
-  # comment on the PR. Scope is comment-only — contents stays read.
-  pull-requests: write
+  # MEH-4765: read at the workflow level; only e2e-report, which upserts the
+  # pass/fail QA report comment (MEH-1074), gets pull-requests: write.
+  pull-requests: read
 
 # MEH-2779: three buckets.
 #   PR code push / reopen / `run-e2e` label → e2e-<branch>-code, cancels the
@@ -358,9 +358,13 @@ jobs:
     # MEH-3453 — two modes, decided per run. PUBLIC (free minutes): unchanged
     # — the paths decide. PRIVATE (the runner is Sapir's PC): only the
     # merge-train PR (label run-e2e), the nightly run and a manual run.
+    # Sapir 21/12/2026 (MEH-4440 follow-up): on a PR the suite runs ONCE, in
+    # the merge queue (the mergify/merge-queue/* batch, rule 40), or when the
+    # PR carries `run-e2e`. MEH-2956's paths clause now starts it only on a
+    # push to staging: each push to every PR ran 4 shards and then the batch
+    # ran them again (about 88 runs queued on the morning of 21/12).
     if: |
-      ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event.schedule != '30 2 * * 0' && (needs.filter.outputs.frontend == 'true' ||
-        (github.event_name == 'pull_request' && needs.filter.outputs.backend == 'true'))) ||
+      ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request' && github.event.schedule != '30 2 * * 0' && needs.filter.outputs.frontend == 'true') ||
        (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) ||
        github.event_name == 'workflow_dispatch' ||
        github.event.schedule == '30 1 * * *') &&
@@ -468,6 +472,15 @@ jobs:
           cat /tmp/backend-setup.log
           tail -50 /tmp/backend.log || true
           exit 1
+
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
 
       - name: Build frontend
         run: npm run build
@@ -941,6 +954,15 @@ jobs:
           tail -50 /tmp/backend.log || true
           exit 1
 
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+
       - name: Build frontend
         if: steps.select.outputs.specs != ''
         run: npm run build
@@ -1053,6 +1075,10 @@ jobs:
     if: >-
       always() && needs.e2e.result != 'skipped' &&
       needs.e2e.result != 'cancelled'
+    # MEH-4765: the one job that writes to the PR (the QA report comment).
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -1410,6 +1436,15 @@ jobs:
         run: npx playwright install --with-deps webkit
         working-directory: frontend
 
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+
       - name: Build frontend
         run: npm run build
         working-directory: frontend
@@ -1646,6 +1681,15 @@ jobs:
           fi
         working-directory: frontend
 
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+
       - name: Build frontend
         run: npm run build
         working-directory: frontend
@@ -1740,9 +1784,14 @@ jobs:
   e2e-gate:
     name: E2E gate 
     # MEH-3453: in private mode no gate job where nothing was meant to run; never on the weekly WebKit cron.
+    # Sapir 21/12/2026: on a PR the gate runs only where the suite does (the
+    # merge-queue batch, or `run-e2e`), in both modes, so a PR never shows a
+    # green «E2E gate» for a suite that did not run. Not a required check on
+    # the PR (protect-staging requires CI gate, Deploy gate, Staging health);
+    # .mergify.yml reads it on the batch only (merge_conditions).
     if: >-
       always() && github.event.schedule != '30 2 * * 0' &&
-      (!(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')))) &&
       needs.filter.outputs.nightly_unchanged != 'true' &&
       (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/')) &&

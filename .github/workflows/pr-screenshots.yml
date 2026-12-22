@@ -50,6 +50,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   workflow_dispatch:
     inputs:
+      reviewer_probe:
+        type: boolean
+        description: "Test the reviewer only, without capturing or posting PR statuses"
+        default: false
       pr:
         description: "Backfill: the number of an open PR to staging"
         required: false
@@ -61,23 +65,50 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  statuses: write
-  id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
 
 concurrency:
-  group: pr-screenshots-${{ github.event.pull_request.number || inputs.pr || github.run_id }}
+  group: pr-screenshots-${{ (inputs.reviewer_probe && github.run_id) || github.event.pull_request.number || inputs.pr || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  reviewer-probe:
+    name: Check visual reviewer connection
+    if: github.event_name == 'workflow_dispatch' && inputs.reviewer_probe && !inputs.pr
+    permissions:
+      contents: read
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: /scripts/ci/reviewer_failure.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Request one response without PR context or tools
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          claude_args: '--model sonnet --max-turns 1 --tools Read --disallowed-tools Read'
+          prompt: 'Reply with exactly OK. Do not use any tools.'
+      - name: Report only a fixed failure category
+        if: always()
+        run: python3 -I scripts/ci/reviewer_failure.py "$RUNNER_TEMP/claude-execution-output.json" --probe
+
   capture:
     name: Capture PR screenshots
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' ||
-          (!github.event.pull_request.draft &&
+      ${{ (github.event_name == 'workflow_dispatch' && !inputs.reviewer_probe) ||
+          (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
            !startsWith(github.head_ref, 'mergify/merge-queue/') &&
            github.actor != 'dependabot[bot]' &&
            (github.event.action != 'labeled' || github.event.label.name == 'merge-queue')) }}
+    # Writes stay on this job: the reviewer probe above needs none of them.
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+      id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 25
     env:
@@ -134,19 +165,6 @@ jobs:
           done
           { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
 
-      # MEH-3816 fix (21/12): claude-code-action runs git in the workspace root
-      # (its auth setup, the PR's base config restore, `git diff HEAD`). With
-      # only ci/ and app/ checked out, the root was no repo: «fatal: not in a
-      # git directory», no visual-review.json, a red «Visual review» on every UI
-      # PR (#7041, run 50756676345). First, because checkout cleans a non-empty
-      # directory; the two checkouts below nest inside it.
-      - name: Check out the PR head at the workspace root (for the visual reviewer)
-        if: steps.pr.outputs.mode != 'skip'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.pr.outputs.sha }}
-          persist-credentials: false
-
       - name: Check out the capture scripts (this workflow's revision)
         if: steps.pr.outputs.mode != 'skip'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -173,7 +191,7 @@ jobs:
           out=$(CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" \
             PR_SCREENSHOTS_DRY_RUN=1 node scripts/ci/pr-screenshots.mjs)
           echo "$out"
-          if printf '%s\n' "$out" | grep -qE '^(/|unresolved )'; then ui=true; else ui=false; fi
+          if grep -qE '^(/|unresolved )' <<<"$out"; then ui=true; else ui=false; fi
           { echo "ui=$ui"; echo "detected=true"; } >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
@@ -203,7 +221,7 @@ jobs:
           npx playwright install --with-deps chromium webkit || echo "::warning::browser install failed — a missing WebKit fails the status"
           npm run build
           nohup npm run start > /tmp/next-start.log 2>&1 &
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo 000)" = "200" ] && exit 0
             sleep 3
           done
@@ -336,21 +354,8 @@ jobs:
             # Never print the execution log or reflect model text in a status.
             state=failure
             desc="visual reviewer execution failed"
-            if [ -f "$RUNNER_TEMP/claude-execution-output.json" ]; then
-              reason=$(jq -rs '
-                [.[] | arrays | .[] | objects |
-                  select((.type == "result" and .is_error == true) or
-                         (.type == "assistant" and (.error or .isApiErrorMessage)) or
-                         (.type == "system" and .subtype == "api_retry")) |
-                  (.result, .errors, .status, .status_code, .error, .api_error_status, .error_status, .message) |
-                  select(. != null) | tostring] | join(" ") |
-                if test("rate.limit|usage.limit|spend(ing)?.limit|quota|too many requests|429|hit your limit|out of extra usage"; "i") then "usage limit"
-                elif test("authentication|unauthorized|invalid.*token|login|401"; "i") then "authentication"
-                elif test("model.*(unavailable|not found|not exist|access|invalid)"; "i") then "model unavailable"
-                elif test("overloaded|temporarily unavailable"; "i") then "service unavailable"
-                else empty end' "$RUNNER_TEMP/claude-execution-output.json" 2>/dev/null) || reason=""
-              if [ -n "$reason" ]; then desc="$desc ($reason)"; fi
-            fi
+            reason=$(python3 -I scripts/ci/reviewer_failure.py "$RUNNER_TEMP/claude-execution-output.json") || reason="diagnostic unavailable"
+            desc="$desc ($reason)"
           else
             out=$(python3 -I scripts/ci/visual-review.py verdict "$OUT_DIR" "$OUT_DIR/visual-review.json")
             IFS='|' read -r state desc <<<"$(head -n 1 <<<"$out")"

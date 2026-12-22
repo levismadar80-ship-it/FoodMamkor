@@ -60,7 +60,7 @@ queue_rules:
       # action needs `Workflow lint` (actionlint + zizmor, new findings only).
       # Agents push those changes as ordinary PRs; this is their gate.
       - or:
-          - '-files~=^\.github/(workflows|actions)/'
+          - '-files~=^(\.github/(workflows|actions)/|\.mergify\.yml$)'
           - check-success=Workflow lint
       # MEH-3816 follow-up (20/12/2026, Sapir «מאשרת הכל»): PR #6413 merged a broken map
       # card that only its author had looked at. Both statuses come from
@@ -121,7 +121,6 @@ merge_queue:
   # longer holds the next. One batch = one full E2E run and the account has a
   # 20-job cap (one self-hosted runner once the repo is private): past the cap
   # the extra batches wait for runners, they do not fail.
-  mode: serial
   max_parallel_checks: 3
   # Suppress queue-control and status-comment churn; queue checks and the
   # dashboard still expose batch membership, checks and outcomes (MEH-4467).

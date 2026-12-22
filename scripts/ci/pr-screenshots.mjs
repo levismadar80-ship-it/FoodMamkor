@@ -156,12 +156,19 @@ const ROLES = [
   { role: "owner", match: /^\/producer\/dashboard(\/|$)/, email: "demo-owner@example.com", env: "DEMO_OWNER_PASSWORD" },
   {
     role: "consumer",
-    match: /^\/(my-orders|my-group-buys|settings|messages)(\/|$)/,
+    match: /^\/(my-orders|my-group-buys|settings|messages|favorites|cart)(\/|$)/,
     email: "demo-consumer@example.com",
     env: "DEMO_CONSUMER_PASSWORD",
   },
 ];
-const roleFor = (route) => ROLES.find((r) => r.match.test(route)) || null;
+// The role is picked on the path without its locale prefix and query, so
+// «/he/settings» and «/en/admin?x=1» sign in like «/settings» and «/admin»;
+// the page is still opened at the URL as written.
+const rolePath = (route) => {
+  const path = String(route).split(/[?#]/)[0];
+  return path.replace(/^\/(he|en)(?=\/|$)/, "") || "/";
+};
+const roleFor = (route) => ROLES.find((r) => r.match.test(rolePath(route))) || null;
 const FGP = "__Secure-Fgp";
 
 // One browser context per role, so a signed-in page never shares a session

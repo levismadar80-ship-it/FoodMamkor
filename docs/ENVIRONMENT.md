@@ -232,6 +232,7 @@
 | `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +4 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GITHUB_EVENT_NAME` | `scripts/ci/stale_pr_runs.py` |
+| `GITHUB_EVENT_PATH` | `scripts/ci/staging_health.py` |
 | `GITHUB_REF` | `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
@@ -275,7 +276,7 @@
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
-| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-reconcile.yml` |
+| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-checks.yml`, `pr-reconcile.yml` |
 | `secrets.MEH_SYNC_APP_ID` | `sync-generated-conflicts.yml` |
 | `secrets.MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |

@@ -1,7 +1,7 @@
 """meh4443_text_length_checks
 
 Revision ID: 87f92b7a76b5
-Revises: e5c1a7f3b9d4
+Revises: c3d8f1a6b2e7
 Create Date: 2026-12-21 14:30:00.000000+00:00
 
 MEH-4443, text limits part (c) (Sapir 21/12/2026, «מאשרת»): the database
@@ -60,7 +60,7 @@ log = logging.getLogger("alembic.runtime.migration")
 
 # revision identifiers, used by Alembic.
 revision: str = "87f92b7a76b5"
-down_revision: Union[str, None] = "e5c1a7f3b9d4"
+down_revision: Union[str, None] = "c3d8f1a6b2e7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
