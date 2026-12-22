@@ -683,6 +683,7 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   await expect.poll(() => catalog.seen.some(matches)).toBe(true);
   const beforeMap = catalog.seen.length;
   // The phone's one way to the map is the bottom nav, which carries the filters.
+  await expect(page.getByTestId("bottom-nav").locator('a[href*="/map?"]')).toBeInViewport();
   await page.getByTestId("bottom-nav").locator('a[href*="/map?"]').click();
   await expect.poll(() => catalog.seen.slice(beforeMap).some(matches)).toBe(true);
   await expect(page.getByTestId("header-discovery-scope")).toContainText("שישי");
@@ -729,6 +730,7 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   await expect(delivery).toBeVisible();
   await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);
   // The phone's one way to the map is the bottom nav, which carries the filters.
+  await expect(page.getByTestId("bottom-nav").locator('a[href*="/map?"]')).toBeInViewport();
   await page.getByTestId("bottom-nav").locator('a[href*="/map?"]').click();
   const activeOnMap = page.locator('[data-testid="map-active-filter-tag"][data-filter-key="has_delivery"]').filter({ visible: true });
   await expect(activeOnMap).toHaveCount(1);
