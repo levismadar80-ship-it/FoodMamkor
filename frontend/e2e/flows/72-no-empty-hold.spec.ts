@@ -2,7 +2,7 @@ import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
-import { EMPTY_HOLD_PX, findEmptyHolds, quietPage, walkPage } from "./_empty-hold";
+import { EMPTY_HOLD_PX, NO_FRAMES, findEmptyHolds, onDrawnPage, quietPage, walkPage } from "./_empty-hold";
 
 /**
  * No page holds space for content that never came (Sapir 13/12, «צריך לעשות
@@ -66,7 +66,7 @@ async function holdsOn(browser: Browser, path: string, phone: boolean) {
 
 async function expectNoEmptyHold(browser: Browser, path: string, knownAs = path) {
   for (const phone of [true, false]) {
-    const holds = (await holdsOn(browser, path, phone)).filter(
+    const holds = (await onDrawnPage(() => holdsOn(browser, path, phone))).filter(
       (h) => !KNOWN.some((k) => k.page.test(knownAs) && k.where.test(h.where)),
     );
     expect(holds, `${path} at ${phone ? 390 : 1280}: space held for content that did not come`).toEqual([]);
@@ -113,21 +113,35 @@ test.describe("no page holds space for content that never came", () => {
     expect(EMPTY_HOLD_PX).toBe(24);
   });
 
-  // A browser that stops drawing (seen once on CI, 22/12) must cost a bounded
-  // wait, not the test timeout: the page here never gets a frame.
-  test("self-test: a page that gets no frames is still read, and one that never settles still fails", async ({ page }) => {
-    await page.setContent('<div id="nothing" style="min-height:120px"></div><div style="height:1500px"></div>');
-    await page.evaluate(() => {
-      window.requestAnimationFrame = () => 0;
+  // A browser that stops drawing (seen once on CI, 22/12) must cost a few
+  // seconds and a fresh page, not the test timeout and not a false green.
+  test("self-test: a page that gets no frames is opened again, not read and not waited out", async ({ page }) => {
+    const open = async (frames: boolean) => {
+      await page.goto("about:blank");
+      await page.setContent('<div id="nothing" style="min-height:120px"></div><div style="height:1500px"></div>');
+      if (!frames) await page.evaluate(() => void (window.requestAnimationFrame = () => 0));
+    };
+    let opened = 0;
+    const holds = await onDrawnPage(async () => {
+      opened++;
+      await open(opened > 1);
+      await walkPage(page);
+      expect(await quietPage(page)).toBe(true);
+      return (await findEmptyHolds(page)).map((h) => h.where);
     });
-    expect(await quietPage(page)).toBe(true);
-    await walkPage(page);
-    expect((await findEmptyHolds(page)).map((h) => h.where)).toEqual(["#nothing"]);
-    // Control: quiet is measured, not assumed once the timer is used.
-    await page.evaluate(() => {
-      window.setInterval(() => (document.body.style.paddingBottom = `${Math.random() * 900}px`), 20);
-    });
-    expect(await quietPage(page, 70)).toBe(false);
+    expect({ opened, holds }).toEqual({ opened: 2, holds: ["#nothing"] });
+
+    // Never drawn: fails by name. Any other error is not tried again.
+    await open(false);
+    await expect(onDrawnPage(() => walkPage(page), 2)).rejects.toThrow(NO_FRAMES);
+    let ran = 0;
+    await expect(
+      onDrawnPage(async () => {
+        ran++;
+        throw new Error("a real failure");
+      }),
+    ).rejects.toThrow("a real failure");
+    expect(ran).toBe(1);
   });
 
   for (const path of PAGES) {

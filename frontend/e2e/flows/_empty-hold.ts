@@ -93,24 +93,44 @@ export async function findEmptyHolds(page: Page): Promise<EmptyHold[]> {
   }, EMPTY_HOLD_PX);
 }
 
+/** In the error of a page the browser stopped drawing; see installFrame. */
+export const NO_FRAMES = "the browser stopped drawing this page";
+
 /**
- * One frame, or 100 ms when the browser stops drawing. Chromium sometimes
+ * One frame, or an error when none comes for `deadMs`. Chromium sometimes
  * stops delivering frames to a headless page (22/12, trace of run 51042518472:
  * the walk's evaluate never ended), and a bare requestAnimationFrame then
- * waits out the whole test timeout. Same timer beside rAF as
- * _layout-settled.ts. Installed in the page, since evaluate carries no imports.
+ * waits out the whole test timeout. The page is not read in that state: lazy
+ * parts mount from an IntersectionObserver, which needs frames too, so an
+ * empty hold in them would be missed. The caller opens it again
+ * (onDrawnPage). 3 s is a dead page, not a slow runner. Installed in the
+ * page, since evaluate carries no imports.
  */
-async function installFrame(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    (window as unknown as { __holdFrame: () => Promise<void> }).__holdFrame = () =>
-      new Promise((resolve) => {
-        const timer = setTimeout(resolve, 100);
-        requestAnimationFrame(() => {
-          clearTimeout(timer);
-          resolve();
+async function installFrame(page: Page, deadMs = 3000): Promise<void> {
+  await page.evaluate(
+    ([ms, message]) => {
+      (window as unknown as { __holdFrame: () => Promise<void> }).__holdFrame = () =>
+        new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error(message)), ms);
+          requestAnimationFrame(() => {
+            clearTimeout(timer);
+            resolve();
+          });
         });
-      });
-  });
+    },
+    [deadMs, NO_FRAMES] as const,
+  );
+}
+
+/** Runs `read`, which opens its own page, again when that page got no frames. */
+export async function onDrawnPage<T>(read: () => Promise<T>, tries = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (attempt >= tries || !String(error).includes(NO_FRAMES)) throw error;
+    }
+  }
 }
 
 /** Lazy parts mount when scrolled to: walk down the page once. */
