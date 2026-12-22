@@ -76,14 +76,14 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(ids).toEqual(ORDER);
   });
 
-  it("shows the registration CTA first and the assisted draft as an internal secondary link", async () => {
+  it("shows the registration CTA first and the import opener (site, menu, Wolt, draft) as the secondary link", async () => {
     render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
     const hero = within(screen.getByTestId("join-hero"));
     expect(hero.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/register/producer",
-      "/recommend?mine=1",
+      "/register/producer?import=1",
     ]);
-    const link = hero.getByTestId("join-hero-draft-cta");
+    const link = hero.getByTestId("join-hero-import-cta");
     expect(link.querySelector("span").classList.contains("underline")).toBe(true);
     expect(link.classList.contains("gap-1")).toBe(true);
     expect(link.classList.contains("underline")).toBe(false);
