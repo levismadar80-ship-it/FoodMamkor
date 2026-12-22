@@ -77,8 +77,8 @@ frontend/lib/business-features.js	faq	FAQ	frontend/messages/he.json → about_bu
 backend/app/routers/chat.py	faq	FAQ	frontend/messages/he.json → about_business.faq.time (the AI assistant)
 backend/app/services/mcp_customer*	faq	FAQ	frontend/messages/he.json → about_business.faq.chatgpt_how (ordering from ChatGPT, Claude and Gemini)
 backend/app/services/owner_assistant.py	faq	FAQ	frontend/messages/he.json → about_business.faq.visibility, time (the writing tool)
-frontend/app/sitemap.js	faq	FAQ	frontend/messages/he.json → join.faq.a_google, about_business.faq.google_how
-frontend/app/*/producers/*	faq	FAQ	frontend/messages/he.json → join.faq.a_google, about_business.faq.google_how (town and food-type pages)
+frontend/app/sitemap.js	faq	FAQ	frontend/messages/he.json → about_business.faq.google_how
+frontend/app/*/producers/*	faq	FAQ	frontend/messages/he.json → about_business.faq.google_how (town and food-type pages)
 backend/app/routers/reviews.py	faq	FAQ	frontend/messages/he.json → about_business.faq.reviews
 backend/app/routers/favorites.py	faq	FAQ	frontend/messages/he.json → about_business.faq.repeat_customers
 backend/app/routers/producer_me_locations.py	faq	FAQ	frontend/messages/he.json → about_business.faq.home, branches

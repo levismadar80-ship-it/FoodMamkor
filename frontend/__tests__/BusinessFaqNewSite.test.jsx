@@ -89,16 +89,13 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
     expect(ld.mainEntity.find((e) => e.name === Q)?.acceptedAnswer.text).toBe(A);
   });
 
-  it("/join: fifth question, after cost, licence, no time and integrations, closed on load", async () => {
+  // Sapir 22/12 («לקצר ולאחד», /join was 9.4 phone screens): the question is
+  // answered on the full FAQ only, one tap away through «לכל השאלות».
+  it("/join leaves it to the full FAQ and links there", async () => {
     render(await JoinPage(params));
-    const items = screen.getAllByTestId("join-faq-item");
-    const titles = items.map((d) => d.querySelector("summary h3").textContent);
-    expect(titles.slice(0, 5)).toEqual([
-      he.join.faq.q_cost, he.about_business.faq.license.q, he.join.faq.q_no_time, he.join.faq.q_integrations, Q,
-    ]);
-    expect(items[4].open).toBe(false);
-    expect(withoutTip(items[4].querySelector("p"))).toBe(`${A} ${TOOLS}`);
-    tipFollows(items[4].querySelector("p"));
-    expect(screen.getByTestId("join-faq-tools-new_site").getAttribute("href")).toBe("/join/tools");
+    const titles = screen.getAllByTestId("join-faq-item").map((d) => d.querySelector("summary h3").textContent);
+    expect(titles).not.toContain(Q);
+    expect(titles).toContain(he.join.faq.q_cost); // control: the FAQ rendered
+    expect(screen.getByRole("link", { name: he.join.faq.all_link }).getAttribute("href")).toBe("/about/for-businesses");
   });
 });

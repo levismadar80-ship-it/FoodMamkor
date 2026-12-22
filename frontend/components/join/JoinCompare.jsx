@@ -11,7 +11,10 @@
  *           page link in the Instagram bio. Every Mehamakor row names
  *           something the site does today; ROWS says where in the code.
  * Related:  app/[locale]/join/page.js · components/join/JoinBenefits.jsx
- * History:  MEH-4574 (creation, 21/12/2026).
+ * History:  MEH-4574 (creation, 21/12/2026). MEH-4619 (22/12, Sapir «לקצר
+ *           ולאחד»): /join shows three rows; /join/tools shows all six. The
+ *           link there is the benefits block's «לרשימת הכלים המלאה», right
+ *           above, so this block adds no second copy of it.
  */
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react/ssr";
@@ -25,8 +28,12 @@ import SectionHeading from "@/components/ui/SectionHeading";
 // reviews — customer reviews on the page (reviews router)
 // open    — a public page: no app and no sign-up to read it
 export const COMPARE_ROWS = ["seen", "prices", "hours", "orders", "reviews", "open"];
+// The rows /join keeps (Sapir 22/12: the page was 9.4 phone screens). The
+// rest are one tap away on /join/tools.
+export const SHORT_ROWS = ["seen", "prices", "orders"];
 
-export default function JoinCompare() {
+/** @param {{ rows?: string[] }} props rows — which COMPARE_ROWS to show (all by default). */
+export default function JoinCompare({ rows = COMPARE_ROWS } = {}) {
   // Sync on purpose, like JoinBenefits: renders from the server page and stays testable in jsdom.
   const t = useTranslations("join.compare");
   return (
@@ -34,7 +41,7 @@ export default function JoinCompare() {
       <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("eyebrow")}</p>
       <SectionHeading className="text-center mb-8">{t("heading")}</SectionHeading>
       <ul className="flex flex-col gap-3">
-        {COMPARE_ROWS.map((key) => (
+        {rows.map((key) => (
           <li key={key} className="rounded-md border border-border bg-surface-card px-4 py-3" data-testid="join-compare-row">
             <p className="font-medium text-text mb-2">{t(`rows.${key}.topic`)}</p>
             <div className="grid grid-cols-2 gap-3 text-sm leading-relaxed">

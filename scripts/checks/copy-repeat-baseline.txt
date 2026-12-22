@@ -38,7 +38,6 @@ pair	guides.getting_found.body.s0.i0
 pair	guides.pricing_calculator.empty_event
 pair	guides.seasonal_calendar.body.s2.i4
 pair	holiday_pages.empty
-pair	join.faq.a_google
 pair	mcp_docs.sections.data.body
 pair	oauth_authorize.customer_business_note
 pair	order_repeat.sheet_hint
