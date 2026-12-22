@@ -710,14 +710,15 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "true");
   });
 
-  // MT:MEH-1465:3 — a category is never a removable × tag on the control line;
-  //   the exit is «הכל» or a re-tap. «נקו הכל» resets categories AND attributes.
-  test("a selected category is not a × tag; «נקו הכל» resets category and attribute together", async ({ page }) => {
+  // MT:MEH-1465:3, changed 22/12 (MEH-3080): beside «נקו הכל» the category is a
+  //   × tag too, so the button never stands next to an unnamed filter. It
+  //   resets categories AND attributes.
+  test("«נקו הכל» stands beside every chosen filter by name, and resets category and attribute together", async ({ page }) => {
     await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1`);
     const line = scope(page).getByTestId("producers-active-refinements");
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
-    await expect(line.getByRole("button", { name: G_HE.meat })).toHaveCount(0);
-    await expect(line.getByRole("button")).toHaveCount(2); // the × chip + «נקו הכל»
+    await expect(line.getByTestId("producers-active-category")).toContainText(G_HE.meat);
+    await expect(line.getByRole("button")).toHaveCount(3); // two × chips + «נקו הכל»
     await line.getByTestId("producers-clear-all").click();
     await expect.poll(() => query(page).toString()).toBe("");
     // Env-neutral: once inactive, «בשר» is hidden in the sandbox (0 loaded

@@ -1300,9 +1300,10 @@ only 6-digit-hex colors, spacing, and type; it silently drops `cubic-bezier`,
   >   it drops to a **ghost** — `background: #fff`, `border: 1px solid
   >   var(--line)`, `color: var(--muted)` — so the coloured selection reads as
   >   the active state and "כל" reads as the escape.
-  > - **Tag-strip rule:** removable tags represent **attributes only**. A
-  >   category *selection* is shown by its chip ring, never mirrored as a
-  >   removable tag; the category's exit affordance is the "כל" chip.
+  > - **Tag-strip rule:** a category chosen alone is shown by its chip only;
+  >   the exit is the "כל" chip. Beside «נקו הכל» (two filters or more) the
+  >   category is a removable tag too, since the button must not stand next to
+  >   a filter nobody named (MEH-3080, 22/12/2026).
   >   `clearAll()` / "נקו הכל" clears **both** categories and attributes.
   >
   > Scope note: this is the DESIGN SoT delta only. The component wiring (radio →
