@@ -434,7 +434,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-chromium-${{ hashFiles('frontend/package-lock.json') }}
@@ -447,6 +447,17 @@ jobs:
         run: npx playwright install --with-deps chromium
         working-directory: frontend
         if: steps.playwright-cache.outputs.cache-hit != 'true'
+
+      # MEH-3200: saved here, not when the job ends. actions/cache saves only
+      # after a job that passed, so a red or cut run left the next one to
+      # install again (22/12: a 6-minute install pushed shard 1 past the cap).
+      - name: Save Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
 
       # Joined BEFORE the build: `next build` prerenders the home page and the
       # sitemap against NEXT_PUBLIC_API_URL, so a backend still seeding would
