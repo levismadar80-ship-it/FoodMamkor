@@ -80,6 +80,7 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | Editable state seeded from a prop, re-seeded when the stored value changes (MEH-4467) | `use-seeded-state.js` | `useSeededState` |
 | A signed-in list screen's read: rows, first-load flag, error, reload after a write (MEH-4467) | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
+| A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close, Sapir 22/12) | `use-back-closes.js` | `useBackCloses` (default export) |
 
 ---
 

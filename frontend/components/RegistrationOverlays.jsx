@@ -24,6 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
+import useBackCloses from "@/lib/use-back-closes";
 
 // Tailwind `lg` — the width where the details card becomes the desktop side
 // card (EventDetailClient / ExperienceDetailClient `lg:grid`).
@@ -142,6 +143,7 @@ export function StickyRegistrationBar({ note, children }) {
  * through the caller's onClose.
  */
 export function RegistrationSheet({ title, closeLabel, onClose, children }) {
+  useBackCloses(true, onClose); // the phone's Back closes the sheet (Sapir 22/12)
   const dialogRef = useRef(null);
 
   useEffect(() => {
