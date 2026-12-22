@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from "./_cloudinary-stub";
+import { LOCAL_BACKEND } from "./_delivery-days-shared";
 
 /**
  * Spec:     card-grid-equal-height (MEH-2802)
@@ -19,8 +20,10 @@ import { test, expect, type Page, type Locator } from "./_cloudinary-stub";
  *
  *           At 390px: the same cards come two a row, inside the screen.
  *
- * Skips:    a grid with fewer than 2 cards has nothing to compare, so the test
- *           SKIPS with the reason — never passes. The skip is decided by the
+ * Skips:    only on a shared backend (staging) with fewer than 3 in-season
+ *           businesses, where the strip does not render: it SKIPS with the
+ *           reason, never passes. On the backend seeded for the run, too few
+ *           is a failure. The skip is decided by the
  *           API's answer, not by counting the rendered cards: a guard that
  *           skips when its subject is missing could never go red if the
  *           section itself vanished (testing.md, MEH-1619). When the API says
@@ -55,6 +58,26 @@ async function boxes(loc: Locator): Promise<Box[]> {
   return out;
 }
 
+/**
+ * Open the home page and return its in-season cards. Only a shared backend may
+ * skip: the backend CI starts for the run is seeded with four in-season
+ * businesses (seed_demo_producers.py), so too few there is a failure.
+ */
+async function openSeasonalCards(page: Page): Promise<Locator> {
+  const n = await apiCount(page, "/api/producers?in_season=true");
+  test.skip(
+    !LOCAL_BACKEND && n < SEASONAL_MIN,
+    `only ${n} in-season producer(s) on this backend — the strip renders from ${SEASONAL_MIN}`,
+  );
+  expect(n, "in-season businesses on the seeded backend").toBeGreaterThanOrEqual(SEASONAL_MIN);
+
+  await page.goto("/");
+  const cards = page.locator('[data-testid="home-seasonal-now"] [data-testid="producer-card"]');
+  await expect(cards.first()).toBeVisible({ timeout: 15_000 });
+  await cards.first().scrollIntoViewIfNeeded();
+  return cards;
+}
+
 /** Group cards into visual rows by their top edge — a grid row shares it. */
 function rowsOf(items: Box[]): Box[][] {
   const rows: Box[][] = [];
@@ -84,13 +107,7 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
   // card, not this one's business.
 
   test("seasonal ProducerCard grid: equal card heights", async ({ page }) => {
-    const n = await apiCount(page, "/api/producers?in_season=true");
-    test.skip(n < SEASONAL_MIN, `only ${n} in-season producer(s) on this backend — the strip renders from ${SEASONAL_MIN}`);
-
-    await page.goto("/");
-    const cards = page.locator('[data-testid="home-seasonal-now"] [data-testid="producer-card"]');
-    await expect(cards.first()).toBeVisible({ timeout: 15_000 });
-    await cards.first().scrollIntoViewIfNeeded();
+    const cards = await openSeasonalCards(page);
 
     const rows = rowsOf(await boxes(cards)).filter((r) => r.length >= MIN_CARDS);
     expect(rows.length, "the 3-up grid put ≥2 cards in one row at 1280px").toBeGreaterThan(0);
@@ -107,13 +124,7 @@ test.describe("Home seasonal cards on a phone", () => {
 
   // 22/12: one card a row made «עכשיו בעונה» a third of the phone home page.
   test("two in-season businesses share a row, inside the screen", async ({ page }) => {
-    const n = await apiCount(page, "/api/producers?in_season=true");
-    test.skip(n < SEASONAL_MIN, `only ${n} in-season producer(s) on this backend — the strip renders from ${SEASONAL_MIN}`);
-
-    await page.goto("/");
-    const cards = page.locator('[data-testid="home-seasonal-now"] [data-testid="producer-card"]');
-    await expect(cards.first()).toBeVisible({ timeout: 15_000 });
-    await cards.first().scrollIntoViewIfNeeded();
+    const cards = await openSeasonalCards(page);
 
     // One read of all the cards: sections above still load while the page
     // scrolls, so card-by-card reads can catch one row at two heights.
@@ -124,7 +135,7 @@ test.describe("Home seasonal cards on a phone", () => {
       }),
     );
     const rows = rowsOf(items);
-    expect(rows[0].length, "the first row holds two cards").toBe(2);
+    expect(rows[0], "the first row holds two cards").toHaveLength(2);
     expect(rows.slice(0, -1).map((r) => r.length), "every full row holds two cards").toEqual(
       Array(rows.length - 1).fill(2),
     );
