@@ -7,7 +7,7 @@
 #           <TAB> an example the row must catch <TAB> same-line exception ERE or -
 #           No ? * + { on a bare Hebrew letter: it is two bytes; use a group.
 # Leaving:  a row may go once it has matched nothing for a few months.
-descriptor-near-home	קרוב לבית, במקום אחד	the definition in ADR-047	Sapir 22/12/2026, ADR-047	אוכל טוב קרוב לבית, במקום אחד	-
+descriptor-near-home	קרוב לבית, במקום אחד|עסק מקומיים קרוב לבית	the definition in ADR-047	Sapir 22/12/2026, ADR-047	אוכל טוב קרוב לבית, במקום אחד	-
 buy-directly	קונים ישירות מהם	«ההזמנה והתשלום ישירות מול בית העסק»	Sapir 22/12/2026, ADR-047	מוצאים אוכל וקונים ישירות מהם	-
 descriptor-en	near you, all in one place	the English definition in seo.home.description	Sapir 22/12/2026, ADR-047	Good food near you, all in one place	-
 chosen-personally	שבחרנו אישית|נבדק(ו|ת|ים)?[[:space:]]+אישית|hand-picked by us|we personally chose	«שבחרנו», «אנחנו מאשרות כל בית עסק לפני שהוא עולה לאתר»	Sapir 22/12/2026, ADR-047	בתי עסק שבחרנו אישית	-
