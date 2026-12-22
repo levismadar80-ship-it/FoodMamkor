@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT
 from app.models.catalog import VARIANT_NAME_MAX
+from app.validation_messages import invalid_value
 from app.schemas.product_variants import (
     DUPLICATE_VARIANT_DETAIL,
     clean_variant_name,
@@ -122,7 +123,7 @@ class MenuProductIn(ProductCreate):
         if isinstance(data, dict):
             extra = sorted(set(data) - MENU_FIELDS)
             if extra:
-                raise ValueError(f"שדות שלא נשלחים מהתפריט: {', '.join(extra)}")
+                raise invalid_value(f"fields the menu never sends: {', '.join(extra)}")
         return data
 
     @model_validator(mode="after")

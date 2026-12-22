@@ -1892,6 +1892,13 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > rejection_other_needs_reason, rescue_no_show_too_early,
 > rescue_paid_mark_needs_prepay, rescue_paid_mark_wrong_status,
 > role_producer_by_hand_refused. Each was a plain Hebrew string before.
+> A Pydantic validator's `ValueError` is a separate surface (the 422 array, whose
+> `msg` the site prints): it names no internal value. `not_in_list(allowed)` and
+> `invalid_value(reason)` in `backend/app/validation_messages.py` answer a plain
+> Hebrew sentence and put the keys or the reason in `ctx` (`type: not_in_list` /
+> `invalid_value`), which the owner MCP tools append for the assistant
+> (`client_hint`). The same guard checks it (E4), and that every «label» an error
+> quotes still exists on the site (E5, 22/12).
 >
 > **MEH-1164 sub-chunk B — structured 403 detail.** The unverified-email 403
 > `detail` is now an **object** `{"code": "email_unverified", "message": "יש
