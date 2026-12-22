@@ -220,8 +220,7 @@ describe("photo and allergens", () => {
     ["עוגה לא חלבית", []],
     ["פירות העונה", []],
   ])("suggests from «%s»", (text, codes) => {
-    expect(suggestAllergens(text)).toEqual(codes.length ? expect.arrayContaining(codes) : []);
-    if (codes.length) expect(suggestAllergens(text)).toHaveLength(codes.length);
+    expect([...suggestAllergens(text)].sort()).toEqual([...codes].sort());
   });
 });
 
