@@ -1681,6 +1681,16 @@ jobs:
           fi
         working-directory: frontend
 
+      # MEH-3607: the reporter that cleans secrets out of the uploaded report
+      # runs a Python script, and the Playwright image has no python3. Without
+      # it the reporter deletes the whole report (nothing raw may be uploaded),
+      # and the count step below fails a run that passed (job 157668782376).
+      # From the runner's tool cache, not the apt mirror (MEH-4716).
+      - name: Set up Python (cleans the report)
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
       # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
       - name: Restore Next.js build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -50,7 +50,6 @@ about.consumer.editors_pick.item_2 db7842ecd06f
 about.consumer.editors_pick.list_lead 1cca2efa1d97
 about.consumer.hero.cta_map ef395c8d7211
 about.consumer.hero.heading ac5cd0378ce1
-about.consumer.hero.subheading f69437c0816f
 about.consumer.logo.body1 9a0cdfb7caf9
 about.consumer.logo.body2 d307d43619dc
 about.consumer.logo.closing d1390f49cd75
@@ -59,11 +58,7 @@ about.consumer.logo.heading 0eead51d4bd9
 about.consumer.logo.image_alt 4ccd645d6adb
 about.consumer.messages_link 15dbd0f4173e
 about.consumer.parallax.quote 1b9b50fb126d
-about.consumer.story.caption1 b91100c3c304
 about.consumer.story.caption3 9cca9d43ccd1
-about.consumer.story.greeting 734e9201e78e
-about.consumer.story.image_alt e8b8647e09af
-about.consumer.story.image_aria d4486e505625
 about.consumer.story.p1 54d514eaedd4
 about.consumer.story.p2 5d69f099739a
 about.consumer.story.p3 b6225be472a4
@@ -78,13 +73,9 @@ about.consumer.values.heading 0413c1c47143
 about.consumer.values.intro 2709fca31aac
 about.consumer.values.proximity.body 4616114abee1
 about.consumer.values.proximity.title ebdec5bf62de
-about.consumer.values.quality.body a5d6776f2e8c
 about.consumer.values.quality.title 6e0749742774
 about.consumer.values.safety.title 684e440e9905
-about.consumer.values.transparency.body c96f525a7eb3
 about.consumer.values.transparency.title 29ae2066c312
-about.consumer.verification.body_1 f39a1ac68f34
-about.consumer.verification.body_2 5d7d7e6a0071
 about.consumer.verification.heading 3fc3027bda5d
 about.exit.benefits 6efbea1ddf83
 about.exit.story be28d646b36e
@@ -92,8 +83,6 @@ about.img.duo_caption 0a188c83ba85
 about.img.duo_rear_alt 01826df9875c
 about.img.story_alt 39db6dbb80f1
 about.img.story_caption 22c9da1e2056
-about.signature.name d4437f003194
-about.signature.role 686c066f706c
 about.updated_at a59898b4e65c
 about_badges.groups.admin-verified.heading d6ea8c7e7b11
 about_badges.groups.admin-verified.intro 04a849296886
@@ -122,7 +111,6 @@ about_business.faq.chatgpt_tip_after 961c4428adcf
 about_business.faq.cost.q 3e11fb78403c
 about_business.faq.customer_ownership.a 55fa88ee8aba
 about_business.faq.customer_ownership.q 1db41b2dbd79
-about_business.faq.difference.a 4bcbc4a671d9
 about_business.faq.difference.q bdcdcd82e811
 about_business.faq.google_how ccf06e5df7d5
 about_business.faq.google_how_source fab39c1b9198
@@ -132,7 +120,6 @@ about_business.faq.organizers.q 57d63ed06bfa
 about_business.faq.repeat_customers.a de580fc41e4b
 about_business.faq.repeat_customers.q 9791099023eb
 about_business.faq.revenue_model.a 7b06fcb3e25f
-about_business.faq.revenue_model.q 518a2383e172
 about_business.faq.reviews.a 90bb1f5abab2
 about_business.faq.reviews.q 9edbce11a6df
 about_business.faq.time.q c0ac81a8f83b
@@ -172,7 +159,6 @@ about_why_local.changes_h 8ba53379a92c
 about_why_local.cta e46463c616c4
 about_why_local.env_body 52078598002a
 about_why_local.env_h 5fc59e6a4ce2
-about_why_local.fairness_body af3de0f3952c
 about_why_local.fairness_h e268914b2c78
 about_why_local.h1 80d6ac7c0271
 about_why_local.intro f906af8ed6ec
@@ -187,7 +173,6 @@ about_why_local.provenance_h bb799d44c288
 about_why_local.source_collectivecrop 67ca3b4fc4ce
 about_why_local.source_sustain 4ea250c6bbb3
 about_why_local.sources_prefix 7e5ac1bbf8c3
-about_why_local.start_body 8b15a14ae523
 about_why_local.start_h 4f0687a54ac1
 about_why_local.taste_body 718826273123
 about_why_local.taste_h 22f6fb0b6443
@@ -295,7 +280,6 @@ business_features.items.experiences.label e967dee14788
 business_features.items.faq_answers.label 9be5034d2579
 business_features.items.faq_answers.tip 347a826c303c
 business_features.items.favorites_rating.label 2a68162a99d7
-business_features.items.follower_updates.label df3d50cce8f3
 business_features.items.gallery_story.label 4c28798b6abd
 business_features.items.gallery_story.tile_line 8c6a5f48c503
 business_features.items.gallery_story.tile_title 46749301314b
@@ -323,7 +307,6 @@ business_features.items.onboarding_emails.label 138bbd42ac42
 business_features.items.owner_assistant.label 5a227d2aeeec
 business_features.items.page_fill.label 95a60de5b2c6
 business_features.items.posts.label cad3829c87f6
-business_features.items.posts.tip 56a41c70eb50
 business_features.items.primary_cta.label 536565bb72ef
 business_features.items.primary_cta.tile_line b1ce336a44da
 business_features.items.primary_cta.tile_title f428d5388b49
@@ -762,8 +745,6 @@ guides.seasonal_calendar.body.s2.i3 d84971c3e0e5
 guides.seasonal_calendar.body.s2.i4 52615e029568
 guides.seasonal_calendar.body.s2.i5 dc4dd1a5cc6e
 guides.seasonal_calendar.body.s3 447d035fb08d
-guides.seasonal_calendar.body.s4.i0 e11a8e611257
-guides.seasonal_calendar.body.s4.i1 208fdec92966
 guides.seasonal_calendar.body.s4.i2 b79defb84c28
 guides.seasonal_calendar.body.s5 761612892f87
 guides.seasonal_calendar.body.s6 14967c6ebdcf
@@ -836,9 +817,6 @@ home.active_order.all 63acef8d6a74
 home.active_order.details 6d279d10380e
 home.active_order.label 4ce72a2cb819
 home.active_order.many 5c108a60efba
-home.cta.body_l1 60b968b02b40
-home.cta.body_l2 03f43e1967e8
-home.cta.body_l3 fd618b3a06b7
 home.cta.body_with_count c95ddd8a69ce
 home.cta.heading ab0faeec4e8e
 home.favorites_strip.all adb7a78c9eb5
@@ -926,7 +904,6 @@ home.search.submit cd547ee1df4d
 home.seasonal.heading 8e369431e026
 home.seasonal_recipes.byline 022e834cc8b2
 home.seasonal_recipes.heading 285220fdd105
-home.trust.lead 5166fdfa3a1d
 home.whats_on.all 6a5a8d5a334a
 home.whats_on.eyebrow 685fd7cfcd36
 home.whats_on.heading ea687364aee4
@@ -1011,14 +988,11 @@ join.how.step1_text b7a3e39fd314
 join.how.step1_title 20dee322bc3f
 join.how.step2_text 7dba62a74b66
 join.how.step2_title 9923b9ec66c9
-join.how.step3_text 69fdfb37ca6d
 join.how.step4_title 5d034ae241b2
 join.prepare.item_photos 29879b9c2e9a
 join.prepare.item_story 6229270d5f10
 join.prepare.title 31c29081fc57
 join.recent.heading 5ea2c94e64cc
-join.subhead bf4b48ebaa93
-join.trust_hint 6b9c4a6f5ad8
 join.video.aria 4d0cff9147bc
 join.video.eyebrow 724d4ebeae98
 join.video.heading 5442912545d1
@@ -1086,7 +1060,6 @@ orders_guide.faq_receipts_a 22a1cd698201
 orders_guide.faq_receipts_q f1dcca739805
 orders_guide.faq_shabbat_a 36f8393463a4
 orders_guide.faq_shabbat_q c150193e666d
-orders_guide.faq_staff_a 79bd2d44a636
 orders_guide.faq_staff_q bd1baf723cf0
 orders_guide.faq_title 1799615dc8b3
 orders_guide.faq_whatsapp_a 9f149639385a
@@ -1196,7 +1169,6 @@ presence_check.result.band.partial 3fb9405da60e
 presence_check.result.band.strong 1c2e75389d96
 presence_check.result.band.weak 05e5d58559c5
 presence_check.result.cta bdc6b5ffaccc
-presence_check.result.cta_heading 387b8427c01c
 presence_check.result.cta_orders 1642a0fcff49
 presence_check.result.fill.ai 8741fbe53047
 presence_check.result.fill.hours 57fbd0f068dd
@@ -1206,7 +1178,6 @@ presence_check.result.fill.page 4507bf56e2c5
 presence_check.result.fill.photos c6ccf6d663aa
 presence_check.result.fill.products 2375b00a1ab2
 presence_check.result.fill.reviews 0a5e30402583
-presence_check.result.fill_label 7448fea8c25b
 presence_check.result.gap.ai e79c189875f2
 presence_check.result.gap.hours ee433fe70943
 presence_check.result.gap.maps 83e9cf40f66c
@@ -1217,7 +1188,6 @@ presence_check.result.gap.products d6070ded2675
 presence_check.result.gap.reviews d3aa3739f5d3
 presence_check.result.gap.website bb3c71a45409
 presence_check.result.gaps_count 97ffce61ca51
-presence_check.result.gaps_heading 1a8a59a0e4fa
 presence_check.result.label 898f7d2510b0
 presence_check.result.missing_label dc239267d69d
 presence_check.result.no_gaps 8d505d16a420
@@ -1252,11 +1222,9 @@ pricing.page.change_body 9d7334a5261b
 pricing.page.change_title 93ab55648783
 pricing.page.closing_heading 99c5313f0ea7
 pricing.page.closing_line fa56e0d33682
-pricing.page.compare_body 3aef6e62b752
 pricing.page.counted_body 2d84ef6e01d6
 pricing.page.counted_body_no_rescue 2f332660aa76
 pricing.page.counted_title 7ac48d145567
-pricing.page.cta 1721c5f98a2c
 pricing.page.dispute_body 4a4deab537e3
 pricing.page.dispute_title 379eea8b0362
 pricing.page.early_body 29a76cc5ca24
@@ -1273,7 +1241,6 @@ pricing.page.fee_item_order b4818cebdf22
 pricing.page.fee_price 76dc75d131a3
 pricing.page.fee_title 793dcec3137a
 pricing.page.free_item_found 652e63c549fd
-pricing.page.free_item_page c130e77a0deb
 pricing.page.free_item_verified 7bbcb790d96e
 pricing.page.free_lead fb3e9449c434
 pricing.page.free_title 7dd79b952748
@@ -1308,15 +1275,12 @@ pricing.page.trial_body 031d2a0d1dbd
 pricing.page.trial_title 1eaa4141dd01
 pricing.page.unpaid_title 56f5b65c5997
 pricing.page.vat 0867c70ad0ad
-process.badge.absence_body 7353bbd20857
 process.badge.absence_h3 0ac173d9b46a
 process.badge.absence_kicker 4d7fa9347aba
 process.badge.h2 ea7577b31c5c
 process.badge.marker 7e7de5d52d92
 process.badge.oneliner 3d441f6bde7e
-process.closing.attrib 335e8df0e28a
 process.closing.em_mark cce7b46bbb07
-process.closing.quote 7ce7a1c02cb3
 process.crosslink_from_about f4875fb2b985
 process.cta.h2 e646b215b6f6
 process.cta.intro 40d495f5d0ad
@@ -1331,8 +1295,6 @@ process.everyone.h2 577314692681
 process.everyone.intro eb6e2bb66099
 process.everyone.marker 55d5e1dbdb4a
 process.hero.eyebrow 3870086bb33c
-process.hero.h1 da549521255b
-process.hero.sub 24abfc6cc871
 process.matrix.catA.bread 87c7dcdf12f8
 process.matrix.catA.chocolate 94ef075cadd6
 process.matrix.catA.dairy 5f3518e73fad
@@ -1369,11 +1331,9 @@ process.matrix.honey_doc b85a33b15d95
 process.matrix.intro c1c466f9ef86
 process.matrix.marker d7a8a5206b0f
 process.matrix.path_or 28f6fab1a2fe
-process.meta.description c1d2f23ec734
 process.meta.og_description 168598808f4a
 process.meta.og_title 8e57bb7e0a59
 process.meta.title 8e57bb7e0a59
-process.steps.badge_aside_body 5be8c993393e
 process.steps.badge_aside_title 4580bb26aea8
 process.steps.lead 3f4535018616
 process.steps.marker a38b62cb3aa1

@@ -215,10 +215,10 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.meta_line": {
-    sha: "41aa983ed8fc",
+    sha: "b57007e58776",
     claims: [
-      // «כ־3 דקות» is an estimate of typing time; no code holds it (reported).
-      { says: "joining is free: the page is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      // «כ־3 דקות» and «בדרך כלל» are estimates; no code holds them (reported).
+      { says: "the page itself is free: it is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "the 3 business days are counted from the submission for review", check: "pytest:tests/test_submission_confirmation_email.py::test_body_carries_every_approved_line_and_both_interpolations" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
     ],
@@ -261,7 +261,7 @@ export const SITE_CLAIMS = {
   },
   "about_business.faq.home.q": { sha: "33377091f0e3", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.home.a": {
-    sha: "c0a47719022c",
+    sha: "a578c4e82c2b",
     claims: [
       { says: "the business page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
       { says: "«משוער» is a choice in the location's «דיוק» field", check: () => {
@@ -272,7 +272,9 @@ export const SITE_CLAIMS = {
       { says: "a buyer whose pickup was confirmed gets the full address", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_confirmed_pickup_names_the_public_address" },
       { says: "or only the town when the point is approximate", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_an_approximate_location_gives_the_city_only" },
       { says: "and no address before confirmation", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_no_address_before_confirmation_or_for_a_delivery" },
-      { says: "the exception: a surprise bag's page shows its address to everyone", check: "pytest:tests/test_meh3586_rescue_offer_detail.py::test_an_available_bag_answers_with_the_page_fields" },
+      { says: "first of three exceptions: a surprise bag's page shows its address to everyone", check: "pytest:tests/test_meh3586_rescue_offer_detail.py::test_an_available_bag_answers_with_the_page_fields" },
+      { says: "second: an event page shows the address written in it", check: "vitest:__tests__/EventDetailRedesign.test.jsx::no map point → Waze + Google built from place and city" },
+      { says: "third: a group buy page shows an exact pickup point's address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_create_with_allergens_and_own_branch_shows_both" },
     ],
   },
   "about_business.faq.branches.q": { sha: "c5b400b76411", noClaim: "a question; its answer carries the claims" },
@@ -299,17 +301,18 @@ export const SITE_CLAIMS = {
   },
   // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
   "about_business.faq.new_site.a": {
-    sha: "597485035033",
+    sha: "fdfd5f8f313e",
     claims: [
       { says: "the page has the story, photos, products and prices", check: () => hasFeature("gallery_story", "product_details") },
       { says: "one link to send: the business page has an address of its own", check: () => existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
       { says: "the page is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
       { says: "the dashboard shows views and contact clicks", check: "pytest:tests/test_insights_previous_period.py::test_previous_windows_count_the_period_just_before" },
+      { says: "we post about a business on Instagram and Facebook only with its consent", check: "pytest:tests/test_meh3326_social_consent.py::test_registration_stores_consent_only_when_ticked" },
     ],
   },
   // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
   "about_business.faq.time.a": {
-    sha: "2ddba848c9f9",
+    sha: "b3f9fbcefb9a",
     claims: [
       { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
@@ -529,7 +532,7 @@ export const SITE_CLAIMS = {
 
   // the surprise-bag guide
   "rescue_guide.customer_after": {
-    sha: "c36ff7ba7e70",
+    sha: "e746fea015db",
     claims: [
       { says: "a bag for today alerts the people who saved the business", check: "pytest:tests/test_meh3117_rescue_alert.py::TestTrigger::test_a_bag_for_today_fires_once_with_the_approved_copy" },
       { says: "a single item does too, by name", check: "pytest:tests/test_meh3117_rescue_alert.py::TestTrigger::test_a_single_item_is_named_in_the_alert" },
@@ -540,6 +543,8 @@ export const SITE_CLAIMS = {
         says: "a bag the weekly routine publishes sends no alert",
         check: () => !/rescue_alert|fire_alerts/.test(readFileSync(path.join(REPO, "backend/app/services/rescue_schedule.py"), "utf8")),
       },
+      { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
+      { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
     ],
   },
 
@@ -575,9 +580,11 @@ export const SITE_CLAIMS = {
     noClaim: "a heading: it names the list below, which is checked item by item",
   },
   "about.consumer.can_do.items.alerts": {
-    sha: "8e283d1008ca",
+    sha: "732709c932ab",
     claims: [
       { says: "saving a business sends its followers updates on new products, events and delivery areas", check: () => hasFeature("follower_updates", "save_share", "delivery_areas") },
+      { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
+      { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
     ],
   },
   "about.consumer.can_do.items.orders": {
@@ -612,10 +619,12 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.launch": {
-    sha: "bc4b4a7e8150",
+    sha: "54ebdef49796",
     claims: [
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "{noticeDays} is the price list number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
+      { says: "in the launch period the tools are free", check: () => currentPriceList().phase === "launch" },
+      { says: "billing stays off in the code", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
   "pricing.preview.billing": {
@@ -743,6 +752,245 @@ export const SITE_CLAIMS = {
     claims: [
       { says: "a new paid sign-up or group buy cannot be opened until it is settled", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
       { says: "the page stays on the site", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+
+  // ── the site's new definition of itself (one founder) ──
+
+  "about.consumer.hero.subheading": {
+    sha: "385a325e1e25",
+    claims: [
+      { says: "the businesses on the site are ones we approved", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+    ],
+  },
+  "about.consumer.story.caption1": { sha: "5bfc8b1a5bd2", noClaim: "the founder's own story: who she is" },
+  "about.consumer.story.greeting": { sha: "2c4e50176d72", noClaim: "a heading over the founder's story" },
+  "about.consumer.story.image_alt": { sha: "0fbab647a5d3", noClaim: "the description of the founder's photo" },
+  "about.consumer.story.image_aria": { sha: "59fc6a091205", noClaim: "the accessible name of the founder's photo" },
+  "about.consumer.values.quality.body": { sha: "a53f0d8556ef", noClaim: "what we prefer, and advice to ask the business; the site promises no check of ingredients" },
+  "about.consumer.values.transparency.body": {
+    sha: "5b43db856e05",
+    claims: [
+      { says: "the business page has its story and photos, and a button to reach it", check: () => hasFeature("gallery_story", "primary_cta") },
+      { says: "the page shows who is behind it and where it is", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders about → owner → products → reviews → delivery → location → fine print" },
+    ],
+  },
+  "about.consumer.verification.body_1": {
+    sha: "b6453430ec69",
+    claims: [
+      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "granting stamps the date of the check", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" },
+      { says: "tapping the badge shows that date", check: "vitest:__tests__/VerifiedPopoverDocType.test.jsx::license → names the licence check, with the date" },
+    ],
+  },
+  "about.consumer.verification.body_2": {
+    sha: "3021e2d578b9",
+    claims: [
+      { says: "a business without the badge is still approved by us and public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+      { says: "approval without a licence document gives no badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+  "about.signature.name": { sha: "1628704a4dbd", noClaim: "the founder's name" },
+  "about.signature.role": { sha: "03ea53d81853", noClaim: "the founder's title" },
+  // «קוראת כל מייל אישית» and «בלי שאלות» are how we answer; no code holds them (reported).
+  "about_business.faq.difference.a": {
+    sha: "f8039fb12073",
+    claims: [
+      { says: "each business has a page of its own with its story and photos", check: () => hasFeature("gallery_story") && existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
+      { says: "no algorithm picks who is seen: the default list is newest first", check: "pytest:tests/test_producers_sort.py::TestSortDefault::test_default_and_newest_are_created_at_desc" },
+      { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
+    ],
+  },
+  "about_business.faq.revenue_model.q": { sha: "59af146e0c3c", noClaim: "a question; its answer carries the claims" },
+  "about_why_local.fairness_body": {
+    sha: "df2a760af7e1",
+    claims: [
+      { says: "the customer pays the business directly: the site never marks an order paid", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  "about_why_local.start_body": {
+    sha: "0b115b8228b3",
+    claims: [
+      { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+      { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+      { says: "each business has a page with its story", check: () => hasFeature("gallery_story", "primary_cta") },
+      { says: "contact goes straight to the business's own channel", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
+    ],
+  },
+  "business_features.items.follower_updates.label": {
+    sha: "f748717a0844",
+    claims: [
+      { says: "new products, events, recipes and group buys each have an alert", check: () => {
+        // Source text on purpose: the alert types are a Python table vitest cannot run.
+        const src = readFileSync(path.join(REPO, "backend/app/routers/alerts.py"), "utf8");
+        return ["new_product", "new_event", "new_recipe", "new_group_buy"].every((t) => src.includes(`"${t}": "notify_${t}"`));
+      } },
+      { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
+      { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
+    ],
+  },
+  "business_features.items.posts.tip": {
+    sha: "78843ee81d3c",
+    claims: [
+      { says: "a post from an approved business alerts its followers", check: "pytest:tests/test_meh4569_producer_posts.py::test_approved_business_fires_the_follower_alert" },
+      { says: "the post is on the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
+      { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
+      { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
+    ],
+  },
+  // Not true for Sukkot: Rosh Hashana holds the slot until it ends (lib/holidays.js), reported.
+  "guides.seasonal_calendar.body.s4.i0": {
+    sha: "2685885f20e1",
+    claims: [
+      { says: "the dashboard reminder starts 28 days before a holiday", check: "vitest:__tests__/holidays.test.js::the owner's hint reaches Purim 28 days ahead, a week before the shelf" },
+      { says: "the dashboard draws that reminder", check: () => /getUpcomingHoliday\(\)/.test(readFileSync(path.join(FRONTEND, "app/[locale]/producer/dashboard/page.js"), "utf8")) },
+    ],
+  },
+  // Sukkot's shelf opens later than three weeks: Rosh Hashana holds the slot until it ends (reported).
+  "guides.seasonal_calendar.body.s4.i1": {
+    sha: "aac89719bf5d",
+    claims: [
+      { says: "the home shelf opens 21 days before a holiday", check: "vitest:__tests__/holidays.test.js::announces Tu BiShvat (23/01/27) on 02/01/27, 21 days ahead, and not on 01/01/27" },
+      { says: "each holiday lists its own category: oil on Chanuka, dairy on Shavuot", check: "vitest:__tests__/holidays.test.js::maps each holiday to its category, and pesach to none" },
+      { says: "a business outside the category gets in when its text names the holiday product", check: "vitest:__tests__/HomeHolidayShelf.test.jsx::2 in the category + the free text → fills with the business that names «שמן זית», never the one with the words apart" },
+    ],
+  },
+  "home.cta.body_l1": {
+    sha: "3a9e9ed1a0ee",
+    claims: [
+      { says: "customers find businesses by area and category", check: "pytest:tests/test_producers_cities_filter.py::TestCitiesFilter::test_combines_with_category" },
+      { says: "and order from them on the site", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_guest_sends_an_order_priced_by_the_server" },
+      { says: "or reach them on their own channel", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
+    ],
+  },
+  "home.cta.body_l2": {
+    sha: "18b548415785",
+    claims: [
+      { says: "products and prices, orders, reviews and workshops are tools of the page", check: () => hasFeature("product_details", "product_orders", "reviews_contacted", "experiences") },
+    ],
+  },
+  "home.cta.body_l3": {
+    sha: "4180c6a41075",
+    claims: [
+      { says: "the page is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "in the launch period the tools are free", check: () => currentPriceList().phase === "launch" },
+      { says: "billing stays off in the code", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
+  "home.trust.lead": {
+    sha: "c2ffb8773d2e",
+    claims: [
+      { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+      { says: "pickup and delivery are both ways to order", check: () => JSON.stringify(fulfilmentsOffered({ slots: [slot("delivery"), slot("pickup")] }, false)) === '["pickup","delivery"]' },
+    ],
+  },
+  "join.how.step3_text": {
+    sha: "3fada8ab1bcf",
+    claims: [
+      { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+      { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+      { says: "the 3 business days are counted from the submission for review", check: "pytest:tests/test_submission_confirmation_email.py::test_body_carries_every_approved_line_and_both_interpolations" },
+      { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
+      { says: "the team can write back before approving", check: "pytest:tests/test_register_personas.py::TestPersona5ResubmitLoop::test_request_changes_then_owner_resubmit_closes_loop" },
+    ],
+  },
+  // The line about Google is the reader's situation, not something the site does.
+  "join.subhead": {
+    sha: "15aaa7798a8e",
+    claims: [
+      { says: "the page has products and prices, orders, workshops and group buys", check: () => hasFeature("gallery_story", "product_details", "product_orders", "experiences", "group_buys") },
+      { says: "visitors search by area and by kind of food", check: "pytest:tests/test_producers_cities_filter.py::TestCitiesFilter::test_combines_with_category" },
+      { says: "customers reach the business on the channel it chose", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
+    ],
+  },
+  "join.trust_hint": {
+    sha: "bf181b712879",
+    claims: [
+      { says: "the page itself is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "orders_guide.faq_staff_a": {
+    sha: "92b3aca39357",
+    claims: [
+      { says: "{maxStaff} is the server's cap", check: () => ORDERS_GUIDE_NUMBERS.maxStaff === Number(/^MAX_STAFF = (\d+)/m.exec(readFileSync(path.join(REPO, "backend/app/limits.py"), "utf8"))?.[1]) },
+      { says: "an invite past the cap is refused", check: "pytest:tests/test_producer_staff.py::test_a_sixth_live_invite_is_refused" },
+      { says: "they are invited by email and accept", check: "pytest:tests/test_producer_staff.py::test_accept_makes_the_person_staff_and_me_says_so" },
+      { says: "they handle the orders", check: "pytest:tests/test_producer_staff.py::test_staff_sees_and_moves_their_business_orders" },
+      { says: "and the hand-overs", check: "pytest:tests/test_meh4461_staff_hand_over.py::TestSurpriseBag::test_staff_hand_a_bag_over" },
+      { says: "they are refused everything else, settings included", check: "pytest:tests/test_producer_staff.py::test_staff_is_refused_everything_but_the_orders" },
+    ],
+  },
+  "presence_check.result.cta_heading": {
+    sha: "d53fbd88cfdc",
+    claims: [
+      { says: "every gap the check can name has a tool that fills it", check: () => PRESENCE_QUESTIONS.every((x) => !x.fill || Boolean(he.presence_check.result.fill[x.fill])) },
+    ],
+  },
+  "presence_check.result.fill_label": { sha: "c80fa853a27c", noClaim: "the column heading over the tools; each tool is its own line" },
+  "presence_check.result.gaps_heading": {
+    sha: "f2f5fce1cccf",
+    claims: [
+      { says: "every gap the check can name has a tool that fills it", check: () => PRESENCE_QUESTIONS.every((x) => !x.fill || Boolean(he.presence_check.result.fill[x.fill])) },
+    ],
+  },
+  // The delivery apps' commission is about others; no code holds it (reported).
+  "pricing.page.compare_body": {
+    sha: "e32ab94aa628",
+    claims: [
+      { says: "a free sign-up is never counted toward a fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
+      { says: "a contact goes to the business's own channel, outside anything billed", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
+      { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
+  "pricing.page.cta": { sha: "7b92e7cc34c0", noClaim: "a button label" },
+  "pricing.page.free_item_page": {
+    sha: "d877a84b2e05",
+    claims: [
+      { says: "story, photos, products, prices, hours, reviews and contact are on the page", check: () => hasFeature("gallery_story", "product_details", "hours", "reviews_contacted", "primary_cta") },
+      { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "process.badge.absence_body": {
+    sha: "520d503f6af2",
+    claims: [
+      { says: "a business without the badge is still approved by us and public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+      { says: "approval without a licence document gives no badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "an owner who claims a page signs the declaration", check: "pytest:tests/test_producer_claim.py::TestClaim::test_claim_links_the_draft_and_stamps_her_declaration" },
+      { says: "and cannot take it over without signing", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
+    ],
+  },
+  "process.closing.attrib": { sha: "26c013ba38ef", noClaim: "the founder's signature" },
+  "process.closing.quote": { sha: "f5ddb2fc268e", noClaim: "the founder's own words about why she built it" },
+  "process.hero.h1": {
+    sha: "c67a45866ee8",
+    claims: [
+      { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+      { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "process.hero.sub": {
+    sha: "528ebc30dd57",
+    claims: [
+      { says: "we go over a business before it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+      { says: "we can write back before approving", check: "pytest:tests/test_register_personas.py::TestPersona5ResubmitLoop::test_request_changes_then_owner_resubmit_closes_loop" },
+      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+  "process.meta.description": {
+    sha: "ff3452cff3d3",
+    claims: [
+      { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+      { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "process.steps.badge_aside_body": {
+    sha: "ed505c0869e5",
+    claims: [
+      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "and it is public without it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
   },
 };
