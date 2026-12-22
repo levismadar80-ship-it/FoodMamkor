@@ -44,10 +44,10 @@ export const instant = false;
  *           MEH-4574 (Instagram / WhatsApp vs a page here, under the benefits) ·
  *           MEH-4619 (newest businesses under the photo, a live product card
  *           before the video; the page now reads the API, revalidated hourly) ·
- *           MEH-4619 22/12 (Sapir «לקצר ולאחד»: 9.4 phone screens → about 7.5;
+ *           MEH-4619 22/12 (Sapir «לקצר ולאחד»: 9.4 phone screens → 6.8;
  *           the live card left, the compare block shows 3 rows, «what to
  *           prepare» sits in step 1, the FAQ keeps 5 questions; the length
- *           budget is e2e/flows/join-length.spec.ts).
+ *           budget is e2e/flows/77-join-length.spec.ts).
  *
  * Media: same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
