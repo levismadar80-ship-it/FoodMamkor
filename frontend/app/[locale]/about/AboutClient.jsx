@@ -581,7 +581,7 @@ export default function AboutPage({ updated, faq }) {
                 priority={false}
               />
             </div>
-            <div className="relative w-[46%] md:w-[34%] aspect-[3/4] -mt-[14%] ms-auto me-0 rounded-md overflow-hidden border-[5px] border-background bg-background">
+            <div className="relative w-[46%] md:w-[28%] aspect-[3/4] -mt-[14%] md:-mt-[30%] ms-auto me-0 md:me-[8%] rounded-md overflow-hidden border-[5px] border-background bg-background">
               <Image
                 src={optimizeCloudinary(DUO_FRONT.src, {
                   aspectRatio: "3:4",
@@ -589,7 +589,7 @@ export default function AboutPage({ updated, faq }) {
                 })}
                 alt={tAbout("img.duo_front_alt")}
                 fill
-                sizes="(min-width: 1024px) 315px, 46vw"
+                sizes="(min-width: 1024px) 260px, 46vw"
                 className="object-cover"
                 priority={false}
               />
