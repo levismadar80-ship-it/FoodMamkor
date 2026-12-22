@@ -1,9 +1,9 @@
 /**
  * MEH-2863 · v1.5.47 — home is kept alive on Back (cacheComponents → React
  * <Activity>), so its mount effect runs again when it is shown again. Since
- * MEH-3080 «צפית לאחרונה» sits ABOVE the businesses list, and the business she
+ * MEH-3080 «צפית לאחרונה» is on home from three views, and the business she
  * just opened is in storage by then: re-reading it on the reshow grew the strip
- * above the list and moved the list under her finger (262px on WebKit 390,
+ * and moved the page under her finger (262px on WebKit 390,
  * 58-back-keeps-the-list, train 11 run 12/12). The reshow keeps the strip she
  * left; the next visit reads storage again.
  */
@@ -12,7 +12,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 
 let recentIds = [];
-vi.mock("@/lib/recently-viewed", () => ({
+vi.mock("@/lib/recently-viewed", async (importOriginal) => ({
+  ...(await importOriginal()),
   getRecentlyViewedIds: () => recentIds,
   forgetRecentlyViewed: vi.fn(),
 }));
@@ -79,22 +80,22 @@ function mountInActivity() {
 
 describe("home shown again (Back) keeps «צפית לאחרונה» as she left it", () => {
   it("a business opened in between does not join the strip above the list", async () => {
-    recentIds = ["a"];
+    recentIds = ["a", "c", "d"];
     const { result, setMode } = mountInActivity();
-    await waitFor(() => expect(result.current.recentlyViewedSettled).toBe(true));
-    expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["a"]);
+    await waitFor(() => expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["a", "c", "d"]));
+    expect(result.current.recentlyViewedSettled).toBe(true);
     const before = detailCalls();
 
     // she opens business «b» (pushRecentlyViewed) and comes Back
     await setMode("hidden");
-    recentIds = ["b", "a"];
+    recentIds = ["b", "a", "c", "d"];
     await setMode("visible");
     await act(async () => {
       await Promise.resolve();
     });
 
     expect(detailCalls()).toBe(before);
-    expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["a"]);
+    expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["a", "c", "d"]);
     expect(result.current.recentlyViewedSettled).toBe(true);
   });
 
@@ -104,7 +105,7 @@ describe("home shown again (Back) keeps «צפית לאחרונה» as she left 
     await waitFor(() => expect(result.current.recentlyViewedSettled).toBe(true));
 
     await setMode("hidden");
-    recentIds = ["b"];
+    recentIds = ["b", "c", "d"];
     await setMode("visible");
     await act(async () => {
       await Promise.resolve();
@@ -115,19 +116,27 @@ describe("home shown again (Back) keeps «צפית לאחרונה» as she left 
   });
 
   it("loads public history without credentials and forgets an internal preview", async () => {
-    recentIds = ["internal-preview", "a"];
+    recentIds = ["internal-preview", "a", "b"];
     const { result } = mountInActivity();
     await waitFor(() => expect(result.current.recentlyViewedSettled).toBe(true));
     expect(api.get).toHaveBeenCalledWith("/producers/internal-preview", {
       _noAuth: true, skipAuthRefresh: true,
     });
-    expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["a"]);
+    expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["a", "b"]);
     expect(forgetRecentlyViewed).toHaveBeenCalledWith(["internal-preview"]);
   });
 
-  it("control: a fresh mount (the next visit) reads storage", async () => {
-    recentIds = ["b", "a"];
+  it("one or two views show nothing, so nothing is fetched for them", async () => {
+    recentIds = ["a", "b"];
     const { result } = mountInActivity();
-    await waitFor(() => expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["b", "a"]));
+    await waitFor(() => expect(result.current.recentlyViewedSettled).toBe(true));
+    expect(detailCalls()).toBe(0);
+    expect(result.current.recentlyViewed).toEqual([]);
+  });
+
+  it("control: a fresh mount (the next visit) reads storage", async () => {
+    recentIds = ["b", "a", "c"];
+    const { result } = mountInActivity();
+    await waitFor(() => expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["b", "a", "c"]));
   });
 });

@@ -179,7 +179,7 @@ export function AuthProvider({ children }) {
 
   // MEH-1485: profile↔localStorage bridge (write-back half). Every explicit
   // city choice — home handleCitySelected, /map handleMapCitySelected /
-  // CityPickerModal / CitySearch, settings save — funnels through
+  // LocationModal, settings save — funnels through
   // useUserCity().setCity, which dispatches USER_CITY_CHANGED_EVENT. When a
   // logged-in user makes such a choice, write it back to User.city
   // best-effort (silent, errors swallowed) and refresh context so /settings

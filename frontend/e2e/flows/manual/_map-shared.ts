@@ -98,7 +98,7 @@ import { heAxisCopy } from "../_axis-label";
  *           are found by `aria-label` = the FIXTURE business name (data, not
  *           copy — MapComponent.jsx sets it from `p.name`). The FilterSheet
  *           panel is `#filter-sheet-panel` (portalled to <body>, so unscoped);
- *           LocationModal / CityPickerModal are `role=dialog` named by their
+ *           LocationModal is `role=dialog` named by their
  *           he.json headings, also unscoped.
  * Copy:     every expected string is read from messages/he.json (en.json for
  *           `/en/map`) or from the lib that owns it (FILTER_AXES labels,

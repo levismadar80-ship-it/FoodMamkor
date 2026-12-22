@@ -47,9 +47,10 @@ vi.mock("next-intl", () => ({
 }));
 
 // The component reads useRouter + useSearchParams (Suspense-wrapped body).
+// MEH-4590: a test sets globalThis.__registerSearch to land with a query.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(globalThis.__registerSearch ?? ""),
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation
@@ -249,6 +250,7 @@ beforeEach(() => {
   // the role-flipping refreshUser below would leak into every later test in
   // this file. Reset restores the inert default (returns undefined).
   refreshUser.mockReset();
+  globalThis.__registerSearch = "";
   try { localStorage.clear(); } catch { /* jsdom */ }
   try { sessionStorage.clear(); } catch { /* jsdom */ }
 });
@@ -1133,5 +1135,20 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     authState.user = { role: "user", phone: null };
     await renderWizard();
     expect(ph("phone").value).toBe("");
+  });
+});
+
+describe("MEH-4590: /join's import link lands on the opener", () => {
+  it("?import=1 opens «כבר יש לכם אתר או תפריט?» with its four ways", async () => {
+    globalThis.__registerSearch = "import=1";
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    const opener = await screen.findByTestId("import-opener");
+    expect(within(opener).getByTestId("import-way-wolt")).toBeTruthy();
+    expect(screen.queryByTestId("register-hero-heading")).toBeNull();
+  });
+
+  it("without it the form opens as before", async () => {
+    await renderWizard();
+    expect(screen.queryByTestId("import-opener")).toBeNull();
   });
 });

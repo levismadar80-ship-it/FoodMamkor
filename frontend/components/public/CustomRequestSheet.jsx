@@ -42,6 +42,7 @@ import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBou
 import { setPendingAction } from "@/lib/pending-action";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import { useNow } from "@/lib/use-israel-today";
+import { readUserCity } from "@/lib/use-user-city";
 
 const UNPROCESSABLE = 422;
 
@@ -52,7 +53,8 @@ function blankForm(me, ways, draft = null) {
   return {
     day: "", guests: "", text: "", imageUrl: "",
     fulfilment: /** @type {"pickup" | "delivery"} */ (ways[0] ?? "pickup"),
-    city: "", address: "",
+    // Her saved city starts the field, as on the order sheet (MEH-4231).
+    city: readUserCity() ?? "", address: "",
     name: me?.name ?? "",
     phone: me?.phone_verified ? (me.phone ?? "") : "",
     code: "",

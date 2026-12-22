@@ -30,20 +30,29 @@ const MAX_ROWS = 100;
 // parameters) would refuse the whole signup over a field no step shows.
 const MAX_WEBSITE = 200;
 
+/** @param {any} v  stored by an older or tampered page: only booleans and a count pass */
+const readInfoFrom = (v) =>
+  v && typeof v === "object"
+    ? { merged: Number.isInteger(v.merged) ? v.merged : 0, failed: v.failed === true, capped: v.capped === true }
+    : null;
+
 /** @param {string} email */
 const accountTag = (email) => hash(email.trim().toLowerCase());
 
 /**
- * @param {{ rows: any[], sourceUrl?: string | null, consentedAt: string }} pending
+ * @param {{ rows: any[], sourceUrl?: string | null, consentedAt: string, source?: "wolt" | null,
+ *   readInfo?: { merged: number, failed: boolean, capped: boolean } | null }} pending
  * @param {number} [now]
  */
-export function savePendingImport({ rows, sourceUrl = null, consentedAt }, now = Date.now()) {
+export function savePendingImport({ rows, sourceUrl = null, consentedAt, source = null, readInfo = null }, now = Date.now()) {
   // A new import replaces the one before it, also when it has no products.
   if (!Array.isArray(rows) || rows.length === 0) { clearPendingImport(); return; }
   try {
     localStorage.setItem(
       PENDING_KEY,
-      JSON.stringify({ rows: rows.slice(0, MAX_ROWS), sourceUrl, consentedAt, savedAt: now }),
+      // MEH-4590: `source` ("wolt") and how the read went, so the dashboard
+      // review shows the Wolt notes and a partial read.
+      JSON.stringify({ rows: rows.slice(0, MAX_ROWS), sourceUrl, consentedAt, source, readInfo, savedAt: now }),
     );
   } catch {
     // storage full or off: the rows are lost, the signup itself is not
@@ -67,7 +76,7 @@ export function claimPendingImport(email) {
 /**
  * The rows waiting for review, or null (none, too old, or unreadable).
  * @param {number} [now]
- * @returns {{ rows: any[], sourceUrl: string | null, consentedAt: string, savedAt: number, account: number | null } | null}
+ * @returns {{ rows: any[], sourceUrl: string | null, consentedAt: string, source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean } | null, savedAt: number, account: number | null } | null}
  */
 export function readPendingImport(now = Date.now()) {
   let raw = null;
@@ -85,7 +94,7 @@ export function readPendingImport(now = Date.now()) {
       clearPendingImport();
       return null;
     }
-    return { rows: data.rows, sourceUrl: data.sourceUrl ?? null, consentedAt: String(data.consentedAt ?? ""), savedAt: data.savedAt, account: data.account ?? null };
+    return { rows: data.rows, sourceUrl: data.sourceUrl ?? null, consentedAt: String(data.consentedAt ?? ""), source: data.source === "wolt" ? "wolt" : null, readInfo: readInfoFrom(data.readInfo), savedAt: data.savedAt, account: data.account ?? null };
   } catch {
     clearPendingImport();
     return null;
@@ -123,14 +132,16 @@ const readPendingRaw = () => localStorage.getItem(PENDING_KEY);
  * review; null on the server, while hydrating, when there are none, and when
  * another account signed up with them.
  * @param {string | null | undefined} email  the signed-in owner's
- * @returns {any[] | null}
+ * @returns {{ rows: any[], source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean } | null } | null}  MEH-4590: with where they came from
  */
-export function usePendingImportRows(email) {
+export function usePendingImport(email) {
   const raw = useStoredValue(readPendingRaw, null);
   return useMemo(() => {
     // eslint-disable-next-line clock/no-clock-in-render -- `raw` is null on the server, so this never runs there; useNow() would hand the review a new list every minute
     const pending = raw && email ? readPendingImport() : null;
-    return pending && pending.account === accountTag(email ?? "") ? pending.rows : null;
+    return pending && pending.account === accountTag(email ?? "")
+      ? { rows: pending.rows, source: pending.source, readInfo: pending.readInfo }
+      : null;
   }, [raw, email]);
 }
 

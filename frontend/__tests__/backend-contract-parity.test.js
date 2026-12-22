@@ -112,7 +112,6 @@ const KNOWN_UNDECLARED = {
   ProducerListOut: [
     "ambassador",
     "delivery_cities",
-    "delivery_excluded_cities",
     "description",
     "gluten_free_facility",
     "kashrut_certs",
@@ -138,7 +137,6 @@ const KNOWN_UNDECLARED = {
     "created_at",
     "custom_questions",
     "delivery_cities",
-    "delivery_excluded_cities",
     "description",
     "established_year",
     "gluten_free_facility",

@@ -334,7 +334,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
 }
 
 /**
- * MEH-103 verified reviews section.
+ * MEH-103 reviews section.
  *
  * Props:
  *   producerId    — UUID string

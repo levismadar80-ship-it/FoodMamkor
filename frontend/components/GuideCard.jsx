@@ -18,13 +18,15 @@ import { guidePath } from "@/lib/owner-guides";
  *   guide: { slug: string },
  *   minutes: string, title: string, preview: string, cta: string,
  *   headingLevel?: "h2" | "h3",
+ *   href?: string,
  * }} props
+ *   `href`: a guide that is not an article (a /join explainer, 22/12/2026).
  */
-export default function GuideCard({ guide, minutes, title, preview, cta, headingLevel = "h2" }) {
+export default function GuideCard({ guide, minutes, title, preview, cta, headingLevel = "h2", href }) {
   const Heading = headingLevel;
   return (
     <Link
-      href={guidePath(guide.slug)}
+      href={href ?? guidePath(guide.slug)}
       data-testid={`guide-card-${guide.slug}`}
       className="block rounded-lg border border-border bg-surface-card p-5 sm:p-6 transition focus-visible:outline-none focus-visible:ring-2"
     >

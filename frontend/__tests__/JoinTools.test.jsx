@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 /**
  * MEH-4024 — /join shows three benefits and a link; the full tool list lives
@@ -23,9 +23,9 @@ vi.mock("@/components/BusinessCtaLink", () => ({
 // JoinRecentAndDemo.test.jsx covers it (moved here from /join, 22/12).
 vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
 vi.mock("@/components/join/JoinFeatures", () => ({
-  default: ({ headingAs = "h2" }) => {
+  default: ({ headingAs = "h2", lead = null }) => {
     const H = headingAs;
-    return <section data-testid="join-features"><H>features.heading</H></section>;
+    return <section data-testid="join-features"><H>features.heading</H>{lead}</section>;
   },
 }));
 
@@ -65,7 +65,10 @@ describe("MEH-4024 · /join benefits", () => {
 
   it("links to the full tool list on /join/tools", () => {
     render(<JoinBenefits />);
-    expect(screen.getByTestId("join-tools-link").getAttribute("href")).toBe("/join/tools");
+    const link = screen.getByTestId("join-tools-link");
+    expect(link.getAttribute("href")).toBe("/join/tools");
+    // MEH-4619 22/12: the label names the two no-signup tools waiting there.
+    expect(link.textContent).toBe("tools_link");
     expect(JOIN_TOOLS_PATH).toBe("/join/tools");
   });
 });
@@ -86,5 +89,22 @@ describe("MEH-4024 · /join/tools", () => {
     render(await JoinToolsPage({ params: Promise.resolve({ locale: "he" }) }));
     expect(screen.getAllByTestId("join-compare-row")).toHaveLength(6);
     expect(screen.getByTestId("join-live-demo")).toBeTruthy();
+  });
+
+  // MEH-4619 22/12 (Sapir's pick): the two tools that need no signup open the page.
+  it("opens with the free tools: the presence check and the price calculator, right under the h1", async () => {
+    render(await JoinToolsPage({ params: Promise.resolve({ locale: "he" }) }));
+    const block = screen.getByTestId("join-free-tools");
+    expect(screen.getByTestId("join-free-tool-check").getAttribute("href")).toBe("/join/check");
+    expect(screen.getByTestId("join-free-tool-calc").getAttribute("href")).toBe(
+      "/about/for-businesses/guides/product-pricing#pricing-calculator-title",
+    );
+    expect(screen.getByTestId("join-free-tool-check").textContent).toContain("check_title");
+    expect(screen.getByTestId("join-free-tool-calc").textContent).toContain("calc_link");
+    expect(screen.getByTestId("join-free-tool-check").textContent).toContain("check_link");
+    const h1 = screen.getByRole("heading", { level: 1 });
+    // Cold read 22/12: cards above the title read as an ad, so the title comes first.
+    expect(h1.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(block).queryByRole("heading")).toBeNull();
   });
 });
