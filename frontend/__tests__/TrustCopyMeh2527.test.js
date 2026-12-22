@@ -40,7 +40,7 @@ describe("MEH-2527 trust copy", () => {
     // without it is told apart in words, and the date is the check's date.
     expect(body).toContain("רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור");
     expect(body).toContain("לא בדקנו מסמכים שלו");
-    expect(body).toContain("מועד הבדיקה");
+    expect(body).toContain("מראה מתי בדקנו");
     expect(joined(en, "verification")).not.toContain("we check a valid business license and");
     expect(joined(en, "verification")).toContain("only on a business whose licensing document or exemption we checked");
   });
