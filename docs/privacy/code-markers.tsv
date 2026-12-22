@@ -90,8 +90,6 @@ env:TRUSTED_PROXY	none	which proxy IP header to trust
 env:VAPID_PRIVATE_KEY	push	signs web push messages
 env:VAPID_PUBLIC_KEY	push	web push subscription
 env:VAPID_SUBJECT	push	web push contact
-env:VERCEL_AUTOMATION_BYPASS_SECRET	none	test access to protected previews
-env:VERCEL_BYPASS_SECRET	none	test access to protected previews
 env:VERCEL_ENV	none	environment name
 env:VERCEL_GIT_COMMIT_REF	none	branch name
 env:WATCHDOG_ENABLED	none	feature switch

@@ -77,7 +77,7 @@ erDiagram
         string description
         string city
         string address "nullable — MEH-829, VARCHAR(255); collected at register"
-        float lat "LEGACY(2026-10-15, MEH-1938): mirror of the primary producer_locations row, no reader since 5a, drop in 5b"
+        float lat "LEGACY (MEH-4083): mirror of the primary producer_locations row, no reader since 5a, drop in 5b"
         float lng
         string status "pending|approved|rejected"
         string kind "MEH-2459 — producer|organizer; NOT NULL default producer; CHECK producer_kind_values (ADR-036)"
@@ -115,6 +115,8 @@ erDiagram
         string declaration_version "nullable — MEH-759, VARCHAR(10); declaration text version (e.g. 2026-06-v1)"
         timestamp farmer_declared_at "nullable — MEH-2923, TIMESTAMPTZ; grower declaration, separate from declared_at"
         string farmer_declaration_version "nullable — MEH-2923, VARCHAR(10); grower wording version (constants.FARMER_DECLARATION_VERSION)"
+        timestamp import_consented_at "nullable — MEH-3457, TIMESTAMPTZ; signup import ownership box ticked"
+        string import_source_url "nullable — MEH-3457, VARCHAR(500); the site the owner imported from"
         timestamp verified_at "nullable — MEH-762, tz-aware; admin tier-1 document-check timestamp (public at date granularity)"
         string verification_doc_type "nullable — MEH-762, VARCHAR(20); license|exemption|cosmetics (S12 badge source)"
         date license_expires_at "nullable — MEH-2072, DATE not TIMESTAMP (a licence is valid through a calendar day; compared against israel_today()); admin-only (ProducerAdminOut), never owner-writable; NULL = not captured yet, NEVER no-expiry; feeds GET /admin/license-expiry-reminders (30d window), no enforcement"
@@ -149,6 +151,7 @@ erDiagram
         int delivery_days_min "nullable smallint — MEH-3511, business days 1..30, the business default"
         int delivery_days_max "nullable smallint — MEH-3511, business days 1..30, >= min"
         integer delivery_min_order "nullable — MEH-3511, business-wide minimum for delivery; a city's min_order wins"
+        int order_lead_days "nullable smallint — MEH-4145, days ahead to order on any channel, CHECK 1..30; kept equal to the site-order notice"
         string referral_source "nullable — MEH-1471, VARCHAR(40); self-reported attribution English key (admin-only, ProducerAdminOut)"
         string referral_source_other "nullable — MEH-1471, VARCHAR(120); free-text 'other' answer, bleach-sanitised"
         timestamp email_pending_nudge_sent_at "nullable — MEH-1818, tz-aware; day-1 pending-nudge stamp. NULL = not yet nudged. Stamped even when nothing was missing (no email sent), which is what holds the send to exactly once"
@@ -368,6 +371,17 @@ erDiagram
     producer_order_feeds {
         uuid producer_id PK "FK producers, CASCADE"
         char token_hash "sha256, unique"
+        datetime created_at
+    }
+
+    order_handover_links {
+        uuid id PK
+        uuid producer_id FK "producers, CASCADE"
+        date day
+        varchar fulfilment "pickup | delivery"
+        varchar place "the list's place name, empty = no name"
+        char token_hash "sha256, unique"
+        datetime expires_at
         datetime created_at
     }
 
@@ -1113,6 +1127,7 @@ erDiagram
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
     producers ||--o| producer_order_feeds : "private calendar link, CASCADE (MEH-3962)"
+    producers ||--o{ order_handover_links : "links to one day's list, one live per list, CASCADE (MEH-4232)"
     producers ||--o{ business_push_subscriptions : "new-order Web Push devices, max 20, CASCADE (MEH-4650)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     producers ||--o{ producer_order_destinations : "extra order destinations (MEH-4424)"

@@ -168,7 +168,8 @@ def _check_email_delivery_config(env: str, resend_api_key: str) -> str | None:
 # Everything in-process depends on it: the APScheduler jobs (MEH-539 onboarding
 # follow-ups + the auto-reply watchdog → a 2nd worker sends DUPLICATE emails),
 # the slowapi in-memory rate-limit store (per-worker → effective limit ×N),
-# the analytics metrics deque and the JWKS cache. No
+# the analytics metrics deque, the JWKS cache and the kept GET /producers pages
+# (MEH-3625: a save drops them in its own process only). No
 # distributed lock coordinates workers. Railway's worker count is Sapir-domain,
 # so this is a loud boot ERROR, never a crash.
 _WORKER_COUNT_ENV_VARS = ("WEB_CONCURRENCY", "UVICORN_WORKERS")

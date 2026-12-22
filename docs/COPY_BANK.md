@@ -1,6 +1,7 @@
 # מהמקור — COPY BANK
-> Single source of truth for all copy decisions.
-> Last updated: 2026-11-07
+> A record of past copy decisions, up to 2026-11-07. It is not updated any more.
+> The live wording is `frontend/messages/he.json`; the definition of the site and the words we use are in
+> [ADR-047](./decisions/ADR-047-what-mehamakor-is.md) (22/12/2026). Where a row here differs, they win.
 > **Status key:** ✅ Merged to staging · ⏳ PR open · 🕐 Pending
 >
 > Rule: document only **merged** copy. Pending entries show the MEH ticket to watch.
@@ -48,7 +49,7 @@
 |---|---|
 | **Current** | `קרוב אליי` |
 | **i18n key** | `home.location.near_me` |
-| **Status** | ✅ (MEH-41; MEH-3080 moved it into the hero search as its first segment, HomeLocationChip.jsx, Sapir 13/12) |
+| **Status** | ✅ (MEH-41; MEH-3080 moved it from the hero to the one location row above the businesses list, HomeLocationControl.jsx) |
 | **Why** | Short, location-action verb. |
 | **MEH** | MEH-41 (location feature) |
 

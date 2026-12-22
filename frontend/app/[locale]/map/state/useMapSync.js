@@ -263,9 +263,6 @@ export function useMapSync({
       ? { north: ne.lat, south: sw.lat, east: ne.lng, west: sw.lng }
       : mapBounds;
 
-    setCommittedBounds(liveBounds);
-    setMapMoved(false);
-
     const centerRadius = boundsToCenterRadius(liveBounds);
 
     // Zod validates lat/lng/radius_km before the fetch:
@@ -293,6 +290,9 @@ export function useMapSync({
     // home "קרוב אליי" flow), so the map's "חפשי באזור זה" fetch must opt back
     // into MEH-213's has_physical_location filter, or delivery-only businesses
     // with stored coords would appear as pins (reopening MEH-213).
+    setCommittedBounds(liveBounds);
+    setMapMoved(false);
+
     const params = { ...chipParams, ...geoValidation.data, require_physical: true };
     if (process.env.NODE_ENV !== "production") {
       console.log("[search-this-area] GET /producers", params);

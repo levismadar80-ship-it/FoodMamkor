@@ -40,7 +40,7 @@
 | חלק בעדות | מי כותב | כלל קול |
 | -- | -- | -- |
 | **הציטוט עצמו** | הדובר/ת | **VERBATIM — פטור מכל כלל קול.** לא נוגעים. |
-| **framing עריכתי** (משפט פתיחה/הקשר) | מהמקור | narrative editorial → **feminine מותר** (פנייה לקוראת: "תגלי"). brand-we ברבים ("בחרנו"). |
+| **framing עריכתי** (משפט פתיחה/הקשר) | מהמקור | narrative editorial → פנייה ניטרלית (ADR-037: "גלו"). brand-we ברבים ("בחרנו"). |
 | **UI chrome** (כפתור/לינק סביב הסקשן) | מהמקור | **gerund/רבים** ("קראו עוד") — לא feminine. |
 | **attribution** (שם · עסק · עיר) | מהמקור | עובדתי, ניטרלי (ADR-024): "בית העסק" (ישות) · "בעלת עסק" (אישה) · "בעל עסק" (גבר) — לא "יצרן"/"יצרנית". |
 
@@ -74,7 +74,7 @@ Take the raw message below and produce a testimonial draft: a verbatim quote + a
 
 <voice>
 - Quote: exempt from all voice rules (verbatim).
-- Editorial framing (intro/context line): ADR-024 (refines ADR-014) -> feminine allowed when addressing the reader; brand-we plural.
+- Editorial framing (intro/context line): reader addressed gender-neutrally (ADR-037); brand-we plural.
 - Any UI chrome (button/link): gerund/plural, never feminine.
 - Attribution (ADR-024): "בית העסק" (entity) · "בעלת עסק" (woman) · "בעל עסק" (man) — never "יצרן"/"יצרנית".
 - Forbidden anywhere on site: "יצרן"/"יצרנית", "שכנות מבשלות"/"מהמטבח של השכן", "marketplace", "מגזין".
@@ -163,4 +163,4 @@ Consent: not yet
 * ADR-024 — Voice: surface-function taxonomy + owner-noun gender (refines ADR-014). BRAND.md §4 summary.
 * BRAND.md §3 (Strategic LOCKs) + §7 (forbidden phrasings) · Emoji LOCK v2 (MEH-657).
 * COPY_BANK §2 (trust signals) — יעד התיעוד לעדויות שעולות לאתר.
-* DNA: "magazine, not marketplace" · licensed businesses only · manual approval.
+* DNA: editorial choice, never bought (ADR-047) · the license decides the מאומת badge, not entry (ADR-022) · manual approval.

@@ -37,7 +37,7 @@ export function menuBatches(files) {
 // REUSES: backend/app/routers/menu_import.py:_name_key — the publish route's
 // duplicate rule, so a row merged here is one the server would skip anyway.
 /** @param {string} name */
-const menuNameKey = (name) => name.replace(/\s+/g, " ").trim().toLocaleLowerCase("he");
+export const menuNameKey = (name) => name.replace(/\s+/g, " ").trim().toLocaleLowerCase("he");
 
 /**
  * How complete a read row is: a price beats none, fewer «כדאי לבדוק» beats

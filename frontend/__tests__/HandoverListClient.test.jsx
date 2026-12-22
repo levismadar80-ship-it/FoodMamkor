@@ -1,0 +1,147 @@
+/**
+ * MEH-4232 — what a pickup host and a driver see behind the link.
+ *
+ * Matrix: 0 / 1 / many orders; host vs driver; a dead link; a failed read
+ * (first load, and a refresh that keeps the list on screen).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "../messages/he.json";
+
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
+import api from "@/lib/api";
+import HandoverListClient from "@/app/[locale]/order/handover/HandoverListClient";
+
+const TOKEN = "a".repeat(43);
+
+function order(over = {}) {
+  return {
+    customer_name: "דנה", fulfilment: "pickup",
+    slot_start: "2026-12-04T07:00:00Z", slot_end: "2026-12-04T08:00:00Z", time_coordinated: false,
+    handover_start: null, handover_end: null,
+    items: [{ name: "חלה", variant_name: null, options: [], qty: 2, price_unit: "unit" }],
+    is_custom: false, guests: null, collect_agorot: 5600, collect_is_estimate: false,
+    pickup_code: "4821", customer_phone: null, delivery_address: null, delivery_city: null,
+    ...over,
+  };
+}
+const drop = (over = {}) => order({
+  customer_name: "זהבה כהן", fulfilment: "delivery", pickup_code: null, customer_phone: "972504444444",
+  delivery_address: "הנביאים 3", delivery_city: "חיפה", ...over,
+});
+const list = (over = {}) => ({
+  data: { business_name: "המאפייה", day: "2026-12-04", fulfilment: "pickup", place_label: "נקודה א", expires_at: "2026-12-05T10:00:00Z", orders: [order()], ...over },
+});
+
+function show(hash = `#t=${TOKEN}`) {
+  window.history.replaceState(null, "", `/he/order/handover${hash}`);
+  return render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <HandoverListClient />
+    </NextIntlClientProvider>,
+  );
+}
+
+// Braces on purpose: vitest calls a function that beforeEach returns.
+beforeEach(() => { vi.mocked(api.post).mockReset(); });
+afterEach(() => window.history.replaceState(null, "", "/"));
+
+describe("HandoverListClient", () => {
+  it("a pickup host: name, code, items and the sum; no phone, no address", async () => {
+    vi.mocked(api.post).mockResolvedValue(list());
+    show();
+    const row = await screen.findByTestId("handover-row");
+    expect(row).toHaveTextContent("דנה");
+    expect(row).toHaveTextContent("חלה");
+    expect(screen.getByTestId("handover-code")).toHaveTextContent("4821");
+    expect(screen.getByTestId("handover-collect")).toHaveTextContent("56");
+    expect(screen.getByTestId("handover-count")).toHaveTextContent("הזמנה אחת ברשימה");
+    expect(screen.queryByTestId("handover-call")).toBeNull();
+    expect(screen.queryByTestId("handover-address")).toBeNull();
+    expect(screen.getByTestId("handover-list")).toHaveAttribute("data-clarity-mask", "true");
+    expect(api.post).toHaveBeenCalledWith("/product-orders/handover-list", { token: TOKEN }, { _noAuth: true });
+  });
+
+  it("a driver: phone, address and navigation, in driving order; a paid order says so", async () => {
+    vi.mocked(api.post).mockResolvedValue(list({
+      fulfilment: "delivery", place_label: "אזור צפון",
+      orders: [drop({ customer_name: "תמר", delivery_city: "עכו" }), drop({ collect_agorot: null })],
+    }));
+    show();
+    const rows = await screen.findAllByTestId("handover-row");
+    expect(rows.map((row) => /זהבה כהן|תמר/.exec(row.textContent)?.[0])).toEqual(["זהבה כהן", "תמר"]);
+    expect(rows[0]).toHaveTextContent("הנביאים 3");
+    expect(screen.getAllByTestId("handover-call")[0]).toHaveAttribute("href", "tel:+972504444444");
+    expect(screen.getAllByTestId("handover-collect")).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("שולם, אין מה לגבות");
+    expect(screen.queryByTestId("handover-code")).toBeNull();
+    expect(screen.getByTestId("handover-count")).toHaveTextContent("שתי הזמנות ברשימה");
+  });
+
+  it("an empty list says so and can be refreshed", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce(list({ orders: [] })).mockResolvedValue(list());
+    show();
+    expect(await screen.findByTestId("handover-empty")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("handover-refresh"));
+    expect(await screen.findByTestId("handover-row")).toBeInTheDocument();
+  });
+
+  it("a dead link says to ask for a new one", async () => {
+    vi.mocked(api.post).mockRejectedValue({ response: { status: 404 } });
+    show();
+    expect(await screen.findByTestId("handover-dead")).toHaveTextContent("בקשו מבית העסק שישלח לכם חדש");
+  });
+
+  it("an address with no token says the same and asks the server nothing", async () => {
+    show("");
+    expect(await screen.findByTestId("handover-dead")).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("a server fault keeps the list on screen; a link stopped meanwhile takes it off", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce(list()).mockRejectedValueOnce({ response: { status: 503 } }).mockRejectedValueOnce({ response: { status: 404 } });
+    show();
+    await screen.findByTestId("handover-row");
+    fireEvent.click(screen.getByTestId("handover-refresh"));
+    expect(await screen.findByTestId("handover-failed")).toBeInTheDocument();
+    expect(screen.getByTestId("handover-row")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("handover-refresh"));
+    expect(await screen.findByTestId("handover-dead")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId("handover-row")).toBeNull());
+  });
+
+  it("the skip link keeps the list; a second link in the same tab replaces it", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce(list()).mockResolvedValueOnce(list({ orders: [order({ customer_name: "נועם" })] }));
+    show();
+    await screen.findByTestId("handover-row");
+    const goTo = (hash) => { window.history.replaceState(null, "", `/he/order/handover${hash}`); fireEvent(window, new HashChangeEvent("hashchange")); };
+    goTo("#main-content");
+    expect(screen.getByTestId("handover-row")).toHaveTextContent("דנה");
+    expect(api.post).toHaveBeenCalledTimes(1);
+    goTo(`#t=${"b".repeat(43)}`);
+    expect(screen.queryByTestId("handover-row")).toBeNull();
+    expect(await screen.findByText("נועם")).toBeInTheDocument();
+  });
+
+  it("a slow answer for the first link never lands on the second", async () => {
+    let slow = (_got) => {};
+    vi.mocked(api.post).mockReturnValueOnce(new Promise((done) => { slow = done; })).mockResolvedValueOnce(list({ orders: [order({ customer_name: "נועם" })] }));
+    show();
+    window.history.replaceState(null, "", `/he/order/handover#t=${"b".repeat(43)}`);
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    await screen.findByText("נועם");
+    await act(async () => { slow(list()); });
+    expect(screen.getByTestId("handover-row")).toHaveTextContent("נועם");
+  });
+
+  it("a first read that fails offers a retry", async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(new Error("offline")).mockResolvedValue(list());
+    show();
+    await screen.findByTestId("handover-failed");
+    fireEvent.click(screen.getByTestId("handover-retry"));
+    expect(await screen.findByTestId("handover-row")).toBeInTheDocument();
+    expect(screen.queryByTestId("handover-failed")).toBeNull();
+  });
+});

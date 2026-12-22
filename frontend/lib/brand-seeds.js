@@ -54,7 +54,8 @@ export const SEED_FILLS = SEEDS_LIGHT.map((s) => s.fill);
 // disappears (1.4:1) — so the per-id pick skips it.
 const PICKABLE = SEEDS_LIGHT.filter((s) => s.name !== "sand");
 
-function hash(str) {
+/** A small stable number for a string; not a secret and not reversible. @param {string} str */
+export function hash(str) {
   let h = 0;
   for (let i = 0; i < str.length; i += 1) h = (h * 31 + str.charCodeAt(i)) | 0;
   return Math.abs(h);

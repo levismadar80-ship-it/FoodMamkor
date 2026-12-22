@@ -18,7 +18,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { serializeJsonLd } from "@/lib/seo";
 import { urlForLocalePath } from "@/lib/i18n-seo";
 import { HUB_CONTENT_CLASS } from "@/lib/hub-layout";
-import { HUB_FAQ_ANCHOR } from "@/lib/hub-faq";
+import { HUB_FAQ_ANCHOR } from "@/lib/hub-faq-anchor";
 
 /**
  * @param {{ faq: { namespace: string, keys: readonly string[], path: string }, locale: string, anchor?: string }} props

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef } from "react";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 
@@ -38,6 +39,8 @@ import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
  *   onSubmit?: (e: any) => void,
  *   className?: string,
  *   testId?: string,
+ *   id?: string,
+ *   mobileSheet?: boolean,
  *   fallbackFocus?: () => HTMLElement | null | undefined,
  *   closeOnBackdrop?: boolean,
  *   children?: any,
@@ -54,6 +57,8 @@ export default function Dialog({
   onSubmit,
   className = "",
   testId,
+  id,
+  mobileSheet = false,
   fallbackFocus,
   closeOnBackdrop = true,
   children,
@@ -64,11 +69,7 @@ export default function Dialog({
   // The page behind a modal does not scroll (same as Radix / Headless UI).
   useEffect(() => {
     if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    return acquireScrollLock(document.body);
   }, [open]);
   if (!open) return null;
 
@@ -79,7 +80,12 @@ export default function Dialog({
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
+      className={[
+        mobileSheet
+          ? "fixed inset-0 flex items-end md:items-center justify-center bg-black/40 md:p-4"
+          : "fixed inset-0 flex items-center justify-center bg-black/40 p-4",
+        "z-modal",
+      ].join(" ")}
       onClick={(e) => {
         // A dialog holding typed text passes closeOnBackdrop={false}: a stray
         // click (or a text-selection drag ending on the scrim) must not discard it.
@@ -92,9 +98,10 @@ export default function Dialog({
         aria-modal="true"
         aria-labelledby={labelledBy}
         aria-label={labelledBy ? undefined : label}
+        id={id}
         data-testid={testId}
         onSubmit={onSubmit}
-        className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto rounded-xl bg-surface p-6 text-start shadow-xl ${className}`.trim()}
+        className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "rounded-xl"} bg-surface p-6 text-start shadow-xl ${className}`.trim()}
       >
         {children}
       </Panel>

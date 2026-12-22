@@ -94,28 +94,21 @@ function filledPrimaryControls(container) {
 }
 
 describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
-  // Sapir 13/12 (Fiverr, decision card): the big search is back at the top of
-  // the hero, as in production 1.5.46, with its rotating examples. Its circular
-  // submit is the zone's one filled-primary control (MEH-1684).
-  it("holds ONE search field, with the rotating examples, and ONE filled-primary control (its submit)", () => {
+  // The mobile entry is a button with a filled magnifier, not a second field.
+  it("shows a single mobile entry and leaves the input in the shared dialog", () => {
     const { container } = render(<HomeHero {...baseProps} />);
-    const zone = screen.getByRole("search");
-    // The hero's <section> has no accessible name, so no role query reaches it.
-    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- see above
-    expect(container.querySelector("section").contains(zone)).toBe(true);
-    expect(screen.getAllByTestId("hero-search")).toHaveLength(1);
-    expect(screen.getByTestId("hero-search").getAttribute("placeholder")).toBe(he.home.search.placeholders.q1);
-    const filled = filledPrimaryControls(container);
-    expect(filled).toHaveLength(1);
-    expect(filled[0]).toBe(screen.getByTestId("hero-search-submit"));
-  });
-
-  it("comes after the title, the value line, the trust line and the greeting", () => {
-    render(<HomeHero {...baseProps} />);
-    const zone = screen.getByRole("search");
-    for (const id of ["hero-value-line", "trust-lead", "hero-greeting"]) {
-      expect(screen.getByTestId(id).compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
+    expect(screen.queryByRole("search")).toBeNull();
+    expect(screen.queryByTestId("hero-search")).toBeNull();
+    // Sapir 15/12: home uses the header's own search bar (DiscoverySearchBar),
+    // so the hero has no second, bigger pill with its own filled button.
+    const entry = screen.getByTestId("home-search-entry");
+    expect(entry.closest("[data-mobile-discovery-cluster]")).not.toBeNull();
+    // The desktop pill (Sapir 15/12, «כמו Airbnb») is the header's search
+    // bar starting in the page: its green magnifier is the header's, not a
+    // second CTA. Nothing else in the zone is filled.
+    const desktop = screen.getByTestId("home-search-entry-desktop");
+    expect(filledPrimaryControls(container).filter((el) => !desktop.contains(el))).toEqual([]);
+    expect(screen.queryByTestId("home-search-example")).toBeNull();
   });
 
   it("holds 0 occurrences of the solid \"גלו בתי עסק\" control anywhere in the zone", () => {
@@ -132,30 +125,16 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
 
 describe("MEH-1684 — the zone speaks one affordance language", () => {
   // MEH-3080 (11/12): the page asked for a location three times (two hero
-  // chips and a timed banner). It asks once, in LocationModal, which
+  // chips and a timed banner). It asks once, in HomeLocationControl, which
   // ADR-046 (12/12) places right under the hero (HomeSectionOrderAdr.test.js
-  // holds that order; HomeLocationChip.test.jsx the choices' wiring).
+  // holds that order; HomeLocationControl.test.jsx the buttons' wiring).
   // Absence pinned here so a second ask cannot creep into the hero itself.
-  // Sapir 13/12 (decision card, option א): «איפה אתם?» sits inside the
-  // search, at its start, as on Airbnb («Where»); the same pair goes up to
-  // the header with the search (Header.test.jsx).
-  it("with the page's location, the search holds the location chip at its start, before the field", () => {
-    const location = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" };
-    render(<HomeHero {...baseProps} location={location} />);
-    const zone = screen.getByRole("search");
-    const chip = screen.getByTestId("home-location-chip");
-    expect(zone.contains(chip)).toBe(true);
-    expect(chip).toHaveTextContent("משלוח לחיפה");
-    expect(chip.compareDocumentPosition(screen.getByTestId("hero-search")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getAllByTestId("home-location-chip")).toHaveLength(1);
-  });
-
-  it("holds NO location buttons of its own: no chips row, no delivery CTA", () => {
+  it("holds NO location buttons: the one location control is its own row under the hero", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
-    // The one button is the search submit.
-    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("hero-search-submit")]);
+    // The two search bars: the phone's and the desktop's (each hidden at the other width).
+    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry"), screen.getByTestId("home-search-entry-desktop")]);
     expect(screen.queryByText("קרוב אליי")).toBeNull();
   });
 
@@ -171,18 +150,9 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(container.querySelectorAll(".text-accent")).toHaveLength(0);
   });
 
-  // ADR-046 (Sapir 12/12): the one trust line, «בלי מתווך באמצע…», sits right
-  // under the value line, as plain text: no seal, no gold, no count.
-  it("puts the one trust line right under the value line, and nothing between them", () => {
-    const { container } = render(<HomeHero {...baseProps} />);
-    const value = screen.getByTestId("hero-value-line");
-    const trust = screen.getByTestId("trust-lead");
-    expect(container.querySelector("section").contains(trust)).toBe(true);
-    expect(trust.textContent).toBe(he.home.trust.lead);
-    expect(value.nextElementSibling).toBe(trust);
-    expect(trust.compareDocumentPosition(screen.getByTestId("hero-greeting")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByTestId("trust-count")).toBeNull();
-    expect(trust.querySelector("svg, img")).toBeNull();
+  it("leaves the repeated trust line, greeting and count out of the compact hero", () => {
+    render(<HomeHero {...baseProps} />);
+    for (const id of ["trust-lead", "trust-count", "hero-greeting"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it('no longer renders "איך זה עובד" in the hero zone', () => {
@@ -190,28 +160,19 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(screen.queryByText("איך זה עובד")).not.toBeInTheDocument();
   });
 
-  // MEH-3080 (11/12): the line that says what the site is comes right under
-  // the title; the greeting is a small tag AFTER it, not words before it.
-  it("says what the site is first, and the greeting after, all inside the hero section", () => {
+  it("centres one opening sentence after the title inside the hero", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     const section = container.querySelector("section");
     const title = screen.getByRole("heading", { level: 1 });
     const value = screen.getByTestId("hero-value-line");
-    const tag = screen.getByTestId("hero-greeting");
-    for (const el of [title, value, tag]) expect(section.contains(el)).toBe(true);
+    expect(section.contains(title)).toBe(true);
+    expect(section.contains(value)).toBe(true);
     expect(title.textContent).toBe("אוכל מקומי, במקום אחד");
     expect(value.textContent).toBe(he.home.hero.subtitle);
     expect(title.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(value.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The value line carries no greeting word.
-    for (const word of Object.values(he.home.hero.greeting)) expect(value.textContent).not.toContain(word);
-  });
-
-  it("keeps the title, the value line and the tag centred (Sapir 11/12)", () => {
-    render(<HomeHero {...baseProps} />);
-    const box = screen.getByTestId("hero-value-line").parentElement;
-    expect(box.className.split(/\s+/)).toContain("text-center");
-    expect(box.contains(screen.getByTestId("hero-greeting"))).toBe(true);
+    expect(value.parentElement).toHaveClass("text-center");
+    expect(title.parentElement).toBe(value.parentElement);
+    expect(title).not.toHaveClass("reveal");
   });
 
   it("the header's search sheet wraps the field in a full pill with the one filled submit", () => {
@@ -374,6 +335,12 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
 // 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
 // hero renders no business link at any width.
 describe("ADR-046 row 2 — the hero links to no business", () => {
+  it("keeps the flower without the wordmark on the mobile hero", () => {
+    render(<HomeHero {...baseProps} />);
+    expect(screen.getByTestId("home-hero-brand-mark")).toBeInTheDocument();
+    expect(screen.getByTestId("home-hero").innerHTML, "no wordmark (it carries data-logo-locale)").not.toContain("data-logo-locale");
+  });
+
   it("renders no photo row and no business link", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
@@ -381,43 +348,44 @@ describe("ADR-046 row 2 — the hero links to no business", () => {
   });
 });
 
-// Sapir 13/12 (Fiverr): the header's search shows on home only once the hero's
-// search has scrolled up out of view. HomeHero says so on <html>
-// (data-hero-search-past), which Header's CSS reads (Header.test.jsx).
-describe("hero search hands over to the header search on scroll", () => {
-  let observers;
-  beforeEach(() => {
-    observers = [];
-    globalThis.IntersectionObserver = class {
-      constructor(cb) {
-        this.cb = cb;
-        observers.push(this);
-      }
-      observe(el) {
-        this.el = el;
-      }
-      disconnect() {}
-    };
-  });
-  afterEach(() => {
-    delete globalThis.IntersectionObserver;
-    delete document.documentElement.dataset.heroSearchPast;
-  });
+it("the shared sheet prefills the listing query and can edit or clear it locally", () => {
+  const onSearch = vi.fn();
+  const onClose = vi.fn();
+  render(<HeaderSearchSheet open fromProducers initialQuery="גבינה" onSearch={onSearch} onClose={onClose} />);
+  const input = screen.getByRole("combobox");
+  expect(input).toHaveValue("גבינה");
+  fireEvent.change(input, { target: { value: "דבש" } });
+  fireEvent.click(screen.getByTestId("hero-search-submit"));
+  expect(onSearch).toHaveBeenLastCalledWith("דבש");
+  fireEvent.change(input, { target: { value: "" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onSearch).toHaveBeenLastCalledWith("");
+});
 
-  const report = (o, bottom, isIntersecting) =>
-    act(() => o.cb([{ isIntersecting, boundingClientRect: { bottom }, rootBounds: { top: 0 } }]));
+it("is the same search bar as the top row: city, then search, then filter, sticky (Sapir 15/12)", () => {
+  const onPick = vi.fn();
+  const { container } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick }} />);
+  const bars = container.querySelectorAll("[data-mobile-discovery-cluster]");
+  expect(bars).toHaveLength(1);
+  const place = screen.getByTestId("home-entry-location");
+  const search = screen.getByTestId("home-search-entry");
+  expect(place.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(place).toHaveAttribute("aria-haspopup", "dialog");
+  // The slot docks into the top row on scroll: sticky at 0, above the header.
+  expect(container.querySelector("[data-home-search-entry]")).toHaveClass("sticky", "top-0", "z-header");
+  expect(onPick).not.toHaveBeenCalled();
+  fireEvent.click(place);
+  expect(onPick).toHaveBeenCalledTimes(1);
+});
 
-  it("marks <html> while the search is above the screen, and clears it when it comes back or the hero leaves", () => {
-    const { unmount } = render(<HomeHero {...baseProps} />);
-    const o = observers.find((x) => x.el && x.el.contains(screen.getByTestId("hero-search")));
-    expect(o, "the hero search zone is observed").toBeTruthy();
-    expect(document.documentElement.hasAttribute("data-hero-search-past")).toBe(false);
-    report(o, -10, false);
-    expect(document.documentElement.hasAttribute("data-hero-search-past")).toBe(true);
-    report(o, 200, true);
-    expect(document.documentElement.hasAttribute("data-hero-search-past")).toBe(false);
-    report(o, -10, false);
-    unmount();
-    expect(document.documentElement.hasAttribute("data-hero-search-past")).toBe(false);
-  });
+it.each(["/producers", "/map"])("restores the committed query from %s before the toolbar registers", (path) => {
+  const current = window.location.href;
+  const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", city_intent: "nearby" });
+  try {
+    window.history.replaceState(null, "", `${path}?${query}`);
+    render(<HeaderSearchSheet open fromProducers={path === "/producers"} fromMap={path === "/map"} onClose={() => {}} />);
+    expect(screen.getByRole("combobox")).toHaveValue("לחם מחמצת");
+  } finally {
+    window.history.replaceState(null, "", current);
+  }
 });

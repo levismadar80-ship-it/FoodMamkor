@@ -1,10 +1,11 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   CalendarCheck,
+  CaretUp,
   DotsThree,
   EnvelopeSimple,
   FacebookLogo,
@@ -258,17 +259,10 @@ export default function ContactCard({ producer, isVacation }) {
   // (CHANNELS order: WhatsApp, call, Instagram…) and a fourth «עוד» circle
   // that opens the rest in place. Up to four channels: all shown, no «עוד».
   const [showAllChannels, setShowAllChannels] = useState(false);
-  const collapsed = !single && channels.length > CHANNEL_ROW_MAX && !showAllChannels;
-  const shownChannels = collapsed ? channels.slice(0, CHANNEL_ROW_MAX - 1) : channels;
-  // «עוד» leaves the DOM once pressed; keyboard focus moves to the first
-  // channel it revealed instead of dropping to <body>.
-  const gridRef = useRef(null);
-  const focusRevealed = useRef(false);
-  useEffect(() => {
-    if (!showAllChannels || !focusRevealed.current) return;
-    focusRevealed.current = false;
-    gridRef.current?.querySelectorAll("a")[CHANNEL_ROW_MAX - 1]?.focus();
-  }, [showAllChannels]);
+  const canExpand = available.length > CHANNEL_ROW_MAX;
+  const extraChannelsId = useId();
+  const firstChannels = canExpand ? channels.slice(0, CHANNEL_ROW_MAX - 1) : channels;
+  const extraChannels = canExpand ? channels.slice(CHANNEL_ROW_MAX - 1) : [];
 
   // `|| revealed` is defensive only: since MEH-2775 a SOLE phone never reveals
   // (its number is already on the row), so a reveal always leaves ≥1 survivor.
@@ -322,6 +316,76 @@ export default function ContactCard({ producer, isVacation }) {
   // DESCENDANT of this container, not merely "not floating" — a note flung
   // anywhere else would satisfy the negative check alone (MEH-1592). Class
   // selectors are brittle; docs/E2E-LOCATORS.md mandates data-testid.
+  const renderChannel = (channel) => {
+    const { key, href } = channel;
+    // MEH-3585: a channel may name and draw itself from its value.
+    const Icon = channel.iconFor?.(producer) ?? channel.Icon;
+    const labelKey = channel.labelKey?.(producer) ?? key;
+
+    // MEH-1551: sole channel → a labeled quiet row (the visible label
+    // IS the accessible name here, so no aria-label overriding it).
+    // MEH-2775: the label is the channel's VALUE when it has one.
+    if (single) {
+      const value = channel.display?.(producer);
+      return (
+        <ExternalLink
+          key={key}
+          href={linkHref(href(producer, t))}
+          {...previewInert}
+          {...linkAttrs(key)}
+          data-testid="contact-single-row"
+          // MEH-2775: a bare value ("0501234567") says nothing to a
+          // screen reader — prefix the channel's existing aria name.
+          // The visible value stays inside the name (WCAG 2.5.3).
+          aria-label={
+            value
+              ? `${t(`producer.detail.contact_card.aria.${labelKey}`)} ${value}`
+              : undefined
+          }
+          onClick={(e) => onChannelClick(e, channel)}
+          className={`${ROW_ANATOMY} text-primary-dark hover:text-primary hover:underline underline-offset-2 transition focus-visible:ring-2 focus-visible:ring-primary`}
+        >
+          <Icon size={18} className="shrink-0" aria-hidden="true" />
+          {value ? (
+            <span
+              dir={isLatinValue(value) ? "ltr" : undefined}
+              // full value on hover when a long email/domain truncates
+              title={value}
+              className={`truncate${key === "phone" ? " numeric" : ""}`}
+            >
+              {value}
+            </span>
+          ) : (
+            t(`producer.detail.contact_card.single.${labelKey}`)
+          )}
+        </ExternalLink>
+      );
+    }
+
+    return (
+      <ExternalLink
+        key={key}
+        href={linkHref(href(producer, t))}
+        {...previewInert}
+        {...linkAttrs(key)}
+        // MEH-1583: stable locator for the VRT reveal shot — the
+        // circle's only other handle is its Hebrew aria-label, and
+        // E2E must not key on copy (docs/E2E-LOCATORS.md).
+        data-testid={`contact-channel-${key}`}
+        // Same string as the visible name (WCAG 2.5.3 holds); kept so
+        // the accessible name is the name alone, not "name + icon".
+        aria-label={t(`producer.detail.contact_card.aria.${labelKey}`)}
+        onClick={(e) => onChannelClick(e, channel)}
+        className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
+          <Icon size={18} aria-hidden="true" />
+        </span>
+        {t(`producer.detail.contact_card.aria.${labelKey}`)}
+      </ExternalLink>
+    );
+  };
+
   return (
     <div className="bg-surface rounded-lg p-6 border border-border [container-type:inline-size]" data-testid="contact-card">
       <div className={isVacation ? "opacity-50 pointer-events-auto" : ""}>
@@ -374,7 +438,6 @@ export default function ContactCard({ producer, isVacation }) {
             Seven bare circles in two rows gave no hint which was which. */}
         {showChannelRow && (
           <div
-            ref={gridRef}
             className={
               // MEH-3460 (Sapir 20/11, option ב): no hairline. It separated the
               // button from the questions block; with the questions gone from
@@ -388,92 +451,27 @@ export default function ContactCard({ producer, isVacation }) {
             // MEH-3191: no list roles — a listitem role on an <a> replaces the
             // link role (axe aria-allowed-role), so a screen reader lost "link".
           >
-            {shownChannels.map((channel) => {
-              const { key, href } = channel;
-              // MEH-3585: a channel may name and draw itself from its value.
-              const Icon = channel.iconFor?.(producer) ?? channel.Icon;
-              const labelKey = channel.labelKey?.(producer) ?? key;
-
-              // MEH-1551: sole channel → a labeled quiet row (the visible label
-              // IS the accessible name here, so no aria-label overriding it).
-              // MEH-2775: the label is the channel's VALUE when it has one.
-              if (single) {
-                const value = channel.display?.(producer);
-                return (
-                  <ExternalLink
-                    key={key}
-                    href={linkHref(href(producer, t))}
-                    {...previewInert}
-                    {...linkAttrs(key)}
-                    data-testid="contact-single-row"
-                    // MEH-2775: a bare value ("0501234567") says nothing to a
-                    // screen reader — prefix the channel's existing aria name.
-                    // The visible value stays inside the name (WCAG 2.5.3).
-                    aria-label={
-                      value
-                        ? `${t(`producer.detail.contact_card.aria.${labelKey}`)} ${value}`
-                        : undefined
-                    }
-                    onClick={(e) => onChannelClick(e, channel)}
-                    className={`${ROW_ANATOMY} text-primary-dark hover:text-primary hover:underline underline-offset-2 transition focus-visible:ring-2 focus-visible:ring-primary`}
-                  >
-                    <Icon size={18} className="shrink-0" aria-hidden="true" />
-                    {value ? (
-                      <span
-                        dir={isLatinValue(value) ? "ltr" : undefined}
-                        // full value on hover when a long email/domain truncates
-                        title={value}
-                        className={`truncate${key === "phone" ? " numeric" : ""}`}
-                      >
-                        {value}
-                      </span>
-                    ) : (
-                      t(`producer.detail.contact_card.single.${labelKey}`)
-                    )}
-                  </ExternalLink>
-                );
-              }
-
-              return (
-                <ExternalLink
-                  key={key}
-                  href={linkHref(href(producer, t))}
-                  {...previewInert}
-                  {...linkAttrs(key)}
-                  // MEH-1583: stable locator for the VRT reveal shot — the
-                  // circle's only other handle is its Hebrew aria-label, and
-                  // E2E must not key on copy (docs/E2E-LOCATORS.md).
-                  data-testid={`contact-channel-${key}`}
-                  // Same string as the visible name (WCAG 2.5.3 holds); kept so
-                  // the accessible name is the name alone, not "name + icon".
-                  aria-label={t(`producer.detail.contact_card.aria.${labelKey}`)}
-                  onClick={(e) => onChannelClick(e, channel)}
-                  className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
-                    <Icon size={18} aria-hidden="true" />
-                  </span>
-                  {t(`producer.detail.contact_card.aria.${labelKey}`)}
-                </ExternalLink>
-              );
-            })}
-
-            {collapsed && (
+            {firstChannels.map(renderChannel)}
+            {canExpand && (
               <Pressable
-                onClick={() => {
-                  focusRevealed.current = true;
-                  setShowAllChannels(true);
-                }}
-                aria-expanded="false"
-                aria-label={t("producer.detail.contact_card.more_aria")}
+                type="button"
+                onClick={() => setShowAllChannels((open) => !open)}
+                aria-expanded={showAllChannels}
+                aria-controls={extraChannelsId}
+                aria-label={t(showAllChannels ? "producer.detail.contact_card.less_aria" : "producer.detail.contact_card.more_aria")}
                 data-testid="contact-channels-more"
                 className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
-                  <DotsThree size={18} weight="bold" aria-hidden="true" />
+                  {showAllChannels ? <CaretUp size={18} aria-hidden="true" /> : <DotsThree size={18} weight="bold" aria-hidden="true" />}
                 </span>
-                {t("producer.detail.contact_card.more")}
+                {t(showAllChannels ? "producer.detail.contact_card.less" : "producer.detail.contact_card.more")}
               </Pressable>
+            )}
+            {canExpand && (
+              <div id={extraChannelsId} data-testid="contact-channels-extra" className={showAllChannels ? "contents" : "hidden"}>
+                {showAllChannels && extraChannels.map(renderChannel)}
+              </div>
             )}
 
             {/* MEH-1583: the revealed number is the LAST child of the same

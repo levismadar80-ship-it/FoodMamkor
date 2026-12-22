@@ -187,6 +187,28 @@ def test_structured_data_wins_over_opengraph_for_the_same_field() -> None:
     assert read_html("https://example.co.il/", html).value("name") == "השם מהנתונים"
 
 
+def test_a_platforms_own_organization_node_does_not_name_the_business() -> None:
+    # Shaped on nuna-rest.co.il (21/12/2026), a restaurant on QuickFood: the
+    # page's only Organization node is the platform's, og:site_name is hers.
+    html = (
+        '<title>נונה · הזמנות אונליין · QuickFood</title>'
+        '<meta property="og:site_name" content="נונה">'
+        + _ld({"@type": "Organization", "name": "QuickFood", "telephone": "035550000"})
+    )
+    scan = read_html("https://nuna-rest.co.il/", html)
+    assert scan.value("name") == "נונה"
+    assert scan.value("phone") is None
+
+
+def test_an_organization_node_that_agrees_with_og_site_name_is_read() -> None:
+    html = '<meta property="og:site_name" content="מאפיית הגליל">' + _ld(
+        {"@type": "Organization", "name": "מאפיית הגליל", "telephone": "046900000"}
+    )
+    scan = read_html("https://galil.example.co.il/", html)
+    assert scan.value("name") == "מאפיית הגליל"
+    assert scan.value("phone") == "046900000"
+
+
 def test_broken_json_ld_is_skipped_not_fatal() -> None:
     html = (
         '<script type="application/ld+json">{"@type": "LocalBusiness", name: }</script>'

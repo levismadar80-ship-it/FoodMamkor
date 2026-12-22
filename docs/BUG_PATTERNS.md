@@ -388,16 +388,6 @@ away by the failed hydration, wherever the mismatch sits in the tree. A field
 React removed in a commit (she navigated away) is not carried, and a field
 she typed into after the replacement keeps her new text.
 
-**The MEH-3080 window carries too:** a keystroke after React attached its
-props to the server node but before it committed finds the field "owned", yet
-reaches no state, and React restores the rendered value over it. One tick
-later that text is captured again (`keepIfReactLostIt`, and `keep` in the
-`<head>` script), and the re-capture records the field's id like any other, so
-a hydration error that then replaces the field moves it to the new one
-(test: "text kept after the window reaches the field a hydration error then
-renders in its place"). One mechanism, one id map: a second capture path that
-skipped the id would lose the text exactly when both failures meet.
-
 **Enter during hydration:** an Enter pressed while React is hydrating can
 itself set off the failed hydration. React throws the form away inside that
 keydown, before the browser submits it, so no submit event ever fires. The

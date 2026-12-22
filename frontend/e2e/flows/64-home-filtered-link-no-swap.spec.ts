@@ -81,7 +81,9 @@ const shiftSum = (page: Page) =>
  * fresh-arrival scroll to the top. Returns the scroll offset reached.
  */
 async function wheelToGrid(page: Page) {
-  await hydrated(main(page).getByTestId("delivery-day-chip"), "delivery-day chip");
+  // The hero search entry is on every phone home load (the day chip left the
+  // page for the «סינון» sheet, 15/12); its React props mark hydration.
+  await hydrated(page.getByTestId("home-search-entry"), "home search entry");
   const top = await page.evaluate(() => (document.getElementById("producers-grid")?.getBoundingClientRect().top ?? 0) + window.scrollY);
   await page.mouse.move(195, 400);
   await page.mouse.wheel(0, top);

@@ -44,6 +44,7 @@ vi.mock("@phosphor-icons/react", () => {
   };
   return {
     Bell: make("Bell"),
+    CaretUp: make("CaretUp"),
     CaretDown: make("CaretDown"),
     ChatCircle: make("ChatCircle"),
     DotsThree: make("DotsThree"),

@@ -125,9 +125,7 @@ _ZONE_ONLY = (
 
 # MEH-3511 review finding 2: «כל הארץ חוץ מ…» and a zone holding the same city
 # answered differently on the checker, the filter and the order flow.
-EXCLUDED_ZONE_CITY_DETAIL = (
-    "עיר לא יכולה להיות גם ברשימת «חוץ מ» וגם באזור משלוח: {city}."
-)
+EXCLUDED_ZONE_CITY_DETAIL = "{city} נמצאת ברשימת הערים שאין אליהן משלוח, ולכן היא לא יכולה להיות גם באזור משלוח."
 
 
 def _refuse_excluded_zone_city(producer: Producer, member: dict[str, str]) -> None:

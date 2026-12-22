@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 
 // MEH-1146 chunk A — the editorial contact card: exactly one primary CTA,
@@ -51,7 +51,7 @@ vi.mock("@/lib/contact-tracking", () => ({
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
   return {
-    DotsThree: Stub, // design pass 09/12: the «עוד» circle
+    DotsThree: Stub, CaretUp: Stub, // design pass 09/12: the «עוד» circle
     EnvelopeSimple: Stub,
     FacebookLogo: Stub,
     Globe: Stub,
@@ -279,7 +279,7 @@ describe("ContactCard — «עוד» past four channels", () => {
     expect(screen.queryByTestId("contact-channels-more")).not.toBeInTheDocument();
   });
 
-  it("five channels, closed: three circles and «עוד»; open: all five, «עוד» gone", () => {
+  it("keeps a single toggle that opens, collapses and reopens the extra channels", () => {
     raw({ facebook: "facebook.com/shikma" });
     expect(circles().map((el) => el.dataset.testid)).toEqual([
       "contact-channel-phone",
@@ -291,6 +291,19 @@ describe("ContactCard — «עוד» past four channels", () => {
     fireEvent.click(more);
     expect(circles()).toHaveLength(5);
     expect(screen.getByTestId("contact-channel-facebook")).toBeInTheDocument();
-    expect(screen.queryByTestId("contact-channels-more")).not.toBeInTheDocument();
+    expect(screen.getByTestId("contact-channels-more")).toBe(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(more).toHaveAccessibleName("producer.detail.contact_card.less_aria");
+    const extra = screen.getByTestId("contact-channels-extra");
+    expect(more).toHaveAttribute("aria-controls", extra.id);
+    expect(within(extra).getByTestId("contact-channel-facebook")).toBeInTheDocument();
+    more.focus();
+    fireEvent.click(more);
+    expect(circles()).toHaveLength(3);
+    expect(screen.queryByTestId("contact-channel-facebook")).not.toBeInTheDocument();
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(more).toHaveFocus();
+    fireEvent.click(more);
+    expect(circles()).toHaveLength(5);
   });
 });
