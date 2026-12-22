@@ -1,9 +1,4 @@
 // @ts-check
-import { useEffect, useState } from "react";
-
-import api from "@/lib/api";
-import { axisApiParam } from "@/lib/filter-taxonomy";
-
 /**
  * Module:   use-facet-counts
  * Purpose:  MEH-4239 — how many businesses each choice in the «סינון» panel
@@ -18,6 +13,11 @@ import { axisApiParam } from "@/lib/filter-taxonomy";
  * Asked only while the panel is open. A failure leaves the panel without
  * numbers; it never hides a choice.
  */
+import { useEffect, useState } from "react";
+
+import api from "@/lib/api";
+import { axisApiParam } from "@/lib/filter-taxonomy";
+
 const DEBOUNCE_MS = 150;
 
 /**
