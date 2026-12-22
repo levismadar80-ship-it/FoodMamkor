@@ -23,7 +23,8 @@ import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/Locatio
 import FilterSheet from "@/components/FilterSheet";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
-import { useUserCity } from "@/lib/use-user-city"; // MEH-3736
+// eslint-disable-next-line structural/saved-city-render -- only orders the city shortcuts inside the filter sheet, which is closed until she taps
+import { useUserCityInRender } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } from "@/lib/generated/api.zod";
@@ -237,7 +238,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // the first option of the empty city field, not filled in after the load.
   // Filling it in changed the field and the chip row a moment after the first
   // paint (staging, iPhone, 25/11).
-  const { city: savedCity } = useUserCity();
+  const savedCity = useUserCityInRender();
   const [statusFilter, setStatusFilter] = useState("open");
   const [searchQuery, setSearchQuery] = useState("");
   const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
@@ -280,7 +281,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       value={cityDraft}
       onChange={changeCityDraft}
       onSubmit={submitCity}
-      suggestion={savedCity}
+      suggestSavedCity
       placeholder={tHub("filter_city_placeholder")}
       className={className}
     />

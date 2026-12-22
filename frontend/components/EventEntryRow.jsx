@@ -33,7 +33,7 @@ import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { formatEventDate } from "@/lib/format-date";
 import { formatTimeRange } from "@/lib/time-range";
-// MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
+// MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 
 // Category glyph per wire value (Phosphor only — ADR-013). Falls back to

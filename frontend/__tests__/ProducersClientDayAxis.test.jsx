@@ -152,7 +152,9 @@ vi.mock("@/lib/producer-filters", () => ({
   openNowChipVisible: () => false,
 }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: null, setCity: vi.fn(), clearCity: vi.fn() }),
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn(), clearCity: vi.fn() }),
+  useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));

@@ -48,7 +48,9 @@ import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
-import { useUserCity } from "@/lib/use-user-city";
+import { useChipCopy } from "@/lib/use-chip-copy";
+// eslint-disable-next-line structural/saved-city-render -- painted only inside the location dialog and the filter sheet, both closed until she taps
+import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
@@ -199,9 +201,8 @@ export default function ProducersClient({
   // every toggle — that would tear down and re-arm FilterSheet's [open, onClose]
   // keydown effect mid-interaction and yank focus back to the first row.
   const closeSheet = useCallback(() => setSheetOpen(false), [setSheetOpen]);
-  // MEH-1503: read the saved city too (not just the setter) — the "בעיר שלי"
-  // chip consults it (post-MEH-1485 it's seeded from the profile on login).
-  const { city: savedUserCity, setCity: setUserCity } = useUserCity();
+  const savedUserCity = useUserCityInRender();
+  const { setCity: setUserCity } = useUserCity();
   const mountFetched = useRef(false);
 
   // Infinite scroll state (unfiltered mode only)
@@ -699,13 +700,13 @@ export default function ProducersClient({
         setDayFilters([]);
         syncUrl(chips, null, searchQ, categoryFilter);
         fetchFiltered(chips, null, searchQ, categoryFilter);
-      } else if (savedUserCity) {
+      } else if (readUserCity()) {
         // MEH-1503: a saved city (localStorage user_city — seeded from the
         // profile on login by MEH-1485) filters instantly, no modal. Reuse
         // handleCitySelected so the apply path is identical to a modal pick
         // (setCityFilter + setUserCity → MEH-1485 write-back + syncUrl +
         // fetchFiltered + trackEvent).
-        handleCitySelected(savedUserCity);
+        handleCitySelected(readUserCity());
       } else {
         setLocationModalOpen(true);
       }

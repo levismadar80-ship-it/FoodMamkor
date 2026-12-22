@@ -103,7 +103,7 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     expect(screen.getByText("כן, יש משלוח לחיפה")).toBeInTheDocument();
     expect(screen.getByText("חמישי", { exact: false })).toBeInTheDocument();
     // formatPrice canonical shekel format (MEH-1140), dir=ltr isolated.
-    expect(screen.getByText("150₪")).toBeInTheDocument();
+    expect(screen.getByText("150 ₪")).toBeInTheDocument();
   });
 
   it("state 4 — yes without details: no secondary line invented", () => {

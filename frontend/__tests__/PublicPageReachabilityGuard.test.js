@@ -97,6 +97,8 @@ const ROUTES = {
   "/join/group-buys": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: GROUP_BUYS_GUIDE_PATH"] },
   // MEH-4024: the full tool list, moved off /join.
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
+  // MEH-4619: one page per food type, linked from the row at the bottom of /join.
+  "/join/for/[type]": { kind: "family", sitemap: "joinTypePath(t.slug)", linkedFrom: ["components/join/JoinTypeLinks.jsx", "joinTypePath(type.slug)"] },
   // MEH-4407: the presence check, reached from outreach messages only for now,
   // so noindex and out of the sitemap until it gets a place on /join.
   "/join/check": { kind: "noindex" },

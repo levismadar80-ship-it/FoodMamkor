@@ -190,11 +190,12 @@ describe("buttons per status", () => {
     expect(delivery.map((b) => b.key)).toEqual(["handed", "cancel"]);
     expect(delivery[0].primary).toBe(true);
   });
-  it("waiting for the customer: only cancel; closed orders: nothing", () => {
+  it("waiting for the customer: only cancel; closed orders: nothing, a no-show: undo", () => {
     expect(keys(order({ status: "change_proposed" }))).toEqual(["cancel"]);
-    for (const status of ["handed", "declined", "cancelled", "expired", "no_show"]) {
+    for (const status of ["handed", "declined", "cancelled", "expired"]) {
       expect(keys(order({ status }))).toEqual([]);
     }
+    expect(keys(order({ status: "no_show" }))).toEqual(["undo_no_show"]);
   });
 });
 

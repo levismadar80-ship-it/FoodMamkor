@@ -8,7 +8,8 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
 import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- home paints it below the first screen only: the Friday strip keeps the height the server drew, the bags block comes after the businesses; the chip label does not read it
+import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getUserLocation, roundCoord } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
@@ -324,7 +325,8 @@ export function useHomePage({
   // this is true, so the page below does not move when the cards arrive.
   const [recentlyViewedSettled, setRecentlyViewedSettled] = useState(false);
   const [showNewUserHint, setShowNewUserHint] = useState(false);
-  const { city: userCity, setCity: setUserCity } = useUserCity();
+  const userCity = useUserCityInRender();
+  const { setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   // MEH-3860: null = not known yet (server HTML and hydration); CSS on
   // data-friday-mode shows the right hero line and strip slot meanwhile. It is

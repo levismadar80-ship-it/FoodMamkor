@@ -105,15 +105,15 @@ describe("business page (MEH-3511)", () => {
   it("Cardinal: «עד 5 ימי עסקים», the minimum, and the express zone on its own terms", () => {
     renderBlock(cardinal());
     expect(screen.getByTestId("delivery-business-terms-time").textContent).toBe("מגיע תוך עד 5 ימי עסקים");
-    expect(screen.getByTestId("delivery-business-terms-min").textContent).toBe("מינימום 150₪");
+    expect(screen.getByTestId("delivery-business-terms-min").textContent).toBe("מינימום 150\u00A0₪");
     // The top fee line stays the country-wide fee, not «מ-30₪».
-    expect(screen.getByTestId("delivery-fee-line").textContent).toBe("משלוח: 30₪");
+    expect(screen.getByTestId("delivery-fee-line").textContent).toBe("משלוח: 30\u00A0₪");
     const zone = screen.getByTestId("nationwide-zone");
     expect(zone.textContent).toContain("גוש דן, אקספרס");
     expect(zone.textContent).toContain("רמת גן");
     // Same row as every area (Sapir 20/11): towns titled, the zone a tag.
     expect(within(zone).getByTestId("area-zone-tag").textContent).toBe("גוש דן, אקספרס");
-    expect(within(zone).getByTestId("area-fee").textContent).toBe("משלוח: 40₪");
+    expect(within(zone).getByTestId("area-fee").textContent).toBe("משלוח: 40\u00A0₪");
     expect(within(zone).getByTestId("area-terms-time").textContent).toBe("מגיע תוך 1–2 ימי עסקים");
     expect(within(zone).getByTestId("area-terms-cutoff").textContent).toBe(
       "מקבלים הזמנות עד יום שני 12:00",
@@ -182,7 +182,7 @@ describe("plain towns in a day group read as one line", () => {
     });
     const names = screen.getByTestId("area-plain-cities-names").textContent;
     expect(names).toBe("קיסריה, אור עקיבא, חדרה, עין שמר, בנימינה, גבעת עדה, עמיקם");
-    expect(screen.getByTestId("area-plain-cities").textContent).toContain("משלוח: 25₪");
+    expect(screen.getByTestId("area-plain-cities").textContent).toContain("משלוח: 25\u00A0₪");
     // Two drawn rows, under the cap of 6: no «הצגת עוד».
     expect(screen.queryByText(/הצגת עוד/)).toBeNull();
   });

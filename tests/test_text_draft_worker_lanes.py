@@ -10,10 +10,11 @@ import anyio.to_thread
 import httpx
 import pytest
 from fastapi import Depends, FastAPI
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
 
+from _pool_engines import engine_kinds, pool_engine
 from app.auth import get_current_user
 
 from app.routers import form_fill, page_fill
@@ -159,17 +160,17 @@ def test_text_draft_worker_lanes(monkeypatch, path, form, rows, choices, cancel)
     asyncio.run(exercise())
 
 
-def test_page_draft_finishes_while_checkout_waits(monkeypatch):
+@engine_kinds
+def test_page_draft_finishes_while_checkout_waits(monkeypatch, engine_kind):
     """Use a real one-connection QueuePool and FastAPI request-session caching."""
 
     async def exercise():
-        engine = create_engine(
-            "sqlite+pysqlite://",
+        engine = pool_engine(
+            engine_kind,
             poolclass=QueuePool,
             pool_size=1,
             max_overflow=0,
             pool_timeout=5,
-            connect_args={"check_same_thread": False},
         )
         limiter = anyio.to_thread.current_default_thread_limiter()
         limiter.total_tokens = 1
@@ -374,14 +375,14 @@ def test_text_draft_worker_preserves_authorization_and_provider_contract(
     asyncio.run(exercise())
 
 
-def test_snapshot_first_checkout_stays_on_default_anyio_lane():
+@engine_kinds
+def test_snapshot_first_checkout_stays_on_default_anyio_lane(engine_kind):
     async def exercise():
-        engine = create_engine(
-            "sqlite+pysqlite://",
+        engine = pool_engine(
+            engine_kind,
             poolclass=QueuePool,
             pool_size=1,
             max_overflow=0,
-            connect_args={"check_same_thread": False},
         )
         limiter = anyio.to_thread.current_default_thread_limiter()
         limiter.total_tokens = 1

@@ -37,10 +37,13 @@ from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES, ProductOrder
 from app.services.product_order_actions import clear_proposal
 from app.services.product_order_buyer_scope import own_orders_clause
 from app.services.product_order_outbox import ACCOUNT_DELETED_NOTE as outbox_note
-from app.services.product_order_state import SYSTEM, apply_transition
+from app.services.product_order_state import (
+    DELETED_BUYER_NAME,
+    SYSTEM,
+    apply_transition,
+)
 from app.utils.phone import canonical_il_msisdn
 
-DELETED_BUYER_NAME = "חשבון שנמחק"
 # The note the outbox recognises: no message goes to a buyer who left.
 ACCOUNT_DELETED_NOTE = outbox_note
 

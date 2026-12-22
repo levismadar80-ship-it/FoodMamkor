@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { forwardReal } from "./_forward-real";
+// @ts-expect-error -- brand-profiles.js has no types (see lib/)
+import { FOOTER_PROFILES } from "../../lib/brand-profiles";
 
 /**
  * Spec:  44-text-scale (MEH-2522)
@@ -212,6 +214,22 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
             `layout still moving (${tag}): page scroll (px) ${STABLE_MS} ms before a clean sample; off-screen then: ${JSON.stringify(first.offscreen)}`,
           ).toBe(second.overflowX);
         }).toPass({ timeout: SETTLE_MS });
+        // The broad viewport check can pass with an 88px target when it wraps.
+        // On the mobile home page keep all four icon-only targets at the
+        // design system's 44px touch size without changing text zoom.
+        // eslint-disable-next-line playwright/no-conditional-in-test -- fixed route and viewport inputs, not a product branch
+        if (path === "/" && p.width === 375) {
+          const profileSelector = FOOTER_PROFILES.map(({ url }: { url: string }) =>
+            `footer[data-site-footer] a[href=${JSON.stringify(url)}]`,
+          ).join(", ");
+          const profiles = page.locator(profileSelector);
+          await expect(profiles).toHaveCount(4);
+          const dimensions = await profiles.evaluateAll((links) => links.map((link) => {
+            const { width, height } = link.getBoundingClientRect();
+            return [Math.round(width), Math.round(height)];
+          }));
+          expect(dimensions).toEqual(Array.from({ length: 4 }, () => [44, 44]));
+        }
       }
     });
   }

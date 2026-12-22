@@ -26,7 +26,8 @@ import CitySearch from "@/components/CitySearch";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- only orders the city shortcuts inside the filter sheet, which is closed until she taps
+import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
@@ -130,7 +131,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // MEH-2984: read from window.location in an effect, NOT useSearchParams —
   // that would force a <Suspense> and drop the H1 from the static HTML.
   const [city, setCity] = useState("");
-  const { city: savedCity } = useUserCity();
+  const savedCity = useUserCityInRender();
   const [categories, setCategories] = useState([]);
   // MEH-3118: date shortcut — null | "today" | "tomorrow" | "weekend". One at
   // a time; filters the rows already loaded (no refetch).
@@ -420,7 +421,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       value={city}
       onChange={setCity}
       placeholder={t("filter_city_placeholder")}
-      suggestion={savedCity}
+      suggestSavedCity
       inlineSuggestions={id === "events-city-mobile"}
     />
   );

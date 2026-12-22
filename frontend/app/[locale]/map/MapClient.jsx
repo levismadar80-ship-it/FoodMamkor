@@ -23,7 +23,8 @@ import { geocodeCity } from "@/lib/places";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { isRatingSortEnabled, mapRatingGateSource } from "@/lib/rating-gate";
 import { showToast } from "@/lib/toast";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- the map is client-only, so no server-drawn frame changes
+import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import {
   useUserLocationOrigin,
   setUserLocation,
@@ -121,7 +122,8 @@ export default function MapPage({ initialChipGate = null }) {
 
   // Shell-level state lifted out of useFirstVisitHints to break
   // the cycle described in commit 11a:
-  const userCityCtx = useUserCity();
+  const userCity = useUserCityInRender();
+  const { setCity: setUserCity } = useUserCity();
   const [showCityPicker, setShowCityPicker] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -336,8 +338,8 @@ export default function MapPage({ initialChipGate = null }) {
     pendingCounts: initialChipGate,
     categories: feed.categories,
     loadProducers: feed.loadProducers,
-    userCity: userCityCtx.city,
-    setUserCity: userCityCtx.setCity,
+    userCity,
+    setUserCity,
     setShowCityPicker,
   });
   const sync = useMapSync({
@@ -788,7 +790,7 @@ export default function MapPage({ initialChipGate = null }) {
       matchingListLink={matchingListLink}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
-          city={filters.urlCity} days={discovery.days} savedCity={userCityCtx.city}
+          city={filters.urlCity} days={discovery.days} savedCity={userCity}
           cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
           onSelectCity={handleCitySearchSubmit}
           onClearCity={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
@@ -1031,7 +1033,7 @@ export default function MapPage({ initialChipGate = null }) {
 
   // MEH-826: "near you · {region}" subhead — prefer the user's city, fall back
   // to the active city filter. Empty → subhead hidden (no dangling separator).
-  const mapRegion = userCityCtx.city || filters.cityFilter;
+  const mapRegion = userCity || filters.cityFilter;
 
   return (
     <>
@@ -1246,8 +1248,8 @@ export default function MapPage({ initialChipGate = null }) {
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={city => { userCityCtx.setCity(city); handleCitySearchSubmit(city); }}
-        savedCity={userCityCtx.city}
+        onSelectCity={city => { setUserCity(city); handleCitySearchSubmit(city); }}
+        savedCity={userCity}
         currentCity={filters.urlCity}
         onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
         fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(filters.chipState)} onChange={filters.handleFulfillmentChange} />}

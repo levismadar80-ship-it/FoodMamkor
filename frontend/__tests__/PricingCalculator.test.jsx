@@ -60,7 +60,7 @@ describe("selling by weight (10/12)", () => {
     expect(screen.queryByLabelText(c.fields.packSize.label)).toBeNull();
     expect(screen.getByText(c.result_label_kg)).toBeTruthy();
     expect(screen.getByText(c.summary_title_kg)).toBeTruthy();
-    expect(quoteText(/** @type {any} */ ({ price: 97.2, total: null, perUnit: null, byWeight: true }), false, (k, v) => `${k}:${v?.price}`)).toBe("quote.kg:97.2₪");
+    expect(quoteText(/** @type {any} */ ({ price: 97.2, total: null, perUnit: null, byWeight: true }), false, (k, v) => `${k}:${v?.price}`)).toBe("quote.kg:97.2\u00A0₪");
   });
 });
 
@@ -222,17 +222,17 @@ describe("PricingCalculator", () => {
   it("the עוסק פטור line shows the ceiling and its year from the constants (MEH-3739)", () => {
     const { container } = renderCalc();
     const line = [...container.querySelectorAll("p")].find((p) => p.textContent?.includes("עוסק פטור לא גובה"));
-    expect(line?.textContent).toContain(`עד מחזור של ${EXEMPT_DEALER_CEILING_ILS.toLocaleString("en-US")}₪ בשנה, נכון ל-${EXEMPT_DEALER_CEILING_YEAR}`);
+    expect(line?.textContent).toContain(`עד מחזור של ${EXEMPT_DEALER_CEILING_ILS.toLocaleString("en-US")}\u00A0₪ בשנה, נכון ל-${EXEMPT_DEALER_CEILING_YEAR}`);
     expect(line?.textContent).not.toContain("{");
   });
 
   it("opens on the example's 35₪ and updates as a field changes", () => {
     renderCalc();
-    expect(screen.getByTestId("pricing-result").textContent).toBe("35₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("35\u00A0₪");
     fireEvent.change(screen.getByLabelText(he.guides.pricing_calculator.fields.profitPct.label), {
       target: { value: "40" },
     });
-    expect(screen.getByTestId("pricing-result").textContent).toBe("42₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("42\u00A0₪");
   });
 
   it("a pack: the bar says «למארז של 6» and the price of one unit, the packaging field is per pack", () => {
@@ -241,10 +241,10 @@ describe("PricingCalculator", () => {
     fireEvent.change(screen.getByLabelText(P.fields.packSize.label), { target: { value: "6" } });
     expect(screen.getByText("מחיר מומלץ למארז של 6")).toBeInTheDocument();
     // 6 × (9 + 15) + 4 = 148, +25% = 185
-    expect(screen.getByTestId("pricing-result").textContent).toBe("185₪");
-    expect(screen.getByTestId("pricing-per-unit").textContent).toBe("יחידה אחת: 30.83₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("185\u00A0₪");
+    expect(screen.getByTestId("pricing-per-unit").textContent).toBe("יחידה אחת: 30.83\u00A0₪");
     expect(screen.getByLabelText(P.fields_pack.packaging.label)).toHaveValue("4");
-    expect(screen.getByTestId("pricing-step-packaging")).toHaveTextContent("מארז של 6 · 4₪ למארז");
+    expect(screen.getByTestId("pricing-step-packaging")).toHaveTextContent("מארז של 6 · 4 ₪ למארז");
     expect(screen.getByText(P.summary_title_pack)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(P.fields.packSize.label), { target: { value: "1" } });
     expect(screen.queryByTestId("pricing-per-unit")).toBeNull();
@@ -254,9 +254,9 @@ describe("PricingCalculator", () => {
   it("the quote names the pack", () => {
     const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ v = {}) => `${k}|${Object.values(v).join(",")}`;
     const r = computeUnitPrice({ ...PRICING_EXAMPLE, packSize: "6" });
-    expect(quoteText(/** @type {any} */ (r), false, t)).toBe("quote.pack|185₪,6");
+    expect(quoteText(/** @type {any} */ (r), false, t)).toBe("quote.pack|185\u00A0₪,6");
     const e = computeUnitPrice({ ...PRICING_EXAMPLE, packSize: "6", event: true, quantity: "2" });
-    expect(quoteText(/** @type {any} */ (e), false, t)).toBe("quote.pack_event|2,6,185₪,370₪");
+    expect(quoteText(/** @type {any} */ (e), false, t)).toBe("quote.pack_event|2,6,185\u00A0₪,370\u00A0₪");
   });
 
   it("event mode asks for a quantity and shows the order total", () => {
@@ -266,19 +266,19 @@ describe("PricingCalculator", () => {
     fireEvent.click(screen.getByRole("radio", { name: c.mode.event }));
     fireEvent.change(screen.getByLabelText(c.fields.quantity.label), { target: { value: "250" } });
     // 35 per jar, no delivery yet: 250 × 35
-    expect(screen.getByTestId("pricing-total").textContent).toBe("8,750₪");
+    expect(screen.getByTestId("pricing-total").textContent).toBe("8,750\u00A0₪");
     expect(screen.getByText("סה״כ ל-250 יחידות")).toBeTruthy();
     fireEvent.change(screen.getByLabelText(c.fields.delivery.label), { target: { value: "100" } });
     // 28 × 1.25 + 100/250 = 35.4 (delivery is not marked up)
-    expect(screen.getByTestId("pricing-result").textContent).toBe("35.4₪");
-    expect(screen.getByTestId("pricing-profit-share").textContent).toContain("אפשר לעגל את המחיר למעלה ל-36₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("35.4\u00A0₪");
+    expect(screen.getByTestId("pricing-profit-share").textContent).toContain("אפשר לעגל את המחיר למעלה ל-36\u00A0₪");
     fireEvent.change(screen.getByLabelText(c.fields.quantity.label), { target: { value: "1" } });
     expect(screen.getByText("סה״כ ליחידה אחת")).toBeTruthy();
     // back to a price per unit: no quantity, no delivery field, no total
     fireEvent.click(screen.getByRole("radio", { name: c.mode.unit }));
     expect(screen.queryByLabelText(c.fields.delivery.label)).toBeNull();
     expect(screen.queryByTestId("pricing-total")).toBeNull();
-    expect(screen.getByTestId("pricing-result").textContent).toBe("35₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("35\u00A0₪");
     // a whole price needs no rounding hint
     expect(screen.getByTestId("pricing-profit-share").textContent).not.toContain("לעגל");
   });
@@ -296,12 +296,12 @@ describe("PricingCalculator", () => {
     renderCalc();
     expect(screen.getByTestId("pricing-step-materials").hasAttribute("open")).toBe(true);
     expect(screen.getByTestId("pricing-step-labour").hasAttribute("open")).toBe(false);
-    expect(screen.getByTestId("pricing-step-labour-summary").textContent).toBe("15 דק׳ · 60₪ לשעה");
-    expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9₪ · 1 יח׳");
+    expect(screen.getByTestId("pricing-step-labour-summary").textContent).toBe("15 דק׳ · 60\u00A0₪ לשעה");
+    expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9\u00A0₪ · 1 יח׳");
     const c = he.guides.pricing_calculator;
     fireEvent.change(screen.getByLabelText(c.fields.wastePct.label), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText(c.fields.feePct.label), { target: { value: "1.5" } });
-    expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9₪ · 1 יח׳ · פחת 5%");
+    expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9\u00A0₪ · 1 יח׳ · פחת 5%");
     expect(screen.getByTestId("pricing-step-profit-summary").textContent).toBe("15% · פטור · סליקה 1.5%");
   });
 
@@ -312,7 +312,7 @@ describe("PricingCalculator", () => {
     const c = he.guides.pricing_calculator;
     fireEvent.click(screen.getByTestId("pricing-copy"));
     await waitFor(() => expect(screen.getByTestId("pricing-copy").textContent).toBe(c.copied));
-    expect(writeText).toHaveBeenCalledWith("הצעת מחיר: 35₪ ליחידה.");
+    expect(writeText).toHaveBeenCalledWith("הצעת מחיר: 35\u00A0₪ ליחידה.");
     fireEvent.change(screen.getByLabelText(c.fields.profitPct.label), { target: { value: "40" } });
     expect(screen.getByTestId("pricing-copy").textContent).toBe(c.copy);
   });
@@ -322,13 +322,13 @@ describe("PricingCalculator", () => {
     const c = he.guides.pricing_calculator;
     fireEvent.change(screen.getByLabelText(c.fields.profitPct.label), { target: { value: "40" } });
     fireEvent.click(screen.getByRole("button", { name: c.reset }));
-    expect(screen.getByTestId("pricing-result").textContent).toBe("35₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("35\u00A0₪");
   });
 
   it("עוסק מורשה adds VAT to the price on screen", () => {
     renderCalc();
     fireEvent.click(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" }));
-    expect(screen.getByTestId("pricing-result").textContent).toBe("41.3₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("41.3\u00A0₪");
     expect(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" })).toBeTruthy();
   });
 
@@ -336,7 +336,7 @@ describe("PricingCalculator", () => {
     const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ v = {}) =>
       `${k}|${Object.values(v).join(",")}`;
     const r = computeUnitPrice({ ...PRICING_EXAMPLE, event: true, quantity: "10" });
-    expect(quoteText(/** @type {any} */ (r), false, t)).toBe("quote.event|10,35₪,350₪");
+    expect(quoteText(/** @type {any} */ (r), false, t)).toBe("quote.event|10,35\u00A0₪,350\u00A0₪");
     for (const q of [...Object.values(he.guides.pricing_calculator.quote), ...Object.values(en.guides.pricing_calculator.quote)]) {
       expect(q).not.toMatch(/[!\p{Extended_Pictographic}]/u);
     }

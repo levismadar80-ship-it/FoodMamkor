@@ -9,7 +9,8 @@ import { buildDeliveryAnswer, hasDeliverySection } from "@/lib/quick-answers";
 import { ownerQuestionPairs, CITY_PLACEHOLDER } from "@/lib/resolved-questions";
 import { isWhatsAppPrimary } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon } from "@/lib/contact-tracking";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- only inside the WhatsApp message; labels and row count do not read it (quickAnswers.test.js)
+import { useUserCityInRender } from "@/lib/use-user-city";
 import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -243,7 +244,7 @@ function DeliveryContent({ answer, t }) {
 
 export default function WhatsAppQuestionChips({ producer }) {
   const t = useTranslations("whatsapp.question_chips");
-  const { city: visitorCity } = useUserCity();
+  const visitorCity = useUserCityInRender();
   const digits = normalizePhone(producer?.phone);
   // MEH-2154: the single gate for every WhatsApp-prefill row. Both halves are
   // required — the declared channel AND a number to send to.

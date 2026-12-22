@@ -27,6 +27,7 @@ duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
 duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}
+duplicate	2	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	2	אגוזים
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אושרה
@@ -296,7 +297,7 @@ duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
 duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
-duplicate	2	סכום ההזמנות: {total} ₪
+duplicate	2	סכום ההזמנות: {total} ₪
 duplicate	2	סננו לפי עיר
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שבדקנו את הפרטים.
 duplicate	2	סרטון

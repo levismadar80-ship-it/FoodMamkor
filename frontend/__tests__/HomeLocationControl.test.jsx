@@ -28,7 +28,8 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 const saved = vi.hoisted(() => ({ city: null }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: saved.city, setCity: vi.fn() }),
+  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCityInRender: () => saved.city,
 }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));

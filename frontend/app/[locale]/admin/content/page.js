@@ -280,6 +280,8 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         readOnly={locked}
+        // Design sweep 21/12: each row's name field had no accessible name.
+        aria-label={t("content.categories.name_placeholder")}
         title={locked ? t("content.categories.system_hint") : undefined}
         data-testid={`category-name-${cat.id}`}
         className={`flex-1 min-w-[10rem] ${locked ? "!bg-background !text-fg-muted cursor-not-allowed" : ""}`.trim()}

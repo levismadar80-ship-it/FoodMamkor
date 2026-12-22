@@ -39,7 +39,11 @@ const h = vi.hoisted(() => ({
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/places", () => ({ geocodeCity: vi.fn() }));
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ setCity: vi.fn() }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCityInRender: () => null,
+}));
 vi.mock("@/lib/rating-gate", () => ({
   isRatingSortEnabled: () => false,
   mapRatingGateSource: (snap, all) => (Array.isArray(snap) ? snap : all),

@@ -58,7 +58,7 @@ describe("public price", () => {
 
   it("per unit shows the price alone, as before", () => {
     renderPrice({ price_min: 40, price_max: null, price_unit: "unit" });
-    expect(screen.getByTestId("price").textContent).toBe("40₪");
+    expect(screen.getByTestId("price").textContent).toBe("40\u00A0₪");
     expect(screen.queryByTestId("product-price-unit")).toBeNull();
   });
 
@@ -67,13 +67,13 @@ describe("public price", () => {
     const unit = screen.getByTestId("product-price-unit");
     expect(unit.textContent.trim()).toBe("לבקבוק");
     expect(unit.closest("[dir='ltr']")).toBeNull();
-    expect(screen.getByTestId("price").querySelector("[dir='ltr']").textContent).toBe("80₪");
+    expect(screen.getByTestId("price").querySelector("[dir='ltr']").textContent).toBe("80\u00A0₪");
   });
 
   it("per pack (MEH-3474) adds «למארז»", () => {
     renderPrice({ price_min: 79, price_max: null, price_unit: "pack" });
     expect(screen.getByTestId("product-price-unit").textContent.trim()).toBe("למארז");
-    expect(screen.getByTestId("price").querySelector("[dir='ltr']").textContent).toBe("79₪");
+    expect(screen.getByTestId("price").querySelector("[dir='ltr']").textContent).toBe("79\u00A0₪");
   });
 
   it("a range per kg keeps the range and adds «לק״ג»", () => {
@@ -116,7 +116,7 @@ describe("owner form", () => {
     const select = document.getElementById("new-product-price-unit");
     expect(select).toHaveValue("unit");
     expect(screen.getByText(P.form.price_unit_label)).toBeInTheDocument();
-    expect(screen.getByText(P.form.price_unit_hint)).toBeInTheDocument();
+    expect(screen.getByText(P.form.price_unit_hint.replace(/\u00A0/g, " "))).toBeInTheDocument();
     expect([...select.options].map((o) => o.value)).toEqual(PRICE_UNITS);
     fireEvent.change(document.getElementById("new-product-name"), { target: { value: "יין" } });
     fireEvent.change(document.getElementById("new-product-price-min"), { target: { value: "80" } });

@@ -79,7 +79,9 @@ describe("OrderSheet when the owner adds an order", () => {
       return { data: { id: ORDER, status_token: TOKEN } };
     });
     sheet({ manual: true });
-    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toHaveTextContent(t.manual_send_total.replace("{total}", "28")));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toHaveTextContent(t.manual_send_total.replace("{total}", "28").replace(/\s+/g, " ")));
+    // toHaveTextContent folds the rendered no-break space before ₪ into a plain
+    // space, so the expected copy is folded the same way (MEH-3816 price form).
     expect(api.post).toHaveBeenCalledWith("/producers/me/product-orders/manual/quote", expect.anything());
     expect(screen.getByTestId("order-sheet-after-send")).toHaveTextContent(t.manual_after_send);
     fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "יוסי" } });

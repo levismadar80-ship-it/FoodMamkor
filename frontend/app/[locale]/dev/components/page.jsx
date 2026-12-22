@@ -205,7 +205,7 @@ export default function DevComponentsPage() {
               footer={
                 <>
                   {/* MEH-1140: keeps the gallery honest to the price canon (amount then ₪) */}
-                  <span className="text-sm font-semibold text-accent">45{MARKET.currencySymbol}</span>
+                  <span className="text-sm font-semibold text-accent">{"45\u00A0"}{MARKET.currencySymbol}</span>
                   <Heart size={18} weight="regular" className="text-primary" aria-hidden="true" />
                 </>
               }
