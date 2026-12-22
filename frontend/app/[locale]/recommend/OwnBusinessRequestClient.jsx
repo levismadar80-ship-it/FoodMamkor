@@ -121,7 +121,20 @@ export default function OwnBusinessRequestClient() {
               {/* Sapir 07/12: the same contact fields as the dashboard's
                   «ערוצי קשר», none of them required. Their helpers speak to a
                   business that already has a page, so they are left out. */}
-              <ContactChannelFields values={form} onChange={setField} fields={CHANNELS} helpers={false} />
+              {/* Sapir 22/12: every optional field says «(לא חובה)», so only
+                  the starred name and WhatsApp read as required. */}
+              <ContactChannelFields
+                values={form}
+                onChange={setField}
+                fields={CHANNELS}
+                helpers={false}
+                labels={{
+                  instagram: t("own.field_instagram_label"),
+                  website: t("own.field_website_label"),
+                  contact_email: t("own.field_email_label"),
+                  facebook: t("own.field_facebook_label"),
+                }}
+              />
             </div>
             <div className="mt-4">
               {/* Sapir 07/12: a business may show itself in several places
