@@ -17,6 +17,8 @@ import en from "../messages/en.json";
 const CATALOG = { he, en };
 let locale = "he";
 const lookup = (msgs, ns) => (key) => `${ns}.${key}`.split(".").reduce((o, k) => o?.[k], msgs);
+// The list ends with «פתחו קבוצת רכישה» (HostAddCta), which reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key, vars) => {
     const v = lookup(CATALOG[locale], ns)(key);

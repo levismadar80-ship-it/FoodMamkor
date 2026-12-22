@@ -10,13 +10,12 @@ import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDel
 import BackToTop from "@/components/BackToTop";
 import HomeWhatsOn from "@/components/HomeWhatsOn";
 import {
-  HomeFeaturedProducer,
   HomeRecentlyViewed,
   HomeFavoritesStrip,
   HomeCTA,
 } from "@/app/[locale]/home/HomeStaticBlocks";
+import HomeFeaturedForPlace from "@/app/[locale]/home/HomeFeaturedForPlace";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
-import { HomeRecentRow } from "@/app/[locale]/home/HomeRecentRow";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
@@ -85,7 +84,7 @@ export default function HomeClient({
     fridayMode, userCity,
     visibleProducers, hasMore, producersTotal,
     communityProducersCount,
-    featuredProducer, geoActive, cityActive, daysActive, geoEmptyNotice,
+    featuredProducer, geoFilter, geoActive, cityActive, daysActive, geoEmptyNotice,
     handleNearMe, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
     // MEH-1684: `scrollToProducers` is no longer destructured here — the hero's
     // filled "גלו בתי עסק" button was its only consumer on this page and the
@@ -126,10 +125,6 @@ export default function HomeClient({
           trust line, so a new visitor understands it in seconds. */}
       <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
         onPick: openDiscoveryLocation }} />
-
-      {/* ADR-046 #2b (MEH-3080, Sapir 22/12): one or two recent views as a
-          short row under the search; three or more stay a shelf below. */}
-      <HomeRecentRow items={recentlyViewed} settled={recentlyViewedSettled} />
 
       {/* Not a section: the city picker dialog, opened by the location row
           above and by the day chip when no city is set (MEH-41). */}
@@ -232,8 +227,9 @@ export default function HomeClient({
       {/* «הכירו את…» (MEH-542, MEH-2441 Sapir 27/10: under the businesses):
           the newest recommended business with a usable short description, or
           (MEH-4406) a weekly rotation of businesses with one and a photo; none
-          → the section hides. No fictional content ever ships. */}
-      <HomeFeaturedProducer featured={featuredProducer} />
+          → the section hides. No fictional content ever ships.
+          22/12/2026: with a known place, one she can get food from. */}
+      <HomeFeaturedForPlace featured={featuredProducer} city={cityActive || userCity} geo={geoFilter} />
 
       {/* Season: one section for the holiday's heading, its story line, its
           shelf of businesses (minus the ones the grid shows) and «עכשיו

@@ -29,7 +29,6 @@ export default function JoinBenefits() {
   // Sync on purpose: useTranslations renders from a server parent and keeps
   // the page testable in jsdom (an async child is not, MEH-4024).
   const t = useTranslations("join");
-  const tPricing = useTranslations("pricing.page");
   return (
     <section className="mb-14 sm:mb-20" data-testid="join-benefits">
       <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("features.eyebrow")}</p>
@@ -58,7 +57,7 @@ export default function JoinBenefits() {
           data-testid="join-tools-link"
           className="tap-area inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          {tPricing("tools_link")}
+          {t("tools_link")}
           <ArrowLeft size={16} aria-hidden="true" />
         </Link>
       </p>

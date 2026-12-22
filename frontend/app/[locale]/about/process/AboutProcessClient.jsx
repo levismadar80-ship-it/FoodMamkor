@@ -264,9 +264,13 @@ export default function AboutProcessClient() {
                   <Cursor size={14} aria-hidden />
                   {/* A node as a value renders fine; next-intl's types list only
                       tag functions and primitives, hence the cast. */}
-                  {tBadge.rich("verified_tooltip_license", /** @type {any} */ ({
-                    date: <span className="numeric not-italic text-accent">{EXAMPLE_DATE}</span>,
-                  }))}
+                  {/* One span: as direct flex items the sentence and the date got
+                      gap-x-2 between them (same bug as /mcp, 22/12). */}
+                  <span>
+                    {tBadge.rich("verified_tooltip_license", /** @type {any} */ ({
+                      date: <span className="numeric not-italic text-accent">{EXAMPLE_DATE}</span>,
+                    }))}
+                  </span>
                 </span>
               </div>
             </div>

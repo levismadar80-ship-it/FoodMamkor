@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { renderHook } from "@testing-library/react";
 import {
   PENDING_KEY, claimPendingImport, clearPendingImport, formFromScan, importConsentFields,
-  readPendingImport, savePendingImport, usePendingImportRows,
+  readPendingImport, savePendingImport, usePendingImport,
 } from "@/lib/signup-import";
 
 const AT = "2026-12-21T09:00:00.000Z";
@@ -35,7 +35,7 @@ describe("importConsentFields", () => {
 
 describe("whose rows they are", () => {
   const rows = [{ name: "פוקאצ׳ה" }];
-  const shown = (email) => renderHook(() => usePendingImportRows(email)).result.current;
+  const shown = (email) => renderHook(() => usePendingImport(email)).result.current?.rows ?? null;
 
   it("shows the rows to the account that signed up with them, and to no other", () => {
     savePendingImport({ rows, consentedAt: AT });

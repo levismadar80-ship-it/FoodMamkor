@@ -85,3 +85,7 @@ backend/app/routers/producer_me_locations.py	faq	FAQ	frontend/messages/he.json �
 backend/app/services/vacation_state.py	faq	FAQ	frontend/messages/he.json → about_business.faq.time
 backend/app/services/submission_confirmation.py	faq	FAQ	frontend/messages/he.json → about_business.faq.time, join.how (the review promise)
 backend/app/services/trust_tier.py	faq	FAQ	frontend/messages/he.json → about_business.faq.reviews, about.consumer
+backend/app/services/rescue_no_show.py	faq	FAQ	frontend/messages/he.json → rescue.confirm.terms*, rescue.offer_page.no_show, rescue.faq, rescue_guide.faq_no_show_a
+backend/app/services/group_buy_no_show.py	faq	FAQ	frontend/messages/he.json → group_buys.faq, group_buys_guide.faq_no_show_a
+backend/app/routers/alerts.py	guides	Guides	frontend/messages/he.json → rescue_guide.customer_after (who hears about a bag, and how often)
+frontend/lib/holidays.js	guides	Guides	frontend/messages/he.json → guides.seasonal_calendar (when the reminder and the shelf appear)
