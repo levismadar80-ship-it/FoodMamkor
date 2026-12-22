@@ -9,4 +9,3 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
-- product_details: יש לכם חנות בוולט? אפשר להעלות צילומי מסך שלה, ואנחנו נמלא את המוצרים בעמוד.
