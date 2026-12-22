@@ -4809,7 +4809,7 @@
       },
       "verification": {
         "heading": "How we verify",
-        "body_1": "We approve every business before it goes live. We check licensing documents only for businesses with the \"Verified\" badge. A business that signed up itself, or connected the page to its own account, also signs a declaration that the details are true.",
+        "body_1": "We approve every business before it goes live. The \"Verified\" badge appears only on a business whose licensing documents we checked. A business that signed up itself, or connected the page to its own account, also signs a declaration that the details are true.",
         "body_2": "If the business has a licensing document or exemption approval, we check it when the business joins. The date next to ✓ Verified is the date of the check."
       },
       "editors_pick": {
@@ -9647,7 +9647,7 @@
     "hero": {
       "eyebrow": "Our acceptance process",
       "h1": "Every business here is approved — <em>before it goes live</em>.",
-      "sub": "Before a business goes live, we go over the details and the story, and get in touch if needed. We check licensing documents only for businesses with the \"Verified\" badge."
+      "sub": "Before a business goes live, we go over the details and the story, and get in touch if needed. The \"Verified\" badge appears only on a business whose licensing documents we checked."
     },
     "steps": {
       "marker": "The check",
