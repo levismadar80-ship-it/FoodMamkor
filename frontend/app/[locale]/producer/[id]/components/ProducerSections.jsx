@@ -3,7 +3,7 @@ import OrderOpenLine from "@/components/public/OrderOpenLine"; // MEH-4467
 import RescueSection from "@/components/rescue/RescueSection";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
-import { useCallback, useRef, useState } from "react";
+import { useEffect, useCallback, useRef, useState } from "react";
 import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
 import Image from "next/image";
 import { Link as LocaleLink, usePathname } from "@/i18n/navigation"; // MEH-3691

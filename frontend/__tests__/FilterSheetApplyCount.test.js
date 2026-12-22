@@ -4,6 +4,7 @@
 // the sheet onto the empty state, which has its own «clear» action (cold
 // read 15/12: a sentence on the button hid what the tap does).
 // Formats the real message files.
+import { describe, expect, test } from "vitest";
 import { createTranslator } from "next-intl";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
