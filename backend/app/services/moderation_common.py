@@ -35,7 +35,7 @@ logger = structlog.get_logger(__name__)
 
 VALID_STATUSES = {"APPROVED", "FLAGGED", "REJECTED"}
 
-REFUSAL_REASON = "המודל סירב לבדוק את התוכן — נדרשת בדיקה ידנית"
+REFUSAL_REASON = "המודל סירב לבדוק את התוכן, נדרשת בדיקה ידנית"
 
 
 def approved() -> dict[str, Any]:

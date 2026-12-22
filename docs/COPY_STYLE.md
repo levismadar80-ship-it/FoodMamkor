@@ -33,6 +33,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | «וואטסאפ» in Hebrew text, Latin only inside a product name | BRAND.md §7 (MEH-2837), §3 below | Not enforced generally (point tests only) |
 | One spelling per string: `…`, `״`, no stray trailing `.` | MEH-3462 | `frontend/__tests__/CopyVariantsGuard.test.js` |
 | No emoji in copy | BRAND.md §3 Emoji LOCK | `NoEmojiInMessages.test.js`, `NoEmojiInComponents.test.js` |
+| No long dash (—) in text a person reads | §8 below | `scripts/checks/long-dash-guard.sh` |
 | Copy lives in `messages/*.json`, not in code | MEH-1687 | `frontend/__tests__/HebrewLiteralRatchet.test.js` (ratchet) |
 | Every he key exists in en | MEH-978 | `frontend/__tests__/en-parity-guard.test.js` |
 | Which sentence goes where (tagline, descriptor) | BRAND.md §1b, ADR-043, ADR-011 | `adr011-tagline.test.js`, `CanonicalSentenceCopy.test.js` |
@@ -236,3 +237,29 @@ repetition», Pega), tables put the shared part in the header, and a second
 person reads the page before it ships (GOV.UK «2i»). Linters such as Vale and
 Acrolinx read text files only, so they cannot see a sentence that repeats
 because a page renders it once per row; spec 68 checks the rendered page.
+
+## 8. No long dash, and the other marks of AI text (MEH-3652, Sapir 22/12/2026)
+
+Sapir: long dashes across the site read as written by AI. A reader who thinks
+that stops trusting the text around it, so the rule covers everything a person
+reads: pages, errors, aria labels, page titles, emails and AI answers.
+
+Write what the dash was doing:
+
+| The dash was | Write | Example |
+|---|---|---|
+| between what happened and what to do | a full stop | «השמירה לא הצליחה. נסו שוב.» |
+| before a list or an explanation | a colon | «נקודות המיקום: חנות, דוכן או נקודת איסוף» |
+| a light pause or an aside | a comma, or parentheses | «מוצג בעמוד העסק, למשל…» |
+| holding two loose halves together | one sentence | «הפרטים נמצאים בעמוד החוויות» |
+| between brand and title | `\|` in a page title, `:` in an email subject | «מהמקור: הסרטון אושר» |
+
+- Never swap it for « - »: the sentence stays as loose as it was.
+- A range keeps the short dash with no spaces: «10:00–14:00».
+- A table cell with no value may show «—» alone.
+
+The same family, for review (no guard): «לא X אלא Y» used for effect, three
+adjectives in a row, a slogan as the closing line («פחות X, יותר Y»), and one
+sentence chopped into dramatic fragments. The full list is in the
+`hebrew-human-comments` skill, which is built on blader/humanizer and
+Wikipedia's «Signs of AI writing».

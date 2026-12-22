@@ -277,12 +277,12 @@ def _send_newsletter_confirm(email: str) -> None:
             """\
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
             <p style="color:#5C584F;font-size:12px;line-height:1.6;margin:0;">
-            מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
+            מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
             </p>
             """
         ),
     )
-    plain = f"{subject}\n\n{body}\n\nאישור הרשמה: {confirm_url}\n\nמהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+    plain = f"{subject}\n\n{body}\n\nאישור הרשמה: {confirm_url}\n\nמהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     send_email(email, subject, plain, html=html_body)
 
 
@@ -303,7 +303,7 @@ def _send_newsletter_welcome(email: str) -> None:
             </p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
             <p style="color:#5C584F;font-size:12px;line-height:1.6;margin:0;">
-            מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>
+            מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>
             <a href="{unsubscribe_url}" style="color:#5C584F;text-decoration:underline;">לבטל הרשמה</a>
             </p>
         """,
@@ -315,7 +315,7 @@ def _send_newsletter_welcome(email: str) -> None:
         "בלי ספאם, ואפשר לבטל בכל רגע.\n\n"
         "צוות מהמקור\n\n"
         f"לבטל הרשמה: {unsubscribe_url}\n"
-        "מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+        "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     )
     send_email(email, "ברוכים הבאים למהמקור", plain, html=html_body)
 
@@ -481,4 +481,4 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
         )
         return
     body = f"שם: {msg.name}\nמייל: {msg.email}\n\n{msg.message}"
-    send_email(recipient, f"מהמקור — פנייה חדשה ({label}) מ-{msg.name}", body)
+    send_email(recipient, f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}", body)

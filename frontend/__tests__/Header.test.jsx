@@ -44,7 +44,7 @@ vi.mock("next-intl", () => {
     "search.offer_scope.groups_label": "חיפוש בקבוצות רכישה",
     "search.offer_scope.groups_short": "חיפוש בקבוצות",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
-    "nav.footer.brand_aria": "מהמקור — דף הבית",
+    "nav.footer.brand_aria": "מהמקור, דף הבית",
     // he.json:25 — the aria-label LanguageToggle renders at locale "he".
     "nav.lang_switch_to_en": "Switch to English",
     "nav.add_business": "הוסיפו את העסק שלך",
@@ -55,7 +55,7 @@ vi.mock("next-intl", () => {
     "account.menu.dashboard": "לוח הבקרה שלי",
     "account.menu.admin": "ממשק אדמין",
     "account.menu.logout": "התנתקות",
-    "account.menu.aria": "תפריט — {name}",
+    "account.menu.aria": "תפריט של {name}",
   };
   return {
     useLocale: () => "he",
@@ -170,7 +170,7 @@ describe("Header", () => {
   describe("logo link name (MEH-3412)", () => {
     it("names the logo link from the locale key, and the lockup is decorative", () => {
       render(<Header />);
-      const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
+      const link = screen.getByRole("link", { name: "מהמקור, דף הבית" });
       expect(link).toHaveAttribute("href", "/");
       // MEH-3080: the lockup is live text now (no image); it stays hidden from
       // the accessibility tree so the link's name is said once.
@@ -183,7 +183,7 @@ describe("Header", () => {
   it("uses one compact brand link on mobile home and public routes", () => {
     pathnameRef.current = "/";
     const { rerender } = render(<Header />);
-    const links = screen.getAllByRole("link", { name: "מהמקור — דף הבית" });
+    const links = screen.getAllByRole("link", { name: "מהמקור, דף הבית" });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveClass("w-touch");
     const symbol = screen.getByTestId("header-home-mobile-symbol");
@@ -488,7 +488,7 @@ describe("Header", () => {
 
     it("renders the avatar button with the user's first initial", () => {
       render(<Header />);
-      const avatarBtn = screen.getByLabelText("תפריט — דנה");
+      const avatarBtn = screen.getByLabelText("תפריט של דנה");
       expect(avatarBtn).toBeInTheDocument();
       expect(avatarBtn.textContent).toContain("ד");
     });
@@ -501,7 +501,7 @@ describe("Header", () => {
 
     it("opens the dropdown on avatar click with favorites / settings / logout items", () => {
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — דנה"));
+      fireEvent.click(screen.getByLabelText("תפריט של דנה"));
       expect(screen.getByRole("menu")).toBeInTheDocument();
       expect(screen.getByText("מועדפים")).toBeInTheDocument();
       expect(screen.getByText("הגדרות")).toBeInTheDocument();
@@ -514,7 +514,7 @@ describe("Header", () => {
     // order is מועדפים → הגדרות. settings lands on plain /settings.
     it("consumer menu = favorites → settings → logout, links resolve", () => {
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — דנה"));
+      fireEvent.click(screen.getByLabelText("תפריט של דנה"));
       expect(screen.queryByText("צפייה בדף")).toBeNull();
       const favoritesLink = screen.getByText("מועדפים").closest("a");
       expect(favoritesLink.getAttribute("href")).toBe("/favorites");
@@ -527,14 +527,14 @@ describe("Header", () => {
 
     it("hides producer/admin items for plain consumers", () => {
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — דנה"));
+      fireEvent.click(screen.getByLabelText("תפריט של דנה"));
       expect(screen.queryByText("לוח הבקרה שלי")).toBeNull();
       expect(screen.queryByText("ממשק אדמין")).toBeNull();
     });
 
     it("התנתקות calls auth.logout and closes the dropdown", () => {
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — דנה"));
+      fireEvent.click(screen.getByLabelText("תפריט של דנה"));
       fireEvent.click(screen.getByText("התנתקות"));
       expect(mockLogout).toHaveBeenCalled();
       expect(screen.queryByRole("menu")).toBeNull();
@@ -548,7 +548,7 @@ describe("Header", () => {
     it.each(["draft", "pending", undefined])("producer with status %s: «צפייה בדף» → dashboard preview", (status) => {
       userRef.current = { id: "u1", name: "מיה", role: "producer", producer_id: "p-42", producer_status: status };
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      fireEvent.click(screen.getByLabelText("תפריט של מיה"));
       expect(screen.getByText("צפייה בדף").closest("a").getAttribute("href")).toBe(
         "/producer/dashboard/preview",
       );
@@ -563,7 +563,7 @@ describe("Header", () => {
         producer_status: "approved", producer_kind: "organizer",
       };
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      fireEvent.click(screen.getByLabelText("תפריט של מיה"));
       expect(screen.getByText("לוח הבקרה שלי")).toBeTruthy();
       expect(screen.queryByText("צפייה בדף")).toBeNull();
     });
@@ -574,7 +574,7 @@ describe("Header", () => {
     it("producer: dashboard first, profile → public /producer/[id], settings → /settings", () => {
       userRef.current = { id: "u1", name: "מיה", role: "producer", producer_id: "p-42", producer_status: "approved" };
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      fireEvent.click(screen.getByLabelText("תפריט של מיה"));
       expect(screen.queryByText("ממשק אדמין")).toBeNull();
       const dashboardLink = screen.getByText("לוח הבקרה שלי").closest("a");
       expect(dashboardLink.getAttribute("href")).toBe("/producer/dashboard");
@@ -592,7 +592,7 @@ describe("Header", () => {
     it("admin sees ממשק אדמין in the dropdown", () => {
       userRef.current = { id: "u1", name: "אורית", role: "admin" };
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — אורית"));
+      fireEvent.click(screen.getByLabelText("תפריט של אורית"));
       expect(screen.getByText("ממשק אדמין")).toBeInTheDocument();
       expect(screen.queryByText("לוח הבקרה שלי")).toBeNull();
     });
@@ -725,7 +725,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
 
   it("logo: the seed mark alone on a phone, the full lockup from md (one link, one name)", () => {
     const { container } = render(<Header />);
-    const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
+    const link = screen.getByRole("link", { name: "מהמקור, דף הבית" });
     const mark = within(link).getByTestId("header-home-mobile-symbol");
     const lockup = within(link).getByTestId("header-logo-lockup");
     expect(mark.className.split(/\s+/)).toContain("md:hidden");

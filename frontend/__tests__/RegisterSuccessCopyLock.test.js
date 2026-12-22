@@ -68,7 +68,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
   it("English matches the locked strings verbatim", () => {
     // MEH-2136: twins of the Hebrew above. The Hebrew is the approved copy; the
     // English is a translation of it, not a separately-approved string.
-    expect(S_EN.title).toBe("You're signed up — a few short items left");
+    expect(S_EN.title).toBe("You're signed up. A few short items left");
     expect(S_EN.body).toBe(
       "Next step: complete your profile in the dashboard and send it for review.",
     );

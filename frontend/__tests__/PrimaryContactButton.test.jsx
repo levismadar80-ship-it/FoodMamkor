@@ -52,7 +52,7 @@ describe("PrimaryContactButton", () => {
     expect(btn).toHaveAttribute("data-method", "whatsapp");
     expect(btn.getAttribute("href")).toContain("wa.me/");
     // MEH-2753: the prefill is the translated greeting, with the business name.
-    expect(decodeURIComponent(btn.getAttribute("href"))).toContain("text=היי! הגעתי דרך מהמקור — חוות השקמה");
+    expect(decodeURIComponent(btn.getAttribute("href"))).toContain("text=היי חוות השקמה, הגעתי דרך מהמקור");
     expect(screen.getByText("שליחת הודעה בוואטסאפ")).toBeInTheDocument();
     expect(screen.getByTestId("icon-whatsapp")).toBeInTheDocument();
   });

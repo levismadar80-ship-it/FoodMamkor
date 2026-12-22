@@ -320,7 +320,7 @@ export default function GroupBuyDetailClient({ id }) {
   // MEH-3610: the time moved under the title (as the bag's); the branch, when
   // the business chose one, leads the rows and is the one pin on the map.
   const place = deliveryOnly ? null : gb.pickup_location;
-  const placeText = place && [place.label, addressLine(place.address, place.city)].filter(Boolean).join(" — ");
+  const placeText = place && [place.label, addressLine(place.address, place.city)].filter(Boolean).join(", ");
   if (placeText) whereRows.unshift({ key: "place", Icon: Storefront, label: t("pickup_place_label"), text: placeText, testId: "group-buy-pickup-place" });
   const placePin = place && typeof place.lat === "number" && typeof place.lng === "number";
   const whereMap = placePin
