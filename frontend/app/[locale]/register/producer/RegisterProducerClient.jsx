@@ -56,6 +56,7 @@ import { FARMER_DECLARATION_CATEGORIES } from "@/lib/farmer-declaration";
 import BrandLoader from "@/components/BrandLoader";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
+import { useNow } from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -216,7 +217,8 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-532: seasonal placeholder is locked to the value at first render
   // so it doesn't flicker if the user crosses a season boundary mid-session.
   // Disabled flag is set when the seller picks "אני אכתוב אחר כך".
-  const [placeholderSeason] = useState(() => getPlaceholderSeason());
+  const now = useNow();
+  const [placeholderSeason] = useState(() => getPlaceholderSeason(now));
   const descriptionPlaceholder = t(`auth.register.producer.description_placeholder.${placeholderSeason}`);
   const [descriptionDisabled, setDescriptionDisabled] = useState(false);
   // MEH-619: snapshot of the user-typed description captured at the moment

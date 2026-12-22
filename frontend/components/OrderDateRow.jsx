@@ -27,9 +27,10 @@ import { ORDER_DATE_MAX_DAYS, addDays, readOrderDate } from "@/lib/order-date";
 /**
  * The date a page opened with `?order_date=` asks for, or "" (lib/order-date.js).
  * @param {{ get: (key: string) => string | null }} searchParams
+ * @param {string} [today] useIsraelToday() when called while rendering (MEH-4100)
  */
-export function initOrderDate(searchParams) {
-  return readOrderDate(searchParams.get("order_date"), israelToday());
+export function initOrderDate(searchParams, today = israelToday()) {
+  return readOrderDate(searchParams.get("order_date"), today);
 }
 
 /**

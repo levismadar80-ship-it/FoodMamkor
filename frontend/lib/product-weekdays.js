@@ -189,11 +189,11 @@ export function cartSlots(offered, picks, byId, now = new Date()) {
  * are made. All of them when none can, so the sheet names the product.
  * @template {string} W
  * @param {W[]} ways
- * @param {{ slotsOf: (way: W) => { start: string }[], picks: Record<string, number>, byId: Map<string, any> }} cart
+ * @param {{ slotsOf: (way: W) => { start: string }[], picks: Record<string, number>, byId: Map<string, any>, now?: Date }} cart
  * @returns {W[]}
  */
-export function cartWays(ways, { slotsOf, picks, byId }) {
-  const open = ways.filter((w) => cartSlots(slotsOf(w), picks, byId).slots.length > 0);
+export function cartWays(ways, { slotsOf, picks, byId, now = new Date() }) {
+  const open = ways.filter((w) => cartSlots(slotsOf(w), picks, byId, now).slots.length > 0);
   return open.length > 0 ? open : ways;
 }
 
