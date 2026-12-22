@@ -58,6 +58,16 @@ function fill() {
 describe("OwnBusinessRequestClient", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("asks for the two required fields first: name, then WhatsApp", () => {
+    // Sapir 22/12: the WhatsApp number sat last, under eight optional
+    // fields, and was easy to miss. Required fields come first.
+    render(<OwnBusinessRequestClient />);
+    const ids = [...screen.getByTestId("own-request-form").querySelectorAll("input, textarea")]
+      .map((el) => el.id)
+      .filter(Boolean);
+    expect(ids.slice(0, 2)).toEqual(["own-name", "own-phone"]);
+  });
+
   it("posts own_business with the links and shows the success text", async () => {
     render(<OwnBusinessRequestClient />);
     fill();
@@ -81,19 +91,22 @@ describe("OwnBusinessRequestClient", () => {
     expect(trackEvent).toHaveBeenCalledWith("own_page_requested");
   });
 
-  it("asks for the dashboard's contact fields, none of them required, without their helpers", async () => {
+  it("asks for the dashboard's contact fields, each labelled optional, without their helpers", async () => {
     render(<OwnBusinessRequestClient />);
-    const labels = ["field_instagram", "field_website", "field_email", "field_facebook"];
+    // Sapir 22/12: every optional field says «(לא חובה)» — the form's own
+    // labels, not the dashboard's.
+    const labels = ["field_instagram_label", "field_website_label", "field_email_label", "field_facebook_label"];
     for (const key of labels) {
-      expect(screen.getByLabelText(new RegExp(`contact_fields\\.${key}`))).not.toBeRequired();
+      expect(screen.getByLabelText(new RegExp(`recommend\\.own\\.${key}`))).not.toBeRequired();
     }
+    expect(screen.queryByLabelText(/contact_fields\.field_website/)).toBeNull();
     // The helpers speak to a business that already has a page.
     expect(screen.queryByText("contact_fields.website_helper")).toBeNull();
     fill();
-    fireEvent.change(screen.getByLabelText(/contact_fields\.field_email/), {
+    fireEvent.change(screen.getByLabelText(/recommend\.own\.field_email_label/), {
       target: { value: "ruti@example.co.il" },
     });
-    fireEvent.change(screen.getByLabelText(/contact_fields\.field_facebook/), {
+    fireEvent.change(screen.getByLabelText(/recommend\.own\.field_facebook_label/), {
       target: { value: "https://facebook.com/ruti" },
     });
     fireEvent.click(screen.getByTestId("own-request-submit"));

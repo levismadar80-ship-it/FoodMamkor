@@ -14,28 +14,42 @@
  * Does NOT: send an order or pick a time: the order is sent from the business
  *           page (OrderSheet), which checks everything again. Prices here use
  *           the same rules as the business page's bar (lib/order-cart.js).
- * States:   loading (skeleton) · the business no longer takes site orders
+ * States:   loading (skeleton, for the name and for the lines) · the business no longer takes site orders
  *           (menu returns 404) · temporary menu error with retry · every line gone
  *           from the menu (same) · some lines gone (a note) · all orderable.
+ * Layout:   (22/12/2026, Sapir «מאשרת») the business's photo and name with a
+ *           chevron to its page, a bin at the inline end that asks first
+ *           (CartClearDialog); the lines with the price and «ליחידה», and an outlined
+ *           stepper; «סה״כ» on its own row; «להמשך ההזמנה» full width. Big
+ *           carts (Amazon, Etsy, Wolt) keep removal away from the checkout
+ *           button; the 14/12 layout had «לרוקן» beside it.
  * History:  MEH-4069 follow-up 14/12/2026 (the cart page; photos, the
- *           stepper and the minimum after Sapir's «תחקור», same day)
+ *           stepper and the minimum after Sapir's «תחקור», same day);
+ *           design pass 22/12/2026
  */
 
-import { Storefront } from "@phosphor-icons/react";
+import { CaretLeft, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import OrderSheetLines from "@/components/public/OrderSheetLines";
 import Button, { buttonLook } from "@/components/ui/Button";
+import BusinessLogo from "@/components/BusinessLogo";
+import IconButton from "@/components/ui/IconButton";
+import ProductThumb from "@/components/ui/ProductThumb";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
 import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
 import { clearSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { formatAgorot } from "@/lib/money";
+import { shekelsText } from "@/lib/product-orders";
 import { producerPath } from "@/lib/producer-path";
 import { useApi } from "@/lib/use-api";
+import CartClearDialog from "./CartClearDialog";
+
+const BUSINESS_PHOTO_PX = 40;
 
 function parseMenu(/** @type {unknown} */ data) {
   return withDailyStock(GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data));
@@ -67,7 +81,8 @@ export default function CartBusinessCard({ producerId, picks }) {
   const tShare = useTranslations("share");
   const tError = useTranslations("error");
   const [storageFailed, setStorageFailed] = useState(false);
-  const { data: producer } = useOrderBusiness(producerId);
+  const [asking, setAsking] = useState(false);
+  const { data: producer, isLoading: businessLoading } = useOrderBusiness(producerId);
   const { data, error, isLoading, isValidating, mutate } = useApi(`/producers/${producerId}/order-menu`, { transform: parseMenu, view: "cart-menu" });
   const menu = error ? null : data;
   const retryableError = error && error.response?.status !== 404;
@@ -75,16 +90,36 @@ export default function CartBusinessCard({ producerId, picks }) {
   const name = producer?.name ?? tShare("wa_message_business_fallback");
   const priced = menu ? cartLines(picks, menu) : null;
   const usable = Boolean(priced && priced.lines.length > 0);
+  const clear = () => {
+    setAsking(false);
+    const cleared = clearSavedCart(producerId);
+    setStorageFailed(!cleared);
+    // The card, and the bin the dialog hands focus back to, leave with the
+    // cart: move focus to the page title after they are gone, not to <body>.
+    if (cleared) setTimeout(() => document.getElementById("cart-title")?.focus(), 0);
+  };
 
   return (
     <section className="rounded-lg border border-border bg-surface p-4" data-testid="cart-business" data-producer-id={producerId}>
-      <div className="flex items-center gap-2 mb-3">
-        <Storefront size={20} aria-hidden="true" className="text-primary shrink-0" />
-        {href ? (
-          <Link href={href} className="font-semibold text-lg text-primary hover:underline focus-ring">{name}</Link>
+      <div className="flex items-center gap-3 pb-3">
+        {businessLoading ? (
+          // Not the «בית עסק» fallback: that is for a read that failed, and
+          // while loading it looks like the business's name.
+          <span aria-busy="true" className="flex-1 min-w-0 min-h-11 flex items-center gap-3" data-testid="cart-business-loading">
+            <SkeletonBlock className="block w-10 h-10 shrink-0 rounded-full" />
+            <SkeletonBlock className="block h-5 w-1/2" />
+          </span>
         ) : (
-          <span className="font-semibold text-lg text-text">{name}</span>
+          <BusinessName producer={producer} href={href} name={name} />
         )}
+        <IconButton
+          label={t("clear")}
+          onClick={() => setAsking(true)}
+          data-testid="cart-clear"
+          className="shrink-0 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:text-danger-600 focus-ring"
+        >
+          <Trash size={20} aria-hidden="true" />
+        </IconButton>
       </div>
 
       {isLoading ? (
@@ -103,7 +138,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         <>
           <div className="border-t border-border">
             {/* − to 0 takes the line out; the last line out removes the cart. */}
-            <OrderSheetLines picks={priced.shown} byId={priced.byId} onChange={(key, qty) => setStorageFailed(!saveCart(producerId, setQty(picks, { id: key, qty })))} />
+            <OrderSheetLines cartLook picks={priced.shown} byId={priced.byId} onChange={(key, qty) => setStorageFailed(!saveCart(producerId, setQty(picks, { id: key, qty })))} />
           </div>
           {priced.gone > 0 && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-some-gone">{t("some_gone")}</p>}
           {priced.short > 0 && (
@@ -113,29 +148,52 @@ export default function CartBusinessCard({ producerId, picks }) {
           )}
         </>
       ) : (
-        <p className="text-base text-fg-muted" data-testid="cart-not-orderable">{menu ? t("all_gone") : t("not_taking")}</p>
+        <p className="border-t border-border pt-3 text-base text-fg-muted" data-testid="cart-not-orderable">{menu ? t("all_gone") : t("not_taking")}</p>
       )}
 
       {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        {usable && priced ? (
-          <span className="font-semibold tabular-nums" data-testid="cart-total">
-            {t(priced.estimate ? "total_estimate" : "total", { sum: formatAgorot(priced.total) })}
-          </span>
-        ) : (
-          <span />
-        )}
-        <div className="flex items-center gap-2">
-          <Button variant="text" size="sm" onClick={() => setStorageFailed(!clearSavedCart(producerId))} data-testid="cart-clear">
-            {t("clear")}
-          </Button>
-          {usable && href && (
-            <Link href={href} className={buttonLook("primary", "md")} data-testid="cart-continue">
-              {t("continue")}
-            </Link>
-          )}
-        </div>
-      </div>
+      {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}
+      {usable && href && (
+        <Link href={href} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
+          {t("continue")}
+        </Link>
+      )}
+      {usable && businessLoading && <SkeletonBlock className="block h-11 w-full mt-3" />}
+      {asking && <CartClearDialog name={name} onConfirm={clear} onClose={() => setAsking(false)} />}
     </section>
+  );
+}
+
+/**
+ * The business's photo (its logo, never cropped, MEH-3611; else its first
+ * gallery photo, else its initial) and its name, linked to its page with a chevron that says so.
+ * @param {{ producer: any, href: string | null, name: string }} props
+ */
+function BusinessName({ producer, href, name }) {
+  const logo = producer?.logo_url || null;
+  const face = (
+    <>
+      {logo ? <BusinessLogo url={logo} size={BUSINESS_PHOTO_PX} className="shrink-0" /> : <ProductThumb src={producer?.images?.[0] || null} name={name} px={BUSINESS_PHOTO_PX} className="w-10 h-10 rounded-full" initialClassName="text-lg" decorative />}
+      <span className="min-w-0 font-semibold text-lg [overflow-wrap:anywhere]" translate="no">{name}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
+      {face}
+      <CaretLeft size={16} weight="bold" aria-hidden="true" className="shrink-0 ltr:rotate-180" />
+    </Link>
+  ) : (
+    <span className="flex-1 min-w-0 flex items-center gap-3 text-text">{face}</span>
+  );
+}
+
+/** «סה״כ» and the sum on one row, as the order sheet prints them. @param {{ total: number, estimate: boolean }} props */
+function CartTotal({ total, estimate }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  return (
+    <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3 font-semibold text-lg" data-testid="cart-total">
+      <span>{t("total_label")}</span>
+      <span className="tabular-nums">{t(estimate ? "amount_estimate" : "amount", { amount: shekelsText(total) })}</span>
+    </div>
   );
 }

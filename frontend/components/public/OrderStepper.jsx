@@ -15,7 +15,7 @@
  *           stock (27/11: «+» stops at what is left, «נשארו N» at 3 or less,
  *           «אזל לימים הקרובים» when no offered day has any left); a bin in
  *           place of «−» at 1, «+» off at the per-item cap with its reason
- *           (21/12, MEH-4619)
+ *           (21/12, MEH-4619); `outlined` for the /cart lines (22/12)
  */
 
 import { useEffect, useRef } from "react";
@@ -27,17 +27,21 @@ import IconButton from "@/components/ui/IconButton";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
 import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 
-const ROUND =
-  "w-11 h-11 flex items-center justify-center rounded-full text-white focus-ring disabled:opacity-50";
+const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
+// The filled pill on a product row; a line in /cart draws it outlined, so it
+// does not compete with the page's one green button (Sapir 22/12).
+const FILLED = "bg-action-primary text-white";
+const OUTLINED = "border border-action-primary text-action-primary bg-surface";
 
 /**
  * @param {{
  *   product: { id: string, name: string, in_stock: boolean, left?: number | null },
  *   qty: number,
  *   onChange: (id: string, qty: number) => void,
+ *   outlined?: boolean,
  * }} props
  */
-export default function OrderStepper({ product, qty, onChange }) {
+export default function OrderStepper({ product, qty, onChange, outlined = false }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
@@ -116,7 +120,7 @@ export default function OrderStepper({ product, qty, onChange }) {
       <div
         role="group"
         aria-label={product.name}
-        className="flex items-center rounded-full bg-action-primary text-white"
+        className={`flex items-center rounded-full ${outlined ? OUTLINED : FILLED}`}
         data-testid="order-stepper"
       >
         {/* «−» first: in RTL it lands on the right and «+» on the left, as in

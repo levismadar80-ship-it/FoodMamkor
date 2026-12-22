@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
-import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
+import { forgetRecentlyViewed, getRecentlyViewedIds, recentLayout } from "@/lib/recently-viewed";
 // eslint-disable-next-line structural/saved-city-render -- home paints it below the first screen only: the Friday strip keeps the height the server drew, the bags block comes after the businesses; the chip label does not read it
 import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
@@ -251,10 +251,10 @@ export function useHomePage({
     /** @type {number|null} */ (initialProducers && Number.isFinite(initialProducersTotal) ? initialProducersTotal : null),
   );
   // MEH-3080: the server's «היכרות» pick, made over the whole list, while the
-  // grid holds the server's cut rows. A client fetch clears it (undefined), and
-  // the pick is made over the rows that fetch brought, as before. Null is a
-  // real answer: nothing to feature.
-  const [featuredSeed, setFeaturedSeed] = useState(initialProducers ? initialFeatured : undefined);
+  // grid holds the server's cut rows. Null is a real answer: nothing to
+  // feature. 22/12/2026: a filter no longer changes it (a grid filter that
+  // matched nothing removed the band); HomeFeaturedForPlace matches the place.
+  const [featuredSeed] = useState(initialProducers ? initialFeatured : undefined);
   // MEH-1487: region fallback — { regionName, producers } when a delivery_city
   // filter returned 0 AND the city belongs to a region in data/regions.js;
   // null otherwise. Drives the "בתי עסק שמגיעים לאזור" section in the empty state.
@@ -321,8 +321,8 @@ export function useHomePage({
   // (FilterChipsBar.jsx) and /producers' (ProducersClient.jsx:156).
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
-  // MEH-3080: the strip sits near the top now and keeps empty frames until
-  // this is true, so the page below does not move when the cards arrive.
+  // MEH-3080: the shelf (three views and more) keeps empty frames until this
+  // is true, so the page below it does not move when the cards arrive.
   const [recentlyViewedSettled, setRecentlyViewedSettled] = useState(false);
   const [showNewUserHint, setShowNewUserHint] = useState(false);
   const userCity = useUserCityInRender();
@@ -416,17 +416,17 @@ export function useHomePage({
       })
       .catch(() => setStats({}));
     // MEH-2863 · v1.5.47: Back from a business page shows the strip she left.
-    // Since MEH-3080 «צפית לאחרונה» sits ABOVE the list, and the business she
-    // just opened is now in storage: re-reading it here added the strip (or a
-    // card) above the list on Back, and the list under her finger moved down
-    // (262px on WebKit 390, which has no scroll anchoring —
-    // 58-back-keeps-the-list, train 11 run 12/12). The next visit reads it.
+    // The business she just opened is now in storage: re-reading it here added
+    // the strip (or a card) on Back, and the page under her finger moved (262px
+    // on WebKit 390, which has no scroll anchoring — 58-back-keeps-the-list,
+    // train 11 run 12/12). The next visit reads it.
     if (shownAgain("mount")) return;
     // Task 13 + MEH-11: load recently viewed producer IDs from
     // localStorage. The helper applies a 7-day TTL and gracefully
     // ignores legacy storage shapes.
     const ids = getRecentlyViewedIds();
-    if (ids.length > 0) {
+    // One or two views show nothing, so nothing is fetched for them.
+    if (recentLayout(ids.length) === "shelf") {
       // MEH-3080: ids the server answers 404 for are forgotten, so the
       // strip reserves room for them once at most. Use the public UUID
       // view even in an admin/owner session: previews are not discovery.
@@ -604,12 +604,10 @@ export function useHomePage({
   };
 
   // MEH-3080: one setter for a feed the browser fetched: the rows, how many the
-  // API says there are (its X-Total-Count; missing → the rows are all of it),
-  // and the server's featured pick no longer applies.
+  // API says there are (its X-Total-Count; missing → the rows are all of it).
   const showFeed = (rows, total) => {
     setProducers(rows);
     setProducersTotal(Number.isFinite(total) && total >= rows.length ? total : null);
-    setFeaturedSeed(undefined);
   };
 
   const loadProducers = (params = {}) => {
@@ -1218,7 +1216,7 @@ export function useHomePage({
   // existing is_recommended flag (zero schema / zero new endpoint). Pure
   // selection + mapping lives in lib/featured-producer.js (unit-tested);
   // null ⇒ §10 self-hides (HomeStaticBlocks.jsx:199), no fictional content.
-  // MEH-3080: the server's pick while the grid holds its cut rows.
+  // MEH-3080: the server's pick, made over the whole list.
   const featuredProducer = featuredSeed === undefined ? selectFeaturedProducer(producers) : featuredSeed;
 
   // MEH-1269: location-filter chip state — geo and city are mutually exclusive,
@@ -1260,6 +1258,7 @@ export function useHomePage({
     statsLoaded,
     showStatsCounter,
     featuredProducer,
+    geoFilter,
     geoActive,
     cityActive,
     daysActive,

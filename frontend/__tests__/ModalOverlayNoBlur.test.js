@@ -2,7 +2,7 @@
  * MEH-1687 batch D — modal overlays do not blur what is behind them.
  *
  * The 03/09 design-debt audit (P7) found two `fixed inset-0` dialog overlays
- * with `backdrop-blur-sm` — CityPickerModal and LocationModal — while the other
+ * with `backdrop-blur-sm` — the old /map city window and LocationModal — while the other
  * nine overlays in the app use a flat scrim. Over /map the blur is the most
  * expensive composite on a 3G phone (it re-samples the Leaflet layer every
  * frame), and it is the one place the scrims disagreed. Both are now flat.
