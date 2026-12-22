@@ -45,21 +45,24 @@ const STORY_IMAGE =
   "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214925/home/feature-produce.jpg";
 // 22/12 (Sapir: «אולי נחליף את התמונות לתמונות של בתי עסק»): the duo shows
 // two listed businesses' own photos instead of stock, and the caption names
-// and links them. Each is the business's own upload (its page gallery), so
-// the credit link is what makes using it here honest. Swapping a photo means
-// changing the src, the slug and the he/en credit names together.
+// and links them. Each src is a site-owned COPY under about/ of the
+// business's own gallery upload (its context.source says which), because the
+// business's own asset is destroyed when the owner replaces it (MEH-375) and
+// /about would show a broken image. Swapping a photo means a new copy, then
+// the src, the slug and the he/en credit names together.
 const DUO_REAR = {
-  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1795889807/mehamakor/u/2a142ddca3e3c594d9f8/b63802c339bf4c999b98b7f9e57d1666.jpg",
+  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797957639/about/business-meshek-24.jpg",
   slug: "meshek-24",
 };
 const DUO_FRONT = {
-  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1795812576/mehamakor/u/f4155db149025711b701/b53e108f4e904cca8307f26fbfe58e09.jpg",
+  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797957641/about/business-dvash-harama.jpg",
   slug: "dvash-harama",
 };
 
 // Delivered widths. On the c_fill path w_ CAN upscale, so each stays at or
-// below its source width — feature-produce 3732px · meshek-24 1200x781 ·
-// dvash-harama 749x1000 (all measured via the Admin API). The bread entry went
+// below its source width — feature-produce 3732px · business-meshek-24 1200x781
+// (its 4:3 crop is ~1041 wide) · business-dvash-harama 749x1000 (all measured
+// via the Admin API). The bread entry went
 // with the band it fed (MEH-2211).
 const STORY_IMAGE_WIDTH = 1040;
 const DUO_REAR_WIDTH = 900;

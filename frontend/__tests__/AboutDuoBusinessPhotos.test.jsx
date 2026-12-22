@@ -76,7 +76,8 @@ describe("/about — business photos and symmetry (22/12)", () => {
       .getAllByRole("img")
       .map((img) => img.getAttribute("src"));
     expect(srcs).toHaveLength(2);
-    for (const src of srcs) expect(src).toMatch(/\/mehamakor\/u\//);
+    // Site-owned copies of the businesses' uploads, not the stock assets.
+    for (const src of srcs) expect(src).toMatch(/\/about\/business-/);
     const hrefs = within(duo)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
