@@ -8,14 +8,15 @@
  *           (PresenceResult). Everything stays in the browser.
  * Touches:  PostHog only (`presence_check_completed`, through trackEvent,
  *           which sends nothing without cookie consent).
- * Does NOT: score (lib/presence-check.js does), save answers, or change the
- *           URL. The intro is the whole server HTML; nothing reads the query.
+ * Does NOT: score (lib/presence-check.js does) or save answers. The intro is
+ *           the whole server HTML; the server reads no query (`?q=` is only the
+ *           question's history entry, lib/use-history-step.js).
  * Related:  app/[locale]/join/check/page.js · lib/presence-check.js ·
  *           docs/features/presence-check.md.
  * History:  MEH-4407 (creation).
  */
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
@@ -24,6 +25,7 @@ import PresenceResult from "@/components/join/PresenceResult";
 import { trackEvent } from "@/lib/analytics";
 import { QUESTIONS, scorePresence } from "@/lib/presence-check";
 import PageTitle from "@/components/ui/PageTitle";
+import { useHistoryStep } from "@/lib/use-history-step";
 
 const INTRO = -1;
 
@@ -99,8 +101,20 @@ function Question({ index, answers, onAnswer, onBack }) {
 
 export default function PresenceCheck() {
   const [step, setStep] = useState(INTRO);
+  // Sapir 22/12: each question is a history entry, so the phone's own Back
+  // returns to the previous question instead of leaving the check.
+  const stepTo = useHistoryStep({ key: "q", step, setStep });
   const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
   const answeredStep = useRef(/** @type {number | null} */ (null));
+  // However the question changed (a tap, «חזרה», the phone's Back), the one
+  // now on screen has not been answered in this visit to it.
+  useLayoutEffect(() => {
+    answeredStep.current = null;
+  }, [step]);
+
+  // The phone's Back after «restart» returns to the result: the one that was
+  // there, not a score for the answers restart has just cleared.
+  const [finished, setFinished] = useState(/** @type {Record<string, string>} */ ({}));
 
   /** @param {string} questionId @param {string} answerId */
   const answer = (questionId, answerId) => {
@@ -112,18 +126,18 @@ export default function PresenceCheck() {
     setAnswers(next);
     const nextStep = step + 1;
     if (nextStep === QUESTIONS.length) {
+      setFinished(next);
       const { score, band } = scorePresence(next);
       trackEvent("presence_check_completed", { score, band });
     }
-    setStep(nextStep);
+    stepTo(nextStep);
     window.scrollTo({ top: 0 });
     focusHeading();
   };
 
   /** @param {number} to */
   const goTo = (to) => {
-    answeredStep.current = null;
-    setStep(to);
+    stepTo(to);
     focusHeading();
   };
 
@@ -134,6 +148,6 @@ export default function PresenceCheck() {
   };
 
   if (step === INTRO) return <Intro onStart={() => goTo(0)} />;
-  if (step >= QUESTIONS.length) return <PresenceResult answers={answers} onRestart={restart} />;
+  if (step >= QUESTIONS.length) return <PresenceResult answers={finished} onRestart={restart} />;
   return <Question key={step} index={step} answers={answers} onAnswer={answer} onBack={() => goTo(step - 1)} />;
 }

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CheckCircle, Leaf } from "@phosphor-icons/react";
@@ -58,6 +58,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { useHistoryStep } from "@/lib/use-history-step";
 
 // MEH-297: set once the signup opener was answered in this tab.
 
@@ -77,6 +78,8 @@ function RegisterProducerPageFallback() {
 // organizer door used to be a secondary line under the business CTA (MEH-2640),
 // which showed every business owner a path that is not hers. Organizers now
 // get their own link, which Sapir sends them directly.
+const isConfirmStep = (s) => s === STEP.CONFIRM;
+
 export default function RegisterProducerPage({ kind = "producer" }) {
   return (
     <Suspense fallback={<RegisterProducerPageFallback />}>
@@ -118,6 +121,25 @@ function RegisterProducerPageBody({ routeKind }) {
     }
     return STEP.ACCOUNT;
   });
+  // Sapir 22/12: the phone's own Back returns to the previous step instead of
+  // leaving the sign-up. Every move the visitor makes (Next, «חזרה», a jump
+  // to a missing field) goes through goToStep; the moves the screen makes by
+  // itself (sign-in, resume, the sent form) keep setStep. The sent form stays
+  // put on Back: the business is already registered, and a signed-in visitor
+  // (Google, Apple) is not sent back to the account step.
+  const parseStep = useCallback(
+    (raw) => {
+      const n = Number(raw);
+      if (!Object.values(STEP).includes(n)) return null;
+      return isUpgrade && n === STEP.ACCOUNT ? STEP.DETAILS : n;
+    },
+    [isUpgrade],
+  );
+  const clearStepErrors = () => {
+    setStepError("");
+    setError("");
+  };
+  const goToStep = useHistoryStep({ key: "step", step, setStep, parse: parseStep, isLocked: isConfirmStep, onPop: clearStepErrors });
   const [prefillApplied, setPrefillApplied] = useState(false);
   // MEH-297: the import opener «כבר יש לכם אתר או תפריט?» opens from a row
   // at the top of the first step (ImportEntry); `imported` hides that row
@@ -1094,7 +1116,7 @@ function RegisterProducerPageBody({ routeKind }) {
             routePath={routePath}
             router={router}
             set={set}
-            setStep={setStep}
+            setStep={goToStep}
             setStepError={setStepError}
             stepError={stepError}
             t={t}
@@ -1152,7 +1174,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setAndSave={setAndSave}
             setError={setError}
             setFulfilmentError={setFulfilmentError}
-            setStep={setStep}
+            setStep={goToStep}
             setStepError={setStepError}
             t={t}
           />
@@ -1171,7 +1193,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setAndSave={setAndSave}
             setError={setError}
             setShowCategoryModal={setShowCategoryModal}
-            setStep={setStep}
+            setStep={goToStep}
             setStepError={setStepError}
             t={t}
             toggleCategory={toggleCategory}
@@ -1213,7 +1235,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setError={setError}
             setFarmerConfirmed={setFarmerConfirmed}
             socialConsentBox={socialConsentBox}
-            setStep={setStep}
+            setStep={goToStep}
             setStepError={setStepError}
             t={t}
           />

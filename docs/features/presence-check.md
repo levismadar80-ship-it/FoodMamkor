@@ -10,6 +10,7 @@
 **קבצים מרכזיים**
 * `frontend/lib/presence-check.js` — השאלות, הנקודות, החלוקה לחלקים ו-`scorePresence` (פונקציה טהורה).
 * `frontend/components/join/PresenceCheck.jsx` — הפתיחה, השאלות, «חזרה», ואירוע PostHog `presence_check_completed`.
+* `frontend/lib/use-history-step.js` — כל שאלה היא רשומה בהיסטוריה (`?q=`), כך שכפתור החזרה של הטלפון מחזיר לשאלה הקודמת ואז לפתיחה (ספיר 22/12). השומר: `frontend/e2e/flows/67-presence-check.spec.ts`.
 * `frontend/components/join/PresenceResult.jsx` — מסך התוצאה: עיגול הציון, פס ושורת הסבר לכל חלק, כרטיסי הפערים, מה עובד, הכפתורים (אירוע `presence_check_cta`).
 * `frontend/components/join/PresenceActions.jsx` — כרטיס הטיוטה של `/join` (קישור ל-`/recommend?mine=1`), שיתוף, «לבדוק שוב».
 * `frontend/lib/og-presence-card.js` — הפריסה של תמונת הציון.

@@ -8,7 +8,7 @@ import { hydrated } from "./_hydrated";
  * Purpose:  The free presence check on /join/check (MEH-4407) from the intro
  *           to the result, for the three gap counts of the 5-state rule:
  *           many gaps (worst answers), one gap, none (best answers), and the
- *           back button between questions.
+ *           back button between questions, and the phone's own Back.
  * Does NOT: re-check the score arithmetic (__tests__/presence-check.test.js
  *           does) or call any API: the quiz runs in the browser.
  * Related:  components/join/PresenceCheck.jsx · components/join/PresenceResult.jsx.
@@ -119,6 +119,28 @@ test.describe("presence check (/join/check)", () => {
     await page.getByTestId("presence-back").click();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
     await expect(page.getByTestId("presence-answer-dairy")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  // Sapir 22/12: the phone's own Back (browser button, iPhone swipe) returns
+  // a question instead of leaving the check; the in-app «חזרה» adds no entry.
+  test("the phone's Back returns to the previous question, then to the intro, without leaving", async ({ page }) => {
+    await page.goto("/he/join/check");
+    const start = page.getByTestId("presence-start");
+    await hydrated(start, "presence start button");
+    await start.click();
+    await page.getByTestId("presence-answer-dairy").click();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "maps");
+    await page.goBack();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
+    await expect(page.getByTestId("presence-answer-dairy")).toHaveAttribute("aria-pressed", "true");
+    // Answering again after the phone's Back moves on (it was ignored once).
+    await page.getByTestId("presence-answer-dairy").click();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "maps");
+    await page.goBack();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
+    await page.goBack();
+    await expect(page.getByTestId("presence-intro")).toBeVisible();
+    expect(new URL(page.url()).pathname).toMatch(/\/join\/check$/);
   });
 
   test("restart from the result goes back to the first question with nothing marked", async ({ page }) => {
