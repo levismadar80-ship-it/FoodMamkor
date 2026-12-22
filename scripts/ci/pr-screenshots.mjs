@@ -200,6 +200,11 @@ async function loginOnce(context, account) {
 
 async function openPage(browser, contextOptions, account) {
   const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
+  // The consent banner covered cards and prices on every public shot (22/12).
+  // It has its own specs; here it hides the change under review.
+  await context.addInitScript(() => {
+    if (window.top === window) localStorage.setItem("cookieConsent", "essential");
+  });
   const page = await context.newPage();
   if (!account) return page;
   const session = await loginOnce(context, account);
@@ -228,10 +233,26 @@ async function openPage(browser, contextOptions, account) {
   await context.addInitScript((t) => {
     if (window.top !== window) return;
     if (!localStorage.getItem("token")) localStorage.setItem("token", t);
-    localStorage.setItem("cookieConsent", "essential");
   }, session.token);
   console.log(`pr-screenshots: signed in as the demo ${account.role}`);
   return page;
+}
+
+// A full-page shot does not scroll, so loading="lazy" images, the map and
+// reveal-on-scroll blocks stayed empty and read as broken (22/12, first
+// working runs of Visual review). Scroll down once, wait, go back up.
+async function loadBelowTheFold(page) {
+  await page
+    .evaluate(async () => {
+      for (let y = 0, n = 0; y < document.documentElement.scrollHeight && n < 60; y += window.innerHeight * 0.8, n++) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    })
+    .catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+  await page.waitForTimeout(400);
 }
 
 async function shootState(page, name, used, st, i) {
@@ -303,6 +324,7 @@ async function shoot(browserType, name, contextOptions) {
       const response = await page.goto(BASE + p, { waitUntil: "load", timeout: 30000 });
       status = response ? response.status() : null;
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+      await loadBelowTheFold(page);
     } catch (e) {
       error = e.message.split("\n")[0];
       console.log(`pr-screenshots: ${p} did not load (${error})`);
