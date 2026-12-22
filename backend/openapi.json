@@ -59286,6 +59286,16 @@
               "title": "As Typed",
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "offers",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Offers",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

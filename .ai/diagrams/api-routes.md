@@ -30,7 +30,7 @@
 >   - MEH-4368: `GET /producers` takes repeatable `cuisine=<code>` («סגנון מטבח», OR within the axis); every producer output carries `cuisine_styles`. Chunk B: the owner `PUT /producers/me` takes `cuisine_styles` (0–3 codes, repeats counted once, else 422).
 >   - MEH-1665: `GET /search` corrects a misspelt word to a catalog word when nothing matched (`services/spelling.py`, pg_trgm), answered with `corrected_query`; no new field.
 >   - 14/12/2026: `GET /search/products` (public, 60/min) — up to 8 product cards for the results page, 2 per business, `can_add` when one tap can add the product to its business's saved cart (`services/product_search.py`).
->   - MEH-3080: `GET /search` also returns `offers` — upcoming events, listed experiences, open group buys and surprise bags whose title, business, town or category match, each read from its own public list's query (`services/offer_search.py`). No new route.
+>   - MEH-3080: `GET /search?offers=true` also returns `offers` — upcoming events, listed experiences, open group buys and surprise bags whose title, business, town or category match, each read from its own public list's query (`services/offer_search.py`). No new route.
 
 ## 1. Registered routers at a glance
 

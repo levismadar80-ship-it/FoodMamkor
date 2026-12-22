@@ -12,8 +12,7 @@ Does NOT: define what is public. Each kind starts from the ONE query its own
             - bags: rescue_reads.public_offers_query (off outside the pilot)
           tests/test_offer_search.py pins each kind against its list.
 Related:  services/product_search.py token_conditions (the same Hebrew word
-          matching); frontend/lib/offer-search.js (the page's own search, over
-          the rows already on the screen).
+          matching)
 """
 
 from __future__ import annotations
@@ -35,17 +34,35 @@ from app.models.models import (
 from app.schemas.schemas import OfferHit
 from app.services.product_search import token_conditions
 from app.utils.clock import israel_today
+from app.utils.hebrew_search import strip_hebrew_prefix
 
 # Rows of one kind: a mention in the list, not the list itself.
 PER_KIND = 3
 
+# The kind's own name is no column of its row: «סל הפתעה» names every bag,
+# «קבוצת רכישה» every group buy. Such a word is true of the whole kind, and
+# the other words still have to match.
+KIND_WORDS = {
+    "event": frozenset({"אירוע", "אירועים"}),
+    "experience": frozenset({"חוויה", "חוויות", "סדנה", "סדנת", "סדנאות"}),
+    "group_buy": frozenset({"קבוצה", "קבוצת", "קבוצות", "רכישה"}),
+    "rescue": frozenset({"סל", "סלי", "סלים", "הפתעה"}),
+}
 
-def _ranked(
-    query: Query[Any], tokens: list[str], title: Any, columns: list[Any]
-) -> Any:
-    """Every word matches some column; a match in the title comes first."""
-    in_title = or_(*token_conditions(tokens, [title]))
-    return query.filter(*token_conditions(tokens, [title, *columns])).order_by(
+
+def _ranked(query: Query[Any], kind: str, tokens: list[str], columns: list[Any]) -> Any:
+    """Every word matches some column or names the kind; a match in the title
+    (the first column) comes first."""
+    words = [
+        token
+        for token in tokens
+        if token not in KIND_WORDS[kind]
+        and strip_hebrew_prefix(token) not in KIND_WORDS[kind]
+    ]
+    if not words:
+        return query
+    in_title = or_(*token_conditions(words, columns[:1]))
+    return query.filter(*token_conditions(words, columns)).order_by(
         in_title.desc().nulls_last()
     )
 
@@ -56,9 +73,9 @@ def _events(db: Session, tokens: list[str]) -> list[OfferHit]:
     rows = (
         _ranked(
             public_event_feed_query(db).options(contains_eager(Event.producer)),
+            "event",
             tokens,
-            Event.title,
-            [Event.category, Event.city, Event.location, Producer.name],
+            [Event.title, Event.category, Event.city, Event.location, Producer.name],
         )
         .order_by(Event.event_date, Event.event_time, Event.id)
         .limit(PER_KIND)
@@ -83,9 +100,9 @@ def _experiences(db: Session, tokens: list[str]) -> list[OfferHit]:
     rows = (
         _ranked(
             _public_listing_query(db).add_columns(Producer.name),
+            "experience",
             tokens,
-            Experience.title,
-            [Experience.category, Experience.city, Producer.name],
+            [Experience.title, Experience.category, Experience.city, Producer.name],
         )
         .order_by(Experience.by_arrangement, Experience.event_date, Experience.id)
         .limit(PER_KIND)
@@ -112,9 +129,9 @@ def _group_buys(db: Session, tokens: list[str]) -> list[OfferHit]:
     rows = (
         _ranked(
             _status_tab_query(db, "open", None).add_columns(Producer.name),
+            "group_buy",
             tokens,
-            GroupBuy.title,
-            [GroupBuy.product_name, GroupBuy.city, Producer.name],
+            [GroupBuy.title, GroupBuy.product_name, GroupBuy.city, Producer.name],
         )
         .order_by(GroupBuy.deadline, GroupBuy.id)
         .limit(PER_KIND)
@@ -146,9 +163,9 @@ def _rescue_bags(db: Session, tokens: list[str]) -> list[OfferHit]:
     rows = (
         _ranked(
             query.add_columns(Producer.name, ProducerLocation.city),
+            "rescue",
             tokens,
-            RescueOffer.item_name,
-            [Producer.name, ProducerLocation.city],
+            [RescueOffer.item_name, Producer.name, ProducerLocation.city],
         )
         .order_by(RescueOffer.pickup_start, RescueOffer.id)
         .limit(PER_KIND)

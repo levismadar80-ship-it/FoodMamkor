@@ -19,7 +19,7 @@ from test_rescue_pilot import _seed_offer, rescue_on, shop  # noqa: F401
 
 
 def _offers(client, q, **params):
-    resp = client.get("/search", params={"q": q, **params})
+    resp = client.get("/search", params={"q": q, "offers": True, **params})
     assert resp.status_code == 200, resp.text
     return resp.json()["offers"]
 
@@ -54,7 +54,7 @@ def test_one_of_each_kind_by_its_own_words(client, db):
 def test_a_market_is_found_by_its_organizer(client, db):
     organizer = _farm(db, name="שוק הנמל", kind="organizer")
     event = _event(db, organizer, title="בוקר של טעימות")
-    body = client.get("/search", params={"q": "הנמל"}).json()
+    body = client.get("/search", params={"q": "הנמל", "offers": True}).json()
     assert body["producers"] == []  # still not a business (ADR-036)
     assert [h["id"] for h in body["offers"]] == [str(event.id)]
 
@@ -129,3 +129,37 @@ def test_a_title_match_comes_before_an_earlier_event(client, db):
 def test_a_word_no_offer_has_finds_none(client, db):
     _event(db, _farm(db))
     assert _offers(client, "אננס") == []
+
+
+@pytest.mark.parametrize(
+    "q", ["סדנאות", "סדנאות יין", "חוויות", "סדנה בחיפה", "הסדנאות"]
+)
+def test_a_workshop_by_its_kind_and_number(client, db, q):
+    workshop = _experience(db, _farm(db), title="סדנת יין")
+    assert [h["id"] for h in _offers(client, q)] == [str(workshop.id)]
+
+
+@pytest.mark.parametrize("q", ["שווקים", "אירועים", "אירועים בחיפה"])
+def test_a_market_by_its_kind_and_number(client, db, q):
+    event = _event(db, _farm(db), title="שוק גבינה")
+    assert [h["id"] for h in _offers(client, q)] == [str(event.id)]
+
+
+def test_group_buys_by_name_and_the_other_words_still_count(client, db):
+    group = _group_buy(db, _farm(db), title="קמח מלא")
+    assert [h["id"] for h in _offers(client, "קבוצת רכישה")] == [str(group.id)]
+    assert _offers(client, "קבוצת רכישה אננס", as_typed=True) == []
+
+
+def test_an_unnamed_bag_by_the_name_the_site_gives_it(client, db, shop, rescue_on):
+    offer = _seed_offer(db, shop["location"])
+    assert [h["id"] for h in _offers(client, "סל הפתעה")] == [str(offer.id)]
+
+
+def test_a_client_that_draws_no_offers_keeps_its_shortened_query(client, db):
+    _event(db, _farm(db, name="שוק הנמל", kind="organizer"), title="שוק לחם")
+    make_producer(db, name="מאפיית לחם", city="חיפה")
+    body = client.get("/search", params={"q": "לחם שוק"}).json()
+    assert body["offers"] == []
+    assert body["corrected_query"] == "לחם"
+    assert [p["name"] for p in body["producers"]] == ["מאפיית לחם"]

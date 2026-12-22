@@ -3255,6 +3255,7 @@ GET  /admin/outreach/metrics/summary
 ```
 GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  as_typed (bool, default false — skip the keyboard-layout re-read)
+                                 offers (bool, default false — also fill `offers`)
                                  returns { producers, products, offers, cities, categories, corrected_query }
                                  rate-limited 60/minute per IP
 GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
@@ -3263,14 +3264,14 @@ GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), 
                                  rate-limited 60/minute per IP
 ```
 
-**Offers in the general search (22/12/2026, `services/offer_search.py`).** `offers` is
+**Offers in the general search (22/12/2026, `services/offer_search.py`).** With `offers=true`, `offers` is
 `[OfferHit]`: `kind` (`event` | `experience` | `group_buy` | `rescue`), `id`, `title` (null for a
 bag with no named item), `producer_name`, `city`, `date` (null when there is no one day to show). Each
 kind starts from the query its own public list runs (bags only while the rescue pilot is on), so the
 search never shows an offer that list hides; `tests/test_offer_search.py` pins it. Every word of the
-query matches the title, the business or organizer name, the town or the category, in any of its
-Hebrew forms. Up to 3 of a kind, taken in turns, `limit` in all. A query that finds only offers is
-not «nothing found»: it runs no spelling correction and drops no word.
+query matches the title, the business or organizer name, the town or the category (the word forms of
+`token_variants`), or names the kind itself («סל הפתעה», `KIND_WORDS`). Up to 3 of a kind, taken in turns, `limit` in all. When they are asked for, a query that
+finds only offers is not «nothing found»: it runs no spelling correction and drops no word.
 
 **Product cards on the results page (14/12/2026, `services/product_search.py`).**
 `GET /search/products` reads the same product match as the `products` group of
