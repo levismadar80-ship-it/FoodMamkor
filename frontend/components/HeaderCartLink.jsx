@@ -16,7 +16,8 @@
  * Icon:     the shopping bag, the same mark as «מקבל הזמנות באתר» on the
  *           cards; the basket is the pill's «הזדמנויות» and would read as it.
  * History:  MEH-4069 follow-up 14/12/2026 (placement study: header icon over
- *           a bottom-nav tab or a floating bar, Sapir «מאשרת»)
+ *           a bottom-nav tab or a floating bar, Sapir «מאשרת»); the badge
+ *           moved onto the bag's corner 22/12/2026
  */
 
 import { ShoppingBag } from "@phosphor-icons/react";
@@ -37,20 +38,29 @@ export default function HeaderCartLink() {
     <Link
       prefetch={false}
       href="/cart"
-      aria-label={t("nav.cart_aria", { count })}
       data-testid="header-cart-link"
       className="relative shrink-0 inline-flex items-center justify-center size-touch rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring"
     >
-      <ShoppingBag size={24} aria-hidden="true" />
-      {count > 0 && (
-        <span
-          aria-hidden="true"
-          data-testid="header-cart-count"
-          className="pointer-events-none absolute top-0.5 end-0 min-w-[18px] min-h-[18px] max-w-full px-[4px] rounded-full bg-primary text-white text-2xs font-semibold leading-tight text-center"
-        >
-          {count > BADGE_MAX ? `${BADGE_MAX}+` : count}
-        </span>
-      )}
+      {/* 22/12: the badge sits on the bag's own corner (a span the size of
+        the icon), not on the 44px tap box's corner, where it floated apart
+        from the bag. The ring in the header's colour keeps it legible where
+        it overlaps the outline. */}
+      {/* The name is this hidden text, not an aria-label: axe's
+        label-content-name-mismatch (WCAG 2.5.3) flagged an aria-label that
+        does not hold the badge's visible digit; the badge stays aria-hidden. */}
+      <span className="sr-only">{t("nav.cart_aria", { count })}</span>
+      <span className="relative inline-flex">
+        <ShoppingBag size={24} aria-hidden="true" />
+        {count > 0 && (
+          <span
+            aria-hidden="true"
+            data-testid="header-cart-count"
+            className="pointer-events-none absolute -top-2 -end-2.5 min-w-[18px] min-h-[18px] px-[4px] rounded-full bg-primary text-white text-2xs font-semibold leading-tight text-center ring-2 ring-background"
+          >
+            {count > BADGE_MAX ? `${BADGE_MAX}+` : count}
+          </span>
+        )}
+      </span>
     </Link>
   );
 }
