@@ -685,6 +685,7 @@ billable_events (
   fee_agorot bigint,              -- the NON-subscriber fee of that price list; a subscriber's reduced fee is computed at summary time. Nothing is charged in the launch phase
   price_list_version int,         -- app/pricing.py
   status: counted|voided, voided_at,
+  item_date date NULL,            -- the event's date when counted, MEH-3180 migration b7e3d9c1a5f2; no writer yet
   created_at,
   UNIQUE (kind, source_id)        -- a booking is counted once
 )
@@ -786,7 +787,37 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 )
 ```
 
-Its own table, not columns on `producers`: the page and the billing account are
+**Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`), no writer yet.**
+All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
+same id, kept), so they outlive the business like the ledger. No card, bank
+account, email address or provider id.
+
+```sql
+billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_ref, kind, about)
+  kind: start|joiner_end|price_change|unpaid,
+  about varchar(20),    -- '' | the price-list version | the month
+  sent_at NULL, ends_on date NULL,   -- both or neither
+  price_list_version
+)
+billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per business
+  track: monthly|yearly|commission|page_only,
+  starts_on, ends_before NULL, price_list_version,
+  chosen_by: owner|admin|notice_ended, chosen_at, chosen_by_user_id FK users SET NULL
+)
+billing_statements (    -- UNIQUE (producer_ref, month); month is a 1st (CHECK)
+  month date, status: draft|sent|due|paid|unpaid|nothing_due, price_list_version,
+  bookings, value_agorot, threshold_agorot, commission_agorot, subscription_fee_agorot,
+  adjustment_agorot, total_agorot,   -- CHECK total = commission + subscription + adjustment, never negative
+  uses_joiner_month, sent_at, dispute_until   -- CHECK: only draft / nothing_due may be unsent
+)
+billing_adjustments (   -- FK billing_statements and billable_events, both RESTRICT
+  kind: dispute|refund|manual, status: open|accepted|rejected,
+  billable_event_id NULL, amount_agorot, reason, answer, answered_at
+)
+billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state
+```
+
+`business_billing` is its own table, not columns on `producers`: the page and the billing account are
 separate things. No payment details, no personal data. Read only through
 `services/capabilities.py`. The state and the switch `app.pricing.BILLING_PHASE` (`launch` today; a
 code constant, not an env var). While the switch is `launch` every state is

@@ -722,6 +722,11 @@ erDiagram
     experiences ||--o{ registrations : "on-site sign-ups (MEH-2763)"
     producers ||--o{ billable_events : "bookings counted (MEH-3179)"
     producers ||--o| business_billing : "billing state (MEH-3180)"
+    producers ||--o{ billing_notices : "written notices (MEH-3180)"
+    producers ||--o{ billing_tracks : "track chosen (MEH-3180)"
+    producers ||--o{ billing_statements : "one a month (MEH-3180)"
+    producers ||--o{ billing_state_changes : "state history (MEH-3180)"
+    billing_statements ||--o{ billing_adjustments : "disputes, refunds (MEH-3180)"
     home_products ||--o{ home_product_whatsapp_clicks : "gets clicks"
     home_product_whatsapp_clicks ||--o| home_product_ratings : "optional 1:1"
 
@@ -824,6 +829,7 @@ erDiagram
         int price_list_version
         string status "counted|voided"
         timestamp voided_at
+        date item_date "MEH-3180, no writer yet"
         timestamp created_at
     }
 
@@ -1283,6 +1289,12 @@ erDiagram
 > `product_order` to the `billable_events.kind` CHECK (MEH-3216). Adds one
 > table → **`EXPECTED_TABLES` 51 → 52**, edited once on the merge train together
 > with the product-orders tables. Migration `f7d1b4c8e563`.
+
+> **MEH-3180 stage 2 — billing records (23/12/2026):** `billing_notices`,
+> `billing_tracks`, `billing_statements`, `billing_adjustments`,
+> `billing_state_changes`, and `billable_events.item_date`. They outlive the
+> business (SET NULL + `producer_ref`). Nothing writes them yet. Columns:
+> docs/DATA.md. Migration `b7e3d9c1a5f2`.
 
 > **MEH-2763 — `registrations` + `registration_method` (06/11/2026):** the
 > owner picks «איך נרשמים?» per event / experience; `site_form` stores one row

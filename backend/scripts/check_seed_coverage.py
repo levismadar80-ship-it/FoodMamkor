@@ -404,6 +404,11 @@ EXEMPT_TABLES = {
     # MEH-3180: a business with no row is in the launch state (every tool
     # open), and nothing writes a row until billing starts.
     "business_billing": "MEH-3180 billing state per business — no row means the launch state; a row is written only once billing starts, so a full seed leaves it empty",
+    "billing_notices": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_tracks": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_statements": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_adjustments": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_state_changes": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
     "review_photos": "MEH-3034 a customer's own photo on a review, uploaded at runtime; a seeded row would show a photo no customer sent",
     "rescue_reviews": "MEH-2644 rescue-bags pilot — written only after a handed order, runtime only",
     "rescue_typical_items": "MEH-2644 rescue-bags pilot — child rows of rescue_offers, runtime only",

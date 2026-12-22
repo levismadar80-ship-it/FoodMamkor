@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-98 tables, 1202 columns.
+103 tables, 1264 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -28,7 +28,12 @@
 | `ai_visibility_runs` | 12 | producers |
 | `alembic_lineage` | 2 | — |
 | `alert_log` | 6 | producers, users |
-| `billable_events` | 13 | producers |
+| `billable_events` | 14 | producers |
+| `billing_adjustments` | 13 | billable_events, billing_statements, producers |
+| `billing_notices` | 10 | producers |
+| `billing_state_changes` | 8 | producers |
+| `billing_statements` | 18 | producers |
+| `billing_tracks` | 12 | producers, users |
 | `business_billing` | 7 | producers |
 | `business_push_subscriptions` | 7 | producers, users |
 | `cart_reminder_consents` | 6 | users |
@@ -269,6 +274,7 @@
 | `price_list_version` | `INTEGER` | NOT NULL |  |  | business |
 | `status` | `VARCHAR(10)` | NOT NULL | app: `'counted'` |  | business |
 | `voided_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `item_date` | `DATE` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `<lambda>()` |  | business |
 
 **CHECK**
@@ -285,6 +291,160 @@
 **Indexes**
 
 - `ix_billable_events_producer_occurred` (producer_id, occurred_at)
+
+### `billing_adjustments`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `statement_id` | `UUID` | NOT NULL |  | FK → `billing_statements.id` ON DELETE RESTRICT | business |
+| `kind` | `VARCHAR(10)` | NOT NULL |  |  | business |
+| `status` | `VARCHAR(10)` | NOT NULL | server: `open`<br>app: `'open'` |  | business |
+| `billable_event_id` | `UUID` | yes |  | FK → `billable_events.id` ON DELETE RESTRICT | business |
+| `amount_agorot` | `BIGINT` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `reason` | `TEXT` | NOT NULL |  |  | business |
+| `answer` | `TEXT` | yes |  |  | business |
+| `answered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_adjustments_answered`: `(status = 'open') = (answered_at IS NULL)`
+- `ck_billing_adjustments_dispute`: `kind <> 'dispute' OR (billable_event_id IS NOT NULL AND amount_agorot <= 0)`
+- `ck_billing_adjustments_kind`: `kind IN ('dispute','refund','manual')`
+- `ck_billing_adjustments_status`: `status IN ('open','accepted','rejected')`
+- `ck_billing_adjustments_text`: `char_length(reason) BETWEEN 1 AND 1000 AND (answer IS NULL OR char_length(answer) BETWEEN 1 AND 1000)`
+
+**UNIQUE**
+
+- `uq_billing_adjustments_event_kind`: (billable_event_id, kind)
+
+**Indexes**
+
+- `ix_billing_adjustments_producer_id` (producer_id)
+- `ix_billing_adjustments_statement_id` (statement_id)
+
+### `billing_notices`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `kind` | `VARCHAR(20)` | NOT NULL |  |  | business |
+| `about` | `VARCHAR(20)` | NOT NULL | server: ``<br>app: `''` |  | business |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `ends_on` | `DATE` | yes |  |  | business |
+| `price_list_version` | `INTEGER` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_notices_kind`: `kind IN ('start','joiner_end','price_change','unpaid')`
+- `ck_billing_notices_sent`: `(sent_at IS NULL) = (ends_on IS NULL)`
+
+**UNIQUE**
+
+- `uq_billing_notices_once`: (producer_ref, kind, about)
+
+**Indexes**
+
+- `ix_billing_notices_producer_id` (producer_id)
+
+### `billing_state_changes`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `from_state` | `VARCHAR(12)` | NOT NULL |  |  | business |
+| `to_state` | `VARCHAR(12)` | NOT NULL |  |  | business |
+| `reason` | `VARCHAR(40)` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_state_changes_states`: `from_state IN ('launch','notice','active','page_only','unpaid') AND to_state IN ('launch','notice','active','page_only','unpaid') AND from_state <> to_state`
+
+**Indexes**
+
+- `ix_billing_state_changes_producer_id` (producer_id)
+- `ix_billing_state_changes_ref_created` (producer_ref, created_at)
+
+### `billing_statements`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `month` | `DATE` | NOT NULL |  |  | business |
+| `status` | `VARCHAR(12)` | NOT NULL | server: `draft`<br>app: `'draft'` |  | business |
+| `price_list_version` | `INTEGER` | NOT NULL |  |  | business |
+| `bookings` | `INTEGER` | NOT NULL |  |  | business |
+| `value_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `threshold_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `commission_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `subscription_fee_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `adjustment_agorot` | `BIGINT` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `total_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `uses_joiner_month` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `dispute_until` | `DATE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_statements_amounts`: `bookings >= 0 AND value_agorot >= 0 AND threshold_agorot >= 0 AND commission_agorot >= 0 AND subscription_fee_agorot >= 0 AND total_agorot >= 0`
+- `ck_billing_statements_first_day`: `EXTRACT(DAY FROM month) = 1`
+- `ck_billing_statements_sent`: `(sent_at IS NULL) = (dispute_until IS NULL) AND (sent_at IS NOT NULL OR status IN ('draft','nothing_due'))`
+- `ck_billing_statements_status`: `status IN ('draft','sent','due','paid','unpaid','nothing_due')`
+- `ck_billing_statements_total`: `total_agorot = commission_agorot + subscription_fee_agorot + adjustment_agorot`
+
+**UNIQUE**
+
+- `uq_billing_statements_month`: (producer_ref, month)
+
+**Indexes**
+
+- `ix_billing_statements_producer_id` (producer_id)
+
+### `billing_tracks`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `track` | `VARCHAR(12)` | NOT NULL |  |  | business |
+| `starts_on` | `DATE` | NOT NULL |  |  | business |
+| `ends_before` | `DATE` | yes |  |  | business |
+| `price_list_version` | `INTEGER` | NOT NULL |  |  | business |
+| `chosen_by` | `VARCHAR(12)` | NOT NULL |  |  | business |
+| `chosen_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `_now()` |  | business |
+| `chosen_by_user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | identity |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_tracks_chosen_by`: `chosen_by IN ('owner','admin','notice_ended')`
+- `ck_billing_tracks_dates`: `ends_before IS NULL OR ends_before >= starts_on`
+- `ck_billing_tracks_track`: `track IN ('monthly','yearly','commission','page_only')`
+
+**Indexes**
+
+- `ix_billing_tracks_chosen_by_user_id` (chosen_by_user_id)
+- `ix_billing_tracks_producer_id` (producer_id)
+- `ix_billing_tracks_ref_starts` (producer_ref, starts_on)
+- `uq_billing_tracks_one_open` UNIQUE (producer_ref) WHERE `ends_before IS NULL`
 
 ### `business_billing`
 

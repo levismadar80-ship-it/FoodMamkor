@@ -64,6 +64,7 @@ billable_events.base_amount_agorot	business	a business's billable activity
 billable_events.created_at	business	a business's billable activity
 billable_events.fee_agorot	business	a business's billable activity
 billable_events.id	business	a business's billable activity
+billable_events.item_date	business	the date of the event a counted booking was for
 billable_events.kind	business	a business's billable activity
 billable_events.occurred_at	business	a business's billable activity
 billable_events.price_list_version	business	a business's billable activity
@@ -73,6 +74,67 @@ billable_events.quantity	business	a business's billable activity
 billable_events.source_id	business	a business's billable activity
 billable_events.status	business	a business's billable activity
 billable_events.voided_at	business	a business's billable activity
+billing_adjustments.amount_agorot	business	a correction to a business's monthly statement and its reason
+billing_adjustments.answer	business	a correction to a business's monthly statement and its reason
+billing_adjustments.answered_at	business	a correction to a business's monthly statement and its reason
+billing_adjustments.billable_event_id	business	a correction to a business's monthly statement and its reason
+billing_adjustments.created_at	business	a correction to a business's monthly statement and its reason
+billing_adjustments.id	business	a correction to a business's monthly statement and its reason
+billing_adjustments.kind	business	a correction to a business's monthly statement and its reason
+billing_adjustments.producer_id	business	a correction to a business's monthly statement and its reason
+billing_adjustments.producer_ref	business	a correction to a business's monthly statement and its reason
+billing_adjustments.reason	business	a correction to a business's monthly statement and its reason
+billing_adjustments.statement_id	business	a correction to a business's monthly statement and its reason
+billing_adjustments.status	business	a correction to a business's monthly statement and its reason
+billing_adjustments.updated_at	business	a correction to a business's monthly statement and its reason
+billing_notices.about	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.created_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.ends_on	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.id	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.kind	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.price_list_version	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.producer_id	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.producer_ref	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.sent_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.updated_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_state_changes.created_at	business	the history of a business's billing state
+billing_state_changes.from_state	business	the history of a business's billing state
+billing_state_changes.id	business	the history of a business's billing state
+billing_state_changes.producer_id	business	the history of a business's billing state
+billing_state_changes.producer_ref	business	the history of a business's billing state
+billing_state_changes.reason	business	the history of a business's billing state
+billing_state_changes.to_state	business	the history of a business's billing state
+billing_state_changes.updated_at	business	the history of a business's billing state
+billing_statements.adjustment_agorot	business	a business's monthly statement
+billing_statements.bookings	business	a business's monthly statement
+billing_statements.commission_agorot	business	a business's monthly statement
+billing_statements.created_at	business	a business's monthly statement
+billing_statements.dispute_until	business	a business's monthly statement
+billing_statements.id	business	a business's monthly statement
+billing_statements.month	business	a business's monthly statement
+billing_statements.price_list_version	business	a business's monthly statement
+billing_statements.producer_id	business	a business's monthly statement
+billing_statements.producer_ref	business	a business's monthly statement
+billing_statements.sent_at	business	a business's monthly statement
+billing_statements.status	business	a business's monthly statement
+billing_statements.subscription_fee_agorot	business	a business's monthly statement
+billing_statements.threshold_agorot	business	a business's monthly statement
+billing_statements.total_agorot	business	a business's monthly statement
+billing_statements.updated_at	business	a business's monthly statement
+billing_statements.uses_joiner_month	business	a business's monthly statement
+billing_statements.value_agorot	business	a business's monthly statement
+billing_tracks.chosen_at	business	the billing track a business chose, and when
+billing_tracks.chosen_by	business	the billing track a business chose, and when
+billing_tracks.chosen_by_user_id	identity	the account that agreed to a business's billing track
+billing_tracks.created_at	business	the billing track a business chose, and when
+billing_tracks.ends_before	business	the billing track a business chose, and when
+billing_tracks.id	business	the billing track a business chose, and when
+billing_tracks.price_list_version	business	the billing track a business chose, and when
+billing_tracks.producer_id	business	the billing track a business chose, and when
+billing_tracks.producer_ref	business	the billing track a business chose, and when
+billing_tracks.starts_on	business	the billing track a business chose, and when
+billing_tracks.track	business	the billing track a business chose, and when
+billing_tracks.updated_at	business	the billing track a business chose, and when
 business_billing.created_at	business	a business's billing state
 business_billing.price_list_version	business	a business's billing state
 business_billing.producer_id	business	a business's billing state
