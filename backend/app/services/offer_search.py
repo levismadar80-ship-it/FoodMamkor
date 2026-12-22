@@ -1,0 +1,186 @@
+"""
+Module:   offer_search
+Purpose:  The offers a general search also finds: upcoming events, listed
+          experiences, open group buys and surprise bags. The general search
+          (GET /search) knew businesses, products, towns and categories only,
+          so «סדנה» or a market's name found nothing (Sapir 22/12/2026).
+Does NOT: define what is public. Each kind starts from the ONE query its own
+          public list uses, so search never shows an offer that list hides:
+            - events: events.public_event_feed_query
+            - experiences: experiences._public_listing_query
+            - group buys: group_buys._status_tab_query(db, "open", None)
+            - bags: rescue_reads.public_offers_query (off outside the pilot)
+          tests/test_offer_search.py pins each kind against its list.
+Related:  services/product_search.py token_conditions (the same Hebrew word
+          matching); frontend/lib/offer-search.js (the page's own search, over
+          the rows already on the screen).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from sqlalchemy import or_
+from sqlalchemy.orm import Query, Session, contains_eager
+
+from app.models.models import (
+    Event,
+    Experience,
+    GroupBuy,
+    Producer,
+    ProducerLocation,
+    RescueOffer,
+)
+from app.schemas.schemas import OfferHit
+from app.services.product_search import token_conditions
+from app.utils.clock import israel_today
+
+# Rows of one kind: a mention in the list, not the list itself.
+PER_KIND = 3
+
+
+def _ranked(
+    query: Query[Any], tokens: list[str], title: Any, columns: list[Any]
+) -> Any:
+    """Every word matches some column; a match in the title comes first."""
+    in_title = or_(*token_conditions(tokens, [title]))
+    return query.filter(*token_conditions(tokens, [title, *columns])).order_by(
+        in_title.desc().nulls_last()
+    )
+
+
+def _events(db: Session, tokens: list[str]) -> list[OfferHit]:
+    from app.routers.events import public_event_feed_query
+
+    rows = (
+        _ranked(
+            public_event_feed_query(db).options(contains_eager(Event.producer)),
+            tokens,
+            Event.title,
+            [Event.category, Event.city, Event.location, Producer.name],
+        )
+        .order_by(Event.event_date, Event.event_time, Event.id)
+        .limit(PER_KIND)
+        .all()
+    )
+    return [
+        OfferHit(
+            kind="event",
+            id=row.id,
+            title=row.title,
+            producer_name=row.producer.name,
+            city=row.city,
+            date=row.event_date,
+        )
+        for row in rows
+    ]
+
+
+def _experiences(db: Session, tokens: list[str]) -> list[OfferHit]:
+    from app.routers.experiences import _public_listing_query
+
+    rows = (
+        _ranked(
+            _public_listing_query(db).add_columns(Producer.name),
+            tokens,
+            Experience.title,
+            [Experience.category, Experience.city, Producer.name],
+        )
+        .order_by(Experience.by_arrangement, Experience.event_date, Experience.id)
+        .limit(PER_KIND)
+        .all()
+    )
+    return [
+        OfferHit(
+            kind="experience",
+            id=row.id,
+            title=row.title,
+            producer_name=name,
+            city=row.city,
+            # A placeholder date (by arrangement) or a first occasion
+            # (recurring) is not when it happens: say no date.
+            date=None if row.by_arrangement or row.is_recurring else row.event_date,
+        )
+        for row, name in rows
+    ]
+
+
+def _group_buys(db: Session, tokens: list[str]) -> list[OfferHit]:
+    from app.routers.group_buys import _status_tab_query
+
+    rows = (
+        _ranked(
+            _status_tab_query(db, "open", None).add_columns(Producer.name),
+            tokens,
+            GroupBuy.title,
+            [GroupBuy.product_name, GroupBuy.city, Producer.name],
+        )
+        .order_by(GroupBuy.deadline, GroupBuy.id)
+        .limit(PER_KIND)
+        .all()
+    )
+    return [
+        OfferHit(
+            kind="group_buy",
+            id=row.id,
+            title=row.title,
+            producer_name=name,
+            city=row.city,
+        )
+        for row, name in rows
+    ]
+
+
+def _rescue_bags(db: Session, tokens: list[str]) -> list[OfferHit]:
+    from app.routers.rescue import rescue_bags_enabled, rescue_cities
+    from app.services.rescue_reads import public_offers_query
+
+    query = (
+        public_offers_query(db, today=israel_today(), pilot=rescue_cities())
+        if rescue_bags_enabled()
+        else None
+    )
+    if query is None:
+        return []
+    rows = (
+        _ranked(
+            query.add_columns(Producer.name, ProducerLocation.city),
+            tokens,
+            RescueOffer.item_name,
+            [Producer.name, ProducerLocation.city],
+        )
+        .order_by(RescueOffer.pickup_start, RescueOffer.id)
+        .limit(PER_KIND)
+        .all()
+    )
+    return [
+        # No title: a bag without a named item is «סל הפתעה», the site's word.
+        OfferHit(
+            kind="rescue",
+            id=row.id,
+            title=row.item_name,
+            producer_name=name,
+            city=city,
+            date=row.date,
+        )
+        for row, name, city in rows
+    ]
+
+
+_KINDS: tuple[Callable[[Session, list[str]], list[OfferHit]], ...] = (
+    _events,
+    _experiences,
+    _group_buys,
+    _rescue_bags,
+)
+
+
+def matching_offers(db: Session, tokens: list[str], limit: int) -> list[OfferHit]:
+    """Up to PER_KIND offers of each kind, `limit` in all, taken in turns so
+    many events never push out the one group buy."""
+    if not tokens:
+        return []
+    groups = [find(db, tokens) for find in _KINDS]
+    turns = [group[i] for i in range(PER_KIND) for group in groups if i < len(group)]
+    return turns[:limit]

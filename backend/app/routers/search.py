@@ -1,7 +1,7 @@
 """Smart-search endpoint for the hero autocomplete + /search results page (MEH-13).
 
-Returns grouped matches across producers, producer-products, cities, and
-categories — capped and rate-limited so the frontend can fire on every
+Returns grouped matches across producers, producer-products, cities,
+categories and offers (events, experiences, open group buys, bags) — capped and rate-limited so the frontend can fire on every
 keystroke without abuse.
 
 Matching is plain ILIKE, fine at this scale (~hundreds of producers). pg_trgm
@@ -37,6 +37,7 @@ from app.schemas.schemas import (
     SearchOut,
 )
 from app.services.natural_search import fallback_queries, parse_query
+from app.services.offer_search import matching_offers
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
     matching_products,
@@ -149,12 +150,16 @@ def search_products(
 
 def _is_empty(result: SearchOut) -> bool:
     return not (
-        result.producers or result.products or result.cities or result.categories
+        result.producers
+        or result.products
+        or result.cities
+        or result.categories
+        or result.offers
     )
 
 
 def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
-    """The four grouped sub-queries for one cleaned query string."""
+    """The five grouped sub-queries for one cleaned query string."""
     # MEH-1664 — tokenise once; every sub-query below AND-s the same per-token
     # conditions over its own column set. q_clean stays the raw cleaned query
     # so the relevance boosts keep comparing against what the user typed.
@@ -252,4 +257,6 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
         products=products,
         cities=cities,
         categories=categories,
+        # Events, experiences, open group buys and bags (Sapir 22/12/2026).
+        offers=matching_offers(db, tokens, limit),
     )
