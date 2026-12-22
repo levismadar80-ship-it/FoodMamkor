@@ -254,7 +254,11 @@ export default function Footer({ year }) {
     // MEH-721/995: the canonical recruitment door; the wizard stays one tap
     // away via /join's single CTA.
     { href: "/join", label: t("nav.footer.add_business") },
-    // The orders guide (MEH-3981) right after the recruitment door, for a
+    // Sapir 22/12/2026: every tool, the free checks and the pricing calculator
+    // in one place (shopify.com/tools, Airbnb /host). The label repeats the
+    // page's approved title (seo.join_tools.title).
+    { href: "/join/tools", label: t("nav.footer.tools") },
+    // The orders guide (MEH-3981) next to the recruitment door, for a
     // business that already joined and is looking for how to take orders
     // (Smadar 29/11). Reuses the approved label of the /join row.
     { href: ORDERS_GUIDE_PATH, label: t("join.guide_link") },
