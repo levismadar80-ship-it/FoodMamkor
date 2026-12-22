@@ -24,7 +24,7 @@
  * grows on back-and-forth; the phone's Back shows the step of the entry it
  * lands on. `isLocked(step)` keeps a finished screen (a sent form) in place.
  */
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * @template T
@@ -50,7 +50,9 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
   const ownPops = useRef(0);
   const waiting = useRef(/** @type {string | null} */ (null));
   const stepRef = useRef(step);
-  stepRef.current = step;
+  useLayoutEffect(() => {
+    stepRef.current = step;
+  }, [step]);
 
   // A key left in the address from an earlier visit (a reload, a shared
   // link) is dropped: the screen starts where its own logic says.
@@ -66,11 +68,11 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
     /** @param {string} raw */
     (raw) => {
       const list = entries.current;
-      const url = new URL(window.location.href);
-      url.searchParams.set(key, raw);
+      const params = new URLSearchParams(window.location.search);
+      params.set(key, raw);
       // MEH-3463: same path, a new query only; Next keeps useSearchParams in
       // step with it (documented native-history integration).
-      window.history.pushState(null, "", url.pathname + url.search + url.hash);
+      window.history.pushState(null, "", `${window.location.pathname}?${params}${window.location.hash}`);
       list.splice(at.current + 1, list.length, raw);
       at.current += 1;
     },

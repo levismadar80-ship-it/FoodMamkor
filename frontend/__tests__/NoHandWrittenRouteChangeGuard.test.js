@@ -29,7 +29,7 @@ const QUERY_ONLY_PUSH = {
   },
   "lib/use-history-step.js": {
     reason: "Sapir 22/12: each step of a multi-step screen is a ?step= entry on its own path, so the phone's Back returns a step",
-    samePath: "url.searchParams.set(key, raw);",
+    samePath: "window.history.pushState(null, \"\", `${window.location.pathname}?${params}${window.location.hash}`);",
   },
 };
 

@@ -3,7 +3,8 @@
 // a real session history: pushState / back / popstate run as in a browser.
 import { describe, it, expect, afterEach } from "vitest";
 import { useState } from "react";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 
 function Wizard({ locked = 0, start = 1 }) {
@@ -12,9 +13,9 @@ function Wizard({ locked = 0, start = 1 }) {
   return (
     <div>
       <p data-testid="step">{step}</p>
-      <button type="button" onClick={() => goTo(step + 1)}>next</button>
-      <button type="button" onClick={() => goTo(step - 1)}>back</button>
-      <button type="button" onClick={() => setStep(9)}>finish</button>
+      <Pressable onClick={() => goTo(step + 1)}>next</Pressable>
+      <Pressable onClick={() => goTo(step - 1)}>back</Pressable>
+      <Pressable onClick={() => setStep(9)}>finish</Pressable>
     </div>
   );
 }
@@ -27,7 +28,6 @@ const phoneBack = async (expected) => {
 };
 
 afterEach(() => {
-  cleanup();
   window.history.replaceState(null, "", "/he/register/producer");
 });
 
