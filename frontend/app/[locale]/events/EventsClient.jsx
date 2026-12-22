@@ -449,7 +449,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     </FilterSheetSection>;
   })}</div>;
   const WHEN_GROUP = ["when", t("sheet_when"), (c) => c.key.startsWith(WHEN_CHIP_PREFIX)];
-  const CATEGORY_GROUP = ["category", t("sheet_category"), (c) => c.key !== "all" && !c.key.startsWith(WHEN_CHIP_PREFIX)];
+  const CATEGORY_GROUP = ["category", tWhen("field_category"), (c) => c.key !== "all" && !c.key.startsWith(WHEN_CHIP_PREFIX)];
   const hideOnConnectedPhone = mobileFilters.connected ? "max-md:hidden" : "";
 
   const discoveryToolbar = !datasetEmpty && (
@@ -484,7 +484,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         <div data-discovery-fallback="whats-on" data-testid="events-chips-category">
           <ChipScrollRow
             variant="category"
-            ariaLabel={t("sheet_category")}
+            ariaLabel={tWhen("field_category")}
             data-chip-gate="visibleCategoryChips" chips={gatedCategoryChips}
             activeKeys={activeChipKeys}
             onChipClick={onChipClick}

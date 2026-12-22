@@ -4461,7 +4461,6 @@
       "when_tomorrow": "Tomorrow",
       "when_weekend": "This weekend",
       "sheet_when": "When",
-      "sheet_category": "Category",
       "submit_experience": "Add experience",
       "view_mode_label": "View mode",
       "view_list": "List",
@@ -5152,8 +5151,7 @@
     },
     "distance_approx": "⁦about {n} km⁩",
     "breadcrumb": {
-      "all": "All businesses",
-      "search": "Search"
+      "all": "All businesses"
     },
     "title": {
       "all": "All businesses",

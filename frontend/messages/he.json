@@ -898,7 +898,7 @@
       "day_in": "ב{day}",
       "day_or": "או",
       "day_empty_suggestion": "אין כרגע משלוח ל{city} {day}",
-      "day_empty_clear_cta": "הציגו את כל הימים",
+      "day_empty_clear_cta": "הצגת כל הימים",
       "clear_location_filter": "הסרת סינון מיקום",
       "geo_empty": "לא מצאנו בתי עסק קרובים, אז מציגים את כולם",
       "region_fallback_header": "אין עדיין משלוחים ל{city} — בתי עסק שמגיעים לאזור {region}:",
@@ -4461,7 +4461,6 @@
       "when_tomorrow": "מחר",
       "when_weekend": "סוף השבוע",
       "sheet_when": "מתי",
-      "sheet_category": "קטגוריה",
       "submit_experience": "הוסיפו חוויה",
       "view_mode_label": "מצב תצוגה",
       "view_list": "רשימה",
@@ -5149,8 +5148,7 @@
     },
     "distance_approx": "כ-{n} ק״מ",
     "breadcrumb": {
-      "all": "כל בתי העסק",
-      "search": "חיפוש"
+      "all": "כל בתי העסק"
     },
     "title": {
       "all": "כל בתי העסק",

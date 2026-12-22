@@ -234,7 +234,7 @@ describe("the chips on the list", () => {
   it("the category row is named for what it holds", async () => {
     await mount();
     expect(screen.getByTestId("events-chips-category").querySelector("[data-testid=chip-row]"))
-      .toHaveAttribute("aria-label", "events.list.sheet_category");
+      .toHaveAttribute("aria-label", "experiences.new.field_category");
   });
 });
 

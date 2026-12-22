@@ -1032,7 +1032,7 @@ export default function ProducersClient({
           searchQ || activeCategoryLabels.length
             ? { href: "/producers", label: t("breadcrumb.all") }
             : { label: t("breadcrumb.all") },
-          ...(searchQ ? [{ label: t("breadcrumb.search") }]
+          ...(searchQ ? [{ label: t("search_input.submit") }]
             : activeCategoryLabels.length ? [{ label: activeCategoryLabels.join(" · ") }] : []),
         ]}
         className="mb-4"
