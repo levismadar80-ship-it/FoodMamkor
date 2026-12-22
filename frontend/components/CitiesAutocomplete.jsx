@@ -311,7 +311,9 @@ export default function CitiesAutocomplete({
                 aria-pressed={done}
                 title={done ? t("region_remove_title", { region: region.name }) : undefined}
                 onClick={() => (done ? removeRegion(region) : addRegion(region))}
-                className={`rounded-full border text-xs px-2.5 py-0.5 transition ${
+                // MEH-4778: 44px on a phone, 32px from md (was 22px; DESIGN.md
+                // «Interactive sizing minimums», which also sets the 14px text).
+                className={`inline-flex items-center min-h-touch md:min-h-8 rounded-full border text-sm px-3 transition ${
                   done
                     ? "bg-green-50 border-primary/40 text-text hover:bg-danger-50 hover:border-danger-300"
                     : "bg-surface border-border text-text hover:bg-background"
@@ -333,14 +335,16 @@ export default function CitiesAutocomplete({
         {value.map((city) => (
           <span
             key={city}
-            className="inline-flex items-center gap-1 bg-green-50 text-text border border-border rounded-full text-xs px-2.5 py-0.5"
+            className="inline-flex items-center bg-green-50 text-text border border-border rounded-full text-sm ps-3"
           >
             {city}
             <Pressable
               type="button"
               onClick={(e) => { e.stopPropagation(); removeCity(city); }}
               aria-label={t("remove_aria", { city })}
-              className="text-fg-muted hover:text-error transition leading-none"
+              // A real 44px box, not `.tap-area`: the chips sit 6px apart, and
+              // a hidden margin would remove the neighbour's city (MEH-4778).
+              className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 rounded-full text-fg-muted hover:text-error transition leading-none"
             >
               ×
             </Pressable>
