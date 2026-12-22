@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 import { useTranslations } from "next-intl";
 import PageTitle from "@/components/ui/PageTitle";

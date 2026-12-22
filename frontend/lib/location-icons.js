@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   location-icons
  * Purpose:  The one glyph for «use my location» (קרוב אליי / center on me),

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   category-param
  * Purpose:  Make ?category= on /producers name only real categories, before

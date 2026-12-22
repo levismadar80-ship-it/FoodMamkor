@@ -58,7 +58,7 @@ export const SITE_CLAIMS = {
     sha: "c78eb5ac3d8a",
     claims: [
       { says: "«קרוב אליי» is a search control", check: () => he.home.location.near_me === "קרוב אליי" },
-      { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "משלוח לעיר שלי" },
+      { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "בחירת עיר" && he.home.location.fulfillment_delivery === "משלוח" },
       { says: "some businesses take orders on the page, a draft never does", check: "pytest:tests/test_meh2312_drafts_not_orderable.py::test_a_draft_is_not_on_the_order_menu" },
       {
         says: "the others have a button for the channel they chose: WhatsApp, phone, email, Instagram, Facebook, website",
@@ -112,7 +112,7 @@ export const SITE_CLAIMS = {
   "shopper_faq.items.my_area.a": {
     sha: "0a3eeacb465d",
     claims: [
-      { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "משלוח לעיר שלי" },
+      { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "בחירת עיר" && he.home.location.fulfillment_delivery === "משלוח" },
       { says: "with none near you, the map shows the nearest ones", check: "vitest:__tests__/MapBottomSheetEmptyStates.test.jsx::near-me-empty renders a persistent notice above the rows" },
       { says: "some businesses deliver, and the page says where", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1305 A: 2+ distinct days group under day headers" },
       { says: "«המליצו על בית עסק» is in the footer of /about", check: "vitest:__tests__/FooterNavGroups.test.jsx::groups the links: 'גלו' (what to find) · 'עלינו' (who we are) · 'לבתי עסק'" },

@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";

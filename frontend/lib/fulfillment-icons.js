@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   fulfillment-icons
  * Purpose:  The one glyph for each way a customer gets the food, used by every

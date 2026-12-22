@@ -1,3 +1,4 @@
+// @ts-check
 // One look for every chip in a discovery bar: «סינון», the category and
 // service chips, the city chip (MEH-3080). Lives under components/ so
 // Tailwind's content scan (tailwind.config.js) sees the class names.
