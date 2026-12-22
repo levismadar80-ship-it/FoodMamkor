@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The one button on the home page that opens the location dialog; shows the picked city or «near me».
+ */
 import { CaretDown, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";

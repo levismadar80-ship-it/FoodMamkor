@@ -1,5 +1,8 @@
 "use client";
 
+/**
+ * Purpose: How a page hands its search, filter and location actions to the shared mobile header.
+ */
 import type { ReactNode } from "react";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";

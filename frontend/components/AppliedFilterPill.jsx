@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: One removable tag of an applied filter, the same look on every discovery page.
+ */
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";

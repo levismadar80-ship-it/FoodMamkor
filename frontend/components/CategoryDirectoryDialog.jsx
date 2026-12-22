@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The «all categories» directory: a bottom sheet on the phone, a dialog on desktop.
+ */
 import { useId } from "react";
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";

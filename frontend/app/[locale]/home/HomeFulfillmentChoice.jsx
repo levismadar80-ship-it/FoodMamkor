@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The delivery / pickup / both choice inside the home location dialog.
+ */
 import { Package, Truck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import PillChoice from "@/components/ui/PillChoice";

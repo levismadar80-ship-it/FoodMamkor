@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The filter button in the header and the mobile home search; opens the filter sheet the page owns.
+ */
 import { Faders } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 

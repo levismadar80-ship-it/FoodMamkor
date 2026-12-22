@@ -1,4 +1,7 @@
 // @ts-check
+/**
+ * Purpose: The heart drawing (outline or filled) shared by the favourite buttons.
+ */
 import { BUSINESS_ACTION_ICON, BUSINESS_ACTION_SIZE } from "./overlay-icon-button";
 
 const HEART_PATH = "M12 20.2 4.5 12.8a4.6 4.6 0 0 1 6.5-6.5l1 1 1-1a4.6 4.6 0 0 1 6.5 6.5L12 20.2Z";

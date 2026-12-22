@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The link that switches the current results between list and map.
+ */
 import { MapTrifold, Rows } from "@phosphor-icons/react";
 import { useId } from "react";
 import { useTranslations } from "next-intl";

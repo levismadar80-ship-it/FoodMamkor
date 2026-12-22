@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: Search inside one business page: finds its products and sections, and offers the business chat or a site-wide search.
+ */
 import { useState } from "react";
 import { MagnifyingGlass, Sparkle, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -20,7 +23,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
   const topics = [
     flags.delivery && { id: "section-delivery", label: t("find_delivery"), terms: findTerms.delivery },
     flags.location && { id: "section-location", label: t("find_location"), terms: [t("find_location"), producer.city] },
-    flags.hours && { id: "section-business-hours", label: t("find_hours"), terms: [t("find_hours"), ...findTerms.hours] },
+    flags.hours && { id: "section-business-hours", label: tRoot("opening_hours.heading"), terms: [tRoot("opening_hours.heading"), ...findTerms.hours] },
     flags.products && { id: "section-products", label: t("find_products"), terms: [t("find_products")] },
     flags.about && { id: "section-bio", label: t("find_about"), terms: [t("find_about")] },
   ].filter(Boolean);

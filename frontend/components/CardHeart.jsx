@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The favourite heart on a business card (the business page has its own FavoriteButton).
+ */
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HeartStraight } from "@phosphor-icons/react";

@@ -1,5 +1,8 @@
 // @ts-check
 
+/**
+ * Purpose: Locks page scroll under an open sheet, counted so that two layers can lock together.
+ */
 const axes = ["overflow", "overflow-x", "overflow-y"];
 /** @type {WeakMap<HTMLElement, {count: number, original: [string, string, string][]}>} */
 const locks = new WeakMap();

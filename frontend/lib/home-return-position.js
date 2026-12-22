@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: Remembers where the visitor was on the home page and restores it on return.
+ */
 const MAP_SECTION = '[data-testid="home-minimap"]';
 const visibleMap = () => [...document.querySelectorAll(MAP_SECTION)].find(el => el.getClientRects().length);
 

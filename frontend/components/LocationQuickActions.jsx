@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: City shortcuts and the «near me» button used by the location pickers.
+ */
 import { Crosshair } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";

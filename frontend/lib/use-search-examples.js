@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The rotating example queries in the home search field.
+ */
 import { useEffect, useMemo, useState } from "react";
 
 /** One set of examples for the landing button and the existing search sheet. */

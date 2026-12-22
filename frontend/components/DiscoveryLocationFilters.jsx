@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: City, «near me» and delivery-day choice inside a filter sheet or location panel.
+ */
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";

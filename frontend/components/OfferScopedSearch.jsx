@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The search form that searches only the current offers list, with a way out to the whole site.
+ */
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";

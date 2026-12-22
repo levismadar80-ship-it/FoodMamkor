@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The row of applied-filter tags on lists and the map, in one fixed order.
+ */
 import { useChipCopy } from "@/lib/use-chip-copy";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { LISTING_CHIP_ORDER } from "@/lib/filter-taxonomy";

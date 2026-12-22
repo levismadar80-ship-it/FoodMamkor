@@ -97,7 +97,6 @@ frontend/app/[locale]/verify-email/VerifyEmailClient.jsx
 frontend/components/AddressSearch.jsx
 frontend/components/BackToTop.jsx
 frontend/components/BadgeRow.jsx
-frontend/components/Breadcrumb.jsx
 frontend/components/BusinessChatAfterAnswer.jsx
 frontend/components/BusinessCtaLink.jsx
 frontend/components/ButtonSpinner.jsx

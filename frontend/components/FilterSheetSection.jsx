@@ -1,4 +1,7 @@
 // @ts-check
+/**
+ * Purpose: One titled section inside a filter sheet.
+ */
 import Heading from "@/components/ui/Heading";
 
 /** A shared heading and rhythm for optional sections inside filter sheets. */

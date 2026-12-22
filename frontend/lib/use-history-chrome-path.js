@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+/**
+ * Purpose: The path the header and bottom bar follow on Back/Forward, before the router catches up.
+ */
 import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 /** next-intl's pathname drops the public locale prefix; match the same key
