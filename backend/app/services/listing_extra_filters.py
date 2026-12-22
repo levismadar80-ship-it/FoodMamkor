@@ -31,13 +31,18 @@ def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bo
     always (a fee of 0) or from an order total it states.
 
     The two are one option because no business on the site delivers free at any
-    total (0 of 34 on 22/12/2026) and 12 do from a total: the customer reads the
+    total (0 of 34 on 22/12/2026) and 10 do from a total: the customer reads the
     total on the card's page. Terms are read as `product_order_delivery.quote`
     reads them: the city's own row first, then the business's.
 
     `cities` narrows to the delivery cities the customer asked for: the terms
     must hold on the row of one of them, or on the business when it delivers
     there nationwide and that city has no row of its own.
+
+    Two readings kept on purpose (22/12 review): a business that states «free
+    from ₪300» and no fee under it counts, because that is what its page says,
+    though a site order there waits for a fee; and a delivery day asked with
+    no city may hold on another city's row than the free terms.
     """
     # Late: producer_listing imports this module.
     from app.services.producer_listing import (  # noqa: PLC0415
@@ -75,11 +80,21 @@ def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bo
 
 
 def _asked_cities(filters: dict[str, Any]) -> list[str]:
-    """The delivery cities of the request, in the list's own precedence."""
+    """The delivery cities of the request, with the precedence and the cap of
+    build_producers_query: a day asked with no single city drops the region."""
+    from app.services.producer_listing import (  # noqa: PLC0415
+        _MAX_DELIVERY_CITIES,
+        _normalize_delivery_days,
+    )
+
     one = (filters.get("delivery_city") or "").strip()
     if one:
         return [one]
-    many = [c.strip() for c in filters.get("delivery_cities") or [] if c.strip()]
+    days = _normalize_delivery_days(
+        filters.get("delivery_days"), filters.get("delivery_day")
+    )
+    asked = [] if days else filters.get("delivery_cities")
+    many = [c.strip() for c in asked or [] if c and c.strip()][:_MAX_DELIVERY_CITIES]
     near = (filters.get("near_city") or "").strip()
     return many or ([near] if near else [])
 

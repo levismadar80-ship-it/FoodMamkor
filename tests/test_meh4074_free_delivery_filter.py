@@ -12,6 +12,7 @@ import pytest
 
 from app.models import DeliveryArea
 from app.services.mcp_directory import search_businesses as mcp_search
+from app.services.listing_extra_filters import _asked_cities
 from app.services.product_order_delivery import facts_for, quote
 from tests.conftest import make_producer
 
@@ -90,6 +91,22 @@ def test_an_excluded_city_is_not_free(client, db):
         delivery_excluded_cities=[AKKO],
     )
     assert _names(client, delivery_city=AKKO) == set()
+
+
+def test_region_cities_follow_the_list(client, db):
+    """The list drops the region when a day is asked, and reads 40 of its
+    cities; the free terms must not still narrow by what the list dropped."""
+    _shop(
+        db,
+        "שלישי",
+        (HAIFA, {"delivery_fee": 40, "delivery_day": "שלישי", "delivery_days": ["שלישי"]}),
+        (AKKO, {"delivery_fee": 0}),
+    )
+    assert _names(client, delivery_day="שלישי") == {"שלישי"}
+    assert _names(client, delivery_day="שלישי", delivery_cities=[HAIFA]) == {"שלישי"}
+    assert _names(client, delivery_cities=[HAIFA]) == set()
+    far = [f"עיר {i}" for i in range(40)] + [AKKO]
+    assert _asked_cities({"delivery_cities": far}) == far[:40]
 
 
 def test_false_or_absent_does_not_filter(client, db):

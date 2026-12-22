@@ -2184,6 +2184,8 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                order total the business states. With delivery_city / delivery_cities / near_city the
                                                terms must hold for that city (its own row first, then the business's). AND with the rest;
                                                only `true` filters. Code: services/listing_extra_filters.py free_delivery_condition.
+                                               Not read: a parcel's own free total (shipping_free_above_agorot). A total stated with no
+                                               fee under it counts; a day with no city may be another city's row than the free terms.
                                                MEH-4239: ?facets=true adds X-Facet-Counts, compact JSON: for each filter option, the
                                                total the same list returns with that option on too (keys: a boolean param's name, or
                                                kosher_level:mehadrin / kashrut_dairy:<kind> / cuisine:<code>). Counted by the list's own
