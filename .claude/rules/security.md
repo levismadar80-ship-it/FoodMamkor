@@ -231,39 +231,35 @@ above was inactive in threads until this section.
   and is logged. `agent` records each subagent's model. Both write to the
   audit log below; fail-open. It reads Bash only: a CI read through a GitHub
   MCP tool, or a wait inside `python3 -c`, is not seen.
-- **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a
-  social post, a chat message typed or pasted in Chrome, or a Cloudinary
-  delete/move runs only when (1) no opted-out business is named
-  (`opt-outs.txt`, also with a Hebrew prefix such as «למשק»), (2) the text has
-  no emoji, no «!», none of three brand words (rule ids yatzran, home-cooking,
-  marketplace: a second copy of part of `brand-lexicon-guard.sh`'s list, with
-  no sync test yet), none of the phrases in `scripts/checks/outreach-banned-phrases.txt`
-  (the list both CI outreach guards read; missing or empty blocks), and a
-  `/v/` link goes only in a message that asks for
-  «מאשרים» in quotes (nusach 1 or 3), never together with a `/c/` link
-  (MEH-4467; other links next to `/v/` are not counted), and (3) the exact
-  text or id is in the approvals ledger from the last 48 h. An email's every
-  visible text field (`body`, `forwardText`, `htmlBody`) and its subject
-  (`approve --subject`) are matched; a forward with no text of its own needs
-  the ref `forward:<messageId>`. Attachments are not checked. A whole message (email, post,
-  `wa.me?text=`) must equal an approved text; typing, `form_input` or a
-  script string of 12+ characters on a messaging site must be part of one;
-  shorter typing is a contact search and gets the opt-out check and the
-  emoji/«!» rules only. Chrome typing is free only on the hosts in
-  `SAFE_HOSTS` (Mehamakor, localhost, Linear, GitHub, Google Docs/Drive,
-  Cloudinary, Vercel, Railway, claude.ai, the Cloudflare dashboard
-  `dash.cloudflare.com`, Sapir 15/12, for Worker setup; the Apps Script
-  editor `script.google.com`, Sapir 22/12, MEH-4776, for the leads sheet's
-  scripts: nothing checks code typed there, and a script can send email, so a
-  thread pastes only a file from the repo and never runs one that writes to a
-  business; secrets
-  and tokens are still pasted by Sapir) as recorded at `navigate`; every
-  other site, a tab never navigated in this session, and a tab after
-  `back`/`forward` count as able to send. A click that moves a safe tab to
-  another site is not seen until the next `navigate`. An approval holds
-  only for its kind (message, post, ref), and a Cloudinary ref names the
-  operation and both ends (`move-folder:a->b`). A `draftId` send is refused:
-  send the text itself.
+- **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a social
+  post, a chat message typed or pasted in Chrome, or a Cloudinary delete/move runs
+  only when (1) no opted-out business is named (`opt-outs.txt`, also with a Hebrew
+  prefix such as «למשק»), (2) the text has no emoji, no «!», none of three brand
+  words (rule ids yatzran, home-cooking, marketplace: a second copy of part of
+  `brand-lexicon-guard.sh`'s list, with no sync test yet), none of the phrases in
+  `scripts/checks/outreach-banned-phrases.txt` (the list both CI outreach guards
+  read; missing or empty blocks), and a `/v/` link goes only in a message that asks
+  for «מאשרים» in quotes (nusach 1 or 3), never together with a `/c/` link
+  (MEH-4467; other links next to `/v/` are not counted), and (3) the exact text or
+  id is in the approvals ledger from the last 48 h. An email's every visible text
+  field (`body`, `forwardText`, `htmlBody`) and its subject (`approve --subject`)
+  are matched; a forward with no text of its own needs the ref
+  `forward:<messageId>`. Attachments are not checked. A whole message (email, post,
+  `wa.me?text=`) must equal an approved text; typing, `form_input` or a script
+  string of 12+ characters on a messaging site must be part of one; shorter typing
+  is a contact search and gets the opt-out check and the emoji/«!» rules only.
+  Chrome typing is free only on the hosts in `SAFE_HOSTS` (Mehamakor, localhost,
+  Linear, GitHub, Google Docs/Drive, Cloudinary, Vercel, Railway, claude.ai, the
+  Cloudflare dashboard `dash.cloudflare.com`, Sapir 15/12, for Worker setup; the
+  Apps Script editor `script.google.com`, Sapir 22/12, MEH-4776, for the leads
+  sheet's scripts: nothing checks code typed there, and a script can send email, so
+  a thread pastes only a file from the repo and never runs one that writes to a
+  business; secrets and tokens are still pasted by Sapir) as recorded at `navigate`;
+  every other site, a tab never navigated in this session, and a tab after
+  `back`/`forward` count as able to send. A click that moves a safe tab to another
+  site is not seen until the next `navigate`. An approval holds only for its kind
+  (message, post, ref), and a Cloudinary ref names the operation and both ends
+  (`move-folder:a->b`). A `draftId` send is refused: send the text itself.
 - **Recording an approval** is `agent_guardrails.py approve` with Sapir's
   message id and her words, run only after she approved that exact text. For
   a message it also requires that `hebrew-human-comments` ran in the same
