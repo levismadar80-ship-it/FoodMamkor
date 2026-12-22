@@ -33,7 +33,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => (
-    // eslint-disable-next-line design-system/no-html-anchor -- test mock of Link
     <a href={href} {...props}>
       {children}
     </a>
@@ -48,13 +47,11 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("next/image", () => ({
   default: ({ alt, src }) => (
-    // eslint-disable-next-line @next/next/no-img-element -- test mock of next/image
     <img alt={alt} src={typeof src === "string" ? src : ""} />
   ),
 }));
 vi.mock("@/components/BusinessCtaLink", () => ({
   default: ({ children, href, className }) => (
-    // eslint-disable-next-line design-system/no-html-anchor -- test mock of Link
     <a href={href} className={className}>
       {children}
     </a>
