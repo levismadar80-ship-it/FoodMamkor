@@ -515,7 +515,7 @@
 | PUT | `/products/{product_id}/variants` | signed in | 60 per 1 hour |
 | GET | `/push-vapid-key` | anyone | — |
 | GET | `/recipes/in-season` | anyone | 120 per 1 minute |
-| POST | `/register/producer/import/read` | anyone | 4 per 1 hour; 8 per 1 day |
+| POST | `/register/producer/import/read` | anyone | 8 per 1 hour; 12 per 1 day |
 | POST | `/register/producer/import/scan` | anyone | 6 per 1 hour; 20 per 1 day |
 | GET | `/register/producer/prefill/{token}` | anyone | 30 per 1 hour |
 | PATCH | `/registrations/{registration_id}/attendance` | signed in | 60 per 1 minute |

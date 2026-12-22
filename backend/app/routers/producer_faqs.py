@@ -39,7 +39,7 @@ _NOT_FOUND = api_error_detail("faq_not_found", "השאלה כבר נמחקה. ר
 _ORGANIZER = api_error_detail("faq_organizer", "שאלות ותשובות זמינות לבתי עסק בלבד.")
 
 
-def _own_business(db: Session, user: User) -> Producer:
+def _faq_business(db: Session, user: User) -> Producer:
     producer = (
         db.query(Producer).filter(Producer.id == user.producer_id).first()
         if user.producer_id
@@ -96,7 +96,7 @@ def create_my_faq(
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> ProducerFaq:
-    producer = _own_business(db, user)
+    producer = _faq_business(db, user)
     # MEH-3022: the cap before the AI call, so a full business spends nothing.
     enforce_cap(faqs_query(db, producer.id).count(), "faqs")
     _check_texts(background_tasks, producer, user, data)
@@ -123,7 +123,7 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> ProducerFaq:
-    producer = _own_business(db, user)
+    producer = _faq_business(db, user)
     row = _own_faq(db, producer, faq_id)
     if (row.question, row.answer) == (data.question, data.answer):
         return row  # nothing changed: no AI call, no write
@@ -145,7 +145,7 @@ def delete_my_faq(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = _own_business(db, user)
+    producer = _faq_business(db, user)
     db.delete(_own_faq(db, producer, faq_id))
     db.commit()
     return {"detail": "deleted"}

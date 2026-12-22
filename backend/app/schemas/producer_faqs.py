@@ -17,7 +17,7 @@ from app.models.producer_faqs import FAQ_ANSWER_MAX, FAQ_QUESTION_MAX
 from app.services.sanitization import sanitize_text
 
 
-def _clean(value: str, cap: int, empty: str) -> str:
+def _faq_text(value: str, cap: int, empty: str) -> str:
     # REUSES: app/schemas/producer_posts.py _clean_body — markup first, then
     # the length on what is left, so "<b></b>" is empty and not 7 characters.
     clean = (sanitize_text(value, max_length=cap * 4) or "").strip()
@@ -37,12 +37,12 @@ class ProducerFaqIn(BaseModel):
     @classmethod
     def _clean_question(cls, value: str) -> str:
         # One line: it is the button that opens the answer.
-        return " ".join(_clean(value, FAQ_QUESTION_MAX, "צריך לכתוב שאלה").split())
+        return " ".join(_faq_text(value, FAQ_QUESTION_MAX, "צריך לכתוב שאלה").split())
 
     @field_validator("answer")
     @classmethod
     def _clean_answer(cls, value: str) -> str:
-        return _clean(value, FAQ_ANSWER_MAX, "צריך לכתוב תשובה")
+        return _faq_text(value, FAQ_ANSWER_MAX, "צריך לכתוב תשובה")
 
 
 class ProducerFaqOut(BaseModel):
