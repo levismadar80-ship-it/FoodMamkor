@@ -163,4 +163,4 @@ Consent: not yet
 * ADR-024 — Voice: surface-function taxonomy + owner-noun gender (refines ADR-014). BRAND.md §4 summary.
 * BRAND.md §3 (Strategic LOCKs) + §7 (forbidden phrasings) · Emoji LOCK v2 (MEH-657).
 * COPY_BANK §2 (trust signals) — יעד התיעוד לעדויות שעולות לאתר.
-* DNA: "magazine, not marketplace" · licensed businesses only · manual approval.
+* DNA: "magazine, not marketplace" · the license decides the מאומת badge, not entry (ADR-022) · manual approval.

@@ -271,7 +271,7 @@ left in v1" vs "what's planned for v2".
 
 ### Home cooks (`/neighbor`)
 
-❌ Removed. The page went in MEH-793; the API was unmounted in MEH-1406; the rows, the code and the tables are being removed by MEH-796 (MEH-3645 rows, MEH-3646 code, then a table drop). Brand LOCK: licensed businesses only.
+❌ Removed. The page went in MEH-793; the API was unmounted in MEH-1406; the rows, the code and the tables are being removed by MEH-796 (MEH-3645 rows, MEH-3646 code, then a table drop).
 
 ### Moderation and forms
 

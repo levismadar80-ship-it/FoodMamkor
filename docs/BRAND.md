@@ -33,7 +33,7 @@ Uniformity where a machine reads, variety where a person reads. Three approved s
 |---|---|---|
 | **במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.** | What the site is (`SITE_DESCRIPTION`) | Google meta description, Organization JSON-LD `description`, `llms.txt`, PWA manifest (the /en manifest-en.json carries the English `seo.site.description`, MEH-4380) |
 | **אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | Home hero subheading, the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
-| **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Footer, «לבתי עסק» group (MEH-3080); presenting the site to a business |
+| **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Presenting the site to a business. No site surface since 12/12/2026 (MEH-3200) |
 
 - The descriptor leads with **finding** («מוצאים»), because the problem the site solves is not knowing where to find local food. Approved word for word by Sapir, 18/11/2026.
 - **Do not** replace it with a category noun. «מדריך» was read as "a guide for businesses" (MEH-3424 research).
@@ -66,7 +66,7 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 - No `"שכנות מבשלות מהבית"` / `"מהמטבח של השכן"` in marketing. `"אוכל ביתי"` is allowed again (Sapir 27/11/2026, MEH-3951)
 - No `"יצרן"` / `"יצרנית"` in UI — מונחים per ADR-024: `"בית עסק"` (ישות) · `"בעלי עסקים"` (גנרי) · `"בעלת/בעל עסק"` (ספציפיים)
 - No `"marketplace"` / `"פלטפורמת מסחר"` copy anywhere
-- No `"מגזין"` word in UI (only in `/about` narrative)
+- No `"מגזין"` word in UI or in any outward explanation (§4: internal use only)
 
 ### Visual LOCKs (full token set in `docs/DESIGN.md`)
 

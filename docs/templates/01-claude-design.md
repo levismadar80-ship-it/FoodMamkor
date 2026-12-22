@@ -69,12 +69,10 @@ Colors:
 - text muted: #6b6b6b
 
 Typography:
-- Hebrew headlines: Frank Ruhl Libre 900
-- Body: DM Sans
-- Italic accents: Cormorant
+- Rubik for every text role, headlines at 700 (details: docs/DESIGN.md → typography)
 - DO NOT use Inter, Roboto, Arial, Georgia, Fraunces (all default Opus picks)
 
-Voice: Hebrew RTL, feminine ("נקבה"). 
+Voice: Hebrew RTL, the reader addressed gender-neutrally (ADR-037).
 "בית עסק" — never "יצרן".
 "המהמקור — הבית הראשון של העסק שלך."
 

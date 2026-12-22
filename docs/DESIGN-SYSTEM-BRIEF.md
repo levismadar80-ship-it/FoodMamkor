@@ -62,7 +62,8 @@ These are the rules that prevent "AI slop." None are importable.
   **Lucide is FORBIDDEN.** Category glyphs = hand-drawn SVG (tier 2); editorial =
   custom illustration (tier 3). Never swap in another icon set.
 - **ADR-014 — voice (Hebrew hybrid).** UI chrome = gender-neutral plural/gerund
-  (`גלו`, `הוסיפו עסק`). Brand narrative (`/about`) = feminine allowed.
+  (`גלו`, `הוסיפו עסק`). The reader is addressed gender-neutrally on
+  every surface, `/about` included (ADR-037).
   Forbidden words: `מתווכים`, `יצרן` (always `בית עסק`). `מגזין` is **banned from
   every UI surface**.
 - **ADR-018 — hero.** Direction A is canonical. Direction B = campaign-only with
@@ -90,8 +91,10 @@ These are the rules that prevent "AI slop." None are importable.
 
 ## 5 · DNA locks — never generate copy/UI that violates
 
-- "מגזין, לא marketplace" · no transaction fees ever · manual approval per
-  business · licensed businesses only.
+- "מגזין, לא marketplace" (internal thesis; neither word in copy) · money never
+  buys ranking, a badge or verification; commissions on bookings are allowed, so
+  never write «בלי עמלות» (ADR-042) · manual approval per business · the license
+  decides the מאומת badge, not entry (ADR-022).
 - Forbidden marketing premises: `שכנות מבשלות מהבית` /
   `מהמטבח של השכן`.
 

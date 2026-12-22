@@ -9,7 +9,7 @@ generic SaaS checklist shipped with the workflow.
 
 ## I. Core Design Philosophy
 
-- [ ] **Users first.** Every decision serves a consumer discovering local food or a licensed business owner (בעלת עסק) — not a PM dashboard user. (Licensed businesses only per CONTEXT.md §2 — no home cooks.)
+- [ ] **Users first.** Every decision serves a consumer discovering local food or a business owner (בעלת עסק) — not a PM dashboard user.
 - [ ] **Warm, editorial feel.** Think cookbook or farmers-market newsletter, not SaaS admin panel.
 - [ ] **Meticulous craft.** Spacing, alignment, and typography are tight. No stray pixels.
 - [ ] **Fast on a 3G phone in a market.** Images lazy-load, interactions ≤ 100ms, no layout shift.
