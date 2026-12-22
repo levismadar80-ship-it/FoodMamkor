@@ -1884,6 +1884,7 @@
       "status_hint_funded": "These groups reached the minimum, and the group price is unlocked. You can still join until the group is full or the deadline passes. Participants contact the business to arrange their order.",
       "status_hint_fulfilled": "The orders were delivered to the participants.",
       "empty_title": "No active group-buys yet",
+      "add_cta": "Start a group buy",
       "empty_subtitle": "When businesses open group-buys, you'll find them here"
     },
     "card": {
