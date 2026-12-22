@@ -27,14 +27,12 @@ duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
 duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}
-duplicate	2	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	2	אגוזים
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אושרה
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך יוצרים קשר עם בית עסק?
-duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
@@ -277,6 +275,7 @@ duplicate	2	משתמשת
 duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
+duplicate	2	מתי?
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
@@ -388,6 +387,7 @@ duplicate	2	✓ תקין
 duplicate	22	בשמירה…
 duplicate	25	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
+duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
@@ -511,7 +511,6 @@ duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	ללא סוכר מוסף
 duplicate	4	משהו נתקע. נסו שוב.
-duplicate	4	משלוח חינם
 duplicate	4	משלוחים
 duplicate	4	נדחתה
 duplicate	4	נשמר ✓
@@ -530,6 +529,7 @@ duplicate	5	חזרה לכלים
 duplicate	5	חינם
 duplicate	5	חיפוש
 duplicate	5	כותרת
+duplicate	5	משלוח חינם
 duplicate	5	נדחה
 duplicate	5	נסו שוב
 duplicate	5	סגרו

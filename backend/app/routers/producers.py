@@ -141,7 +141,7 @@ _LISTING_JSON = TypeAdapter(list[ProducerListOut])
 
 
 def _listing_page(
-    db: Session, filters: SearchFilters, *, as_of: datetime
+    db: Session, filters: SearchFilters, *, as_of: datetime, facets: bool = False
 ) -> listing_cache.Page:
     """One page of the list as the JSON FastAPI would send for it (MEH-3625)."""
     found = search_businesses(db, filters)
@@ -151,6 +151,7 @@ def _listing_page(
         count=len(rows),
         total=found.total,
         as_of=as_of,
+        facets=facet_counts(db, filters, found) if facets else None,
     )
 
 
@@ -173,6 +174,12 @@ def _listing_headers(
         .query
     )
     response.headers["Link"] = f'<{PUBLIC_API_BASE}/producers?{query}>; rel="next"'
+
+
+def _facet_header(response: Response, counts: dict[str, int] | None) -> None:
+    """MEH-4239: the number per filter option; no header when none was counted."""
+    if counts is not None:
+        response.headers["X-Facet-Counts"] = json.dumps(counts, separators=(",", ":"))
 
 
 @router.get("/producers", response_model=list[ProducerListOut])
@@ -420,16 +427,19 @@ def list_producers(
     )
     # MEH-3625: identical anonymous reads share one computation for a few
     # seconds. A direct call (tests, no injected response) gets the rows.
-    # The counts (MEH-4239) read the search result, not the cached body, so a
-    # request that asks for them is computed on its own.
-    if response is not None and not facets and listing_cache.cacheable(filters):
+    # The filter counts (MEH-4239) are some 35 count queries, so they are kept
+    # with the page.
+    if response is not None and listing_cache.cacheable(filters):
         page = listing_cache.shared_page(
-            filters, lambda: _listing_page(db, filters, as_of=as_of)
+            filters,
+            lambda: _listing_page(db, filters, as_of=as_of, facets=facets),
+            facets=facets,
         )
         cached = Response(content=page.body, media_type="application/json")
         _listing_headers(
             request, cached, total=page.total, end=offset + page.count, as_of=page.as_of
         )
+        _facet_header(cached, page.facets)
         return cached
     found = search_businesses(db, filters, as_typed=as_typed)
     results, total_count = found.rows, found.total
@@ -447,11 +457,7 @@ def list_producers(
         if found.related:
             response.headers["X-Search-Related"] = "1"
         if facets:
-            counts = facet_counts(db, filters, found)
-            if counts is not None:
-                response.headers["X-Facet-Counts"] = json.dumps(
-                    counts, separators=(",", ":")
-                )
+            _facet_header(response, facet_counts(db, filters, found))
         # Guarded because `response` is an optional injected param here
         # (defaults to None in direct-call tests).
         _listing_headers(

@@ -9928,9 +9928,10 @@
       "group_cuisine": "סגנון מטבח",
       "diet_scope": "עסקים שיש להם מוצרים כאלה בקטלוג",
       "group_quality": "מקור ואיכות",
-      "group_service": "איך מקבלים",
-      "group_ordering": "איך מזמינים",
+      "group_when": "מתי?",
+      "group_service": "איך מזמינים ומקבלים",
       "apply": "{count, plural, one {הצגת בית עסק אחד} two {הצגת שני בתי עסק} other {הצגת # בתי עסק}}",
+      "option_count": "{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}",
       "apply_no_count": "הצגת תוצאות",
       "clear": "ניקוי הכל",
       "group_offers": "מה קורה אצל בתי העסק"
@@ -10953,6 +10954,10 @@
     "pickup_points": {
       "label": "איסוף עצמי",
       "subtext": "מנקודת איסוף, מדוכן בשוק או מחנות"
+    },
+    "free_delivery": {
+      "label": "משלוח חינם",
+      "subtext": "חינם תמיד, או מסכום הזמנה שכתוב בעמוד העסק"
     },
     "site_orders": {
       "label": "הזמנה במהמקור",

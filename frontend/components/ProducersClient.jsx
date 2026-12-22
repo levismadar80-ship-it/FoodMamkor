@@ -62,6 +62,7 @@ import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
 import api from "@/lib/api";
+import { useFacetCounts } from "@/lib/use-facet-counts";
 import { fetchCatalogSnapshot, useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
@@ -289,6 +290,17 @@ export default function ProducersClient({
   useEffect(() => {
     if (searchQ && !listLoading) reportSearchImpressions(searchQ, shownItems);
   }, [searchQ, listLoading, shownItems]);
+  // MEH-4239: the list on screen, as the server was asked for it, so the panel's
+  // numbers are counted over the same list.
+  const [listParams, setListParams] = useState({});
+  const listParamsOf = useCallback((chipState, city, q, category) => ({
+    ...buildChipParams(chipState),
+    ...discoveryApiScope({
+      city, intent: chipState.has_delivery ? "delivery" : cityIntent.current, days: dayFilterRef.current, orderDate: orderDateRef.current,
+      text: q, categoryIds: category,
+    }),
+    ...(q && asTypedRef.current === q ? { as_typed: true } : null), // MEH-4562
+  }), []);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   const restoredOnReturn = useRef(false);
   useListReturn({ key: "producers",
@@ -297,7 +309,7 @@ export default function ProducersClient({
     pages: { items: hasActiveChips ? (filteredItems ?? []) : appendItems, nextPage, hasMore, total: liveTotal },
     restore: (p) => {
       restoredOnReturn.current = true; // the mount fetch and the sort effect's mount pass leave these rows alone
-      if (hasActiveChips) { setFilteredItems(p.items); return; }
+      if (hasActiveChips) { setFilteredItems(p.items); setListParams(listParamsOf(chips, cityFilter, searchQ, categoryFilter)); return; }
       setAppendItems(p.items); setNextPage(p.nextPage); setHasMore(p.hasMore); setLiveTotal(p.total);
     },
   });
@@ -370,12 +382,8 @@ export default function ProducersClient({
 
   const filterReqRef = useRef(0);
   const fetchFiltered = useCallback((chipState, city, q, category) => {
-    const params = buildChipParams(chipState);
-    Object.assign(params, discoveryApiScope({
-      city, intent: chipState.has_delivery ? "delivery" : cityIntent.current, days: dayFilterRef.current, orderDate: orderDateRef.current,
-      text: q, categoryIds: category,
-    }));
-    if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
+    const params = listParamsOf(chipState, city, q, category);
+    setListParams({ ...params });
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
       setFilteredItems(null);
@@ -406,7 +414,7 @@ export default function ProducersClient({
       })
       .catch(() => { if (isLatest()) setFilteredItems([]); })
       .finally(() => { if (isLatest()) setLoading(false); });
-  }, []);
+  }, [listParamsOf]);
 
   // A cached listing can return from the map with a new query without
   // remounting or emitting popstate. Observe Next navigations as well as
@@ -943,6 +951,7 @@ export default function ProducersClient({
   // `visibleChipDefs` is the ALREADY-GATED attribute list, so MEH-1881's
   // open-now gate and MEH-1934's diet gates still decide what exists — this
   // ticket changes WHERE a chip renders, never WHETHER it is offered.
+  const optionCounts = useFacetCounts(sheetOpen, listParams);
   const cityRowChips = withChipIcons([cityChip]);
   const sheetChips = withChipGroups(visibleChipDefs);
   // Attribute filters only — the badge must not count the city chip, which
@@ -1253,19 +1262,21 @@ export default function ProducersClient({
             chipState={chips}
             onToggleChip={toggleChip}
             resultCount={hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
+            optionCounts={optionCounts}
             leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
             railKeys={SERVICE_CHIP_KEYS}
             areaPickerOutside={headerConnected}
-            beforeGroups={headerConnected ? <div className="mt-4 space-y-3" data-testid="producers-sheet-when">
+            whenExtra={headerConnected && <div className="space-y-3" data-testid="producers-sheet-when">
               {/* The row's city control picks the city and delivery/pickup;
                   the sheet keeps only «when» (MEH-3080: one city control). */}
               {!orderDate && <DeliveryDayRow cityActive={cityFilter} daysActive={dayFilters} onSelectDay={handleDaySelected}
                 onClearDays={handleClearDays} inRow sheetRow />}
-              <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} />
-            </div> : <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
+              <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} showTitle={false} />
+            </div>}
+            beforeGroups={headerConnected ? null : <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
                 city={cityFilter} days={dayFilters} savedCity={savedUserCity}
                 cityInputId="producers-filter-city" fieldTestId="producers-location-filters"
                 onSelectCity={handleCitySelected}

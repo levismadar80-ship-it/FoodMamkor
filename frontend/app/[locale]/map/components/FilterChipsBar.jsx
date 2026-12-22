@@ -12,6 +12,7 @@ import DiscoveryBar from "@/components/DiscoveryBar";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
@@ -105,6 +106,8 @@ function FilterChipsBarLayout({
   // The phone shell's sort, first in the sheet as on /producers.
   sortControl = null,
   matchingListLink = null,
+  // MEH-4239: the params of the list on screen; null = no numbers.
+  listParams = null,
   sheetOpen,
   toggleSheet,
   closeSheet,
@@ -218,6 +221,7 @@ function FilterChipsBarLayout({
       )}
     </Pressable>
   );
+  const optionCounts = useFacetCounts(sheetOpen, listParams);
   const filterSheet = (
     <FilterSheet
       open={sheetOpen}
@@ -226,6 +230,7 @@ function FilterChipsBarLayout({
       data-chip-gate="visibleToggleChips" chips={visibleToggleChips}
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
+      optionCounts={optionCounts}
       onClearAll={() => clearSheetFilters()}
       onClearAllPhone={() => clearSheetFilters(true)}
       separatePhoneFulfillment={singleRow && connected}
