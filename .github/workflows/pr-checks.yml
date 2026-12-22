@@ -1266,7 +1266,13 @@ jobs:
         run: uv sync --frozen
         working-directory: backend
       - name: pip-audit
-        run: uv run --with pip-audit pip-audit
+        # One dated exception: CVE-2026-137940 (Pillow ImageMath divide crash) has no
+        # fixed release yet, and nothing in backend/ or its installed packages uses
+        # ImageMath. It lapses by itself on 2027-01-05; every other finding still fails.
+        run: |
+          args=()
+          if [[ "$(date -u +%F)" < "2027-01-05" ]]; then args+=(--ignore-vuln CVE-2026-137940); fi
+          uv run --with pip-audit pip-audit "${args[@]}"
         working-directory: backend
 
   # Frontend CVE gate, the npm twin of pip-audit above (Sapir 20/12). Reads
