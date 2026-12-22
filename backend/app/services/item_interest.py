@@ -17,6 +17,7 @@ History:  MEH-4623 (creation, 11/12/2026).
 from __future__ import annotations
 
 import hashlib
+import logging
 from datetime import timedelta
 from typing import Literal, TypedDict
 from uuid import UUID
@@ -27,6 +28,8 @@ from sqlalchemy.orm import Session
 
 from app.models import ProducerItemClickDaily, Product
 from app.utils.clock import israel_today
+
+logger = logging.getLogger(__name__)
 
 WINDOW_DAYS = 30
 TOP = 5
@@ -99,6 +102,7 @@ def record_item_click(
         db.commit()
     except Exception:  # noqa: BLE001 — telemetry is fail-open by design
         db.rollback()
+        logger.warning("item_interest: click not recorded", exc_info=True)
 
 
 def item_interest(
@@ -154,6 +158,7 @@ def item_interest(
         return {"products": products[:TOP], "photos": photos[:TOP]}
     except Exception:  # noqa: BLE001 — an insights extra never breaks the page
         db.rollback()  # a failed statement aborts the transaction (MEH-4623 review)
+        logger.warning("item_interest: read failed", exc_info=True)
         return empty
 
 

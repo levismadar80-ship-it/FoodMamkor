@@ -36,8 +36,8 @@ vi.mock("@/lib/favorites-cache", () => ({
   subscribeFavorites: () => () => {},
 }));
 vi.mock("@/components/AlertPrefsPanel", () => ({ default: () => <div data-testid="alert-prefs-panel" /> }));
-vi.mock("@/components/FavoriteButton", () => ({ default: () => <button data-testid="fav-quiet" /> }));
-vi.mock("@/components/ShareButton", () => ({ default: () => <button data-testid="share-quiet" /> }));
+vi.mock("@/components/FavoriteButton", () => ({ default: () => <span data-testid="fav-quiet" /> }));
+vi.mock("@/components/ShareButton", () => ({ default: () => <span data-testid="share-quiet" /> }));
 
 import ProducerHeader from "@/app/[locale]/producer/[id]/components/ProducerHeader";
 

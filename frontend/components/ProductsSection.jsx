@@ -158,6 +158,7 @@ export default function ProductsSection({
   // MEH-4590: delivery rows found in a catalog go to the delivery card.
   onDelivery = null,
   onOpenDelivery = null,
+  accountEmail = null,
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
@@ -165,7 +166,9 @@ export default function ProductsSection({
   const tPrice = useTranslations("product_price"); // MEH-2924
   const [products, setProducts] = useState(null);
   // MEH-297: products a new owner imported at signup, waiting for her review.
-  const signupRows = usePendingImportRows();
+  const signupRows = usePendingImportRows(accountEmail);
+  const [cameFromSignup, setCameFromSignup] = useState(false);
+  if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
   const [uploading, setUploading] = useState(false);
@@ -632,7 +635,9 @@ export default function ProductsSection({
         <MenuImport
           // MEH-297: rows imported at signup open straight in review; the key
           // remounts it when they appear after the first render.
-          key={signupRows ? "signup" : "own"}
+          // MEH-3457: only on the way in. Publishing clears the rows, and a
+          // remount then would wipe the summary and the delivery offer.
+          key={cameFromSignup ? "signup" : "own"}
           productCount={products.length}
           hidden={adding || editingId !== null}
           initialRows={signupRows}
