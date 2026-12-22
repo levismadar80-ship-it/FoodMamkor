@@ -5,7 +5,10 @@ Purpose:  Free replacement for the Sentry cron monitors the $0 plan does not
           checker job reports a registered job that is overdue: a Sentry
           warning tagged ops_alert (MEH-3705), or an email to the admin when
           Sentry is not active.
-Touches:  admin_settings (keys `job_ok:<slug>`, `job_stale_alerted:<slug>`),
+          Also watches the nightly DB backup, which runs in its own Railway
+          service and writes the same row (OUTSIDE_JOBS).
+Touches:  admin_settings (keys `job_ok:<slug>`, `job_stale_alerted:<slug>`,
+          `job_watch_since:<slug>`),
           Sentry via services/ops_alert.py, or Resend via services/email.py
           when Sentry is off (one alert per overdue job per Israel day).
 Does NOT: replace Sentry for the scheduler as a whole — `auto-reply-watchdog`
@@ -24,7 +27,8 @@ Related:  app/services/job_heartbeat.py (`heartbeat` calls `record_ok`);
 History:  MEH-3332 (creation, 18/11/2026 — Sentry Developer plan: 1 cron
           monitor, 8 jobs; seven ran with no monitoring at all); MEH-3705
           (Sentry instead of the admin's inbox; email kept as fallback);
-          14/12/2026 a day-of-month cron gets a monthly max age.
+          14/12/2026 a day-of-month cron gets a monthly max age; MEH-3533
+          (the nightly backup joins, 22/12/2026).
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ logger = logging.getLogger(__name__)
 
 OK_KEY = "job_ok:{slug}"
 ALERTED_KEY = "job_stale_alerted:{slug}"
+WATCH_SINCE_KEY = "job_watch_since:{slug}"
 CHECK_INTERVAL_MINUTES = 30
 
 # A daily job is overdue 26 h after its last success: one day plus the same
@@ -59,6 +64,17 @@ _INTERVAL_FLOOR = timedelta(minutes=30)
 _CRON_FIELDS = 5
 _DOM_FIELD = 2
 _DOW_FIELD = 4
+
+# Jobs that do not run on the backend's scheduler. The backup cron service
+# writes `job_ok:production-db-backup` itself after a verified upload
+# (scripts/backup_production_db.py `record_last_ok`); its schedule is in
+# .railway/railway.ts.
+OUTSIDE_JOBS: tuple[tuple[str, dict[str, Any]], ...] = (
+    (
+        "production-db-backup",
+        {"schedule": {"type": "crontab", "value": "0 23 * * *"}},
+    ),
+)
 
 
 def max_age(monitor_config: dict[str, Any]) -> timedelta:
@@ -86,6 +102,15 @@ def _read(db: Any, key: str) -> str | None:
 
     row = db.get(AdminSetting, key)
     return row.value if row is not None else None
+
+
+def _read_time(db: Any, key: str) -> datetime | None:
+    """The stored time, or None when the row is missing or unreadable."""
+    raw = _read(db, key)
+    try:
+        return as_utc(datetime.fromisoformat(raw)) if raw else None
+    except (ValueError, OverflowError):
+        return None
 
 
 def _write(db: Any, key: str, value: str) -> None:
@@ -131,13 +156,31 @@ def overdue_slugs(
     """
     late: list[str] = []
     for slug, config in jobs:
-        raw = _read(db, OK_KEY.format(slug=slug))
-        try:
-            last = datetime.fromisoformat(raw) if raw else booted_at
-            last = as_utc(last)
-        except (ValueError, OverflowError):
-            last = booted_at  # unreadable row: measure from boot, never crash
+        # No row, or an unreadable one: measure from boot, never crash.
+        last = _read_time(db, OK_KEY.format(slug=slug)) or booted_at
         if now - max(last, booted_at) > max_age(config):
+            late.append(slug)
+    return late
+
+
+def overdue_outside_slugs(db: Any, *, now: datetime) -> list[str]:
+    """The OUTSIDE_JOBS with no success within their max age.
+
+    Our own boot does not restart this clock: these jobs run in another
+    service, and on a day with several deploys a clock that restarts at boot
+    would never reach 26 h. A job with no success yet is measured from the
+    first time we looked for it, which is stored.
+    """
+    late: list[str] = []
+    for slug, config in OUTSIDE_JOBS:
+        since = _read_time(db, OK_KEY.format(slug=slug))
+        if since is None:
+            watch_key = WATCH_SINCE_KEY.format(slug=slug)
+            since = _read_time(db, watch_key)
+            if since is None:
+                _write(db, watch_key, now.isoformat())
+                continue
+        if now - since > max_age(config):
             late.append(slug)
     return late
 
@@ -190,6 +233,7 @@ def check_jobs(
     db = SessionLocal()
     try:
         late = overdue_slugs(db, jobs, booted_at=booted_at, now=now)
+        late += overdue_outside_slugs(db, now=now)
         today = israel_today().isoformat()
         for slug in late:
             try:
