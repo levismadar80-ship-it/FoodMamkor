@@ -151,6 +151,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
           label={t("q_city")}
           labelVisible
           id="personal-match-city"
+          suggestSavedCity
         />
         <PillChoice
           label={t("q_receive")}

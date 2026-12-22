@@ -67,7 +67,7 @@ const NO_FETCHED = Object.freeze([]);
 
 // MEH-2318: the static list and the /cities table spell some names differently
 // — «תל אביב-יפו» here (data/cities.js, and the Tel Aviv chip in
-// LocationModal.jsx:14 / CityPickerModal.jsx:30) vs «תל אביב - יפו» in the
+// LocationModal.jsx:14) vs «תל אביב - יפו» in the
 // seeded data.gov table — and an exact-string Set showed both. The city filter
 // matches exactly (producer_listing.py:920), so a business that picked the
 // table spelling would be invisible under the site's own Tel Aviv chip. The
@@ -271,8 +271,8 @@ export default function CitySearch({
         onSubmit(value);
       }
     } else if (e.key === "Escape") {
-      // In a sheet, close the open combobox before closing its dialog.
-      if (inlineSuggestions) e.stopPropagation();
+      // Escape closes the open list first, and only then the dialog around it.
+      e.stopPropagation();
       setIsOpen(false);
     }
   };

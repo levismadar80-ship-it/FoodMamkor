@@ -8,6 +8,10 @@ import { buildAlternates, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import HubFaq from "@/components/HubFaq";
 import { SHOPPER_FAQ } from "@/lib/shopper-faq";
+import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
+import { API_URL } from "@/lib/env";
+import { PRODUCER_CACHE } from "@/lib/producer-cache";
+import { serverFetch } from "@/lib/server-fetch";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -48,8 +52,23 @@ export async function generateMetadata({ params }) {
   };
 }
 
+// A business can close or be hidden after its photo went up here, and staging
+// and CI don't list the same businesses as production. Only a clear «no such
+// business» drops the link: a slow or failed answer keeps it.
+/** @param {string} slug @returns {Promise<boolean>} */
+async function isUnlisted(slug) {
+  try {
+    const res = await serverFetch(`${API_URL}/producers/by-slug/${slug}`, PRODUCER_CACHE, { timeoutMs: 2500, retries: 0 });
+    return res.status === 404 || res.status === 410;
+  } catch {
+    return false;
+  }
+}
+
 export default async function AboutPage({ params }) {
   const { locale } = await params;
+  const duo = [DUO_REAR.slug, DUO_FRONT.slug];
+  const gone = await Promise.all(duo.map(isUnlisted));
   return (
     <>
       {/* MEH-2192: /about is the page answer engines open for "who runs this
@@ -70,7 +89,7 @@ export default async function AboutPage({ params }) {
           component needs no useLocale (its tests mock next-intl without it). */}
       {/* MEH-4406: the shopper FAQ is a server component (FAQPage JSON-LD in
           the first HTML), handed to the client page as a slot. */}
-      <AboutClient updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale} />} />
+      <AboutClient unlisted={duo.filter((_, i) => gone[i])} updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale} />} />
     </>
   );
 }

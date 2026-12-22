@@ -40,7 +40,7 @@ graph LR
     App --> Producers[producers.router<br/>/producers/*]
     App --> ProducerMe[producer_me.router + producer_me_analytics.router · producer_me_review.router · producer_me_locations.router<br/>/producers/me/* (one prefix, four files by area, MEH-3266)]
     App --> MenuImport[menu_import.router<br/>/producers/me/menu-import/read POST · /publish POST<br/>MEH-3430 read a menu with Claude, nothing saved; publish the reviewed rows; MEH-4590 source=wolt / whatsapp screenshots, existing products matched, delivery rows apart]
-    App --> SignupImport[signup_import.router<br/>/register/producer/import/scan POST · /read POST<br/>MEH-297 read the owner's site or menu before signup, nothing saved]
+    App --> SignupImport[signup_import.router<br/>/register/producer/import/scan POST · /read POST<br/>MEH-297 read the owner's site or menu before signup, nothing saved; MEH-4590 source=wolt screenshots]
     App --> OwnerGoogleProfile[producer_google_profile.router<br/>/producers/me/google-profile (GET status · PUT link/unlink, name-or-phone match, 409)<br/>/candidates · /check — live Places, nothing stored, 10/hour (MEH-3641)]
     App --> ProductOrganize[product_organize.router<br/>/producers/me/product-groups<br/>/producers/me/product-groups/assign (MEH-3477) · /suggest (MEH-3478, AI; 10/day per business, MEH-3497)<br/>/producers/me/product-order<br/>/producers/me/products/:id/group]
     App --> Testimonials[testimonials.router<br/>/producers/me/testimonials (GET, POST upload, DELETE /:id) + admin_router /admin/testimonials (queue) + /admin/producers/:producer_id/testimonials/:id (approve/reject) — MEH-4271]

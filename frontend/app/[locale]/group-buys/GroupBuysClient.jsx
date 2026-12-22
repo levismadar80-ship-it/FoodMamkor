@@ -5,7 +5,7 @@ import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, Info } from "@phosphor-icons/react";
+import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, ArrowRight, Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
@@ -32,6 +32,8 @@ import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } f
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import HubAlertHint from "@/components/HubAlertHint";
+import HostAddCta from "@/components/HostAddCta";
+import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
@@ -432,6 +434,28 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           </div>
         )}
       </div>
+
+      {/* 22/12/2026 (Sapir chose it, word for word): the same end-of-list
+          line as «הוסיפו אירוע» on /events (EventsClient), for a business
+          that reads the list. Owner → the dashboard form; anyone else → the
+          «how it works» guide; admin → nothing (HostAddCta). Not drawn while
+          the list loads or failed, for the same layout-shift reason as on
+          /events (MEH-3809): drawn with the rows, it is inserted, not moved. */}
+      {!loading && !error && (
+        <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="group-buys-add-footer">
+          <HostAddCta
+            href="/producer/dashboard/group-buys"
+            guestHref={GROUP_BUYS_GUIDE_PATH}
+            variant="text"
+            size="sm"
+            testId="group-buys-add-cta"
+            className="min-w-0 hover:underline"
+            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
+          >
+            {t("add_cta")}
+          </HostAddCta>
+        </div>
+      )}
     </div>
   );
 }

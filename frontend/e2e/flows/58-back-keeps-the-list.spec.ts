@@ -1137,7 +1137,7 @@ test("public route headers share one usable search control at phone widths", asy
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
 });
 
-test("the mobile Area picker is shared by the list and map, with category preserved from the bottom bar", async ({ page }) => {
+test("the mobile Area dialog asks only for the city on the list and map, with category and pickup preserved from the bottom bar", async ({ page }) => {
   test.setTimeout(75_000);
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
@@ -1145,6 +1145,7 @@ test("the mobile Area picker is shared by the list and map, with category preser
   const params = () => new URL(page.url()).searchParams;
   const area = page.getByTestId("header-discovery-location");
   const picker = page.getByTestId("home-dialog-fulfillment");
+  const dialog = page.getByRole("dialog", { name: "מאיפה נתחיל?" });
   const advanced = page.getByTestId("header-discovery-filters");
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
   await hydrated(category, "category chip");
@@ -1153,11 +1154,11 @@ test("the mobile Area picker is shared by the list and map, with category preser
   const categories = params().getAll("category");
   await expect(area).toBeInViewport();
   await area.click();
-  await expect(picker).toHaveCount(1);
-  await picker.getByText("איסוף עצמי בלבד", { exact: true }).click();
-  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
-  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
   await expect(picker).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.getByTestId("producers-promoted-chip-pickup_points").click();
   await expect.poll(() => params().get("pickup_points")).toBe("1");
   await advanced.click();
   const filter = page.locator("#filter-sheet-panel").filter({ visible: true });
@@ -1173,10 +1174,10 @@ test("the mobile Area picker is shared by the list and map, with category preser
   await expect(page.getByTestId("map-service-row").getByText("כל הקטגוריות", { exact: true })).toBeVisible();
   await expect(area).toBeInViewport();
   await area.click();
-  await expect(picker).toHaveCount(1);
-  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
-  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
   await expect(picker).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await advanced.click();
   await expect(filter).toBeVisible();
   await expect(filter.locator("input#map-city-search-mobile, [data-testid='chip-pickup_points']")).toHaveCount(0);

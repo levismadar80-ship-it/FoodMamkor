@@ -137,6 +137,10 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "description": "Only businesses with a kashrut certificate on file.",
                 },
+                "free_delivery": {
+                    "type": "boolean",
+                    "description": "Only businesses that say a delivery can be free: always, or from an order total they state (given in the business's delivery terms). With city, for that city.",
+                },
                 "open_saturday": {
                     "type": "boolean",
                     "description": "Only businesses open on Saturday (Shabbat): their opening hours or order hours include Saturday. Businesses that gave no hours are left out.",
