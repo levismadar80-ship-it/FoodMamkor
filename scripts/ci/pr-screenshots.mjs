@@ -210,7 +210,9 @@ async function loginOnce(context, account) {
 const CHANGES_COOKIE_BANNER = /cookie-?(banner|consent|settings)/i.test(process.env.CHANGED_FILES || "");
 
 async function openPage(browser, contextOptions, account) {
-  const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
+  // Reduced motion: a still of a card halfway through its fade, or an arrow
+  // halfway through its turn, reads as a broken screen (22/12, train 22).
+  const context = await browser.newContext({ locale: "he-IL", reducedMotion: "reduce", ...contextOptions });
   // The consent banner covered cards and prices on every public shot (22/12).
   // It has its own specs; here it hides the change under review, unless the
   // banner IS the change.
