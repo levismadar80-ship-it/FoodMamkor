@@ -51,6 +51,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Basket: () => null,
   MapTrifold: (p) => <span {...p} />,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  ShoppingBagOpen: () => null,
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CookingPot: () => null,
