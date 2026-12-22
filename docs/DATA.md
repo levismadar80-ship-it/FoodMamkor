@@ -2216,6 +2216,12 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                so a producer in two selected categories appears once; X-Total-Count stays consistent.
                                                15/12: with ?q=, rows that came from the meaning or Haiku fallback (no word matched)
                                                carry the response header X-Search-Related: 1 (SearchResult.related); the page says «no match» first.
+                                               MEH-4074: ?free_delivery=true → a delivery can cost nothing: a fee of 0, or free from an
+                                               order total the business states. With delivery_city / delivery_cities / near_city the
+                                               terms must hold for that city (its own row first, then the business's). AND with the rest;
+                                               only `true` filters. Code: services/listing_extra_filters.py free_delivery_condition.
+                                               Not read: a parcel's own free total (shipping_free_above_agorot). A total stated with no
+                                               fee under it counts; a day with no city may be another city's row than the free terms.
                                                MEH-4239: ?facets=true adds X-Facet-Counts, compact JSON: for each filter option, the
                                                total the same list returns with that option on too (keys: a boolean param's name, or
                                                kosher_level:mehadrin / kashrut_dairy:<kind> / cuisine:<code>). Counted by the list's own

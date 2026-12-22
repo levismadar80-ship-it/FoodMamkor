@@ -85,6 +85,7 @@ class SearchFilters:
     delivery_day: str | None = None
     delivery_days: list[str] | None = None
     has_delivery: bool | None = None
+    free_delivery: bool | None = None  # MEH-4074: «משלוח חינם», also from a total
     pickup_points: bool | None = None
     on_site: bool | None = None
     open_for_orders_now: bool | None = None
@@ -208,6 +209,80 @@ def search_result(
 # A cuisine is added to the ones already on (OR), the way the list reads it.
 FACET_FLAGS = (
     "has_delivery",
+    "pickup_points",
+    "on_site",
+    "site_orders",
+    "open_for_orders_now",
+    "open_saturday",
+    "verified",
+    "kosher",
+    "no_kashrut_certificate",
+    "grass_fed",
+    "gluten_free",
+    "vegan",
+    "vegetarian",
+    "vegan_all",
+    "vegetarian_all",
+    "lactose_free",
+    "no_added_sugar",
+    "low_carb",
+    "in_season",
+    *OFFER_KEYS,
+)
+
+
+def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
+    """Each option's key and what turning it on changes in the filters."""
+    changes: dict[str, dict[str, Any]] = {key: {key: True} for key in FACET_FLAGS}
+    changes["kosher_level:mehadrin"] = {"kosher_level": "mehadrin"}
+    for kind in ("dairy", "meat", "parve"):
+        changes[f"kashrut_dairy:{kind}"] = {"kashrut_dairy": kind}
+    on = list(filters.cuisine or [])
+    for code in CUISINE_STYLES:
+        changes[f"cuisine:{code}"] = {"cuisine": [*on, code]}
+    return changes
+
+
+def facet_counts(
+    db: Session, filters: SearchFilters, found: SearchResult
+) -> dict[str, int] | None:
+    """How many businesses the list would show with each option turned on, on
+    top of the filters already on (MEH-4239; Baymard 467: the number is the
+    number of results the customer will get).
+
+    Counted by the list's own query, so a number cannot disagree with the list
+    it leads to. None when `found` is not the keyword result of these filters
+    (the meaning-based and AI fallbacks). With a text search, an option that
+    counts 0 is left out: the list would then try those fallbacks itself and
+    may find something, so 0 is not known (reviewer, 22/12). Fail-open: an
+    error leaves the list without numbers.
+    """
+
+    def count(**change: Any) -> int:
+        asked = replace(filters, search_q=text, limit=0, offset=0, **change)
+        return build_producers_query(db, log_search=False, **asked.as_kwargs())[1]
+
+    text = found.corrected_query or filters.search_q
+    try:
+        if count() != found.total:
+            return None
+        counts = {
+            key: count(**change) for key, change in _facet_changes(filters).items()
+        }
+    except Exception:  # noqa: BLE001 — fail-open: the list stands without numbers
+        db.rollback()
+        logger.warning("[FACETS] count failed", exc_info=True)
+        return None
+    if (text or "").strip():
+        return {key: number for key, number in counts.items() if number}
+    return counts
+
+
+# MEH-4239: the filters a count is shown for, by GET /producers parameter.
+# A cuisine is added to the ones already on (OR), the way the list reads it.
+FACET_FLAGS = (
+    "has_delivery",
+    "free_delivery",
     "pickup_points",
     "on_site",
     "site_orders",
