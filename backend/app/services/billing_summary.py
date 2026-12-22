@@ -90,8 +90,10 @@ class Month:
         return datetime(self.year, self.month, 1, tzinfo=ISRAEL_TZ)
 
     def price_list(self) -> PriceList:
-        """The list a whole-month rule (threshold, subscription fee) is judged
-        by: the one in force on the 1st. A change mid-month waits a month."""
+        """The list the threshold is judged by: the one in force on the 1st. A
+        change mid-month waits a month. The subscription fee in summarize() is
+        an estimate by the same list; what a subscriber owes is by the day its
+        paid period begins (services/billing_statement.py)."""
         return pricing.price_list_on(self.start().date())
 
     def label(self) -> str:

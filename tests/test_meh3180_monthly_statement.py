@@ -269,7 +269,39 @@ def test_one_plan_may_begin_the_day_another_ends():
     assert s.subscription_fee_agorot == 49000
 
 
+@pytest.mark.parametrize("yearly_first", [True, False])
+def test_a_yearly_plan_cancelled_on_its_first_day_overlaps_nothing(yearly_first):
+    day = date(2027, 3, 10)
+    subs = [Subscription("yearly", day, ends_before=day), Subscription("monthly", day)]
+    account = plain_account(subscriptions=subs if yearly_first else subs[::-1])
+    s = monthly_statement(MAR, [], account)
+    # The yearly fee was paid that day; cancel_yearly() refunds all of it.
+    assert s.subscription_fee_agorot == 49000 + 4900
+    assert cancel_yearly(day, day, 49000) == (day, 49000)
+
+
+def test_an_old_month_is_recalculated_with_the_count_it_had_then():
+    rows = [paid(il(2027, 3, 5), 1000)]
+    first = monthly_statement(MAR, rows, plain_account(joiner_months_used=11))
+    assert first.uses_joiner_month and first.commission_agorot == 2000
+    # The next month starts from 12, and pays the full rate.
+    april = [paid(il(2027, 4, 5), 1000)]
+    account = plain_account(joiner_months_used=12)
+    assert monthly_statement(Month(2027, 4), april, account).commission_agorot == 5000
+
+
 # ---------- cancelling ----------
+
+
+def test_a_monthly_plan_cancelled_before_it_starts_is_never_charged():
+    start = date(2027, 3, 10)
+    end = monthly_end_after_cancel(start, date(2027, 3, 9))
+    assert end == start
+    sub = Subscription("monthly", start, ends_before=end)
+    s = monthly_statement(MAR, [], plain_account(subscriptions=[sub]))
+    assert s.total_agorot == 0
+    # On the first day the month has been paid for, so it runs to its end.
+    assert monthly_end_after_cancel(start, start) == date(2027, 4, 10)
 
 
 @pytest.mark.parametrize(
