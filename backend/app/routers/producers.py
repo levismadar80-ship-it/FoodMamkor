@@ -1,3 +1,5 @@
+import json
+
 from typing import Any, Literal
 from uuid import UUID
 
@@ -68,6 +70,7 @@ from app.services.producer_listing import (
     is_business_row,
 )
 from app.services.search_service import (  # MEH-4366
+    facet_counts,
     SearchFilters,
     search_result as search_businesses,  # MEH-4562: carries the correction
 )
@@ -288,6 +291,10 @@ def list_producers(
     # MEH-4562: «לחפש בכל זאת» — the query exactly as typed, with no spelling
     # correction (MEH-4562; unlike GET /search it does not skip the layout re-read).
     as_typed: bool = Query(False),
+    # MEH-4239: also count, for each filter option, how many businesses the list
+    # would show with it on. JSON in the X-Facet-Counts header, next to
+    # X-Total-Count, so the same parameters are read once, by one route.
+    facets: bool = Query(False),
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
     db: Session = Depends(get_db),
 ) -> list[ProducerListOut] | list[Producer]:
@@ -310,7 +317,7 @@ def list_producers(
     # MEH-4366: every business search goes through search_service.
     found = search_businesses(
         db,
-        SearchFilters(
+        filters := SearchFilters(
             lat=lat,
             lng=lng,
             radius_km=radius_km,
@@ -376,6 +383,12 @@ def list_producers(
             response.headers["X-Corrected-Query"] = quote(
                 found.corrected_query, safe=""
             )
+        if facets:
+            counts = facet_counts(db, filters, found)
+            if counts is not None:
+                response.headers["X-Facet-Counts"] = json.dumps(
+                    counts, separators=(",", ":")
+                )
         # MEH-1833: public catalog listing — safe to cache at the edge. Set on
         # the same guarded branch as X-Total-Count because `response` is an
         # optional injected param here (defaults to None in direct-call tests).

@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import logging
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime
 from collections.abc import Sequence
 from typing import Any
@@ -48,9 +48,11 @@ from uuid import UUID
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
+from app.cuisine_styles import CUISINE_STYLES
 from app.models import Producer
 from app.services import llm_query_fallback, semantic_search
 from app.services.natural_search import search_condition
+from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import build_producers_query, is_business
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
 
@@ -193,6 +195,66 @@ def search_result(
         logger.warning("[LLM-SEARCH] fallback failed", exc_info=True)
         found = None
     return SearchResult(*found) if found else SearchResult(rows, total)
+
+
+# MEH-4239: the filters a count is shown for, by GET /producers parameter.
+# A cuisine is added to the ones already on (OR), the way the list reads it.
+FACET_FLAGS = (
+    "has_delivery",
+    "pickup_points",
+    "on_site",
+    "site_orders",
+    "open_for_orders_now",
+    "open_saturday",
+    "verified",
+    "kosher",
+    "no_kashrut_certificate",
+    "grass_fed",
+    "gluten_free",
+    "vegan",
+    "vegetarian",
+    "vegan_all",
+    "vegetarian_all",
+    "lactose_free",
+    "no_added_sugar",
+    "low_carb",
+    "in_season",
+    *OFFER_KEYS,
+)
+
+
+def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
+    """Each option's key and what turning it on changes in the filters."""
+    changes: dict[str, dict[str, Any]] = {key: {key: True} for key in FACET_FLAGS}
+    changes["kosher_level:mehadrin"] = {"kosher_level": "mehadrin"}
+    for kind in ("dairy", "meat", "parve"):
+        changes[f"kashrut_dairy:{kind}"] = {"kashrut_dairy": kind}
+    on = list(filters.cuisine or [])
+    for code in CUISINE_STYLES:
+        changes[f"cuisine:{code}"] = {"cuisine": [*on, code]}
+    return changes
+
+
+def facet_counts(
+    db: Session, filters: SearchFilters, found: SearchResult
+) -> dict[str, int] | None:
+    """How many businesses the list would show with each option turned on, on
+    top of the filters already on (MEH-4239; Baymard 467: the number is the
+    number of results the customer will get).
+
+    Counted by the list's own query, so a number can never disagree with the
+    list it leads to. None when `found` is not the keyword result of these
+    filters (the meaning-based and AI fallbacks): no number beats a wrong one.
+    """
+
+    def count(**change: Any) -> int:
+        asked = replace(filters, search_q=text, limit=0, offset=0, **change)
+        return build_producers_query(db, log_search=False, **asked.as_kwargs())[1]
+
+    text = found.corrected_query or filters.search_q
+    if count() != found.total:
+        return None
+    return {key: count(**change) for key, change in _facet_changes(filters).items()}
 
 
 def _spelling_fallback(

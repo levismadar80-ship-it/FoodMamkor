@@ -1337,6 +1337,8 @@ def _finalize_results(
     round(). (This parameter was `geo_search` before MEH-1829 — renamed
     because the branch is about the row shape, not about geo mode.)
     """
+    if limit == 0:  # MEH-4239: a caller that asks only for the total
+        return []
     if with_distance:
         # A multi-entity query combined with joinedload on a collection
         # relationship (categories) can emit duplicate rows — the legacy
