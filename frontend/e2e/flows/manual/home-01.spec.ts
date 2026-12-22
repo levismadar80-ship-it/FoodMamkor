@@ -295,6 +295,13 @@ test.describe("manual › chat launcher on mobile (MEH-2499)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › floating back-to-top (MEH-1309)", () => {
+  // The discovery design made the desktop home about three 900px screens tall,
+  // so two screens down the footer is already in view, where the button steps
+  // aside on purpose (MEH-2417). A lower window keeps the two rules apart.
+  test.beforeEach(async ({ page }, info) => {
+    if (isDesktop(info)) await page.setViewportSize({ width: 1440, height: 640 });
+  });
+
   // MT:1309:1 — hidden on load, before any scroll.
   test("it is absent before the page is scrolled", async ({ page }) => {
     await consent(page);
@@ -312,6 +319,9 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
     await gotoHome(page);
     await expect(backToTop(page)).toHaveCount(0);
     const vh = await page.evaluate(() => window.innerHeight);
+    // The feed above lands first, or its growth is a layout shift mid-page.
+    await expect(cards(page).first()).toBeVisible(FIRST_PAINT);
+    await layoutSettled(page.getByTestId("home-minimap"));
     await page.evaluate((y) => window.scrollTo(0, y), vh * 2 + 40);
     await expect(backToTop(page)).toBeVisible(FIRST_PAINT);
     const b = await box(backToTop(page));
@@ -346,6 +356,9 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
     const banner = page.getByTestId("cookie-banner");
     await expect(banner).toBeVisible(FIRST_PAINT);
     const vh = await page.evaluate(() => window.innerHeight);
+    // The feed above lands first, or its growth is a layout shift mid-page.
+    await expect(cards(page).first()).toBeVisible(FIRST_PAINT);
+    await layoutSettled(page.getByTestId("home-minimap"));
     await page.evaluate((y) => window.scrollTo(0, y), vh * 2 + 40);
     await expect(backToTop(page)).toBeVisible(FIRST_PAINT);
     const btt = await box(backToTop(page));
@@ -376,6 +389,9 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
     await mockApi(page);
     await gotoHome(page);
     const vh = await page.evaluate(() => window.innerHeight);
+    // The feed above lands first, or its growth is a layout shift mid-page.
+    await expect(cards(page).first()).toBeVisible(FIRST_PAINT);
+    await layoutSettled(page.getByTestId("home-minimap"));
     await page.evaluate((y) => window.scrollTo(0, y), vh * 2 + 40);
     await expect(backToTop(page)).toBeVisible(FIRST_PAINT);
     await backToTop(page).click();
@@ -409,7 +425,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await gotoFixtureFeed(page, "/", PRODUCERS);
     const phone = (page.viewportSize()?.width ?? 1280) < 768;
     // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
-    const place = phone ? scope(page).getByTestId("home-entry-location") : scope(page).getByTestId("home-location-city");
+    const place = phone ? scope(page).getByTestId("home-entry-location") : scope(page).getByTestId("home-bar-location");
     await expect(place).toBeVisible(FIRST_PAINT);
     await expect(filtersButton(page)).toHaveCount(1);
     await expect(filtersButton(page)).toHaveAccessibleName(new RegExp(FILTERS_BTN));
@@ -420,7 +436,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
     if (!phone) {
       const row = scope(page).getByTestId("home-filter-row");
-      await expect(row.getByTestId("home-location-control")).toHaveCount(1);
+      await expect(row.getByTestId("home-bar-location")).toHaveCount(1);
       await expect(row.getByTestId("home-filters-button")).toHaveCount(1);
     }
   });
@@ -474,12 +490,10 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await filtersButton(page).click();
     const panel = sheetPanel(page);
     await expect(panel).toBeVisible(FIRST_PAINT);
-    // MEH-3080 (preview, ADR-046 row 3): delivery lives in the location
-    // control's panel, and on a phone pickup does too (the dialog's «איך
-    // מקבלים?»), so the generic «סינון» sheet no longer lists them.
-    const phone = (page.viewportSize()?.width ?? 1280) < 768;
-    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
-    const locationOwned = phone ? ["has_delivery", "pickup_points"] : ["has_delivery"];
+    // MEH-3080 (ADR-046 row 3): delivery and pickup live in the location
+    // dialog («איך מקבלים?») at every width, so the generic «סינון» sheet
+    // lists neither.
+    const locationOwned = ["has_delivery", "pickup_points"];
     for (const key of locationOwned) {
       await expect(panel.getByTestId(`chip-${key}`), `${key} belongs to the location control`).toHaveCount(0);
     }
@@ -554,9 +568,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
 
   // MT:T12:4 + MT:T12:5 — inactive vs active presentation of the pickup
   //   control. Asserted as the checked STATE plus a background-colour CHANGE,
-  //   not as literal hex. Since the preview train (ADR-046 row 3) the control
-  //   is the location dialog's «איך מקבלים?» choice on a phone and the
-  //   «סינון» sheet's switch on desktop, not a promoted chip.
+  //   not as literal hex. The control is the location dialog's «איך מקבלים?»
+  //   choice at every width (MEH-3080, 15/12), not a promoted chip.
   test("the pickup control toggles its checked state and its fill", async ({ page }) => {
     // Gate on the mount effect having run before touching a control: the
     // fixture feed cannot be on screen until `loadProducers` has been called,
@@ -564,16 +577,9 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // fill reads go through `settledBackgroundColor` (MEH-3468).
     await gotoFixtureFeed(page, "/", PRODUCERS);
     const phone = (page.viewportSize()?.width ?? 1280) < 768;
-    let control;
-    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
-    if (phone) {
-      await scope(page).getByTestId("home-entry-location").click();
-      control = page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })
-        .getByRole("radio", { name: he.home.location.fulfillment_pickup_only, exact: true });
-    } else {
-      await filtersButton(page).click();
-      control = sheetPanel(page).getByTestId("chip-pickup_points");
-    }
+    await scope(page).getByTestId(phone ? "home-entry-location" : "home-bar-location").click();
+    const control = page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })
+      .getByRole("radio", { name: he.home.location.fulfillment_pickup_only, exact: true });
     await expect(control).toHaveAttribute("aria-checked", "false", FIRST_PAINT);
     const inactiveFill = await settledBackgroundColor(control);
     await control.click();

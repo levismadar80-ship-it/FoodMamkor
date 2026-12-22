@@ -678,7 +678,7 @@ test.describe("Visual parity — MEH-991", () => {
     // in-page row is hidden by design, and the header's city button stays
     // invisible until the hero scrolls away.
     const phone = (page.viewportSize()?.width ?? 1280) < 768;
-    await expect(page.getByTestId(phone ? "home-entry-location" : "home-location-control")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId(phone ? "home-entry-location" : "home-bar-location")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.
@@ -692,7 +692,7 @@ test.describe("Visual parity — MEH-991", () => {
     // location dialog, so the guard reads the control's own visible title.
     await expectCopy(page, "home.hero.title");
     // eslint-disable-next-line playwright/no-conditional-in-test -- the viewport is the project's constant, not page state
-    if (!phone) await expectCopy(page, "home.location.delivery_panel_title");
+    if (!phone) await expectCopy(page, "home.location.choose_locality");
     // The hero photo reached the page through the cache (image-cache.ts).
     const images = imageRouteStats(page);
     expect(

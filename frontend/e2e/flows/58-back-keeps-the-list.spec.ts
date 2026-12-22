@@ -653,7 +653,8 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
   expect(await compact.count(), "the phone home must have the compact category rail").toBeGreaterThan(0);
   const card = cards.nth(4);
   await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  const search = page.getByTestId("header-search-mobile");
+  // Home's one search docks into the header row (Sapir 15/12).
+  const search = page.getByTestId("home-search-entry").filter({ visible: true });
   await expect(search).toBeVisible();
   await expect(compact).toHaveAttribute("data-shown", "true");
   const width = (await search.boundingBox())!.width;
@@ -676,7 +677,7 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
     window.addEventListener("popstate", () => {
       requestAnimationFrame(() => {
         const chrome = document.querySelector("[data-discovery-chrome-route]");
-        const search = chrome?.querySelector('[data-testid="header-search-mobile"]');
+        const search = [...document.querySelectorAll('[data-testid="home-search-entry"]')].find((el) => el.getClientRects().length > 0);
         document.documentElement.dataset.firstBackChrome = JSON.stringify({
           route: chrome?.getAttribute("data-discovery-chrome-route"),
           width: search?.getBoundingClientRect().width,
@@ -886,7 +887,7 @@ test("home Back works independently for each side of the second card row", async
     await expect(heading).toBeVisible();
     const name = await heading.innerText();
     await heading.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    const band = page.getByTestId("header-search-mobile").filter({ visible: true });
+    const band = page.getByTestId("home-search-entry").filter({ visible: true });
     await expect(band).toBeVisible();
     const width = (await band.boundingBox())!.width;
     const start = await card.boundingBox();

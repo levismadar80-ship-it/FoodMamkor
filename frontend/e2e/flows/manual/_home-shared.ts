@@ -160,8 +160,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `hero-search` · `hero-search-submit` · `hero-search-dropdown` ·
  *           `hero-search-history` (inside `header-search-sheet` since
- *           MEH-3080) · `home-location-control` · `home-location-near-me` ·
- *           `home-location-city` (the hero chips moved there, MEH-3080 11/12) ·
+ *           MEH-3080) · `home-bar-location` (the one city chip, 15/12) ·
  *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
@@ -587,7 +586,7 @@ export async function gotoHome(page: Page, path = "/"): Promise<void> {
   await page.goto(path);
   // Count gates first (they RETRY; the strict checks the tests run would throw
   // instead of waiting if a stray copy ever landed INSIDE the landmark).
-  await expect(scope(page).getByTestId("home-location-control")).toHaveCount(1, FIRST_PAINT);
+  await expect(scope(page).getByTestId("home-bar-location")).toHaveCount(1, FIRST_PAINT);
   await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1, FIRST_PAINT);
 }
 
@@ -831,7 +830,7 @@ export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-se
 /** Tap the header's search control for this viewport and wait for the focused field. */
 export async function openSearch(page: Page): Promise<void> {
   const trigger = page
-    .locator('[data-testid="home-search-entry"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
+    .locator('[data-testid="home-search-entry"], [data-testid="home-search-entry-desktop"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true });
   // A tap that lands before the header hydrates has no handler yet, so the
   // sheet never opens (WebKit core, staging 3b6468c, 18/12). Tap again until
@@ -848,38 +847,25 @@ export async function openSearch(page: Page): Promise<void> {
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
 /**
- * MEH-3080 (preview, ADR-046 row 3): pickup left the promoted chip row. On a
- * phone it is the «איך מקבלים?» choice of the location dialog the hero's place
- * row opens; on desktop it is the pickup switch of the «סינון» sheet. Both end
- * closed, and both write the same `pickup_points` axis (use-home-page.js
- * handleFulfillmentChange / handleToggleChip).
+ * MEH-3080 (15/12): pickup is the «איך מקבלים?» choice of the one location
+ * dialog, at every width. The hero's place row opens it on a phone, the bar's
+ * city chip on desktop. Ends closed; writes the `pickup_points` axis
+ * (use-home-page.js handleFulfillmentChange).
  */
 export async function setPickupOnly(page: Page, on: boolean): Promise<void> {
   const phone = (page.viewportSize()?.width ?? 1280) < 768;
-  if (phone) {
-    await scope(page).getByTestId("home-entry-location").click();
-    const choice = page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt });
-    await expect(choice).toBeVisible(FIRST_PAINT);
-    const name = on ? he.home.location.fulfillment_pickup_only : he.home.location.fulfillment_all;
-    await choice.getByRole("radio", { name, exact: true }).click();
-    await expect(choice.getByRole("radio", { name, exact: true })).toHaveAttribute("aria-checked", "true");
-    await page.keyboard.press("Escape");
-    await expect(choice).toBeHidden();
-    return;
-  }
-  await filtersButton(page).click();
-  const pickup = sheetPanel(page).getByTestId("chip-pickup_points");
-  await expect(pickup).toBeVisible(FIRST_PAINT);
-  if ((await pickup.getAttribute("aria-checked")) !== String(on)) await pickup.click();
-  await expect(pickup).toHaveAttribute("aria-checked", String(on));
+  await scope(page).getByTestId(phone ? "home-entry-location" : "home-bar-location").click();
+  const choice = page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt });
+  await expect(choice).toBeVisible(FIRST_PAINT);
+  const name = on ? he.home.location.fulfillment_pickup_only : he.home.location.fulfillment_all;
+  await choice.getByRole("radio", { name, exact: true }).click();
+  await expect(choice.getByRole("radio", { name, exact: true })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
-  await expect(sheetPanel(page)).toBeHidden();
+  await expect(choice).toBeHidden();
 }
 /** Whether the page holds the pickup filter: its URL mirrors the axes (use-home-page.js, replaceState). */
 export const pickupInUrl = (page: Page) => new URL(page.url()).searchParams.has("pickup_points");
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
-// MEH-3080 (11/12): near-me lives in the one location control above the list.
-const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
 
 export type Box = { x: number; y: number; width: number; height: number };
 export async function box(l: Locator): Promise<Box> {

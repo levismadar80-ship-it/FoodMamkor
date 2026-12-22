@@ -20,7 +20,7 @@ import Pressable from "@/components/ui/Pressable";
  * At 200% text (MEH-2522) rem widths double: the city part is capped in vw
  * and the filter keeps a 44px box in px, so the bar fits 375px.
  */
-export const COMPACT_SEARCH_CLASS =
+const COMPACT_SEARCH_CLASS =
   "min-w-0 items-center justify-between gap-2 min-h-11 rounded-full " +
   "ps-4 pe-3 focus-ring text-text";
 

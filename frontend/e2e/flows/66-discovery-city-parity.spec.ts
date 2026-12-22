@@ -18,6 +18,12 @@ import { hydrated } from "./_hydrated";
  */
 
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
+/** Pages with no «סינון» to open: /experiences filters by city only, and the
+ *  desktop bar of /group-buys holds its one filter (the status chips) itself. */
+const NO_SHEET: Record<"phone" | "desktop", readonly string[]> = {
+  phone: ["/experiences"],
+  desktop: ["/experiences", "/group-buys"],
+};
 const isDesktop = (info: TestInfo) => info.project.name === "desktop";
 
 /** The one city control each width shows (DiscoveryEntryRow on desktop; on the phone the header button, or the hero row on the home page). */
@@ -89,6 +95,11 @@ test.describe("discovery pages: one city control, one dialog, at every width", (
     test(`${route}: the «סינון» sheet has no city field of its own`, async ({ page }, info) => {
       await page.goto(route);
       await expect(cityControl(page, info)).toHaveCount(1, { timeout: 20_000 });
+      if (NO_SHEET[isDesktop(info) ? "desktop" : "phone"].includes(route)) {
+        await expect(page.getByRole("button", { name: /^סינון/ }).locator("visible=true"), "no «סינון» button: read this page's sheet here once it has one").toHaveCount(0);
+        await expect(page.locator("main").getByRole("combobox").locator("visible=true"), "a city or search field on the page itself").toHaveCount(0);
+        return;
+      }
       const trigger = isDesktop(info)
         ? page.getByRole("button", { name: /^סינון/ }).locator("visible=true").first()
         : page.getByTestId("header-discovery-filters").locator("visible=true");
@@ -96,7 +107,9 @@ test.describe("discovery pages: one city control, one dialog, at every width", (
       await trigger.click();
       const panel = page.locator("#filter-sheet-panel");
       await expect(panel).toBeVisible();
-      await expect(panel.getByRole("combobox"), "a city or search field inside «סינון»").toHaveCount(0);
+      // Inputs only: the phone's sheet opens with the sort, a native <select>,
+      // whose implicit role is combobox too.
+      await expect(panel.locator('input[role="combobox"], input[type="search"], input[type="text"]'), "a city or search field inside «סינון»").toHaveCount(0);
       await expect(panel.getByText(/חיפוש לפי עיר/), "a city section inside «סינון»").toHaveCount(0);
     });
   }

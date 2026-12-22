@@ -53,20 +53,13 @@ async function readSamples(page) {
 // visible row; nothing here asserts how many hidden copies exist.
 const liveHub = (page: Page) => page.locator(HUB).filter({ visible: true });
 // MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city button
-// shows the city and «סינון» has no city field; desktop: the page's city row.
+// shows the city; desktop: the page's city row. «סינון» is not opened here: a
+// town whose events offer no choice has no «סינון» button (EventsClient
+// showChipRow), so its sheet is checked on the whole list, below.
 async function expectCity(page: Page, value: string) {
   const mobile = await page.evaluate(() => matchMedia("(max-width: 767px)").matches);
   if (mobile) {
     await expect(page.getByTestId("header-discovery-location").filter({ visible: true })).toContainText(value);
-    const triggers = page.getByTestId("header-discovery-filters").filter({ visible: true });
-    await expect(triggers).toHaveCount(1);
-    await triggers.click();
-    const sheet = page.locator("#filter-sheet-panel");
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
-    await sheet.press("Escape");
-    await expect(sheet).toHaveCount(0);
-    await expect(triggers).toBeFocused();
   } else {
     await expect(page.getByTestId("events-bar-location").filter({ visible: true })).toContainText(value);
   }
@@ -232,11 +225,25 @@ test("mobile event and experience routes share one city filter and keep the view
   }
 });
 
+test("the phone's «סינון» on /events has no city field of its own", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHub(page, "/events");
+  const trigger = page.getByTestId("header-discovery-filters").filter({ visible: true });
+  await expect(trigger).toHaveCount(1);
+  await trigger.click();
+  const sheet = page.locator("#filter-sheet-panel");
+  await expect(sheet.getByTestId("events-sheet-refinements")).toBeVisible();
+  await expect(sheet.getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
+  await sheet.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
 // Contract across public discovery pages. Keep this set in step when a new
 // public listing gains filters. Rescue is gated, so its on/off cases are
 // exercised separately from this unconditional navigation set.
-// Home shows its own hero search at the top; the header bar (and its filter
-// button) takes over once the list is reached, so home scrolls to its cards first.
+// Home has one bar (Sapir 15/12): it opens under the title and docks into the
+// header row once the list is reached, so its filter button is the hero's own.
 const reachResults: Record<string, (page: Page) => Promise<void>> = {
   "/": async (page) => {
     await page.getByTestId("home-producers-grid").getByTestId("producer-card").nth(4)
@@ -248,7 +255,7 @@ for (const route of ["/", "/producers", "/map", "/group-buys"]) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route);
     await (reachResults[route] ?? (async () => {}))(page);
-    const trigger = page.getByTestId("header-discovery-filters").filter({ visible: true });
+    const trigger = page.getByTestId(route === "/" ? "home-hero-filter-button" : "header-discovery-filters").filter({ visible: true });
     await expect(trigger).toHaveCount(1);
     const panelId = await trigger.getAttribute("aria-controls");
     expect(panelId).not.toBeNull();

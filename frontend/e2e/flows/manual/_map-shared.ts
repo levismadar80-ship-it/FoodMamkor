@@ -165,7 +165,6 @@ export const MF = he.map.filter;
 // the bottom sheet's `he.map.bottom_sheet.near_me_empty` line. Only `NM.aria`
 // is read here — a check against `NM.empty` would pass on any page.
 export const NM = he.map.near_me_pill;
-export const CP = he.map.city_picker;
 export const CARD_EMPTY = he.map.card_list.empty;
 export const SHEET = he.filters.sheet;
 export const FILTERS_BTN = he.filters.button;
@@ -475,7 +474,6 @@ export async function expectServiceOn(shell: Locator, info: TestInfo, key: "pick
   await expect(serviceChip(shell, key)).toHaveCount(on ? 0 : 1);
 }
 export const locationModal = (page: Page) => page.getByRole("dialog", { name: LOC.title });
-export const cityPicker = (page: Page) => page.getByRole("dialog", { name: CP.heading });
 export const citySearchInput = (page: Page, _info?: TestInfo) => page.locator("#location-modal-city");
 export const citySearchList = (page: Page, _info?: TestInfo) => page.locator("#location-modal-city-listbox");
 export const zoomIn = (shell: Locator) => shell.locator(".leaflet-control-zoom-in");

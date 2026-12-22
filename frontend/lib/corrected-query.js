@@ -29,7 +29,7 @@ export function readCorrectedQuery(headers) {
  * True when GET /producers found nothing for the words and the rows are a
  * guess by meaning (X-Search-Related: 1, 15/12). The page then says «לא מצאנו»
  * before it shows them, instead of «תוצאות» over unrelated businesses.
- * @param {Record<string, import("axios").AxiosHeaderValue> | import("axios").AxiosResponseHeaders | undefined} headers
+ * @param {{ [name: string]: unknown } | undefined} headers
  * @returns {boolean}
  */
 export function readSearchRelated(headers) {

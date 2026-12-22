@@ -240,18 +240,14 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 · task 11)", () => {
-  // MEH-3080 (preview, ADR-046 row 3): on desktop the location control above
-  // the list opens the delivery panel of the filter sheet; on a phone the
-  // hero's place row opens the location dialog. Both hold «קרוב אליי» and
-  // the city field. (The hero's and header's filter icons open the general
-  // filters, which hold no location.)
+  // MEH-3080 (15/12): one location dialog at every width. The hero's place row
+  // opens it on a phone, the bar's city chip on desktop; both hold «קרוב אליי»
+  // and the city field.
   const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
-  const nearMe = (page: Page) =>
-    page.getByTestId(phone(page) ? "location-modal-near-me" : "home-delivery-near-me");
-  const openDeliveryPanel = (page: Page) =>
-    scope(page).getByTestId(phone(page) ? "home-entry-location" : "home-location-city").click();
-  const locationPanel = (page: Page) =>
-    phone(page) ? page.getByRole("dialog", { name: LOC_MODAL.title }) : page.locator("#filter-sheet-panel");
+  const nearMe = (page: Page) => page.getByTestId("location-modal-near-me");
+  const openLocationDialog = (page: Page) =>
+    scope(page).getByTestId(phone(page) ? "home-entry-location" : "home-bar-location").click();
+  const locationPanel = (page: Page) => page.getByRole("dialog", { name: LOC_MODAL.title });
 
   // MT:1269:1 + MT:T11:1 — the button is in the one location control above
   //   the list (MEH-3080 11/12; it was in the hero chips row), with a glyph,
@@ -259,7 +255,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
   test("the near-me button is in the location control and no location chip exists yet", async ({ page }) => {
     await gotoWithFeed(page);
     await expect(nearMe(page)).toHaveCount(0);
-    await openDeliveryPanel(page);
+    await openLocationDialog(page);
     await expect(nearMe(page)).toBeVisible(FIRST_PAINT);
     await expect(nearMe(page)).toHaveText(LOCATION.near_me);
     await expect(nearMe(page).locator("svg")).toHaveCount(1);
@@ -278,7 +274,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await grantGps(context);
     const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    await openDeliveryPanel(page);
+    await openLocationDialog(page);
     await nearMe(page).click();
     const chip = scope(page).getByTestId("location-filter-chip");
     await expect(chip).toBeVisible(FIRST_PAINT);
@@ -296,7 +292,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await grantGps(context);
     await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    await openDeliveryPanel(page);
+    await openLocationDialog(page);
     await nearMe(page).click();
     await expect(cards(page)).toHaveCount(2, FIRST_PAINT);
     await scope(page).getByTestId("location-filter-chip").click();
@@ -309,19 +305,12 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
       await installGeo(page, code);
       await gotoWithFeed(page);
       await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-      await openDeliveryPanel(page);
+      await openLocationDialog(page);
       await nearMe(page).click();
       const dialog = locationPanel(page);
       await expect(dialog.getByText(message, { exact: true })).toBeVisible(FIRST_PAINT);
-      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
-      if (phone(page)) {
-        // The dialog moves focus to its city field so a city can be typed at once.
-        await expect(dialog.getByRole("combobox")).toBeFocused();
-      } else {
-        await expect(dialog.getByRole("alert")).toBeFocused();
-        // The sheet keeps the error itself: no second (city) dialog opens over it.
-        await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toHaveCount(0);
-      }
+      // The dialog moves focus to its city field so a city can be typed at once.
+      await expect(dialog.getByRole("combobox")).toBeFocused();
       await expect(dialog.getByRole("combobox")).toBeEnabled();
       await expect(cards(page)).toHaveCount(PAGE_SIZE);
       await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
@@ -334,16 +323,20 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
   test("an empty near-me result retries once at 30 km, then falls back to the full list with a notice", async ({ page, context }) => {
     await installGeo(page);
     await grantGps(context);
-    const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [] : PRODUCERS));
+    // Only the radius searches come back empty: the fallback asks for everyone,
+    // nearest first (sort=distance with lat/lng and no radius, Sapir 13/12).
+    const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("radius_km") ? [] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    await openDeliveryPanel(page);
+    await openLocationDialog(page);
     await nearMe(page).click();
     await expect(scope(page).getByTestId("geo-empty-notice")).toBeVisible(FIRST_PAINT);
     await expect(scope(page).getByTestId("geo-empty-notice")).toHaveText(PROD.geo_empty);
     await expect(scope(page).getByTestId("location-filter-chip"), "the location chip is dropped").toHaveCount(0);
     await expect(cards(page), "the grid is never left empty").toHaveCount(PAGE_SIZE);
-    const radii = seen.producers.filter((u) => u.searchParams.has("lat")).map((u) => u.searchParams.get("radius_km"));
+    const radii = seen.producers.filter((u) => u.searchParams.has("radius_km")).map((u) => u.searchParams.get("radius_km"));
     expect(radii, "exactly one widening retry, 15 → 30 (use-home-page.js:66-67)").toEqual(["15", "30"]);
+    const fallback = seen.producers.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km"));
+    expect(fallback.map((u) => u.searchParams.get("sort")), "the fallback lists everyone, nearest first").toEqual(["distance"]);
   });
 
   test("a stored coordinate neither filters on load nor replaces a fresh explicit fix", async ({ page, context }) => {
@@ -354,7 +347,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     expect(await geoCalls(page)).toBe(0);
     expect(seen.producers.some((u) => u.searchParams.has("lat"))).toBe(false);
-    await openDeliveryPanel(page);
+    await openLocationDialog(page);
     await nearMe(page).click();
     await expect(cards(page)).toHaveCount(2);
     expect(await geoCalls(page)).toBe(1);
@@ -366,7 +359,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
   test("choosing a city from the modal raises the city chip, and its ✕ clears it", async ({ page }) => {
     await installGeo(page, 1); // denial is the documented route into the modal
     await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("delivery_city") ? [P1] : PRODUCERS));
-    await openDeliveryPanel(page);
+    await openLocationDialog(page);
     await nearMe(page).click();
     const modal = locationPanel(page);
     await expect(modal).toBeVisible(FIRST_PAINT);
@@ -376,10 +369,9 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(modal).toHaveCount(0);
     const chip = scope(page).getByTestId("location-filter-chip");
     await expect(chip).toBeVisible(FIRST_PAINT);
-    // The phone modal keeps its default «משלוח או איסוף», so a town reads as
-    // the area («עסקים באזור …»); the desktop delivery panel is delivery-scoped.
-    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
-    const label = phone(page) ? PROD.city_chip_nearby : PROD.city_chip;
+    // The dialog keeps its default «משלוח או איסוף» at every width, so a town
+    // reads as the area («עסקים באזור …»).
+    const label = PROD.city_chip_nearby;
     await expect(chip).toContainText(label.replace("{city}", CITY));
     await chip.click();
     await expect(chip).toHaveCount(0);
@@ -402,7 +394,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
       });
     });
     await gotoWithFeed(page);
-    await openDeliveryPanel(page);
+    await openLocationDialog(page);
     await nearMe(page).click();
     const busy = nearMe(page);
     await expect(busy).toHaveText(LOC_MODAL.geo_loading);
@@ -698,14 +690,16 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
       const bar = page.getByRole("banner");
       const tools = page.getByTestId("home-hero-filter-button");
-      const stickyTools = page.getByTestId("header-discovery-filters");
       const tiles = scope(page).getByTestId("home-category-grid");
       await expect(tiles).toBeVisible(FIRST_PAINT);
       await expect(scope(page).getByTestId("home-category-row")).toBeHidden();
       await expect(bar).toHaveCSS("position", "sticky");
       await expect(scope(page).getByTestId("home-filter-row")).toBeHidden();
       await expect(tools).toBeVisible();
-      await expect(stickyTools).toBeHidden();
+      // One bar (Sapir 15/12): the hero's search, city and filter dock into the
+      // header row on scroll, so home has no second set in the header.
+      await expect(page.getByTestId("header-discovery-filters")).toHaveCount(0);
+      await expect(page.getByTestId("header-search-mobile")).toHaveCount(0);
       const search = page.getByTestId("home-search-entry");
       const [field, filter] = await Promise.all([search.boundingBox(), tools.boundingBox()]);
       expect(Math.abs(field!.y + field!.height / 2 - filter!.y - filter!.height / 2)).toBeLessThan(2);
@@ -718,8 +712,8 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(map).toBeVisible(FIRST_PAINT);
       await expect(map).toHaveAttribute("href", /\/map(?:\?|$)/);
       await cards(page).last().scrollIntoViewIfNeeded();
-      await expect(stickyTools).toBeVisible();
-      await expect(page.getByTestId("header-search-mobile")).toBeVisible();
+      await expect(tools).toBeInViewport();
+      await expect(search).toBeInViewport();
       await expect(scope(page).getByTestId("home-category-row")).toBeVisible();
       const compact = scope(page).getByTestId("home-category-row");
       await expect(scope(page).getByTestId("home-category-sticky")).toHaveCSS("position", "sticky");
@@ -727,16 +721,16 @@ test.describe("manual › search and discovery controls remain reachable on phon
       const barBox = (await bar.boundingBox())!;
       const categoryBox = (await compact.boundingBox())!;
       expect(categoryBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
-      // 03854beab (final preview design): the sticky filter icon opens the
+      // 03854beab (final preview design): the docked filter icon opens the
       // advanced «סינון» sheet, which holds no town or fulfilment; those live
       // behind the sticky place button, as in the hero entry row.
-      await stickyTools.click();
+      await tools.click();
       const sheet = page.getByRole("dialog", { name: "סינון" });
       await expect(sheet).toBeVisible();
       await expect(sheet.getByRole("region", { name: "עיר ומשלוח" })).toHaveCount(0);
       await expect(sheet.getByTestId("chip-pickup_points")).toHaveCount(0);
       await page.keyboard.press("Escape");
-      await expect(stickyTools).toBeFocused();
+      await expect(tools).toBeFocused();
       const place = page.getByTestId("home-entry-location");
       await expect(place).toBeVisible();
       await expect(place).toBeInViewport();
