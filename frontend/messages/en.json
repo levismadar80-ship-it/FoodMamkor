@@ -256,7 +256,7 @@
           "item_license": "Producer license, if you have one. Without it the page goes live without the \"verified\" badge, and you can add it later",
           "duration": "The whole process takes about 3 minutes",
           "after_title": "What happens next",
-          "after_body": "After signing up you complete your page in the dashboard and send it for review. Every business is checked before it goes live, and your business goes live within 3 business days of sending it.",
+          "after_body": "After signing up you complete your page in the dashboard and send it for review. We approve every business before it goes live, and your business goes live within 3 business days of sending it.",
           "after_link": "How the acceptance process works",
           "join_link": "What a page looks like, what you get, and FAQ",
           "cta": "Start",
@@ -440,15 +440,15 @@
           "next": "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
           "cta": "To my dashboard",
           "heading": "We've got your details",
-          "signature": "Warmly, Sapir and Topaz",
-          "tier_trust": "Every business on Mehamakor is checked before it goes live: identity and story. A 'Verified' badge is added when an official licensing or exemption document is submitted and we review it.",
+          "signature": "Warmly, Sapir",
+          "tier_trust": "Every business on Mehamakor is approved before it goes live. A 'Verified' badge is added when an official licensing or exemption document is submitted and we review it.",
           "whatsapp_warning": "Didn't get a WhatsApp message? The phone number may be incorrect, or you can continue and complete the profile directly from the dashboard.",
           "next_heading": "What's next?",
           "next_step1": "Personal review",
           "next_step2": "WhatsApp message",
           "next_step3": "Your page goes live",
           "dashboard_cta": "Go to my dashboard →",
-          "share_msg": "Hi, I just joined Mehamakor — local food businesses across Israel, all in one place. Come join: https://mehamakor.co.il/register/producer",
+          "share_msg": "Hi, my business is now on Mehamakor, a site where you find food from local businesses and buy directly from them. Want to join too? https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
           "inbox_title": "Check your inbox",
           "inbox_body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
@@ -821,7 +821,7 @@
       }
     },
     "trust": {
-      "lead": "No middleman in between · pickup or delivery, straight from the business"
+      "lead": "Buy directly from the business · pickup or delivery"
     },
     "featured": {
       "eyebrow": "Get to know",
@@ -893,7 +893,7 @@
     },
     "cta": {
       "heading": "Have a business? Join us",
-      "body_l1": "Mehamakor is the home of local food businesses in Israel.",
+      "body_l1": "On Mehamakor you find food from local businesses and buy directly from them. Each business is personally chosen.",
       "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
       "body_l3": "We'd love to meet."
     },
@@ -981,12 +981,12 @@
       "og_description": "12 questions, one minute, no signup. A score, and what's missing for customers to order from you."
     },
     "home": {
-      "description": "Mehamakor is where you find food from local businesses near you, all in one place."
+      "description": "Mehamakor is where you find food from local businesses and buy directly from them."
     },
     "site": {
       "title": "Mehamakor — real food, straight from the source",
-      "description": "Mehamakor is where you find food from local businesses near you. Every business is checked before it goes live, and you contact it directly, with no middleman.",
-      "description_types": "Food from local businesses near you: {types} and more. Every business is checked first, and you contact it directly.",
+      "description": "Mehamakor is where you find food from local businesses and buy directly from them. Search by type of food or by area, in a list or on the map.",
+      "description_types": "Food from local businesses: {types} and more. Search by type of food or by area, and buy directly from the business.",
       "og_title": "Mehamakor — real food, straight from the source",
       "og_description": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
       "twitter_title": "Mehamakor — real food, straight from the source",
@@ -1002,9 +1002,9 @@
     },
     "about": {
       "title": "About Mehamakor — our vision and values",
-      "description": "Mehamakor was born from a real need — to find real food, straight from the source. The story of Sapir and Topaz, our founders, our values, and how we vet the businesses we feature.",
+      "description": "Mehamakor was born from a real need — to find real food, straight from the source. The story of Sapir, our founder, our values, and how we vet the businesses we feature.",
       "og_title": "About Mehamakor — our vision and values",
-      "og_description": "The story of Sapir and Topaz, our values, and how we vet the businesses we feature."
+      "og_description": "The story of Sapir, our founder, our values, and how we vet the businesses we feature."
     },
     "login": {
       "title": "Sign in to Mehamakor",
@@ -1056,9 +1056,9 @@
     },
     "share": {
       "title": "Share Mehamakor",
-      "description": "Help more people discover personally vetted local food businesses — share Mehamakor.",
+      "description": "Help more people discover local food businesses — share Mehamakor.",
       "og_title": "Share Mehamakor",
-      "og_description": "Help more people discover personally vetted local food businesses — share Mehamakor."
+      "og_description": "Help more people discover local food businesses — share Mehamakor."
     },
     "favorites": {
       "title": "My favorites",
@@ -3432,7 +3432,7 @@
         "short_title": "Short",
         "short_body": "{name}, adding you to Mehamakor\n{prefillUrl}\n\nOne-time message from Mehamakor — local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again."
       },
-      "call_script": "1. Opening (10 s): \"Hi, this is [name] from Mehamakor. I work with Sapir and Topaz, who are building a site for local food businesses. Free to join. Do you have a minute?\" If she is busy: \"When is a good time to call back?\"\n2. Personal connection (20 s): \"I saw your [product / stall] at [where]. A business that makes its own food, not a reseller.\" Let her talk. Take notes.\n3. Permission: \"Can I take five minutes to explain, and you decide?\"\n4. The three things (60 s): \"One: free to join, and the page stays free. Two: customers contact you directly on WhatsApp. Three: a permanent page Google finds. A post disappears, the page stays.\" No numbers about businesses or visitors.\n5. The ask: \"I'm sending you a WhatsApp link now, your details are already filled in. Registration takes about 3 minutes, and Sapir and Topaz review and approve every business themselves within 3 business days. Sound good?\" Yes → \"Prepare profile\" and send during the call. Maybe → link + one reminder in a week. No → \"Thanks for listening\", status \"Declined\", never contact again.",
+      "call_script": "1. Opening (10 s): \"Hi, this is [name] from Mehamakor. I work with Sapir, who is building a site for local food businesses. Free to join. Do you have a minute?\" If she is busy: \"When is a good time to call back?\"\n2. Personal connection (20 s): \"I saw your [product / stall] at [where]. A business that makes its own food, not a reseller.\" Let her talk. Take notes.\n3. Permission: \"Can I take five minutes to explain, and you decide?\"\n4. The three things (60 s): \"One: free to join, and the page stays free. Two: customers contact you directly on WhatsApp. Three: a permanent page Google finds. A post disappears, the page stays.\" No numbers about businesses or visitors.\n5. The ask: \"I'm sending you a WhatsApp link now, your details are already filled in. Registration takes about 3 minutes, and Sapir reviews and approves every business herself within 3 business days. Sound good?\" Yes → \"Prepare profile\" and send during the call. Maybe → link + one reminder in a week. No → \"Thanks for listening\", status \"Declined\", never contact again.",
       "badge_community": "Community pick",
       "thank_suggester": "Send thanks",
       "thank_disabled": {
@@ -4691,8 +4691,8 @@
       "duo_rear_alt": "A glass bottle of olive oil with olives"
     },
     "signature": {
-      "name": "Sapir Schnapp and Topaz Schnapp",
-      "role": "Founders, Mehamakor"
+      "name": "Sapir Schnapp",
+      "role": "Founder, Mehamakor"
     },
     "chapter": {
       "1": {
@@ -4732,16 +4732,16 @@
         "cta_map": "Discover businesses near you"
       },
       "story": {
-        "image_aria": "Photo of Sapir, co-founder of Mehamakor",
-        "image_alt": "Sapir, co-founder of Mehamakor",
-        "greeting": "Why we started Mehamakor",
+        "image_aria": "Photo of Sapir, founder of Mehamakor",
+        "image_alt": "Sapir, founder of Mehamakor",
+        "greeting": "Why I started Mehamakor",
         "p1": "We love good food, and even more the people behind it. It always mattered to us to know where our food comes from, and we wanted to eat better — healthier, more local.",
         "p2": "But we quickly discovered that it isn't accessible. To find truly good food, we had to search for hours — asking the right people, joining WhatsApp groups, searching on Google and Instagram.",
         "p3": "And then it hit us: the problem isn't that there's no good food. The problem is that people don't know where to find it.",
         "p4": "A few minutes from home, a farmer picks vegetables in the morning. In the next neighborhood, a small bakery bakes sourdough. Each of them has a story, and most people have never heard it. So we keep buying at the supermarket — not because it's best, but because it's easiest.",
         "p5": "That's where Mehamakor was born. Our goal is simple: to give these stories a place. One place to meet the people behind them and find local food close to home. Without searching for hours.",
         "p6": "We invite you to get to know them with us.",
-        "caption1": "Co-founder of Mehamakor. Software engineer by trade, studying nutritional medicine.",
+        "caption1": "Founder of Mehamakor. Software engineer by trade, studying nutritional medicine.",
         "caption3": "The criteria — we write them from what we ourselves look for in food."
       },
       "can_do": {
@@ -5368,7 +5368,7 @@
   },
   "recommend": {
     "title": "Know a business that belongs here?",
-    "subtitle": "Tell us about it. We check every recommendation, reach out to the business, and list only businesses that hold a licence.",
+    "subtitle": "Tell us about it. We check every recommendation, reach out to the business, and list only businesses we have approved.",
     "field_name_label": "Business name",
     "field_city_label": "City",
     "field_contact_label": "Instagram, phone or website",
@@ -5520,7 +5520,7 @@
   },
   "share_page": {
     "h1": "Share Mehamakor",
-    "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover personally vetted businesses — local food, close to home.",
+    "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover local food businesses.",
     "whatsapp": "Share on WhatsApp",
     "copy": "Copy link",
     "copy_toast": "Link copied",
@@ -5530,7 +5530,7 @@
     "email_subject": "Have you heard of Mehamakor?",
     "email_fallback_toast": "We couldn't open your email app — the message was copied, paste it into your email.",
     "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
-    "message": "Discover Mehamakor, local food businesses, each one checked before going live. Worth a look: {url}",
+    "message": "Discover Mehamakor, a site where you find food from local businesses and buy directly from them. Worth a look: {url}",
     "footer_link": "Share Mehamakor"
   },
   "gallery": {
@@ -5934,7 +5934,7 @@
       },
       "difference": {
         "q": "How is this different from Instagram or delivery apps — and who's behind it?",
-        "a": "There, you're one more line in a feed or a results list. Here, every business gets a page of its own with the story, the photos and the people behind it — like an article about you, not like an ad. No algorithm deciding who sees you. And behind the site are us, Sapir and Topaz — we read every email personally and reply. And if you'd like to come off the site, we remove the business with no questions asked."
+        "a": "There, you're one more line in a feed or a results list. Here, every business gets a page of its own with the story, the photos and the people behind it — like an article about you, not like an ad. No algorithm deciding who sees you. And behind the site is Sapir, who reads every email personally and replies. And if you'd like to come off the site, we remove the business with no questions asked."
       },
       "organizers": {
         "q": "Organizing a market, an event or a group buy?",
@@ -9635,7 +9635,7 @@
   "process": {
     "meta": {
       "title": "How businesses are accepted",
-      "description": "Every business on Mehamakor is checked before it goes live: identity and story. Here's our acceptance process, and the criteria by category, in full transparency.",
+      "description": "Every business on Mehamakor is approved before it goes live. Here's our acceptance process, and the criteria by category, in full transparency.",
       "og_title": "How businesses are accepted",
       "og_description": "How a business is accepted to Mehamakor, and what's checked in every category."
     },
@@ -9646,7 +9646,7 @@
     "crosslink_from_about": "How we vet every business",
     "hero": {
       "eyebrow": "Our acceptance process",
-      "h1": "Every business here is checked — <em>before it goes live</em>.",
+      "h1": "Every business here is approved — <em>before it goes live</em>.",
       "sub": "Before a business goes live, we go over the details and the story, and get in touch if needed."
     },
     "steps": {
@@ -9677,7 +9677,7 @@
       "h2": "The \"Verified\" badge — what it adds",
       "oneliner": "The \"Verified\" badge says one thing: an official licensing or exemption document was submitted — <em>and we reviewed it.</em>",
       "absence_h3": "No verified badge? It doesn't mean less",
-      "absence_body": "The \"Verified\" badge appears only when a business showed us a license or exemption document and we checked it. A business without a badge signed a binding declaration that it operates lawfully, and went through the same check as everyone else. We did not check its documents.",
+      "absence_body": "The \"Verified\" badge appears only when a business showed us a license or exemption document and we checked it. A business without a badge was approved like everyone else, but we did not check its documents. A business that signed up itself, or connected the page to its own account, also signed a declaration that it operates lawfully.",
       "absence_kicker": "The badge marks an extra document — not extra trust."
     },
     "matrix": {
@@ -9738,8 +9738,8 @@
     },
     "closing": {
       "em_mark": "Mehamakor",
-      "quote": "We want to know who we're buying from. We built a place where you know too.",
-      "attrib": "— Sapir and Topaz"
+      "quote": "I want to know who I'm buying from. I built a place where you know too.",
+      "attrib": "— Sapir"
     },
     "cta": {
       "h2": "Have a business that deserves a home?",
@@ -9807,13 +9807,13 @@
     "money_h": "The money stays close",
     "money_body": "A shekel spent at a local business keeps circulating in the area, while most of one spent at a big chain leaves. A <nef>UK study by the New Economics Foundation</nef> found vegetable boxes from local businesses returned roughly twice as much to the local economy as chain purchases.",
     "fairness_h": "Fairness for the people doing the work",
-    "fairness_body": "No middlemen: the money goes straight to whoever grew, baked, cooked, or made it.",
+    "fairness_body": "The money goes straight to whoever grew, baked, cooked, or made it.",
     "provenance_h": "Knowing where it comes from",
     "provenance_body": "Local food has an address and a name. You can ask who grew it, how, and when — and get an answer from a person, not a sticker. Over time it becomes a real acquaintance, and that knowledge is its own kind of calm.",
     "env_h": "Good for the environment, good for all of us",
     "env_body": "Fewer road miles, less packaging, less time in cold storage. And something easy to forget: a region that can feed itself is a stronger region — whatever happens.",
     "start_h": "Where to start",
-    "start_body": "That's why Mehamakor exists: one place gathering local businesses — each hand-picked and approved, each with a page telling its story and a direct line to reach it, with no middlemen.",
+    "start_body": "That's why Mehamakor exists: one place gathering local businesses — each hand-picked and approved, each with a page telling its story and a direct line to reach it.",
     "changes_h": "What changes along the way",
     "changes_1": "From the business, straight to you.",
     "changes_2": "Fewer hands along the way. You know who you bought from.",
@@ -9890,7 +9890,7 @@
   },
   "holiday_pages": {
     "meta_title": "{name}: {heading}",
-    "meta_description": "{tagline}. Local businesses ready for {name}, each checked first. Contact the business directly for delivery or pickup.",
+    "meta_description": "{tagline}. Local businesses ready for {name}. Contact the business directly for delivery or pickup.",
     "date_line": "Next {name}: {date}",
     "empty": "No businesses here for {name} yet. In the meantime, see all the businesses on the site.",
     "showing": "Showing {shown} of {total} businesses",
@@ -9900,7 +9900,7 @@
   },
   "season_page": {
     "meta_title": "What's in season now: businesses, recipes and holidays",
-    "meta_description": "Honey at the end of summer, new olive oil in winter, and what's ready for each holiday. Every business on the site was checked before it went up.",
+    "meta_description": "Honey at the end of summer, new olive oil in winter, and what's ready for each holiday. Local businesses you buy from directly.",
     "heading": "What's in season now",
     "intro": "Honey, new olive oil and other produce of the month, recipes from the season, and when each holiday falls.",
     "businesses_heading": "What you can buy now",
@@ -10849,21 +10849,21 @@
     "empty": "No category has businesses yet."
   },
   "category_pages": {
-    "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly for delivery or pickup.",
+    "meta_description": "{count} local {category} businesses across Israel. Each has its own page with details and a way to get in touch, and you buy directly from it.",
     "h1": "{category} from local businesses",
     "chips_regions": "{category} by region",
     "chips_categories": "More categories"
   },
   "region_only_pages": {
-    "meta_description": "{count} local food businesses in {region_in}. Every business is checked before going live, and you contact it directly.",
-    "meta_description_types": "{count} local food businesses in {region_in}: {types} and more. Each is checked first, and you contact it directly.",
+    "meta_description": "{count} local food businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.",
+    "meta_description_types": "{count} local food businesses in {region_in}: {types} and more. Each has its own page with details and a way to get in touch, and you buy directly from it.",
     "h1": "Local businesses in {region_in}",
     "chips_categories": "By category in {region_in}",
     "chips_regions": "More regions"
   },
   "region_pages": {
     "meta_title": "{category} in {region_in} — local businesses",
-    "meta_description": "{count} local {category} businesses in {region_in}. Every business is checked before going live, and you contact it directly.",
+    "meta_description": "{count} local {category} businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.",
     "h1": "{category} in {region_in}",
     "count_line": "{count} local businesses",
     "breadcrumb_producers": "Businesses",

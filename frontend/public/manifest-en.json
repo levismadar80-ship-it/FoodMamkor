@@ -1,7 +1,7 @@
 {
   "name": "Mehamakor — real food, straight from the source",
   "short_name": "Mehamakor",
-  "description": "Mehamakor is where you find food from local businesses near you, all in one place.",
+  "description": "Mehamakor is where you find food from local businesses and buy directly from them.",
   "start_url": "/en",
   "display": "standalone",
   "background_color": "#F5F0E8",

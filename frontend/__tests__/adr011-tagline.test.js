@@ -51,7 +51,7 @@ describe("ADR-011 tagline", () => {
   // this the og/twitter keys showed the tagline, whose clause 1 speaks to
   // business owners.
   it("SITE_DESCRIPTION is the approved descriptor, not the tagline or the brand sentence", () => {
-    expect(SITE_DESCRIPTION).toBe("במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.");
+    expect(SITE_DESCRIPTION).toBe("במהמקור מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם.");
     expect(SITE_DESCRIPTION).not.toBe(locked);
     expect(SITE_DESCRIPTION).not.toBe(CANONICAL_SENTENCE);
   });
@@ -66,7 +66,7 @@ describe("ADR-011 tagline", () => {
   // word for word. JSON-LD and llms.txt keep SITE_DESCRIPTION.
   it("he.json seo.site.description opens with the descriptor (ADR-043 amendment)", () => {
     expect(he.seo.site.description).toBe(
-      "במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית. כל בית עסק נבדק לפני שעלה, ופונים אליו ישירות, בלי מתווך.",
+      "במהמקור מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם. מחפשים לפי סוג אוכל או לפי אזור, ברשימה או על המפה.",
     );
     expect(he.seo.site.description.startsWith(SITE_DESCRIPTION.split(",")[0])).toBe(true);
   });

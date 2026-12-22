@@ -30,11 +30,12 @@ export const BRAND_NAME_LATIN = "Mehamakor";
 // MEH-3424 / ADR-043: the ONE sentence that says what the site is, on every
 // surface that describes it in a line: <meta name="description">, og/twitter
 // description, the Organization JSON-LD `description` and /llms.txt (lib/llms-txt.js).
-// Approved verbatim by Sapir on 18/11/2026 (rule 22). It replaced the ADR-011
+// Approved verbatim by Sapir on 22/12/2026 (ADR-047; the first wording was
+// of 18/11/2026). It replaced the ADR-011
 // tagline here, which speaks to business owners and was read by ChatGPT as
 // the site's self-description (ADR-041). The tagline stays on the footer.
 export const SITE_DESCRIPTION =
-  "במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.";
+  "במהמקור מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם.";
 
 // MEH-2192: the brand sentence (the home hero subheading). Since MEH-3424 /
 // ADR-043 it is the Organization JSON-LD `slogan`, no longer its
@@ -48,15 +49,13 @@ export const CANONICAL_SENTENCE =
 // Mehamakor's own profiles, lib/brand-profiles.js.
 export { BRAND_SAME_AS } from "./brand-profiles";
 
-// MEH-3323: the founders, one place. Two sisters founded Mehamakor (Sapir
-// 15/11) — every surface that names a founder reads from here or from copy
-// that organization-jsonld.test.js pins to it. Order is fixed (Sapir first,
-// as in the approved copy); names never rotate. Not read from he.json at
+// MEH-3323: the founders, one place. Sapir is the only founder (her
+// correction of 22/12, MEH-4779, replaces the two names of 15/11) — every surface that names a founder reads from here or from copy
+// that organization-jsonld.test.js pins to it. Not read from he.json at
 // runtime: seo.js is imported by server metadata paths and must stay free of
-// the messages bundle. (MEH-2192 introduced the single-founder predecessor.)
+// the messages bundle.
 export const FOUNDERS = Object.freeze([
   Object.freeze({ name: "ספיר שנפ" }),
-  Object.freeze({ name: "טופז שנפ" }),
 ]);
 
 // MEH-4380: the site name a page announces about itself (og:site_name, the
