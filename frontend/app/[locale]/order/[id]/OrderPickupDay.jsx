@@ -58,7 +58,7 @@ export default function OrderPickupDay({ order }) {
       <p className="text-fg-muted">{t("lead", { business_name: isolate(producer.name) })}</p>
       <div className="flex flex-wrap gap-2">
         {MESSAGES.map((key) => (
-          <ExternalLink key={key} href={hrefOf(key)} target="_blank" rel="noopener noreferrer" className={buttonLook("outlined", "md")} data-testid={`order-pickup-${key}`}>
+          <ExternalLink key={key} href={hrefOf(key)} newTab className={buttonLook("outlined", "md")} data-testid={`order-pickup-${key}`}>
             <WhatsappLogo size={18} aria-hidden="true" />
             {t(key)}
           </ExternalLink>

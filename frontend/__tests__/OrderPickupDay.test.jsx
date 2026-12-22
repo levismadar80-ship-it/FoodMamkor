@@ -71,7 +71,7 @@ describe("OrderPickupDay", () => {
     expect(screen.getByTestId("order-pickup-here").textContent).toBe(T.here);
     expect(screen.getByTestId("order-pickup-late").textContent).toBe(T.late);
     expect(screen.getByTestId("order-pickup-here").getAttribute("href")).toContain("972501234567");
-    expect(textOf("here")).toBe("היי, כאן דנה. הגעתי לאסוף את ההזמנה שעשיתי דרך מהמקור.");
+    expect(textOf("here")).toBe("היי, כאן דנה. הגעתי לאסוף את ההזמנה שלי מאתר מהמקור.");
     expect(textOf("late")).toContain("אאחר קצת לאיסוף");
     expect(screen.getByTestId("order-pickup-day").textContent).toContain("המאפייה של רותי");
   });
