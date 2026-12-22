@@ -113,21 +113,26 @@ describe("/cart", () => {
 
   it.each([
     ["stepper", "setItem", "order-plus", ["2"], false],
-    ["clear", "removeItem", "cart-clear", [], true],
+    ["clear", "removeItem", "cart-clear-confirm", [], true],
     ["last line", "removeItem", "order-minus", [], true],
   ])("reports storage failure for %s without lying about the cart", async (_case, method, button, expectedQuantities, expectEmpty) => {
     saveCart(BAKERY, { [BREAD]: 1 });
     show(<CartClient />);
     const card = await screen.findByTestId("cart-business");
-    const control = await within(card).findByTestId(button);
+    const opensDialog = button === "cart-clear-confirm";
+    const press = async () => {
+      if (opensDialog) fireEvent.click(await within(card).findByTestId("cart-clear"));
+      fireEvent.click(await screen.findByTestId(button));
+    };
+    if (!opensDialog) await within(card).findByTestId(button);
     const fault = vi.spyOn(Storage.prototype, method)
       .mockImplementationOnce(() => { throw new DOMException("Test storage rejected", "SecurityError"); });
     try {
-      fireEvent.click(control);
+      await press();
       expect(fault).toHaveBeenCalledOnce();
       expect(listSavedCarts()[0].picks).toEqual({ [BREAD]: 1 });
       expect(within(card).getByRole("status")).toHaveTextContent(he.error.generic);
-      fireEvent.click(control);
+      await press();
       expect(listSavedCarts().map(({ picks }) => picks)).toEqual(button === "order-plus" ? [{ [BREAD]: 2 }] : []);
       await waitFor(() => expect(screen.queryByText(he.error.generic)).toBeNull());
       await waitFor(() => {
@@ -212,8 +217,12 @@ describe("/cart", () => {
     const card = await screen.findByTestId("cart-business");
     await within(card).findByText("חלה");
     expect(within(card).getByTestId("order-qty").textContent).toBe("2");
-    expect(within(card).getByTestId("product-thumb")).toBeTruthy();
-    expect(within(card).getByTestId("cart-total").textContent).toContain("56");
+    expect(within(within(card).getByTestId("order-sheet-line")).getByTestId("product-thumb")).toBeTruthy();
+    expect(within(card).getByTestId("cart-total").textContent).toBe(he.producer.detail.order_sheet.total_label + he.producer.detail.order_sheet.amount.replace("{amount}", "56"));
+    // 22/12: the line says what its price is per, and the stepper is the outlined one.
+    expect(within(card).getByTestId("order-sheet-line-price").textContent).toBe(`${he.producer.detail.order_sheet.line_price.replace("{price}", "28")} ${he.price_unit.unit}`);
+    expect(within(card).getByTestId("order-stepper").className).toContain("border");
+    expect(within(card).getByTestId("cart-business-link").getAttribute("href")).toBe("/rutis-bakery");
     expect(within(card).queryByTestId("cart-min-short")).toBeNull(); // no minimum set
     expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery");
     expect(screen.queryByText(he.cart.empty_title)).toBeNull();
@@ -227,8 +236,50 @@ describe("/cart", () => {
     const dairy = screen.getAllByTestId("cart-business")[0];
     expect(dairy.getAttribute("data-producer-id")).toBe(DAIRY);
     fireEvent.click(within(dairy).getByTestId("cart-clear"));
+    // The bin asks first, naming the business; «ביטול» keeps the cart.
+    const dialog = await screen.findByTestId("cart-clear-dialog");
+    expect(dialog.querySelector("#cart-clear-title")?.textContent).toBe(he.cart.clear_confirm_title.replace("{name}", "\u2068המחלבה בגליל\u2069"));
+    // The name is isolated, so a name ending in Latin or digits cannot reorder «» and «?».
+    // Focus starts on the safe answer, so Enter never empties a cart.
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no })));
+    fireEvent.click(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no }));
+    expect(screen.queryByTestId("cart-clear-dialog")).toBeNull();
+    expect(screen.getAllByTestId("cart-business")).toHaveLength(2);
+    expect(listSavedCarts()).toHaveLength(2);
+    fireEvent.click(within(dairy).getByTestId("cart-clear"));
+    fireEvent.click(await screen.findByTestId("cart-clear-confirm"));
     await waitFor(() => expect(screen.getAllByTestId("cart-business")).toHaveLength(1));
     expect(screen.getByTestId("cart-business").getAttribute("data-producer-id")).toBe(BAKERY);
+    // The bin that opened the dialog is gone with its card: focus lands on the page title.
+    await waitFor(() => expect(document.activeElement?.id).toBe("cart-title"));
+  });
+
+  it("a line sold by the pack says so, and a total with an estimate reads «עד»", async () => {
+    const PACK = uuidFor("pack");
+    const WEIGHED = uuidFor("weighed");
+    const saved = READS[`/producers/${BAKERY}/order-menu`];
+    const savedBusiness = READS[`/producers/${BAKERY}`];
+    READS[`/producers/${BAKERY}`] = { ...savedBusiness, logo_url: "https://res.cloudinary.com/demo/image/upload/logo.png" };
+    READS[`/producers/${BAKERY}/order-menu`] = menu(BAKERY, [
+      { ...product(PACK, "עוגיות", 4500), price_unit: "pack" },
+      { ...product(WEIGHED, "גבינה במשקל", 3000), price_unit: "kg", price_is_estimate: true },
+    ]);
+    try {
+      saveCart(BAKERY, { [PACK]: 1, [WEIGHED]: 1 });
+      show(<CartClient />);
+      const card = await screen.findByTestId("cart-business");
+      await within(card).findByTestId("cart-total");
+      const prices = within(card).getAllByTestId("order-sheet-line-price").map((el) => el.textContent);
+      expect(prices).toContain(`${he.producer.detail.order_sheet.line_price.replace("{price}", "45")} ${he.price_unit.pack}`);
+      expect(within(card).getByTestId("cart-total").textContent).toContain(he.producer.detail.order_sheet.amount_estimate.replace("{amount}", "75"));
+      // A logo is drawn whole (BusinessLogo, never cropped), not as a product photo.
+      const link = await within(card).findByTestId("cart-business-link");
+      expect(within(link).getByTestId("business-logo")).toBeTruthy();
+      expect(within(link).queryByTestId("product-thumb")).toBeNull();
+    } finally {
+      READS[`/producers/${BAKERY}`] = savedBusiness;
+      READS[`/producers/${BAKERY}/order-menu`] = saved;
+    }
   });
 
   it("a line that left the menu is left out, and the card says so", async () => {
@@ -236,7 +287,7 @@ describe("/cart", () => {
     show(<CartClient />);
     const card = await screen.findByTestId("cart-business");
     await within(card).findByTestId("cart-some-gone");
-    expect(within(card).getByTestId("cart-total").textContent).toContain("28");
+    expect(within(card).getByTestId("cart-total").textContent).toContain(he.producer.detail.order_sheet.amount.replace("{amount}", "28"));
   });
 
   it("a business that stopped taking orders: a line and «לרוקן», no «להמשך ההזמנה»", async () => {
@@ -263,6 +314,8 @@ describe("the header's cart link", () => {
     expect((await screen.findByTestId("header-cart-count")).textContent).toBe("2");
     act(() => saveCart(DAIRY, { [CHEESE]: 3 }));
     await waitFor(() => expect(screen.getByTestId("header-cart-count").textContent).toBe("5"));
-    expect(screen.getByTestId("header-cart-link").getAttribute("aria-label")).toBe("העגלות שלי, 5 פריטים");
+    expect(screen.getByRole("link", { name: "העגלות שלי, 5 פריטים" })).toBe(screen.getByTestId("header-cart-link"));
+    // The name is hidden text, so no aria-label can drift from the visible badge (axe label-content-name-mismatch).
+    expect(screen.getByTestId("header-cart-link").hasAttribute("aria-label")).toBe(false);
   });
 });
