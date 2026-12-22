@@ -3377,6 +3377,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_show_count": {
+            "default": 0,
+            "title": "No Show Count",
+            "type": "integer"
+          },
           "note": {
             "anyOf": [
               {
@@ -3488,6 +3493,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_no_shows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer No Shows"
           },
           "customer_orders": {
             "anyOf": [
@@ -16315,6 +16331,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_no_shows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer No Shows"
           },
           "customer_orders": {
             "anyOf": [
@@ -54455,6 +54482,55 @@
           }
         ],
         "summary": "Stop Order Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/undo-no-show": {
+      "post": {
+        "description": "MEH-4770: a no-show marked by mistake; the order opens again.",
+        "operationId": "undo_no_show_producers_me_product_orders__order_id__undo_no_show_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Undo No Show",
         "tags": [
           "product-orders"
         ]

@@ -26,7 +26,7 @@ import { producerPath } from "@/lib/producer-path";
 
 export const RECENT_MAX = 6;
 // Fewer than 3 logos under a plural «בתי עסק» heading reads as an empty shop (cold read 21/12).
-const RECENT_MIN = 3;
+export const RECENT_MIN = 3;
 // Read more than shown: some newest businesses have no logo yet.
 const FETCH_LIMIT = 24;
 const LOGO_PX = 112;
@@ -46,35 +46,48 @@ export function pickRecent(rows) {
     .map((row) => ({ id: String(row.id), name: row.name, slug: row.slug ?? null, logo_url: row.logo_url }));
 }
 
-async function fetchRecent() {
+/**
+ * The public list for `query`, fail-soft: [] when the API does not answer.
+ * @param {string} query  e.g. "sort=newest" or "category=3&category=7"
+ */
+async function fetchStrip(query) {
+  return (await fetchStripOrNull(query)) ?? [];
+}
+
+/** The same read, null when it failed, so a caller can tell «none» from «unknown». */
+export async function fetchStripOrNull(query) {
   try {
-    const res = await serverFetch(`${API_URL}/producers?sort=newest&limit=${FETCH_LIMIT}`, {
+    const res = await serverFetch(`${API_URL}/producers?${query}&limit=${FETCH_LIMIT}`, {
       next: { revalidate: REVALIDATE_SECONDS },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     return pickRecent(await res.json());
   } catch {
-    return [];
+    return null;
   }
 }
 
-export default async function RecentBusinesses() {
-  const recent = await fetchRecent();
-  // Under 3 businesses (or the API is down): no heading over a near-empty row.
-  if (recent.length < RECENT_MIN) return null;
-  const t = await getTranslations("join");
+/**
+ * A row of business logos, each a link to its page. Renders nothing under
+ * RECENT_MIN businesses. MEH-4619: also the «already here» row on each
+ * /join/for/<type> page (rule of two: one strip, two callers).
+ * @param {{ businesses: ReturnType<typeof pickRecent>, heading: string, testId: string }} props
+ */
+export function BusinessStrip({ businesses, heading, testId }) {
+  if (businesses.length < RECENT_MIN) return null;
+  const headingId = `${testId}-heading`;
   return (
-    <section className="mb-14 sm:mb-20 text-center" data-testid="join-recent" aria-labelledby="join-recent-heading">
-      <p id="join-recent-heading" className="text-sm font-medium text-fg-muted mb-4">
-        {t("recent.heading")}
+    <section className="mb-14 sm:mb-20 text-center" data-testid={testId} aria-labelledby={headingId}>
+      <p id={headingId} className="text-sm font-medium text-fg-muted mb-4">
+        {heading}
       </p>
-      <ul className="flex flex-wrap justify-center gap-4" data-testid="join-recent-list">
-        {recent.map((biz) => (
+      <ul className="flex flex-wrap justify-center gap-4" data-testid={`${testId}-list`}>
+        {businesses.map((biz) => (
           <li key={biz.id}>
             <Link
               href={producerPath(biz) || "/producers"}
               className="flex w-20 flex-col items-center gap-1.5 rounded-md focus-ring"
-              data-testid="join-recent-item"
+              data-testid={`${testId}-item`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- REUSES: ProducerCard.jsx:267, the logo through optimizeCloudinary */}
               <img
@@ -92,4 +105,12 @@ export default async function RecentBusinesses() {
       </ul>
     </section>
   );
+}
+
+export default async function RecentBusinesses() {
+  const recent = await fetchStrip("sort=newest");
+  // Under 3 businesses (or the API is down): no heading over a near-empty row.
+  if (recent.length < RECENT_MIN) return null;
+  const t = await getTranslations("join");
+  return <BusinessStrip businesses={recent} heading={t("recent.heading")} testId="join-recent" />;
 }

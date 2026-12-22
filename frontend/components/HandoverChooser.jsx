@@ -32,7 +32,8 @@ import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import { handoverOptions } from "@/lib/handover-options";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- only inside the WhatsApp message; the rows and their count do not read it (handoverOptions.test.js)
+import { useUserCityInRender } from "@/lib/use-user-city";
 import { useNow } from "@/lib/use-israel-today";
 import { getPrimaryContactHref, isWhatsAppPrimary } from "@/lib/contact-method";
 import { useNextDateText } from "@/components/NextDeliveryLine";
@@ -91,7 +92,7 @@ function titleKey(options) {
  * @returns {HandoverOption[]}
  */
 function useHandoverOptions(producer, enabled) {
-  const { city } = useUserCity();
+  const city = useUserCityInRender();
   const now = useNow();
   return useMemo(
     () => (enabled && isWhatsAppPrimary(producer) ? handoverOptions(producer, { city, now }) : []),

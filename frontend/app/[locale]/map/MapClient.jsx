@@ -17,7 +17,8 @@ import { geocodeCity } from "@/lib/places";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { isRatingSortEnabled, mapRatingGateSource } from "@/lib/rating-gate";
 import { showToast } from "@/lib/toast";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- the map is client-only, so no server-drawn frame changes
+import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import {
   useUserLocationOrigin,
   setUserLocation,
@@ -112,7 +113,8 @@ export default function MapPage({ initialChipGate = null }) {
 
   // Shell-level state lifted out of useFirstVisitHints to break
   // the cycle described in commit 11a:
-  const userCityCtx = useUserCity();
+  const userCity = useUserCityInRender();
+  const { setCity: setUserCity } = useUserCity();
   const [showCityPicker, setShowCityPicker] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -333,8 +335,8 @@ export default function MapPage({ initialChipGate = null }) {
     pendingCounts: initialChipGate,
     categories: feed.categories,
     loadProducers: feed.loadProducers,
-    userCity: userCityCtx.city,
-    setUserCity: userCityCtx.setCity,
+    userCity,
+    setUserCity,
     setShowCityPicker,
   });
   const sync = useMapSync({
@@ -427,7 +429,7 @@ export default function MapPage({ initialChipGate = null }) {
   // Was MapClient.jsx:171-180 — handleMapCitySelected
   const handleMapCitySelected = useCallback(
     (city) => {
-      userCityCtx.setCity(city);
+      setUserCity(city);
       filters.setCityFilter(city);
       // MEH-2602: same city semantics as the city search (useMapFilters
       // buildParams) — near_city, or delivery_city when the משלוח chip is on.
@@ -436,7 +438,7 @@ export default function MapPage({ initialChipGate = null }) {
       // failure must leave the city filter working exactly as it did before.
       applyCityOrigin(city);
     },
-    [userCityCtx, filters, feed, applyCityOrigin]
+    [setUserCity, filters, feed, applyCityOrigin]
   );
 
   // MEH-2639: the city SEARCH box. `handleCityFilter` keeps doing exactly what
@@ -982,7 +984,7 @@ export default function MapPage({ initialChipGate = null }) {
 
   // MEH-826: "near you · {region}" subhead — prefer the user's city, fall back
   // to the active city filter. Empty → subhead hidden (no dangling separator).
-  const mapRegion = userCityCtx.city || filters.cityFilter;
+  const mapRegion = userCity || filters.cityFilter;
 
   return (
     <>
