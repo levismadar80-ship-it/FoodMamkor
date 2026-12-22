@@ -26,13 +26,14 @@ const AI_FILES = {
   "components/owner-assistant/OwnerAssistantPanel.jsx": "the owner's AI assistant",
   "components/owner-assistant/OwnerAssistantNudge.jsx": "the owner's AI assistant",
   "components/producer/AiAppearancesCard.jsx": "counts how often AI assistants showed the business",
-  "app/[locale]/register/producer/steps/ImportEntry.jsx": "signup import reads a site or menu with AI",
+  "app/[locale]/register/producer/steps/ImportEntry.jsx": "signup import: a menu photo or PDF is read with AI",
   "app/[locale]/producer/[id]/components/BusinessQuickFind.jsx": "«ask» opens the business page's AI chat",
   "app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx": "the business page's AI chat",
   "app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx": "AI writes the description",
 };
 
-const IMPORT = /import\s*\{[^}]*\bSparkle\b[^}]*\}\s*from\s*["']@phosphor-icons\/react["']/;
+// Also the SSR entry and the SparkleIcon alias that Phosphor exports.
+const IMPORT = /import\s*\{[^}]*\bSparkle(?:Icon)?\b[^}]*\}\s*from\s*["']@phosphor-icons\/react(?:\/ssr)?["']/;
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -50,6 +51,7 @@ const withSparkle = files.filter((f) => IMPORT.test(fs.readFileSync(f, "utf8")))
 describe("the sparkle icon marks AI only", () => {
   it("controls: the matcher sees an import, and the walk reaches an AI file", () => {
     expect(IMPORT.test('import { X, Sparkle } from "@phosphor-icons/react";')).toBe(true);
+    expect(IMPORT.test('import { SparkleIcon } from "@phosphor-icons/react/ssr";')).toBe(true);
     expect(IMPORT.test('import { SparkleX } from "@phosphor-icons/react";')).toBe(false);
     expect(withSparkle).toContain("app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx");
   });

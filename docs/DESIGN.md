@@ -1362,6 +1362,11 @@ icons doing the same job look the same anywhere on the site.
   category fallback glyph (the Leaf), drawn `thin` on the home grid.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
+- **Sparkle means AI (Sapir 22/12/2026).** `Sparkle` marks only a feature
+  where AI answers or writes (the business chat, the owner assistant, the AI
+  description, the menu-photo import). Anywhere else, pick an icon that says
+  what the thing is. `frontend/__tests__/SparkleOnlyForAi.test.js` lists the
+  files allowed to import it.
 - **The build keeps only these weights (MEH-4277).** A loader in
   `frontend/next.config.js` (`turbopack.rules`, `PHOSPHOR_WEIGHTS`) drops the
   others from every icon module, about half of each icon's bytes. A weight
