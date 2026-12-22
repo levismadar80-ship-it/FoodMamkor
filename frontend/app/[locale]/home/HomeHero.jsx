@@ -295,7 +295,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
           onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
           toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
-          className="shadow-md" />
+          className="shadow-sm" />
       </div>
     </div>
     {/* The desktop search bar (Sapir 15/12, «כמו Airbnb»): the same place and
@@ -312,7 +312,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           onClick={(e) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: e.currentTarget }))}
           aria-label={t("home.search.sr_label")}
           aria-haspopup="dialog"
-          className="flex w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-md ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart"
+          className="flex w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart"
           data-testid="home-search-entry-desktop"
         >
           <SearchPillContent label={t("home.search.sr_label")} iconEnd />

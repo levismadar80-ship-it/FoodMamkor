@@ -212,7 +212,8 @@ function RescueAreaProbe() {
   const toolbar = useHeaderDiscoveryToolbar("/rescue");
   return toolbar?.onLocation && (
     <button onClick={(event) => { event.currentTarget.focus(); toolbar.onLocation(); }}>
-      {toolbar.locationLabel}
+      {/* As DiscoverySearchBar: one empty city label, decided by the bar (MEH-3080). */}
+      {toolbar.locationLabel || he.home.location.choose_locality}
     </button>
   );
 }
@@ -221,7 +222,7 @@ describe("shared mobile Rescue toolbar", () => {
   it("opens the shared area picker without delivery choices and commits or clears the list city", async () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<><RescueAreaProbe /><RescueList /></>);
-    const trigger = await screen.findByRole("button", { name: he.home.location.compact_area });
+    const trigger = await screen.findByRole("button", { name: he.home.location.choose_locality });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: he.modals.location.title });
     expect(within(dialog).queryByText("משלוח בלבד")).toBeNull();
@@ -236,7 +237,7 @@ describe("shared mobile Rescue toolbar", () => {
     expect(within(reopened).getByTestId("rescue-city-draft").value).toBe("חיפה");
     fireEvent.click(within(reopened).getByRole("button", { name: he.modals.location.clear_location }));
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
-    expect(trigger.textContent).toBe(he.home.location.compact_area);
+    expect(trigger.textContent).toBe(he.home.location.choose_locality);
   });
   it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);

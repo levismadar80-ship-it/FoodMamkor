@@ -13,19 +13,23 @@ import path from "node:path";
 
 const read = (rel) => readFileSync(path.join(__dirname, "..", rel), "utf8");
 
-const CHIP = /inline-flex items-center gap-1\.5 whitespace-nowrap px-4[^"`]*py-2\.5 rounded-md text-sm font-medium border/g;
-
+// MEH-3080: the chip classes live in one shared constant (ui/discovery-chip.js).
 describe("filter chips are at least 44px tall", () => {
+  it("the shared discovery chip is 44px", () => {
+    const shared = read("components/ui/discovery-chip.js");
+    const cls = shared.match(/DISCOVERY_CHIP =\s*"([^"]+)"/)[1];
+    expect(cls.split(/\s+/)).toContain("min-h-11");
+    expect(shared).toMatch(/FILTER_TRIGGER_CLASS = `\$\{DISCOVERY_CHIP\} /);
+  });
+
   it.each([
     ["components/ChipScrollRow.jsx"],
     ["components/PromotedServiceChips.jsx"],
     ["components/ProducersClient.jsx"],
     ["app/[locale]/home/HomeProducersGrid.jsx"],
     ["app/[locale]/map/components/FilterChipsBar.jsx"],
-  ])("%s", (file) => {
-    const chips = read(file).match(CHIP) ?? [];
-    expect(chips.length, "chip class list not found").toBeGreaterThan(0);
-    for (const c of chips) expect(c).toContain("min-h-11");
+  ])("%s uses it", (file) => {
+    expect(read(file)).toMatch(/className=(?:\{FILTER_TRIGGER_CLASS\}|\{`[^`]*\$\{(?:DISCOVERY_CHIP|FILTER_TRIGGER_CLASS)\})/);
   });
 
   it("the «יום משלוח» chip in a row is 42px + a ::before over the wrapper's border", () => {

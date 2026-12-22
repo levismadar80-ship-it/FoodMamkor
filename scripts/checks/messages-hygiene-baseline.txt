@@ -297,7 +297,7 @@ duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
 duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
-duplicate	2	סכום ההזמנות: {total} ₪
+duplicate	2	סכום ההזמנות: {total} ₪
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שבדקנו את הפרטים.
 duplicate	2	סרטון
 duplicate	2	עד {date}
@@ -617,7 +617,6 @@ unused	group_buys.card.cta_funded_details
 unused	group_buys.card.cta_join
 unused	group_buys.detail.back_to_list_arrow
 unused	group_buys.detail.share_wa
-unused	map.client.aria.my_location
 unused	map.component.marker_plural
 unused	map.popup.whatsapp_greeting
 unused	map.producer_card.distance_prefix

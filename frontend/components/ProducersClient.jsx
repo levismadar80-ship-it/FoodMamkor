@@ -1364,8 +1364,7 @@ export default function ProducersClient({
           {hasActiveChips && shownItems.length > 0 && shownItems.length <= 3 && (
             <div className="mt-6 flex flex-col items-center gap-2 text-center" data-testid="producers-few-results">
               <p className="text-sm text-fg-muted">{t("few_results.hint")}</p>
-              <Pressable type="button" onClick={clearAll} data-testid="producers-few-results-all"
-                className="focus-ring min-h-touch rounded-full border border-primary px-4 text-sm font-semibold text-primary">{t("title.all")}</Pressable>
+              <Button variant="outlined" size="sm" onClick={clearAll} data-testid="producers-few-results-all">{t("title.all")}</Button>
             </div>
           )}
           {/* Infinite scroll — unfiltered mode only */}

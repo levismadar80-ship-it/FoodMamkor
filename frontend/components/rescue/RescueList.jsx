@@ -42,7 +42,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
   const tSearch = useTranslations("search.offer_scope");
-  const tLocation = useTranslations("home.location");
   const [searchQuery, setSearchQuery] = useState("");
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
@@ -163,7 +162,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     panelId: mobilePanelId,
     filterLabel: tSheet("title"),
     scopeLabel: committedCity,
-    locationLabel: committedCity || tLocation("compact_area"),
+    locationLabel: committedCity || null,
     onLocation: () => setLocationOpen(true),
     // «סינון» stays also for 0 or 1 bag: the header reserves this slot on
     // /rescue, so a button that came and went with the list would jump.

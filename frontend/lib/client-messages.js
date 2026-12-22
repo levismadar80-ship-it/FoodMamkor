@@ -194,8 +194,6 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
   "cart": ["cart", "common", "group_buys", "handover_choice", "map", "opening_hours", "producer"],
-  // MEH-4615: /categories, a server page; categoryLabel and the group headings
-  // read these (its loading / not-found screens sit under the same layout).
   "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
@@ -419,7 +417,8 @@ export const ROUTE_NAMESPACES = {
 export const CORE_SUBTREES = {
   auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
-  common: ["aria.close"],
+  // breadcrumb: /categories draws the trail with no layout of its own.
+  common: ["aria.close", "breadcrumb"],
   home: [
     "hero.search_area_label", "search", "producers.delivery_any_destination",
     "location",
