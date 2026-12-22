@@ -952,9 +952,6 @@
     "cta": {
       "heading": "Have a business? Join us",
       "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
-      "body_l1": "Mehamakor is the home of local food businesses in Israel.",
-      "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
-      "body_l3": "We'd love to meet.",
       "body_l1": "Customers find you and order directly from you.",
       "body_l2": "You get a page with your products and prices, orders through the site, reviews, workshops and more.",
       "body_l3": "The page is free, and the tools are free during the launch."
@@ -12625,14 +12622,16 @@
   "cart": {
     "title": "My carts",
     "intro": "One cart per business. Each order goes straight to that business.",
-    "total": "Total {sum}",
-    "total_estimate": "Total about {sum}",
     "min_short": "Add {sum} more to reach this business's minimum order.",
     "some_gone": "Some products can no longer be ordered, so they are not shown here.",
     "all_gone": "The products in this cart can no longer be ordered.",
     "not_taking": "This business is not taking orders on the site right now.",
     "continue": "Continue the order",
     "clear": "Empty the cart",
+    "clear_confirm_title": "Empty the cart of «{name}»?",
+    "clear_confirm_body": "This action cannot be undone.",
+    "clear_confirm_yes": "Empty",
+    "clear_confirm_no": "Cancel",
     "kept_note": "Carts are kept in this browser for 7 days.",
     "empty_title": "No carts here",
     "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here."
