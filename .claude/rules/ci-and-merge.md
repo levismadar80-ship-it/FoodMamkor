@@ -159,7 +159,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,
     defects only, never taste). Its open findings fail the status
-    `Visual review`; a finding that is the design is answered with a
+    `Visual review`, except a problem it marks older than the PR and says why
+    (listed, does not block, 22/12); a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
     removed and added to run it again. A reviewer that never answered fails
     the status with the action's own error text (21/12). `PR screenshots` and `Visual review`

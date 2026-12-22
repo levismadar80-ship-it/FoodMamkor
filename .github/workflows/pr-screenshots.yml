@@ -248,7 +248,7 @@ jobs:
           # the scripts the next step runs (rule-5a review on this PR).
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 40
-            --allowed-tools "Read(./pr-screenshots/**),Write(./pr-screenshots/visual-review.json)"
+            --allowed-tools "Read(./pr-screenshots/**),Edit(./pr-screenshots/visual-review.json)"
             --disallowed-tools "Bash,Edit,MultiEdit,Glob,Grep,WebFetch,WebSearch,NotebookEdit"
           prompt: |
             Read ${{ env.OUT_DIR }}/visual-review-brief.md and do exactly what it says.
