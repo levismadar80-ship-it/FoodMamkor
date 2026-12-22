@@ -17,7 +17,9 @@
  *           holds it is open); MEH-4518 (a search by name or phone above
  *           the lists; while it is on, its results replace them);
  *           MEH-4464 («היום» and «הסתיימו» also hold group buys and bags,
- *           with a type filter); MEH-4296 («בחירת כמה הזמנות», OrdersBulkSelect)
+ *           with a type filter); MEH-4296 («בחירת כמה הזמנות», OrdersBulkSelect);
+ *           MEH-4774 (the «עבר המועד» filter: orders whose window is over and
+ *           nobody closed)
  */
 
 import { useState } from "react";
@@ -26,7 +28,7 @@ import { Basket } from "@phosphor-icons/react";
 
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
-import { LIST_KEYS, groupOrders } from "@/lib/product-orders";
+import { LIST_KEYS, groupOrders, pastDueOrders } from "@/lib/product-orders";
 import { owedOrders } from "@/lib/order-paid";  // MEH-3962
 import { useAddedOrder } from "@/lib/added-order";  // MEH-4200
 import PillChoice from "@/components/ui/PillChoice";  // MEH-4464
@@ -133,16 +135,31 @@ function MixedList({ orders, tools, kind, onChanged, payLink, ended, handOver = 
   );
 }
 
-/** MEH-3962: «לא שולמו (N)», a toggle (aria-pressed) — on: only the orders
- * still owed for. One label in both states, so a screen reader hears one signal. Hidden at 0.
- * @param {{ count: number, on: boolean, onToggle: () => void }} props */
-function OwedFilter({ count, on, onToggle }) {
-  const t = useTranslations("dashboard.producer.orders.paid");
-  if (count === 0) return null;
+/**
+ * The toggles above the lists: «עבר המועד (N)» (MEH-4774) and «לא שולמו (N)»
+ * (MEH-3962). On (aria-pressed): only those orders. One label in both states,
+ * so a screen reader hears one signal. Each is hidden at 0.
+ * @param {{ picks: Record<string, any[]>, only: string | null, onOnly: (key: string | null) => void }} props
+ */
+function OnlyFilters({ picks, only, onOnly }) {
+  const t = useTranslations("dashboard.producer.orders");
+  const shown = Object.keys(picks).filter((key) => picks[key].length > 0);
+  if (shown.length === 0) return null;
   return (
-    <Button variant={on ? "secondary" : "outlined"} size="sm" aria-pressed={on} onClick={onToggle} data-testid="orders-owed-filter">
-      {t("filter", { count })}
-    </Button>
+    <div className="flex flex-wrap gap-2">
+      {shown.map((key) => (
+        <Button
+          key={key}
+          variant={only === key ? "secondary" : "outlined"}
+          size="sm"
+          aria-pressed={only === key}
+          onClick={() => onOnly(only === key ? null : key)}
+          data-testid={`orders-${key}-filter`}
+        >
+          {t(key === "owed" ? "paid.filter" : "past_due.filter", { count: picks[key].length })}
+        </Button>
+      ))}
+    </div>
   );
 }
 
@@ -176,9 +193,10 @@ function useOpenAddedOrder(lists, setCurrent) {
 export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
-  const owed = owedOrders(orders);
+  /** @type {Record<string, any[]>} */
+  const picks = { past: pastDueOrders(orders), owed: owedOrders(orders) };
   const [current, setCurrent] = useState(lists.waiting.length || !lists.confirmed.length ? "waiting" : "confirmed");
-  const [owedOnly, setOwedOnly] = useState(false);
+  const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const search = useOrderSearch();
   const [kind, setKind] = useState("all");
   useOpenAddedOrder(lists, setCurrent);
@@ -192,8 +210,8 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   if (orders.length === 0 && tools.today.length + tools.done.length === 0) {
     return <Empty icon={Basket} circle title={t("title")} description={t("empty")} />;
   }
-  // The last owed order marked paid ends the filter by itself.
-  const filtering = owedOnly && owed.length > 0;
+  // The last order marked (paid, handed over, did not come) ends its filter by itself.
+  const only = picked && picks[picked].length > 0 ? picked : null;
   const shown = lists[current];
   const shownTools = toolsOf(current);
   const kinds = ITEM_KINDS.filter((k) => (k === "order" ? shown.length > 0 : shownTools.some((item) => item.kind === k)));
@@ -205,8 +223,8 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
         <OrderSearchResults search={search} onChanged={onChanged} payLink={payLink} />
       ) : (
         <BoardLists
-          {...{ counted, owed, filtering, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver }}
-          onToggleOwed={() => setOwedOnly(!filtering)}
+          {...{ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver }}
+          onOnly={setPicked}
         />
       )}
     </section>
@@ -214,22 +232,23 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
 }
 
 /**
- * The owed filter, the tab row and the open list (the board without a search).
+ * The filters, the tab row and the open list (the board without a search).
  * @param {{
- *   counted: Record<string, any[]>, owed: any[], filtering: boolean, current: string,
+ *   counted: Record<string, any[]>, picks: Record<string, any[]>, only: string | null, current: string,
  *   pick: (key: string) => void, shown: any[], shownTools: any[], kinds: string[],
  *   shownKind: string, setKind: (kind: string) => void, onChanged: (order: any) => void,
- *   payLink: string | null, onToggleOwed: () => void, handOver?: boolean,
+ *   payLink: string | null, onOnly: (key: string | null) => void, handOver?: boolean,
  * }} props
  */
-function BoardLists({ counted, owed, filtering, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, onToggleOwed, handOver = false }) {
+function BoardLists({ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, onOnly, handOver = false }) {
   const t = useTranslations("dashboard.producer.orders");
   return (
     <>
-      <OwedFilter count={owed.length} on={filtering} onToggle={onToggleOwed} />
-      {filtering ? (
-        <div data-testid="orders-owed-list">
-          <OrderList orders={owed} onChanged={onChanged} payLink={payLink} />
+      <OnlyFilters picks={picks} only={only} onOnly={onOnly} />
+      {only ? (
+        <div className="space-y-3" data-testid={`orders-${only}-list`}>
+          {only === "past" && <p className="text-sm text-fg-muted">{t("past_due.hint")}</p>}
+          <OrderList orders={picks[only]} onChanged={onChanged} payLink={payLink} />
         </div>
       ) : (
         <>

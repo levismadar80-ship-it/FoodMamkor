@@ -8775,6 +8775,10 @@
           "placeholder": "For example: nut allergy, regular customer",
           "saved": "Note saved"
         },
+        "past_due": {
+          "filter": "Past due ({count})",
+          "hint": "The time of these orders has passed and they are still open. On each one, mark whether it was handed over or the customer didn't come."
+        },
         "paid": {
           "mark": "Mark as paid",
           "paid": "Paid",
