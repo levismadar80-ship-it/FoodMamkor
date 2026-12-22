@@ -178,7 +178,7 @@ export default async function JoinPage({ params }) {
             data-testid="join-hero-import-cta"
             className="mx-auto mt-1 flex w-fit min-h-touch items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold text-primary focus-ring"
           >
-            <span className="underline underline-offset-4">{t("import_cta")}</span>
+            <span className="underline underline-offset-4">{t("import_link")}</span>
             <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
