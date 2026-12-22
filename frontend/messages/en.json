@@ -7862,7 +7862,7 @@
         "heading": "Delivery & pickup",
         "order_lead_label": "How far ahead do customers need to order?",
         "order_lead_none": "Not stated",
-        "order_lead_hint": "Shown at the top of your business page. If you take orders on the site, customers can't pick an earlier time there. On the site the notice can be up to a week.",
+        "order_lead_hint": "Shown at the top of your business page. If you take orders on the site, customers can't order products for an earlier time there. Even if you pick 14 days, the limit on the site is up to a week.",
         "subtitle": "How customers get your products: buy or pick up from you, delivery, or both.",
         "scope_helper": "Your business address is set in the location card — here you only pick where deliveries go. The list is shown to customers on your page.",
         "map_preview_label": "Your map card will show:",
@@ -8628,7 +8628,7 @@
           "cancel_cutoff_hours": "Up to how long before the slot customers can cancel on their own.",
           "min_order": "The lowest amount an order can be.",
           "slot_minutes": "How long each pickup or delivery window lasts.",
-          "lead_time_hours": "How many hours before the slot an order must be placed, so you have time to prepare.",
+          "lead_time_hours": "How long before pickup or delivery an order must be placed, so you have time to prepare. If your business page already says how many days ahead to order, changing it here updates that too. Picked less than 24 hours? That sentence comes off the page.",
           "windows": "The days and hours when orders can be picked up or delivered.",
           "product_ids": "Which products customers can order from your page.",
           "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires anyone selling at a distance to give the customer their name and business or ID number before the order, and to send them again in the confirmation. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear on the business page."

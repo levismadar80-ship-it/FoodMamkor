@@ -6,7 +6,7 @@ Purpose:  Refuses an order whose pickup day, on the Israel clock, is sooner
           Also the business's own days ahead (MEH-4145): one fact held in
           two places, producers.order_lead_days (the page, any channel) and
           producer_order_settings.lead_time_hours (orders on the site). The
-          three functions at the end keep them saying the same thing.
+          functions at the end keep them saying the same thing.
 Touches:  DB read of products; writes producers.order_lead_days and
           producer_order_settings.lead_time_hours (the caller commits).
 Does NOT: replace the business's `lead_time_hours` (product_order_slots
@@ -104,15 +104,44 @@ def order_settings_follow_page(db: Session, producer: Producer) -> None:
     ).update({"lead_time_hours": _hours_of(int(days))}, synchronize_session="fetch")
 
 
+def page_days_after(days: int | None, hours: int) -> int | None:
+    """What a page that states `days` says once site orders ask for `hours`:
+    the whole days, rounded up; nothing under a day, and nothing when it
+    stated nothing. 14 days beside the one-week ceiling stay 14."""
+    if days is None or hours == _hours_of(days):
+        return days
+    return -(-hours // _DAY_HOURS) if hours >= _DAY_HOURS else None
+
+
 def page_follows_order_settings(db: Session, row: ProducerOrderSettings) -> None:
     """She changed the notice for site orders: a page that states days states
-    the new number (rounded up; under a day, the page says nothing). A page
-    that states none stays silent."""
-    producer = db.get(Producer, row.producer_id)
-    if producer is None or producer.order_lead_days is None:
+    the new number. Called before the flush, like the one above: a save that
+    left the notice alone leaves the page alone."""
+    if not inspect(row).attrs.lead_time_hours.history.has_changes():
         return
-    hours = int(row.lead_time_hours)
-    if hours == _hours_of(int(producer.order_lead_days)):
-        return  # also 14 days beside the one-week ceiling
-    whole = -(-hours // _DAY_HOURS)
-    producer.order_lead_days = whole if hours >= _DAY_HOURS else None  # type: ignore[assignment]
+    producer = db.get(Producer, row.producer_id)
+    if producer is not None:
+        _page_takes(producer, int(row.lead_time_hours))
+
+
+def _page_takes(producer: Producer, hours: int) -> None:
+    days = page_days_after(producer.order_lead_days, hours)  # type: ignore[arg-type]
+    producer.order_lead_days = days  # type: ignore[assignment]
+
+
+def agree_after_merge(db: Session, producer: Producer) -> None:
+    """An admin merge can put one page's days beside another's order settings.
+    A notice customers already order by wins; settings that are off take the
+    page's days."""
+    row = (
+        db.query(ProducerOrderSettings)
+        .filter(ProducerOrderSettings.producer_id == producer.id)
+        .first()
+    )
+    if row is None or producer.order_lead_days is None:
+        return
+    hours, days = int(row.lead_time_hours), int(producer.order_lead_days)
+    if row.enabled:
+        _page_takes(producer, hours)
+    elif page_days_after(days, hours) != days:
+        row.lead_time_hours = _hours_of(days)  # type: ignore[assignment]

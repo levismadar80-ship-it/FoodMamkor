@@ -358,8 +358,8 @@ producers (
   -- MEH-4145 (a7c3e9d1f5b8): days ahead to order, any channel (WhatsApp, phone, site),
   -- CHECK 1..30; NULL = not stated, no line on the page. When it changes to a number,
   -- producer_order_settings.lead_time_hours follows (days × 24, up to a week); when that
-  -- one changes, a page that states days states the new number, and a page that states
-  -- none stays silent (`app/services/product_lead_days.py`).
+  -- one changes, a page that states days states the new number (rounded up; under 24
+  -- hours the page goes silent), and a page that states none stays silent (`app/services/product_lead_days.py`).
   order_lead_days smallint nullable,
   -- MEH-1471: self-reported attribution (admin-only; English key + free-text "other")
   referral_source varchar(40) nullable, referral_source_other varchar(120) nullable,

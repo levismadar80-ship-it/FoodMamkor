@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.api_errors import detail_text
+from app.models import Producer
 from app.models.product_orders import ProducerOrderSettings
 from app.services import draft_merge_policy
 from tests.conftest import auth_header, make_producer, make_user
@@ -78,6 +79,7 @@ def test_out_of_range_is_a_hebrew_422(client, owner, days):
 
 def test_admin_edits_the_same_field(client, db, owner):
     producer, _user = owner
+    _open_orders(db, producer, 24)
     res = client.put(
         f"/admin/producers/{producer.id}",
         json={"order_lead_days": 4},
@@ -85,6 +87,7 @@ def test_admin_edits_the_same_field(client, db, owner):
     )
     assert res.status_code == 200, res.text
     assert _page(client, producer) == 4
+    assert _notice(db, producer) == 96
 
 
 def test_the_database_refuses_zero(db, owner):
@@ -147,3 +150,60 @@ def test_draft_merge_keeps_her_days_when_she_stated_them(db, hers, drafts, kept)
         draft, target, draft_physical=True, stands=False
     )
     assert draft.order_lead_days == kept
+
+
+def test_a_save_that_leaves_the_notice_alone_leaves_the_page_alone(
+    client, db, owner, orders_on
+):
+    """A mismatch (written outside the sync) is not «fixed» by another field."""
+    producer, user = owner
+    _open_orders(db, producer, 24)
+    producer.order_lead_days = 5
+    db.commit()
+    res = client.put(
+        "/producers/me/order-settings",
+        json={**_settings_body(client, user, 24), "slot_minutes": 30},
+        headers=auth_header(user),
+    )
+    assert res.status_code == 200, res.text
+    assert _page(client, producer) == 5
+
+
+@pytest.mark.parametrize(
+    ("enabled", "hours", "page", "notice"),
+    [(True, 24, 1, 24), (True, 0, None, 0), (False, 24, 5, 120), (False, 114, 5, 114)],
+)
+@pytest.mark.parametrize("route", ["merge-owner", "merge-owned"])
+def test_after_a_merge_the_page_and_the_orders_agree(
+    client, db, owner, route, enabled, hours, page, notice
+):
+    """The days come from one page, the order settings from the other."""
+    first, _user = owner
+    second = make_producer(db, name="המטבח של יובל")
+    first.status = second.status = "draft"
+    first.phone = second.phone = "0541234567"
+    admin = make_user(db, role="admin", email="m4145@example.com")
+    if route == "merge-owned":
+        keep, other = first, second  # the kept page has the settings
+        two = make_user(db, role="producer", email="two4145@example.com")
+        two.producer_id, two.is_producer = second.id, True
+    else:
+        keep, other = second, first  # the owner's page has the settings
+    second.order_lead_days = 5
+    db.add(
+        ProducerOrderSettings(
+            producer_id=first.id, lead_time_hours=hours, enabled=enabled
+        )
+    )
+    db.commit()
+    keep_id = keep.id
+    body = {"target_producer_id": str(other.id)}
+    if route == "merge-owned":
+        body = {"other_producer_id": str(other.id)}
+    res = client.post(
+        f"/admin/producers/{keep_id}/{route}", json=body, headers=auth_header(admin)
+    )
+    assert res.status_code == 200, res.text
+    db.expire_all()
+    assert db.get(Producer, keep_id).order_lead_days == page
+    assert db.get(ProducerOrderSettings, keep_id).lead_time_hours == notice

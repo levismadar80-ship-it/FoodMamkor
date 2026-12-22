@@ -286,6 +286,13 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         preview = _page_preview(
             ctx, tool, action, args, before, after, bound=_settings_view(stored)
         )
+        if "lead_time_hours" in changed:
+            stated = ctx.session.producer.order_lead_days
+            shown = product_lead_days.page_days_after(stated, after["lead_time_hours"])
+            if shown != stated:  # MEH-4145: she approves the page's change too
+                preview["page_change"] = {
+                    "order_days_ahead": {"before": stated, "after": shown}
+                }
         if arguments.get("enabled") is True and not _windows(db, producer_id):
             preview["warning"] = (
                 "There are no hand-over times yet, so customers will not be "
@@ -371,7 +378,10 @@ _SETTING_PROPS: dict[str, Any] = {
         "type": "integer",
         "minimum": 0,
         "maximum": PRODUCT_ORDER_MAX_LEAD_HOURS,
-        "description": "How many hours ahead an order must be sent.",
+        "description": (
+            "How many hours ahead an order must be sent. A page that states how "
+            "many days ahead to order then states the new number (under 24: nothing)."
+        ),
     },
     "time_mode": {
         "type": "string",
