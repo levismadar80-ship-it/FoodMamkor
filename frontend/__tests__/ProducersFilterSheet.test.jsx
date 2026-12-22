@@ -207,6 +207,7 @@ describe("the panel's numbers after Back to a filtered list", () => {
     window.history.replaceState(null, "", "/?kosher=1");
     historyReturn = true;
     window.sessionStorage.setItem("list-return:producers", JSON.stringify({
+      // guard-ok: "just now" compared with the same clock a moment later, true at any hour
       href: "/?kosher=1", y: 0, at: Date.now(), pages: { items: items(1), nextPage: 2, hasMore: false, total: 1 },
     }));
     render(<ProducersClient {...props(items(3))} />);
