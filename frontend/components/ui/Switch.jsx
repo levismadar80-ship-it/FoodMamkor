@@ -18,6 +18,8 @@
  *           the three in /admin/settings moved the knob with a physical
  *           transform, so in Hebrew it slid toward the wrong side.
  *           Guard: SwitchGuard.test.js.
+ *           The off track is `muted` (#6b6860), not `border`: #e5dfd3 was
+ *           1.17:1 on the cream page, under WCAG 1.4.11's 3:1 (MEH-3816 #28).
  *
  * @example
  * <Switch checked={on} onClick={toggle} aria-labelledby="x-label" />
@@ -38,7 +40,7 @@ export function SwitchTrack({ on, focusRing = true, className = "" }) {
       data-switch-track=""
       className={`relative block shrink-0 w-10 h-6 rounded-full transition-colors ${
         focusRing ? "group-focus-visible:ring-2 group-focus-visible:ring-primary" : ""
-      } ${on ? "bg-primary" : "bg-border"} ${className}`}
+      } ${on ? "bg-primary" : "bg-muted"} ${className}`}
     >
       <span
         className={`absolute top-1 w-4 h-4 rounded-full bg-surface shadow-sm transition-[inset-inline-start,inset-inline-end] ${

@@ -138,7 +138,7 @@ describe("DishChoiceBlock", () => {
 
   it("names the option's price to a screen reader and ties the missing note to its group", () => {
     renderBlock();
-    expect(screen.getByLabelText("מלא")).toHaveAccessibleDescription("+3 ₪");
+    expect(screen.getByLabelText("מלא")).toHaveAccessibleDescription("+3\u00A0₪");
     fireEvent.click(screen.getByTestId("dish-add"));
     const group = screen.getByTestId("dish-group-missing").closest("fieldset");
     expect(group).toHaveAccessibleDescription(he.dish_choice.missing);

@@ -64,7 +64,7 @@ describe("join form: units left and line total", () => {
   it("no units cap: line total only, no «left» line", async () => {
     await show({});
     expect(text("group-buy-units-left")).toBeNull();
-    expect(text("group-buy-line-total")).toBe('line_total 1 ק"ג 13₪ 13₪');
+    expect(text("group-buy-line-total")).toBe('line_total 1 ק"ג 13\u00A0₪ 13\u00A0₪');
   });
 
   it("units cap: «left» line, total follows the quantity, input max = left", async () => {
@@ -73,7 +73,7 @@ describe("join form: units left and line total", () => {
     const input = screen.getByRole("spinbutton");
     expect(input.getAttribute("max")).toBe("4");
     fireEvent.change(input, { target: { value: "3" } });
-    expect(text("group-buy-line-total")).toBe('line_total 3 ק"ג 13₪ 39₪');
+    expect(text("group-buy-line-total")).toBe('line_total 3 ק"ג 13\u00A0₪ 39\u00A0₪');
   });
 
   it("units run out: no form, the waitlist instead", async () => {

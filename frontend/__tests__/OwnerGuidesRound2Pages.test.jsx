@@ -69,7 +69,7 @@ describe("pricing guide places the calculator (MEH-4124)", () => {
     expect(blocks[at].node.type.name).toBe("PricingCalculator");
     // 9/12/2026: the example sits in a closed section; the calculator follows it.
     expect(blocks[at - 1].type).toBe("details");
-    expect(blocks[at - 1].list.text).toMatch(/^צנצנת ריבה: חומרי גלם 9 ₪/);
+    expect(blocks[at - 1].list.text).toMatch(/^צנצנת ריבה: חומרי גלם 9\u00A0₪/);
   });
 });
 

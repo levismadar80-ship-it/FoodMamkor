@@ -7,6 +7,8 @@ import { ISRAEL_CITIES } from "@/data/cities";
 import api from "@/lib/api";
 import Pressable from "@/components/ui/Pressable";
 import { collator } from "@/lib/intl-cache";
+// eslint-disable-next-line structural/saved-city-render -- offered in the list of a focused empty field, never painted before the tap
+import { useUserCityInRender } from "@/lib/use-user-city";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -84,7 +86,7 @@ function cityKey(name) {
 }
 const STATIC_KEYS = new Set(STATIC_CITIES_SORTED.map(cityKey));
 
-/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestion?: string | null }} props */
+/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestSavedCity?: boolean }} props */
 export default function CitySearch({
   value,
   onChange,
@@ -113,8 +115,10 @@ export default function CitySearch({
   // after the first paint changed the page under her eyes (/group-buys, the
   // delivery checker). Sapir's choice, 25/11; Airbnb and Google Maps offer
   // recent places the same way.
-  suggestion = null,
+  suggestSavedCity = false,
 }) {
+  const savedCity = useUserCityInRender();
+  const suggestion = suggestSavedCity ? savedCity : null;
   const t = useTranslations("search.city_search");
   const inputPlaceholder = placeholder ?? t("placeholder");
   const [isOpen, setIsOpen] = useState(false);

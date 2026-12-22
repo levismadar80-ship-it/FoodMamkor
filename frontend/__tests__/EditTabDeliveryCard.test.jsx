@@ -417,7 +417,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
   it("(b) a null area fee shows the inherited business-level value", () => {
     renderCard(DeliveryCard, { profile: withCities });
     expect(screen.getByTestId("delivery-fee-hint-חיפה")).toHaveTextContent(
-      D.area_fee_inherits.replace("{fee}", "35"),
+      D.area_fee_inherits.replace("{fee}", "35").replace(/\u00A0/g, " "), // matcher text is not normalized, the DOM is
     );
   });
 

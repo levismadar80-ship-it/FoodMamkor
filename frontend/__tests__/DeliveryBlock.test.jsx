@@ -116,7 +116,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(screen.getByText("המשלוחים יוצאים בימי שישי")).toBeInTheDocument();
     expect(screen.queryByText("משלוח ביום שישי")).not.toBeInTheDocument();
     expect(screen.getByText("זכרון יעקב")).toBeInTheDocument();
-    expect(screen.getByText(/100₪/)).toBeInTheDocument(); // formatPrice canonical
+    expect(screen.getByText(/100 ₪/)).toBeInTheDocument(); // formatPrice canonical
   });
 
   it("MEH-1305 A: 2+ distinct days group under day headers", () => {
@@ -545,8 +545,8 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     render(
       <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(35, 250)} />,
     );
-    expect(feeLine()).toHaveTextContent("משלוח: 35₪");
-    expect(feeLine()).toHaveTextContent("מעל 250₪ — חינם");
+    expect(feeLine()).toHaveTextContent("משלוח: 35 ₪");
+    expect(feeLine()).toHaveTextContent("מעל 250 ₪ — חינם");
   });
 
   it("MEH-3028 nationwide + a stated fee → one truck, on the fee line only", () => {
@@ -563,7 +563,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     render(
       <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(35, null)} />,
     );
-    expect(feeLine()).toHaveTextContent("משלוח: 35₪");
+    expect(feeLine()).toHaveTextContent("משלוח: 35 ₪");
     expect(feeLine()).not.toHaveTextContent("מעל");
   });
 
@@ -571,7 +571,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     render(
       <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(null, 200)} />,
     );
-    expect(feeLine()).toHaveTextContent("מעל 200₪ — חינם");
+    expect(feeLine()).toHaveTextContent("מעל 200 ₪ — חינם");
     expect(feeLine()).not.toHaveTextContent("משלוח:");
   });
 
@@ -781,7 +781,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
         producer={withCost(35, null)}
       />,
     );
-    expect(feeLine()).toHaveTextContent("משלוח מ-20₪");
+    expect(feeLine()).toHaveTextContent("משלוח מ-20 ₪");
     // The producer-level 35 must NOT appear as a flat claim — it is the
     // fallback, not the price, and stating it would misprice both areas.
     expect(feeLine()).not.toHaveTextContent("משלוח: 35₪");
@@ -801,8 +801,8 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       />,
     );
     // 25 is the minimum even though no AREA declares it.
-    expect(feeLine()).toHaveTextContent("משלוח מ-25₪");
-    expect(areaFees()).toEqual(["משלוח: 40₪", "משלוח: 25₪"]);
+    expect(feeLine()).toHaveTextContent("משלוח מ-25 ₪");
+    expect(areaFees()).toEqual(["משלוח: 40\u00A0₪", "משלוח: 25\u00A0₪"]);
   });
 
   it("MEH-1772 (3/6) uniform fees → rendering is unchanged: no per-row fee, no 'מ-'", () => {
@@ -818,7 +818,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       />,
     );
     // One distinct effective value → the pre-ticket flat line.
-    expect(feeLine()).toHaveTextContent("משלוח: 30₪");
+    expect(feeLine()).toHaveTextContent("משלוח: 30 ₪");
     expect(feeLine()).not.toHaveTextContent("מ-");
     // And NOT one fee per row — that would restate the top line N times.
     expect(areaFees()).toEqual([]);
@@ -840,7 +840,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     );
     // 0 is a VALUE. A truthiness gate would drop this row's fee entirely and
     // the free city would look identical to a city with no stated cost.
-    expect(areaFees()).toEqual(["משלוח חינם", "משלוח: 30₪"]);
+    expect(areaFees()).toEqual(["משלוח חינם", "משלוח: 30\u00A0₪"]);
   });
 
   it("MEH-1772 (5/6) minimum of 0 under variance says 'משלוח מ-0₪', NOT 'משלוח חינם'", () => {
@@ -859,7 +859,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     // money, so a blanket "delivery is free" is false. This is the single
     // most consequential line in the feature — it is the only place where the
     // two 0-meanings (this area is free / the cheapest area is free) collide.
-    expect(feeLine()).toHaveTextContent("משלוח מ-0₪");
+    expect(feeLine()).toHaveTextContent("משלוח מ-0 ₪");
     expect(feeLine()).not.toHaveTextContent("משלוח חינם");
   });
 
@@ -877,10 +877,10 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
         producer={withCost(null, null)}
       />,
     );
-    expect(feeLine()).toHaveTextContent("משלוח מ-20₪");
+    expect(feeLine()).toHaveTextContent("משלוח מ-20 ₪");
     // Without the !feeVaries guard on `bare`, this is [] — the top line
     // announces variance the page then refuses to show.
-    expect(areaFees()).toEqual(["משלוח: 20₪", "משלוח: 40₪"]);
+    expect(areaFees()).toEqual(["משלוח: 20\u00A0₪", "משלוח: 40\u00A0₪"]);
   });
 
   // MEH-3968: one free area beside areas with NO stated fee (and no business
@@ -920,7 +920,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(feeLine()).not.toHaveTextContent("משלוח:");
     expect(feeLine()).not.toHaveTextContent("משלוח מ-");
     expect(feeLine()).toHaveTextContent("250");
-    expect(areaFees()).toEqual(["משלוח: 20₪"]);
+    expect(areaFees()).toEqual(["משלוח: 20\u00A0₪"]);
   });
 
   // ── MEH-3473: «·» never opens (or closes) a wrapped line ─────────────────

@@ -13,16 +13,19 @@
  *           row), components/public/OrderBar.jsx (the sum)
  * History:  MEH-3216 stage 5b (creation; placement A, Sapir 14/11); daily
  *           stock (27/11: «+» stops at what is left, «נשארו N» at 3 or less,
- *           «אזל לימים הקרובים» when no offered day has any left)
+ *           «אזל לימים הקרובים» when no offered day has any left); a bin in
+ *           place of «−» at 1, «+» off at the per-item cap with its reason
+ *           (21/12, MEH-4619)
  */
 
 import { useEffect, useRef } from "react";
-import { Minus, Plus } from "@phosphor-icons/react";
+import { Minus, Plus, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
+import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 
 const ROUND =
   "w-11 h-11 flex items-center justify-center rounded-full text-white focus-ring disabled:opacity-50";
@@ -37,26 +40,38 @@ const ROUND =
 export default function OrderStepper({ product, qty, onChange }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
-  const moved = useRef(false);
-  // «הוספה» and the − n + group replace each other, so the button that was
-  // pressed is gone. Put focus on its counterpart, or a keyboard or screen
-  // reader user lands on <body> (fresh review of #4837).
+  // The qty a press asked for, when that press hides the pressed button.
+  const moved = useRef(/** @type {number | null} */ (null));
+  // Daily stock: the most she can pick on any offered day; null = no limit.
+  const left = typeof product.left === "number" ? product.left : null;
+  /** @param {number} n */
+  const plusOff = (n) => n >= MAX_QTY_PER_ITEM || (left !== null && n >= left);
+  // «הוספה» and the − n + group replace each other, and «+» turns off at the
+  // cap, so the button that was pressed is gone or dead. Put focus on its
+  // counterpart, or a keyboard or screen reader user lands on <body> (fresh
+  // review of #4837; #7100 review: at 99 focus moves to «−»). Only when qty
+  // became what the press asked for: a refused add (cart full) leaves qty as
+  // it was, and a later change from elsewhere must not steal focus.
   useEffect(() => {
-    if (!moved.current) return;
-    moved.current = false;
+    const want = moved.current;
+    moved.current = null;
+    if (want === null || want !== qty) return;
+    // Focus went somewhere else meanwhile (another control on the page): leave it.
+    const active = document.activeElement;
+    if (active && active !== document.body && !root.current?.contains(active)) return;
     const target =
-      qty > 0 ? "[data-testid=order-plus]" : "[data-testid=order-add]";
+      qty === 0 ? "[data-testid=order-add]" : plusOff(qty) ? "[data-testid=order-minus]" : "[data-testid=order-plus]";
     /** @type {HTMLElement | null | undefined} */ (
       root.current?.querySelector(target)
     )?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on qty only; plusOff reads this render's props
   }, [qty]);
   /** @param {number} next */
   const set = (next) => {
-    moved.current = (qty === 0) !== (next === 0);
+    const hides = (qty === 0) !== (next === 0) || (!plusOff(qty) && plusOff(next));
+    moved.current = hides ? next : null;
     onChange(product.id, next);
   };
-  // Daily stock: the most she can pick on any offered day; null = no limit.
-  const left = typeof product.left === "number" ? product.left : null;
   // Sold out with nothing picked: the words alone. With some already in the
   // cart (it sold out since), the stepper stays so «−» can take them out.
   if (!product.in_stock || (left === 0 && qty === 0)) {
@@ -67,10 +82,17 @@ export default function OrderStepper({ product, qty, onChange }) {
     );
   }
   // «נשארו N» near the end, and whenever «+» has stopped, so a dead button
-  // always says why.
+  // always says why. The same at the per-item cap (server-constants): «+» is
+  // off and «עד 99 מכל מוצר» says why, instead of a tap that does nothing and
+  // a vague pop-up (Sapir 21/12; Shopify greys + at the max and names it).
+  const atCap = qty >= MAX_QTY_PER_ITEM;
   const low = left !== null && (left <= LOW_STOCK_AT || qty >= left) ? (
     <span className="text-xs text-fg-muted" data-testid="order-left">
       {left === 0 ? t("sold_out_days") : t("left", { count: left })}
+    </span>
+  ) : atCap ? (
+    <span className="text-xs text-fg-muted" data-testid="order-max-each">
+      {t("max_each", { count: MAX_QTY_PER_ITEM })}
     </span>
   ) : null;
   if (qty === 0) {
@@ -99,13 +121,20 @@ export default function OrderStepper({ product, qty, onChange }) {
       >
         {/* «−» first: in RTL it lands on the right and «+» on the left, as in
           placement A (Sapir 14/11). */}
+        {/* At 1 the «−» takes the line out, so it shows a bin and says so:
+          removing the last one is a choice, not a slip (the pattern of large
+          grocery apps; Sapir 21/12 industry check). */}
         <IconButton
           className={ROUND}
-          label={t("remove_one", { name: product.name })}
+          label={qty === 1 ? t("remove_last", { name: product.name }) : t("remove_one", { name: product.name })}
           onClick={() => set(qty - 1)}
           data-testid="order-minus"
         >
-          <Minus size={16} weight="bold" aria-hidden="true" />
+          {qty === 1 ? (
+            <Trash size={16} weight="bold" aria-hidden="true" />
+          ) : (
+            <Minus size={16} weight="bold" aria-hidden="true" />
+          )}
         </IconButton>
         <span
           className="min-w-[1.5rem] text-center font-medium"
@@ -118,7 +147,7 @@ export default function OrderStepper({ product, qty, onChange }) {
           className={ROUND}
           label={t("add_one", { name: product.name })}
           onClick={() => set(qty + 1)}
-          disabled={left !== null && qty >= left}
+          disabled={plusOff(qty)}
           data-testid="order-plus"
         >
           <Plus size={16} weight="bold" aria-hidden="true" />

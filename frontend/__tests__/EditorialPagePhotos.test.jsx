@@ -40,6 +40,7 @@ vi.mock("next/image", () => ({
 // (JoinRecentAndDemo.test.jsx) covers them.
 vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));
 vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
+vi.mock("@/components/join/JoinTypeLinks", () => ({ default: () => <nav data-testid="join-type-links" /> }));
 
 import JoinPage from "@/app/[locale]/join/page";
 import ForBusinessesPage from "@/app/[locale]/about/for-businesses/page";

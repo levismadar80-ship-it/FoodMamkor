@@ -64,6 +64,8 @@ function AuditRow({ row, t, locale }) {
         <span className="block font-mono text-xs text-fg-muted" dir="ltr">{path}</span>
       </td>
       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("audit_log.columns.target")}>
+        {/* MEH-3816: a business by its name; the raw id stays under it. */}
+        {row.target_name && <span className="block text-fg font-medium">{row.target_name}</span>}
         {row.target_type ? (
           <span dir="ltr" className="font-mono">{`${row.target_type} ${row.target_id || ""}`.trim()}</span>
         ) : "—"}
