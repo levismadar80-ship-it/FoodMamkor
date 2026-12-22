@@ -60,7 +60,18 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
     );
   }
   if (status === "dead") {
-    return <StatusPage icon={LinkBreak} title={tErr("api.holiday_hours_dead_link")} primary={other} testid="holiday-hours-dead" />;
+    // Design sweep 21/12: the whole explanation sat in a 3-line h1. Now a
+    // short title and a body line, as on /freshness/confirm, and a button
+    // that says where it goes.
+    return (
+      <StatusPage
+        icon={LinkBreak}
+        title={tFresh("dead_title")}
+        body={t("dead_body")}
+        primary={{ ...other, label: t("edit_hours") }}
+        testid="holiday-hours-dead"
+      />
+    );
   }
   if (status === "retry") {
     return (

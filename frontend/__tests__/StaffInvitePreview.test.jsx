@@ -76,6 +76,14 @@ describe("MEH-4137 the invite page names the invited address", () => {
     expect(screen.queryByTestId("staff-invite-login")).toBeNull();
   });
 
+  it("a cut-short token (422 from the server) is a dead link too", async () => {
+    // Design sweep 21/12: /staff-invite/badtoken123 showed the join screen.
+    api.post.mockRejectedValue({ response: { status: 422, data: { detail: [] } } });
+    renderPage();
+    expect(await screen.findByTestId("staff-invite-invalid")).toBeInTheDocument();
+    expect(screen.queryByTestId("staff-invite-login")).toBeNull();
+  });
+
   it("signed in, a dead link also shows the invalid page, not the join button", async () => {
     auth.user = { role: "consumer" };
     api.post.mockRejectedValue({ response: { status: 404, data: { detail: "x" } } });

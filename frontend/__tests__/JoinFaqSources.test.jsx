@@ -37,6 +37,7 @@ vi.mock("@/components/join/JoinStickyBar", () => ({ default: () => <div data-tes
 // (JoinRecentAndDemo.test.jsx) covers them.
 vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));
 vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
+vi.mock("@/components/join/JoinTypeLinks", () => ({ default: () => <nav data-testid="join-type-links" /> }));
 
 import JoinPage from "@/app/[locale]/join/page";
 

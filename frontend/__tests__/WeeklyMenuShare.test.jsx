@@ -96,7 +96,7 @@ describe("weekMenuText", () => {
   it("a price per kg says so; a range reads from–to", () => {
     const m = menu({ products: [product({ price_unit: "kg", name: "גבינה" }), product({ id: PID2, name: "עוגה", price_min_agorot: 4000, price_max_agorot: 6000 })] });
     const text = weekMenuText(args(m)) ?? "";
-    expect(text).toContain(`\u2068גבינה\u2069 · 32₪ ${he.price_unit.kg}`);
+    expect(text).toContain(`\u2068גבינה\u2069 · 32\u00A0₪ ${he.price_unit.kg}`);
     expect(text).toMatch(/עוגה.*40.*60/);
   });
   it("a product made on some days only says so, and one made on none is left out", () => {
@@ -111,12 +111,12 @@ describe("weekMenuText", () => {
     const v = (id, price, in_stock = true) => ({ id, name: id, price_agorot: price, price_is_estimate: false, in_stock });
     const m = menu({ products: [product({ name: "עוגה", price_min_agorot: 1000, price_max_agorot: 9000, variants: [v("44444444-4444-4444-8444-444444444444", 3000), v("55555555-5555-4555-8555-555555555555", 5000), v("66666666-6666-4666-8666-666666666666", 9000, false)] })] });
     const text = weekMenuText(args(m)) ?? "";
-    expect(text).toContain("30₪–50₪");
+    expect(text).toContain("30\u00A0₪–50\u00A0₪");
     expect(text).not.toContain("90");
   });
   it("a price per 100 g says so", () => {
     const text = weekMenuText(args(menu({ products: [product({ price_unit: "100g", name: "חלבה" })] }))) ?? "";
-    expect(text).toContain(`32₪ ${he.price_unit["100g"]}`);
+    expect(text).toContain(`32\u00A0₪ ${he.price_unit["100g"]}`);
   });
   it("is null with no product in stock, or with no open day this week", () => {
     expect(weekMenuText(args(menu({ products: [product({ in_stock: false })] })))).toBeNull();

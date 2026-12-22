@@ -245,6 +245,8 @@ export const ROUTE_NAMESPACES = {
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "presence_check"],
+  // MEH-4619: /join/for/<type>, one page per kind of food business.
+  "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "common", "cuisine", "favorites", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "rescue"], // MEH-4622: favorites + phone_verify for the picked card's heart
@@ -355,8 +357,8 @@ export const ROUTE_NAMESPACES = {
   // MEH-4519: the sign-in and /join pages read all of `auth` / `join`, which
   // the root ships only in part (CORE_SUBTREES).
   "forgot-password": ["auth"],
-  // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`.
-  "join": ["join", "cart", "price_unit", "product_variants"],
+  // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`; JoinTypeLinks reads `join_types`.
+  "join": ["join", "cart", "join_types", "price_unit", "product_variants"],
   "login": ["auth"],
   "verify-email": ["auth"],
 };

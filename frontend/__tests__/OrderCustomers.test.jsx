@@ -97,7 +97,7 @@ describe("OrderCustomersCard", () => {
   it("a row shows what her orders came to; nothing when it is 0 (Refs MEH-3962)", async () => {
     renderCard([customer(1, { order_count: 2, total_agorot: 46000 }), customer(2, { total_agorot: 0 })]);
     const rows = await screen.findAllByTestId("orders-customers-row");
-    expect(rows[0].querySelector('[data-testid="orders-customers-total"]').textContent).toBe("סכום ההזמנות: 460 ₪");
+    expect(rows[0].querySelector('[data-testid="orders-customers-total"]').textContent).toBe("סכום ההזמנות: 460\u00A0₪");
     expect(rows[1].querySelector('[data-testid="orders-customers-total"]')).toBeNull();
   });
 

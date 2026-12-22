@@ -64,6 +64,39 @@ describe("structural/producer-path-owner", () => {
   });
 });
 
+describe("structural/saved-city-render", () => {
+  const R = "saved-city-render";
+  const I = 'import { readUserCity } from "@/lib/use-user-city";\n';
+  it.each([
+    ['import { useUserCityInRender } from "@/lib/use-user-city";', "render"],
+    ['import { useUserCityInRender as useCity } from "../lib/use-user-city.js";', "render"],
+    ['import * as city from "@/lib/use-user-city";', "render"],
+    ['export { useUserCityInRender } from "@/lib/use-user-city";', "render"],
+    ['export * from "@/lib/use-user-city";', "render"],
+    [I + "export default function Page() { return <p>{readUserCity()}</p>; }", "readInRender"],
+    [I + "const Row = () => { const c = readUserCity(); return <p>{c}</p>; };", "readInRender"],
+    [I + "export const Row = memo(() => <p>{readUserCity()}</p>);", "readInRender"],
+    [I + "function List({ rows }) { return rows.map((r) => <p>{readUserCity()}</p>); }", "readInRender"],
+    [I + "function useThing() { return readUserCity(); }", "readInRender"],
+    [I + "function Box() { const [c] = useState(() => readUserCity()); return c; }", "readInRender"],
+    [I + "function Box() { const [c] = useState(readUserCity); return c; }", "readInRender"],
+    [I + "function Box() { useEffect(() => { setCity(readUserCity()); }, []); }", "readInRender"],
+  ])("reports %s", (code, id) => {
+    expect(ids(R, code)).toEqual([id]);
+  });
+
+  it.each([
+    'import { useUserCity, seedCityFromProfile } from "@/lib/use-user-city";',
+    I + "function Box() { return <button onClick={() => pick(readUserCity())} />; }",
+    I + "function Box() { const onTap = () => { if (readUserCity()) go(); }; return <b onClick={onTap} />; }",
+    I + "function Box() { const onTap = useCallback(() => go(readUserCity()), []); return <b onClick={onTap} />; }",
+    I + 'function Box() { useEffect(() => { const on = () => save(readUserCity()); addEventListener("x", on); }, []); }',
+    "function Box() { return readUserCity(); }", // not the saved-city module
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
 describe("structural/kept-page-motion", () => {
   const R = "kept-page-motion";
   const withMotion = (jsx) => `import { motion } from "framer-motion";\nconst A = () => ${jsx};`;
@@ -377,6 +410,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["app/__structural_probe__.tsx", 'const date = new Date(); date.toLocaleDateString();', "date-format-owner"],
     ["components/__structural_probe__.tsx", 'const n: string = "1"; <a href={"tel:" + n} />;', "tel-href-owner"],
     ["app/__structural_probe__.jsx", "<ChipScrollRow chips={[]} />;", "chip-row-gate"],
+    ["hooks/__structural_probe__.ts", 'import { useUserCityInRender } from "@/lib/use-user-city";', "saved-city-render"],
   ])("wires %s into the real configuration (%s)", async (filePath, source, rule) => {
     const results = await eslint.lintText(source, { filePath, warnIgnored: true });
     expect(results).toHaveLength(1);

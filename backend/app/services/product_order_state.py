@@ -13,7 +13,7 @@ Does NOT: send any message, check who owns the order, or create an order.
 Related:  app/models/product_orders.py (PRODUCT_ORDER_STATUSES, the tables),
           tests/test_meh3218_product_orders.py (the full transition matrix)
 History:  MEH-3218 (creation; stage 1 of MEH-3216); MEH-3263 (the system may
-          cancel an open order: account deletion)
+          cancel an open order: account deletion); MEH-4770 (undo a no_show)
 """
 
 from dataclasses import dataclass
@@ -37,7 +37,8 @@ from app.utils.clock import utc_now
 # Read it as the order's life: the buyer sends a request (pending); the
 # business confirms it, proposes a change or declines; a confirmed order is
 # made ready and handed over. Every other end — cancelled, expired, no_show,
-# declined — is terminal, and so is handed.
+# declined — is terminal, and so is handed. One correction lives outside the
+# table: a mistaken no_show is undone by reopen_no_show (MEH-4770).
 #
 # `admin` may make any move a `business` may: the admin override of the house
 # ownership rule, applied to the state machine too. `system` is the scheduler
@@ -85,6 +86,15 @@ TRANSITIONS: Final[dict[str, dict[str, frozenset[str]]]] = {
 TERMINAL_STATUSES: Final = frozenset(
     status for status, moves in TRANSITIONS.items() if not moves
 )
+
+# MEH-4770: the statuses reopen_no_show may return an order to.
+_MARKED_NO_SHOW_FROM: Final = frozenset(
+    status for status, moves in TRANSITIONS.items() if "no_show" in moves
+)
+
+# The name an order keeps once its buyer deleted her account
+# (product_order_privacy.release_buyer_orders).
+DELETED_BUYER_NAME: Final = "חשבון שנמחק"
 
 INVALID_TRANSITION_DETAIL: Final = "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
 # MEH-4034: a delivery goes from «אושרה» straight to «נמסרה ללקוח»; «ready» says
@@ -178,6 +188,48 @@ def apply_transition(
     db.add(event)
     # MEH-3296: the messages this move owes, in the same transaction.
     outbox.on_status(db, order, to_status, actor.kind, note)
+    return event
+
+
+def reopen_no_show(db: Session, order: ProductOrder, actor: Actor) -> ProductOrderEvent:
+    """MEH-4770: undo a «no_show» the business marked by mistake: the order
+    goes back to the status it was marked from, and the log keeps both rows.
+
+    Its own function and not a row in TRANSITIONS, on purpose: there, the
+    ordinary «confirm» and «ready» moves would reach a closed order too, and
+    each would write the buyer a message she already got. A correction owes
+    no message and does not restamp `confirmed_at`. Like apply_transition: the
+    caller holds the row locked and commits.
+    """
+    if str(order.status) != "no_show":
+        raise InvalidTransition(INVALID_TRANSITION_DETAIL)
+    # A buyer who deleted her account has no open orders; undo must not make one.
+    if order.customer_name == DELETED_BUYER_NAME and not order.customer_phone:
+        raise InvalidTransition(INVALID_TRANSITION_DETAIL)
+    if actor.kind not in _BUSINESS:
+        raise InvalidTransition(ACTOR_NOT_ALLOWED_DETAIL, forbidden=True)
+    marked_from = (
+        db.query(ProductOrderEvent.from_status)
+        .filter(
+            ProductOrderEvent.order_id == order.id,
+            ProductOrderEvent.to_status == "no_show",
+        )
+        .order_by(ProductOrderEvent.created_at.desc())
+        .limit(1)
+        .scalar()
+    )
+    if marked_from not in _MARKED_NO_SHOW_FROM:
+        raise InvalidTransition(INVALID_TRANSITION_DETAIL)
+    order.status = marked_from
+    order.closed_at = None  # type: ignore[assignment]
+    event = ProductOrderEvent(
+        order_id=order.id,
+        from_status="no_show",
+        to_status=marked_from,
+        actor=actor.kind,
+        actor_user_id=actor.user_id,
+    )
+    db.add(event)
     return event
 
 
