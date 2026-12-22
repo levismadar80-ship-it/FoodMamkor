@@ -135,7 +135,11 @@ function RegisterProducerPageBody({ routeKind }) {
     },
     [isUpgrade],
   );
-  const goToStep = useHistoryStep({ key: "step", step, setStep, parse: parseStep, isLocked: isConfirmStep });
+  const clearStepErrors = () => {
+    setStepError("");
+    setError("");
+  };
+  const goToStep = useHistoryStep({ key: "step", step, setStep, parse: parseStep, isLocked: isConfirmStep, onPop: clearStepErrors });
   const [prefillApplied, setPrefillApplied] = useState(false);
   // MEH-297: the import opener «כבר יש לכם אתר או תפריט?» opens from a row
   // at the top of the first step (ImportEntry); `imported` hides that row

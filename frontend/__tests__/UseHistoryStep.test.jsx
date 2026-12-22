@@ -1,15 +1,15 @@
 // Sapir 22/12/2026: the phone's own Back returns a step of a multi-step
 // screen instead of leaving the page (lib/use-history-step.js). jsdom keeps
 // a real session history: pushState / back / popstate run as in a browser.
-import { describe, it, expect, afterEach } from "vitest";
-import { useState } from "react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { Activity, useState } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 
-function Wizard({ locked = 0, start = 1 }) {
+function Wizard({ locked = 0, start = 1, onPop = undefined }) {
   const [step, setStep] = useState(start);
-  const goTo = useHistoryStep({ key: "step", step, setStep, isLocked: (s) => s === locked });
+  const goTo = useHistoryStep({ key: "step", step, setStep, isLocked: (s) => s === locked, onPop });
   return (
     <div>
       <p data-testid="step">{step}</p>
@@ -92,22 +92,76 @@ describe("useHistoryStep: the phone's Back walks the steps", () => {
     await phoneBack("2");
   });
 
-  it("a key left in the address from an earlier visit is dropped on load", () => {
+  it("a key left in the address from an earlier visit is dropped on load", async () => {
     window.history.replaceState(null, "", "/he/register/producer?step=4&prefill=x");
     render(<Wizard />);
     expect(shown()).toBe("1");
-    expect(query()).toBeNull();
+    await waitFor(() => expect(query()).toBeNull());
     expect(new URL(window.location.href).searchParams.get("prefill")).toBe("x");
   });
 
-  it("a locked step (a sent form) stays put on the phone's Back", async () => {
-    window.history.replaceState(null, "", "/he/register/producer");
+  it("a locked step (a sent form): one Back leaves the page, past the form's own steps", async () => {
+    window.history.replaceState(null, "", "/he/join");
+    window.history.pushState(null, "", "/he/register/producer");
     render(<Wizard locked={9} />);
+    fireEvent.click(screen.getByText("next"));
     fireEvent.click(screen.getByText("next"));
     fireEvent.click(screen.getByText("finish"));
     expect(shown()).toBe("9");
     window.history.back();
-    await waitFor(() => expect(query()).toBeNull());
+    await waitFor(() => expect(window.location.pathname).toBe("/he/join"));
     expect(shown()).toBe("9");
+  });
+
+  it("onPop runs on the phone's Back only, so a step's error does not follow the visitor", async () => {
+    window.history.replaceState(null, "", "/he/register/producer");
+    const onPop = vi.fn();
+    render(<Wizard onPop={onPop} />);
+    fireEvent.click(screen.getByText("next"));
+    fireEvent.click(screen.getByText("next"));
+    fireEvent.click(screen.getByText("back"));
+    await waitFor(() => expect(query()).toBe("2"));
+    expect(onPop).not.toHaveBeenCalled();
+    await phoneBack("1");
+    expect(onPop).toHaveBeenCalledOnce();
+  });
+
+  // React keeps the page mounted and hidden when a link leaves it
+  // (cacheComponents): the step and the hook's list are still there on return.
+  function KeptAlive({ shownPage = true }) {
+    return <Activity mode={shownPage ? "visible" : "hidden"}><Wizard /></Activity>;
+  }
+
+  it("left in the middle by a link and opened again by a new link: «חזרה» stays in the form", async () => {
+    window.history.replaceState(null, "", "/he/register/producer");
+    const { rerender } = render(<KeptAlive />);
+    fireEvent.click(screen.getByText("next"));
+    fireEvent.click(screen.getByText("next"));
+    rerender(<KeptAlive shownPage={false} />);
+    window.history.pushState(null, "", "/he/terms");
+    window.history.pushState(null, "", "/he/register/producer");
+    rerender(<KeptAlive />);
+    expect(shown()).toBe("3");
+    fireEvent.click(screen.getByText("back"));
+    expect(shown()).toBe("2");
+    await new Promise((r) => setTimeout(r, 30));
+    expect(window.location.pathname).toBe("/he/register/producer");
+    // The step it was opened on is the entry under this one.
+    await phoneBack("3");
+  });
+
+  it("left by a link and returned to with the phone's Back: the step's own entry is kept, and Back goes on", async () => {
+    window.history.replaceState(null, "", "/he/register/producer");
+    const { rerender } = render(<KeptAlive />);
+    fireEvent.click(screen.getByText("next"));
+    fireEvent.click(screen.getByText("next"));
+    rerender(<KeptAlive shownPage={false} />);
+    window.history.pushState(null, "", "/he/terms");
+    window.history.back();
+    await waitFor(() => expect(window.location.pathname).toBe("/he/register/producer"));
+    rerender(<KeptAlive />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(query()).toBe("3");
+    await phoneBack("2");
   });
 });

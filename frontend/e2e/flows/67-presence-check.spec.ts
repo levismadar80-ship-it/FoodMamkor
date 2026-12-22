@@ -133,6 +133,11 @@ test.describe("presence check (/join/check)", () => {
     await page.goBack();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
     await expect(page.getByTestId("presence-answer-dairy")).toHaveAttribute("aria-pressed", "true");
+    // Answering again after the phone's Back moves on (it was ignored once).
+    await page.getByTestId("presence-answer-dairy").click();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "maps");
+    await page.goBack();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
     await page.goBack();
     await expect(page.getByTestId("presence-intro")).toBeVisible();
     expect(new URL(page.url()).pathname).toMatch(/\/join\/check$/);

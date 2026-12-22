@@ -22,7 +22,13 @@
  * Moving forward adds one history entry `?step=<n>`; the screen's own «חזרה»
  * to the step just before goes back through history, so the stack never
  * grows on back-and-forth; the phone's Back shows the step of the entry it
- * lands on. `isLocked(step)` keeps a finished screen (a sent form) in place.
+ * lands on. `isLocked(step)` keeps a finished screen (a sent form) in place:
+ * a Back there leaves the page at once, past the form's own entries.
+ * `onPop` runs when the phone's Back moved the step (clear a step's error).
+ *
+ * A page React keeps alive (cacheComponents) comes back with this hook's list
+ * and a different place in the history: the list is checked against the
+ * address before it is trusted, so «חזרה» never leaves the screen.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
@@ -34,10 +40,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
  *   setStep: (s: T) => void,
  *   parse?: (raw: string) => T | null,
  *   isLocked?: (s: T) => boolean,
+ *   onPop?: () => void,
  * }} opts
  * @returns {(next: T) => void}
  */
-export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLocked = NEVER }) {
+export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLocked = NEVER, onPop: onPopped }) {
   // The step of each history entry this screen made: [0] is the entry it
   // opened on (no key in the address; filled with the step the visitor left
   // it from, since sign-in or a resume can move the first step by itself),
@@ -49,20 +56,43 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
   // forward waits for it, so the two never cross.
   const ownPops = useRef(0);
   const waiting = useRef(/** @type {string | null} */ (null));
+  // The page these entries belong to: a pop that lands on another page is
+  // not a step of this screen.
+  const page = useRef("");
   const stepRef = useRef(step);
+  const onPoppedRef = useRef(onPopped);
+  const parseRef = useRef(parse);
+  const isLockedRef = useRef(isLocked);
   useLayoutEffect(() => {
     stepRef.current = step;
-  }, [step]);
+    onPoppedRef.current = onPopped;
+    parseRef.current = parse;
+    isLockedRef.current = isLocked;
+  }, [step, onPopped, parse, isLocked]);
 
-  // A key left in the address from an earlier visit (a reload, a shared
-  // link) is dropped: the screen starts where its own logic says.
+  // Runs on load, and again when a kept-alive page is shown. The key in the
+  // address either names a step of the list (Back or Forward returned to it):
+  // show that step; or it is left from an earlier visit (a reload, a shared
+  // link): drop it, the screen starts where its own logic says. After a tick,
+  // so Next has put its own state on the entry first and keeps it.
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.has(key)) {
+    const timer = setTimeout(() => {
+      const url = new URL(window.location.href);
+      const value = url.searchParams.get(key);
+      if (value === null) return;
+      const list = entries.current;
+      const found = list[at.current] === value ? at.current : list.lastIndexOf(value);
+      if (found > 0) {
+        at.current = found;
+        const shown = parseRef.current(value);
+        if (value !== String(stepRef.current) && shown !== null && shown !== undefined && !isLockedRef.current(stepRef.current)) setStep(shown);
+        return;
+      }
       url.searchParams.delete(key);
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-    }
-  }, [key]);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [key, setStep]);
 
   const push = useCallback(
     /** @param {string} raw */
@@ -75,6 +105,7 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
       window.history.pushState(null, "", `${window.location.pathname}?${params}${window.location.hash}`);
       list.splice(at.current + 1, list.length, raw);
       at.current += 1;
+      page.current = window.location.pathname;
     },
     [key],
   );
@@ -92,21 +123,34 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
         }
         return;
       }
+      if (window.location.pathname !== page.current) return;
       const value = new URL(window.location.href).searchParams.get(key) ?? list[0];
       if (list[at.current - 1] === value) at.current -= 1;
       else if (list[at.current + 1] === value) at.current += 1;
-      if (isLocked(stepRef.current)) return;
-      const next = parse(value);
-      if (next !== null && next !== undefined) setStep(next);
+      if (isLockedRef.current(stepRef.current)) {
+        // The form is sent: its steps are no place to return to, so this
+        // press leaves the page instead of being spent on each of them.
+        window.history.go(-(at.current + 1));
+        return;
+      }
+      const next = parseRef.current(value);
+      if (next === null || next === undefined) return;
+      setStep(next);
+      onPoppedRef.current?.();
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [key, parse, isLocked, setStep, push]);
+  }, [key, setStep, push]);
 
   return useCallback(
     (next) => {
       const raw = String(next);
       const list = entries.current;
+      // Back on a page React kept alive, through a new link: the entry on
+      // screen is not the one the list says, so the list starts over from it.
+      const here = new URLSearchParams(window.location.search).get(key);
+      const expected = at.current === 0 ? null : list[at.current];
+      if (ownPops.current === 0 && here !== expected) at.current = 0;
       if (at.current === 0) list.splice(0, list.length, String(stepRef.current));
       setStep(next);
       // The screen's own «חזרה» to the entry just before: go back through
@@ -123,7 +167,7 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
       if (ownPops.current > 0) waiting.current = raw;
       else push(raw);
     },
-    [setStep, push],
+    [key, setStep, push],
   );
 }
 

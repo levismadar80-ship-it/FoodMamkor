@@ -8,14 +8,15 @@
  *           (PresenceResult). Everything stays in the browser.
  * Touches:  PostHog only (`presence_check_completed`, through trackEvent,
  *           which sends nothing without cookie consent).
- * Does NOT: score (lib/presence-check.js does), save answers, or change the
- *           URL. The intro is the whole server HTML; nothing reads the query.
+ * Does NOT: score (lib/presence-check.js does) or save answers. The intro is
+ *           the whole server HTML; the server reads no query (`?q=` is only the
+ *           question's history entry, lib/use-history-step.js).
  * Related:  app/[locale]/join/check/page.js · lib/presence-check.js ·
  *           docs/features/presence-check.md.
  * History:  MEH-4407 (creation).
  */
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
@@ -105,6 +106,11 @@ export default function PresenceCheck() {
   const stepTo = useHistoryStep({ key: "q", step, setStep });
   const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
   const answeredStep = useRef(/** @type {number | null} */ (null));
+  // However the question changed (a tap, «חזרה», the phone's Back), the one
+  // now on screen has not been answered in this visit to it.
+  useLayoutEffect(() => {
+    answeredStep.current = null;
+  }, [step]);
 
   /** @param {string} questionId @param {string} answerId */
   const answer = (questionId, answerId) => {
@@ -126,7 +132,6 @@ export default function PresenceCheck() {
 
   /** @param {number} to */
   const goTo = (to) => {
-    answeredStep.current = null;
     stepTo(to);
     focusHeading();
   };
