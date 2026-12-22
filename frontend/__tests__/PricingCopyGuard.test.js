@@ -33,6 +33,7 @@ const OTHER_MEANING = {
   "admin.help.topics.approved_actions.steps.3": "«מוחק לתמיד» — about deleting a business, not about price",
   "filter_axes.free_delivery.subtext": "«חינם תמיד» — what the buyer pays for delivery, not what a business pays Mehamakor",
   "nav.opportunities": "«הזדמנויות» — the letters of «מנוי» sit inside the word; it is the tab name, not about price",
+  "search.offers.heading": "«הזדמנויות», the same word as the tab",
 };
 
 /** @returns {Record<string, string>} every string message, by dotted key */
