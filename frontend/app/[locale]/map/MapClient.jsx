@@ -1054,7 +1054,7 @@ export default function MapPage({ initialChipGate = null }) {
           </div>
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
-              <CitySearch id="map-city-search-desktop" label={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onClear={() => filters.handleCityFilter("")} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+              <CitySearch id="map-city-search-desktop" label={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onClear={() => filters.handleCityFilter("")} onSubmit={handleCitySearchSubmit} placeholder={t(filters.chipState.has_delivery ? "map.city_picker.heading" : "map.client.city_search.placeholder")} />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>

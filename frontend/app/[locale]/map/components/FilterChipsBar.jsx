@@ -225,9 +225,6 @@ function FilterChipsBarLayout({
       align="start"
     />
   );
-  // A chip that is NEWLY lit (sheet, tag strip, URL) scrolls into
-  // view so the change is visible; a re-render with the same lit set never
-  // moves the rail (the previous set lives in a ref, not in the deps).
   // MEH-3062: the service chips LEAD the phone row's scroller, as on home, then
   // a hairline that separates the two kinds of filter. No hairline when the gated
   // list carries no service chip.
