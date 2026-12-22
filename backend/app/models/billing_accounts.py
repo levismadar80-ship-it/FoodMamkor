@@ -20,26 +20,12 @@ and bookkeeping records are kept seven years.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 
-from sqlalchemy import (
-    BigInteger,
-    Boolean,
-    CheckConstraint,
-    Column,
-    Date,
-    DateTime,
-    ForeignKey,
-    Index,
-    Integer,
-    String,
-    Text,
-    UniqueConstraint,
-    text,
-)
+import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
+from app.utils.clock import utc_now
 
 NOTICE_KINDS = ("start", "joiner_end", "price_change", "unpaid")
 TRACKS = ("monthly", "yearly", "commission", "page_only")
@@ -49,48 +35,44 @@ ADJUSTMENT_KINDS = ("dispute", "refund", "manual")
 ADJUSTMENT_STATUSES = ("open", "accepted", "rejected")
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _one_of(column: str, values: tuple[str, ...]) -> str:
+def _value_in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({','.join(repr(v) for v in values)})"
 
 
-def _producer_id() -> Column:
-    return Column(
+def _producer_id() -> sa.Column:
+    return sa.Column(
         UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="SET NULL"),
+        sa.ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
 
 
-def _producer_ref() -> Column:
+def _producer_ref() -> sa.Column:
     """The same id, kept after the business is gone. Not a foreign key."""
-    return Column(
+    return sa.Column(
         UUID(as_uuid=True),
         nullable=False,
         default=lambda ctx: ctx.get_current_parameters()["producer_id"],
     )
 
 
-def _created_at() -> Column:
-    return Column(
-        DateTime(timezone=True),
+def _created_at() -> sa.Column:
+    return sa.Column(
+        sa.DateTime(timezone=True),
         nullable=False,
-        default=_now,
-        server_default=text("now()"),
+        default=utc_now,
+        server_default=sa.text("now()"),
     )
 
 
-def _updated_at() -> Column:
-    return Column(
-        DateTime(timezone=True),
+def _updated_at() -> sa.Column:
+    return sa.Column(
+        sa.DateTime(timezone=True),
         nullable=False,
-        default=_now,
-        onupdate=_now,
-        server_default=text("now()"),
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=sa.text("now()"),
     )
 
 
@@ -100,27 +82,29 @@ class BillingNotice(Base):
 
     __tablename__ = "billing_notices"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     producer_id = _producer_id()
     producer_ref = _producer_ref()
-    kind = Column(String(20), nullable=False)
+    kind = sa.Column(sa.String(20), nullable=False)
     # What this notice is about, so the same one is never sent twice: "" for
     # `start` and `joiner_end`, the version for `price_change`, the month
     # («2027-03») for `unpaid`.
-    about = Column(String(20), nullable=False, default="", server_default="")
+    about = sa.Column(sa.String(20), nullable=False, default="", server_default="")
     # NULL = claimed by a job, not handed to the mail service yet.
-    sent_at = Column(DateTime(timezone=True), nullable=True)
-    ends_on = Column(Date, nullable=True)
-    price_list_version = Column(Integer, nullable=False)
+    sent_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    ends_on = sa.Column(sa.Date, nullable=True)
+    price_list_version = sa.Column(sa.Integer, nullable=False)
     created_at = _created_at()
     updated_at = _updated_at()
 
     __table_args__ = (
-        UniqueConstraint(
+        sa.UniqueConstraint(
             "producer_ref", "kind", "about", name="uq_billing_notices_once"
         ),
-        CheckConstraint(_one_of("kind", NOTICE_KINDS), name="ck_billing_notices_kind"),
-        CheckConstraint(
+        sa.CheckConstraint(
+            _value_in("kind", NOTICE_KINDS), name="ck_billing_notices_kind"
+        ),
+        sa.CheckConstraint(
             "(sent_at IS NULL) = (ends_on IS NULL)", name="ck_billing_notices_sent"
         ),
     )
@@ -133,22 +117,22 @@ class BillingTrack(Base):
 
     __tablename__ = "billing_tracks"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     producer_id = _producer_id()
     producer_ref = _producer_ref()
-    track = Column(String(12), nullable=False)
-    starts_on = Column(Date, nullable=False)
+    track = sa.Column(sa.String(12), nullable=False)
+    starts_on = sa.Column(sa.Date, nullable=False)
     # The first day it no longer covers. NULL = still running.
-    ends_before = Column(Date, nullable=True)
+    ends_before = sa.Column(sa.Date, nullable=True)
     # The price list shown when it was chosen.
-    price_list_version = Column(Integer, nullable=False)
-    chosen_by = Column(String(12), nullable=False)
-    chosen_at = Column(DateTime(timezone=True), nullable=False, default=_now)
+    price_list_version = sa.Column(sa.Integer, nullable=False)
+    chosen_by = sa.Column(sa.String(12), nullable=False)
+    chosen_at = sa.Column(sa.DateTime(timezone=True), nullable=False, default=utc_now)
     # The account that pressed the button; NULL for `notice_ended`, or once
     # that account is deleted.
-    chosen_by_user_id = Column(
+    chosen_by_user_id = sa.Column(
         UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="SET NULL"),
+        sa.ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -156,23 +140,23 @@ class BillingTrack(Base):
     updated_at = _updated_at()
 
     __table_args__ = (
-        CheckConstraint(_one_of("track", TRACKS), name="ck_billing_tracks_track"),
-        CheckConstraint(
-            _one_of("chosen_by", TRACK_CHOSEN_BY), name="ck_billing_tracks_chosen_by"
+        sa.CheckConstraint(_value_in("track", TRACKS), name="ck_billing_tracks_track"),
+        sa.CheckConstraint(
+            _value_in("chosen_by", TRACK_CHOSEN_BY), name="ck_billing_tracks_chosen_by"
         ),
         # Equal = cancelled before or on its first day.
-        CheckConstraint(
+        sa.CheckConstraint(
             "ends_before IS NULL OR ends_before >= starts_on",
             name="ck_billing_tracks_dates",
         ),
         # One running track per business.
-        Index(
+        sa.Index(
             "uq_billing_tracks_one_open",
             "producer_ref",
             unique=True,
-            postgresql_where=text("ends_before IS NULL"),
+            postgresql_where=sa.text("ends_before IS NULL"),
         ),
-        Index("ix_billing_tracks_ref_starts", "producer_ref", "starts_on"),
+        sa.Index("ix_billing_tracks_ref_starts", "producer_ref", "starts_on"),
     )
 
 
@@ -183,54 +167,58 @@ class BillingStatement(Base):
 
     __tablename__ = "billing_statements"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     producer_id = _producer_id()
     producer_ref = _producer_ref()
     # The 1st of the month.
-    month = Column(Date, nullable=False)
-    status = Column(String(12), nullable=False, default="draft", server_default="draft")
-    price_list_version = Column(Integer, nullable=False)
-    bookings = Column(Integer, nullable=False)
-    value_agorot = Column(BigInteger, nullable=False)
-    threshold_agorot = Column(BigInteger, nullable=False)
-    commission_agorot = Column(BigInteger, nullable=False)
-    subscription_fee_agorot = Column(BigInteger, nullable=False)
+    month = sa.Column(sa.Date, nullable=False)
+    status = sa.Column(
+        sa.String(12), nullable=False, default="draft", server_default="draft"
+    )
+    price_list_version = sa.Column(sa.Integer, nullable=False)
+    bookings = sa.Column(sa.Integer, nullable=False)
+    value_agorot = sa.Column(sa.BigInteger, nullable=False)
+    threshold_agorot = sa.Column(sa.BigInteger, nullable=False)
+    commission_agorot = sa.Column(sa.BigInteger, nullable=False)
+    subscription_fee_agorot = sa.Column(sa.BigInteger, nullable=False)
     # The accepted corrections: negative lowers the total.
-    adjustment_agorot = Column(
-        BigInteger, nullable=False, default=0, server_default="0"
+    adjustment_agorot = sa.Column(
+        sa.BigInteger, nullable=False, default=0, server_default="0"
     )
-    total_agorot = Column(BigInteger, nullable=False)
+    total_agorot = sa.Column(sa.BigInteger, nullable=False)
     # One of the launch joiner's reduced months (counted, never stored twice).
-    uses_joiner_month = Column(
-        Boolean, nullable=False, default=False, server_default="false"
+    uses_joiner_month = sa.Column(
+        sa.Boolean, nullable=False, default=False, server_default="false"
     )
-    sent_at = Column(DateTime(timezone=True), nullable=True)
+    sent_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
     # The last day to report a booking that did not happen.
-    dispute_until = Column(Date, nullable=True)
+    dispute_until = sa.Column(sa.Date, nullable=True)
     created_at = _created_at()
     updated_at = _updated_at()
 
     __table_args__ = (
-        UniqueConstraint("producer_ref", "month", name="uq_billing_statements_month"),
-        CheckConstraint(
-            _one_of("status", STATEMENT_STATUSES), name="ck_billing_statements_status"
+        sa.UniqueConstraint(
+            "producer_ref", "month", name="uq_billing_statements_month"
         ),
-        CheckConstraint(
+        sa.CheckConstraint(
+            _value_in("status", STATEMENT_STATUSES), name="ck_billing_statements_status"
+        ),
+        sa.CheckConstraint(
             "EXTRACT(DAY FROM month) = 1", name="ck_billing_statements_first_day"
         ),
-        CheckConstraint(
+        sa.CheckConstraint(
             "bookings >= 0 AND value_agorot >= 0 AND threshold_agorot >= 0"
             " AND commission_agorot >= 0 AND subscription_fee_agorot >= 0"
             " AND total_agorot >= 0",
             name="ck_billing_statements_amounts",
         ),
-        CheckConstraint(
+        sa.CheckConstraint(
             "total_agorot = commission_agorot + subscription_fee_agorot"
             " + adjustment_agorot",
             name="ck_billing_statements_total",
         ),
         # A business gets the summary, and its days to dispute, before a charge.
-        CheckConstraint(
+        sa.CheckConstraint(
             "(sent_at IS NULL) = (dispute_until IS NULL)"
             " AND (sent_at IS NOT NULL OR status IN ('draft','nothing_due'))",
             name="ck_billing_statements_sent",
@@ -244,55 +232,60 @@ class BillingAdjustment(Base):
 
     __tablename__ = "billing_adjustments"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     producer_id = _producer_id()
     producer_ref = _producer_ref()
     # RESTRICT: a statement someone corrected is never deleted.
-    statement_id = Column(
+    statement_id = sa.Column(
         UUID(as_uuid=True),
-        ForeignKey("billing_statements.id", ondelete="RESTRICT"),
+        sa.ForeignKey("billing_statements.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
-    kind = Column(String(10), nullable=False)
-    status = Column(String(10), nullable=False, default="open", server_default="open")
-    billable_event_id = Column(
+    kind = sa.Column(sa.String(10), nullable=False)
+    status = sa.Column(
+        sa.String(10), nullable=False, default="open", server_default="open"
+    )
+    billable_event_id = sa.Column(
         UUID(as_uuid=True),
-        ForeignKey("billable_events.id", ondelete="RESTRICT"),
+        sa.ForeignKey("billable_events.id", ondelete="RESTRICT"),
         nullable=True,
     )
     # Added to the statement's total once accepted; negative lowers it.
-    amount_agorot = Column(BigInteger, nullable=False, default=0, server_default="0")
+    amount_agorot = sa.Column(
+        sa.BigInteger, nullable=False, default=0, server_default="0"
+    )
     # The business's words (dispute) or the admin's (the other kinds).
-    reason = Column(Text, nullable=False)
-    answer = Column(Text, nullable=True)
-    answered_at = Column(DateTime(timezone=True), nullable=True)
+    reason = sa.Column(sa.Text, nullable=False)
+    answer = sa.Column(sa.Text, nullable=True)
+    answered_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
     created_at = _created_at()
     updated_at = _updated_at()
 
     __table_args__ = (
-        CheckConstraint(
-            _one_of("kind", ADJUSTMENT_KINDS), name="ck_billing_adjustments_kind"
+        sa.CheckConstraint(
+            _value_in("kind", ADJUSTMENT_KINDS), name="ck_billing_adjustments_kind"
         ),
-        CheckConstraint(
-            _one_of("status", ADJUSTMENT_STATUSES), name="ck_billing_adjustments_status"
+        sa.CheckConstraint(
+            _value_in("status", ADJUSTMENT_STATUSES),
+            name="ck_billing_adjustments_status",
         ),
-        CheckConstraint(
+        sa.CheckConstraint(
             "(status = 'open') = (answered_at IS NULL)",
             name="ck_billing_adjustments_answered",
         ),
         # A dispute names its booking and can only lower what is owed.
-        CheckConstraint(
+        sa.CheckConstraint(
             "kind <> 'dispute' OR (billable_event_id IS NOT NULL AND amount_agorot <= 0)",
             name="ck_billing_adjustments_dispute",
         ),
-        CheckConstraint(
+        sa.CheckConstraint(
             "char_length(reason) BETWEEN 1 AND 1000"
             " AND (answer IS NULL OR char_length(answer) BETWEEN 1 AND 1000)",
             name="ck_billing_adjustments_text",
         ),
         # A booking is disputed once.
-        UniqueConstraint(
+        sa.UniqueConstraint(
             "billable_event_id", "kind", name="uq_billing_adjustments_event_kind"
         ),
     )
@@ -303,22 +296,22 @@ class BillingStateChange(Base):
 
     __tablename__ = "billing_state_changes"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     producer_id = _producer_id()
     producer_ref = _producer_ref()
-    from_state = Column(String(12), nullable=False)
-    to_state = Column(String(12), nullable=False)
+    from_state = sa.Column(sa.String(12), nullable=False)
+    to_state = sa.Column(sa.String(12), nullable=False)
     # A short code for why («notice_sent», «paid»), never free text.
-    reason = Column(String(40), nullable=False)
+    reason = sa.Column(sa.String(40), nullable=False)
     created_at = _created_at()
     updated_at = _updated_at()
 
     __table_args__ = (
-        CheckConstraint(
+        sa.CheckConstraint(
             "from_state IN ('launch','notice','active','page_only','unpaid')"
             " AND to_state IN ('launch','notice','active','page_only','unpaid')"
             " AND from_state <> to_state",
             name="ck_billing_state_changes_states",
         ),
-        Index("ix_billing_state_changes_ref_created", "producer_ref", "created_at"),
+        sa.Index("ix_billing_state_changes_ref_created", "producer_ref", "created_at"),
     )

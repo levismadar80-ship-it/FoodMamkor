@@ -307,8 +307,8 @@
 | `reason` | `TEXT` | NOT NULL |  |  | business |
 | `answer` | `TEXT` | yes |  |  | business |
 | `answered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -339,8 +339,8 @@
 | `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `ends_on` | `DATE` | yes |  |  | business |
 | `price_list_version` | `INTEGER` | NOT NULL |  |  | business |
-| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -365,8 +365,8 @@
 | `from_state` | `VARCHAR(12)` | NOT NULL |  |  | business |
 | `to_state` | `VARCHAR(12)` | NOT NULL |  |  | business |
 | `reason` | `VARCHAR(40)` | NOT NULL |  |  | business |
-| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -397,8 +397,8 @@
 | `uses_joiner_month` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `dispute_until` | `DATE` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -428,10 +428,10 @@
 | `ends_before` | `DATE` | yes |  |  | business |
 | `price_list_version` | `INTEGER` | NOT NULL |  |  | business |
 | `chosen_by` | `VARCHAR(12)` | NOT NULL |  |  | business |
-| `chosen_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `_now()` |  | business |
+| `chosen_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `chosen_by_user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | identity |
-| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `_now()`<br>on update: `_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
