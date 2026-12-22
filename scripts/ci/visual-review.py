@@ -245,7 +245,7 @@ def verdict(folder, answer_path):
         if s.get("state") and s.get("error"):
             findings.append({"shot": s.get("file"), "kind": "not-captured",
                              "text": f"המצב `{s['state']}` לא צולם: {s['error']}"})
-    unread = shots - set(data.get("read") or [])
+    unread = shots - {os.path.basename(str(r)) for r in (data.get("read") or [])}
     if shots and unread:
         findings.append({"shot": ", ".join(sorted(unread)), "kind": "not-read",
                          "text": "הקורא לא דיווח שפתח את הצילומים האלה"})
@@ -294,6 +294,7 @@ def self_test():
     case("no UI diff", "success", [], None, pages=False)
     case("clean answer", "success", shot, {"findings": [], "read": ["map-phone-390.jpg"], "summary": "תקין"})
     case("clean answer but shot not read fails", "failure", shot, {"findings": [], "read": []})
+    case("a shot named by its full path is read", "success", shot, {"findings": [], "read": ["/x/map-phone-390.jpg"]})
     case("non-dict finding counts as open", "failure", shot, {"findings": ["x"], "read": ["map-phone-390.jpg"]})
     case("failed state click fails", "failure", shot + [dict(shot[0], file="s.jpg", state="click #pin", error="timeout")],
          {"findings": [], "read": ["map-phone-390.jpg", "s.jpg"]})

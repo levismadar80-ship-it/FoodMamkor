@@ -112,10 +112,13 @@ def run(folder, brief_path, out_path):
     import anthropic
 
     content = []
-    for name in shot_names(folder):
-        content += shot_blocks(folder, name)
-    with open(brief_path, encoding="utf-8") as f:
-        content.append({"type": "text", "text": f.read()})
+    try:
+        for name in shot_names(folder):
+            content += shot_blocks(folder, name)
+        with open(brief_path, encoding="utf-8") as f:
+            content.append({"type": "text", "text": f.read()})
+    except (OSError, ValueError) as e:
+        return fail(f"a screenshot could not be read: {e}")
     try:
         with anthropic.Anthropic().messages.stream(
             model=MODEL,
@@ -130,7 +133,10 @@ def run(folder, brief_path, out_path):
     except anthropic.RateLimitError:
         return fail("rate limit on the API key")
     except anthropic.APIStatusError as e:
-        return fail(f"API error {e.status_code}: {e.message}")
+        # no request id in the reason: its digits could match a status code
+        detail = e.body.get("error", {}).get("message", "") if isinstance(e.body, dict) else ""
+        kind = "service unavailable" if e.status_code >= 500 else "API error"
+        return fail(f"{kind} {e.status_code}: {detail}")
     except anthropic.APIConnectionError:
         return fail("API service unavailable: no connection")
     except ValueError as e:  # includes a JSON or schema error

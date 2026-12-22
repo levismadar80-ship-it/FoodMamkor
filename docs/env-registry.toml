@@ -70,6 +70,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Moderation and chat. Missing = AI fail-open."
 
+[vars.ANTHROPIC_API_KEY_CI]
+owner = "ci"
+integration = "anthropic"
+secret = true
+status = "active"
+set_in = []
+purpose = "CI visual reviewer (pr-screenshots.yml), a key of its own capped workspace. Not set until Sapir adds it."
+
 [vars.ANTHROPIC_MODEL]
 owner = "api"
 integration = "anthropic"
