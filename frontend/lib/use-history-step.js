@@ -112,14 +112,19 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
   );
 
   useEffect(() => {
-    const onPop = () => {
+    const onPop = (/** @type {PopStateEvent} */ event) => {
       const list = entries.current;
       if (!list.length) {
         // After a reload in the middle, the steps made before it are still in
         // the history but not on the screen: step over them, so the press
         // is not spent on an address nothing on the screen follows.
         const leftover = window.location.pathname === page.current && new URL(window.location.href).searchParams.has(key);
-        if (leftover) window.history.back();
+        // Two stacks can meet on one entry (?way=form&step=2): one press, one
+        // step back, whichever of them sees it first.
+        if (leftover && !steppedOver.has(event)) {
+          steppedOver.add(event);
+          window.history.back();
+        }
         return;
       }
       if (ownPops.current > 0) {
@@ -141,7 +146,11 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
       if (isLockedRef.current(stepRef.current)) {
         // The form is sent: its steps are no place to return to, so this
         // press leaves the page instead of being spent on each of them.
-        window.history.go(-(at.current + 1));
+        // `at` starts over: entries another screen of this page left below
+        // (the sign-up's import screens) are that screen's to step over.
+        const own = at.current + 1;
+        at.current = 0;
+        window.history.go(-own);
         return;
       }
       const next = parseRef.current(value);
@@ -183,6 +192,9 @@ export function useHistoryStep({ key, step, setStep, parse = defaultParse, isLoc
 }
 
 const NEVER = () => false;
+
+/** Back presses already passed on past an entry of an earlier load. */
+const steppedOver = new WeakSet();
 
 /** @param {string} raw */
 function defaultParse(raw) {

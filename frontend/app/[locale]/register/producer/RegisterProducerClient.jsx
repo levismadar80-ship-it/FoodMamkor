@@ -18,7 +18,7 @@ import CategoryStep from "./steps/CategoryStep";
 import StoryStep from "./steps/StoryStep";
 import ConfirmUpgradedStep from "./steps/ConfirmUpgradedStep";
 import ConfirmInboxStep from "./steps/ConfirmInboxStep";
-import ImportOpener from "./steps/ImportOpener";
+import ImportOpener, { IMPORT_SCREENS, NOTHING_TYPED } from "./steps/ImportOpener";
 import ImportEntry from "./steps/ImportEntry";
 import { claimPendingImport, clearPendingImport, formFromScan, importConsentFields, savePendingImport } from "@/lib/signup-import";
 import {
@@ -146,10 +146,15 @@ function RegisterProducerPageBody({ routeKind }) {
   // once a read was applied.
   // MEH-4590: /join's «יש לכם אתר, תפריט או חנות בוולט?» links here with
   // ?import=1 and lands on the opener itself.
-  const [showOpener, setShowOpener] = useState(
-    () => params.get("import") === "1" && !prefillToken && routeKind !== "organizer",
+  const [importScreen, setImportScreen] = useState(
+    () => (params.get("import") === "1" && !prefillToken && routeKind !== "organizer" ? "choose" : "form"),
   );
   const [imported, setImported] = useState(false);
+  // What the opener read. It stays here after «נראה טוב, ממשיכים», so the
+  // phone's Back from the form finds the preview again.
+  const [importRead, setImportRead] = useState(null);
+  const [importTyped, setImportTyped] = useState(NOTHING_TYPED);
+  const appliedRead = useRef(null);
   // MEH-3656: the MEH-994 pre-flight screen («לפני שמתחילים») is gone. It
   // was a whole screen of things to prepare before the first field — the
   // first of the six screens Sapir named as too much (MEH-3653). Its organizer
@@ -239,6 +244,13 @@ function RegisterProducerPageBody({ routeKind }) {
   // first. This is what makes the fix an ordering guarantee rather than a
   // race that usually wins.
   const [submitted, setSubmitted] = useState(false);
+  // Sapir 22/12: the phone's Back walks the opener's screens too, down to the
+  // form she opened it from. Once the form is sent there is nothing to return to.
+  const parseImportScreen = (raw) => {
+    if (!IMPORT_SCREENS.includes(raw)) return null;
+    return raw === "preview" && !importRead ? "choose" : raw;
+  };
+  const goToImport = useHistoryStep({ key: "way", step: importScreen, setStep: setImportScreen, parse: parseImportScreen, isLocked: () => submitted });
   // MEH-532: seasonal placeholder is locked to the value at first render
   // so it doesn't flicker if the user crosses a season boundary mid-session.
   // Disabled flag is set when the seller picks "אני אכתוב אחר כך".
@@ -538,10 +550,17 @@ function RegisterProducerPageBody({ routeKind }) {
   // browser for her review on the dashboard (lib/signup-import.js).
   // The opener and the form swap in place, so she starts the form at its top.
   const closeOpener = () => {
-    setShowOpener(false);
+    goToImport("form");
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source?: "wolt" | null, readInfo?: { merged: number, failed: boolean, capped: boolean } | null }} */ result) => {
+  const applyImport = (/** @type {import("./steps/ImportOpener").ImportRead} */ result) => {
+    // Back to the preview and on again: the form holds this read already, and
+    // filling it twice would write over what she corrected since.
+    if (appliedRead.current === result) {
+      closeOpener();
+      return;
+    }
+    appliedRead.current = result;
     const { scan, rows, consentedAt, source = null, readInfo = null } = result;
     const import_consent = { consentedAt, sourceUrl: scan?.url ?? null };
     setAndSave((prev) => ({ ...(scan ? formFromScan(prev, scan) : prev), import_consent }));
@@ -967,11 +986,13 @@ function RegisterProducerPageBody({ routeKind }) {
     );
   }
 
-  if (showOpener && !submitted) {
+  if (importScreen !== "form" && !submitted) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
         <div className="md:bg-surface md:rounded-md md:p-8">
-          <ImportOpener onApply={applyImport} onSkip={closeOpener} />
+          <ImportOpener screen={importScreen} goTo={goToImport}
+            typed={importTyped} setTyped={setImportTyped} read={importRead} setRead={setImportRead}
+            onApply={applyImport} onSkip={closeOpener} />
         </div>
       </div>
     );
@@ -1103,7 +1124,7 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* MEH-297: the way into the import opener, on the first step she sees */}
         {!routeIsOrganizer && !prefillToken && !imported && !submitted
           && (step === STEP.ACCOUNT || (isUpgrade && step === STEP.DETAILS)) && (
-          <ImportEntry onOpen={() => { setShowOpener(true); window.scrollTo({ top: 0, behavior: "instant" }); }} />
+          <ImportEntry onOpen={() => { goToImport("choose"); window.scrollTo({ top: 0, behavior: "instant" }); }} />
         )}
 
         {/* Step 1: Account */}

@@ -193,3 +193,54 @@ describe("useHistoryStep: the phone's Back walks the steps", () => {
     expect(onPop).not.toHaveBeenCalled();
   });
 });
+
+// The sign-up has two stacks on one page: the import screens (?way=) below
+// the form's steps (?step=). A sent form is left with one press, past both.
+describe("useHistoryStep: two stacks on one page", () => {
+  function Two() {
+    const [way, setWay] = useState("form");
+    const [step, setStep] = useState(1);
+    const sent = step === 9;
+    // The page's own order (RegisterProducerClient): the steps, then the screens.
+    const goStep = useHistoryStep({ key: "step", step, setStep, isLocked: (s) => s === 9 });
+    const goWay = useHistoryStep({ key: "way", step: way, setStep: setWay, parse: (raw) => raw, isLocked: () => sent });
+    return (
+      <div>
+        <p data-testid="step">{`${way}:${step}`}</p>
+        <Pressable onClick={() => goWay("choose")}>choose</Pressable>
+        <Pressable onClick={() => goWay("form")}>form</Pressable>
+        <Pressable onClick={() => goWay("link")}>link</Pressable>
+        <Pressable onClick={() => goStep(step + 1)}>next</Pressable>
+        <Pressable onClick={() => setStep(9)}>finish</Pressable>
+      </div>
+    );
+  }
+  const start = () => {
+    window.history.replaceState(null, "", "/he/earlier");
+    for (const path of ["/he/before", "/he/register/producer"]) window.history.pushState(null, "", path);
+    render(<Two />);
+    for (const name of ["choose", "link", "form", "next", "next"]) fireEvent.click(screen.getByText(name));
+    expect(shown()).toBe("form:3");
+  };
+
+  it("each Back moves one of them, in the order they were opened", async () => {
+    start();
+    await phoneBack("form:2");
+    await phoneBack("form:1");
+    await phoneBack("link:1");
+    await phoneBack("choose:1");
+    await phoneBack("form:1");
+    expect(window.location.search).toBe("");
+  });
+
+  it("the sent form: one Back leaves the page", async () => {
+    start();
+    fireEvent.click(screen.getByText("finish"));
+    window.history.back();
+    await waitFor(() => expect(window.location.pathname).toBe("/he/before"));
+    // and not one page further: each stack steps over its own entries only
+    await new Promise((r) => { setTimeout(r, 50); });
+    expect(window.location.pathname).toBe("/he/before");
+    expect(shown()).toBe("form:9");
+  });
+});
