@@ -6,7 +6,8 @@
  *           keeps the product rows in this browser until the new owner
  *           reviews and publishes them on her dashboard's products card.
  * Touches:  localStorage key `mehamakor.signup_import` (product rows, the
- *           link they came from, when the owner ticked the ownership box).
+ *           link they came from, whether they were read from Wolt
+ *           screenshots (MEH-4590), when the owner ticked the ownership box).
  * Does NOT: call the server (steps/ImportOpener.jsx does), publish anything
  *           (components/MenuImport.jsx publishes after her review), or keep
  *           contact details: name, phone and address go into the form and
@@ -26,15 +27,15 @@ const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_ROWS = 100;
 
 /**
- * @param {{ rows: any[], sourceUrl?: string | null, consentedAt: string }} pending
+ * @param {{ rows: any[], sourceUrl?: string | null, consentedAt: string, source?: "wolt" | null }} pending
  * @param {number} [now]
  */
-export function savePendingImport({ rows, sourceUrl = null, consentedAt }, now = Date.now()) {
+export function savePendingImport({ rows, sourceUrl = null, consentedAt, source = null }, now = Date.now()) {
   if (!Array.isArray(rows) || rows.length === 0) return;
   try {
     localStorage.setItem(
       PENDING_KEY,
-      JSON.stringify({ rows: rows.slice(0, MAX_ROWS), sourceUrl, consentedAt, savedAt: now }),
+      JSON.stringify({ rows: rows.slice(0, MAX_ROWS), sourceUrl, consentedAt, source, savedAt: now }),
     );
   } catch {
     // storage full or off: the rows are lost, the signup itself is not
@@ -44,7 +45,7 @@ export function savePendingImport({ rows, sourceUrl = null, consentedAt }, now =
 /**
  * The rows waiting for review, or null (none, too old, or unreadable).
  * @param {number} [now]
- * @returns {{ rows: any[], sourceUrl: string | null, consentedAt: string } | null}
+ * @returns {{ rows: any[], sourceUrl: string | null, consentedAt: string, source: "wolt" | null } | null}
  */
 export function readPendingImport(now = Date.now()) {
   let raw = null;
@@ -62,7 +63,12 @@ export function readPendingImport(now = Date.now()) {
       clearPendingImport();
       return null;
     }
-    return { rows: data.rows, sourceUrl: data.sourceUrl ?? null, consentedAt: String(data.consentedAt ?? "") };
+    return {
+      rows: data.rows,
+      sourceUrl: data.sourceUrl ?? null,
+      consentedAt: String(data.consentedAt ?? ""),
+      source: data.source === "wolt" ? "wolt" : null,
+    };
   } catch {
     clearPendingImport();
     return null;
@@ -81,12 +87,16 @@ const readPendingRaw = () => localStorage.getItem(PENDING_KEY);
 
 /**
  * The rows imported at signup on this browser, for the dashboard's menu
- * review; null on the server, while hydrating, and when there are none.
- * @returns {any[] | null}
+ * review, and whether they were read from Wolt screenshots (MEH-4590); null
+ * on the server, while hydrating, and when there are none.
+ * @returns {{ rows: any[], source: "wolt" | null } | null}
  */
-export function usePendingImportRows() {
+export function usePendingImport() {
   const raw = useStoredValue(readPendingRaw, null);
-  return useMemo(() => (raw ? readPendingImport()?.rows ?? null : null), [raw]);
+  return useMemo(() => {
+    const pending = raw ? readPendingImport() : null;
+    return pending ? { rows: pending.rows, source: pending.source } : null;
+  }, [raw]);
 }
 
 /**

@@ -469,6 +469,8 @@
           "link_body": "Paste a link and we read the details and products from it",
           "menu_title": "I have a menu or price list",
           "menu_body": "A photo or a PDF, and we fill in the products",
+          "wolt_title": "I have a store on Wolt",
+          "wolt_body": "Upload screenshots, and we fill in the products and prices",
           "or": "or",
           "regular": "Regular sign-up",
           "owner_confirm": "The business and its content (names, descriptions and prices) are ours, and we approve importing them",
@@ -9431,11 +9433,7 @@
         "capped": "We read only the first 20 files. You can upload the rest after publishing.",
         "diet_found": "Diet labels written on the menu. Tick the ones that are true for this product.",
         "wolt_button": "Import from Wolt",
-        "wolt_title": "Have a store on Wolt?",
-        "wolt_how": "Open your store in the Wolt app, scroll from top to bottom and take screenshots. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
-        "wolt_pick": "Choose screenshots",
-        "wolt_photos": "We don't copy photos from the screenshots. If the photos are yours, you can upload the original files to each product after publishing.",
-        "wolt_prices": "These are the prices as they appear on Wolt. You can keep them or change any price before publishing."
+        "wolt_title": "Have a store on Wolt?"
       },
       "catalog_sync": {
         "button": "Import from a sheet",
@@ -12589,5 +12587,11 @@
       "q2_a": "Update the dishes from your dashboard, or photograph a menu and let us read it instead of typing.",
       "list_heading": "Cooked-to-order businesses already on Mehamakor"
     }
+  },
+  "wolt_import": {
+    "how": "Open your store in the Wolt app, scroll from top to bottom and take screenshots. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
+    "pick": "Choose screenshots",
+    "prices": "These are the prices as they appear on Wolt. You can keep them or change any price before publishing.",
+    "photos": "We don't copy photos from the screenshots. If the photos are yours, you can upload the original files to each product after publishing."
   }
 }

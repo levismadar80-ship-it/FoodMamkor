@@ -112,10 +112,12 @@ async function buildForm(files, source) {
  * review in progress stays — closing it would drop rows the owner paid a read
  * for (review 18/11).
  * `initialRows`: rows already read (MenuRow shape) — open in review.
+ * `initialSource`: "wolt" when `initialRows` were read from Wolt screenshots
+ * at signup (MEH-4590), so the review shows the Wolt notes.
  * `onClosed`: the review ended (published or cancelled).
- * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null, onClosed?: () => void }} props
+ * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null, initialSource?: "wolt" | null, onClosed?: () => void }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, onClosed = undefined }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, initialSource = null, onClosed = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -128,7 +130,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const [error, setError] = useState("");
   // MEH-4590: what the review says about the read: its source, rows merged,
   // a batch that failed, files past the cap.
-  const [read, setRead] = useState(NO_READ);
+  const [read, setRead] = useState(initialSource === "wolt" ? { ...NO_READ, source: "wolt" } : NO_READ);
 
   const readBatch = async (/** @type {File[]} */ batch, /** @type {"menu"|"wolt"} */ source) => {
     const fd = await buildForm(batch, source);

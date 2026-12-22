@@ -14,6 +14,8 @@
  *           without a word).
  */
 
+/** Screenshots only: a Wolt screen is never a PDF (MEH-4590; the dashboard and the signup opener). */
+export const ACCEPT_SCREENSHOTS = "image/jpeg,image/png,image/webp";
 /** The server's MAX_FILES per read (routers/menu_import.py). */
 const MENU_FILES_PER_READ = 5;
 /** Four reads: a whole Wolt store fits, and the business's 30 reads a day last. */

@@ -515,11 +515,11 @@ function RegisterProducerPageBody({ routeKind }) {
     setShowOpener(false);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string }} */ result) => {
-    const { scan, rows, consentedAt } = result;
+  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source?: "wolt" | null }} */ result) => {
+    const { scan, rows, consentedAt, source = null } = result;
     if (scan) setAndSave((prev) => formFromScan(prev, scan));
-    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt });
-    trackEvent("producer_register_import", { kind: scan ? "link" : "menu", products: rows.length });
+    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source });
+    trackEvent("producer_register_import", { kind: scan ? "link" : source ?? "menu", products: rows.length });
     setImported(true);
     closeOpener();
   };
