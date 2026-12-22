@@ -123,12 +123,15 @@ function usePostActions({ producer }) {
     a.click();
   }, [producer.slug, producer.id]);
 
-  const share = useCallback(async (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption) => {
+  const share = useCallback(async (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption, /** @type {string} */ tag) => {
     if (!canvas) return;
     const url = trackedLink(producer.slug || "", "share");
     const blob = await canvasBlob(canvas);
     const file = blob ? new File([blob], `${producer.slug || "post"}.jpg`, { type: "image/jpeg" }) : null;
-    const outcome = file ? await shareFile({ file, text: caption, url }) : "unavailable";
+    // Sapir 22/12/2026: the link goes inside the text, before the tag line. A
+    // separate `url` is put last by apps that join the two, which left the tag
+    // between «בקישור:» and the link. A file share shows no link card anyway.
+    const outcome = file ? await shareFile({ file, text: `${caption}\n${url}\n${tag}` }) : "unavailable";
     if (outcome === "unavailable") download(canvas);
   }, [producer.slug, download]);
 
@@ -263,7 +266,7 @@ export default function FeedPostCanvas({ producer }) {
             )}
           </div>
           <div className="flex flex-wrap gap-2 mt-3">
-            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, `${content.caption}\n${tag}`)} data-testid="feed-post-share">
+            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption, tag)} data-testid="feed-post-share">
               {t("share")}
             </Button>
             <Button variant="outlined" size="sm" disabled={!rendered} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">

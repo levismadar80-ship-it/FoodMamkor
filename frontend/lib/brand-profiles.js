@@ -36,7 +36,7 @@ const BRAND_PROFILES = Object.freeze([
 
 // The @handle a business's ready-made caption tags (Sapir 22/12/2026),
 // read from the Instagram URL above so the two cannot drift.
-export const INSTAGRAM_HANDLE = `@${new URL(BRAND_PROFILES.find((profile) => profile.network === "instagram")?.url || "https://instagram.com/mehamakor").pathname.replaceAll("/", "")}`;
+export const INSTAGRAM_HANDLE = `@${new URL(/** @type {{ url: string }} */ (BRAND_PROFILES.find((profile) => profile.network === "instagram")).url).pathname.replaceAll("/", "")}`;
 
 export const BRAND_SAME_AS = BRAND_PROFILES.map((profile) => profile.url);
 

@@ -5,6 +5,7 @@ import { ReviewsPageSchema } from "@/lib/api-responses";
 import StoryCardCanvas from "@/components/StoryCardCanvas";
 import ReviewCardCanvas from "@/components/ReviewCardCanvas";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
+import FeedPostCanvas from "@/components/producer/FeedPostCanvas";
 
 // Sapir 22/12/2026: the ready-made captions a business copies from «שיתוף»
 // end with «אנחנו מופיעים במהמקור @mehamakor», so a post she uploads tags our
@@ -18,6 +19,10 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href }) => <a href={href}>{children}</a> }));
 const clip = vi.hoisted(() => ({ copyOrThrow: vi.fn(() => Promise.resolve()), copyText: vi.fn(() => Promise.resolve(true)) }));
 vi.mock("@/lib/clipboard", () => clip);
+const shareMock = vi.hoisted(() => ({ shareFile: vi.fn(() => Promise.resolve("shared")) }));
+vi.mock("@/lib/share-link", async (orig) => ({ ...(await orig()), shareFile: shareMock.shareFile }));
+vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
+vi.mock("@/components/producer/feed-post-draw", () => ({ drawPost: () => Promise.resolve(true) }));
 
 // Keys resolve to their path + values, so the assertion names the key.
 vi.mock("next-intl", () => ({
@@ -32,6 +37,7 @@ beforeAll(() => {
   const ctxStub = new Proxy({}, { get: (_, p) => (p === "measureText" ? () => ({ width: 0 }) : p === "createLinearGradient" ? () => ({ addColorStop: () => {} }) : () => {}) });
   HTMLCanvasElement.prototype.getContext = () => ctxStub;
   HTMLCanvasElement.prototype.toDataURL = () => "data:image/jpeg;base64,AAAA";
+  HTMLCanvasElement.prototype.toBlob = (cb) => cb(new Blob(["x"], { type: "image/jpeg" }));
 });
 beforeEach(() => {
   clip.copyOrThrow.mockClear();
@@ -67,5 +73,23 @@ describe("ready captions tag Mehamakor's Instagram", () => {
     fireEvent.click(btn);
     await waitFor(() => expect(clip.copyOrThrow).toHaveBeenCalled());
     expect(clip.copyOrThrow.mock.calls[0][0].endsWith(TAG)).toBe(true);
+  });
+
+  it("feed post: the copied text and the share-sheet text end with the tag, after the link", async () => {
+    apiMock.get.mockResolvedValue({ data: [{ id: "a", name: "לחם", price_min: 28, price_max: 28 }] });
+    render(<FeedPostCanvas producer={producer} />);
+    const shareBtn = await screen.findByTestId("feed-post-share");
+    await waitFor(() => expect(shareBtn).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("feed-post-copy"));
+    await waitFor(() => expect(clip.copyText).toHaveBeenCalled());
+    const copied = clip.copyText.mock.calls.at(-1)[0];
+    expect(copied.endsWith(TAG)).toBe(true);
+    fireEvent.click(shareBtn);
+    await waitFor(() => expect(shareMock.shareFile).toHaveBeenCalled());
+    const sent = shareMock.shareFile.mock.calls.at(-1)[0];
+    const lines = sent.text.split("\n");
+    expect(lines.at(-1)).toBe(TAG);
+    expect(lines.at(-2)).toContain("from=share");
+    expect(sent.url).toBeUndefined();
   });
 });
