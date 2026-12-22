@@ -289,6 +289,17 @@ export default function ProducersClient({
   useEffect(() => {
     if (searchQ && !listLoading) reportSearchImpressions(searchQ, shownItems);
   }, [searchQ, listLoading, shownItems]);
+  // MEH-4239: the list on screen, as the server was asked for it, so the panel's
+  // numbers are counted over the same list.
+  const [listParams, setListParams] = useState({});
+  const listParamsOf = useCallback((chipState, city, q, category) => ({
+    ...buildChipParams(chipState),
+    ...discoveryApiScope({
+      city, intent: chipState.has_delivery ? "delivery" : cityIntent.current, days: dayFilterRef.current, orderDate: orderDateRef.current,
+      text: q, categoryIds: category,
+    }),
+    ...(q && asTypedRef.current === q ? { as_typed: true } : null), // MEH-4562
+  }), []);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   const restoredOnReturn = useRef(false);
   useListReturn({ key: "producers",
@@ -297,7 +308,7 @@ export default function ProducersClient({
     pages: { items: hasActiveChips ? (filteredItems ?? []) : appendItems, nextPage, hasMore, total: liveTotal },
     restore: (p) => {
       restoredOnReturn.current = true; // the mount fetch and the sort effect's mount pass leave these rows alone
-      if (hasActiveChips) { setFilteredItems(p.items); return; }
+      if (hasActiveChips) { setFilteredItems(p.items); setListParams(listParamsOf(chips, cityFilter, searchQ, categoryFilter)); return; }
       setAppendItems(p.items); setNextPage(p.nextPage); setHasMore(p.hasMore); setLiveTotal(p.total);
     },
   });
@@ -368,17 +379,9 @@ export default function ProducersClient({
     restoreUrl();
   }, [shouldFocus]);
 
-  // MEH-4239: the list on screen, as the server was asked for it, so the panel's
-  // numbers are counted over the same list.
-  const [listParams, setListParams] = useState({});
   const filterReqRef = useRef(0);
   const fetchFiltered = useCallback((chipState, city, q, category) => {
-    const params = buildChipParams(chipState);
-    Object.assign(params, discoveryApiScope({
-      city, intent: chipState.has_delivery ? "delivery" : cityIntent.current, days: dayFilterRef.current, orderDate: orderDateRef.current,
-      text: q, categoryIds: category,
-    }));
-    if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
+    const params = listParamsOf(chipState, city, q, category);
     setListParams({ ...params });
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
@@ -410,7 +413,7 @@ export default function ProducersClient({
       })
       .catch(() => { if (isLatest()) setFilteredItems([]); })
       .finally(() => { if (isLatest()) setLoading(false); });
-  }, []);
+  }, [listParamsOf]);
 
   // A cached listing can return from the map with a new query without
   // remounting or emitting popstate. Observe Next navigations as well as

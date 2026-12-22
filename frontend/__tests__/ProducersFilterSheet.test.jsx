@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
@@ -152,6 +152,8 @@ vi.mock("@/lib/use-user-city", () => ({
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
+let historyReturn = false;
+vi.mock("@/lib/route-memory", async (actual) => ({ ...(await actual()), consumeHistoryReturn: () => historyReturn }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: vi.fn(() => Promise.resolve({ data: [], headers: { "x-total-count": "0" } })),
@@ -190,7 +192,29 @@ const openSheet = () => {
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
   params = {};
+  historyReturn = false;
+  window.sessionStorage.clear();
   router.replace.mockClear();
+});
+
+// MEH-4239: Back brings the rows from this tab's memory without asking the
+// server, so the panel must learn the list's filters from the restore itself.
+describe("the panel's numbers after Back to a filtered list", () => {
+  it("are counted over the restored list, not over every business", async () => {
+    const { default: api } = await import("@/lib/api");
+    api.get.mockClear();
+    params = { kosher: "1" };
+    window.history.replaceState(null, "", "/?kosher=1");
+    historyReturn = true;
+    window.sessionStorage.setItem("list-return:producers", JSON.stringify({
+      href: "/?kosher=1", y: 0, at: Date.now(), pages: { items: items(1), nextPage: 2, hasMore: false, total: 1 },
+    }));
+    render(<ProducersClient {...props(items(3))} />);
+    openSheet();
+    await waitFor(() => expect(api.get.mock.calls.some(([, o]) => o?.params?.facets)).toBe(true));
+    const [, { params: asked }] = api.get.mock.calls.find(([, o]) => o?.params?.facets);
+    expect(asked).toMatchObject({ kosher: true });
+  });
 });
 
 describe("MEH-1862 — attribute axes move into the sheet", () => {
