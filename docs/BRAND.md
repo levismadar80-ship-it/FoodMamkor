@@ -233,7 +233,7 @@ The brand record is split across three document types:
 | Narrative summary (this file) | `docs/BRAND.md` |
 | Permanent locked decisions | `docs/decisions/ADR-NNN-*.md` (e.g. tagline = ADR-011, voice = ADR-014, icons = ADR-013) |
 | Token specifications | `docs/DESIGN.md` |
-| UI copy strings | `docs/COPY_BANK.md` |
+| UI copy strings | `frontend/messages/he.json` (`docs/COPY_BANK.md` is a record up to 11/2026) |
 
 A new brand decision lands as an ADR first, then this file is updated to reference it. Edits to this file without a backing ADR are not permitted — that's how brand drift starts.
 
