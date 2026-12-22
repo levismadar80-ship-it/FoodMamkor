@@ -43,7 +43,7 @@ export const SITE_DESCRIPTION =
 // Rule-22 approved verbatim by Sapir on MEH-2192 (06/09).
 // MEH-2313 (25/10): «קטנים שבדקנו» → «מקומיים שבחרנו», approved verbatim.
 export const CANONICAL_SENTENCE =
-  "אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.";
+  "אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.";
 
 // MEH-2192 · MEH-2109: the Organization `sameAs` comes from the one list of
 // Mehamakor's own profiles, lib/brand-profiles.js.

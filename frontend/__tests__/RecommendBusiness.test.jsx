@@ -38,7 +38,7 @@ vi.mock("next-intl", () => {
   const flat = {
     "recommend.title": "מכירים בית עסק שצריך להיות כאן?",
     "recommend.subtitle":
-      "ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שעברו אצלנו בדיקה.",
+      "ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שאישרנו.",
     "recommend.field_name_label": "שם בית העסק",
     "recommend.field_city_label": "עיר",
     "recommend.field_contact_label": "אינסטגרם, טלפון או אתר",

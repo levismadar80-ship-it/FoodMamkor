@@ -53,7 +53,7 @@
       "cta_pitch": "Do you have a local food business?",
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor — Home page",
-      "brand_line": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
+      "brand_line": "Food from local businesses we've chosen — close to you, without searching for hours.",
       "instagram_aria": "Mehamakor's Instagram page — opens in new tab",
       "facebook_aria": "Mehamakor's Facebook page — opens in new tab",
       "tiktok_aria": "Mehamakor's TikTok page — opens in new tab",
@@ -893,8 +893,8 @@
     },
     "cta": {
       "heading": "Have a business? Join us",
-      "body_l1": "On Mehamakor you find food from local businesses. You order from the business and pay it directly. We approve every business before it goes live.",
-      "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
+      "body_l1": "Customers find you on the site. They order from you and pay you directly.",
+      "body_l2": "You get your own page with photos and your story.",
       "body_l3": "We'd love to meet."
     },
     "whats_on": {
@@ -988,9 +988,9 @@
       "description": "Mehamakor is where you find food from local businesses. You order from the business and pay it directly. Search by type of food or by area.",
       "description_types": "Food from local businesses: {types} and more. Search by type of food or by area, order from the business and pay it directly.",
       "og_title": "Mehamakor — real food, straight from the source",
-      "og_description": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
+      "og_description": "Food from local businesses we've chosen — close to you, without searching for hours.",
       "twitter_title": "Mehamakor — real food, straight from the source",
-      "twitter_description": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
+      "twitter_description": "Food from local businesses we've chosen — close to you, without searching for hours.",
       "keywords": [
         "local products",
         "grass-fed",
@@ -1050,7 +1050,7 @@
     },
     "join": {
       "title": "Join as a business",
-      "description": "Your own page with photos and a story, on the map and in search. Customers contact you directly on the channel you choose. Hand-picked businesses, free to join.",
+      "description": "Your own page with photos and a story, on the map and in search. Customers contact you directly on the channel you choose. Free to join.",
       "og_title": "Your business. A page of its own.",
       "og_description": "How local businesses get their own page on Mehamakor — about 3 minutes."
     },
@@ -4728,7 +4728,7 @@
     "consumer": {
       "hero": {
         "heading": "You used to need to know who to ask. Not anymore",
-        "subheading": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
+        "subheading": "Food from local businesses we've chosen — close to you, without searching for hours.",
         "cta_map": "Discover businesses near you"
       },
       "story": {
@@ -4809,8 +4809,8 @@
       },
       "verification": {
         "heading": "How we verify",
-        "body_1": "We approve every business before it goes live. The \"Verified\" badge appears only on a business whose licensing documents we checked. A business that signed up itself, or connected the page to its own account, also signs a declaration that the details are true.",
-        "body_2": "If the business has a licensing document or exemption approval, we check it when the business joins. The date next to ✓ Verified is the date of the check."
+        "body_1": "The \"Verified\" badge appears only on a business whose licensing document or exemption we checked. The date next to the badge is the date of the check.",
+        "body_2": "A business without the badge was approved like everyone else, but we have not checked its documents."
       },
       "editors_pick": {
         "heading": "Editors' Pick",
@@ -5530,7 +5530,7 @@
     "email_subject": "Have you heard of Mehamakor?",
     "email_fallback_toast": "We couldn't open your email app — the message was copied, paste it into your email.",
     "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
-    "message": "Discover Mehamakor, a site where you find food from local businesses. You order from the business and pay it directly. Worth a look: {url}",
+    "message": "Discover Mehamakor, a site where you find food from local businesses and order directly from them: {url}",
     "footer_link": "Share Mehamakor"
   },
   "gallery": {
@@ -9647,7 +9647,7 @@
     "hero": {
       "eyebrow": "Our acceptance process",
       "h1": "Every business here is approved — <em>before it goes live</em>.",
-      "sub": "Before a business goes live, we go over the details and the story, and get in touch if needed. The \"Verified\" badge appears only on a business whose licensing documents we checked."
+      "sub": "We go over the details and the story, and get in touch if needed. The \"Verified\" badge appears only on a business whose licensing documents we checked."
     },
     "steps": {
       "marker": "The check",
@@ -9659,7 +9659,7 @@
       "s3_title": "Going live — after the check",
       "s3_body": "We've checked, there's a fit — the business goes live. That's it: now you can find it and message it directly.",
       "badge_aside_title": "The \"Verified\" badge is a separate step — and optional",
-      "badge_aside_body": "It's added when an official licensing or exemption document is submitted, and we review it. Without the badge, the business is still here, and still went through the same check as everyone else."
+      "badge_aside_body": "The badge is added after we check a licensing document or an official exemption. A business without it was approved like everyone else."
     },
     "everyone": {
       "marker": "For everyone",
@@ -9677,7 +9677,7 @@
       "h2": "The \"Verified\" badge — what it adds",
       "oneliner": "The \"Verified\" badge says one thing: an official licensing or exemption document was submitted — <em>and we reviewed it.</em>",
       "absence_h3": "No verified badge? It doesn't mean less",
-      "absence_body": "The \"Verified\" badge appears only when a business showed us a license or exemption document and we checked it. A business without a badge was approved like everyone else, but we did not check its documents. A business that signed up itself, or connected the page to its own account, also signed a declaration that it operates lawfully.",
+      "absence_body": "A business without a badge was approved like everyone else, but we did not check its documents. A business that signed up itself, or connected the page to its own account, also signed a declaration that it operates lawfully.",
       "absence_kicker": "The badge marks an extra document — not extra trust."
     },
     "matrix": {

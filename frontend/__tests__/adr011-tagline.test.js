@@ -88,7 +88,7 @@ describe("ADR-043 English roles", () => {
     // ADR-043 amendment (08/12/2026): the fallback opens with the descriptor.
     expect(en.seo.site.description.startsWith(EN_DESCRIPTOR)).toBe(true);
   });
-  const EN_BRAND = "Food from local businesses we've personally chosen — close to you, without searching for hours.";
+  const EN_BRAND = "Food from local businesses we've chosen — close to you, without searching for hours.";
   it("en share card carries the English brand sentence, not the old line", () => {
     expect(en.seo.site.og_description).toBe(EN_BRAND);
     expect(en.seo.site.twitter_description).toBe(EN_BRAND);
