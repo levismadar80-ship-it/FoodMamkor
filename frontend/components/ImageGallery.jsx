@@ -108,7 +108,7 @@ function useAbsentUnderHeader() {
 // `backButton` (Sapir 22/12): the page's way back (a round arrow, or nothing on
 // a direct arrival) on the start corner of the photo or the masthead, opposite
 // the heart / share / bell. It replaced the «חזרה למפה» row above the
-// gallery. The photo counter (phone, 2+ photos) sits beside it in one row.
+// gallery. The photo counter is not beside it (bottom end).
 export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null, backButton = null }) {
   const setHeroActions = useAbsentUnderHeader();
   const setBackCorner = useAbsentUnderHeader();
@@ -495,10 +495,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       </Pressable>
       {images.length > 1 && (
         <>
-          {/* MEH-1047 chunk 2: counter chip (1/N) — opposite the actions
-              cluster (MEH-2671: chip top-start, actions top-end); dark scrim
-              keeps it legible over any photo.
-              .numeric bidi-isolates the fraction so RTL can't flip "1/5". */}
           {/* MEH-1047 chunk 2: thin gold progress bar (replaces the dots).
               Fill width tracks the current slide; decorative — swipe drives
               navigation, tap opens the lightbox for full arrow-key nav. */}
@@ -518,8 +514,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     {/* MEH-1334: mobile overlay for the imaged state — pinned over the hero
         corner. MEH-2671: moved to top-END (left, RTL) with the heart leading,
         per the Apple/Material bidi rule (actions trail; same order as the
-        desktop row: שמירה · שיתוף · עדכונים); the counter chip took the
-        start corner. z-20 clears the counter chip /
+        desktop row: שמירה · שיתוף · עדכונים). z-20 clears the counter chip /
         pill (z-10).
         MEH-1693: the heart is BACK beside the share circle, reclaiming the
         MEH-1047 slot it was pulled from. MEH-1334 decision 6 removed it to
@@ -528,21 +523,23 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         holds. All three circles (heart, share, bell) share one anatomy from
         components/ui/overlay-icon-button.js — a 32px face in a 44px hit area (MEH-3115) —
         so they match by construction rather than by copied class strings. */}
-    {/* Sapir 22/12: the start corner holds the way back and, on a phone
-        with 2+ photos, the counter chip beside it (it moved out of the
-        carousel to share the row, so it shifts aside instead of hiding under
-        the arrow). Both are absent on a direct arrival with one photo. */}
-    {(backButton || images.length > 1) && (
-      <div className="absolute top-2 md:top-3 start-3 z-20 flex min-h-touch items-center gap-1" ref={setBackCorner} data-business-actions="photo" data-testid="gallery-back-corner">
+    {/* Sapir 22/12: the start corner holds the way back alone. The counter
+        chip left it for the bottom-end corner (Airbnb's place for it): beside
+        «1/3» the arrow read as the gallery's «next» (visual review, 22/12). */}
+    {backButton && (
+      <div className="absolute top-2 md:top-3 start-3 z-20 flex min-h-touch items-center" ref={setBackCorner} data-business-actions="photo" data-testid="gallery-back-corner">
         {backButton}
-        {images.length > 1 && (
-          <div
-            className="rounded-full bg-black/55 px-2.5 py-1 text-xs font-label-md text-white numeric pointer-events-none md:hidden"
-            data-testid="gallery-counter"
-          >
-            {current + 1}/{images.length}
-          </div>
-        )}
+      </div>
+    )}
+    {images.length > 1 && (
+      <div
+        // A business with a video has «סרטון» in that corner: the counter
+        // stands above it.
+        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-16" : "bottom-4"}`}
+        data-testid="gallery-counter"
+      >
+        {/* .numeric bidi-isolates the fraction so RTL can't flip "1/5" */}
+        {current + 1}/{images.length}
       </div>
     )}
     {producerId && (
@@ -580,8 +577,8 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     />
     {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
         ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
-        corner is free on both layouts: the photo counter is top-start, the
-        circles top-end, «כל התמונות» bottom-end. pointer-events-none so a tap
+        corner is free on both layouts: the back arrow is top-start, the
+        circles top-end, the counter and «כל התמונות» bottom-end. pointer-events-none so a tap
         there still opens the photo. */}
     <BusinessLogo
       url={logoUrl}
