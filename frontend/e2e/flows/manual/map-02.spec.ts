@@ -720,6 +720,7 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   // A tap before hydration has no handler yet (MEH-4176, _hydrated.ts).
   await hydrated(page.getByTestId("header-discovery-location"), "the top bar's area button");
   // MEH-3080 (Sapir 22/12): on a phone the row asks «משלוח», the city dialog does not.
+  await expect(page.getByTestId("header-discovery-location")).toBeInViewport();
   await page.getByTestId("header-discovery-location").click();
   await expect(locationModal(page)).toBeVisible();
   await expect(page.getByTestId("home-dialog-fulfillment")).toHaveCount(0);

@@ -30,7 +30,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // duplicate. From it up the dialog is the only place that asks.
   const rowAsks = useMediaQuery(`(max-width: ${fulfillmentFrom - 1}px)`) === true;
   const howControl = rowAsks ? null : fulfillmentControl;
-  const typedKnown = useRef(true);
+  // Whether the text typed since the window opened is a known city.
+  const typedKnown = useRef(false);
   const homeGeoRequest = useRef(/** @type {AbortController | null} */ (null));
   const overlayRef = useRef(null);
   // MEH-2039: the trap needs the PANEL, not the overlay — the overlay is
@@ -115,6 +116,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     return () => {
       window.removeEventListener("keydown", onKey);
       releaseScroll();
+      typedKnown.current = false;
     };
   }, [open]);
 
@@ -284,6 +286,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
             setSearchValue(v);
             if (geoError) setGeoError("");
           }}
+          onKnownChange={(known) => { typedKnown.current = known; }}
           onSubmit={handleSearchSubmit}
           placeholder={t("search_placeholder")}
           className="mb-4"

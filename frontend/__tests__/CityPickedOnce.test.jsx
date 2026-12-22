@@ -14,6 +14,7 @@ import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
+import api from "@/lib/api";
 import LocationModal from "@/components/LocationModal";
 import RescueList from "@/components/rescue/RescueList";
 import DeliveryChecker from "@/components/DeliveryChecker";
@@ -63,6 +64,21 @@ describe("the location dialog remembers the city itself", () => {
     enter();
     expect(onSelectCity).toHaveBeenCalledWith(typed);
     expect(readUserCity()).toBe(saved);
+  });
+
+  it("a city only the server knows is remembered once the server answers", async () => {
+    api.get.mockResolvedValueOnce({ data: ["כפר לדוגמה"] });
+    show(<LocationModal open onClose={() => {}} onSelectCity={() => {}} />);
+    type("כפר לדוגמה");
+    await screen.findByRole("option", { name: "כפר לדוגמה" });
+    enter();
+    expect(readUserCity()).toBe("כפר לדוגמה");
+  });
+
+  it("text from a link that is no city is not saved by an untouched Enter", () => {
+    show(<LocationModal open onClose={() => {}} onSelectCity={() => {}} currentCity="זזזז" />);
+    enter();
+    expect(readUserCity()).toBeNull();
   });
 
   it("a page that only filters does not move a city already saved", () => {
