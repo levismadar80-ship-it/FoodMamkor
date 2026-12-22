@@ -166,6 +166,10 @@ def list_producers(
     # REUSES: delivery_cities:113 (repeatable list param) + category:106.
     delivery_days: list[str] | None = Query(None),
     has_delivery: bool | None = None,
+    # MEH-4074: «משלוח חינם»: a fee of 0, or free from an order total the
+    # business states; for the asked delivery city when there is one
+    # (services/listing_extra_filters.py). AND-ed. Only `true` filters.
+    free_delivery: bool | None = None,
     # MEH-2046: "offers self-pickup". The param keeps the column's name because
     # that is the user-facing axis, but the predicate reads pickup /
     # market_stand rows on producer_locations, NOT the near-dead
@@ -328,6 +332,7 @@ def list_producers(
             delivery_day=delivery_day,
             delivery_days=delivery_days,  # MEH-2036
             has_delivery=has_delivery,
+            free_delivery=free_delivery,  # MEH-4074
             pickup_points=pickup_points,  # MEH-2046
             on_site=on_site,  # MEH-2598
             rescue_today=rescue_today,  # MEH-3824

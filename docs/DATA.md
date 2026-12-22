@@ -2180,6 +2180,10 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                ids (a producer in any selected category matches). A single ?category=5 still works
                                                (parses to [5]). Filtered via EXISTS on producer_categories (Producer.categories.any),
                                                so a producer in two selected categories appears once; X-Total-Count stays consistent.
+                                               MEH-4074: ?free_delivery=true → a delivery can cost nothing: a fee of 0, or free from an
+                                               order total the business states. With delivery_city / delivery_cities / near_city the
+                                               terms must hold for that city (its own row first, then the business's). AND with the rest;
+                                               only `true` filters. Code: services/listing_extra_filters.py free_delivery_condition.
                                                MEH-4239: ?facets=true adds X-Facet-Counts, compact JSON: for each filter option, the
                                                total the same list returns with that option on too (keys: a boolean param's name, or
                                                kosher_level:mehadrin / kashrut_dairy:<kind> / cuisine:<code>). Counted by the list's own

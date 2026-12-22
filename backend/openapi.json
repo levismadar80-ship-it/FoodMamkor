@@ -49824,6 +49824,22 @@
           },
           {
             "in": "query",
+            "name": "free_delivery",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Free Delivery"
+            }
+          },
+          {
+            "in": "query",
             "name": "pickup_points",
             "required": false,
             "schema": {

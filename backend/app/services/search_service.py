@@ -85,6 +85,7 @@ class SearchFilters:
     delivery_day: str | None = None
     delivery_days: list[str] | None = None
     has_delivery: bool | None = None
+    free_delivery: bool | None = None  # MEH-4074: «משלוח חינם», also from a total
     pickup_points: bool | None = None
     on_site: bool | None = None
     open_for_orders_now: bool | None = None
@@ -201,6 +202,7 @@ def search_result(
 # A cuisine is added to the ones already on (OR), the way the list reads it.
 FACET_FLAGS = (
     "has_delivery",
+    "free_delivery",
     "pickup_points",
     "on_site",
     "site_orders",
