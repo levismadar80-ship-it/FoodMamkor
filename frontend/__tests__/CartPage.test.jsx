@@ -169,6 +169,27 @@ describe("/cart", () => {
     buttons.forEach((button) => expect(button).toBeDisabled());
   });
 
+  it("shows a placeholder while the business loads, never «בית עסק» as its name", async () => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    /** @type {Array<(value?: unknown) => void>} */
+    const gate = [];
+    const held = new Promise((resolve) => { gate.push(resolve); });
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}`) await held;
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    const card = within(await screen.findByTestId("cart-business"));
+    expect(await card.findByTestId("cart-total")).toBeTruthy();
+    expect(card.getByTestId("cart-business-loading")).toBeTruthy();
+    expect(card.queryByText(he.share.wa_message_business_fallback)).toBeNull();
+    act(() => gate[0]());
+    expect(await card.findByText("המאפייה של רותי")).toBeTruthy();
+    expect(card.getByTestId("cart-continue")).toBeTruthy();
+    expect(card.queryByTestId("cart-business-loading")).toBeNull();
+  });
+
   it("keeps the cart after a temporary menu error and restores checkout on retry", async () => {
     const read = vi.mocked(api.get).getMockImplementation();
     let failed = false;

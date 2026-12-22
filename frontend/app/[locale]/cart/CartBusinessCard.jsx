@@ -14,7 +14,7 @@
  * Does NOT: send an order or pick a time: the order is sent from the business
  *           page (OrderSheet), which checks everything again. Prices here use
  *           the same rules as the business page's bar (lib/order-cart.js).
- * States:   loading (skeleton) · the business no longer takes site orders
+ * States:   loading (skeleton, for the name and for the lines) · the business no longer takes site orders
  *           (menu returns 404) · temporary menu error with retry · every line gone
  *           from the menu (same) · some lines gone (a note) · all orderable.
  * Layout:   (22/12/2026, Sapir «מאשרת») the business's photo and name with a
@@ -82,7 +82,7 @@ export default function CartBusinessCard({ producerId, picks }) {
   const tError = useTranslations("error");
   const [storageFailed, setStorageFailed] = useState(false);
   const [asking, setAsking] = useState(false);
-  const { data: producer } = useOrderBusiness(producerId);
+  const { data: producer, isLoading: businessLoading } = useOrderBusiness(producerId);
   const { data, error, isLoading, isValidating, mutate } = useApi(`/producers/${producerId}/order-menu`, { transform: parseMenu, view: "cart-menu" });
   const menu = error ? null : data;
   const retryableError = error && error.response?.status !== 404;
@@ -102,7 +102,16 @@ export default function CartBusinessCard({ producerId, picks }) {
   return (
     <section className="rounded-lg border border-border bg-surface p-4" data-testid="cart-business" data-producer-id={producerId}>
       <div className="flex items-center gap-3 pb-3">
-        <BusinessName producer={producer} href={href} name={name} />
+        {businessLoading ? (
+          // Not the «בית עסק» fallback: that is for a read that failed, and
+          // while loading it looks like the business's name.
+          <span aria-busy="true" className="flex-1 min-w-0 min-h-11 flex items-center gap-3" data-testid="cart-business-loading">
+            <SkeletonBlock className="block w-10 h-10 shrink-0 rounded-full" />
+            <SkeletonBlock className="block h-5 w-1/2" />
+          </span>
+        ) : (
+          <BusinessName producer={producer} href={href} name={name} />
+        )}
         <IconButton
           label={t("clear")}
           onClick={() => setAsking(true)}
@@ -149,6 +158,7 @@ export default function CartBusinessCard({ producerId, picks }) {
           {t("continue")}
         </Link>
       )}
+      {usable && businessLoading && <SkeletonBlock className="block h-11 w-full mt-3" />}
       {asking && <CartClearDialog name={name} onConfirm={clear} onClose={() => setAsking(false)} />}
     </section>
   );
