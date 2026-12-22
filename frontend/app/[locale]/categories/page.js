@@ -26,8 +26,6 @@ import { categoryTotals, fetchLandingCategories, landingMetadata } from "@/lib/l
 import CategoryGroups from "./CategoryGroups";
 
 // Same opt-out as the other server-read landing pages (producers/season).
-export const instant = false;
-
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   const [t, tRoot] = await Promise.all([

@@ -30,11 +30,6 @@ import { serverFetch } from "@/lib/server-fetch";
 import { publishedStories, storyBySlug, storyPath } from "@/lib/stories";
 import PageTitle from "@/components/ui/PageTitle";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // MEH-3994: only the published stories exist; every other slug gets a 404
 // from the page itself (see StoryPage), since `dynamicParams` is not
 // supported under cacheComponents.
