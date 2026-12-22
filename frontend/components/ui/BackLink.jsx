@@ -48,7 +48,7 @@ const TONES = {
 // text ink on the masthead with no photo. From lg up nothing sits beside it and
 // the photo is not darkened, so the face stays.
 const BARE_BELOW_LG =
-  "max-lg:bg-transparent max-lg:shadow-none max-lg:ring-0 max-lg:group-hover/ovl:bg-transparent max-lg:group-focus-visible/ovl:ring-2 max-lg:group-focus-visible/ovl:ring-current max-lg:[[data-business-actions=photo]_&]:text-white";
+  "max-lg:bg-transparent max-lg:shadow-none max-lg:ring-0 max-lg:group-hover/ovl:bg-transparent max-lg:group-focus-visible/ovl:ring-2 max-lg:[[data-business-actions=photo]_&]:text-white max-lg:[[data-business-actions=photo]_&]:group-focus-visible/ovl:ring-gold-on-dark";
 
 /**
  * @param {{ href: string, label: import("react").ReactNode, tone?: "default", variant?: "text" | "overlay", className?: string, "data-testid"?: string }} props
