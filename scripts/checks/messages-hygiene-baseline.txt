@@ -58,7 +58,6 @@ duplicate	2	בדף עכשיו
 duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
-duplicate	2	בחירת עיר
 duplicate	2	בחירת קובץ
 duplicate	2	בחירת תאריך
 duplicate	2	ביטול שינויים
@@ -276,7 +275,6 @@ duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	2	מתכון
-duplicate	2	ניקוי הכל
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
 duplicate	2	נמסר
 duplicate	2	נמסרה
@@ -384,12 +382,13 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	25	ביטול
+duplicate	26	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
+duplicate	3	בחירת עיר
 duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	גלו בתי עסק במפה
@@ -453,11 +452,10 @@ duplicate	3	משלוח לכל הארץ
 duplicate	3	משלוחים לכל הארץ
 duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
-duplicate	3	מתי?
 duplicate	3	מתכונים
 duplicate	3	נדחו
+duplicate	3	ניקוי הכל
 duplicate	3	ניתוק
-duplicate	3	נקו את הסינון
 duplicate	3	סדנה
 duplicate	3	סיור אוכל
 duplicate	3	סינון
@@ -512,7 +510,9 @@ duplicate	4	ללא לקטוז
 duplicate	4	ללא סוכר מוסף
 duplicate	4	משהו נתקע. נסו שוב.
 duplicate	4	משלוחים
+duplicate	4	מתי?
 duplicate	4	נדחתה
+duplicate	4	ניקוי הסינון
 duplicate	4	נשמר ✓
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית

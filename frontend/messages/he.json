@@ -885,7 +885,7 @@
       "empty_heading_filters": "לא נמצאו בתי עסק שמתאימים לסינון",
       "empty_heading_category": "לא מצאנו בתי עסק בקטגוריה הזו — עדיין",
       "empty_subtext_category": "נסו קטגוריה אחרת, או נקו את הסינון כדי לראות את כל העסקים",
-      "clear_category_cta": "נקו את הסינון",
+      "clear_category_cta": "ניקוי הסינון",
       "explore_map": "גלו על המפה",
       "load_more": "{count, plural, one {עוד בית עסק אחד} two {עוד שני בתי עסק} other {עוד # בתי עסק}}",
       "all_businesses": "לכל בתי העסק ←",
@@ -2326,7 +2326,7 @@
         "geo_unavailable": "המיקום לא זמין כרגע. אפשר לבחור עיר כדי למיין לפי מרחק.",
         "geo_timeout": "לקח יותר מדי זמן לאתר את המיקום. נסו שוב, או בחרו עיר.",
         "geo_unknown": "לא הצלחנו לקבל את המיקום. אפשר לבחור עיר כדי למיין לפי מרחק.",
-        "clear_location": "נקו את המיקום השמור",
+        "clear_location": "ניקוי המיקום השמור",
         "locating_city": "מאתרים את העיר…",
         "city_origin_failed": "לא הצלחנו לאתר את העיר. נסו עיר אחרת.",
         "origin_gps": "מרחק מהמיקום שלכם",
@@ -2348,13 +2348,13 @@
       },
       "delivery_context_banner": "בתי עסק שמחלקים ל{city}. הסימון במפה הוא מקום העסק — לא אזור המשלוח",
       "banner_dismiss_aria": "סגירת ההסבר",
-      "day_bridge_cta": "לסינון לפי יום משלוח בכל בתי העסק"
+      "day_bridge_cta": "לסינון לפי יום ברשימת בתי העסק"
     },
     "card_list": {
       "empty": {
         "heading": "לא נמצאו עסקים",
         "body": "נסו להזיז את המפה או לשנות מסננים.",
-        "reset_filters": "נקו את הסינון"
+        "reset_filters": "ניקוי הסינון"
       }
     },
     "pane": {
@@ -2440,7 +2440,7 @@
       "city_zero": "אין עדיין בתי עסק ב{city}. הנה הקרובים:",
       "near_me_empty": "אין עדיין בתי עסק לידכם. הנה הקרובים:",
       "count_filtered_zero": "אין תוצאות לסינון הזה",
-      "reset_filters": "נקו את הסינון"
+      "reset_filters": "ניקוי הסינון"
     },
     "chip_scroll": {
       "category_aria": "סינון לפי קטגוריה",
@@ -4447,7 +4447,7 @@
       "when_today": "היום",
       "when_tomorrow": "מחר",
       "when_weekend": "סוף השבוע",
-      "sheet_when": "מתי",
+      "sheet_when": "מתי?",
       "submit_experience": "הוסיפו חוויה",
       "view_mode_label": "מצב תצוגה",
       "view_list": "רשימה",
@@ -4469,7 +4469,7 @@
       },
       "empty_browse_producers": "בינתיים, גלו את בתי העסק",
       "no_results_title": "לא נמצאו תוצאות",
-      "no_results_cta": "נקו סינון",
+      "no_results_cta": "ניקוי הסינון",
       "free": "כניסה חופשית",
       "organizer_line": "מארגן: {name}",
       "tab_experiences_short": "חוויות",
@@ -4907,8 +4907,8 @@
     "location": {
       "clear_location": "ביטול סינון המיקום",
       "use_saved_city": "ממשיכים עם {city}",
-      "title": "מאיפה נתחיל?",
-      "subtitle": "בחרו עיר או שתפו מיקום — ונציג בתי עסק מקומיים באזור שלכם",
+      "title": "בחירת עיר",
+      "subtitle": "בחרו עיר או שתפו מיקום, ונראה לכם מה יש באזור שלכם",
       "search_label": "חיפוש עיר",
       "search_placeholder": "הקלידו שם עיר…",
       "aria_label": "בחירת עיר",
@@ -4917,7 +4917,7 @@
       "geo_loading": "בחיפוש…",
       "geo_denied": "אין לנו גישה למיקום — אפשר לבחור עיר ידנית",
       "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית",
-      "skip": "לא עכשיו",
+      "skip": "ביטול",
       "popular_cities": {
         "tel_aviv": "תל אביב",
         "jerusalem": "ירושלים",
@@ -5166,7 +5166,7 @@
       "category_all": "כל הקטגוריות",
       "category_label": "קטגוריה",
       "filter_label": "סינון",
-      "clear_all": "נקו הכל"
+      "clear_all": "ניקוי הכל"
     },
     "sort": {
       "label": "מיון:",
@@ -5181,7 +5181,7 @@
       "no_match_filters": "לא מצאנו בתי עסק שמתאימים לסינון הזה",
       "search_hint": "נסו מילה אחרת, או בחרו קטגוריה:",
       "filters_hint": "נסו להסיר אחד מהסינונים",
-      "clear_all_show_all": "נקו הכל והציגו הכל",
+      "clear_all_show_all": "ניקוי הכל והצגת כל בתי העסק",
       "no_open_on_date": "לא מצאנו בתי עסק ליום הזה. נסו יום אחר"
     },
     "catalog_empty": {
@@ -5292,6 +5292,7 @@
     "error_body_too_short": "הביקורת צריכה לכלול לפחות 10 תווים",
     "saved_toast": "הביקורת נשמרה",
     "invite_title": "איך היה אצל {name}?",
+    "invite_later": "לא עכשיו",
     "invite_title_on_page": "איך היה?",
     "invite_hint": "כל ביקורת כאן נכתבה על ידי מי שפנה דרך מהמקור, או קיבל קישור לביקורת.",
     "login_prompt_title": "כתיבת ביקורת",
@@ -5519,7 +5520,7 @@
     },
     "city_search": {
       "placeholder": "חפשו עיר…",
-      "clear_aria": "נקה עיר"
+      "clear_aria": "ניקוי העיר"
     },
     "address_search": {
       "placeholder": "חפשו כתובת…",
@@ -9928,6 +9929,9 @@
       "apply": "{count, plural, one {הצגת בית עסק אחד} two {הצגת שני בתי עסק} other {הצגת # בתי עסק}}",
       "option_count": "{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}",
       "apply_no_count": "הצגת תוצאות",
+      "apply_events": "{count, plural, one {הצגת אירוע אחד} two {הצגת שני אירועים} other {הצגת # אירועים}}",
+      "apply_experiences": "{count, plural, one {הצגת חוויה אחת} two {הצגת שתי חוויות} other {הצגת # חוויות}}",
+      "apply_group_buys": "{count, plural, one {הצגת קבוצת רכישה אחת} two {הצגת שתי קבוצות רכישה} other {הצגת # קבוצות רכישה}}",
       "clear": "ניקוי הכל",
       "group_offers": "מה קורה אצל בתי העסק"
     }
@@ -10962,11 +10966,11 @@
     },
     "free_delivery": {
       "label": "משלוח חינם",
-      "subtext": "חינם תמיד, או מסכום הזמנה שכתוב בעמוד העסק"
+      "subtext": "חינם תמיד, או החל מסכום שמופיע בעמוד העסק"
     },
     "site_orders": {
       "label": "הזמנה במהמקור",
-      "subtext": "בתי עסק שאפשר לשלוח להם הזמנה ישירות מהדף"
+      "subtext": "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד העסק"
     },
     "verified": {
       "label": "מאומת"

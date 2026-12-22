@@ -437,6 +437,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     // button by path, and a tap on it did nothing (sweep, 22/12).
     filters: !datasetEmpty && (showChipRow || !settled),
   });
+  // The sheet's button counts what is on the page, as on every list (unknown while loading).
+  const sheetCount = { resultCount: settled ? events.length : null, resultKind: isExp ? "experiences" : "events" };
   const appliedChips = gatedChips.filter((chip) => activeChipKeys.has(chip.key));
 
   // MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): the desktop bar is
@@ -490,7 +492,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         </Pressable>
         {deskFiltersOpen && <FilterSheet open onClose={() => setDeskFiltersOpen(false)}
           chipState={{}} data-chip-gate="none: event sheet has no business facet chips" chips={[]} onToggleChip={() => {}}
-          onClearAll={() => setWhen(null)} resultCount={null} align="start"
+          onClearAll={() => setWhen(null)} {...sheetCount} align="start"
           beforeGroups={renderSheetGroups([WHEN_GROUP])} />}
       </>}
       chipRow={showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && (
@@ -583,10 +585,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
             testId="events-active-search" /></div>}
           {(city || appliedChips.length > 0) && (
-            <div className="max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 md:hidden" data-testid="events-applied-filters">
+            <div className={`max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 ${city || when ? "" : "md:hidden"}`} data-testid="events-applied-filters">
               {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}
               {appliedChips.map((chip) => (
                 <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
+                  // From md the category row is on screen with the picked ones pressed.
+                  className={chip.key.startsWith(WHEN_CHIP_PREFIX) ? "" : "md:hidden"}
                   testId={`events-active-${chip.key}`} />
               ))}
             </div>
@@ -601,7 +605,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         data-chip-gate="none: event sheet has no business facet chips" chips={[]}
         onToggleChip={() => {}}
         onClearAll={() => { setCategories(clearCategories); setWhen(null); }}
-        resultCount={null}
+        {...sheetCount}
         beforeGroups={<>
         {/* MEH-3080 (Sapir 15/12): the city is picked in the top bar's city
             control only; the sheet keeps «when» and category. */}

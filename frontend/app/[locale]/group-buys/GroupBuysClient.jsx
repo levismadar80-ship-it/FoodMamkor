@@ -370,7 +370,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           onClose={dismissFilters}
           chipState={statusKeys}
           data-chip-gate="none: the group status is gated separately and there are no business facets" chips={NO_BUSINESS_FACETS}
-          resultCount={null}
+          resultCount={loading || error ? null : searchResults.length} resultKind="group_buys"
           onToggleChip={setStatusFilter}
           onClearAll={() => setStatusFilter("open")}
           beforeGroups={<>

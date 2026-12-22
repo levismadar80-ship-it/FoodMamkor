@@ -171,6 +171,14 @@ const PANEL_MIN_HEIGHT = 240;
 
 const GRID = "grid grid-cols-2 gap-2";
 
+/** The apply button's sentence per list. */
+const APPLY_KEY = {
+  businesses: "filters.sheet.apply",
+  events: "filters.sheet.apply_events",
+  experiences: "filters.sheet.apply_experiences",
+  group_buys: "filters.sheet.apply_group_buys",
+};
+
 // Drag-down distance (px) on the mobile handle that dismisses the sheet.
 const DRAG_CLOSE_PX = 80;
 
@@ -185,6 +193,8 @@ export default function FilterSheet({
   chipState,
   onToggleChip,
   resultCount,
+  // What the count counts: the lists of offers name their own noun (MEH-3080).
+  resultKind = "businesses",
   onClearAll,
   beforeGroups = null,
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
@@ -539,7 +549,7 @@ export default function FilterSheet({
                 region does not disturb the button's accessible name, which the
                 existing name-based queries and the footer guards rely on. */}
             <span aria-live="polite">
-              {resultCount == null ? t("filters.sheet.apply_no_count") : t("filters.sheet.apply", { count: resultCount })}
+              {resultCount == null ? t("filters.sheet.apply_no_count") : t(APPLY_KEY[resultKind], { count: resultCount })}
             </span>
           </Button>
           <Pressable

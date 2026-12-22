@@ -135,6 +135,7 @@ export const SITE_CLAIMS = {
 
   // ── MEH-4406 follow-up: the strings staging added or changed (merge of 15/12) ──
 
+  "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },
   "home.seasonal.all_link": {
     sha: "5b95a948f2d0",
     claims: [

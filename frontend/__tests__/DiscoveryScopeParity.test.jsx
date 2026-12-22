@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { discoveryApiScope, discoveryListHref, producersToMapQuery, readDiscoveryScope, readHomeSearchScope, scopedHomeSearchHref } from "@/lib/filter-url";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
@@ -20,6 +20,9 @@ function renderMap(loadProducers) {
   }));
 }
 
+// The dates below are inside the 60 days a link may ask for (MEH-4074).
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T10:00:00Z") }); });
+afterAll(() => { vi.useRealTimers(); });
 beforeEach(() => {
   window.history.replaceState(null, "", "/map");
   get.mockReset();
@@ -42,6 +45,8 @@ describe("one committed search in list and map", () => {
     q.set("order_date", "2026-12-25");
     // An old ?order_date= link still opens; the date is sent under its one name.
     expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", available_on: "2026-12-25" });
+    q.set("available_on", "2026-12-01"); // past: no date, so an old day in the link filters again
+    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", delivery_days: ["שישי"] });
     q.set("available_on", "2026-12-26");
     expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", available_on: "2026-12-26" });
   });

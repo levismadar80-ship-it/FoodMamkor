@@ -39,6 +39,9 @@ import { hydrated } from "./_hydrated";
  *     across widths, so until 22/12 the map could keep a «מיון» pill on the
  *     page while /producers had it in the sheet, and every test was green.
  *
+ *  5. Short: the open panel on a phone stays inside a budget of groups and
+ *     height, and its button says how many results wait behind it.
+ *
  * NOT COVERED: a signed-in visitor; the /rescue sort (its own options).
  */
 
@@ -48,6 +51,9 @@ const ROW_PX = 6;
 const SLACK_PX = 32;
 const LAYOUT_WIDTHS = [390, 768, 1024, 1280] as const;
 const AXIS_PX = 4;
+// The filter panel on a phone (390×844): six groups, about one and a quarter screens.
+const PANEL_MAX_GROUPS = 6;
+const PANEL_MAX_PX = 1055;
 // The search is the middle part of one pill (city · search · filter) at every
 // width, so its own centre is off the axis by design; the pill's box centres.
 // On home the phone row is the pill plus the cart after it (Sapir 22/12), as the
@@ -493,6 +499,39 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       }
     }
   });
+
+  // Sapir 22/12: «האם זה בסדר שהסינון ארוך כל כך». The panel grew one group at
+  // a time and nothing measured it. Measured after the regrouping with
+  // the live businesses: 740 to 880px (/map is the longest). A new filter joins a group that
+  // is there; a panel that needs more than the budget needs a new layout.
+  // /events and /experiences offer «סינון» only when there is something to
+  // choose between, so a quiet week has no panel to measure.
+  for (const route of ["/", "/producers", "/map", "/group-buys"] as const) {
+    test(`${route}: on a phone the open «סינון» stays short, and its button says how many results`, async ({ browser }) => {
+      test.setTimeout(60_000);
+      const ctx = await openContext(browser, "phone");
+      try {
+        const page = await ctx.newPage();
+        await page.goto(route);
+        const trigger = page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first();
+        await hydrated(trigger, `${route} «סינון»`);
+        await trigger.click();
+        const panel = page.locator(SHEET);
+        await expect(panel).toBeVisible();
+        await stableChoices(page, SHEET);
+        const size = await panel.evaluate((el) => ({
+          height: el.scrollHeight,
+          groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility()).length,
+        }));
+        expect(size.groups, `${route}: the panel names its groups in h3`).toBeGreaterThan(0);
+        expect(size.groups, `${route}: groups in the panel`).toBeLessThanOrEqual(PANEL_MAX_GROUPS);
+        expect(size.height, `${route}: height of the panel's content`).toBeLessThanOrEqual(PANEL_MAX_PX);
+        await expect(panel.getByTestId("filter-sheet-apply-footer"), `${route}: the button counts`).toContainText(/\d|אחד|אחת|שני|שתי/);
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
 
   // 22/12: smooth scrolling took the wheel, so a mouse over the open panel
   // moved the page and the panel's last filters could not be reached.

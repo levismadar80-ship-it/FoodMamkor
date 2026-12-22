@@ -4447,7 +4447,7 @@
       "when_today": "Today",
       "when_tomorrow": "Tomorrow",
       "when_weekend": "This weekend",
-      "sheet_when": "When",
+      "sheet_when": "When?",
       "submit_experience": "Add experience",
       "view_mode_label": "View mode",
       "view_list": "List",
@@ -4907,8 +4907,8 @@
     "location": {
       "clear_location": "Continue without a location filter",
       "use_saved_city": "Delivery to {city}",
-      "title": "Where are you?",
-      "subtitle": "Pick a city or share your location — we'll show local businesses near you",
+      "title": "Choose a city",
+      "subtitle": "Pick a city or share your location to see what's near you",
       "search_label": "Search city",
       "search_placeholder": "Type a city name…",
       "aria_label": "Choose a city",
@@ -4917,7 +4917,7 @@
       "geo_loading": "Finding…",
       "geo_denied": "We don't have location access — pick a city instead",
       "geo_failure": "We couldn't detect your location — pick a city instead",
-      "skip": "Not now",
+      "skip": "Cancel",
       "popular_cities": {
         "tel_aviv": "Tel Aviv",
         "jerusalem": "Jerusalem",
@@ -5295,6 +5295,7 @@
     "error_body_too_short": "Reviews need at least 10 characters",
     "saved_toast": "Your review was saved",
     "invite_title": "How was {name}?",
+    "invite_later": "Not now",
     "invite_title_on_page": "How was it?",
     "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
@@ -9935,6 +9936,9 @@
       "apply": "{count, plural, one {Show # business} other {Show # businesses}}",
       "option_count": "{count, plural, one {# business} other {# businesses}}",
       "apply_no_count": "Show results",
+      "apply_events": "{count, plural, one {Show # event} other {Show # events}}",
+      "apply_experiences": "{count, plural, one {Show # experience} other {Show # experiences}}",
+      "apply_group_buys": "{count, plural, one {Show # group buy} other {Show # group buys}}",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses"
     }
