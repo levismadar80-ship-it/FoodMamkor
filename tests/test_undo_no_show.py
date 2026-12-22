@@ -37,6 +37,7 @@ def _marked(client, db, shop, was="confirmed", **over):
     order = stored_order(db, shop, was, **_past(**over))
     res = client.post(f"{URL}/{order.id}/no-show", headers=shop.headers)
     assert (res.status_code, res.json()["status"]) == (200, "no_show"), res.text
+    db.refresh(order)  # the route wrote through its own session
     return order
 
 
