@@ -35,7 +35,7 @@ stuck in.
 import logging
 import re
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
 from types import ModuleType
@@ -320,7 +320,7 @@ def _day_of_at(order: ProductOrder) -> datetime | None:
     (nobody comes for a delivery; an early window leaves no time for it)."""
     if not PICKUP_TODAY_LIVE or str(order.fulfilment) != "pickup":
         return None
-    start = as_utc(_starts(order))
+    start = as_utc(cast(datetime, _starts(order)))
     day = start.astimezone(ISRAEL_TZ).date()
     earliest = datetime.combine(day, DAY_OF_EARLIEST, ISRAEL_TZ).astimezone(
         timezone.utc
@@ -333,12 +333,15 @@ def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
     """She was asked on an earlier day, tapped neither button, and the pickup
     is later today, with time left to act on it (a send held over Shabbat or by
     retries may come due too late)."""
-    start, today = as_utc(_starts(order)), now.astimezone(ISRAEL_TZ).date()
+    start, today = (
+        as_utc(cast(datetime, _starts(order))),
+        now.astimezone(ISRAEL_TZ).date(),
+    )
     asked = order.arrival_asked_at
     return (
         str(order.status) == "confirmed"
         and asked is not None
-        and as_utc(asked).astimezone(ISRAEL_TZ).date() < today
+        and as_utc(cast(datetime, asked)).astimezone(ISRAEL_TZ).date() < today
         and order.arrival_confirmed_at is None
         and order.arrival_cant_at is None
         and start.astimezone(ISRAEL_TZ).date() == today
