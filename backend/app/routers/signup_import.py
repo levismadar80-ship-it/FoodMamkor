@@ -130,6 +130,9 @@ async def read_for_signup(
     if rows is None:
         raise HTTPException(status_code=503, detail=_UNAVAILABLE)
     logger.info(
-        "signup menu read: source=%s files=%s rows=%s", source or "menu", len(payload), len(rows)
+        "signup menu read: source=%s files=%s rows=%s",
+        source or "menu",
+        len(payload),
+        len(rows),
     )
     return MenuReadOut(rows=rows)

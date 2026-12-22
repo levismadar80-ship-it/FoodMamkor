@@ -241,7 +241,7 @@ describe("/cart", () => {
     expect(within(dialog).getByText(he.cart.clear_confirm_title.replace("{name}", "\u2068המחלבה בגליל\u2069"))).toBeTruthy();
     // The name is isolated, so a name ending in Latin or digits cannot reorder «» and «?».
     // Focus starts on the safe answer, so Enter never empties a cart.
-    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no })));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no })).toHaveFocus());
     fireEvent.click(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no }));
     expect(screen.queryByTestId("cart-clear-dialog")).toBeNull();
     expect(screen.getAllByTestId("cart-business")).toHaveLength(2);
