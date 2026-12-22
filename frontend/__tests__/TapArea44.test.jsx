@@ -142,6 +142,7 @@ describe("MEH-4778 · standalone controls grow their own box to the tap floor", 
     const { rerender } = render(<CitiesAutocomplete value={[]} onChange={() => {}} showRegionChips />);
     const regions = () => screen.getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"));
     expect(regions()).toHaveLength(REGIONS.length);
+    expect(screen.getByRole("combobox")).toHaveClass(...FLOOR);
     for (const b of regions()) expect(b).toHaveClass(...FLOOR);
     rerender(<CitiesAutocomplete value={[...REGIONS[0].cities]} onChange={() => {}} showRegionChips />);
     expect(regions()[0]).toHaveAttribute("aria-pressed", "true");
