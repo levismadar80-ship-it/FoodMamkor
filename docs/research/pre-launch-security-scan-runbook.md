@@ -36,6 +36,8 @@ Move output: `mv zap-baseline-report.html docs/research/zap-baseline-report.html
 
 **Production target (NOT staging).** The headers + cookie config we care about ship from `next.config.js` + Railway Cloudflare; both are environment-identical between staging and production today, but the launch-blocking grade is what users see — so we scan the host they will hit.
 
+**When the target is staging:** ZAP imports the public OpenAPI file, whose server URL is production (MEH-4213, 22/12/2026: 19 production GET URLs). Exclude `mehamakor.co.il` first.
+
 **Results template — fill inline pre-launch:**
 
 | Severity | URL | Description | Fix | Confidence |
@@ -52,7 +54,7 @@ Confidence rules: **CONFIRMED** = `curl -sI` reproduces the missing/wrong header
 1. **CSP allows `'unsafe-inline'`** — ZAP flags it. Intentional: nonces would need per-request rendering on every page (Sapir 04/12, MEH-4280; `docs/SECURITY.md` 8-CSP). The CSP is enforced, without `'unsafe-eval'`, and there is no Report-Only header since MEH-4280.
 2. **`/admin` returns 401 without auth** — ZAP sometimes flags as "potentially sensitive endpoint exposed". Intentional: 401 on unauth is the correct response — confirms the guard fires.
 3. **Cookie missing `Secure` on probe domain** — only relevant if ZAP probed an `http://` redirect target before the 301 to `https://`. Verify with `curl -sI http://mehamakor.online` shows `301`/`308` to `https://`.
-4. **`X-Powered-By` absent or `Next.js`** — Next sets this by default; we strip it via `poweredByHeader: false`. Verify in `frontend/next.config.js`. ZAP may flag the absence as info — ignore.
+4. **`X-Powered-By` absent** — `poweredByHeader: false` in `frontend/next.config.js` strips it since MEH-4775 (22/12/2026). If ZAP flags the absence as info, ignore it. A page that still sends `Next.js` is a real finding.
 
 ---
 

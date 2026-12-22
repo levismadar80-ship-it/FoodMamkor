@@ -477,6 +477,8 @@ module.exports = {
   - `frontend/lib/guest-to-login-inline.js` ב-`/favorites` (MEH-2233).
   - `frontend/lib/cookie-banner-height-inline.js` (MEH-3820).
 
+**הטמעה ב-iframe וזיהוי השרת (MEH-4775, 22/12/2026, מסריקת ZAP):** ה-CSP כולל `frame-ancestors 'none'`, לצד `X-Frame-Options: DENY` שכבר היה. `poweredByHeader: false` מסיר את `X-Powered-By: Next.js`. `CspNoUnsafeEval.test.js` שומר על שניהם.
+
 **עוגיית השפה (MEH-4280):** ‏next-intl לא שולח יותר את `NEXT_LOCALE` (`localeCookie: false` ב-`frontend/i18n/routing.js`). כש-`localeDetection: false` אף אחד לא קורא אותה, והיא נשלחה בלי `Secure`. `LocaleCookieOff.test.js` שומר על זה.
 
 ### ✅ 8a. Analytics privacy (feature/producer-analytics, April 2026)
