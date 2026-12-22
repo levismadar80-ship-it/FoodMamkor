@@ -319,6 +319,34 @@ ruleset belong to the aggregators, the practical consequences invert:
   renamed in that step's `leg(...)` list, or reuse never fires (fail-safe:
   every leg runs). Patch: `docs/ci/meh-4173-meta-event-ci.patch.md`.
 
+#### A third ruleset: only the merge queue writes to `staging`
+
+Ruleset `s taging-queue-only` (id 29897824; the name has a typo), created
+18/12/2026. Read live 22/12/2026: active, on `refs/heads/staging`, rules
+`deletion` · `non_fast_forward` · `update`. The one bypass actor is the Mergify
+app, mode `exempt`; no person is on the list. Nobody recorded who added it or why.
+
+- **What it does.** Only Mergify can move `staging`, so every PR passes the
+  queue's full E2E on the current tip. A direct merge (`PUT pulls/N/merge`,
+  GitHub auto-merge, the green button) answers 405 «Cannot update this
+  protected ref». The way in is the `merge-queue` label.
+- **Keep it on.** It is the setup Mergify documents for a queue-only branch
+  (docs.mergify.com/merge-queue/github-rulesets). Do not add a person or role to
+  the bypass list: the threads work through the owner's GitHub account, so they
+  would all get the bypass.
+- **Staging is red.** The PR that fixes it carries `fixes-staging-red`. That one
+  label puts it first in the queue and makes `Staging health` pass, on the PR and
+  on Mergify's draft (`effective_labels` in `scripts/ci/staging_health.py`). It
+  skips no test: the draft still needs `CI gate`, `Deploy gate` and `E2E gate`
+  green.
+- **The queue itself is down** (Mergify outage). The owner sets the ruleset to
+  Disabled in Settings → Rules, the PR is merged by hand under the two gates, and
+  the ruleset goes back to Active the same hour.
+- **`protect-staging` also requires an up-to-date branch** (`strict`, since some
+  time before 22/12). Mergify's docs say to leave that off with a queue. Here it
+  held nothing back: #7119, #7120 and #7094 merged on 22/12 while behind staging,
+  with no update commit.
+
 **Decision rule — skipping a check on docs-only PRs:**
 
 | Check is… | How to skip on docs-only PRs | Why it's safe |

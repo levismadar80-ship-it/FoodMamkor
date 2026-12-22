@@ -61,7 +61,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `git fetch origin` (immediately before) → `git merge origin/staging`
     (default over rebase; never force-push) → confirm expected deletions came
     through → push. Accept-Both on CHANGELOG/HANDOFF only in docs-only PRs.
-    Churn loop → arm auto-merge for the next clean window.
+    Churn loop → add `merge-queue`; the queue tests on the current tip.
     **`bash scripts/merge-staging.sh` does the fetch and merge in one step
     (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
     key (`scripts/git-json-merge.mjs`), and `openapi.json` by regenerating it
@@ -225,7 +225,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 41. **Nothing merges to staging while staging is red — any session, any PR
     (Sapir 11/11).** The only PR that may merge into a red staging is the one
-    that fixes the red, and its body says so.
+    that fixes the red, and its body says so. Its label is `fixes-staging-red`:
+    first in the queue, and `Staging health` passes it and its Mergify draft
+    (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). It lifts a
+    gate, so it goes on with Sapir's word (rule 30).
     **Deciding whether staging is red is the hard half, and the obvious test
     is wrong.** "The latest staging run passed" is not it: a run that SKIPPED
     Playwright reports `E2E gate: success`, so the newest green can mean
@@ -296,10 +299,10 @@ A workflow edit runs the frontend legs only when it is `pr-checks.yml` itself,
 the deploy legs only for `deploy.yml`, and the backend legs for any `.github/`
 change (pytest reads the crons). `Playwright E2E` carries no ruleset vote:
 the `E2E gate` aggregator is applied (`docs/ci/e2e-gate.patch.md`), and adding
-it to the ruleset was decided against (ADR-028, amendment 27/07). So with
-auto-merge armed a PR lands on the two gates
-alone — an instruction like "wait for N green E2E runs" is enforced only by
-**not arming auto-merge** until it is checked. A release PR (base `main`) gets
+it to the ruleset was decided against (ADR-028, amendment 27/07). Since
+18/12/2026 only the Mergify queue merges to staging, and it does require
+`E2E gate` on its draft. An instruction like "wait for N green E2E runs" is
+enforced only by **not adding `merge-queue`** until it is checked. A release PR (base `main`) gets
 the same E2E run since 20/11 (MEH-1932); before that GitHub never created one. "Waiting for status / expected"
 right after a push = gates still registering; retry once. Re-measure any
 as-of claim here before acting on it.
