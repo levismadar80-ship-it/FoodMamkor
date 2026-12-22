@@ -278,6 +278,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     // Desktop: the chip is its own off switch, no tag. Phone: the lit chip left
     // the rail for one tag (expectServiceOn checks it is in one place only).
     // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project name, which the product cannot move: only the desktop shell has no applied-filter tags while a service chip is lit
+    // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
     if (isDesktop(info)) await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
 
     await (isDesktop(info) ? serviceChip(shell, "pickup_points") : serviceTag(shell, "pickup_points")).click();

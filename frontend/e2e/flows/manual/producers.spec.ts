@@ -483,7 +483,9 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect(listingFilters(page)).toHaveCount(1);
     await expect(listingFilters(page)).toHaveAccessibleName(new RegExp(P_HE.filters.filter_label, "i"));
     await expect(scope(page).getByTestId("history-back")).toHaveCount(0);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
     if ((page.viewportSize()?.width ?? 1024) < 768) {
+      // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
       await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
     }
     await expect(headerSearch(page)).toHaveCount(1);

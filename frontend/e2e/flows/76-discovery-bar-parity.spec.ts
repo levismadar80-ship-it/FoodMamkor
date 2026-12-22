@@ -184,6 +184,7 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
     let sheet: string[] = [];
     if ((await trigger.count()) > 0) {
       await hydrated(trigger, `${route} «סינון» (${side})`);
+      await expect(trigger, `${route}: «סינון» is on screen (${side})`).toBeInViewport();
       await trigger.click();
       await expect(page.locator(SHEET), `${route}: «סינון» opens its sheet (${side})`).toBeVisible();
       sheet = await stableChoices(page, SHEET);
@@ -262,6 +263,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
               })),
           );
           // eslint-disable-next-line playwright/no-conditional-in-test -- the route and width are this test's parameters
+          // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
           if (!NO_BAR[route]?.(width)) expect(rows.length, `${route} @${width}: a DiscoveryBar is painted`).toBeGreaterThan(0);
           for (const bar of rows) {
             const mids = bar.slots.map((s) => s.mid);
@@ -323,10 +325,12 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           await page.goto(route);
           await page.locator("main").first().waitFor();
           await stableChoices(page, "main");
+          // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
           const search = route === "/" ? HOME_SEARCH[width < 768 ? "phone" : "desktop"] : '[data-testid="header-search"]';
           // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter: the phone header's search shares its row with the logo
           if (route === "/" || width >= 768) {
             const off = await centreOffset(page, search);
+            // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
             expect(Math.abs(off), `${route} @${width}: the search's centre is ${off}px off the page axis`).toBeLessThanOrEqual(AXIS_PX);
           }
           const looks = await page.evaluate(() =>
@@ -348,6 +352,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           // The phone has no bar: its city and filter are in the header (spec above).
           // /map keeps the phone layout below lg (no bar); /experiences has no
           // «סינון» (city and list/map only), so one control there is whole.
+          // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
           const barFrom = route === "/map" ? 1024 : 768;
           expect(looks.length, `${route} @${width}: discovery bars on the page`).toBeGreaterThanOrEqual(width >= barFrom ? 1 : 0);
           for (const bar of looks) {
@@ -367,6 +372,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
   test("/: the search opens under the title and docks at the top, at every width", async ({ browser }) => {
     test.setTimeout(90_000);
     for (const width of LAYOUT_WIDTHS) {
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
       const side: Side = width < 768 ? "phone" : "desktop";
       const ctx = await openContext(browser, side, width);
       try {
@@ -388,6 +394,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           const docked = (await bar.boundingBox())!;
           const slot = (await page.getByTestId("header-search").boundingBox())!;
           for (const k of ["x", "y", "width", "height"] as const) {
+            // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
             expect(Math.abs(docked[k] - slot[k]), `@${width}: docked ${k} ${Math.round(docked[k])} vs the header search's ${Math.round(slot[k])}`).toBeLessThanOrEqual(2);
           }
         }

@@ -95,11 +95,15 @@ test.describe("discovery pages: one city control, one dialog, at every width", (
     test(`${route}: the «סינון» sheet has no city field of its own`, async ({ page }, info) => {
       await page.goto(route);
       await expect(cityControl(page, info)).toHaveCount(1, { timeout: 20_000 });
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
       if (NO_SHEET[isDesktop(info) ? "desktop" : "phone"].includes(route)) {
+        // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
         await expect(page.getByRole("button", { name: /^סינון/ }).locator("visible=true"), "no «סינון» button: read this page's sheet here once it has one").toHaveCount(0);
+        // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
         await expect(page.locator("main").getByRole("combobox").locator("visible=true"), "a city or search field on the page itself").toHaveCount(0);
         return;
       }
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
       const trigger = isDesktop(info)
         ? page.getByRole("button", { name: /^סינון/ }).locator("visible=true").first()
         : page.getByTestId("header-discovery-filters").locator("visible=true");

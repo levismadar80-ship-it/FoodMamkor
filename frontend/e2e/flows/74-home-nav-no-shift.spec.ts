@@ -54,6 +54,7 @@ test("#main-content starts at the same y on home and on every discovery page", a
     await page.goto(route, { waitUntil: "load" });
     await expect(page.locator(`[data-discovery-chrome-route="${route}"]`)).toBeAttached();
     tops[route] = await mainTop(page);
+    // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
     if (route === "/") expect(await heroTop(page), "home hero top after load").toBe(0);
   }
   // Every route against the first non-home one, so the failure names the page.
@@ -118,6 +119,7 @@ for (const [prefix, from, to, link] of [
     // The hold must have pushed the commit past Chrome's 500 ms input window,
     // or every shift below would be "recent" and the shift checks pass on anything.
     expect(commitMs, "ms from the tap to the new route").toBeGreaterThan(500);
+    // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
     if (to === "/") expect(await heroTop(page), "home hero top after a client navigation").toBe(0);
     expect(new Set(tops), `#main-content top in every frame (was ${before} before the tap)`).toEqual(new Set([before]));
     expect(shifts.filter((s) => !s.recent && s.main), "layout shifts that move #main-content").toEqual([]);

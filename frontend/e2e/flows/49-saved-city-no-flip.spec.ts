@@ -64,6 +64,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const chips = statusRow.locator("[aria-pressed]");
     const chipsAtLoad = await chips.count();
     expect(chipsAtLoad, "the status choices must stay in the filter controls").toBeGreaterThan(0);
+    // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
     if (mobile) await expect(page.getByRole("dialog").getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
 
     // Then a bounded wait for a late one, caught at once (MEH-2972).
@@ -74,6 +75,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     await expect(chips).toHaveCount(chipsAtLoad);
     if (mobile) {
       await page.keyboard.press("Escape");
+      // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
       await expect(trigger).toBeFocused();
     }
     /* eslint-enable playwright/no-conditional-in-test */
