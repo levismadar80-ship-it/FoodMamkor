@@ -307,16 +307,17 @@ def _card_products() -> Any:
     left out here still loads on first use, so a new reader gets a right (slow)
     answer; tests/test_meh3625_producers_list_peak.py holds the query count.
     """
+    shown: list[Any] = [
+        Product.name,
+        Product.is_gluten_free,
+        Product.is_vegan,
+        Product.is_vegetarian,
+        Product.is_lactose_free,
+        Product.is_no_added_sugar,
+        Product.is_low_carb,
+    ]
     return selectinload(Producer.products).options(
-        load_only(
-            Product.name,
-            Product.is_gluten_free,
-            Product.is_vegan,
-            Product.is_vegetarian,
-            Product.is_lactose_free,
-            Product.is_no_added_sugar,
-            Product.is_low_carb,
-        ),
+        load_only(*shown),
         lazyload(Product.option_links),
         lazyload(Product.variants),
         lazyload(Product.source_producer),
