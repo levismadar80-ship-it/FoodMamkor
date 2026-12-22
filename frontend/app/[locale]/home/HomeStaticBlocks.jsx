@@ -37,7 +37,7 @@ import { CARD_SURFACE } from "@/components/ui/cardSurface";
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const RECENT_PLACEHOLDER_CARDS = 3;
 // Reads the same key and the same TTL as lib/recently-viewed.js (tested).
-// MEH-3080 (22/12): only for three or more; one or two go to HomeRecentRow.
+// MEH-3080 (22/12): only for three or more; one or two show nothing.
 export const RECENT_PREPAINT_SCRIPT = recentPrepaintScript(COMPACT_MAX + 1, MAX_ENTRIES);
 
 export function HomeRecentlyViewed({ items, settled = true }) {
@@ -45,7 +45,7 @@ export function HomeRecentlyViewed({ items, settled = true }) {
   const [mounted, setMounted] = useState(false);
   const [expected, setExpected] = useState(/** @type {boolean | null} */ (null));
   useIsomorphicLayoutEffect(() => {
-    // Once, like HomeRecentRow: a Back must not swap the row for the shelf.
+    // Once per mount: a Back must not make the shelf appear or vanish.
     setExpected((known) => known ?? recentLayout(getRecentlyViewedIds().length) === "shelf");
     setMounted(true);
   }, []);

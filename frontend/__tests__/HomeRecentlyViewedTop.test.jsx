@@ -23,7 +23,7 @@ vi.mock("@/hooks/useScrollAffordance", () => ({
 }));
 
 import { HomeRecentlyViewed, RECENT_PREPAINT_SCRIPT } from "@/app/[locale]/home/HomeStaticBlocks";
-import { STORAGE_KEY, TTL_MS } from "@/lib/recently-viewed";
+import { STORAGE_KEY, TTL_MS, recentLayout } from "@/lib/recently-viewed";
 
 const store = (entries) => localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 
@@ -51,7 +51,7 @@ describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
       fn({ currentScript: { previousElementSibling: section } });
       return section.hidden;
     };
-    // MEH-3080 (22/12): the shelf is for three or more; one or two are HomeRecentRow.
+    // MEH-3080 (22/12): the shelf is for three or more; one or two show nothing.
     store([1, 2, 3].map((id) => ({ id, viewedAt: Date.now() - 1000 })));
     expect(run()).toBe(false);
     store([1, 2, 3].map((id) => ({ id, viewedAt: Date.now() - TTL_MS - 1000 })));
@@ -82,5 +82,25 @@ describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
     expect(el.className).toContain("line-clamp-2");
     expect(el.className).not.toMatch(/\btruncate\b/);
     expect(el.getAttribute("dir")).toBe("auto");
+  });
+});
+
+// MEH-3080 (Sapir 22/12): with one or two recent views nothing shows, neither
+// a lone card nor the small row under the search that was tried and removed.
+describe("one or two recent views show nothing", () => {
+  it.each([[0, "none"], [1, "none"], [2, "none"], [3, "shelf"], [5, "shelf"]])("recentLayout(%i) → %s", (n, want) => {
+    expect(recentLayout(n)).toBe(want);
+  });
+
+  it("two stored: the pre-paint script keeps the frame hidden, and no shelf after mount", () => {
+    store([1, 2].map((id) => ({ id, viewedAt: Date.now() })));
+    document.body.innerHTML = "<section hidden></section>";
+    const section = document.body.firstElementChild;
+    new Function("document", RECENT_PREPAINT_SCRIPT)({ currentScript: { previousElementSibling: section } });
+    expect(section.hidden).toBe(true);
+    document.body.innerHTML = "";
+    const both = [1, 2].map((id) => ({ id, slug: `s${id}`, name: `עסק ${id}`, city: "חיפה" }));
+    const { container } = render(<HomeRecentlyViewed items={both} settled />);
+    expect(container.querySelector("section")).toBeNull();
   });
 });
