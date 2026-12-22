@@ -8160,7 +8160,7 @@
       "custom_questions": {
         "wa_heading": "Questions you answer on WhatsApp",
         "subtitle": "For when the answer changes, such as what you have today. You write only the question, and whoever taps it on your page sends it to you as a message. Up to {max}.",
-        "guidance": "If you fill in delivery and ordering details, your page answers those for customers too.",
+        "guidance": "When your delivery and payment details are filled in, your page answers delivery and payment questions on its own.",
         "channel_notice": "This part shows on your page only if WhatsApp is your main way to be contacted.",
         "placeholder_1": "e.g. What's in stock this week?",
         "placeholder_2": "e.g. Do you deliver to [city]?",
@@ -8171,7 +8171,7 @@
         "saving": "Saving…",
         "saved": "✓ Saved",
         "live_heading": "What your business page shows now",
-        "live_hint": "To change it, update your business details or the questions below.",
+        "live_hint": "To change this list, update your business details or the questions below.",
         "live_answered": "automatic answer from your details",
         "live_faq": "the answer you wrote",
         "live_via": "opens {channel}",
@@ -8188,7 +8188,7 @@
         }
       },
       "faq": {
-        "heading": "Questions with a ready answer",
+        "heading": "Your questions and answers",
         "intro": "What do customers keep asking you? Write the question and your answer. They show on your page, and the chat assistant answers from them too. Up to {max}.",
         "question_label": "The question",
         "question_placeholder": "e.g. How far ahead should I order?",
@@ -11219,7 +11219,7 @@
       },
       "faq_answers": {
         "label": "Up to 10 questions and answers of your own on your page",
-        "tip": "Delivery and payment questions are answered on their own, from your business details. You write the rest, such as how far ahead to order. The site's chat assistant answers from what you write too."
+        "tip": "Delivery and payment questions are answered on their own, from your business details. You answer the rest, such as how far ahead to order. The site's chat assistant answers from what you write too."
       },
       "delivery_areas": {
         "label": "Delivery areas with a minimum, a cost and a day"

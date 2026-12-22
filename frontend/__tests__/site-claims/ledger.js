@@ -552,7 +552,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "business_features.items.faq_answers.tip": {
-    sha: "76acbf5f361b",
+    sha: "d5c7d4a8b32e",
     claims: [
       { says: "delivery and payment are answered from the details", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
       { says: "the owner writes the rest", check: "vitest:__tests__/DashboardFaqCard.test.jsx::saves the first question trimmed, lists it and closes the form" },

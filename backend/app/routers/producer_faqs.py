@@ -35,7 +35,7 @@ router = APIRouter(tags=["producer-faqs"])
 
 # MEH-1943: the copy lives in messages/*.json under error.api.<code>.
 _NO_BUSINESS = api_error_detail("faq_no_business", "לחשבון הזה לא מקושר בית עסק")
-_NOT_FOUND = api_error_detail("faq_not_found", "השאלה כבר נמחקה. רעננו את העמוד.")
+_NOT_FOUND = api_error_detail("faq_not_found", "השאלה כבר נמחקה. רעננו את הדף.")
 _ORGANIZER = api_error_detail("faq_organizer", "שאלות ותשובות זמינות לבתי עסק בלבד.")
 
 
