@@ -29,7 +29,7 @@ export const CUT_ON_PURPOSE: { selector: string; why: string }[] = [
 
 export function cutLabels(allowed: string[]): { measured: number; cut: string[] } {
   const OWNERS =
-    "button, [role=button], [role=tab], [role=option], [role=menuitem], label, legend, summary, h1, h2, h3, nav a, [data-testid*=city]";
+    "button, [role=button], [role=tab], [role=option], [role=menuitem], label, legend, summary, h1, h2, h3, nav a, a[class*=rounded-full], [data-testid*=city]";
   const cut = new Set<string>();
   let measured = 0;
   for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {

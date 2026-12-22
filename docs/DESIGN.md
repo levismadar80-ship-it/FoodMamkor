@@ -1189,6 +1189,12 @@ reads as a rendering bug (the ghost-strip class). Rules:
   limit. The producer card's description is at most 2 lines (and 80 chars + «…»;
   the owner can type 160) (MEH-2487).
 
+- **Do** let the words of a button, tab, form label, heading or city name wrap
+  on a phone; never cut them with «…». When there is no room even for that, hide
+  the words whole and keep the icon with its `aria-label` (the phone search bar,
+  `DiscoverySearchBar.jsx`). A business name on a card stays one line by design.
+  Guard: `e2e/flows/78-cut-labels-phone.spec.ts` (MEH-4778).
+
 ### Why we don't have a state-color palette
 
 The deliberate **absence** of `error`, `warning`, and `vacation-slate` tokens is

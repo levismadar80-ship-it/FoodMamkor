@@ -11,6 +11,7 @@
  * Touches:  nothing, reads only.
  * Does NOT: open every card and dialog. A screen behind a click is held by its
  *           own spec (the delivery cities: manual/dashboard-delivery).
+ *           Not seen either: placeholders, plain text links, and /en.
  *           Overflow, tap sizes and axe are other specs (43, MEH-4481).
  * Related:  _cut-labels.ts · e2e/_screen-checks.mjs CHECK 2b (warns, on any
  *           captured screen) · components/DiscoverySearchBar.jsx
@@ -18,7 +19,7 @@
  */
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
-import { FLAGGED, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 
 const WIDTHS = [375, 360, 320];
@@ -37,7 +38,7 @@ const PUBLIC = [
   "/register",
   "/register/producer",
   "/login",
-  "/faq",
+  "/join/pricing",
   "/contact",
 ];
 // A preview leaves on its own (_owner-sweep.ts expectedLanding); a flagged page
@@ -50,8 +51,11 @@ const read = (page: Page) => page.evaluate(cutLabels, CUT_ON_PURPOSE.map((e) => 
 async function open(page: Page, path: string, baseURL: string | undefined): Promise<void> {
   if (!baseURL) throw new Error("playwright config must set baseURL");
   watchFailedReads(page, new URL(baseURL).origin);
-  await page.goto(path);
+  const answer = await page.goto(path);
+  expect(answer?.status(), `control: ${path} answered`).toBe(200);
   await settled(page);
+  // A sign-in or error page has labels too, and would pass for the wrong reason.
+  expect(barePath(page), "control: still on the page asked for").toBe(path.split("?")[0]);
 }
 
 async function expectNoCut(page: Page, at: string, widths: readonly number[] = WIDTHS): Promise<void> {
@@ -116,6 +120,7 @@ test.describe("no control has its words cut on a phone (MEH-4778)", () => {
     test(`${path}`, async ({ page, baseURL }) => {
       await signInAs(page, "producer");
       await open(page, path, baseURL);
+      await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
       await expectNoCut(page, path);
     });
   }
