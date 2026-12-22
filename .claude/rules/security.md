@@ -252,7 +252,11 @@ above was inactive in threads until this section.
   emoji/«!» rules only. Chrome typing is free only on the hosts in
   `SAFE_HOSTS` (Mehamakor, localhost, Linear, GitHub, Google Docs/Drive,
   Cloudinary, Vercel, Railway, claude.ai, the Cloudflare dashboard
-  `dash.cloudflare.com`, Sapir 15/12, for Worker setup; secrets
+  `dash.cloudflare.com`, Sapir 15/12, for Worker setup; the Apps Script
+  editor `script.google.com`, Sapir 22/12, MEH-4776, for the leads sheet's
+  scripts: nothing checks code typed there, and a script can send email, so a
+  thread pastes only a file from the repo and never runs one that writes to a
+  business; secrets
   and tokens are still pasted by Sapir) as recorded at `navigate`; every
   other site, a tab never navigated in this session, and a tab after
   `back`/`forward` count as able to send. A click that moves a safe tab to
