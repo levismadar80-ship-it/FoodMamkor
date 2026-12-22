@@ -34,7 +34,9 @@ _DELIVERY = re.compile(
 # After a bare «משלוח»: nothing, a place or a reach («לישובי גדרות», «עד הבית»,
 # «בתוך העיר», «חינם»). Anything else («משלוח מתוק», «משלוח פינוק ליולדת») is a
 # gift box, and stays a product unless it names a town.
-_REACH = re.compile(r"^[\s\-–:/]*(?:$|[לב\d]|עד\s|חינם|אזור|איזור|כל\s|ארצי|יי?שובי|סביבת|צפון|דרום|מרכז)")
+_REACH = re.compile(
+    r"^[\s\-–:/]*(?:$|[לב\d]|עד\s|חינם|אזור|איזור|כל\s|ארצי|יי?שובי|סביבת|צפון|דרום|מרכז)"
+)
 _CITY_KEYS = frozenset(city_key(c) for c in ISRAEL_CITIES)
 _SPLIT = re.compile(r"\s*(?:[/,|+()]|\s[-–]\s)\s*")
 
